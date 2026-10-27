@@ -1,0 +1,107 @@
+---
+// "Your regency": pick any of the 514 regencies and cities and read its nights: the share of its people living where no
+// light is seen, its households with electricity, how fast its light grew, how bright its sky is, and the nearest sky
+// at each of three levels of darkness, with directions (spec D-R7). The card the page opens on is built here from the
+// same record the browser reads (public/data/revamp_regencies.json), so it shows without JavaScript; the search loads
+// the record when the reader reaches the section. #find=<shapeID> in the address opens a regency directly.
+import { readFileSync } from "node:fs";
+import { cardHTML } from "../lib/finder.js";
+
+interface Props { levels: Record<string, number>; initial: string }
+const { levels, initial } = Astro.props;
+const RR = JSON.parse(readFileSync("public/data/revamp_regencies.json", "utf8"));
+const startId = Object.keys(RR).find((k) => RR[k].name === initial) ?? Object.keys(RR)[0];
+const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+<div class="finder" id="finder" data-base={base} data-levels={JSON.stringify(levels)} data-start={startId}>
+  <div class="fd-search" role="search">
+    <label for="fd-q">Find your regency or city</label>
+    <div class="fd-box">
+      <input id="fd-q" type="text" autocomplete="off" spellcheck="false" placeholder="Type a name: Sleman, Kota Bandung, Jayapura…"
+        role="combobox" aria-expanded="false" aria-controls="fd-list" aria-autocomplete="list" />
+      <ul id="fd-list" role="listbox" hidden></ul>
+    </div>
+    <p class="fd-status" aria-live="polite"></p>
+  </div>
+  <article class="fd-card" aria-live="polite"><Fragment set:html={cardHTML(RR[startId], levels, { now: new Date() })} /></article>
+</div>
+
+<script>
+  import { loadRegencies, cardHTML } from "../lib/finder.js";
+  const root = document.getElementById("finder");
+  if (root) {
+    const base = root.dataset.base ?? "";
+    const LV = JSON.parse(root.dataset.levels || "{}");
+    const q = root.querySelector<HTMLInputElement>("#fd-q")!;
+    const list = root.querySelector<HTMLUListElement>("#fd-list")!;
+    const card = root.querySelector<HTMLElement>(".fd-card")!;
+    const status = root.querySelector<HTMLElement>(".fd-status")!;
+    let data: Record<string, any> | null = null, names: { id: string; name: string; prov: string; key: string }[] = [];
+    let hits: typeof names = [], active = -1;
+    const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^kota\s+|^kab(upaten)?\.?\s+/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const ready = () => loadRegencies(base).then((d) => {
+      if (!data) {
+        data = d;
+        names = Object.entries(d).map(([id, e]: [string, any]) => ({ id, name: e.name, prov: e.province ?? "", key: norm(`${e.name} ${e.province ?? ""}`) }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+      return d;
+    }).catch((err) => { status.textContent = `${err.message}. Reload the page to try again.`; throw err; });
+    const show = (id: string, push = true) => {
+      if (!data?.[id]) return;
+      card.innerHTML = cardHTML(data[id], LV);
+      if (push) history.replaceState(null, "", `#find=${id}`);
+      status.textContent = "";
+    };
+    const close = () => { list.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); active = -1; };
+    const paint = () => {
+      list.replaceChildren();
+      hits.forEach((h, i) => {
+        const li = document.createElement("li");
+        li.id = `fd-o-${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(i === active));
+        const b = document.createElement("b"); b.textContent = h.name;
+        const s = document.createElement("span"); s.textContent = h.prov;
+        li.append(b, s);
+        li.addEventListener("mousedown", (ev) => { ev.preventDefault(); pick(i); });
+        list.appendChild(li);
+      });
+      list.hidden = !hits.length; q.setAttribute("aria-expanded", String(!!hits.length));
+      if (active >= 0) q.setAttribute("aria-activedescendant", `fd-o-${active}`); else q.removeAttribute("aria-activedescendant");
+    };
+    const pick = (i: number) => { const h = hits[i]; if (!h) return; q.value = h.name; close(); show(h.id); };
+    q.addEventListener("focus", () => { ready().catch(() => {}); });
+    q.addEventListener("input", async () => {
+      await ready().catch(() => null);
+      const t = norm(q.value);
+      if (!t) { hits = []; close(); return; }
+      const starts = names.filter((n) => n.key.startsWith(t)), inside = names.filter((n) => !n.key.startsWith(t) && n.key.includes(t));
+      hits = [...starts, ...inside].slice(0, 8); active = hits.length ? 0 : -1;
+      if (!hits.length) status.textContent = "No regency or city by that name. Try part of the name, without “Kabupaten” or “Kota”.";
+      else status.textContent = "";
+      paint();
+    });
+    q.addEventListener("keydown", (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % hits.length; paint(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + hits.length) % hits.length; paint(); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(Math.max(0, active)); }
+      else if (e.key === "Escape") close();
+    });
+    q.addEventListener("blur", () => setTimeout(close, 120));
+    // the card the page opens on was built with the build's date: once the record is here, it is redrawn with today's
+    // new moons, or with the regency the address names
+    const want = new URLSearchParams(location.hash.slice(1)).get("find");
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((x) => x.isIntersecting)) return;
+      io.disconnect();
+      ready().then(() => show(want && data?.[want] ? want : root.dataset.start!, false)).catch(() => {});
+    }, { rootMargin: "400px 0px" });
+    io.observe(root);
+    if (want) ready().then(() => { if (data?.[want]) { show(want, false); root.scrollIntoView(); } }).catch(() => {});
+    // a link elsewhere on the page (the map's panel) opens a regency here by its address
+    addEventListener("hashchange", () => {
+      const id = new URLSearchParams(location.hash.slice(1)).get("find");
+      if (id) ready().then(() => { if (data?.[id]) { show(id, false); root.scrollIntoView({ block: "start" }); } }).catch(() => {});
+    });
+  }
+</script>

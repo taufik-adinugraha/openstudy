@@ -1,54 +1,244 @@
 ---
-// Flagship A — page anatomy per spec §A5.
-// Dark-first, data-case="nightlights" identity (spec §A6).
+// Is your night getting brighter? The night-lights case's one main page, rebuilt in October 2026 around eight questions
+// people ask: does everyone have electricity, is it getting brighter and does that mean more people or more money, what
+// the night sky looks like without the glow, what the light does, whether anything limits it here and abroad, Nyepi
+// from space, and where to go to see the Milky Way. The story comes first, in the video's order, under the year-by-year
+// night picture; then the regency finder and "Explore the data"; last, once each: what this does not show, how sure we
+// are, daily operations, sources, the words on the page and the colophon.
+//
+// Figures come from the study's records: plain.json (the monthly light record), revamp.json and
+// public/data/revamp_regencies.json (spec/revamp-2026-10.md, run on the research VM), calibration.json (light and the
+// economy); facts from outside the study come from context.json, each with its source, its wording checked against the
+// source's own text by pipeline/context.py. Nothing here is typed. Where a sentence says a share in words ("one in six"),
+// the words are used only while the record still says so, and the percentage is printed otherwise.
 import "../styles/tokens.css";
+import "../styles/case.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
-// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
-// the issue template arrive with the operational block, so neither is copied per template.
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./index.astro?raw";
+import P from "../data/plain.json";
+import RV from "../data/revamp.json";
+import CX from "../data/context.json";
+import AR from "../data/article.json";
+import Hero from "../components/Hero.astro";
+import SkySlider from "../components/SkySlider.astro";
+import SkyMaps from "../components/SkyMaps.astro";
+import NyepiSwipe from "../components/NyepiSwipe.astro";
+import Finder from "../components/Finder.astro";
+import Explore from "../components/Explore.astro";
+import { builtISO, said } from "../lib/asof.js";
+import { f, pc, pct, int, spct, mil, word, Word, join, cap, mlabel, yearIn, inN, place, MONTHS } from "../lib/fmt.js";
+import { hbars, shares, monthly, scatter, bullet } from "../lib/charts.js";
+import { cite } from "../lib/cite.js";
+
+const CAL = JSON.parse(readFileSync("public/data/calibration.json", "utf8"));
+const RR = JSON.parse(readFileSync("public/data/revamp_regencies.json", "utf8"));
+const IMG = JSON.parse(readFileSync("public/img/images.json", "utf8"));
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
-import "maplibre-gl/dist/maplibre-gl.css";
-import summary from "../data/summary.json";
-import A from "../data/article.json";
-
-// Read from the record rather than typed — see /standards/. The 2020 pair below comes
-// from coverage.rows, found by year rather than by row position: `lights` is the mean of
-// that year's monthly log-growth and `bps` is the published annual figure, which is
-// exactly the comparison the sentence makes.
-const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
-const pctN = (v, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
-const cov2020 = A.coverage.rows.find((r) => r.year === 2020) ?? {};
-// the sentence carries the direction in the verb "fell", so the number is unsigned
-const fell = (v, d = 1) => (v == null ? "—" : `${(Math.abs(v) * 100).toFixed(d)}%`);
-
-const vintage = summary.latestMonth;
-const vintageLabel = new Date(vintage + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const javaPct = Math.round(summary.javaShareSOL * 100);
-const landPct = (summary.javaLandShare * 100).toFixed(1);
-const maxSol = summary.topSol[0].v;
-const maxMean = summary.topMean[0].v;
-// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
-// before concatenation. Used by the view switcher at the foot of the page.
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const QUESTION = "Is your night getting brighter?";
+const TITLE = `${QUESTION} — Indonesia's night lights, measured`;
+const SRC = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
+const cites = (ids) => ids.map((id) => SRC[id]).filter(Boolean);
+
+// ── the light ──────────────────────────────────────────────────────────────────────────────────────────────────
+const CH = P.change, JV = P.java;
+const FIRST = mlabel(P.firstMonth), LAST = mlabel(P.latestMonth), Y0 = P.firstMonth.slice(0, 4);
+// The growth is said as the record's yearly rate, a slope through every month. The ratio of the last month's trend to the
+// first's (national_ratio) is not used: both ends are the trend's least certain points, and the last months, the clearest
+// the satellite has had since the record began, pull the end of the trend up.
+const COV_LAST = P.national[P.national.length - 1].cov, COV_MAX = Math.max(...P.national.map((x) => x.cov));
+const lastIsClearest = COV_LAST === COV_MAX;
+const G = RV.growth;
+const r2pop = G.r2.population < 0.01 ? "less than 1%" : `about ${pc(G.r2.population)}`;
+const LV25 = CAL.levels.find((l) => l.year === 2025) ?? CAL.levels[CAL.levels.length - 1];
+const GA1 = AR.gates["G-A1"], GA2 = AR.gates["G-A2"];
+
+// ── people in the dark ─────────────────────────────────────────────────────────────────────────────────────────
+const D = RV.people_dark, E = CX.electrification, HL = D.highlands;
+const oneIn = (v, lo, hi, words) => (v > lo && v < hi ? words : pc(v));
+const LOW = D.lowest_electricity.slice(0, 3);
+const lowWords = LOW.every((r) => r.households_with_electricity_pct > 22 && r.households_with_electricity_pct < 30)
+  ? "only about one home in four has electricity at all" : `only ${join(LOW.map((r) => pct(r.households_with_electricity_pct)))} of homes have electricity`;
+const KITS_Q = E.figures.solar_kit_households_q3;
+// the fixed thresholds the count was also run at, read from the record's own keys ("share_at_0_5nW" -> 0.5)
+const FIXED = Object.entries(D).filter(([k]) => /^share_at_\d+_\d+nW$/.test(k)).map(([k, v]) => [k.match(/(\d+)_(\d+)/).slice(1).join("."), v]);
+// the BPS WebAPI's terms ask every page that shows its data to say so, in these words
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
+const FIXED_SAID = join(FIXED.map(([t, v], i) => (i ? `${pc(v)} at ${t}` : `${pc(v)} at a fixed threshold of ${t} nW/cm²/sr`)));
+
+// ── light with no one under it ─────────────────────────────────────────────────────────────────────────────────
+const FL = P.flares;
+const WO = Object.values(RR).filter((e) => e.well_observed && e.growth_pct_yr != null);
+const FAST = [...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr).slice(0, 6);
+const BOATS = CX.boats;
+
+// ── the sky ────────────────────────────────────────────────────────────────────────────────────────────────────
+const AT = CX.sky_atlas, ATF = AT.figures;
+const quarter = ATF.people_no_milky_way_pct > 23 && ATF.people_no_milky_way_pct < 27 ? `a quarter (${pct(ATF.people_no_milky_way_pct, 1)})` : pct(ATF.people_no_milky_way_pct, 1);
+const LVL = { polluted: ATF.polluted_above / ATF.natural, mw_lost: ATF.milky_way_lost_above / ATF.natural, no_adapt: ATF.no_dark_adaptation_above / ATF.natural };
+const SK = RV.sky, [SY0, SY1] = SK.years;
+const M0 = SK.people[`model_${SY0}`], M1 = SK.people[`model_${SY1}`];
+const TIM = SK.sites.Timau, BOS = SK.sites.Bosscha;
+const timesBrighter = 10 ** (0.4 * (TIM[`${SY1}_mag`] - BOS[`${SY1}_mag`]));
+const SF = CX.effects.stars_fading;
+const mwThird = M1.milky_way_lost > 0.29 && M1.milky_way_lost < 0.335 ? "nearly one in three" : pc(M1.milky_way_lost);
+const mwFifth = M0.milky_way_lost > 0.18 && M0.milky_way_lost < 0.22 ? "one in five" : pc(M0.milky_way_lost);
+
+// ── Nyepi ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const NY = RV.nyepi, NYC = CX.nyepi;
+// the record's wording after its first sentence (that one gives the published study's finding, said on its own below)
+const NY_REST = NYC.wording.split(/(?<=\.) (?=[A-Z])/).slice(1).join(" ");
+
+// ── where to see the stars ─────────────────────────────────────────────────────────────────────────────────────
+const DS = RV.darksky, DSS = DS.summary;
+const city = (n) => DS.cities.find((c) => c.name === n);
+const JKT = city("Kota Jakarta Pusat"), YOG = city("Kota Yogyakarta");
+const about = (km) => (km >= 100 ? Math.round(km / 10) * 10 : Math.round(km));
+const NODARK = DS.no_truly_dark_on_island.names;
+const BALI = ["Badung", "Bangli", "Buleleng", "Gianyar", "Jembrana", "Karangasem", "Klungkung", "Kota Denpasar", "Tabanan"];
+const MADURA = ["Bangkalan", "Pamekasan", "Sampang", "Sumenep"];
+const baliMadura = [...BALI, ...MADURA].every((n) => NODARK.includes(n));
+const ratioOf = (mag) => 10 ** ((22 - mag) / 2.5) - 1;
+const citiesLost = DS.cities.filter((c) => ratioOf(c.sky_mag) >= LVL.mw_lost).length;
+const LEVELS_FINDER = { pristine: DS.levels_ratio.pristine, truly_dark: DS.levels_ratio.truly_dark, milky_way: DS.levels_ratio.milky_way,
+  polluted: LVL.polluted, mw_lost: LVL.mw_lost, no_adapt: LVL.no_adapt };
+const CLEAR_TOP = DS.clearest_month_top, CLEAR_SHARE = DS.clearest_month_by_people[CLEAR_TOP];
+
+// ── rules ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const IR = CX.indonesia_rules;
+const TL = [
+  { date: IR.west_java_2016.enacted, text: IR.west_java_2016.wording, src: IR.west_java_2016.sources },
+  { date: IR.presidential_2018.enacted, text: IR.presidential_2018.wording, src: IR.presidential_2018.sources },
+  { date: CX.timau.park.announced, text: CX.timau.park.wording, src: CX.timau.park.sources },
+  { date: CX.bosscha.searchlights_2024.night, text: CX.bosscha.searchlights_2024.wording, src: [CX.bosscha.searchlights_2024.source] },
+  { date: IR.west_bandung_2024.enacted, text: IR.west_bandung_2024.wording, src: [IR.west_bandung_2024.source] },
+  { date: IR.west_bandung_promise.date, text: IR.west_bandung_promise.wording, src: [IR.west_bandung_promise.source] },
+  { date: CX.timau.telescope.first_light, text: CX.timau.telescope.wording, src: CX.timau.telescope.sources },
+].map((t) => ({ ...t, t: Date.parse(t.date) || Date.parse(`1 ${t.date}`) || 0 })).sort((a, b) => a.t - b.t);
+const ABROAD = [...CX.laws_abroad].sort((a, b) => a.year - b.year);
+const DSK = CX.darksky;
+
+// ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
+const ANSWER = `Almost everywhere, yes: since ${Y0}, Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year, in ${int(CH.n_up)} of its ${int(P.n_regencies)} regencies and cities. Yet ${inN(D.share)} Indonesians still live where no light is seen from space, and ${mwThird} can no longer see the Milky Way from home.`;
+const STANDFIRST = `Satellites measure Indonesia's lights every night, and this page reads them for every regency and city. The light grows far faster than the number of people or the economy, and neither explains where it grew. Officially almost every home has electricity, yet about ${mil(D.people, 0)} people live where no light is seen at night. And as the lights spread, the stars fade.`;
+const BUILT = builtISO();
+const D_FROM = Math.min(Number(Y0), SY0, NY.usable_years[0]);
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${D_FROM} to ${LAST}`;
+const GL_WHAT = `Indonesia's nights, measured from space: how much light each of its ${int(P.n_regencies)} regencies and cities sends up, where people live without light, how bright the night sky has become, what the light does, and what one night of silence on Bali looks like. After the story come the data, to explore.`;
+const GL_WHY = `Light at night shows where people have electricity, and where they do not. It also hides the stars: from ${citiesLost} of the ${DS.cities.length} big cities on this page, the Milky Way can no longer be seen. And it harms sea turtles, insects and corals.`;
+const GL_USE = `Slide the glow onto a real night sky and watch the Milky Way disappear. Wipe between an ordinary night and Nyepi over Bali. Find your regency: how many of its people live in the dark, how bright its sky is, and the nearest place to see the Milky Way, with directions.`;
+
+// ── pictures ───────────────────────────────────────────────────────────────────────────────────────────────────
+const javaAria = `Java's share of Indonesia's light at night, ${pc(JV.light_share)}, against its share of the land, ${pc(JV.grid_share, 1)}`;
+const javaRows = (short) => [
+  { label: short ? "Light" : "Share of the light", v: JV.light_share, cls: "k-L", lab: pc(JV.light_share), tip: `Java's share of Indonesia's light at night\n${pc(JV.light_share, 1)}` },
+  { label: short ? "Land" : "Share of the land", v: JV.grid_share, cls: "k-X", lab: pc(JV.grid_share, 1), tip: `Java's share of Indonesia's land\n${pc(JV.grid_share, 1)}` },
+];
+const javaW = shares(javaRows(false), { W: 640, lw: 150, aria: javaAria });
+const javaN = shares(javaRows(true), { W: 360, lw: 64, small: true, aria: javaAria });
+
+const base0 = P.national[0].tr;
+const natPts = P.national.map((x) => ({ m: x.m, v: (x.tr / base0) * 100, cov: x.cov,
+  tip: `${mlabel(x.m)}\nIndonesia's light: ${f((x.tr / base0) * 100, 0)} (${FIRST} = 100)\nthe satellite saw ${pc(x.cov)} of the country clearly` }));
+const natAria = `Indonesia's light at night, month by month from ${FIRST} to ${LAST}, as an index with ${FIRST} at 100; it ends near ${f(natPts.at(-1).v, 0)}`;
+const natW = monthly(natPts, { W: 640, H: 250, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much of the country the satellite saw clearly, each month", aria: natAria });
+const natN = monthly(natPts, { W: 360, H: 220, l: 40, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much it saw clearly", aria: natAria });
+
+const scPts = (key) => WO.filter((e) => e[key] != null).map((e) => ({ x: e[key], y: e.growth_pct_yr, emph: e.name === "Halmahera Tengah",
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year\n${key === "pop_pct_yr" ? "people" : "economy (real GRDP)"} ${spct(e[key], 1)} a year` }));
+const scPop = scatter(scPts("pop_pct_yr"), { W: 340, H: 300, xmin: -1, xmax: 4, ymin: -32, ymax: 40, xt: [-1, 0, 1, 2, 3, 4], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
+  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "people, a year", ylab: "light, a year", cls: "k-L",
+  note: `explains ${r2pop}`, aria: `Each regency's light growth against its population growth, ${G.window.population[0]} to ${G.window.population[1]}: no pattern; population growth explains ${r2pop} of the differences` });
+const scGdp = scatter(scPts("gdp_pct_yr"), { W: 340, H: 300, xmin: -2, xmax: 16, ymin: -32, ymax: 40, xt: [0, 4, 8, 12, 16], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
+  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "economy, a year", ylab: "light, a year", cls: "k-L",
+  note: `explains about ${pc(G.r2.gdp)}`, aria: `Each regency's light growth against its economic growth, ${G.window.gdp[0]} to ${G.window.gdp[1]}: no clear pattern; economic growth explains about ${pc(G.r2.gdp)} of the differences` });
+
+const PROV = [...D.provinces].sort((a, b) => b.dark_share - a.dark_share);
+// the darkest province where nearly every home is still on PLN: the example that dark is not the same as unconnected
+const CONNECTED_DARK = PROV.find((p) => p.households_with_pln_pct >= 90);
+// (sentences with nested template strings are built here: Astro's template parser misreads them inline)
+const DARK_ON_PLN = CONNECTED_DARK ? `In ${CONNECTED_DARK.name}, ${pc(CONNECTED_DARK.dark_share)} of people live where no light is seen, yet ${f(CONNECTED_DARK.households_with_pln_pct, 0)}% of homes are on PLN: lights in small villages are often too faint or too few for the satellite to see.` : "";
+const provRows = PROV.slice(0, 10).map((p) => ({ label: p.name, v: p.dark_share * 100, lab: `${pc(p.dark_share)} · ${f(p.households_with_pln_pct, 0)}% on PLN`,
+  tip: `${p.name}\n${pc(p.dark_share)} of its people live where no light is seen (${int(p.dark_people)})\nhouseholds on PLN: ${f(p.households_with_pln_pct, 1)}%\nhouseholds with any electricity: ${f(p.households_with_electricity_pct, 1)}%` }));
+const provAria = "The ten provinces where the largest share of people live where no light is seen, 2025, with the share of their homes on PLN";
+const provW = hbars(provRows, { W: 640, lw: 190, r: 150, cls: "k-D", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: provAria });
+const provN = hbars(provRows.map((r) => ({ ...r, lab: `${f(r.v, 0)}%` })), { W: 360, lw: 128, r: 44, small: true, cls: "k-D", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: provAria });
+
+const fastRows = FAST.map((e, i) => ({ label: e.name, v: e.growth_pct_yr, emph: i === 0, lab: `${spct(e.growth_pct_yr)} a year`,
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year, 2018 to 2025\npeople ${spct(e.pop_pct_yr, 1)} a year` }));
+const fastAria = `The six regencies whose light grew fastest from 2018 to 2025, among those seen clearly enough`;
+const fastW = hbars(fastRows, { W: 640, lw: 170, r: 110, cls: "k-L", fmt: (v) => `${f(v, 0)}%`, aria: fastAria });
+const fastN = hbars(fastRows.map((r) => ({ ...r, lab: spct(r.v, 0) })), { W: 360, lw: 136, r: 46, small: true, cls: "k-L", fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: fastAria });
+
+const skyRows = [
+  { label: `Polluted sky, ${SY0}`, v: M0["8%"] * 100, emph: false, lab: pc(M0["8%"]), tip: `Under a polluted sky, ${SY0}\n${pc(M0["8%"], 1)} of Indonesians, on the study's map` },
+  { label: `Polluted sky, ${SY1}`, v: M1["8%"] * 100, cls: "k-S", lab: pc(M1["8%"]), tip: `Under a polluted sky, ${SY1}\n${pc(M1["8%"], 1)} of Indonesians` },
+  { label: `Milky Way lost, ${SY0}`, v: M0.milky_way_lost * 100, emph: false, lab: pc(M0.milky_way_lost), tip: `Cannot see the Milky Way from home, ${SY0}\n${pc(M0.milky_way_lost, 1)} of Indonesians` },
+  { label: `Milky Way lost, ${SY1}`, v: M1.milky_way_lost * 100, cls: "k-S", lab: pc(M1.milky_way_lost), tip: `Cannot see the Milky Way from home, ${SY1}\n${pc(M1.milky_way_lost, 1)} of Indonesians` },
+];
+const skyAria = `Share of Indonesians under a polluted sky and unable to see the Milky Way from home, ${SY0} and ${SY1}, on the study's map`;
+const skyW = hbars(skyRows, { W: 640, lw: 170, r: 60, cls: "k-S", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: skyAria });
+const skyN = hbars(skyRows, { W: 360, lw: 140, r: 40, small: true, cls: "k-S", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: skyAria });
+
+const nyRows = Object.entries(NY.bali_ratio_by_year).map(([y, r]) => ({ label: y, v: r * 100, lab: pc(r, 1), emph: Number(y) === IMG.nyepi.year,
+  tip: `Nyepi ${y}\nBali's light: ${pc(r, 1)} of the nights around it` }));
+const nyAria = `Bali's light on Nyepi as a share of the clear nights around it, in the ${word(NY.usable_years.length)} years clear enough to measure`;
+const nyW = hbars(nyRows, { W: 640, lw: 60, r: 70, cls: "k-L", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: nyAria });
+const nyN = hbars(nyRows, { W: 360, lw: 46, r: 50, small: true, cls: "k-L", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: nyAria });
+
+// ── how sure we are: each check against its pass mark ──────────────────────────────────────────────────────────
+const CK = Object.fromEntries(RV.checks.map((c) => [c.id, c]));
+const num = (s) => Number((String(s).match(/[\d.]+/) ?? [NaN])[0]);
+const CHECKS = [
+  { id: "C-R1", name: "Dark regencies are where homes lack electricity", v: CK["C-R1"].result, ref: num(CK["C-R1"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the regencies in the same order, from 0 (not at all) to 1 (exactly)",
+    plain: "Regency by regency, where more people live in the dark, the household survey finds more homes without electricity." },
+  { id: "C-R2", name: "Dark provinces are where homes are not on PLN", v: CK["C-R2"].result, ref: num(CK["C-R2"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the provinces in the same order, from 0 to 1",
+    plain: "Province by province, the same holds against homes connected to PLN, more strongly." },
+  { id: "C-R3", name: "The count holds with another population map", v: CK["C-R3"].result, ref: num(CK["C-R3"].pass_mark), dir: "<=", o: { min: 0, max: 6, fmt: (v) => `${f(v, 1)} pts` }, unit: "the gap between the two national shares, in percentage points",
+    plain: `It does not hold: with the GHS-POP map, the national share moves by ${f(CK["C-R3"].result, 1)} percentage points, more than the ${f(num(CK["C-R3"].pass_mark), 0)} allowed. The order of regencies stays almost the same. So the page gives the count as a range.` },
+  { id: "C-R4", name: "More people explain more light", v: CK["C-R4"].result, ref: num(CK["C-R4"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "the share of the differences explained, from 0 to 1",
+    plain: `It does not: population growth explains ${r2pop} of the differences in how fast the light grew.` },
+  { id: "C-R5", name: "The sky map matches the atlas where it was not fitted", v: CK["C-R5"].result, ref: num(CK["C-R5"].pass_mark), dir: "<=", o: { min: 0, max: 0.5, fmt: (v) => f(v, 2) }, unit: "the typical gap from the atlas, in magnitudes (smaller is closer)",
+    plain: "On Sulawesi, Kalimantan and Nusa Tenggara, which the model never saw, it matches the 2014 atlas closely." },
+  { id: "C-R6", name: "The sky map agrees with astronomers' measurements", v: CK["C-R6"].result, ref: num(CK["C-R6"].pass_mark.replace(/^at least /, "")), dir: ">=", o: { min: 0, max: 3, fmt: (v) => f(v, 1) }, unit: "how much darker Timau's sky is than Bosscha's, in magnitudes",
+    plain: "Mount Timau comes out much darker than Bosscha, as measured on the ground." },
+  { id: "C-R7", name: "Bali goes dark on Nyepi, its neighbours do not", v: CK["C-R7"].result, ref: num(CK["C-R7"].pass_mark), dir: "<=", o: { min: 0, max: 0.4, fmt: (v) => pc(v) }, unit: "Bali's light on Nyepi in its brightest clear year, as a share of a normal night",
+    plain: `In every clear year, Bali's light fell to at most ${pc(NY.bali_ratio_max)} of the nights around it, while Lombok and East Java stayed lit.` },
+  { id: "G-A1", name: "Light shows where the economy is", v: GA1.min_r2, ref: GA1.threshold, dir: ">=", status: GA1.pass ? "pass" : "fail", o: { min: 0, max: 1 }, unit: "the share of the differences explained, in the weakest year",
+    plain: `Richer regencies are brighter: the size of the economy explains at least ${pc(GA1.min_r2)} of the differences in brightness, every year.` },
+  { id: "G-A2", name: "Growth in light tracks growth in the economy", v: GA2.prov_win_rate, ref: GA2.threshold, dir: ">=", status: GA2.pass ? "pass" : "fail", o: { min: 0, max: 1, fmt: (v) => pc(v) }, unit: "the share of provinces where the light's forecast beat a simple guess",
+    plain: `It does not: a forecast of economic growth from the light beat simply repeating last year's growth in ${GA2.prov_win_rate < 0.5 ? "fewer than half" : pc(GA2.prov_win_rate)} of the provinces.` },
+].map((c) => ({ ...c, status: c.status ?? CK[c.id]?.verdict }));
+const bulletOf = (c) => bullet([{ title: c.name, v: c.v, ref: c.ref, dir: c.dir, status: c.status }], { W: 300, ...c.o, aria: `${c.name}: the result against its pass mark` });
+const nPass = CHECKS.filter((c) => c.status === "pass").length, nFail = CHECKS.filter((c) => c.status === "fail").length;
+const ICON = { pass: "✓", fail: "✕" };
+
+// the operational verdict, written by the case register; a missing or unwritten field renders nothing
+const ok = (v) => typeof v === "string" && v.trim() !== "" && !/\bTODO\b/.test(v);
+const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1)}${/[.!?]$/.test(v.trim()) ? "" : "."}` : "");
+
+const SECTIONS = [["seen", "From space"], ["brighter", "Brighter"], ["dark", "In the dark"], ["nopeople", "No one under it"], ["stars", "Milky Way"],
+  ["harm", "Harm"], ["rules", "Rules"], ["nyepi", "Nyepi"], ["find", "Find a dark sky"], ["you", "For you"], ["explore", "Explore the data"],
+  ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+
+// the words this page uses, in the order the glossary defines them
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, CHECKS.map((c) => [c.name, c.plain]),
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), Object.values(CX.effects).map((e) => e.wording), TL.map((t) => t.text),
+  ABROAD.map((a) => a.wording), E.wording, NYC.wording, BOATS.wording, AT.wording, CX.bosscha.sky.wording, DSK.wording);
 ---
 <html lang="en" data-case="nightlights" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
-         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
-         openstudy app serves the icon at the host root, so an absolute path reaches it
-         from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
-         WhatsApp: there was nothing to render. Each case already ships a screenshot named
-         for its slug, so the card shows the instrument itself. Absolute URL and a raster
-         file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Monthly night-time radiance for all 514 Indonesian regencies, 2018 onward. Whether the lights are spreading, where they are not, and why a widely cited relationship between night lights and electrification does not survive re-testing." />
-    <meta name="twitter:description" content="Monthly night-time radiance for all 514 Indonesian regencies, 2018 onward. Whether the lights are spreading, where they are not, and why a widely cited relationship between night lights and electrification does not survive re-testing." />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta name="twitter:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -56,1281 +246,437 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Nighttime-Lights Economic Pulse" />
-    <meta name="description" content="Monthly night-time radiance for all 514 Indonesian regencies, 2018 onward. Whether the lights are spreading, where they are not, and why a widely cited relationship between night lights and electrification does not survive re-testing." />
-    <title>Nighttime-Lights Economic Pulse</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <meta property="og:title" content={TITLE} />
+    <meta name="description" content={STANDFIRST} />
+    <title>{TITLE}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp">NIGHTTIME-LIGHTS ECONOMIC PULSE</span>
-      <span class="stamp dim">DATA THROUGH {vintage} · {summary.monthCount} MONTHS · NASA BLACK MARBLE</span>
+      <span class="stamp">INDONESIA'S NIGHT LIGHTS, MEASURED</span>
+      <span class="stamp dim">LIGHT TO {LAST.toUpperCase()}<span class="hash"> · NASA BLACK MARBLE</span></span>
     </header>
+
     <main id="content">
+      <Hero title={QUESTION} answer={ANSWER} latest={LAST} />
 
-    <section class="hero">
-      <img id="hero-still" src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/hero.jpg`}
-           alt={`Indonesia at night, ${vintage} — NASA Black Marble radiance rendered in amber`} />
-      <div class="frames" id="hero-frames" hidden aria-hidden="true">
-        <img class="f a" alt="" /><img class="f b" alt="" />
-      </div>
-      <div class="hero-copy">
-        <h1>From orbit, Indonesia looks like this.</h1>
-        <p>This dashboard shows how much light each of Indonesia's <b>{A.bps.n_regencies}</b>
-        regencies sends into the night sky, measured from space every month from
-        {summary.national[0].month} to {vintage}. It matters because night light is often offered as
-        a quick guide to regional economies: here it shows where activity is, but growth estimates
-        built on it were on average
-        <b>{Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}%</b> further off
-        than simply repeating last year's growth. Below: where the light is, how it compares with
-        official GDP, and a map you can play month by month, with any regency's history a click
-        away.</p>
-        <span class="stamp dim" id="hero-prod">VJ146A3 · {vintage} · 15 ARC-SECOND COMPOSITE</span>
-      </div>
-      <div class="year-hud" id="hero-hud" hidden aria-live="off">
-        <span class="year" id="hero-year"></span>
-        <span class="stamp dim">ANNUAL COMPOSITES · ONE FIXED STRETCH</span>
-      </div>
-      <div class="year-bar" id="hero-bar" hidden aria-label="year"><b></b></div>
-      <div class="scroll-hint" aria-hidden="true">▾</div>
-    </section>
-
-    <section class="chapter">
-      <span class="eyebrow">01 · Concentration</span>
-      <h2>Java carries the light</h2>
-      <p class="big-stat">In {vintageLabel}, <b class="amber">{javaPct}%</b> of Indonesia’s night light
-      came from <b class="amber">{landPct}%</b> of its land.</p>
-      <div class="share-bars" role="img" aria-label={`Java: ${javaPct}% of lights, ${landPct}% of land`}>
-        <div class="share-row"><span class="stamp dim">LIGHT</span><div class="bar"><i style={`width:${javaPct}%`}></i></div></div>
-        <div class="share-row"><span class="stamp dim">LAND</span><div class="bar"><i style={`width:${landPct}%`}></i></div></div>
-      </div>
-      <p>One island holds the archipelago’s economic gravity. Every regency’s share
-      of that light — and how it moves month to month — is measurable from orbit.
-      That is what this instrument does.</p>
-    </section>
-
-    <section class="chapter">
-      <span class="eyebrow">02 · The pulse</span>
-      <h2>The series so far</h2>
-      <p>National sum of lights per month, 2018 to the latest composite; the
-      series grows by one month each time NASA publishes. Hollow points mark
-      monsoon months, where cloud cover leaves few clear observations — the
-      chart marks what the satellite could not see rather than guessing. Press play on the
-      map below to watch every regency move.</p>
-      <div id="pulse-chart" class="chart"></div>
-      <p class="footnote">Values are lights-implied activity, not GDP. The coverage-weighted,
-      seasonally adjusted version of this series meets BPS’s regional accounts in chapter 04.</p>
-    </section>
-
-    <section class="chapter">
-      <span class="eyebrow">03 · Where</span>
-      <h2>Where the light is · {vintage}</h2>
-      <div class="top-lists">
-        <div>
-          <h3 class="stamp">TOTAL LIGHT — BREADTH</h3>
-          <ol class="ranked">
-            {summary.topSol.map((r) => (
-              <li><span class="rname">{r.name}</span>
-                  <span class="rbar"><i style={`width:${(r.v / maxSol) * 100}%`}></i></span>
-                  <span class="rval">{r.v.toLocaleString()}</span></li>
-            ))}
-          </ol>
-        </div>
-        <div>
-          <h3 class="stamp">MEAN RADIANCE — INTENSITY</h3>
-          <ol class="ranked">
-            {summary.topMean.map((r) => (
-              <li><span class="rname">{r.name}</span>
-                  <span class="rbar"><i style={`width:${(r.v / maxMean) * 100}%`}></i></span>
-                  <span class="rval">{r.v}</span></li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      <p>Breadth and intensity tell different stories: industrial Bekasi and Bogor
-      lead on total light, while Jakarta’s dense urban cores lead on brightness per
-      pixel. (Kutai Kartanegara’s total is inflated by gas flaring — chapter 04
-      shows the flare mask that corrects for it.)</p>
-    </section>
-
-    <section class="chapter wide calib" id="calibration">
-      <span class="eyebrow">04 · Calibration</span>
-      <h2>The instrument, calibrated</h2>
-      <p>Do the lights actually track the economy? Here the index meets BPS’s
-      regional accounts: real PDRB for all {A.bps.n_regencies} regencies — annual and quarterly.
-      The verdict is two-sided, and both sides are printed. <b>Where</b> activity
-      is, lights explain about 70% of the cross-regency variation, every year
-      (the location check). <b>When</b> it moves, the short-run link is too weak to use: the
-      growth coefficient’s interval contains zero, and out of sample the mapping
-      loses to simply assuming last year’s growth. 2020 is usually offered as the
-      proof case; on our own numbers it is not one — lights fell {fell(cov2020.lights)} and GDP fell
-      {fell(cov2020.bps)}, but satellite coverage collapsed that year too, so signal and artefact
-      cannot be separated. The uncertainty bands below are that sentence, drawn.</p>
-
-      <div class="tiles" id="calib-tiles" hidden>
-        <div class="tile"><span class="t-label">Where · levels fit</span>
-          <span class="t-value" id="t-gate-v">—</span>
-          <span class="t-sub" id="t-gate-s"></span></div>
-        <div class="tile"><span class="t-label">Elasticity (within regency)</span>
-          <span class="t-value" id="t-el-v">—</span>
-          <span class="t-sub" id="t-el-s"></span></div>
-        <div class="tile"><span class="t-label">When · short-run growth link</span>
-          <span class="t-value" id="t-gr-v">—</span>
-          <span class="t-sub" id="t-gr-s"></span></div>
-        <div class="tile"><span class="t-label">Growth nowcast · withdrawn</span>
-          <span class="t-value amber" id="t-nc-v">—</span>
-          <span class="t-sub" id="t-nc-s"></span></div>
-      </div>
-
-      <div class="calib-block" id="calib-pulse-block" hidden>
-        <h3 class="stamp">LIGHTS-IMPLIED ACTIVITY VS OFFICIAL GROWTH · YEAR-ON-YEAR</h3>
-        <div class="chart-legend" aria-hidden="true">
-          <span class="key"><i class="k-line" style="border-color:#E8A33D"></i>LIGHTS-IMPLIED ACTIVITY (3-MO WINDOW)</span>
-          <span class="key"><i class="k-band" style="background:#E8A33D"></i>95% BAND</span>
-          <span class="key"><i class="k-line" style="border-color:#4BB8A9"></i>BPS REAL PDRB · ANNUAL</span>
-          <span class="key"><i class="k-dot" style="background:#4BB8A9"></i>BPS QUARTERLY (YOY)</span>
-        </div>
-        <div id="calib-pulse" class="chart"></div>
-        <p class="footnote" id="calib-pulse-note">Lights-implied growth = the quarterly growth calibration
-        (a + β·Δlog lights) applied to the deseasonalised national series; the band is a 95% interval from the
-        calibration’s parameter and residual uncertainty. It is an <b>activity index, never GDP</b>. The shaded
-        zone marks months BPS has not yet published; the growth nowcast for them is withdrawn (see the tile above).</p>
-      </div>
-
-      <div class="calib-block" id="calib-scatter-block" hidden>
-        <h3 class="stamp">LOCATION CHECK · LOG REAL PDRB ~ LOG LIGHTS, ONE DOT PER REGENCY <span class="gate-chip" id="sc-gate"></span></h3>
-        <div class="controls" style="flex-wrap:wrap; justify-content:flex-start; gap:10px;">
-          <div class="toggle sc-years" id="sc-years" role="group" aria-label="calibration year"></div>
-          <span class="stamp dim" id="sc-r2"></span>
-        </div>
-        <div class="scatter-row">
-          <div id="calib-scatter" class="chart"></div>
-          <div class="weak-list">
-            <h4 class="stamp dim" style="margin:0" id="wk-title">WHERE SATELLITE AND STATISTICS DISAGREE</h4>
-            <ol id="calib-weak"></ol>
-            <p class="footnote">Largest standardised residuals in the latest BPS year. A regency that is
-            bright but poor, or dark but rich, is one where the satellite and the statistical office tell
-            different stories — a question worth asking, and the most useful thing this instrument
-            produces. Hollow dots on the scatter are flare-corrected oil &amp; gas regencies.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="calib-block" id="calib-flares-block" hidden>
-        <h3 class="stamp">FLARES REMOVED BEFORE ANY OF THIS</h3>
-        <p class="footnote" id="calib-flares-note"></p>
-        <ol class="ranked" id="calib-flares"></ol>
-        <p class="footnote" id="calib-flares-src"></p>
-      </div>
-
-      <p class="footnote" id="calib-pending">Loading the calibration…</p>
-      <div id="calib-tip" hidden></div>
-    </section>
-
-    <section class="explore">
-      <div class="explore-head">
-        <span class="eyebrow">05 · Explore</span>
-        <h2>Every regency, every month</h2>
-        <div class="controls">
-          <label class="stamp dim">MONTH
-            <select id="month-select"></select>
-          </label>
-          <div class="toggle" role="group" aria-label="metric">
-            <button id="btn-sol" class="on">TOTAL LIGHT</button><button id="btn-mean">INTENSITY</button>
-          </div>
-        </div>
-        <p class="how-to-read"><b>Total light</b> is the sum of radiance falling inside a regency, so it
-        rewards size and breadth — big industrial regencies lead. <b>Intensity</b> is the mean radiance
-        per pixel, which is independent of size — dense city cores lead. Darker means dimmer, on a log
-        scale that is <b>fixed across all {A.deseason.months} months</b>, so colours are comparable as the player runs.
-        One consequence is worth knowing before you read the animation: a cloudy monsoon month goes dark
-        across the whole map because the satellite saw less of it, not because the lights went out. The
-        coverage figure below the slider tells you which months those are.</p>
-      </div>
-      <div id="map"></div>
-      <div class="map-foot">
-        <div class="legend" id="legend" aria-hidden="true">
-          <span class="stamp dim" id="legend-title">TOTAL LIGHT</span>
-          <div class="legend-ramp"><i></i></div>
-          <div class="legend-ticks" id="legend-ticks"></div>
-          <span class="legend-note stamp dim">log scale · fixed across all months · top 0.5% clipped</span>
-        </div>
-        <div class="player" aria-label="month player">
-          <button id="btn-play" aria-label="play">▶</button>
-          <input id="month-range" type="range" min="0" max="0" step="1" value="0" aria-label="month" />
-          <output class="month-out" id="hud-month"></output>
-          <div class="hud"><span id="hud-sol"></span><span id="hud-cov"></span><span id="hud-mover"></span></div>
-        </div>
-      </div>
-      <aside id="region-panel" hidden>
-        <button id="panel-close" aria-label="close">×</button>
-        <h3 id="panel-name"></h3>
-        <div class="stamp dim" id="panel-bps"></div>
-        <dl class="panel-stats">
-          <dt>SUM OF LIGHTS</dt><dd id="panel-sol"></dd>
-          <dt>MEAN RADIANCE</dt><dd id="panel-mean"></dd>
+      <section class="hero">
+        <p class="standfirst">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
+            {" "}<a href="#glossary">word list</a> at the end of the page.
+            <span class="gl-acts">
+              <a class="go" href="#find">Find the nearest dark sky <span aria-hidden="true">&darr;</span></a>
+              <a href="#stars">Watch the Milky Way fade</a>
+              <a href="#explore">Explore the data</a>
+            </span></dd></div>
         </dl>
-        <div id="panel-spark"></div>
-        <div class="stamp dim" id="panel-months"></div>
-      </aside>
-      <div id="tooltip" hidden></div>
-    </section>
-    <div id="chart-tip" hidden></div>
+      </section>
 
-    <section class="chapter review-cta">
-      <span class="eyebrow">06 · Technical article</span>
-      <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It replicates Gibson
-      et al. (2021) on Indonesian kabupaten and finds their rural verdict is a property of the sensor
-      product, not of night lights; it explains why the growth nowcast has been withdrawn; and it
-      corrects a claim this page used to make about 2020.</p>
-      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
-    </section>
+      <nav class="secnav" aria-label="Sections of this page">
+        <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={`#${id}`} data-sec={id}>{label}</a>)}</div>
+      </nav>
 
-    <footer class="method">
-      <span class="eyebrow">Methodology & sources</span>
-      <p>Radiance: NASA Black Marble VJ146A3 monthly composites (Román et al. 2018),
-      NOAA-20 VIIRS, 15 arc-second, QA-masked at &lt;2 cloud-free observations.
-      Boundaries: geoBoundaries gbOpen IDN ADM2 (CC BY 3.0 IGO), 2020 vintage, held fixed so district splits cannot create false growth.
-      Regional statistics: exact area-weighted extraction, {A.bps.n_regencies} regencies matched 1:1
-      to BPS codes. The opening timelapse uses annual composites VNP46A4 (Suomi-NPP, 2012–2017)
-      and VJ146A4 (NOAA-20, 2018→), every year rendered with the same fixed log stretch
-      (ceiling 30 nW/cm²·sr, block-max downsampling) — the two sensors are
-      cross-calibrated by NASA but not identical, so read the years, not the brightness.
-      <b>This index measures light, not GDP</b> — chapter 04 publishes the calibration against
-      BPS regional accounts (real PDRB ADHK per kabupaten/kota, BPS WebAPI: annual table {A.bps.annual_var},
-      quarterly table {A.bps.quarterly_var}) with its full fit statistics, including where the fit is weak.
-      Seasonal adjustment is coverage-weighted (monsoon months carry little weight) with a
-      Ramadan-overlap regressor on the Hijri calendar. Gas flares are masked with 3&nbsp;km
-      buffers around persistent sites from the VIIRS Nightfire global flare survey 2012–2019
-      (Elvidge &amp; Zhizhin 2021, ORNL DAAC, doi:10.3334/ORNLDAAC/1874, openly shared without
-      restriction); the raw series is kept alongside.</p>
-      <span class="stamp dim">AN OPENSTUDY.ID INSTRUMENT · PIPELINE RERUNS MONTHLY · GENERATED {vintage}</span>
-    </footer>
+      <article class="col">
+        <h2 id="seen">Satellites measure the lights every night</h2>
+        <p>Every night, at about half past one, satellites pass over Indonesia and measure its lights. Their instruments are sensitive
+          enough to see the lamps of fishing boats at sea. NASA cleans the measurements of moonlight and cloud and turns them into maps
+          called Black Marble. This study reads them for each of Indonesia's {int(P.n_regencies)} regencies and cities, month by month
+          from {FIRST}.</p>
+        <p>Java glows almost from end to end. It sends up {pc(JV.light_share)} of the country's light from {pc(JV.grid_share, 1)} of its land.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Java: {pc(JV.light_share)} of the light, {pc(JV.grid_share, 1)} of the land</span>
+            <span class="pdeck">Java's share of the light Indonesia sends up at night, against its share of the land.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={javaW} /></div><div class="cn"><Fragment set:html={javaN} /></div></div>
+          <p class="psrc">Source: NASA Black Marble (Román et al. 2018), monthly composites.</p>
+        </figure>
 
-    <script>
-      import maplibregl from "maplibre-gl";
-      import * as d3 from "d3";
+        <h2 id="brighter">Brighter almost everywhere</h2>
+        <p>Since {FIRST}, Indonesia's light at night has grown by about {f(CH.national_pct, 0)}% a year. It grew in {int(CH.n_up)} of the
+          {" "}{int(P.n_regencies)} regencies and cities.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Indonesia's light at night grows about {f(CH.national_pct, 0)}% a year</span>
+            <span class="pdeck">The trend of the light the whole country sends up, month by month, with {FIRST} at 100. Under it, how much of
+              the country the satellite saw through the clouds each month. In cloudy months the trend leans on the months around them.{lastIsClearest
+              ? ` ${LAST} was the clearest month since the record began (${pc(COV_LAST)} of the country seen), and the trend's last months rise
+              with it: the end of a trend moves most as new months arrive.` : ""}</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={natW} /></div><div class="cn"><Fragment set:html={natN} /></div></div>
+          <p class="psrc">Source: NASA Black Marble (VJ146A3), the study's monthly record; gas flares removed.</p>
+        </figure>
+        <p>Is that because there are more people, or because people are richer? The study compared the two, regency by regency, for the
+          {" "}{int(G.regencies)} regencies the satellite saw clearly enough. Population growth explains {r2pop} of the differences in how
+          fast the light grew. Economic growth explains only about {pc(G.r2.gdp)} of them. In the typical regency, the light grew
+          {" "}{f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people {f(G.median_pct_yr.pop_pct_yr, 1)}% and the economy
+          {" "}{f(G.median_pct_yr.gdp_pct_yr, 1)}%.</p>
+        <figure class="pfig viz wide">
+          <figcaption><span class="ptitle">Neither more people nor more money explains the brightening</span>
+            <span class="pdeck">One dot for each of the {int(G.regencies)} regencies seen clearly enough: how fast its light grew a year from
+              {" "}{G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)}, against how fast its people (left) and its economy (right) grew.
+              If either explained the light, the dots would line up. A few regencies beyond the edges are drawn as arrows on the edge.</span></figcaption>
+          <div class="sc-pair">
+            <div><p class="sc-h">Light growth and population growth</p><Fragment set:html={scPop} /></div>
+            <div><p class="sc-h">Light growth and economic growth</p><Fragment set:html={scGdp} /></div>
+          </div>
+          <p class="psrc">Sources: NASA Black Marble; BPS population {G.window.population[0]} to {G.window.population[1]} and real GRDP
+            {" "}{G.window.gdp[0]} to {G.window.gdp[1]}. The larger, ringed mark is Central Halmahera.</p>
+        </figure>
+        <p>Richer places do shine brighter: in {LV25.year}, the size of a regency's economy explained about {pc(LV25.r2)} of the differences
+          in how bright regencies are. But places growing richer faster do not brighten faster.</p>
+        <p>The satellite measures how much light goes up, not why it grew. And it cannot see light bluer than about 500 nanometres, where
+          white LED lamps shine most, so part of their light is never counted. <span class="srcin">({cites(["kyba-2023", "noirlab-2023"]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
 
-      /* visible failure beats silent emptiness (same pattern as the trade page) */
-      const failBanner = (msg) => {
-        let b = document.getElementById("err-banner");
-        if (!b) {
-          b = document.createElement("div"); b.id = "err-banner";
-          b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99;background:#3A1E1A;color:#F26D5B;font:12px ui-monospace,monospace;padding:10px 16px;border-top:1px solid #F26D5B;";
-          document.body.appendChild(b);
-        }
-        b.textContent = "⚠ " + msg;
-      };
-      addEventListener("error", (e) => failBanner("Script error: " + (e.message ?? e.type)));
-      addEventListener("unhandledrejection", (e) => failBanner("Load error: " + (e.reason?.message ?? e.reason)));
-      const sect = (name, fn) => { try { return fn(); } catch (err) { console.error(name, err); failBanner(`${name} failed: ${err.message ?? err}`); return null; } };
+        <h2 id="dark">{cap(inN(D.share))} live where no light is seen</h2>
+        <p>Officially, almost every home in Indonesia has electricity: {pct(E.figures.ratio_pct, 2)} at the {E.as_of.replace(/ \(.*\)$/, "")},
+          by the energy ministry's count. That count includes {int(KITS_Q)} homes with solar lamp kits handed out
+          {" "}from {E.solar_kits_handed_out.replace("-", " to ")}, and the ministry itself says the kits last three to five years, so most are thought to no
+          longer work. <span class="srcin">({cites([E.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <div class="bigpair viz" role="group" aria-label="Two counts of who has light">
+          <div class="bp"><b class="bp-n">{pct(E.figures.ratio_pct, 2)}</b><span class="bp-l">of homes have electricity, by the energy ministry's count, {yearIn(E.as_of)}</span></div>
+          <div class="bp dark"><b class="bp-n">{pc(D.share)}</b><span class="bp-l">of people, about {mil(D.people, 0)}, live where the satellite sees no light at night, {D.year}</span></div>
+        </div>
+        <p>From space, the picture is different. In {D.year}, {inN(D.share)} Indonesians, about {mil(D.people, 0)} people, lived where the
+          satellite saw no light at night.</p>
+        <p>Dark from space is not the same as no electricity. {cap(inN(D.java.share_of_all_dark))} of these people live on Java, where at
+          least {pct(D.java.households_with_electricity_pct_lowest, 2)} of homes in every province have power. Their village lights are
+          simply too faint to stand out against the glow around them.</p>
+        <p>Where the darkness is deepest, it does mean no power. In {place(HL.name)} ({HL.name}), about
+          {" "}{inN(HL.dark_share)} people live in the dark, and only {oneIn(HL.households_with_pln_pct / 100, 0.18, 0.23, "one home in five")} is
+          connected to PLN, the state power company. In {join(LOW.map((r) => r.name))}, {lowWords}.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Where the most people live in the dark</span>
+            <span class="pdeck">The ten provinces where the largest share of people live where no light is seen, {D.year}, with the share of
+              their homes connected to PLN, the state power company.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={provW} /></div><div class="cn"><Fragment set:html={provN} /></div></div>
+          <p class="psrc">Sources: NASA Black Marble {D.year}; BPS population {D.year} placed with Google Open Buildings; BPS household survey (Susenas) {D.year}.</p>
+        </figure>
+        <p>Province by province, the darker a province is from space, the fewer of its homes the national household survey finds on PLN: the
+          two put the provinces in much the same order. Regency by regency it holds too, more loosely. But dark is not always unconnected.
+          {" "}{DARK_ON_PLN}</p>
+        <p>How many people are counted in the dark also depends on the map of where people live. Two other maps give
+          {" "}{inN(D.share_ghs)} and {inN(D.share_hrsl)} ({pc(D.share_ghs)} and {pc(D.share_hrsl)}).</p>
 
-      const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-      const RAMP = ["#05070F", "#1B2447", "#7A5A22", "#E8A33D", "#FFEFC9"];
-      const state = { month: null, metric: "sol", region: null };
+        <h2 id="nopeople">Light with no one under it</h2>
+        <p>Some light has no one living under it. Gas flares, burning off unwanted gas at oil and gas fields, make about {pc(FL.national_share)}
+          {" "}of the light seen over Indonesia.</p>
+        <p>Industry adds its own light. Since {Y0}, no regency the satellite saw clearly has brightened faster than {place(FAST[0].name)}
+          {" "}({FAST[0].name}), home of the Weda Bay nickel park: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Where the light grew fastest</span>
+            <span class="pdeck">The six regencies whose light grew fastest, {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
+              among the {int(G.regencies)} seen clearly enough.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={fastW} /></div><div class="cn"><Fragment set:html={fastN} /></div></div>
+          <p class="psrc">Source: NASA Black Marble, the study's monthly record.</p>
+        </figure>
+        <p>At sea, boats that fish with lamps move from night to night, so a year's picture barely shows them. But on dark-moon nights from
+          {" "}{BOATS.years.replace("-", " to ")}, satellites counted on average {int(BOATS.figures.dark_moon_boats)} lit boats in the Java Sea,
+          against {int(BOATS.figures.bright_moon_boats)} on nights with a bright moon. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
 
-      /* ---------- hero: annual timelapse (frames from pipeline/frames.py; the still stands if absent) ---------- */
-      heroTimelapse().catch((e) => console.warn("hero timelapse unavailable:", e?.message ?? e));
-      async function heroTimelapse() {
-        const res = await fetch(`${base}/frames/index.json`);
-        if (!res.ok) return;
-        const frames = (await res.json()).years;
-        if (frames.length < 2) return;
-        const wrap = document.getElementById("hero-frames"), still = document.getElementById("hero-still");
-        const imgs = [wrap.querySelector("img.a"), wrap.querySelector("img.b")];
-        const hudEl = document.getElementById("hero-hud"), yearEl = document.getElementById("hero-year");
-        const prodEl = document.getElementById("hero-prod");
-        const bar = document.getElementById("hero-bar"), fill = bar.querySelector("b");
-        const load = (f) => new Promise((ok, no) => {
-          const im = new Image(); im.onload = () => ok(im.src); im.onerror = () => no(new Error(`frame ${f.file}`));
-          im.src = `${base}/frames/${f.file}`;
-        });
-        const srcs = new Array(frames.length);
-        srcs[0] = await load(frames[0]);
-        frames.forEach((f, i) => {
-          const t = document.createElement("i");
-          t.style.left = `${(i / (frames.length - 1)) * 100}%`; t.title = String(f.year);
-          t.onclick = () => { clearTimeout(timer); show(i).then(schedule); };
-          bar.appendChild(t);
-        });
-        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let cur = 0, flip = 0, timer = null;
-        async function show(i) {
-          if (!srcs[i]) srcs[i] = await load(frames[i]);
-          cur = i; flip ^= 1;
-          imgs[flip].src = srcs[i];
-          imgs[flip].classList.add("on"); imgs[flip ^ 1].classList.remove("on");
-          yearEl.textContent = frames[i].year;
-          prodEl.textContent = `${frames[i].product} · ${frames[i].year} · ANNUAL 15 ARC-SECOND COMPOSITE`;
-          fill.style.width = `${(i / (frames.length - 1)) * 100}%`;
-        }
-        function schedule() {
-          if (reduced) return;
-          const last = cur === frames.length - 1;
-          timer = setTimeout(() => show(last ? 0 : cur + 1).then(schedule).catch(() => {}), last ? 3400 : 1400);
-        }
-        wrap.hidden = false; hudEl.hidden = false; bar.hidden = false;
-        await show(reduced ? frames.length - 1 : 0);
-        setTimeout(() => { still.hidden = true; }, 900);
-        (async () => { for (let i = 1; i < frames.length; i++) if (!srcs[i]) srcs[i] = await load(frames[i]).catch(() => null); })();
-        schedule();
-      }
+        <h2 id="stars">The Milky Way is fading</h2>
+        <p>Light that shines upward does not simply vanish. The air scatters it back down, and the whole sky starts to glow. This is called
+          skyglow.</p>
+        <p>Below is the sky over Mount Rinjani, on Lombok, with no artificial light at all. Slide to add the glow of distant towns, step by
+          step. Once the added glow reaches {pc(LVL.polluted)} of the natural sky's own, the sky counts as polluted. At about {word(Math.round(LVL.mw_lost))}
+          {" "}times the natural sky, the Milky Way is gone. At about {int(LVL.no_adapt)} times, the eyes can never fully adapt to the dark.</p>
+        <SkySlider />
+        <p>A world atlas of the night sky, made from {AT.data_year} satellite pictures, found {pct(ATF.people_polluted_pct, 1)} of Indonesians under
+          polluted skies, and {quarter} could no longer see the Milky Way from home. <span class="srcin">({cites([AT.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>The study rebuilt that map for {SY1} from newer satellite pictures, after testing its method against the atlas. On its map, the
+          share of Indonesians who cannot see the Milky Way from home grew from {mwFifth} in {SY0} to {mwThird} in {SY1}, and {pc(M1["8%"])}
+          {" "}now live under a polluted sky.</p>
+        <SkyMaps />
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">From {mwFifth} to {mwThird}: the Milky Way lost from home</span>
+            <span class="pdeck">Share of Indonesians under a polluted sky, and unable to see the Milky Way from where they live, {SY0} and {SY1}.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={skyW} /></div><div class="cn"><Fragment set:html={skyN} /></div></div>
+          <p class="psrc">Source: the study's sky map, built from NASA Black Marble and calibrated on Falchi et al. (2016).</p>
+        </figure>
+        <p>Astronomers' own measurements on the ground agree. Over Mount Timau, in East Nusa Tenggara, the sky is nearly as dark as nature makes
+          it: {f(TIM[`${SY1}_mag`], 2)} on the map, {TIM.measured.replace(/ mag\/arcsec².*/, "")} measured. Over the Bosscha Observatory, near Bandung,
+          it is about {word(Math.round(timesBrighter))} times brighter on the map ({f(BOS[`${SY1}_mag`], 1)}); measured on the ground it is
+          brighter still ({BOS.measured.replace(/ mag\/arcsec².*/, "")}). These numbers are magnitudes: the bigger the number, the darker the sky.</p>
+        <p>Star counts sent in by people around the world show the night sky brightening by about {f(SF.figures.sky_brighter_pct_per_year, 1)}% a
+          year from {SF.years.replace("-", " to ")}; the counts come {SF.regions.replace(/^mostly /, "mostly from ")}. At that pace, a child who sees {int(SF.figures.stars_at_birth)} stars where they are
+          born would see about {int(SF.figures.stars_at_18)} by the age of {SF.figures.age}. <span class="srcin">({cites(SF.sources.slice(0, 1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
 
-      const [geo, ledger] = await Promise.all([
-        fetch(`${base}/data/regencies.geojson`).then((r) => r.json()),
-        fetch(`${base}/data/ledger.json`).then((r) => r.json()),
-      ]);
-      state.month = ledger.months[ledger.months.length - 1];
-      // populate the month control immediately — it must not depend on the map's fate
-      {
-        const sel0 = document.getElementById("month-select");
-        for (const m of ledger.months) sel0.add(new Option(m, m));
-        sel0.value = state.month;
-      }
+        <h2 id="harm">What the light does</h2>
+        <p>Skyglow is not only a loss for stargazers.</p>
+        <div class="harm viz">
+          {[["Sea turtles", CX.effects.turtles], ["Insects", CX.effects.insects], ["Night pollinators", CX.effects.pollination],
+            ["Corals", CX.effects.coral], ["People", CX.effects.health], ["The farmers' calendar", CX.effects.star_lore]].map(([h, e]) => (
+            <article class="hcard">
+              <h3>{h}</h3>
+              <p>{e.wording}</p>
+              <p class="hsrc">{cites(e.sources ?? [e.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)}</p>
+            </article>
+          ))}
+        </div>
 
-      /* national series — shared by the pulse chart and the month-player HUD */
-      const national = ledger.months.map((m) => {
-        let sol = 0, px = 0;
-        for (const id in ledger.regions) {
-          const s = ledger.regions[id].series[m];
-          if (s) { sol += s[0]; px += s[2]; }
-        }
-        return { m, sol, px };
-      });
-      const peakPx = d3.max(national, (d) => d.px);
-      const regionPeakPx = {};
-      for (const id in ledger.regions)
-        regionPeakPx[id] = d3.max(Object.values(ledger.regions[id].series), (s) => s[2]) || 1;
+        <h2 id="rules">No national rule in Indonesia</h2>
+        <p>{IR.national.wording} <span class="srcin">({cites([IR.national.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>{CX.bosscha.sky.wording} <span class="srcin">({cites([CX.bosscha.sky.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <ol class="tline viz" aria-label="Rules and events around Indonesia's dark skies, in order">
+          {TL.map((t) => (
+            <li><span class="tl-d">{t.date}</span><p>{t.text} <span class="srcin">({cites(t.src).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p></li>
+          ))}
+        </ol>
+        <h3 class="q">Other countries write rules into law</h3>
+        <ul class="abroad">
+          {ABROAD.map((a) => (
+            <li><span class="ab-h"><b>{a.country}</b> <span>{a.year}{a.status && !/^in force$/.test(a.status) ? ` · ${a.status}` : ""}</span></span>
+              <span class="ab-t">{a.wording} <span class="srcin">({cites(a.sources ?? [a.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></span></li>
+          ))}
+        </ul>
+        <p class="context"><b>Certified dark-sky places.</b> {DSK.wording} <span class="src">Sources: {cites(DSK.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)}.</span></p>
 
-      /* ---------- chapter 2: national pulse ---------- */
-      {
-        const el = document.getElementById("pulse-chart");
-        const W = el.clientWidth, H = 260, M = { t: 16, r: 16, b: 28, l: 64 };
-        const series = national, peak = peakPx;
-        const x = d3.scalePoint(series.map((d) => d.m), [M.l, W - M.r]).padding(0.5);
-        const y = d3.scaleLinear([0, d3.max(series, (d) => d.sol) * 1.1], [H - M.b, M.t]);
-        const svg = d3.select(el).append("svg").attr("width", W).attr("height", H);
-        svg.append("g").attr("transform", `translate(${M.l},0)`)
-          .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format("~s"))).attr("class", "axis");
-        svg.append("g").attr("transform", `translate(0,${H - M.b})`)
-          .call(d3.axisBottom(x)
-            .tickValues(series.map((d) => d.m).filter((m) => m.endsWith("-01")))
-            .tickFormat((m) => m.slice(0, 4)))
-          .attr("class", "axis");
-        svg.append("path").datum(series)
-          .attr("d", d3.line().x((d) => x(d.m)).y((d) => y(d.sol)))
-          .attr("fill", "none").attr("stroke", "#E8A33D").attr("stroke-width", 1.5)
-          .attr("stroke-dasharray", series.length < 6 ? "2 4" : null);
-        const dots = svg.selectAll("circle").data(series).join("circle")
-          .attr("cx", (d) => x(d.m)).attr("cy", (d) => y(d.sol)).attr("r", 3.5)
-          .attr("fill", (d) => (d.px / peak < 0.5 ? "transparent" : "#E8A33D"))
-          .attr("stroke", "#E8A33D").attr("stroke-width", 1.4);
-        // hover: crosshair + tooltip (coverage explains the hollow months)
-        const ctip = document.getElementById("chart-tip");
-        const guide = svg.append("line").attr("y1", M.t).attr("y2", H - M.b).attr("stroke", "#E9E4D6").attr("stroke-opacity", 0.4).style("display", "none");
-        svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b).attr("fill", "transparent")
-          .on("mousemove", (e) => {
-            const px = d3.pointer(e)[0];
-            const d = series.reduce((best, s) => (Math.abs(x(s.m) - px) < Math.abs(x(best.m) - px) ? s : best), series[0]);
-            guide.style("display", null).attr("x1", x(d.m)).attr("x2", x(d.m));
-            dots.attr("r", (s) => (s === d ? 6 : 3.5));
-            ctip.hidden = false; ctip.style.left = e.pageX + 14 + "px"; ctip.style.top = e.pageY + 14 + "px";
-            ctip.innerHTML = `<b>${d.m}</b><br>sum of lights ${d3.format(",.0f")(d.sol)}<br>coverage ${d3.format(".0%")(d.px / peak)}${d.px / peak < 0.5 ? " — <span style='color:#6B7CA6'>monsoon-masked, low confidence</span>" : ""}`;
-          })
-          .on("mouseleave", () => { guide.style("display", "none"); dots.attr("r", 5); ctip.hidden = true; });
-      }
+        <h2 id="nyepi">One night a year, Bali goes dark</h2>
+        <p>On Nyepi, the Balinese day of silence, the island switches off its lights. From space, Bali's light falls to between
+          {" "}{pc(NY.bali_ratio_min)} and {pc(NY.bali_ratio_max)} of a normal night. It happens in every year clear enough to see it:
+          {" "}{word(NY.usable_years.length)} times, from {NY.usable_years[0]} to {NY.usable_years.at(-1)}. Lombok and East Java, across the
+          straits, stay lit, so the darkness is Bali's own, not the weather's.</p>
+        <NyepiSwipe />
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">On Nyepi, Bali keeps only {pc(NY.bali_ratio_min)} to {pc(NY.bali_ratio_max)} of its light</span>
+            <span class="pdeck">Bali's light on Nyepi night as a share of clear nights two to seven days around it, in each year clear enough to measure.
+              Lombok and East Java's coast measured between {pc(NY.controls_min)} and {pc(NY.controls_max)} of their own nights.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={nyW} /></div><div class="cn"><Fragment set:html={nyN} /></div></div>
+          <p class="psrc">Source: NASA Black Marble daily nights (VNP46A2, VJ146A2, VJ246A2), clear nights only.</p>
+        </figure>
+        <p>Yet {NY_REST[0].toLowerCase()}{NY_REST.slice(1)} A 2021 study, measuring Bali against other islands, found its light falls by "{NYC.light}" on Nyepi. <span class="srcin">({cites(NYC.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
 
-      /* ---------- explore: choropleth (WebGL map · 2-D canvas fallback) ---------- */
-      const values = (month, metric) => {
-        const idx = metric === "sol" ? 0 : 1;
-        const out = new Map();
-        for (const id in ledger.regions) {
-          const s = ledger.regions[id].series[month];
-          if (s) out.set(id, s[idx]);
-        }
-        return out;
-      };
-      /* ONE fixed scale per metric, taken over every month at once. Re-deriving the
-         ceiling from each month's own distribution (as this did) made colours mean
-         different things in different frames, so the player animated the shifting
-         distribution as if it were shifting light — the same trap frames.py avoids
-         in the hero with a single fixed stretch. */
-      const scaleCache = {};
-      const scaleFor = (metric) => {
-        if (scaleCache[metric]) return scaleCache[metric];
-        const idx = metric === "sol" ? 0 : 1;
-        const all = [];
-        for (const id in ledger.regions) {
-          const ser = ledger.regions[id].series;
-          for (const m in ser) { const v = ser[m][idx]; if (v > 0) all.push(v); }
-        }
-        all.sort(d3.ascending);
-        const top = d3.quantile(all, 0.995) ?? 1;
-        return (scaleCache[metric] = { top, hi: Math.log10(top + 1), n: all.length });
-      };
-      // inject normalized shade value v ∈ [0,1] into feature properties
-      const shade = (month, metric) => {
-        const vals = values(month, metric);
-        const { hi } = scaleFor(metric);
-        for (const f of geo.features) {
-          const v = vals.get(f.properties.id) ?? 0;
-          f.properties.v = Math.min(Math.log10(v + 1) / hi, 1);
-        }
-      };
-      const tip = document.getElementById("tooltip");
-      const panel = document.getElementById("region-panel");
-      const tipHTML = (id) => {
-        const reg = ledger.regions[id];
-        const s = reg?.series[state.month];
-        return `<b>${reg?.name ?? "—"}</b><br>${s ? `Total light ${s[0].toLocaleString()} · mean radiance ${s[1]}` : "no data this month"}`;
-      };
-      function syncHash() {
-        history.replaceState(null, "", `#m=${state.month}&x=${state.metric}${state.region ? `&r=${state.region}` : ""}`);
-      }
-      function openPanel(id) {
-        const reg = ledger.regions[id];
-        if (!reg) return;
-        state.region = id;
-        panel.hidden = false;
-        document.getElementById("panel-name").textContent = reg.name;
-        document.getElementById("panel-bps").textContent = `BPS ${reg.bps}`;
-        const s = reg.series[state.month];
-        document.getElementById("panel-sol").textContent = s ? s[0].toLocaleString() : "—";
-        document.getElementById("panel-mean").textContent = s ? `${s[1]} nW/cm²·sr` : "—";
-        document.getElementById("panel-months").textContent =
-          `${Object.keys(reg.series).length} MONTHS OF DATA`;
-        const spark = d3.select("#panel-spark").html("");
-        const pts = ledger.months.map((m) => ({ m, v: reg.series[m]?.[0] ?? null }));
-        const W = 240, H = 56;
-        const x = d3.scalePoint(ledger.months, [4, W - 4]).padding(0.5);
-        const y = d3.scaleLinear([0, d3.max(pts, (d) => d.v) || 1], [H - 6, 6]);
-        const svg = spark.append("svg").attr("width", W).attr("height", H);
-        svg.selectAll("circle").data(pts.filter((d) => d.v != null)).join("circle")
-          .attr("cx", (d) => x(d.m)).attr("cy", (d) => y(d.v))
-          .attr("r", (d) => (d.m === state.month ? 4 : 2.5))
-          .attr("fill", (d) => (d.m === state.month ? "#FFEFC9" : "#E8A33D"));
-        syncHash();
-      }
-      document.getElementById("panel-close").onclick = () => { panel.hidden = true; state.region = null; syncHash(); };
+        <h2 id="find">Where to see the stars</h2>
+        <p>So where can you still see the Milky Way? Often closer than you think: for half of Indonesians, a sky where it still shows clearly
+          is within about {f(DSS.milky_way.median_km_by_people, 0)} km of where they live. A truly dark sky, almost untouched by artificial
+          light, is further. Fewer than half of Indonesians ({pc(DSS.truly_dark.people_within_100km)}) have one within 100 km.</p>
+        <p>From central Jakarta, the nearest truly dark sky is about {about(JKT.truly_dark_km)} km away, in {JKT.truly_dark_in}, at the western tip
+          of Java. From Yogyakarta, it is about {about(YOG.truly_dark_km)} km, in {YOG.truly_dark_in}, at the island's eastern end.
+          {baliMadura ? " On Bali and on Madura, the study's map finds no truly dark sky at all." : ""}</p>
+        <p>The clearest nights come in the dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians. The darkest
+          nights come near a new moon. Distances are in a straight line: check the road, the weather and local advice before you go.</p>
+        <Finder levels={LEVELS_FINDER} initial="Kota Jakarta Pusat" />
+        <details class="data">
+          <summary>{DS.cities.length} big cities: their sky and the nearest dark skies</summary>
+          <div class="tw"><table class="vals fit">
+            <caption>The sky where each city's people live, and the nearest sky where the Milky Way shows clearly and the nearest truly dark sky, in a straight line on the same island</caption>
+            <thead><tr><th scope="col">City</th><th scope="col">Added glow</th><th scope="col">Milky Way clearly visible</th><th scope="col">Truly dark</th><th scope="col">Clearest months there</th></tr></thead>
+            <tbody>{DS.cities.map((c) => (
+              <tr><th scope="row" class="l">{place(c.name)}</th><td>{f(ratioOf(c.sky_mag), 1)}×</td>
+                <td>{f(c.milky_way_km, 0)} km · {c.milky_way_in}</td>
+                <td>{c.truly_dark_km == null ? "none on the island" : `${f(c.truly_dark_km, 0)} km · ${c.truly_dark_in}`}</td>
+                <td>{c.truly_dark_best_months ? c.truly_dark_best_months.map((m) => MONTHS[m - 1].slice(0, 3)).join(", ") : "—"}</td></tr>
+            ))}</tbody>
+          </table></div>
+          <p class="tw-hint">Scroll the table sideways for more columns.</p>
+          <p class="small">Added glow is the artificial light as a multiple of the natural sky's own: the Milky Way can no longer be seen above
+            about {f(LVL.mw_lost, 0)}×. {NODARK.length} regencies, home to {mil(DS.no_truly_dark_on_island.people, 1)} people, have no truly dark sky
+            on their island: {join(NODARK.map(place))}.</p>
+        </details>
 
-      function webglMap() {
-      const map = new maplibregl.Map({
-        container: "map",
-        style: { version: 8, sources: {}, layers: [
-          { id: "bg", type: "background", paint: { "background-color": "#05070F" } } ] },
-        bounds: [[94.5, -11.5], [141.5, 6.5]],
-        fitBoundsOptions: { padding: 24 },
-        attributionControl: false,
-        dragRotate: false,
-      });
-      map.addControl(new maplibregl.AttributionControl({
-        customAttribution: "NASA Black Marble · geoBoundaries CC BY 3.0 IGO", compact: true }));
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+        <h2 id="you">What it means for you</h2>
+        <ul class="you">
+          <li><b>If you live in a city,</b> the Milky Way may be gone from your sky, but a sky where it still shows is often a short trip away.
+            The finder above gives the way.</li>
+          <li><b>If you light a home, a shop or a street,</b> aim the lamp down, choose a warm light ({CX.effects.health.figures.ama_max_kelvin} K or lower), and switch it off when no
+            one needs it. France and Croatia write the same ideas into law. Street lights used {int(CX.effects.street_lighting.figures.street_gwh)} GWh
+            {" "}of PLN's electricity in {CX.effects.street_lighting.year}, about {pc(CX.effects.street_lighting.share, 1)} of all it sold.</li>
+          <li><b>Near beaches where turtles nest,</b> the lights that face the sea do the most harm.</li>
+          <li><b>What this cannot tell you:</b> dark from space is not the same as no electricity, and brighter is not the same as richer.</li>
+        </ul>
+      </article>
 
-      map.on("load", () => {
-        shade(state.month, state.metric);
-        map.addSource("regencies", { type: "geojson", data: geo, promoteId: "id" });
-        map.addLayer({ id: "fill", type: "fill", source: "regencies",
-          paint: { "fill-color": ["interpolate", ["linear"], ["get", "v"],
-            0, RAMP[0], 0.25, RAMP[1], 0.5, RAMP[2], 0.75, RAMP[3], 1, RAMP[4]],
-            "fill-opacity": 0.92 } });
-        map.addLayer({ id: "line", type: "line", source: "regencies",
-          paint: { "line-color": "#232B44", "line-width": 0.4 } });
-        map.addLayer({ id: "hover", type: "line", source: "regencies",
-          paint: { "line-color": "#E8A33D", "line-width": 1.4 },
-          filter: ["==", ["get", "id"], ""] });
-      });
+      <Explore />
 
-      /* tooltip + click panel */
-      map.on("mousemove", "fill", (e) => {
-        const f = e.features[0];
-        map.setFilter("hover", ["==", ["get", "id"], f.properties.id]);
-        map.getCanvas().style.cursor = "pointer";
-        tip.hidden = false;
-        tip.style.left = e.point.x + 14 + "px";
-        tip.style.top = e.point.y + 14 + "px";
-        tip.innerHTML = tipHTML(f.properties.id);
-      });
-      map.on("mouseleave", "fill", () => {
-        map.setFilter("hover", ["==", ["get", "id"], ""]);
-        map.getCanvas().style.cursor = ""; tip.hidden = true;
-      });
-      map.on("click", "fill", (e) => openPanel(e.features[0].properties.id));
-      return {
-        paint(month, metric) { shade(month, metric); map.getSource("regencies")?.setData(geo); },
-        ready(cb) { map.on("load", cb); },
-      };
-      }
+      <div class="col after">
+        <h2 id="limits">What this does not show</h2>
+        <ul class="limits">
+          <li>The satellites pass at about half past one at night. Light that is off by then, such as a generator that runs only in the evening,
+            is not seen, and solar lamps and faint bulbs may not show. Dark from space is not the same as no electricity.</li>
+          <li>The count of people in the dark depends on the population map ({pc(D.share_ghs)} with GHS-POP, {pc(D.share_hrsl)} with Meta's
+            settlement map, {pc(D.share)} with BPS's figures placed by buildings) and on where "no light" begins: {FIXED_SAID}.</li>
+          <li>Google's building map has gaps over Aceh and the Bird's Head of Papua. In {D.building_map_holes.regencies} regencies, home to
+            {" "}{mil(D.building_map_holes.bps_people, 1)} people, people were placed with GHS-POP instead.</li>
+          <li>{cap(mil(D.left_out.flares, 1))} people living close to gas flares are left out of the count, because the flare's light would hide
+            whether their homes are lit.</li>
+          <li>Highland Papua and the rainy season are often under cloud. How fast the light grew is given only for the {int(G.regencies)} regencies
+            seen clearly in at least {CH.well_observed_months} months.</li>
+          <li>The satellite cannot see blue light, where white LEDs shine most. As towns switch to white LEDs, it undercounts their light, and
+            skies may be brightening faster than the maps show.</li>
+          <li>The sky map is a model fitted to the {AT.data_year} atlas. It matches the atlas closely on islands it was not fitted on, but at Bosscha
+            it reads darker than astronomers measure there.</li>
+          <li>Only {word(NY.usable_years.length)} Nyepi nights, from {NY.usable_years[0]} to {NY.usable_years.at(-1)}, were clear enough to measure; in the
+            other years cloud hid Bali on Nyepi or on the nights around it.</li>
+          <li>Distances to dark skies are straight lines on the same island. Roads, terrain, access and safety are not considered.</li>
+          <li>Boats move from night to night, so a year's picture barely shows them. Most of the lit sea in the study's frame lies outside Indonesia's
+            waters, and the records do not say what it is.</li>
+        </ul>
+        <p class="misuse"><b>These numbers do not rank regencies by how developed or how rich they are, and dark on the map does not prove that a
+          home has no power.</b> Light follows people and money only loosely, and much of it, from flares, industry and boats, has no one under it.</p>
 
-      /* 2-D canvas choropleth — full function without WebGL (GPU acceleration off) */
-      function canvasMap() {
-        const container = document.getElementById("map");
-        container.innerHTML = "";
-        container.style.position = "relative";
-        const canvas = document.createElement("canvas");
-        canvas.style.cssText = "width:100%;height:100%;display:block;cursor:pointer;";
-        container.appendChild(canvas);
-        const note = document.createElement("div");
-        note.style.cssText = "position:absolute;left:12px;top:10px;font-family:var(--font-data);font-size: 0.75rem;letter-spacing:0.08em;color:var(--ink-muted);";
-        note.textContent = "2-D MAP (BROWSER GPU OFF) · NASA BLACK MARBLE · GEOBOUNDARIES CC BY 3.0 IGO";
-        container.appendChild(note);
-        const ctx = canvas.getContext("2d");
-        const hitCtx = document.createElement("canvas").getContext("2d"); // identity-transform ctx for isPointInPath
-        const dpr = Math.min(devicePixelRatio || 1, 2);
-        const B = { w: 94.5, s: -11.5, e: 141.5, n: 6.5 };
-        let W, H, sx, sy, ox, oy, paths = [], boxes = [];
-        const ramp = d3.piecewise(d3.interpolateRgb, RAMP);
-        function project() {
-          W = container.clientWidth; H = container.clientHeight;
-          canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          // isPointInPath returns false outside the canvas bitmap — size the hit-test canvas to match
-          hitCtx.canvas.width = W; hitCtx.canvas.height = H;
-          const pad = 20;
-          const k = Math.min((W - 2 * pad) / (B.e - B.w), (H - 2 * pad) / (B.n - B.s));
-          sx = k; sy = -k;
-          ox = (W - k * (B.e - B.w)) / 2; oy = (H + k * (B.n - B.s)) / 2;
-          paths = []; boxes = [];
-          for (const f of geo.features) {
-            const p = new Path2D();
-            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
-            for (const poly of polys) for (const ring of poly) {
-              ring.forEach(([lon, lat], j) => {
-                const px = ox + (lon - B.w) * sx, py = oy + (lat - B.s) * sy;
-                if (px < x0) x0 = px; if (px > x1) x1 = px;
-                if (py < y0) y0 = py; if (py > y1) y1 = py;
-                j ? p.lineTo(px, py) : p.moveTo(px, py);
-              });
-              p.closePath();
-            }
-            paths.push(p); boxes.push([x0, y0, x1, y1]);
-          }
-        }
-        let hoverIdx = -1;
-        function paintAll() {
-          ctx.fillStyle = "#05070F"; ctx.fillRect(0, 0, W, H);
-          geo.features.forEach((f, i) => {
-            ctx.fillStyle = ramp(f.properties.v ?? 0);
-            ctx.fill(paths[i]);
-            ctx.strokeStyle = "#232B44"; ctx.lineWidth = 0.4; ctx.stroke(paths[i]);
-          });
-          if (hoverIdx >= 0) { ctx.strokeStyle = "#E8A33D"; ctx.lineWidth = 1.4; ctx.stroke(paths[hoverIdx]); }
-        }
-        project();
-        addEventListener("resize", () => { project(); paintAll(); });
-        const featureAt = (e) => {
-          // exact geometric hit test: bbox pre-filter, then point-in-polygon;
-          // last (topmost-painted) match wins on any overlap
-          const r = canvas.getBoundingClientRect();
-          const px = e.clientX - r.left, py = e.clientY - r.top;
-          for (let i = paths.length - 1; i >= 0; i--) {
-            const b = boxes[i];
-            if (px < b[0] || px > b[2] || py < b[1] || py > b[3]) continue;
-            if (hitCtx.isPointInPath(paths[i], px, py)) return i;
-          }
-          return -1;
-        };
-        canvas.addEventListener("mousemove", (e) => {
-          const i = featureAt(e);
-          if (i !== hoverIdx) { hoverIdx = i; paintAll(); }
-          if (i >= 0) {
-            const r = canvas.getBoundingClientRect();
-            tip.hidden = false;
-            tip.style.left = e.clientX - r.left + 14 + "px";
-            tip.style.top = e.clientY - r.top + 14 + "px";
-            tip.innerHTML = tipHTML(geo.features[i].properties.id);
-          } else tip.hidden = true;
-        });
-        canvas.addEventListener("mouseleave", () => { hoverIdx = -1; tip.hidden = true; paintAll(); });
-        canvas.addEventListener("click", (e) => {
-          const i = featureAt(e);
-          if (i >= 0) openPanel(geo.features[i].properties.id);
-        });
-        // debug hook (harmless in production; lets tooling test the hit logic directly)
-        window.__map2d = {
-          n: () => paths.length,
-          at: (px, py) => {
-            for (let i = paths.length - 1; i >= 0; i--) {
-              const b = boxes[i];
-              if (px < b[0] || px > b[2] || py < b[1] || py > b[3]) continue;
-              if (hitCtx.isPointInPath(paths[i], px, py)) return geo.features[i].properties.id;
-            }
-            return null;
-          },
-          box: (i) => boxes[i],
-          probeDeep: (px, py) => {
-            const cands = [];
-            for (let i = 0; i < paths.length; i++) {
-              const b = boxes[i];
-              if (px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]) cands.push(i);
-            }
-            const results = cands.slice(0, 6).map((i) => ({
-              i, id: geo.features[i].properties.id.slice(-6),
-              hit: hitCtx.isPointInPath(paths[i], px, py),
-              hitEvenOdd: hitCtx.isPointInPath(paths[i], px, py, "evenodd"),
-              mainCtxHit: ctx.isPointInPath(paths[i], px / dpr, py / dpr),
-            }));
-            // self-test: first candidate's first vertex nudged inward
-            return { hitW: hitCtx.canvas.width, hitH: hitCtx.canvas.height, dpr,
-                     nCands: cands.length, results };
-          },
-        };
-        return {
-          paint(month, metric) { shade(month, metric); paintAll(); },
-          ready(cb) { cb(); },
-        };
-      }
+        <h2 id="checks">How sure we are</h2>
+        <p>Each check was written down, with the result that would count as a pass, before it was run. {Word(nPass)} passed and {word(nFail)} failed.
+          The passes show the satellite data do what this page uses them for: they find where homes lack electricity, map the sky's glow, and see
+          Bali go dark on Nyepi. The failures set limits: the count of people in the dark depends on the population map, so it is given as a
+          range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
+        <p class="kmarks" aria-label="The checks, passed or failed">{CHECKS.map((c, i) => <a class={"km " + c.status} href={`#check-card-${i + 1}`} title={`${c.name} (${c.status === "pass" ? "passed" : "failed"})`} aria-label={`${c.name}: ${c.status === "pass" ? "passed" : "failed"}`}><span aria-hidden="true">{ICON[c.status] ?? ""}</span></a>)}</p>
+        <ul class="legend" aria-label="Key"><li><i class="k-passzone"></i>where a result passes</li><li><i class="k-passmark"></i>pass mark</li><li><i class="k-pass"></i>result, passed</li><li><i class="k-fail"></i>result, failed</li></ul>
+        <div class="ccards">
+          {CHECKS.map((c, i) => (
+            <article class="ccard" id={`check-card-${i + 1}`}>
+              <div class="ccard-h"><span class="cid">Check {i + 1}</span><span class={`pill ${c.status}`}><span class="ic" aria-hidden="true">{ICON[c.status]}</span>{c.status === "pass" ? "Passed" : "Failed"}</span></div>
+              <h3 class="cname">{c.name}</h3>
+              <div class="viz bul"><Fragment set:html={bulletOf(c)} /></div>
+              <p class="ckey">{c.plain}</p>
+              <p class="cres">Measured as: {c.unit}.</p>
+            </article>
+          ))}
+        </div>
 
-      let mapApi;
-      try { mapApi = webglMap(); }
-      catch (err) {
-        console.warn("WebGL map unavailable — 2-D canvas fallback:", err?.message ?? err);
-        mapApi = sect("map (2-D fallback)", () => canvasMap());
-      }
-      /* Legend ticks are the inverse of the shade transform, so they read in real
-         units: v = log10(x+1)/hi  =>  x = 10^(v·hi) − 1. */
-      const legendTitle = document.getElementById("legend-title");
-      const legendTicks = document.getElementById("legend-ticks");
-      function renderLegend() {
-        if (!legendTicks) return;
-        const { hi } = scaleFor(state.metric);
-        const sol = state.metric === "sol";
-        legendTitle.textContent = sol
-          ? "TOTAL LIGHT · SUM OF RADIANCE PER REGENCY"
-          : "INTENSITY · MEAN RADIANCE (nW/cm²·sr)";
-        const f = sol ? d3.format(".2~s") : d3.format(".2~r");
-        legendTicks.innerHTML = [0, 0.25, 0.5, 0.75, 1]
-          .map((v) => `<span>${f(Math.pow(10, v * hi) - 1)}</span>`).join("");
-      }
-      renderLegend();
-      if (mapApi) mapApi.ready(() => mapApi.paint(state.month, state.metric));
+        <h2 id="operations">Could this run in daily operations?</h2>
+        {ok(OPS.preamble) && <p>{OPS.preamble}</p>}
+        {ok(OPS.verdict) && <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>.{ok(OPS.scope) ? ` ${sentence(OPS.scope)}` : ""}</p>}
+        {ok(OPS.blocker) && <p><b>What stops it.</b> {OPS.blocker}</p>}
+        {ok(OPS.needs) && <p><b>What it would need.</b> {OPS.needs}</p>}
 
-      /* controls + URL state (options already populated above) */
-      const sel = document.getElementById("month-select");
-      const bSol = document.getElementById("btn-sol"), bMean = document.getElementById("btn-mean");
-      const setMetric = (metric) => {
-        state.metric = metric;
-        bSol.classList.toggle("on", metric === "sol");
-        bMean.classList.toggle("on", metric === "mean");
-        renderLegend();
-        mapApi?.paint(state.month, state.metric); syncHash();
-      };
-      bSol.onclick = () => setMetric("sol");
-      bMean.onclick = () => setMetric("mean");
-      // restore state from URL
-      const h = new URLSearchParams(location.hash.slice(1));
-      if (h.get("m") && ledger.months.includes(h.get("m"))) { state.month = h.get("m"); sel.value = state.month; }
-      if (h.get("x") === "mean") setMetric("mean");
-      if (h.get("r")) mapApi?.ready(() => openPanel(h.get("r")));
+        <h2>If you want the detail</h2>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the light record's method, its checks against the economy and the full
+          results.</p>
 
-      /* month-player: scrub or play the whole ledger as a timelapse */
-      const months = ledger.months;
-      const range = document.getElementById("month-range");
-      const btnPlay = document.getElementById("btn-play");
-      const hud = { month: document.getElementById("hud-month"), sol: document.getElementById("hud-sol"),
-                    cov: document.getElementById("hud-cov"), mover: document.getElementById("hud-mover") };
-      range.max = months.length - 1;
-      const fmtSol = d3.format(".3~s"), fmtPct = d3.format(".0%");
-      // largest year-on-year change in mean radiance among regencies that are ≥80% observed
-      // in both months — sum-of-lights would move with cloud masking, mean moves with light
-      const topMover = (m) => {
-        const i = months.indexOf(m), j = i - 12;
-        if (j < 0) return null;
-        const floor = 0.001 * national[j].sol;
-        let best = null;
-        for (const id in ledger.regions) {
-          const a = ledger.regions[id].series[m], b = ledger.regions[id].series[months[j]];
-          if (!a || !b || b[0] < floor || b[1] <= 0 || a[2] < 0.8 * regionPeakPx[id] || b[2] < 0.8 * regionPeakPx[id]) continue;
-          const d = a[1] / b[1] - 1;
-          if (!best || Math.abs(d) > Math.abs(best.d)) best = { id, d };
-        }
-        return best;
-      };
-      function renderHUD(m) {
-        const i = months.indexOf(m), n = national[i], cov = n.px / peakPx;
-        hud.month.textContent = m;
-        hud.sol.innerHTML = `SUM OF LIGHTS <b>${fmtSol(n.sol)}</b>`;
-        const flag = cov < 0.02 ? "NO COMPOSITE" : cov < 0.5 ? "MONSOON-MASKED" : "";
-        hud.cov.innerHTML = `COVERAGE <b>${fmtPct(cov)}</b>${flag ? ` <span class="masked">${flag}</span>` : ""}`;
-        const mv = topMover(m);
-        hud.mover.innerHTML = mv
-          ? `TOP MOVER (YOY, MEAN) <b class="mover">${ledger.regions[mv.id].name}</b> ${mv.d >= 0 ? "+" : "−"}${fmtPct(Math.abs(mv.d))}`
-          : "";
-        range.value = i;
-        range.style.setProperty("--pct", `${(i / Math.max(1, months.length - 1)) * 100}%`);
-        sel.value = m;
-      }
-      function setMonth(m) {
-        state.month = m;
-        renderHUD(m);
-        mapApi?.paint(state.month, state.metric);
-        if (state.region) openPanel(state.region);
-        syncHash();
-      }
-      let timer = null;
-      const stop = () => { clearInterval(timer); timer = null; btnPlay.textContent = "▶"; btnPlay.setAttribute("aria-label", "play"); };
-      const play = () => {
-        let i = months.indexOf(state.month);
-        if (i >= months.length - 1) i = -1;
-        btnPlay.textContent = "❚❚"; btnPlay.setAttribute("aria-label", "pause");
-        timer = setInterval(() => { i += 1; setMonth(months[i]); if (i >= months.length - 1) stop(); }, 650);
-      };
-      btnPlay.onclick = () => (timer ? stop() : play());
-      range.oninput = () => setMonth(months[+range.value]);
-      sel.onchange = () => setMonth(sel.value);
-      renderHUD(state.month);
-    </script>
+        <h2 id="sources">Sources</h2>
+        <ul class="srclist">
+          <li><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a><span class="st">Night lights: monthly (VJ146A3), yearly (VJ146A4, VNP46A4) and daily (VNP46A2, VJ146A2, VJ246A2) products; Román et al. (2018). NASA open data.</span></li>
+          <li><a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia) WebAPI</a><span class="st">Population {D.year}, households using electricity {D.year} (Susenas), homes on PLN by province, real GRDP by regency.</span></li>
+          <li><a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings v3</a><span class="st">Where buildings stand, to place each regency's people. CC BY 4.0 and ODbL.</span></li>
+          <li><a href="https://human-settlement.emergency.copernicus.eu/">GHS-POP, European Commission JRC</a><span class="st">A second population map ({D.year}). CC BY 4.0.</span></li>
+          <li><a href="https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps">High Resolution Settlement Layer, Meta and CIESIN</a><span class="st">A third population map (2020). CC BY 4.0.</span></li>
+          <li><a href={SRC["falchi-2016"]?.url}>{SRC["falchi-2016"]?.name}</a><span class="st">The world atlas of night-sky brightness, used to calibrate the sky map. {SRC["falchi-2016"]?.terms}.</span></li>
+          <li><a href="https://www.worldbank.org/en/programs/gasflaringreduction/global-flaring-data">World Bank, global gas flaring data</a><span class="st">Flare sites 2012–2025, left out of the count of people in the dark.</span></li>
+          <li><a href={`https://doi.org/${FL.doi}`}>{FL.source}</a><span class="st">Flare sites removed from the monthly light record.</span></li>
+          <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022</a><span class="st">Elevation, for the sky map. Public domain.</span></li>
+          <li><a href="https://www.marineregions.org/">Marine Regions</a><span class="st">Seas and Indonesia's exclusive economic zone. CC BY 4.0.</span></li>
+          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Regency boundaries (gbOpen IDN ADM2). CC BY 3.0 IGO.</span></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Malam_dan_Rinjani.jpg">Ryan Gustiawan Putra, "Malam dan Rinjani"</a><span class="st">The Milky Way over Mount Rinjani, with skyglow added. CC BY-SA 4.0.</span></li>
+        </ul>
+        <h3 class="srch">Also cited in the story</h3>
+        <ul class="srclist">
+          {CX.sources.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.what}{s.terms && s.terms !== "Cited" ? ` · ${s.terms}` : ""}</span></li>)}
+        </ul>
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
 
-    <script>
-      /* ---------- 04 · Calibration — self-contained module (model stage) ---------- */
-      import * as d3 from "d3";
+        <details class="glossary" id="glossary">
+          <summary>
+            <span>Words on this page, in plain language</span>
+            <span class="gcount">{__glossary.length} terms</span>
+          </summary>
+          <dl>
+            {__glossary.map((g) => (
+              <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+            ))}
+          </dl>
+        </details>
 
-      const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-      const AMBER = "#E8A33D", TEAL = "#4BB8A9", SLATE = "#6B7CA6", INKMUT = "#9C9A8D";
-      const failBanner = (msg) => {
-        let b = document.getElementById("err-banner");
-        if (!b) {
-          b = document.createElement("div"); b.id = "err-banner";
-          b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99;background:#3A1E1A;color:#F26D5B;font:12px ui-monospace,monospace;padding:10px 16px;border-top:1px solid #F26D5B;";
-          document.body.appendChild(b);
-        }
-        b.textContent = "⚠ " + msg;
-      };
-      const sect = (name, fn) => { try { return fn(); } catch (err) { console.error(name, err); failBanner(`${name} failed: ${err.message ?? err}`); return null; } };
-      const $ = (id) => document.getElementById(id);
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      const ctip = $("calib-tip");
-      const showTip = (e, html) => { ctip.hidden = false; ctip.innerHTML = html; ctip.style.left = e.pageX + 14 + "px"; ctip.style.top = e.pageY + 14 + "px"; };
-      const hideTip = () => { ctip.hidden = true; };
-      const pct1 = d3.format("+.1%"), pct0 = d3.format("+.0%"), pctu = d3.format(".1%"), fmtN = d3.format(",.0f");
-      const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const pretty = (m) => `${MONTHS_EN[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
-
-      let cal = null;
-      try {
-        const res = await fetch(`${base}/data/calibration.json`);
-        if (res.ok) cal = await res.json();
-      } catch { /* handled below */ }
-
-      if (!cal) $("calib-pending").textContent = "This part of the page did not load — please reload.";
-      if (cal) {
-        $("calib-pending").hidden = true;
-        for (const id of ["calib-tiles", "calib-pulse-block", "calib-scatter-block", "calib-flares-block"]) $(id).hidden = false;
-        sect("calibration tiles", tiles);
-        sect("growth chart", growthChart);
-        sect("calibration scatter", scatterChart);
-        sect("flare note", flareNote);
-      }
-
-      function tiles() {
-        const r2s = cal.levels.map((d) => d.r2);
-        const gate = cal.gates["G-A1"];
-        const fe = cal.panel.annual_fe_regency, feW = cal.panel.annual_fe_regency_wellobs;
-        const g = cal.growth.quarterly_yoy, h = cal.nowcast.headline;
-        $("t-gate-v").innerHTML = `R² ${d3.min(r2s).toFixed(2)}–${d3.max(r2s).toFixed(2)} <span class="${gate.pass ? "pass" : "fail"}">${gate.pass ? "PASS" : "FAIL"}</span>`;
-        $("t-gate-s").textContent = `log PDRB ~ log lights, ${cal.bps.n_regencies} regencies, every year ${cal.levels[0].year}–${cal.levels.at(-1).year} · gate ≥ ${gate.threshold}`;
-        $("t-el-v").textContent = fe.beta.toFixed(2);
-        $("t-el-s").textContent = `± ${(1.96 * fe.se).toFixed(2)} (95%, clustered) · doubling lights ↔ ${pct0(2 ** fe.beta - 1)} PDRB · rises to ${feW.beta.toFixed(2)} on well-observed years`;
-        $("t-gr-v").textContent = `β ${g.beta.toFixed(3)}`;
-        $("t-gr-s").textContent = `quarterly YoY growth on growth, R² ${g.r2.toFixed(2)} — lights say where, hardly when; the bands stay honest`;
-        /* Withdrawn after review: with beta this small the headline is almost
-           entirely the intercept, so we publish that share instead of the forecast. */
-        const contrib = g.beta * h.lights_growth;
-        const constShare = 1 - Math.abs(contrib) / h.g;
-        const oosA = cal.oos?.annual;
-        $("t-nc-v").textContent = `${pctu(constShare)} constant`;
-        $("t-nc-s").textContent =
-          `national lights moved ${pct1(h.lights_growth)} and contributed ${(contrib * 100).toFixed(3)} pp ` +
-          `to a ${pct1(h.g)} headline · band ${((h.hi - h.lo) * 100).toFixed(2)} pp, ` +
-          `${((h.hi - h.lo) / Math.abs(contrib)).toFixed(0)}× the signal` +
-          (oosA ? ` · out of sample ${Math.round((oosA.mae_lights / oosA.mae_naive - 1) * 100)}% worse than naive` : "");
-      }
-
-      function growthChart() {
-        const el = $("calib-pulse");
-        const S = cal.nowcast.series;
-        const W = el.clientWidth, H = 320, M = { t: 18, r: 20, b: 30, l: 56 };
-        const months = S.map((d) => d.m);
-        const x = d3.scalePoint(months, [M.l, W - M.r]);
-        const years = [...new Set(months.map((m) => m.slice(0, 4)))];
-        const annual = cal.nowcast.bps_annual.filter((a) => years.includes(String(a.year)));
-        const quarterly = cal.nowcast.bps_quarterly
-          .map((q) => ({ ...q, m: `${q.year}-${String(q.quarter * 3).padStart(2, "0")}` }))
-          .filter((q) => months.includes(q.m));
-        const lo = Math.min(d3.min(S, (d) => d.lo), d3.min(annual, (d) => d.g) ?? 0, 0) - 0.005;
-        const hi = Math.max(d3.max(S, (d) => d.hi), d3.max(annual, (d) => d.g) ?? 0) + 0.016;
-        const y = d3.scaleLinear([lo, hi], [H - M.b, M.t]);
-        const svg = d3.select(el).append("svg").attr("width", W).attr("height", H);
-
-        // nowcast zone — months beyond the last BPS quarter
-        const firstNow = S.find((d) => d.nowcast);
-        if (firstNow) {
-          svg.append("rect").attr("x", x(firstNow.m) - x.step() / 2).attr("y", M.t)
-            .attr("width", W - M.r - x(firstNow.m) + x.step() / 2).attr("height", H - M.t - M.b)
-            .attr("fill", "#E9E4D6").attr("opacity", 0.045);
-          svg.append("text").attr("x", W - M.r - 4).attr("y", M.t + 12).attr("text-anchor", "end")
-            .attr("class", "annot").text("BPS NOT YET PUBLISHED");
-        }
-        svg.append("g").attr("transform", `translate(${M.l},0)`).attr("class", "axis")
-          .call(d3.axisLeft(y).ticks(6).tickFormat(pct0));
-        svg.append("g").attr("transform", `translate(0,${H - M.b})`).attr("class", "axis")
-          .call(d3.axisBottom(x).tickValues(months.filter((m) => m.endsWith("-01"))).tickFormat((m) => m.slice(0, 4)));
-        if (lo < 0) svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(0)).attr("y2", y(0))
-          .attr("stroke", "#E9E4D6").attr("stroke-opacity", 0.25);
-
-        // COVID annotation
-        if (months.includes("2020-06")) {
-          svg.append("line").attr("x1", x("2020-06")).attr("x2", x("2020-06")).attr("y1", M.t).attr("y2", H - M.b)
-            .attr("stroke", "#3A4452").attr("stroke-dasharray", "3 4");
-          svg.append("text").attr("x", x("2020-06") + 5).attr("y", M.t + 12).attr("class", "annot")
-            .text("2020 · COVID — lights and GDP both fell ~2%, but coverage fell too");
-        }
-
-        svg.append("path").datum(S)
-          .attr("d", d3.area().x((d) => x(d.m)).y0((d) => y(d.lo)).y1((d) => y(d.hi)))
-          .attr("fill", AMBER).attr("opacity", 0.14);
-        svg.append("path").datum(S)
-          .attr("d", d3.line().x((d) => x(d.m)).y((d) => y(d.g)))
-          .attr("fill", "none").attr("stroke", AMBER).attr("stroke-width", 2).attr("stroke-linejoin", "round");
-        for (const a of annual) {
-          const ms = months.filter((m) => m.startsWith(String(a.year)));
-          if (!ms.length) continue;
-          svg.append("line").attr("x1", x(ms[0])).attr("x2", x(ms.at(-1))).attr("y1", y(a.g)).attr("y2", y(a.g))
-            .attr("stroke", TEAL).attr("stroke-width", 2);
-        }
-        svg.selectAll("circle.q").data(quarterly).join("circle").attr("class", "q")
-          .attr("cx", (d) => x(d.m)).attr("cy", (d) => y(d.g)).attr("r", 4.5)
-          .attr("fill", TEAL).attr("stroke", "#0A0E1A").attr("stroke-width", 2);
-
-        // end label on the lights-implied line
-        const last = S.at(-1);
-        svg.append("text").attr("x", x(last.m) - 6).attr("y", y(last.lo) + 16).attr("text-anchor", "end")
-          .attr("class", "annot").attr("fill", "#E9E4D6").text(`lights-implied ${pct1(last.g)}`);
-
-        // hover: crosshair + one tooltip, every series
-        const guide = svg.append("line").attr("y1", M.t).attr("y2", H - M.b)
-          .attr("stroke", "#E9E4D6").attr("stroke-opacity", 0.4).style("display", "none");
-        const dot = svg.append("circle").attr("r", 4.5).attr("fill", AMBER).attr("stroke", "#0A0E1A")
-          .attr("stroke-width", 2).style("display", "none");
-        svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b)
-          .attr("fill", "transparent")
-          .on("mousemove", (e) => {
-            const px = d3.pointer(e)[0];
-            const d = S.reduce((b, s) => (Math.abs(x(s.m) - px) < Math.abs(x(b.m) - px) ? s : b), S[0]);
-            guide.style("display", null).attr("x1", x(d.m)).attr("x2", x(d.m));
-            dot.style("display", null).attr("cx", x(d.m)).attr("cy", y(d.g));
-            const a = annual.find((v) => String(v.year) === d.m.slice(0, 4));
-            const q = quarterly.find((v) => v.year === +d.m.slice(0, 4) && v.quarter === Math.ceil(+d.m.slice(5) / 3));
-            showTip(e, `<b>${pretty(d.m)}</b>${d.nowcast ? " · <span style='color:#E8A33D'>BPS NOT YET PUBLISHED</span>" : ""}<br>` +
-              `<span style="color:${AMBER}">—</span> lights-implied <b>${pct1(d.g)}</b> <span style="color:${INKMUT}">[${pct1(d.lo)} … ${pct1(d.hi)}]</span><br>` +
-              `<span style="color:${INKMUT}">deseasonalised lights YoY ${pct0(d.gl)} · coverage ${pctu(d.cov)}</span><br>` +
-              `<span style="color:${TEAL}">—</span> BPS ${d.m.slice(0, 4)} annual ${a ? `<b>${pct1(a.g)}</b>` : "not yet published"}` +
-              (q ? `<br><span style="color:${TEAL}">●</span> BPS ${q.q} <b>${pct1(q.g)}</b>` : ""));
-          })
-          .on("mouseleave", () => { guide.style("display", "none"); dot.style("display", "none"); hideTip(); });
-      }
-
-      function scatterChart() {
-        const el = $("calib-scatter");
-        const years = cal.scatter.years, pts = cal.scatter.points;
-        const lv = Object.fromEntries(cal.levels.map((d) => [d.year, d]));
-        const gate = cal.gates["G-A1"];
-        $("sc-gate").textContent = `${gate.pass ? "PASS" : "FAIL"} · min R² ${gate.min_r2.toFixed(2)}`;
-        $("sc-gate").classList.add(gate.pass ? "pass" : "fail");
-        let yi = years.length - 1;
-        const W = Math.max(el.clientWidth, 320), H = 360, M = { t: 14, r: 16, b: 40, l: 58 };
-        const finite = (a) => a.filter((v) => v != null && isFinite(v));
-        const xd = d3.extent(pts.flatMap((p) => finite(p.x))), yd = d3.extent(pts.flatMap((p) => finite(p.y)));
-        const X = d3.scaleLinear(xd, [M.l, W - M.r]).nice();
-        const Y = d3.scaleLinear(yd, [H - M.b, M.t]).nice();
-        const lnTicks = (sc) => {
-          const [a, b] = sc.domain(), out = [];
-          for (let k = Math.ceil(a / Math.LN10); k * Math.LN10 <= b; k++) out.push(k * Math.LN10);
-          return out;
-        };
-        const svg = d3.select(el).append("svg").attr("width", W).attr("height", H);
-        svg.append("g").attr("transform", `translate(0,${H - M.b})`).attr("class", "axis")
-          .call(d3.axisBottom(X).tickValues(lnTicks(X)).tickFormat((v) => d3.format("~s")(Math.round(Math.exp(v)))));
-        svg.append("g").attr("transform", `translate(${M.l},0)`).attr("class", "axis")
-          .call(d3.axisLeft(Y).tickValues(lnTicks(Y)).tickFormat((v) => d3.format("~s")(Math.round(Math.exp(v)))));
-        svg.append("text").attr("class", "annot").attr("x", (M.l + W - M.r) / 2).attr("y", H - 6)
-          .attr("text-anchor", "middle").text("SUM OF LIGHTS, SEASONALLY ADJUSTED (LOG SCALE)");
-        svg.append("text").attr("class", "annot").attr("transform", `translate(12,${(M.t + H - M.b) / 2}) rotate(-90)`)
-          .attr("text-anchor", "middle").text("REAL PDRB, BN RP (LOG SCALE)");
-
-        const fit = svg.append("line").attr("stroke", TEAL).attr("stroke-width", 2);
-        const dots = svg.selectAll("circle.p").data(pts).join("circle").attr("class", "p")
-          .attr("r", 3)
-          .attr("fill", (p) => (p.flare ? "transparent" : AMBER))
-          .attr("stroke", AMBER).attr("stroke-width", (p) => (p.flare ? 1.2 : 0))
-          .attr("opacity", 0.55);
-        const hover = svg.append("circle").attr("r", 6).attr("fill", "none")
-          .attr("stroke", "#E9E4D6").attr("stroke-width", 1.5).style("display", "none");
-
-        let del = null;
-        function draw(animate) {
-          const l = lv[years[yi]];
-          $("sc-r2").textContent = `R² ${l.r2.toFixed(3)} · slope ${l.slope.toFixed(2)} · n ${l.n}`;
-          d3.select("#sc-years").selectAll("button").attr("class", (d, i) => (i === yi ? "on" : null));
-          const sel = animate ? dots.transition().duration(500).ease(d3.easeCubicOut) : dots;
-          sel.attr("cx", (p) => X(p.x[yi] ?? xd[0]))
-             .attr("cy", (p) => Y(p.y[yi] ?? yd[0]))
-             .attr("display", (p) => (p.x[yi] == null || p.y[yi] == null ? "none" : null));
-          const [a, b] = X.domain();
-          const fy = (v) => Y(l.intercept + l.slope * v);
-          const ft = animate ? fit.transition().duration(500) : fit;
-          ft.attr("x1", X(a)).attr("y1", fy(a)).attr("x2", X(b)).attr("y2", fy(b));
-          del = d3.Delaunay.from(pts, (p) => (p.x[yi] == null ? -1e4 : X(p.x[yi])), (p) => (p.y[yi] == null ? -1e4 : Y(p.y[yi])));
-        }
-        for (const [i, yr] of years.entries()) {
-          const b = document.createElement("button");
-          b.textContent = yr;
-          b.onclick = () => { yi = i; draw(true); };
-          $("sc-years").appendChild(b);
-        }
-        draw(false);
-
-        svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b)
-          .attr("fill", "transparent")
-          .on("mousemove", (e) => {
-            const [mx, my] = d3.pointer(e);
-            const i = del.find(mx, my);
-            const p = pts[i];
-            if (!p || p.x[yi] == null || Math.hypot(X(p.x[yi]) - mx, Y(p.y[yi]) - my) > 28) { hover.style("display", "none"); hideTip(); return; }
-            hover.style("display", null).attr("cx", X(p.x[yi])).attr("cy", Y(p.y[yi]));
-            showTip(e, `<b>${esc(p.name)}</b><br>real PDRB <b>Rp ${fmtN(Math.exp(p.y[yi]))} bn</b> · lights ${fmtN(Math.exp(p.x[yi]))}<br>` +
-              `<span style="color:${INKMUT}">residual ${p.sr[yi] != null ? `${p.sr[yi] > 0 ? "+" : ""}${p.sr[yi].toFixed(1)}σ` : "—"}` +
-              `${p.flare ? " · flare-corrected" : ""} · ${years[yi]}</span>`);
-          })
-          .on("mouseleave", () => { hover.style("display", "none"); hideTip(); });
-
-        // weak-fit list
-        $("wk-title").textContent = `WHERE SATELLITE AND STATISTICS DISAGREE · ${cal.weakFit.year}`;
-        const ol = $("calib-weak");
-        for (const w of cal.weakFit.list.slice(0, 8)) {
-          const li = document.createElement("li");
-          const name = document.createElement("span");
-          name.textContent = w.name;
-          if (w.tags?.length) {
-            const t = document.createElement("span"); t.className = "tags"; t.textContent = w.tags.join(" · ");
-            name.appendChild(t);
-          }
-          const sig = document.createElement("span"); sig.className = "sig";
-          sig.textContent = `${w.std_resid > 0 ? "+" : ""}${w.std_resid.toFixed(1)}σ`;
-          li.append(name, sig);
-          ol.appendChild(li);
-        }
-      }
-
-      function flareNote() {
-        const f = cal.flares;
-        if (!f) { $("calib-flares-block").hidden = true; return; }
-        $("calib-flares-note").innerHTML =
-          `Gas flares are light without economy underneath. <b>${f.n_sites} persistent flare sites</b> ` +
-          `(seen in ≥${f.min_survey_years} of 8 annual surveys) are buffered at <b>${f.buffer_km}&nbsp;km</b> — the measured glow radius; ` +
-          `the commonly used 5&nbsp;km would swallow whole towns — and each regency’s series is corrected by its share of light inside the buffers, ` +
-          `year by year, before deseasonalisation. Nationally that removes <b>${pctu(f.national_share)}</b> of all light in ${f.year} ` +
-          `(5&nbsp;km: ${pctu(f.national_share_5km)}; 1.5&nbsp;km: ${pctu(f.national_share_15km)}). The raw series is kept. ` +
-          `Sites first lit after 2019 are not in the survey — a known limit, stated here.`;
-        const max = f.regencies[0]?.share ?? 1;
-        const ol = $("calib-flares");
-        for (const r of f.regencies.slice(0, 8)) {
-          const li = document.createElement("li");
-          li.innerHTML = `<span class="rname">${esc(r.name)}</span>` +
-            `<span class="rbar"><i style="width:${(r.share / max) * 100}%;background:${SLATE}"></i></span>` +
-            `<span class="rval">−${pctu(r.share)}</span>`;
-          li.title = `${r.sites} flare sites · 5 km buffer would take ${pctu(r.share_wide)}, 1.5 km ${pctu(r.share_tight)}`;
-          ol.appendChild(li);
-        }
-        $("calib-flares-src").textContent =
-          `Share of the regency's sum-of-lights removed, ${f.year} composite. Source: ${f.source}, doi:${f.doi} — ${f.licence}.`;
-      }
-    </script>
-
-    <style is:global>
-      html { scroll-behavior: smooth; }
-      body { margin: 0; }
-      .stamp { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--accent); }
-      .stamp.dim { color: var(--ink-muted); }
-      .eyebrow { font-family: var(--font-data); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-
-      .stamp-bar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between;
-        padding: 12px 20px; background: linear-gradient(color-mix(in srgb, var(--ground) 82%, transparent), transparent); pointer-events: none; }
-      /* THE MARK, WHICH THE DASHBOARDS NEVER GOT. It was drawn after the cases were
-         built and went into the two page types that share a template — plain and article
-         — while each dashboard kept whatever brand it had hand-rolled, which for nine of
-         them was nothing and for the poverty one was a plain accent dot. Case apps are
-         separate Astro roots and cannot import from each other, which is the same
-         constraint that put the assistant in a single served file.
-         Words hidden, mark only, exactly as on the plain and article pages. */
-      .stamp-bar .home { display: flex; align-items: center; margin-right: auto;
-                         padding-right: 1rem; text-decoration: none; }
-      .stamp-bar .home .mark { display: block; flex: 0 0 auto; }
-      .stamp-bar .home .words { display: none; }
-      /* Three children now where there were two, and this bar is fixed: on a narrow
-         screen the stamps must be allowed to fall below the mark rather than squeeze it. */
-      .stamp-bar { flex-wrap: wrap; row-gap: 2px; }
-
-
-      .hero { position: relative; height: 100vh; overflow: hidden; background: #05070F; }
-      .hero img { width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: fadeup 2.8s ease-out 0.4s forwards; }
-      @keyframes fadeup { to { opacity: 1; } }
-      /* copy sits over the quieter north (Kalimantan/Sulawesi sea); Java's band stays clear below */
-      .hero::after { content: ""; position: absolute; inset: 0;
-        background: linear-gradient(180deg, rgba(5,7,15,0.86) 0%, rgba(5,7,15,0.48) 34%, transparent 60%); }
-      .hero .frames { position: absolute; inset: 0; }
-      .hero .frames[hidden], .year-hud[hidden], .year-bar[hidden] { display: none; }
-      .hero .frames img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 50%; opacity: 0; transition: opacity 0.7s ease; }
-      .hero .frames img.on { opacity: 1; }
-      .hero img[hidden] { display: none; }
-      .year-hud { position: absolute; right: 6vw; top: 13vh; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
-      .year-hud .year { font-family: var(--font-data); font-weight: 600; font-size: clamp(2.8rem, 7.5vw, 6rem); line-height: 1; color: var(--accent);
-        font-variant-numeric: tabular-nums; text-shadow: 0 0 28px rgba(232, 163, 61, 0.45); }
-      .year-bar { position: absolute; left: 6vw; right: 6vw; bottom: 7.5vh; height: 2px; z-index: 2; background: rgba(233, 228, 214, 0.16); }
-      .year-bar b { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: width 0.7s ease; }
-      .year-bar i { position: absolute; top: -6px; width: 9px; height: 14px; margin-left: -4px; cursor: pointer; }
-      .year-bar i::after { content: ""; position: absolute; left: 4px; top: 0; width: 1px; height: 100%; background: rgba(233, 228, 214, 0.35); }
-      .year-bar i:hover::after { background: var(--accent); }
-      .hero-copy { position: absolute; left: 6vw; top: 13vh; max-width: 34rem; display: flex; flex-direction: column; gap: 14px; z-index: 2; }
-      @media (max-width: 720px) { .year-hud { top: auto; bottom: 14vh; } .hero-copy { top: 10vh; max-width: 24rem; } }
-      .hero-copy h1 { font-size: clamp(1.9rem, 4.5vw, 3.2rem); margin: 0; line-height: 1.08; letter-spacing: -0.015em; }
-      .hero-copy p { margin: 0; color: var(--ink-muted); font-size: 1.05rem; max-width: 30rem; }
-      .scroll-hint { position: absolute; bottom: 3vh; left: 50%; transform: translateX(-50%); color: var(--accent); animation: bob 2s ease-in-out infinite; }
-      @keyframes bob { 50% { transform: translate(-50%, 6px); } }
-
-      .chapter { max-width: 44rem; margin: 0 auto; padding: 14vh 24px 0; display: flex; flex-direction: column; gap: 18px; }
-      .chapter h2 { font-size: 1.7rem; margin: 0; }
-      .chapter p { margin: 0; line-height: 1.65; color: var(--ink); }
-      .big-stat { font-family: var(--font-display); font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.3; }
-      .amber { color: var(--accent); }
-      .footnote { font-size: 0.85rem; color: var(--ink-muted); }
-
-      .share-bars { display: flex; flex-direction: column; gap: 8px; }
-      .share-row { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
-      .share-row .bar { height: 14px; background: var(--surface); border-radius: 2px; overflow: hidden; }
-      .share-row .bar i { display: block; height: 100%; background: var(--accent); }
-
-      .chart { width: 100%; }
-      .axis { font-family: var(--font-data); font-size: 12px; color: var(--ink-muted); }
-      .axis text { fill: var(--ink-muted); }
-      .axis path, .axis line { stroke: var(--hairline); }
-
-      .top-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
-      @media (max-width: 640px) { .top-lists { grid-template-columns: 1fr; } }
-      .ranked { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
-      .ranked li { display: grid; grid-template-columns: 11rem 1fr 4.5rem; gap: 10px; align-items: center; font-size: 0.85rem; }
-      .ranked .rbar { height: 8px; background: var(--surface); border-radius: 2px; overflow: hidden; }
-      .ranked .rbar i { display: block; height: 100%; background: var(--accent); opacity: 0.85; }
-      .ranked .rval { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-muted); }
-
-      .explore { margin-top: 14vh; position: relative; }
-      .explore-head { max-width: 72rem; margin: 0 auto; padding: 0 24px 18px; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: end; justify-content: space-between; }
-      .explore-head h2 { margin: 6px 0 0; font-size: 1.7rem; }
-      .controls { display: flex; gap: 18px; align-items: center; }
-      .controls select { background: var(--surface); color: var(--ink); border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; font-family: var(--font-data); font-size: 0.8rem; margin-left: 8px; }
-      .toggle button { background: var(--surface); color: var(--ink-muted); border: 1px solid var(--hairline); padding: 7px 12px; font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.08em; cursor: pointer; }
-      .toggle button:first-child { border-radius: 4px 0 0 4px; }
-      .toggle button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
-      .toggle button.on { background: var(--accent-ink); color: var(--accent); border-color: var(--accent); }
-      .toggle button:focus-visible, .controls select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-      #map { height: 76vh; }
-      /* Below the map, not over it — the floating panel used to cover southern Java. */
-      .map-foot { max-width: 72rem; margin: 0 auto; padding: 18px 24px 0;
-        display: grid; grid-template-columns: minmax(210px, 300px) 1fr; gap: 18px 34px; align-items: start; }
-      .player { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 14px; align-items: center;
-        padding: 12px 16px 11px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; }
-
-      .legend { display: flex; flex-direction: column; gap: 6px; }
-      .legend-ramp { height: 12px; border-radius: 3px; overflow: hidden; border: 1px solid var(--hairline); }
-      .legend-ramp i { display: block; height: 100%;
-        background: linear-gradient(90deg, #05070F 0%, #1B2447 25%, #7A5A22 50%, #E8A33D 75%, #FFEFC9 100%); }
-      .legend-ticks { display: flex; justify-content: space-between; font-family: var(--font-data);
-        font-size: 0.68rem; letter-spacing: 0.04em; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-      .legend-note { font-size: 0.66rem !important; line-height: 1.4; }
-      .how-to-read { flex-basis: 100%; margin: 10px 0 0; max-width: 60rem; font-size: 0.9rem;
-        line-height: 1.6; color: var(--ink-muted); }
-      .how-to-read b { color: var(--ink); font-weight: 600; }
-      @media (max-width: 720px) { .map-foot { grid-template-columns: 1fr; } }
-      #btn-play { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent); background: var(--accent-ink);
-        color: var(--accent); cursor: pointer; font-size: 0.75rem; display: grid; place-items: center; padding: 0 0 0 1px; }
-      #btn-play:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
-      #month-range { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; margin: 0; border-radius: 2px; outline: none;
-        background: linear-gradient(90deg, var(--accent) var(--pct, 0%), var(--hairline) var(--pct, 0%)); }
-      #month-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer;
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 12px var(--accent); }
-      #month-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--accent); cursor: pointer;
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 12px var(--accent); }
-      #month-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); }
-      .player .month-out { font-family: var(--font-data); font-size: 0.95rem; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 4.6rem; text-align: right; }
-      .player .hud { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-muted); }
-      .player .hud b { color: var(--ink); font-weight: 600; }
-      .player .hud .mover { color: var(--accent); }
-      .player .hud .masked { color: var(--down); }
-      @media (max-width: 640px) { .player .hud { font-size: 0.75rem; gap: 2px 12px; } }
-      #chart-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: 4px; padding: 8px 11px; font-family: var(--font-data); font-size: 0.75rem; line-height: 1.6; color: var(--ink); }
-      #tooltip { position: absolute; z-index: 10; pointer-events: none; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: 4px; padding: 8px 11px; font-family: var(--font-data); font-size: 0.75rem; line-height: 1.5; color: var(--ink); }
-      #region-panel[hidden] { display: none; }
-      #region-panel { position: absolute; right: 20px; top: 90px; z-index: 11; width: 280px; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-      #region-panel h3 { margin: 0; font-size: 1.05rem; }
-      #panel-close { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--ink-muted); font-size: 1.1rem; cursor: pointer; }
-      .panel-stats { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
-      .panel-stats dt { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.1em; color: var(--ink-muted); align-self: center; }
-      .panel-stats dd { margin: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-
-      /* ---- 04 · Calibration (model stage) ---- */
-      .chapter.wide { max-width: 60rem; }
-      .calib .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-      @media (max-width: 880px) { .calib .tiles { grid-template-columns: 1fr 1fr; } }
-      /* subgrid keeps label / figure / note on one baseline across all four tiles,
-         however many lines a label wraps to */
-      .calib .tiles { grid-template-rows: auto; }
-      .tile { background: linear-gradient(158deg, var(--surface-raised), var(--surface)); border: 1px solid var(--hairline); border-radius: 6px; padding: 14px 16px;
-        display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 7px; align-content: start; }
-      @supports not (grid-template-rows: subgrid) { .tile { display: flex; flex-direction: column; } }
-      .tile .t-label { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.1em; color: var(--ink-muted); text-transform: uppercase; }
-      .tile .t-value { font-family: var(--font-data); font-size: 1.45rem; font-weight: 600; color: var(--ink); line-height: 1.1; }
-      .tile .t-sub { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.55; }
-      .tile .pass, .gate-chip.pass { color: var(--official); }
-      .tile .fail, .gate-chip.fail { color: var(--alert); }
-      .tile .t-value .pass, .tile .t-value .fail { font-size: 0.75rem; letter-spacing: 0.1em; vertical-align: 3px; }
-      .gate-chip { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.1em; padding: 2px 8px; margin-left: 10px; border-radius: 3px; border: 1px solid var(--hairline); }
-      .calib-block { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-      .calib-block h3 { margin: 0; }
-      .calib-block[hidden] { display: none; }
-      .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.06em; color: var(--ink-muted); }
-      .chart-legend .key { display: inline-flex; align-items: center; gap: 7px; }
-      .chart-legend .k-line { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
-      .chart-legend .k-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-      .chart-legend .k-band { width: 18px; height: 10px; display: inline-block; opacity: 0.3; }
-      .scatter-row { display: grid; grid-template-columns: 1fr 15rem; gap: 28px; align-items: start; }
-      @media (max-width: 800px) { .scatter-row { grid-template-columns: 1fr; } }
-      .weak-list { display: flex; flex-direction: column; gap: 8px; }
-      .weak-list ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; }
-      .weak-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--hairline); padding-bottom: 5px; }
-      .weak-list .tags { display: block; font-size: 0.75rem; color: var(--ink-muted); margin-top: 1px; }
-      .weak-list .sig { font-family: var(--font-data); color: var(--ink-muted); white-space: nowrap; }
-      .sc-years button + button { border-left: 0; }
-      .sc-years button { padding: 6px 9px; }
-      .annot { font-family: var(--font-data); font-size: 12px; fill: var(--ink-muted); letter-spacing: 0.06em; }
-      #calib-tip { position: absolute; z-index: 30; pointer-events: none; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: 4px; padding: 8px 11px; font-family: var(--font-data); font-size: 0.75rem; line-height: 1.6; color: var(--ink); max-width: 21rem; }
-      #calib-flares { max-width: 34rem; }
-
-      /* Review hand-off — the article is a separate page, so it gets a real door. */
-      .review-cta { padding-top: 14vh; padding-bottom: 8vh; }
-      .review-cta p { color: var(--ink-muted); }
-      .cta.big { align-self: flex-start; margin-top: 8px; font-family: var(--font-data);
-        font-size: 0.82rem; letter-spacing: 0.08em; color: var(--accent);
-        border: 1px solid var(--accent); border-radius: 4px; padding: 13px 22px;
-        text-decoration: none; transition: background 0.18s ease, transform 0.18s ease; }
-      .cta.big:hover { background: var(--accent-ink); transform: translateY(-1px); }
-      @media (prefers-reduced-motion: reduce) { .cta.big { transition: none; } }
-
-      .method { max-width: 44rem; margin: 0 auto; padding: 12vh 24px 12vh; display: flex; flex-direction: column; gap: 14px; }
-      .method p { margin: 0; font-size: 0.9rem; line-height: 1.7; color: var(--ink-muted); }
-      .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--ground) 70%, transparent) !important; color: var(--ink-muted); font-size: 12px; }
-    </style>
-  
-    <script>
-      /* A hover read-out must not outlive the hover. Each chart hides its own tooltip on
-         mouseleave, but a hover can end without one ever firing: the window loses focus
-         (an app switch, a screenshot), or the tab is hidden. Backstop only — it never
-         second-guesses an active hover, it just closes read-outs once hovering has
-         demonstrably ended. */
-      (() => {
-        const stale = () => [...document.querySelectorAll('[id*="tip" i],[id*="tool" i],[class*="tip" i]')]
-          .filter((e) => !e.hidden && e.offsetWidth > 40 && getComputedStyle(e).position !== "static");
-        const hide = () => stale().forEach((e) => { e.hidden = true; });
-        addEventListener("blur", hide);
-        document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
-      })();
-    </script>
-  
-    <section class="colophon">
-      <style>
-        .colophon { max-width: var(--content-width, 72rem); margin: 0 auto;
-          padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline, #2a2a2a);
-          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
-        .colophon h3 { font-family: var(--font-data, monospace); font-size: 0.7rem;
-          letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem;
-          color: var(--accent, #6fc7d6); }
-        .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55;
-          color: var(--ink-muted, #93a198); }
-        .colophon b { color: var(--ink, #e8ede9); font-weight: 600; }
-        .colophon .sm { font-size: 0.78rem; }
-      </style>
-      <div>
-        <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-        <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
-        were fixed before any result was seen, and every gate is published with its outcome
-        including the failures.</p>
+        <p class="onward">
+          <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
+          <a href="/work/">All questions</a>
+        </p>
       </div>
-      <div>
-        <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows Indonesian regional economic statistics. The nowcast is {pctN(A.nowcast.constantShare, 1)} intercept and 41% worse than carrying last year forward; the Gibson relationship holds for kota and inverts for kabupaten. What is missing is why it inverts — whether BPS's GRDP methodology explains it, and what nightlights can honestly proxy in a country with this settlement pattern.</p>
-        <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
-      </div>
-    </section>
-      <div class="wrap">
-    <p class="fixme">
-      <b>Found something wrong on this page?</b>
-      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
-      {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
-      credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
-      a finding says so on the page.
-    </p>
-  </div>
 
-  </main>
+      <section class="colophon">
+        <div>
+          <h3>Analysis</h3>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+          <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including
+            the ones that fail. Figures are rounded for reading; every result was decided on unrounded numbers. Implementation was AI-assisted
+            (Claude), under the author's direction.</p>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <p class="sm">Night lights: NASA Black Marble (Román et al. 2018). People: BPS, placed with Google Open Buildings; GHS-POP and Meta's
+            settlement map to compare. Sky: the study's model, calibrated on Falchi et al. (2016). Facts from outside the study are quoted with
+            their sources. A separate case follows the coal behind Indonesia's nickel boom: <a href="/energy/">the energy case</a>.</p>
+        </div>
+      </section>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
     <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
-      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Story and data</a>
       <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
-
-    
-    <button type="button" class="totop" aria-label="Back to top">
-      <span aria-hidden="true">&uarr;</span> Top
-    </button>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
     <script>
-
-      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
-         Applied here in one place rather than as an attribute on each of the ~76
-         external anchors, because a hand-maintained list of them is wrong the moment
-         somebody adds a link — and 75 of the 76 were inconsistent already, with a
-         single lone `target="_blank"` on one GDELT link.
-         Leaving the site is the one case where a new tab is conventional and helps: the
-         reader keeps their place. Same-site navigation stays in the tab, so the back
-         button keeps working and a reader who wants a tab can still cmd/middle-click.
-         With no JavaScript nothing is marked and every link navigates normally, which
-         is the safe default rather than a broken one.
-         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
-         context be announced rather than sprung. */
+      import "../lib/tip.js";
       for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
-        if (!a.host || a.host === location.host) continue;
-        a.target = "_blank";
-        // add noopener without duplicating one the markup already carries
-        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
         rels.add("noopener");
-        a.rel = [...rels].join(" ");
-        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
-        if (label && !a.hasAttribute("aria-label")) {
-          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        el.rel = [...rels].join(" ");
+        const label = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !/new tab/.test(label)) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
+      }
+      // the section chips sit under the site's bar and mark the section being read
+      const bar = document.querySelector<HTMLElement>(".stamp-bar");
+      const setBar = () => { if (bar) document.documentElement.style.setProperty("--hdr", `${bar.offsetHeight}px`); };
+      setBar();
+      addEventListener("resize", setBar, { passive: true });
+      const chips = [...document.querySelectorAll<HTMLAnchorElement>(".secnav a[data-sec]")];
+      const starts = chips.map((a) => document.getElementById(a.dataset.sec ?? "")).filter((el): el is HTMLElement => !!el);
+      const strip = document.querySelector<HTMLElement>(".secnav-in");
+      let shown = "", queued = false;
+      const track = () => {
+        queued = false;
+        const line = innerHeight * 0.35;
+        let cur = "";
+        for (const el of starts) if (el.getBoundingClientRect().top <= line) cur = el.id;
+        if (cur === shown) return;
+        shown = cur;
+        for (const a of chips) {
+          if (a.dataset.sec === cur) { a.setAttribute("aria-current", "true"); if (strip) strip.scrollTo({ left: a.offsetLeft - 16, behavior: "auto" }); }
+          else a.removeAttribute("aria-current");
+        }
+      };
+      if (chips.length) {
+        addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(track); } }, { passive: true });
+        addEventListener("resize", track, { passive: true });
+        track();
+      }
+      // pictures fade in once, when they first come into view; never under reduced motion
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+        const vizzes = [...document.querySelectorAll<HTMLElement>(".viz")];
+        const below = vizzes.filter((v) => v.getBoundingClientRect().top > innerHeight);
+        if (below.length) {
+          document.documentElement.classList.add("anim-ready");
+          for (const v of vizzes) if (!below.includes(v)) v.classList.add("in");
+          const io = new IntersectionObserver((entries) => {
+            for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+          }, { rootMargin: "0px 0px -12% 0px" });
+          for (const v of below) io.observe(v);
         }
       }
+      // a read-out never outlives its hover: the window losing focus or the tab hiding closes it
+      const hideTips = () => document.querySelectorAll<HTMLElement>("#tip, #tooltip").forEach((e) => { e.hidden = true; });
+      addEventListener("blur", hideTips);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) hideTips(); });
       const totop = document.querySelector(".totop");
       if (totop) {
-        const sync = () => {
-          if (window.scrollY > 600) totop.setAttribute("data-show", "");
-          else totop.removeAttribute("data-show");
-        };
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
         addEventListener("scroll", sync, { passive: true });
         sync();
         totop.addEventListener("click", () => {
@@ -1340,5 +686,139 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       }
     </script>
     <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      html { scroll-padding-top: calc(var(--hdr, 45px) + 3.6rem); }
+      a { color: var(--accent); }
+      .wrap { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
+      .stamp-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        padding: 10px max(clamp(16px, 4vw, 32px), calc((100% - var(--content-width)) / 2 + clamp(16px, 4vw, 32px)));
+        background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .stamp-bar .home { font-family: "IBM Plex Sans", var(--font-body); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        margin-right: auto; padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .stamp-bar .home .mark { display: block; flex: 0 0 auto; }
+      .stamp-bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .stamp-bar .home .words { display: none; } }
+      .stamp { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      @media (max-width: 40rem) { .stamp-bar .stamp:not(.dim), .stamp-bar .hash { display: none; } .stamp { font-size: 0.66rem; } }
+      .nb { white-space: nowrap; }
+
+      /* the opening and the story: a reading column set in a serif; the map under the opening runs the page's full width */
+      .hero, .col { font-family: "Newsreader", Georgia, serif; }
+      .hero { max-width: 46rem; margin: 0 auto; padding: clamp(20px, 4vh, 40px) 1rem 0; }
+      .col { max-width: 42rem; margin: 0 auto; padding: 0 1rem; }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+      .hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 4.6vw, 2.9rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+      .col h2 { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
+      .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
+      /* when this was built and what its data cover: small, but on the first screen */
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      /* the three things to do, as buttons: the data to explore first, filled */
+      .gl-acts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.8rem; font-family: "IBM Plex Sans", sans-serif; }
+      .gl-acts a { padding: 0.5rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--radius, 3px); color: var(--accent);
+        font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background .16s ease, color .16s ease; }
+      .gl-acts a.go { background: var(--accent); color: var(--ground); }
+      .gl-acts a:hover, .gl-acts a:focus-visible { background: var(--accent); color: var(--ground); }
+      .gl-acts a.go:hover, .gl-acts a.go:focus-visible { background: var(--ground); color: var(--accent); }
+      .gl-acts a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .gl-acts a { transition: none; } }
+      /* running text in the reading column, at the specificity a bare p had on the plain page, so every class still wins */
+      :where(.hero, .col) p, :where(.hero, .col) li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+      :where(.hero, .col) p b, :where(.hero, .col) li b { color: var(--ink); font-weight: 600; }
+      .col p.small { font-size: 0.9rem; color: var(--ink-muted); }
+      .col p.bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); margin-top: 0.4rem; }
+      .col p.note { padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
+      .col p.context { padding: 0.7rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); font-size: 1rem; }
+      .col p.context .src { display: block; margin-top: 0.4rem; font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); }
+      .srcin { font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); white-space: nowrap; }
+
+      /* the pictures: a finding as the title, one line on how to read it, the chart, and its source */
+      .pfig { margin: 1.4rem 0 1.6rem; padding: 16px 16px 12px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
+      .pfig.wide { margin-left: calc(-1 * min(8rem, (100vw - 40rem) / 2 - 1rem)); margin-right: calc(-1 * min(8rem, (100vw - 40rem) / 2 - 1rem)); }
+      @media (max-width: 44rem) { .pfig.wide { margin-left: 0; margin-right: 0; } }
+      .pfig figcaption { display: grid; gap: 4px; margin: 0 0 10px; }
+      .ptitle { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
+      .pdeck { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.5; color: var(--ink-muted); }
+      .pfig .chartbox { margin: 4px 0 0; }
+      .pfig .chartbox .cw svg { max-width: 40rem; }
+      .pfig .chartbox svg.waffle { max-width: 30rem; }
+      .pfig .pmap { margin: 0; }
+      .pfig .pm-figure { padding: 0; border: 0; background: transparent; }
+      .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
+      .pfig .legend { margin: 0 0 6px; }
+
+      /* the section chips */
+      .secnav { position: sticky; top: var(--hdr, 45px); z-index: 25; margin: 28px 0 0; background: color-mix(in srgb, var(--ground) 90%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .secnav-in { max-width: var(--content-width); margin: 0 auto; padding: 8px clamp(16px, 4vw, 32px); display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+      .secnav-in::-webkit-scrollbar { display: none; }
+      .secnav a { flex: 0 0 auto; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.02em; padding: 0.35rem 0.75rem; border-radius: 999px;
+        border: 1px solid var(--hairline); color: var(--ink-muted); text-decoration: none; background: var(--surface); }
+      .secnav a:hover { color: var(--ink); border-color: var(--ink-muted); }
+      .secnav a[aria-current="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+      /* the notes after the tools: limits, the checks, daily operations, sources and the words */
+      .col.after { margin-top: clamp(48px, 8vh, 84px); }
+      .col h3.q { font-family: var(--font-display); font-size: 1.18rem; line-height: 1.3; margin: 2rem 0 0.5rem; }
+      .col p.tw-hint { font-size: 0.72rem; }
+      .col ul.you li { margin: 0; }
+      ul.limits li { margin-bottom: 0.4rem; }
+      .misuse { padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); }
+      .col .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
+      .kmarks { display: flex; flex-wrap: wrap; gap: 6px; margin: 1rem 0 0; }
+      .km { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-family: var(--font-data); font-size: 0.8rem; font-weight: 600;
+        text-decoration: none; color: var(--ground); }
+      .km.pass { background: var(--pass); } .km.fail { background: var(--fail); } .km.disclosed { background: var(--disclosed); } .km.pending { background: var(--pending); }
+      .km:hover, .km:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+      .after > .legend { margin: 1rem 0 0; }
+
+      /* the eight check cards, each result against its pass mark */
+      .ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: 12px; margin: 14px 0 0; }
+      .ccard { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
+      .ccard:target { border-color: var(--accent); }
+      .ccard-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .cid { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--ink-muted); }
+      .cname { font-family: var(--font-display); font-size: 1.04rem; font-weight: 600; margin: 0; }
+      .bul { margin: 2px 0; }
+      .ccard p.ckey { font-size: 0.98rem; line-height: 1.55; color: var(--ink); margin: 0; }
+      .ccard p.cres { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); margin: 0; }
+      .ccard .more { font-family: var(--font-data); font-size: 0.74rem; margin-top: 2px; }
+
+      ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; }
+      ul.srclist li { font-size: 0.9rem; line-height: 1.5; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); }
+      ul.srclist .st { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; }
+      h3.srch { font-family: var(--font-display); font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+
+      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.96rem; line-height: 1.6; color: var(--ink-muted); }
+      .col p.onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
+
+      .colophon { max-width: var(--content-width); margin: 3rem auto 0; padding: 2.4rem clamp(16px, 4vw, 32px) 1rem; border-top: 1px solid var(--hairline);
+        display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.88rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.82rem; }
+      @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+    </style>
   </body>
 </html>

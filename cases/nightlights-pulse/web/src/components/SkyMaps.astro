@@ -1,0 +1,40 @@
+---
+// Indonesia's night sky on the study's map, first year and last (pipeline/revamp_images.py drew both, and
+// public/img/images.json holds the levels, their names and colours). A wipe between the two years, the same as the
+// Nyepi picture's, and a key whose bands are the atlas's levels, labelled at their edges.
+import { readFileSync } from "node:fs";
+
+const SKY = JSON.parse(readFileSync("public/img/images.json", "utf8")).sky;
+const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const [y0, y1] = Object.keys(SKY.years).sort();
+const edge = (r) => (r < 1 ? `${Math.round(r * 100)}%` : `${Math.round(r)}×`);
+const n = SKY.colours.length;
+---
+<figure class="skymaps viz" id="sky-maps">
+  <div class="ny-stage sm-stage" style="--cut:50%">
+    <img class="ny-before" src={`${base}/img/${SKY.years[y0].file}`} width="1600" height="725" loading="lazy" decoding="async"
+      alt={`Indonesia's night sky in ${y0}, from the study's model: Java glows from end to end, with patches of glow around the cities of Sumatra, Kalimantan and Sulawesi; Papua and the eastern islands stay dark`} />
+    <img class="ny-after" src={`${base}/img/${SKY.years[y1].file}`} width="1600" height="725" loading="lazy" decoding="async"
+      alt={`Indonesia's night sky in ${y1}: the patches of glow are wider across Sumatra, Kalimantan and Sulawesi, and Java, Madura and Bali glow brighter`} />
+    <span class="ny-tag l">{y0}</span>
+    <span class="ny-tag r">{y1}</span>
+    <div class="ny-handle" aria-hidden="true"><i></i></div>
+    <input type="range" min="0" max="100" value="50" step="0.5" aria-label={`Wipe between the night sky in ${y0} and in ${y1}`} />
+  </div>
+  <div class="sm-key" aria-hidden="true">
+    <div class="sm-bands">{SKY.colours.map((c) => <i style={`background:${c}`}></i>)}</div>
+    <div class="sm-edges">{SKY.levels_ratio.map((r, i) => <span style={`left:${((i + 1) / n) * 100}%`}>{edge(r)}</span>)}</div>
+    <div class="sm-names"><span style={`left:${(0.5 / n) * 100}%`}>pristine</span><span style={`left:${(2 / n) * 100}%`}>polluted</span><span style={`left:${(5.5 / n) * 100}%`}>Milky Way lost</span></div>
+  </div>
+  <p class="psrc">Artificial glow at the top of the sky as a share of the natural sky's own glow, where people could stand: Indonesian land only.
+    The study's model, calibrated on the world atlas of Falchi et al. (2016) and applied to NASA Black Marble's {y0} and {y1} yearly pictures.</p>
+</figure>
+
+<script>
+  const fig = document.getElementById("sky-maps");
+  if (fig) {
+    const stage = fig.querySelector<HTMLElement>(".ny-stage")!;
+    const range = fig.querySelector<HTMLInputElement>("input[type=range]")!;
+    range.addEventListener("input", () => stage.style.setProperty("--cut", `${range.value}%`));
+  }
+</script>

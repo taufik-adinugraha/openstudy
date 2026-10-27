@@ -1,0 +1,60 @@
+---
+// The opening picture: Indonesia at night from NASA's Black Marble, year by year. pipeline/frames.py draws one frame a
+// year on one fixed brightness scale (web/public/frames/, built where the data are, not kept in git); where the frames
+// are missing, the still (hero.jpg) stands alone. Under reduced motion the latest year shows and nothing plays.
+interface Props { title: string; answer: string; latest: string }
+const { title, answer, latest } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+<section class="nhero" aria-labelledby="page-title">
+  <img id="hero-still" src={`${base}/hero.jpg`} alt={`Indonesia at night from space, ${latest}: the islands' lights in amber, Java lit almost end to end`} />
+  <div class="frames" id="hero-frames" hidden aria-hidden="true"><img class="f a" alt="" /><img class="f b" alt="" /></div>
+  <div class="nhero-copy">
+    <h1 id="page-title">{title}</h1>
+    <p class="nhero-answer">{answer}</p>
+  </div>
+  <div class="year-hud" id="hero-hud" hidden aria-hidden="true"><span class="year" id="hero-year"></span><span class="yr-note">Each year on the same brightness scale</span></div>
+  <div class="year-bar" id="hero-bar" hidden aria-hidden="true"><b></b></div>
+  <p class="nhero-credit">NASA Black Marble (Román et al. 2018)</p>
+</section>
+
+<script>
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  heroTimelapse().catch((e) => console.warn("hero timelapse unavailable:", e?.message ?? e));
+  async function heroTimelapse() {
+    const res = await fetch(`${base}/frames/index.json`);
+    if (!res.ok) return;
+    const frames = (await res.json()).years as { year: number; file: string }[];
+    if (frames.length < 2) return;
+    const wrap = document.getElementById("hero-frames")!, still = document.getElementById("hero-still")!;
+    const imgs = [wrap.querySelector<HTMLImageElement>("img.a")!, wrap.querySelector<HTMLImageElement>("img.b")!];
+    const hudEl = document.getElementById("hero-hud")!, yearEl = document.getElementById("hero-year")!;
+    const bar = document.getElementById("hero-bar")!, fill = bar.querySelector("b")!;
+    const load = (f: { file: string }) => new Promise<string>((ok, no) => {
+      const im = new Image(); im.onload = () => ok(im.src); im.onerror = () => no(new Error(`frame ${f.file}`));
+      im.src = `${base}/frames/${f.file}`;
+    });
+    const srcs: (string | null)[] = new Array(frames.length).fill(null);
+    srcs[0] = await load(frames[0]);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cur = 0, flip = 0, timer: any = null;
+    async function show(i: number) {
+      if (!srcs[i]) srcs[i] = await load(frames[i]);
+      cur = i; flip ^= 1;
+      imgs[flip].src = srcs[i]!;
+      imgs[flip].classList.add("on"); imgs[flip ^ 1].classList.remove("on");
+      yearEl.textContent = String(frames[i].year);
+      fill.style.width = `${(i / (frames.length - 1)) * 100}%`;
+    }
+    function schedule() {
+      if (reduced) return;
+      const last = cur === frames.length - 1;
+      timer = setTimeout(() => show(last ? 0 : cur + 1).then(schedule).catch(() => {}), last ? 3400 : 1400);
+    }
+    wrap.hidden = false; hudEl.hidden = false; bar.hidden = false;
+    await show(reduced ? frames.length - 1 : 0);
+    setTimeout(() => { still.hidden = true; }, 900);
+    (async () => { for (let i = 1; i < frames.length; i++) if (!srcs[i]) srcs[i] = await load(frames[i]).catch(() => null); })();
+    schedule();
+  }
+</script>

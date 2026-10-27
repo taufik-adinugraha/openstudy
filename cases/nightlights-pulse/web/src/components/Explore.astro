@@ -1,0 +1,377 @@
+---
+// "Explore the data": every regency on one map, under four switches. "Light, month by month" is the case's monthly
+// record (public/data/ledger.json) with the player that runs it; its colour scale is fixed across all months, so a
+// change of colour is a change of light. The other three are the revamp's 2025 results per regency
+// (public/data/revamp_regencies.json): the share of people living where no light is seen, how fast the light grew from
+// 2018 to 2025, and the sky's brightness. A click opens the regency's panel; the panel links to its card in the
+// dark-sky finder. A WebGL map, with a 2-D canvas drawing of the same map where the browser has no WebGL.
+import "maplibre-gl/dist/maplibre-gl.css";
+import { readFileSync } from "node:fs";
+
+const IMG = JSON.parse(readFileSync("public/img/images.json", "utf8")).sky;
+const SKYLV = IMG.levels_ratio, SKYCOL = IMG.colours, SKYLAB = IMG.labels;
+const pcl = (r) => (r < 1 ? `${Math.round(r * 100)}%` : `${Math.round(r)}×`);
+---
+<section class="explore" id="explore" aria-labelledby="explore-h">
+  <div class="explore-head">
+    <p class="eyebrow">Explore the data</p>
+    <h2 id="explore-h">Every regency, on one map</h2>
+    <p class="ex-lead">Switch between four maps. Click a regency for its numbers; its card in the finder above has the nearest dark sky.</p>
+    <div class="ex-tabs" role="tablist" aria-label="What the map shows">
+      <button role="tab" aria-selected="true" data-layer="light">Light, month by month</button>
+      <button role="tab" aria-selected="false" data-layer="dark">People where no light is seen</button>
+      <button role="tab" aria-selected="false" data-layer="growth">How fast the light grew</button>
+      <button role="tab" aria-selected="false" data-layer="sky">How bright the sky is</button>
+    </div>
+    <p class="how-to-read" id="ex-how"></p>
+  </div>
+  <div class="ex-mapwrap">
+    <div id="map" role="region" aria-label="Map of Indonesia's regencies"></div>
+    <aside id="region-panel" hidden aria-live="polite">
+      <button id="panel-close" type="button" aria-label="Close the panel">×</button>
+      <h3 id="panel-name"></h3>
+      <p class="panel-prov" id="panel-prov"></p>
+      <dl class="panel-stats" id="panel-stats"></dl>
+      <div id="panel-spark"></div>
+      <a class="panel-find" id="panel-find" href="#finder">Its nearest dark sky, in the finder</a>
+    </aside>
+    <div id="tooltip" hidden></div>
+  </div>
+  <div class="map-foot">
+    <div class="legend-box" id="legend" aria-hidden="true">
+      <span class="lg-title" id="legend-title"></span>
+      <div class="legend-ramp" id="legend-ramp"></div>
+      <div class="legend-ticks" id="legend-ticks"></div>
+      <span class="legend-note" id="legend-note"></span>
+    </div>
+    <div class="player" id="player" aria-label="Month player">
+      <button id="btn-play" type="button" aria-label="Play the months">▶</button>
+      <input id="month-range" type="range" min="0" max="0" step="1" value="0" aria-label="Month" />
+      <output class="month-out" id="hud-month"></output>
+      <div class="ex-sub">
+        <div class="toggle" role="group" aria-label="Light measure">
+          <button id="btn-sol" type="button" class="on">Total light</button><button id="btn-mean" type="button">Brightness</button>
+        </div>
+        <span class="hud" id="hud-cov"></span>
+      </div>
+    </div>
+  </div>
+  <p class="ex-src">Light: NASA Black Marble, monthly (VJ146A3) and 2025 yearly (VJ146A4) composites. People: BPS 2025, placed with Google Open
+    Buildings. Sky: the study's model, calibrated on Falchi et al. (2016). Boundaries: geoBoundaries (CC BY 3.0 IGO).</p>
+  <div id="ex-data" hidden data-sky={JSON.stringify({ lv: SKYLV, col: SKYCOL, lab: SKYLAB, ticks: SKYLV.map(pcl) })}></div>
+</section>
+
+<script>
+  import maplibregl from "maplibre-gl";
+  import * as d3 from "d3";
+  import { loadRegencies } from "../lib/finder.js";
+
+  const failBanner = (msg: string) => {
+    let b = document.getElementById("err-banner");
+    if (!b) {
+      b = document.createElement("div"); b.id = "err-banner";
+      b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99;background:#3A1E1A;color:#F26D5B;font:12px ui-monospace,monospace;padding:10px 16px;border-top:1px solid #F26D5B;";
+      document.body.appendChild(b);
+    }
+    b.textContent = "⚠ " + msg;
+  };
+  const sect = (name: string, fn: () => any) => { try { return fn(); } catch (err: any) { console.error(name, err); failBanner(`${name} failed: ${err.message ?? err}`); return null; } };
+  const $ = (id: string) => document.getElementById(id)!;
+  const esc = (s: any) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const SKY = JSON.parse($("ex-data").dataset.sky || "{}");
+  const RAMP = ["#05070F", "#1B2447", "#7A5A22", "#E8A33D", "#FFEFC9"];
+  const DARK = ["#141B30", "#1F3766", "#2F5FA8", "#5C8FD6", "#A9C8F5"];
+  const GROW = ["#3E6FB0", "#7E93B4", "#3A3F4E", "#B98A3C", "#F2B755"];          // dimming · no change · brightening
+  const MISSING = "#2A2F3D";
+  const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const mlabel = (m: string) => `${MONTHS_EN[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+  const state: { layer: string; month: string; metric: string; region: string | null } = { layer: "light", month: "", metric: "sol", region: null };
+
+  // the map's data (about 3 MB) loads when the reader comes near the section, or at once when the address asks for it
+  await new Promise<void>((res) => {
+    const sec = document.getElementById("explore");
+    if (!sec || /(^|&)(l|m|r)=/.test(location.hash.slice(1)) || !("IntersectionObserver" in window)) return res();
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); res(); } }, { rootMargin: "900px 0px" });
+    io.observe(sec);
+  });
+  const [geo, ledger] = await Promise.all([
+    fetch(`${base}/data/regencies.geojson`).then((r) => r.json()),
+    fetch(`${base}/data/ledger.json`).then((r) => r.json()),
+  ]);
+  let RR: Record<string, any> = {};
+  loadRegencies(base).then((d: any) => { RR = d; if (state.layer !== "light") repaint(); if (state.region) openPanel(state.region); }).catch((e: any) => failBanner(e.message));
+  const months: string[] = ledger.months;
+  state.month = months[months.length - 1];
+
+  // the national series, for the coverage read-out under the player
+  const national = months.map((m) => {
+    let px = 0;
+    for (const id in ledger.regions) { const s = ledger.regions[id].series[m]; if (s) px += s[2]; }
+    return { m, px };
+  });
+  const peakPx = d3.max(national, (d) => d.px) || 1;
+
+  // ONE fixed scale per light measure, taken over every month at once, so colours mean the same in every frame
+  const scaleCache: Record<string, { hi: number }> = {};
+  const scaleFor = (metric: string) => {
+    if (scaleCache[metric]) return scaleCache[metric];
+    const idx = metric === "sol" ? 0 : 1, all: number[] = [];
+    for (const id in ledger.regions) { const ser = ledger.regions[id].series; for (const m in ser) { const v = ser[m][idx]; if (v > 0) all.push(v); } }
+    all.sort(d3.ascending);
+    const top = d3.quantile(all, 0.995) ?? 1;
+    return (scaleCache[metric] = { hi: Math.log10(top + 1) });
+  };
+  const rampLight = d3.piecewise(d3.interpolateRgb, RAMP), rampDark = d3.piecewise(d3.interpolateRgb, DARK);
+  const growCol = (g: number) => { const t = Math.max(-1, Math.min(1, g / 15)); return t < 0 ? d3.interpolateRgb(GROW[2], GROW[0])(-t) : d3.interpolateRgb(GROW[2], GROW[4])(t); };
+  const skyCol = (r: number) => SKY.col[d3.bisectRight(SKY.lv, r)];
+  const colour = (id: string) => {
+    if (state.layer === "light") {
+      const s = ledger.regions[id]?.series[state.month];
+      const v = s ? s[state.metric === "sol" ? 0 : 1] : 0;
+      return rampLight(Math.min(Math.log10(v + 1) / scaleFor(state.metric).hi, 1));
+    }
+    const e = RR[id];
+    if (!e) return MISSING;
+    if (state.layer === "dark") return e.dark == null ? MISSING : rampDark(e.dark);
+    if (state.layer === "growth") return e.growth_pct_yr == null || !e.well_observed ? MISSING : growCol(e.growth_pct_yr);
+    return e.sky_ratio == null ? MISSING : skyCol(e.sky_ratio);
+  };
+  const shade = () => { for (const f of geo.features) f.properties.c = colour(f.properties.id); };
+
+  const HOW: Record<string, string> = {
+    light: "The light each regency sends up, month by month from January 2018. <b>Total light</b> adds up every lit spot, so big regencies lead; <b>brightness</b> is the average, so dense city centres lead. The scale is fixed across all months, so a change of colour is a change of light. A cloudy rainy-season month looks dark everywhere because the satellite saw less, not because the lights went out: the read-out under the slider says how much it saw.",
+    dark: "The share of each regency's people who live where the satellite sees no light at night, in 2025. Dark from space is not the same as no electricity: faint lamps, solar lights and generators that run only in the evening do not show at half past one at night.",
+    growth: "How fast each regency's light grew a year, from 2018 to 2025. Grey regencies were too often under cloud to measure the trend.",
+    sky: "How bright the night sky is where each regency's people live, in 2025: the artificial glow as a share of the natural sky's own, in the levels of the world atlas of night-sky brightness.",
+  };
+  const fmtSol = d3.format(",.0f");
+  const tipHTML = (id: string) => {
+    const reg = ledger.regions[id], e = RR[id], name = esc(reg?.name ?? e?.name ?? "—");
+    if (state.layer === "light") {
+      const s = reg?.series[state.month];
+      return `<b>${name}</b><br>${s ? `${mlabel(state.month)}: total light ${fmtSol(s[0])} · brightness ${s[1]} nW/cm²/sr` : "no data this month"}`;
+    }
+    if (!e) return `<b>${name}</b>`;
+    if (state.layer === "dark") return `<b>${name}</b><br>${Math.round(e.dark * 100)}% of its people live where no light is seen (${e.dark_people.toLocaleString("en-US")})`;
+    if (state.layer === "growth") return `<b>${name}</b><br>${e.growth_pct_yr == null ? "no trend" : `light ${e.growth_pct_yr > 0 ? "+" : ""}${e.growth_pct_yr.toFixed(1)}% a year`}${e.well_observed ? "" : " · too cloudy to be sure"}`;
+    return `<b>${name}</b><br>sky ${e.sky_mag.toFixed(2)} mag/arcsec² · added light ${e.sky_ratio < 1 ? `${Math.round(e.sky_ratio * 100)}%` : `${e.sky_ratio.toFixed(1)}×`} the natural sky`;
+  };
+
+  const tip = $("tooltip"), panel = $("region-panel");
+  const syncHash = () => history.replaceState(null, "", `#explore&l=${state.layer}&m=${state.month}&x=${state.metric}${state.region ? `&r=${state.region}` : ""}`);
+  function openPanel(id: string) {
+    const reg = ledger.regions[id], e = RR[id];
+    if (!reg && !e) return;
+    state.region = id;
+    panel.hidden = false;
+    $("panel-name").textContent = reg?.name ?? e?.name;
+    $("panel-prov").textContent = e?.province ?? "";
+    const s = reg?.series[state.month];
+    const rows: [string, string][] = [];
+    rows.push([`Light, ${mlabel(state.month)}`, s ? `${fmtSol(s[0])} total · ${s[1]} nW/cm²/sr` : "no data this month"]);
+    if (e) {
+      if (e.dark != null) rows.push(["People where no light is seen", `${Math.round(e.dark * 100)}% (${e.dark_people.toLocaleString("en-US")})`]);
+      if (e.electricity_pct != null) rows.push(["Households with electricity", `${e.electricity_pct.toFixed(1)}%`]);
+      if (e.growth_pct_yr != null) rows.push(["Light growth, 2018–2025", `${e.growth_pct_yr > 0 ? "+" : ""}${e.growth_pct_yr.toFixed(1)}% a year${e.well_observed ? "" : " (cloudy)"}`]);
+      if (e.sky_mag != null) rows.push(["Night sky", `${e.sky_mag.toFixed(2)} mag/arcsec²`]);
+    }
+    $("panel-stats").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    ($("panel-find") as HTMLAnchorElement).href = `#find=${id}`;
+    const spark = d3.select("#panel-spark").html("");
+    if (reg) {
+      const pts = months.map((m) => ({ m, v: reg.series[m]?.[0] ?? null }));
+      const W = 240, H = 56;
+      const x = d3.scalePoint(months, [4, W - 4]).padding(0.5);
+      const y = d3.scaleLinear([0, d3.max(pts, (d) => d.v) || 1], [H - 6, 6]);
+      const svg = spark.append("svg").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", "Its total light, month by month");
+      svg.selectAll("circle").data(pts.filter((d) => d.v != null)).join("circle")
+        .attr("cx", (d) => x(d.m)!).attr("cy", (d) => y(d.v as number))
+        .attr("r", (d) => (d.m === state.month ? 4 : 2.2))
+        .attr("fill", (d) => (d.m === state.month ? "#FFEFC9" : "#E8A33D"));
+    }
+    syncHash();
+  }
+  $("panel-close").onclick = () => { panel.hidden = true; state.region = null; syncHash(); };
+
+  function webglMap() {
+    const map = new maplibregl.Map({
+      container: "map",
+      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#05070F" } }] },
+      bounds: [[94.5, -11.5], [141.5, 6.5]], fitBoundsOptions: { padding: 24 }, attributionControl: false, dragRotate: false,
+      cooperativeGestures: true,
+    });
+    map.addControl(new maplibregl.AttributionControl({ customAttribution: "NASA Black Marble · geoBoundaries CC BY 3.0 IGO", compact: true }));
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+    map.on("load", () => {
+      shade();
+      map.addSource("regencies", { type: "geojson", data: geo, promoteId: "id" });
+      map.addLayer({ id: "fill", type: "fill", source: "regencies", paint: { "fill-color": ["get", "c"], "fill-opacity": 0.94 } });
+      map.addLayer({ id: "line", type: "line", source: "regencies", paint: { "line-color": "#232B44", "line-width": 0.4 } });
+      map.addLayer({ id: "hover", type: "line", source: "regencies", paint: { "line-color": "#FFEFC9", "line-width": 1.4 }, filter: ["==", ["get", "id"], ""] });
+    });
+    map.on("mousemove", "fill", (e: any) => {
+      const f = e.features[0];
+      map.setFilter("hover", ["==", ["get", "id"], f.properties.id]);
+      map.getCanvas().style.cursor = "pointer";
+      tip.hidden = false; tip.style.left = e.point.x + 14 + "px"; tip.style.top = e.point.y + 14 + "px";
+      tip.innerHTML = tipHTML(f.properties.id);
+    });
+    map.on("mouseleave", "fill", () => { map.setFilter("hover", ["==", ["get", "id"], ""]); map.getCanvas().style.cursor = ""; tip.hidden = true; });
+    map.on("click", "fill", (e: any) => openPanel(e.features[0].properties.id));
+    return {
+      paint() { shade(); (map.getSource("regencies") as any)?.setData(geo); },
+      ready(cb: () => void) { if (map.loaded()) cb(); else map.on("load", cb); },
+    };
+  }
+
+  // the same map drawn on a 2-D canvas, for browsers without WebGL
+  function canvasMap() {
+    const container = $("map");
+    container.innerHTML = ""; container.style.position = "relative";
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "width:100%;height:100%;display:block;cursor:pointer;";
+    container.appendChild(canvas);
+    const ctx = canvas.getContext("2d")!, hitCtx = document.createElement("canvas").getContext("2d")!;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const B = { w: 94.5, s: -11.5, e: 141.5, n: 6.5 };
+    let W = 0, H = 0, paths: Path2D[] = [], boxes: number[][] = [], hoverIdx = -1;
+    function project() {
+      W = container.clientWidth; H = container.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      hitCtx.canvas.width = W; hitCtx.canvas.height = H;
+      const pad = 20, k = Math.min((W - 2 * pad) / (B.e - B.w), (H - 2 * pad) / (B.n - B.s));
+      const ox = (W - k * (B.e - B.w)) / 2, oy = (H + k * (B.n - B.s)) / 2;
+      paths = []; boxes = [];
+      for (const f of geo.features) {
+        const p = new Path2D();
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+        for (const poly of polys) for (const ring of poly) {
+          ring.forEach(([lon, lat]: number[], j: number) => {
+            const px = ox + (lon - B.w) * k, py = oy - (lat - B.s) * k;
+            x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+            j ? p.lineTo(px, py) : p.moveTo(px, py);
+          });
+          p.closePath();
+        }
+        paths.push(p); boxes.push([x0, y0, x1, y1]);
+      }
+    }
+    function paintAll() {
+      ctx.fillStyle = "#05070F"; ctx.fillRect(0, 0, W, H);
+      geo.features.forEach((f: any, i: number) => { ctx.fillStyle = f.properties.c ?? MISSING; ctx.fill(paths[i]); ctx.strokeStyle = "#232B44"; ctx.lineWidth = 0.4; ctx.stroke(paths[i]); });
+      if (hoverIdx >= 0) { ctx.strokeStyle = "#FFEFC9"; ctx.lineWidth = 1.4; ctx.stroke(paths[hoverIdx]); }
+    }
+    const featureAt = (e: MouseEvent) => {
+      const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      for (let i = paths.length - 1; i >= 0; i--) {
+        const b = boxes[i];
+        if (px < b[0] || px > b[2] || py < b[1] || py > b[3]) continue;
+        if (hitCtx.isPointInPath(paths[i], px, py)) return i;
+      }
+      return -1;
+    };
+    project();
+    addEventListener("resize", () => { project(); paintAll(); });
+    canvas.addEventListener("mousemove", (e) => {
+      const i = featureAt(e);
+      if (i !== hoverIdx) { hoverIdx = i; paintAll(); }
+      if (i >= 0) {
+        const r = canvas.getBoundingClientRect();
+        tip.hidden = false; tip.style.left = e.clientX - r.left + 14 + "px"; tip.style.top = e.clientY - r.top + 14 + "px";
+        tip.innerHTML = tipHTML(geo.features[i].properties.id);
+      } else tip.hidden = true;
+    });
+    canvas.addEventListener("mouseleave", () => { hoverIdx = -1; tip.hidden = true; paintAll(); });
+    canvas.addEventListener("click", (e) => { const i = featureAt(e); if (i >= 0) openPanel(geo.features[i].properties.id); });
+    return { paint() { shade(); paintAll(); }, ready(cb: () => void) { cb(); } };
+  }
+
+  let mapApi: any;
+  try { mapApi = webglMap(); }
+  catch (err: any) { console.warn("WebGL map unavailable, 2-D canvas instead:", err?.message ?? err); mapApi = sect("map (2-D)", () => canvasMap()); }
+
+  // the legend for the layer shown: a ramp with its ticks, or the sky's bands with their levels
+  // tick labels at explicit positions along the ramp: [label, 0..1]
+  const tickRow = (pairs: [string, number][]) => pairs.map(([t, x]) =>
+    `<span style="left:${x * 100}%;transform:translateX(${x === 0 ? "0" : x === 1 ? "-100%" : "-50%"})">${t}</span>`).join("");
+  function renderLegend() {
+    const title = $("legend-title"), ramp = $("legend-ramp"), ticks = $("legend-ticks"), note = $("legend-note");
+    if (state.layer === "light") {
+      const { hi } = scaleFor(state.metric), sol = state.metric === "sol";
+      title.textContent = sol ? "Total light in the regency" : "Brightness, nW/cm²/sr";
+      ramp.style.background = `linear-gradient(90deg, ${RAMP.map((c, i) => `${c} ${i * 25}%`).join(", ")})`;
+      const f = sol ? d3.format(".2~s") : d3.format(".2~r");
+      ticks.innerHTML = tickRow([0, 0.25, 0.5, 0.75, 1].map((v) => [f(Math.pow(10, v * hi) - 1), v]));
+      note.textContent = "Log scale, the same for every month; the brightest 0.5% are shown at the top colour.";
+    } else if (state.layer === "dark") {
+      title.textContent = "Share of its people living where no light is seen, 2025";
+      ramp.style.background = `linear-gradient(90deg, ${DARK.map((c, i) => `${c} ${i * 25}%`).join(", ")})`;
+      ticks.innerHTML = tickRow([["0%", 0], ["25%", 0.25], ["50%", 0.5], ["75%", 0.75], ["100%", 1]]);
+      note.textContent = "";
+    } else if (state.layer === "growth") {
+      title.textContent = "Light growth a year, 2018 to 2025";
+      ramp.style.background = `linear-gradient(90deg, ${GROW[0]} 0%, ${GROW[2]} 50%, ${GROW[4]} 100%)`;
+      ticks.innerHTML = tickRow([["−15% a year", 0], ["no change", 0.5], ["+15% or more", 1]]);
+      note.innerHTML = `<i class="sw" style="background:${MISSING}"></i> too often under cloud to measure`;
+    } else {
+      title.textContent = "Artificial glow, as a share of the natural sky, 2025";
+      ramp.style.background = `linear-gradient(90deg, ${SKY.col.map((c: string, i: number) => `${c} ${(i / SKY.col.length) * 100}%, ${c} ${((i + 1) / SKY.col.length) * 100}%`).join(", ")})`;
+      ticks.innerHTML = tickRow(SKY.ticks.map((t: string, i: number) => [t, (i + 1) / SKY.col.length]));
+      note.textContent = "8%: the sky counts as polluted · about 4×: the Milky Way can no longer be seen";
+    }
+    $("ex-how").innerHTML = HOW[state.layer];
+    $("player").classList.toggle("off", state.layer !== "light");
+  }
+  const repaint = () => { renderLegend(); mapApi?.paint(); };
+
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".ex-tabs [data-layer]")];
+  const setLayer = (layer: string) => {
+    state.layer = layer;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.layer === layer)));
+    repaint(); if (state.region) openPanel(state.region); syncHash();
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => setLayer(t.dataset.layer!)));
+  // arrow keys move between the tabs, as a tab list should
+  tabs.forEach((t, i) => t.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); setLayer(n.dataset.layer!);
+  }));
+
+  const bSol = $("btn-sol"), bMean = $("btn-mean");
+  const setMetric = (metric: string) => { state.metric = metric; bSol.classList.toggle("on", metric === "sol"); bMean.classList.toggle("on", metric === "mean"); repaint(); syncHash(); };
+  bSol.onclick = () => setMetric("sol"); bMean.onclick = () => setMetric("mean");
+
+  const range = $("month-range") as HTMLInputElement, btnPlay = $("btn-play");
+  range.max = String(months.length - 1);
+  const fmtPct = d3.format(".0%");
+  function renderHUD(m: string) {
+    const i = months.indexOf(m), cov = national[i].px / peakPx;
+    $("hud-month").textContent = mlabel(m);
+    $("hud-cov").innerHTML = `The satellite saw <b>${fmtPct(cov)}</b> of what it sees in a clear month${cov < 0.5 ? ` <span class="masked">cloudy month</span>` : ""}`;
+    range.value = String(i);
+    range.style.setProperty("--pct", `${(i / Math.max(1, months.length - 1)) * 100}%`);
+  }
+  function setMonth(m: string) { state.month = m; renderHUD(m); if (state.layer === "light") mapApi?.paint(); if (state.region) openPanel(state.region); syncHash(); }
+  let timer: any = null;
+  const stop = () => { clearInterval(timer); timer = null; btnPlay.textContent = "▶"; btnPlay.setAttribute("aria-label", "Play the months"); };
+  const play = () => {
+    if (state.layer !== "light") setLayer("light");
+    let i = months.indexOf(state.month);
+    if (i >= months.length - 1) i = -1;
+    btnPlay.textContent = "❚❚"; btnPlay.setAttribute("aria-label", "Pause");
+    timer = setInterval(() => { i += 1; setMonth(months[i]); if (i >= months.length - 1) stop(); }, 650);
+  };
+  btnPlay.onclick = () => (timer ? stop() : play());
+  range.oninput = () => setMonth(months[+range.value]);
+
+  // state from the address: #explore&l=dark&m=2025-08&x=mean&r=<id>
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("m") && months.includes(h.get("m")!)) state.month = h.get("m")!;
+  if (h.get("x") === "mean") { state.metric = "mean"; bSol.classList.remove("on"); bMean.classList.add("on"); }
+  if (h.get("l") && HOW[h.get("l")!]) { state.layer = h.get("l")!; tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.layer === state.layer))); }
+  renderHUD(state.month);
+  renderLegend();
+  mapApi?.ready(() => { mapApi.paint(); if (h.get("r")) openPanel(h.get("r")!); });
+</script>

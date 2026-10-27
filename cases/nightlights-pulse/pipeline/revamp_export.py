@@ -27,6 +27,13 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "December"]
 
 
+def province_name(raw: str) -> str:
+    """BPS's upper-case province name as a reader writes it: "D I YOGYAKARTA" -> "DI Yogyakarta", "DKI JAKARTA" -> "DKI
+    Jakarta", "KEP. BANGKA BELITUNG" -> "Kepulauan Bangka Belitung"."""
+    t = str(raw).title().replace("Kep. ", "Kepulauan ")
+    return t.replace("D I ", "DI ").replace("Dki ", "DKI ")
+
+
 def j(name):
     return json.loads((REV / name).read_text())
 
@@ -42,7 +49,7 @@ def main() -> int:
     # people where no light is seen (D-R3), with the survey beside it
     nat = dark["national"]
     prov = prov.assign(electricity_pct=100 - prov["hh_without_electricity_pct"], pln_pct=100 - prov["hh_without_pln_pct"])
-    provinces = [{"code": r.province, "name": r.name.title(), "dark_share": r.dark_share, "dark_people": r.dark_pop,
+    provinces = [{"code": r.province, "name": province_name(r.name), "dark_share": r.dark_share, "dark_people": r.dark_pop,
                   "people": r.pop_used, "households_with_electricity_pct": r.electricity_pct,
                   "households_with_pln_pct": r.pln_pct}
                  for r in prov.sort_values("dark_pop", ascending=False).itertuples()]
@@ -60,7 +67,7 @@ def main() -> int:
         "left_out": nat["pop_left_out"],
         "java": {"dark_people": float(java["dark_pop"].sum()), "share_of_all_dark": float(java["dark_pop"].sum() / nat["dark_pop"]),
                  "households_with_electricity_pct_lowest": float(java["electricity_pct"].min())},
-        "highlands": {"name": hl["name"].title(), "dark_share": float(hl["dark_share"]),
+        "highlands": {"name": province_name(hl["name"]), "dark_share": float(hl["dark_share"]),
                       "households_with_electricity_pct": float(hl["electricity_pct"]),
                       "households_with_pln_pct": float(hl["pln_pct"])},
         "provinces": provinces, "lowest_electricity": lowest,

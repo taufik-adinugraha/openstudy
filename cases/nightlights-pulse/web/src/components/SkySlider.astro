@@ -1,0 +1,89 @@
+---
+// The Milky Way over Mount Rinjani with the glow of distant towns added in the measured steps (pipeline/revamp_skyglow.py
+// wrote the six pictures and public/sky/sky.json). A slider runs from no artificial light to the brightest level; between
+// two steps the pictures cross-fade, so the sky changes gradually, and each step's name, its share of the natural sky and
+// its brightness are read from sky.json, never typed. Under reduced motion, "Play" jumps step by step without fading.
+import { readFileSync } from "node:fs";
+import { f } from "../lib/fmt.js";
+
+const SKY = JSON.parse(readFileSync("public/sky/sky.json", "utf8"));
+const L = SKY.levels;
+const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const share = (r) => (r === 0 ? "none" : r < 1 ? `${f(r * 100, 0)}% of the natural sky's own glow` : `${f(r, r < 10 ? 1 : 0)} times the natural sky's own glow`);
+const credit = SKY.credit.replace(/^Photo: /, "");
+---
+<figure class="skyfig viz" id="sky-slider" data-levels={JSON.stringify(L.map((l) => ({ label: l.label, share: share(l.ratio), mag: f(l.mag, 2) })))}>
+  <div class="sky-stage">
+    {L.map((l, i) => (
+      <img src={`${base}/sky/${l.file}`} alt={i === 0 ? "The Milky Way over Mount Rinjani, Lombok, with no artificial light in the sky" : ""}
+        aria-hidden={i === 0 ? undefined : "true"} width="1600" height="1062" loading={i < 2 ? "eager" : "lazy"} decoding="async"
+        style={`opacity:${i === 0 ? 1 : 0}`} />
+    ))}
+    <p class="sky-read" aria-live="polite"><b class="sky-label">{L[0].label}</b><span class="sky-sub">Added light: <span class="sky-share">{share(L[0].ratio)}</span> · sky <span class="sky-mag">{f(L[0].mag, 2)}</span> mag/arcsec²</span></p>
+  </div>
+  <div class="sky-ctl">
+    <button type="button" class="sky-play" aria-label="Add the glow step by step">Play</button>
+    <div class="sky-track">
+      <input type="range" min="0" max={L.length - 1} step="0.01" value="0" aria-label="Glow added to the sky" aria-valuetext={L[0].label} />
+      <ol class="sky-ticks" aria-hidden="true">{L.map((l, i) => <li style={`left:${(i / (L.length - 1)) * 100}%`}><button type="button" tabindex="-1" data-k={i}>{i === 0 ? "none" : l.ratio < 1 ? `${f(l.ratio * 100, 0)}%` : `${f(l.ratio, 0)}×`}</button></li>)}</ol>
+    </div>
+  </div>
+  <figcaption class="psrc">{credit} (<a href={SKY.source}>original</a>). Sky brightness in magnitudes per square arcsecond: the bigger the number, the darker the sky; a natural sky is about {f(SKY.natural_mag, 0)}.</figcaption>
+</figure>
+
+<script>
+  const fig = document.getElementById("sky-slider");
+  if (fig) {
+    const imgs = [...fig.querySelectorAll<HTMLImageElement>(".sky-stage img")];
+    const range = fig.querySelector<HTMLInputElement>("input[type=range]")!;
+    const play = fig.querySelector<HTMLButtonElement>(".sky-play")!;
+    const lab = fig.querySelector(".sky-label")!, shr = fig.querySelector(".sky-share")!, mag = fig.querySelector(".sky-mag")!;
+    const L = JSON.parse(fig.dataset.levels || "[]");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let shown = -1;
+    const set = (t: number) => {
+      const k = Math.floor(t), fr = t - k;
+      imgs.forEach((im, i) => { im.style.opacity = i <= k ? "1" : i === k + 1 ? String(fr) : "0"; });
+      const near = Math.round(t);
+      range.style.setProperty("--pct", `${(t / (imgs.length - 1)) * 100}%`);
+      if (near !== shown) {
+        shown = near;
+        lab.textContent = L[near].label; shr.textContent = L[near].share; mag.textContent = L[near].mag;
+        range.setAttribute("aria-valuetext", L[near].label);
+        fig.querySelectorAll(".sky-ticks button").forEach((b, i) => b.classList.toggle("on", i === near));
+      }
+    };
+    // the later pictures load as the reader reaches the slider, so the first fade has them ready
+    const warm = () => imgs.forEach((im) => { im.loading = "eager"; });
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { warm(); io.disconnect(); } }, { rootMargin: "600px 0px" });
+      io.observe(fig);
+    } else warm();
+    range.addEventListener("input", () => { stop(); set(Number(range.value)); });
+    fig.querySelectorAll<HTMLButtonElement>(".sky-ticks button").forEach((b) => b.addEventListener("click", () => { stop(); range.value = b.dataset.k!; set(Number(b.dataset.k)); }));
+    let raf = 0, timer = 0;
+    const stop = () => { cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; timer = 0; play.textContent = "Play"; };
+    play.addEventListener("click", () => {
+      if (raf || timer) return stop();
+      play.textContent = "Pause";
+      let t = Number(range.value) >= imgs.length - 1 ? 0 : Number(range.value);
+      if (reduce) {
+        const step = () => { t = Math.floor(t) + 1; if (t > imgs.length - 1) return stop(); range.value = String(t); set(t); timer = window.setTimeout(step, 1600); };
+        range.value = String(Math.floor(t)); set(Math.floor(t)); timer = window.setTimeout(step, 1600);
+        return;
+      }
+      let last = performance.now();
+      // about 2.2 s per step, holding a moment on each named level
+      const tick = (now: number) => {
+        const dt = (now - last) / 1000; last = now;
+        const frac = t - Math.floor(t);
+        t += dt / (frac < 0.02 || frac > 0.98 ? 3.2 : 2.2);
+        if (t >= imgs.length - 1) { t = imgs.length - 1; range.value = String(t); set(t); return stop(); }
+        range.value = String(t); set(t);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    set(0);
+  }
+</script>
