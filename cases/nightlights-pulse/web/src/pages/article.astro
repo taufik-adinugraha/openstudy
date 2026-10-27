@@ -1,55 +1,245 @@
 ---
-/* Technical article — the case, stress-tested against the literature.
+/* Is your night getting brighter? The technical article: the same story as the main page, in the same order, with the
+ * method behind each answer and every check in full. Sections: what the satellites see; brighter almost everywhere;
+ * brighter is not richer (with the light-and-economy results: levels, the Gibson et al. comparison, scale, growth);
+ * who lives where no light is seen; light with no one under it; the night sky; what the light does and what protects
+ * the dark; Nyepi; where to see the Milky Way; the checks; limits; the answer.
  *
- * Every figure is built in frontmatter from data/article.json, which is derived
- * from the pipeline's own published calibration. Nothing here is drawn by hand,
- * so the prose cannot drift from the numbers. SVG only: no WebGL anywhere.
+ * Every figure comes from the records: plain.json (the monthly light record), revamp.json and
+ * public/data/revamp_regencies.json (spec/revamp-2026-10.md), article.json and replication.json (light and the
+ * economy), public/data/calibration.json, and context.json for facts from outside the study, each with its source.
+ * Nothing here is typed. SVG only.
  */
 import "../styles/tokens.css";
+import "../styles/case.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
-// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
-// the issue template arrive with the operational block, so neither is copied per template.
-const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
-  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import A from "../data/article.json";
 import R from "../data/replication.json";
+import P from "../data/plain.json";
+import RV from "../data/revamp.json";
+import CX from "../data/context.json";
+import { builtISO, said } from "../lib/asof.js";
+import { f, pc, pct, int, spct, mil, word, Word, join, cap, mlabel, yearIn, inN, place } from "../lib/fmt.js";
+import { hbars, monthly, scatter } from "../lib/charts.js";
+import { cite } from "../lib/cite.js";
 
-const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+// Where a reader reports a mistake on THIS page.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const CAL = JSON.parse(readFileSync("public/data/calibration.json", "utf8"));
+const RR = JSON.parse(readFileSync("public/data/revamp_regencies.json", "utf8"));
+const QUESTION = "Is your night getting brighter?";
+const SRC = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
+const cites = (ids) => ids.map((id) => SRC[id]).filter(Boolean);
+
 const sig = (x: number, d = 3) => x.toFixed(d);
+const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 const AMBER = "#E8A33D", TEAL = "#4BB8A9", CORAL = "#E08B54", SLATE = "#6B7CA6";
 const INK = "#E9E4D6", MUTED = "#9C9A8D", GRID = "#232B44";
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// ── the light record ──────────────────────────────────────────────────────────────────────────────────────────────
+const CH = P.change, JV = P.java;
+const FIRST = mlabel(P.firstMonth), LAST = mlabel(P.latestMonth), Y0 = P.firstMonth.slice(0, 4);
+const COV_LAST = P.national[P.national.length - 1].cov, COV_MAX = Math.max(...P.national.map((x) => x.cov));
+const lastIsClearest = COV_LAST === COV_MAX;
+const G = RV.growth;
+const r2pop = G.r2.population < 0.01 ? "less than 1%" : `about ${pc(G.r2.population)}`;
+// the year-to-year steps against coverage: said only while the record still shows it
+const CROWS = A.coverage.rows.filter((r: any) => r.bps != null);
+const ahead = [...CROWS].sort((a: any, b: any) => (b.lights - b.bps) - (a.lights - a.bps)).slice(0, 2);
+const clearest2 = [...CROWS].sort((a: any, b: any) => b.cov - a.cov).slice(0, 2);
+const aheadAreClearest = ahead.every((r: any) => clearest2.includes(r));
+const aheadYears = [...ahead].sort((a: any, b: any) => a.year - b.year);
+const leastSeen = [...CROWS].sort((a: any, b: any) => a.cov - b.cov)[0];
+const fellAlone = leastSeen && leastSeen.lights < 0 && leastSeen.bps > 0 ? leastSeen : null;
+const y2020 = CROWS.find((r: any) => r.year === 2020);
+const together2020 = y2020 && y2020.lights < 0 && y2020.bps < 0 && Math.abs(y2020.lights - y2020.bps) < 0.005;
+const AHEAD_SAID = aheadAreClearest
+  ? `The two years in which measured light ran furthest ahead of official growth, ${join(aheadYears.map((r: any) => String(r.year)))}, were the two years the satellite saw most of the country (${join(aheadYears.map((r: any) => pc(r.cov)))} on average).`
+  : "";
+const FELL_SAID = fellAlone
+  ? ` In ${fellAlone.year}, the year it saw least (${pc(fellAlone.cov)}), measured light fell by ${pc(Math.abs(fellAlone.lights), 1)} while BPS's real GDP grew by ${pc(fellAlone.bps, 1)}.`
+  : "";
+const Y2020_SAID = together2020
+  ? `In ${y2020.year}, BPS's real GDP fell by ${pc(Math.abs(y2020.bps), 1)} and measured light by ${pc(Math.abs(y2020.lights), 1)}, almost exactly together. But coverage fell that year too, so the agreement cannot be read as the satellite seeing the recession: the signal and the cloud moved the same way and cannot be separated.`
+  : "";
+
+// ── light and the economy ─────────────────────────────────────────────────────────────────────────────────────────
 const last = A.levels[A.levels.length - 1];
-const first = A.levels[0];
 const minR2 = Math.min(...A.levels.map((l: any) => l.all.r2));
 const maxR2 = Math.max(...A.levels.map((l: any) => l.all.r2));
 const kotaB = A.levels.map((l: any) => l.kota.slope);
-const kabB = A.levels.map((l: any) => l.kabupaten.slope);
 const kabR2 = A.levels.map((l: any) => l.kabupaten.r2);
-const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+const GB = R.gibson;
+const GA1 = A.gates["G-A1"], GA2 = A.gates["G-A2"];
+const rk = R.testA.map((r: any) => r.kabupaten.r2);
+const rkMin = Math.min(...rk), rkMax = Math.max(...rk);
+const g15 = R.testA.find((r: any) => r.year === 2015), g16 = R.testA.find((r: any) => r.year === 2016);
+const hr = R.testB[R.testB.length - 1];
+const dens = R.testC[R.testC.length - 1];
+const growthRow = A.ladder.find((l: any) => l.k.startsWith("Growth, annual"));
+const withinYear = A.ladder.find((l: any) => l.k === "Within regency and year");
+const pctWorse = Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100);
+// how far one regency's output sits from what its light predicts, refitted on the latest year's points (natural logs)
+const PS = A.scatterLatest.points as any[];
+const pmx = mean(PS.map((q) => q.x)), pmy = mean(PS.map((q) => q.y));
+const pb = PS.reduce((t, q) => t + (q.x - pmx) * (q.y - pmy), 0) / PS.reduce((t, q) => t + (q.x - pmx) ** 2, 0);
+const pa = pmy - pb * pmx;
+const RES = PS.map((q) => ({ name: q.name, r: q.y - (pa + pb * q.x) }));
+const absR = RES.map((q) => Math.abs(q.r)).sort((u, v) => u - v);
+const typicalFactor = Math.exp(absR[Math.floor(absR.length / 2)]);
+const offTwice = absR.filter((v) => v > Math.log(2)).length / absR.length;
+const richerThanLight = [...RES].sort((u, v) => v.r - u.r).slice(0, 3);
+const brighterThanOutput = [...RES].sort((u, v) => u.r - v.r).slice(0, 2);
+const cloudy = (n) => A.weakFit.find((w: any) => w.name === n)?.tags?.includes("low annual coverage");
+const BRIGHT_NOTE = brighterThanOutput.every((q) => cloudy(q.name)) ? " Both are often under cloud, so their light is the least certain." : "";
+const richerThanList = join(richerThanLight.map((q) => `${place(q.name)} (output about ${Math.round(Math.exp(q.r))} times what its light predicts)`));
+// Java's share of the regencies' real output in the latest year, from the calibration record (ln of billion rupiah)
+const JAVA = new Set(P.regencies.filter((r: any) => r.java).map((r: any) => r.id));
+const CYI = CAL.scatter.years.length - 1, CY = CAL.scatter.years[CYI];
+const outAll = CAL.scatter.points.reduce((s: number, p: any) => s + (p.y[CYI] != null ? Math.exp(p.y[CYI]) : 0), 0);
+const outJava = CAL.scatter.points.reduce((s: number, p: any) => s + (p.y[CYI] != null && JAVA.has(p.id) ? Math.exp(p.y[CYI]) : 0), 0);
+const javaOut = outJava / outAll;
 
-/* Gibson, Olivia, Boe-Gibson & Li (2021, JDE) Table 1, VIIRS 2015–16 columns.
-   Transcribed from the published table — the benchmark this study replicates. */
-const GIBSON = {
-  all: { b: 0.179, r2: 0.05, n: 497 },
-  kabupaten: { b: 0.086, r2: 0.01, n: 399 },
-  kota: { b: 0.936, r2: 0.68, n: 98 },
-};
+// ── people where no light is seen ─────────────────────────────────────────────────────────────────────────────────
+const D = RV.people_dark, E = CX.electrification, HL = D.highlands;
+const oneIn = (v, lo, hi, words) => (v > lo && v < hi ? words : pc(v));
+const LOW = D.lowest_electricity.slice(0, 3);
+const KITS_Q = E.figures.solar_kit_households_q3;
+const PROV = [...D.provinces].sort((a, b) => b.dark_share - a.dark_share);
+const CONNECTED_DARK = PROV.find((p) => p.households_with_pln_pct >= 90);
+const DARK_ON_PLN = CONNECTED_DARK ? `In ${CONNECTED_DARK.name}, ${pc(CONNECTED_DARK.dark_share)} of people live where no light is seen, yet ${f(CONNECTED_DARK.households_with_pln_pct, 0)}% of homes are on PLN.` : "";
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
-const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// ── light with no one under it ────────────────────────────────────────────────────────────────────────────────────
+const FL = A.flares;
+const WO = Object.values(RR).filter((e: any) => e.well_observed && e.growth_pct_yr != null) as any[];
+const FAST = [...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr);
+const SEA = RV.sea, BOATS = CX.boats;
 
-/* ── Figure 1 · the levels cross-section, split as Gibson split it ─────────── */
-function fig1() {
-  const W = 720, H = 430, L = 62, R = 18, T = 18, B = 52;
+// ── the sky ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const AT = CX.sky_atlas, ATF = AT.figures;
+const LVL = { polluted: ATF.polluted_above / ATF.natural, mw_lost: ATF.milky_way_lost_above / ATF.natural, no_adapt: ATF.no_dark_adaptation_above / ATF.natural };
+const SK = RV.sky, [SY0, SY1] = SK.years;
+const M0 = SK.people[`model_${SY0}`], M1 = SK.people[`model_${SY1}`], MN = SK.people[`model_${SY1}_noaa20`], AP = SK.people[`atlas_${SY0}`];
+const TIM = SK.sites.Timau, BOS = SK.sites.Bosscha;
+const CK = Object.fromEntries(RV.checks.map((c) => [c.id, c]));
+const C3_MAX = Number(CK["C-R3"].pass_mark.match(/[\d.]+/)[0]);
+const C5 = CK["C-R5"].pass_mark.match(/\d+\.\d+/g);
+const SF = CX.effects.stars_fading;
+const mwThird = M1.milky_way_lost > 0.29 && M1.milky_way_lost < 0.335 ? "nearly one in three" : pc(M1.milky_way_lost);
+const mwFifth = M0.milky_way_lost > 0.18 && M0.milky_way_lost < 0.22 ? "one in five" : pc(M0.milky_way_lost);
+const NAT_MAG = CX.glossary.sky_brightness.figures.natural_mag;
+const magOf = (ratio) => NAT_MAG - 2.5 * Math.log10(1 + ratio);
+
+// ── Nyepi ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+const NY = RV.nyepi, NYC = CX.nyepi;
+const NY_REST = NYC.wording.split(/(?<=\.) (?=[A-Z])/).slice(1).join(" ");
+
+// ── where to see the stars ────────────────────────────────────────────────────────────────────────────────────────
+const DS = RV.darksky, DSS = DS.summary;
+const city = (n) => DS.cities.find((c) => c.name === n);
+const JKT = city("Kota Jakarta Pusat"), YOG = city("Kota Yogyakarta");
+const about = (km) => (km >= 100 ? Math.round(km / 10) * 10 : Math.round(km));
+const NODARK = DS.no_truly_dark_on_island;
+const CLEAR_TOP = DS.clearest_month_top, CLEAR_SHARE = DS.clearest_month_by_people[CLEAR_TOP];
+const LEVEL_ROWS = [["A sky where the Milky Way shows clearly", "milky_way"], ["A truly dark sky", "truly_dark"], ["A pristine sky", "pristine"]]
+  .map(([name, k]) => ({ name, ratio: DS.levels_ratio[k], s: DSS[k],
+    def: DS.levels_ratio[k] >= 1 ? "artificial glow at most the natural sky's own" : `artificial glow at most ${pc(DS.levels_ratio[k])} of it` }));
+
+// ── rules ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+const IR = CX.indonesia_rules;
+const ABROAD = [...CX.laws_abroad].sort((a, b) => a.year - b.year);
+const DSK = CX.darksky;
+const FX = [["Sea turtles", CX.effects.turtles], ["Insects", CX.effects.insects], ["Night pollinators", CX.effects.pollination],
+  ["Corals", CX.effects.coral], ["People", CX.effects.health], ["The stars as a calendar", CX.effects.star_lore]];
+
+// ── the checks, in the main page's order ──────────────────────────────────────────────────────────────────────────
+const CHECKS = [
+  { name: "Dark regencies are where homes lack electricity", mark: CK["C-R1"].pass_mark, res: `ρ ${f(CK["C-R1"].result, 2)}`, ok: CK["C-R1"].verdict === "pass", at: "#dark" },
+  { name: "Dark provinces are where homes are not on PLN", mark: CK["C-R2"].pass_mark, res: `ρ ${f(CK["C-R2"].result, 2)}`, ok: CK["C-R2"].verdict === "pass", at: "#dark" },
+  { name: "The count holds with another population map", mark: CK["C-R3"].pass_mark, res: `${f(CK["C-R3"].result, 1)} points apart; rankings at ρ ${f(CK["C-R3"].result_rho, 2)}`, ok: CK["C-R3"].verdict === "pass", at: "#dark" },
+  { name: "More people explain more light", mark: CK["C-R4"].pass_mark, res: `R² ${f(CK["C-R4"].result, 3)} (economic growth ${f(CK["C-R4"].result_gdp, 3)})`, ok: CK["C-R4"].verdict === "pass", at: "#richer" },
+  { name: "The sky map matches the atlas where it was not fitted", mark: CK["C-R5"].pass_mark, res: `median ${f(CK["C-R5"].result, 2)}, 90th percentile ${f(CK["C-R5"].result_p90, 2)} mag/arcsec²`, ok: CK["C-R5"].verdict === "pass", at: "#sky" },
+  { name: "The sky map agrees with astronomers' measurements", mark: CK["C-R6"].pass_mark, res: `Timau ${f(CK["C-R6"].result, 2)} mag/arcsec² darker`, ok: CK["C-R6"].verdict === "pass", at: "#sky" },
+  { name: "Bali goes dark on Nyepi, its neighbours do not", mark: CK["C-R7"].pass_mark, res: `Bali at most ${f(NY.bali_ratio_max, 3)}; neighbours ${f(NY.controls_min, 2)} to ${f(NY.controls_max, 2)}`, ok: CK["C-R7"].verdict === "pass", at: "#nyepi" },
+  { name: "Light shows where the economy is", mark: `R² at least ${f(GA1.threshold, 2)} in every year`, res: `lowest R² ${f(GA1.min_r2, 3)}`, ok: GA1.pass, at: "#richer" },
+  { name: "Growth in light tracks growth in the economy", mark: `the light's forecast beats repeating last year's growth in at least ${pc(GA2.threshold)} of provinces`, res: `${pc(GA2.prov_win_rate)} of provinces`, ok: GA2.pass, at: "#richer" },
+];
+const nPass = CHECKS.filter((c) => c.ok).length, nFail = CHECKS.length - nPass;
+
+// ── the opening ───────────────────────────────────────────────────────────────────────────────────────────────────
+const BUILT = builtISO();
+const D_FROM = Math.min(Number(Y0), SY0, NY.usable_years[0]);
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${D_FROM} to ${LAST}`;
+const STANDFIRST = `We read NASA's Black Marble night lights for each of Indonesia's ${int(P.n_regencies)} regencies and cities, the areas its provinces are divided into, and asked the questions people ask about them: is the night getting brighter, and is that because people are getting richer; does everyone have electricity; where can the Milky Way still be seen; and what does Bali look like on Nyepi. ${Word(CHECKS.length)} checks, each written down with its pass mark before it ran, test the answers. ${Word(nPass)} passed and ${word(nFail)} failed, and each failure limits what is claimed.`;
+const GL_WHAT = `The methods and full results behind the story on the main page: the monthly light record from ${FIRST} to ${LAST}, a count of people living where no light is seen, maps of the night sky's brightness in ${SY0} and ${SY1}, Bali's light on Nyepi, the nearest dark sky to every regency, and how the light compares with the economy.`;
+const GL_WHY = "Light at night is the most direct record there is of where people have electricity, and of how much of the night sky they have lost. It is also often offered as a stand-in for the economy: this shows where that works and where it does not.";
+const QA = [
+  { q: QUESTION, a: `Almost everywhere, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year since ${Y0}, and it grew in ${int(CH.n_up)} of its ${int(P.n_regencies)} regencies and cities.` },
+  { q: "Does everyone in Indonesia have electricity?", a: `Officially, almost every home does (${pct(E.figures.ratio_pct, 2)}). Yet about ${mil(D.people, 0)} people, ${inN(D.share)} Indonesians, live where the satellite sees no light at night (${inN(D.share_ghs)} to ${inN(D.share_hrsl)} on other maps of where people live). On Java, where nearly every home has power, their lights are too faint or too few to see; in ${place(HL.name)}, only ${oneIn(HL.households_with_pln_pct / 100, 0.18, 0.23, "one home in five")} is connected to the state power company.` },
+  { q: "Is Indonesia getting brighter because people are getting richer?", a: "No. Bigger economies do shine brighter, but places whose economies grow faster do not brighten faster: neither growth in people nor growth in the economy explains where the light grew." },
+  { q: "Where can I still see the Milky Way?", a: `Often close by: for half of Indonesians, a sky where it still shows clearly is within about ${f(DSS.milky_way.median_km_by_people, 0)} km, even though ${mwThird} can no longer see it from home. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km.` },
+  { q: "What does Bali look like from space on Nyepi?", a: `Almost dark. On Nyepi, the Balinese day of silence, Bali's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night while Lombok and East Java stay lit, and its power stays on: the state power company says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%. The dark can come back in a single night.` },
+];
+const CLOSE_ANSWER = `Indonesia's light at night grows by about ${f(CH.national_pct, 0)}% a year, and as it spreads, the stars fade: ${mwThird} Indonesians can no longer see the Milky Way from home.`;
+const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And its power stays on: PLN says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%.`;
+
+// ── figures drawn here ────────────────────────────────────────────────────────────────────────────────────────────
+const base0 = P.national[0].tr;
+const natPts = P.national.map((x) => ({ m: x.m, v: (x.tr / base0) * 100, cov: x.cov,
+  tip: `${mlabel(x.m)}\nIndonesia's light: ${f((x.tr / base0) * 100, 0)} (${FIRST} = 100)\nthe satellite saw ${pc(x.cov)} of the country clearly` }));
+const natAria = `Indonesia's light at night, month by month from ${FIRST} to ${LAST}, as an index with ${FIRST} at 100; it ends near ${f(natPts.at(-1).v, 0)}`;
+const natW = monthly(natPts, { W: 640, H: 250, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much of the country the satellite saw clearly, each month", aria: natAria });
+const natN = monthly(natPts, { W: 360, H: 220, l: 40, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much it saw clearly", aria: natAria });
+
+const scPts = (key) => WO.filter((e) => e[key] != null).map((e) => ({ x: e[key], y: e.growth_pct_yr, emph: e.name === FAST[0].name,
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year\n${key === "pop_pct_yr" ? "people" : "economy (real GRDP)"} ${spct(e[key], 1)} a year` }));
+const scPop = scatter(scPts("pop_pct_yr"), { W: 340, H: 300, xmin: -1, xmax: 4, ymin: -32, ymax: 40, xt: [-1, 0, 1, 2, 3, 4], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
+  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "people, a year", ylab: "light, a year", cls: "k-L",
+  note: `R² ${f(G.r2.population, 3)}`, aria: `Each regency's light growth against its population growth, ${G.window.population[0]} to ${G.window.population[1]}: no pattern` });
+const scGdp = scatter(scPts("gdp_pct_yr"), { W: 340, H: 300, xmin: -2, xmax: 16, ymin: -32, ymax: 40, xt: [0, 4, 8, 12, 16], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
+  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "economy, a year", ylab: "light, a year", cls: "k-L",
+  note: `R² ${f(G.r2.gdp, 3)}`, aria: `Each regency's light growth against its economic growth, ${G.window.gdp[0]} to ${G.window.gdp[1]}: no clear pattern` });
+
+const provRows = PROV.slice(0, 10).map((p) => ({ label: p.name, v: p.dark_share * 100, lab: `${pc(p.dark_share)} · ${f(p.households_with_pln_pct, 0)}% on PLN`,
+  tip: `${p.name}\n${pc(p.dark_share)} of its people live where no light is seen (${int(p.dark_people)})\nhouseholds on PLN: ${f(p.households_with_pln_pct, 1)}%\nhouseholds with any electricity: ${f(p.households_with_electricity_pct, 1)}%` }));
+const provAria = "The ten provinces where the largest share of people live where no light is seen, with the share of their homes on PLN";
+const provW = hbars(provRows, { W: 640, lw: 190, r: 150, cls: "k-D", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: provAria });
+const provN = hbars(provRows.map((r) => ({ ...r, lab: `${f(r.v, 0)}%` })), { W: 360, lw: 128, r: 44, small: true, cls: "k-D", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: provAria });
+
+const mwRows = [
+  { label: `Atlas, ${SY0}`, v: ATF.people_no_milky_way_pct, lab: pct(ATF.people_no_milky_way_pct, 1), cls: "k-X", tip: `The world atlas's own count, ${SY0}\n${pct(ATF.people_no_milky_way_pct, 1)} of Indonesians` },
+  { label: `Atlas, ${SY0}, our people map`, v: AP.milky_way_lost * 100, lab: pc(AP.milky_way_lost, 1), cls: "k-X", tip: `The atlas read with this study's map of where people live, ${SY0}\n${pc(AP.milky_way_lost, 1)} of Indonesians` },
+  { label: `Study's map, ${SY0}`, v: M0.milky_way_lost * 100, lab: pc(M0.milky_way_lost, 1), cls: "k-S", tip: `This study's sky map, ${SY0}\n${pc(M0.milky_way_lost, 1)} of Indonesians` },
+  { label: `Study's map, ${SY1}`, v: M1.milky_way_lost * 100, lab: pc(M1.milky_way_lost, 1), cls: "k-S", tip: `This study's sky map, ${SY1}\n${pc(M1.milky_way_lost, 1)} of Indonesians` },
+  { label: `Same, other satellite, ${SY1}`, v: MN.milky_way_lost * 100, lab: pc(MN.milky_way_lost, 1), cls: "k-X", tip: `The same map from NOAA-20's ${SY1} pictures, the cross-check\n${pc(MN.milky_way_lost, 1)} of Indonesians` },
+];
+const mwAria = `Share of Indonesians who cannot see the Milky Way from home: the ${SY0} atlas, the study's map for ${SY0} and ${SY1}, and the cross-check`;
+const mwW = hbars(mwRows, { W: 640, lw: 210, r: 70, cls: "k-S", max: 40, fmt: (v) => `${f(v, 0)}%`, aria: mwAria });
+const mwN = hbars(mwRows, { W: 360, lw: 168, r: 46, small: true, cls: "k-S", max: 40, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: mwAria });
+
+const nyRows = Object.entries(NY.bali_ratio_by_year).map(([y, r]: [string, any]) => ({ label: y, v: r * 100, lab: pc(r, 1), emph: Number(y) === NY.picture.year,
+  tip: `Nyepi ${y}\nBali's light: ${pc(r, 1)} of the nights around it` }));
+const nyAria = `Bali's light on Nyepi as a share of the clear nights around it, in the ${word(NY.usable_years.length)} years clear enough to measure`;
+const nyW = hbars(nyRows, { W: 640, lw: 60, r: 70, cls: "k-L", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: nyAria });
+const nyN = hbars(nyRows, { W: 360, lw: 46, r: 50, small: true, cls: "k-L", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: nyAria });
+
+/* ── the levels cross-section, cities and rural regencies fitted separately ─────────────────────────────────────── */
+function figLevels() {
+  const W = 720, H = 430, L = 62, Rm = 18, T = 18, B = 52;
   const p = A.scatterLatest.points;
   const xs = p.map((q: any) => q.x), ys = p.map((q: any) => q.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
   const y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const sx = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - R);
+  const sx = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - Rm);
   const sy = (v: number) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
   const dots = p.map((q: any) =>
     `<circle class="d1 ${q.kota ? "kota" : "kab"}" cx="${sx(q.x).toFixed(1)}" cy="${sy(q.y).toFixed(1)}" ` +
@@ -68,223 +258,65 @@ function fig1() {
     `<text x="${sx(v).toFixed(1)}" y="${H - B + 20}" fill="${MUTED}" font-size="11" text-anchor="middle">${v.toFixed(1)}</text>`).join("");
   const ticksY = [y0, (y0 + y1) / 2, y1].map((v) =>
     `<text x="${L - 10}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="11" text-anchor="end">${v.toFixed(1)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Log real PDRB against log sum of lights for 514 regencies, cities and rural regencies fitted separately">
-    <rect width="${W}" height="${H}" fill="none"/>
-    <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="${GRID}"/>
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="${esc(`Log real output against log light for ${p.length} regencies and cities, ${A.scatterLatest.year}; cities and rural regencies fitted separately`)}">
+    <line x1="${L}" y1="${H - B}" x2="${W - Rm}" y2="${H - B}" stroke="${GRID}"/>
     <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="${GRID}"/>
     ${ticksX}${ticksY}
     <g class="dots">${dots}</g>
     ${line("kabupaten", AMBER)}${line("kota", TEAL)}
     <text x="${W / 2}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">log sum of lights →</text>
-    <text x="14" y="${H / 2}" fill="${MUTED}" font-size="11.5" text-anchor="middle" transform="rotate(-90 14 ${H / 2})">log real PDRB →</text>
+    <text x="14" y="${H / 2}" fill="${MUTED}" font-size="11.5" text-anchor="middle" transform="rotate(-90 14 ${H / 2})">log real GRDP →</text>
   </svg>`;
 }
 
-/* ── Figure 2 · the elasticity ladder ─────────────────────────────────────── */
-function fig2() {
-  const W = 720, H = 300, L = 240, R = 96, T = 26, B = 44;
-  const rows = A.ladder;
-  const lo = Math.min(...rows.map((r: any) => (r.lo ?? r.b)));
-  const hi = Math.max(...rows.map((r: any) => (r.hi ?? r.b)));
-  const pad = (hi - lo) * 0.08;
-  const sx = (v: number) => L + ((v - (lo - pad)) / ((hi + pad) - (lo - pad))) * (W - L - R);
-  const rh = (H - T - B) / rows.length;
-  const body = rows.map((r: any, i: number) => {
-    const y = T + i * rh + rh / 2;
-    const bar = r.lo !== null
-      ? `<line x1="${sx(r.lo).toFixed(1)}" y1="${y}" x2="${sx(r.hi).toFixed(1)}" y2="${y}" stroke="${AMBER}" stroke-width="2" opacity="0.5"/>`
-      : "";
-    const zero = r.lo !== null && r.lo < 0 && r.hi > 0;
-    return `${bar}<circle cx="${sx(r.b).toFixed(1)}" cy="${y}" r="5" fill="${zero ? SLATE : AMBER}"/>
-      <text x="${L - 14}" y="${y - 3}" fill="${INK}" font-size="12.5" text-anchor="end">${esc(r.k)}</text>
-      <text x="${L - 14}" y="${y + 12}" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">${esc(r.spec)}</text>
-      <text x="${W - R + 12}" y="${y + 4}" fill="${zero ? SLATE : AMBER}" font-size="12" font-family="var(--font-data)">${r.b.toFixed(3)}</text>`;
-  }).join("");
-  const zx = sx(0);
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Elasticity of PDRB with respect to lights falls from 0.72 in the cross-section to near zero in growth">
-    <line x1="${zx.toFixed(1)}" y1="${T - 6}" x2="${zx.toFixed(1)}" y2="${H - B + 4}" stroke="${GRID}" stroke-dasharray="3 4"/>
-    <text x="${zx.toFixed(1)}" y="${H - B + 20}" fill="${MUTED}" font-size="10.5" text-anchor="middle">0</text>
-    ${body}
-    <text x="${W / 2}" y="${H - 10}" fill="${MUTED}" font-size="11.5" text-anchor="middle">elasticity of PDRB with respect to lights →</text>
-  </svg>`;
-}
-
-/* ── Figure 3 · this study against Gibson et al. (2021) ───────────────────── */
-function fig3() {
-  const W = 720, H = 198, pad = 40, top = 74, bh = 84, base = top + bh;
-  const groups = [
-    { k: "All units", mine: { b: mean(A.levels.map((l: any) => l.all.slope)), r2: mean(A.levels.map((l: any) => l.all.r2)) }, theirs: GIBSON.all },
-    { k: "Kabupaten (rural)", mine: { b: mean(kabB), r2: mean(kabR2) }, theirs: GIBSON.kabupaten },
-    { k: "Kota (cities)", mine: { b: mean(kotaB), r2: mean(A.levels.map((l: any) => l.kota.r2)) }, theirs: GIBSON.kota },
-  ];
-  const gw = (W - pad * 2) / 3;
-  const bar = (v: number, x: number, col: string) => {
-    const h = Math.max(2, Math.min(1.05, v) * bh);
-    return `<rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="24" height="${h.toFixed(1)}" fill="${col}" rx="2"/>
-      <text x="${(x + 12).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" fill="${col}" font-size="10.5" text-anchor="middle" font-family="var(--font-data)">${v.toFixed(2)}</text>`;
-  };
-  const body = groups.map((g, i) => {
-    const xg = pad + i * gw;
-    return `<text x="${(xg + gw / 2).toFixed(1)}" y="60" fill="${INK}" font-size="12.5" text-anchor="middle">${esc(g.k)}</text>
-      ${bar(g.mine.b, xg + 24, AMBER)}${bar(g.theirs.b, xg + 52, CORAL)}
-      ${bar(g.mine.r2, xg + 108, AMBER)}${bar(g.theirs.r2, xg + 136, CORAL)}
-      <text x="${(xg + 56).toFixed(1)}" y="${base + 17}" fill="${MUTED}" font-size="11.5" text-anchor="middle" font-family="var(--font-data)">β</text>
-      <text x="${(xg + 140).toFixed(1)}" y="${base + 17}" fill="${MUTED}" font-size="11.5" text-anchor="middle" font-family="var(--font-data)">R²</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Comparison of elasticities and R-squared with Gibson et al 2021">
-    <g><rect x="${pad}" y="14" width="11" height="11" fill="${AMBER}" rx="2"/>
-      <text x="${pad + 18}" y="24" fill="${MUTED}" font-size="11.5">This study · Black Marble 2018–2025</text>
-      <rect x="${pad + 262}" y="14" width="11" height="11" fill="${CORAL}" rx="2"/>
-      <text x="${pad + 280}" y="24" fill="${MUTED}" font-size="11.5">Gibson et al. 2021 · VIIRS 2015–16</text></g>
-    <line x1="${pad}" y1="${base}" x2="${W - pad + 14}" y2="${base}" stroke="${GRID}"/>
-    ${body}
-  </svg>`;
-}
-
-/* ── Figure 4 · the coverage artifact ─────────────────────────────────────── */
-function fig4() {
-  const W = 720, H = 360, L = 62, R = 130, T = 22, B = 50;
-  const rows = A.coverage.rows;
-  const cs = rows.map((r: any) => r.cov), gs = rows.map((r: any) => r.lights);
-  const c0 = Math.min(...cs) * 0.9, c1 = Math.max(...cs) * 1.06;
-  const g0 = Math.min(...gs, 0) - 0.02, g1 = Math.max(...gs) + 0.03;
-  const sx = (v: number) => L + ((v - c0) / (c1 - c0)) * (W - L - R);
-  const sy = (v: number) => H - B - ((v - g0) / (g1 - g0)) * (H - T - B);
-  const lines = rows.filter((r: any) => r.bps !== null).map((r: any) =>
-    `<line x1="${sx(r.cov).toFixed(1)}" y1="${sy(r.lights).toFixed(1)}" x2="${sx(r.cov).toFixed(1)}" y2="${sy(r.bps).toFixed(1)}" stroke="${GRID}" stroke-width="1.4"/>`).join("");
-  const amber = rows.map((r: any) =>
-    `<circle class="cv" cx="${sx(r.cov).toFixed(1)}" cy="${sy(r.lights).toFixed(1)}" r="6" fill="${AMBER}"/>`).join("");
-  // teal last: in 2020 the two coincide, and that coincidence is the finding
-  const teal = rows.filter((r: any) => r.bps !== null).map((r: any) =>
-    `<circle cx="${sx(r.cov).toFixed(1)}" cy="${sy(r.bps).toFixed(1)}" r="3.4" fill="${TEAL}"/>`).join("");
-  const labels = rows.map((r: any) =>
-    `<text x="${(sx(r.cov) + 11).toFixed(1)}" y="${(sy(r.lights) + 4).toFixed(1)}" fill="${INK}" font-size="11.5" font-family="var(--font-data)">${r.year}</text>`).join("");
-  const pts = lines + amber + teal + labels;
-  const zero = `<line x1="${L}" y1="${sy(0).toFixed(1)}" x2="${W - R}" y2="${sy(0).toFixed(1)}" stroke="${GRID}" stroke-dasharray="3 4"/>`;
-  const ticks = [c0, (c0 + c1) / 2, c1].map((v) =>
-    `<text x="${sx(v).toFixed(1)}" y="${H - B + 20}" fill="${MUTED}" font-size="11" text-anchor="middle">${(v * 100).toFixed(0)}%</text>`).join("");
-  const yt = [g0, 0, g1].map((v) =>
-    `<text x="${L - 10}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="11" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Measured lights growth rises with satellite coverage, correlation 0.67">
-    <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="${GRID}"/>
-    <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="${GRID}"/>
-    ${zero}${ticks}${yt}${pts}
-    <g><circle cx="${W - R + 22}" cy="${T + 16}" r="6" fill="${AMBER}"/><text x="${W - R + 34}" y="${T + 20}" fill="${MUTED}" font-size="11.5">lights YoY</text>
-       <circle cx="${W - R + 22}" cy="${T + 40}" r="3.4" fill="${TEAL}"/><text x="${W - R + 34}" y="${T + 44}" fill="${MUTED}" font-size="11.5">BPS real GDP</text></g>
-    <text x="${(L + (W - R)) / 2}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">mean satellite coverage that year →</text>
-  </svg>`;
-}
-
-/* ── Figure 5 · the nowcast, decomposed ───────────────────────────────────── */
-function fig5() {
-  const W = 720, H = 214, L = 26, R = 26, bw = W - L - R;
-  const n = A.nowcast;
-  const max = n.band[1];                       // scale on the band, not the point
-  const sx = (v: number) => L + (v / max) * bw;
-  const cw = sx(n.a) - L;
-  const lw = Math.max(3, (Math.abs(n.contribution) / max) * bw);
-  const tipX = L + cw + lw / 2;
-  const b0 = sx(n.band[0]), b1 = sx(n.band[1]);
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="The published nowcast is 99.5 percent a constant">
-    <text x="${Math.min(W - R, tipX + 30).toFixed(1)}" y="34" fill="${AMBER}" font-size="11.5" text-anchor="end" font-family="var(--font-data)">what the lights add · ${(n.contribution * 100).toFixed(3)} pp</text>
-    <line x1="${tipX.toFixed(1)}" y1="40" x2="${tipX.toFixed(1)}" y2="52" stroke="${AMBER}" stroke-width="1.2"/>
-    <rect x="${L}" y="52" width="${cw.toFixed(1)}" height="38" fill="${SLATE}" rx="3"/>
-    <rect x="${(L + cw).toFixed(1)}" y="52" width="${lw.toFixed(1)}" height="38" fill="${AMBER}" rx="1.5"/>
-    <text x="${L + 14}" y="76" fill="#0A0E1A" font-size="12.5" font-weight="600">the constant · ${(n.a * 100).toFixed(2)} pp</text>
-    <line x1="${b0.toFixed(1)}" y1="112" x2="${b1.toFixed(1)}" y2="112" stroke="${MUTED}" stroke-width="2"/>
-    <line x1="${b0.toFixed(1)}" y1="106" x2="${b0.toFixed(1)}" y2="118" stroke="${MUTED}" stroke-width="2"/>
-    <line x1="${b1.toFixed(1)}" y1="106" x2="${b1.toFixed(1)}" y2="118" stroke="${MUTED}" stroke-width="2"/>
-    <text x="${(W - R).toFixed(1)}" y="136" fill="${MUTED}" font-size="11.5" text-anchor="end">95% band · ${((n.band[1] - n.band[0]) * 100).toFixed(2)} pp wide — ${n.bandVsContribution.toFixed(0)}× the lights' contribution</text>
-    <text x="${L}" y="172" fill="${MUTED}" font-size="11.5">Published headline ${(n.published * 100).toFixed(2)}% · national lights moved ${(n.lightsGrowth * 100).toFixed(1)}% to produce it</text>
-    <text x="${L}" y="194" fill="${MUTED}" font-size="10.5" font-family="var(--font-data)" opacity="0.8">horizontal scale: 0 to ${(max * 100).toFixed(2)}% growth</text>
-  </svg>`;
-}
-
-/* ── Figure 6 · flares ────────────────────────────────────────────────────── */
-function fig6() {
-  const rows = A.flares.top;
-  const W = 720, rh = 26, T = 10;
-  const H = T + rows.length * rh + 16, L = 168, R = 62;
-  const body = rows.map((r: any, i: number) => {
-    const y = T + i * rh;
-    const w = r.share * (W - L - R);
-    return `<text x="${L - 12}" y="${y + 16}" fill="${INK}" font-size="12" text-anchor="end">${esc(r.name)}</text>
-      <rect x="${L}" y="${y + 5}" width="${w.toFixed(1)}" height="14" fill="${CORAL}" rx="2"/>
-      <text x="${(L + w + 8).toFixed(1)}" y="${y + 16}" fill="${CORAL}" font-size="11.5" font-family="var(--font-data)">${(r.share * 100).toFixed(1)}%</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Share of each regency's night light that is gas flaring">${body}</svg>`;
-}
-
-/* ── Figure 7 · Ramadan, national zero over regional spread ───────────────── */
-function fig7() {
-  const q = A.deseason.ramadan_beta_regency_quantiles;
-  const W = 720, H = 132, L = 40, R = 40, mid = 62;
-  const lo = q["0.1"], hi = q["0.9"];
-  const sx = (v: number) => L + ((v - lo * 1.15) / (hi * 1.15 - lo * 1.15)) * (W - L - R);
-  const mark = (v: number, lab: string, col: string, dy: number) =>
-    `<line x1="${sx(v).toFixed(1)}" y1="${mid - 16}" x2="${sx(v).toFixed(1)}" y2="${mid + 16}" stroke="${col}" stroke-width="2"/>
-     <text x="${sx(v).toFixed(1)}" y="${mid + dy}" fill="${col}" font-size="11" text-anchor="middle" font-family="var(--font-data)">${lab}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Ramadan effect on lights ranges from minus 21 percent to plus 20 percent across regencies">
-    <rect x="${sx(q["0.1"]).toFixed(1)}" y="${mid - 11}" width="${(sx(q["0.9"]) - sx(q["0.1"])).toFixed(1)}" height="22" fill="${AMBER}" opacity="0.14" rx="3"/>
-    <rect x="${sx(q["0.25"]).toFixed(1)}" y="${mid - 11}" width="${(sx(q["0.75"]) - sx(q["0.25"])).toFixed(1)}" height="22" fill="${AMBER}" opacity="0.3" rx="3"/>
-    <line x1="${L}" y1="${mid}" x2="${W - R}" y2="${mid}" stroke="${GRID}"/>
-    ${mark(q["0.1"], `p10 ${(q["0.1"] * 100).toFixed(0)}%`, MUTED, -24)}
-    ${mark(q["0.9"], `p90 +${(q["0.9"] * 100).toFixed(0)}%`, MUTED, -24)}
-    ${mark(A.deseason.ramadan_beta_national, `national +${(A.deseason.ramadan_beta_national * 100).toFixed(2)}%`, TEAL, 34)}
-    <text x="${W / 2}" y="${H - 8}" fill="${MUTED}" font-size="11.5" text-anchor="middle">regency Ramadan coefficient — the national average sits inside a 42-point spread</text>
-  </svg>`;
-}
-
-/* ── Figure 8 · the decisive test: rural fit on one product, every year ───── */
-function fig8() {
+/* ── the same fit in every year on one product family, against Gibson et al.'s rural result ─────────────────────── */
+function figProduct() {
   const W = 720, H = 340, L = 58, Rr = 150, T = 22, B = 52;
   const rows = R.testA;
-  const y0 = 0, y1 = 1;
   const xs = (i: number) => L + (i / (rows.length - 1)) * (W - L - Rr);
-  const ys = (v: number) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
+  const ys = (v: number) => H - B - v * (H - T - B);
   const path = (key: string, col: string) =>
     `<path fill="none" stroke="${col}" stroke-width="2.4" d="${rows.map((r: any, i: number) =>
       `${i ? "L" : "M"}${xs(i).toFixed(1)} ${ys(r[key].r2).toFixed(1)}`).join("")}"/>`;
   const dots = (key: string, col: string) => rows.map((r: any, i: number) =>
     `<circle cx="${xs(i).toFixed(1)}" cy="${ys(r[key].r2).toFixed(1)}" r="3.6" fill="${col}"/>`).join("");
-  const gi = rows.findIndex((r: any) => r.year === 2015);
-  const gj = rows.findIndex((r: any) => r.year === 2016);
-  const gy = ys(R.gibson.kabupaten.r2);
+  const gi = rows.findIndex((r: any) => r.year === GB.years[0]);
+  const gj = rows.findIndex((r: any) => r.year === GB.years[1]);
+  const gy = ys(GB.kabupaten.r2);
   const split = rows.findIndex((r: any) => r.year === R.sensorSplit);
   const ticks = rows.map((r: any, i: number) => i % 2 === 0
     ? `<text x="${xs(i).toFixed(1)}" y="${H - B + 19}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${String(r.year).slice(2)}</text>` : "").join("");
   const gl = [0, 0.25, 0.5, 0.75, 1].map((v) =>
     `<line x1="${L}" y1="${ys(v).toFixed(1)}" x2="${W - Rr}" y2="${ys(v).toFixed(1)}" stroke="${GRID}" opacity="0.55"/>
      <text x="${L - 9}" y="${(ys(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${v.toFixed(2)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Rural kabupaten fit on Black Marble is high in every year including the years Gibson et al used">
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Rural regencies' fit on Black Marble is high in every year, including the years Gibson et al. used">
     ${gl}
     <line x1="${xs(split).toFixed(1)}" y1="${T}" x2="${xs(split).toFixed(1)}" y2="${H - B}" stroke="${MUTED}" stroke-dasharray="3 4" opacity="0.5"/>
-    <text x="${(xs(split) + 5).toFixed(1)}" y="${T + 10}" fill="${MUTED}" font-size="9.5" font-family="var(--font-data)">sensor change</text>
+    <text x="${(xs(split) + 5).toFixed(1)}" y="${T + 10}" fill="${MUTED}" font-size="9.5" font-family="var(--font-data)">satellite change</text>
     ${path("kota", TEAL)}${path("kabupaten", AMBER)}
     ${dots("kota", TEAL)}${dots("kabupaten", AMBER)}
     <rect x="${(xs(gi) - 7).toFixed(1)}" y="${(gy - 7).toFixed(1)}" width="${(xs(gj) - xs(gi) + 14).toFixed(1)}" height="14" fill="${CORAL}" opacity="0.16" rx="3"/>
     <circle cx="${xs(gi).toFixed(1)}" cy="${gy.toFixed(1)}" r="5" fill="${CORAL}"/>
     <circle cx="${xs(gj).toFixed(1)}" cy="${gy.toFixed(1)}" r="5" fill="${CORAL}"/>
     <line x1="${xs(gi).toFixed(1)}" y1="${(gy - 8).toFixed(1)}" x2="${xs(gi).toFixed(1)}" y2="${(ys(rows[gi].kabupaten.r2) + 8).toFixed(1)}" stroke="${CORAL}" stroke-width="1.3" stroke-dasharray="3 3"/>
-    <text x="${(xs(gj) + 14).toFixed(1)}" y="${(gy + 4).toFixed(1)}" fill="${CORAL}" font-size="11" font-family="var(--font-data)">Gibson 2021 · same years · R² ${R.gibson.kabupaten.r2}</text>
-    <g><circle cx="${W - Rr + 20}" cy="${T + 14}" r="4" fill="${AMBER}"/><text x="${W - Rr + 32}" y="${T + 18}" fill="${MUTED}" font-size="11">kabupaten (rural)</text>
-       <circle cx="${W - Rr + 20}" cy="${T + 36}" r="4" fill="${TEAL}"/><text x="${W - Rr + 32}" y="${T + 40}" fill="${MUTED}" font-size="11">kota (cities)</text>
+    <text x="${(xs(gj) + 14).toFixed(1)}" y="${(gy + 4).toFixed(1)}" fill="${CORAL}" font-size="11" font-family="var(--font-data)">Gibson 2021 · same years · R² ${GB.kabupaten.r2}</text>
+    <g><circle cx="${W - Rr + 20}" cy="${T + 14}" r="4" fill="${AMBER}"/><text x="${W - Rr + 32}" y="${T + 18}" fill="${MUTED}" font-size="11">rural regencies</text>
+       <circle cx="${W - Rr + 20}" cy="${T + 36}" r="4" fill="${TEAL}"/><text x="${W - Rr + 32}" y="${T + 40}" fill="${MUTED}" font-size="11">cities</text>
        <circle cx="${W - Rr + 20}" cy="${T + 58}" r="4" fill="${CORAL}"/><text x="${W - Rr + 32}" y="${T + 62}" fill="${MUTED}" font-size="11">same years,</text>
        <text x="${W - Rr + 32}" y="${T + 76}" fill="${MUTED}" font-size="11">other product</text></g>
     ${ticks}
-    <text x="${((L + W - Rr) / 2).toFixed(1)}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">annual Black Marble composites · R² of log PDRB on log lights</text>
+    <text x="${((L + W - Rr) / 2).toFixed(1)}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">yearly Black Marble composites · R² of log output on log light</text>
   </svg>`;
 }
 
-/* ── Figure 9 · what lights add over population and area ───────────────────── */
-function fig9() {
+/* ── what light adds over population and area ──────────────────────────────────────────────────────────────────── */
+function figScale() {
   const W = 720, H = 226, L = 200, Rr = 66, T = 26;
-  const b = R.testB[R.testB.length - 1];
   const rows = [
-    { k: "Population alone", v: b.r2.pop, col: SLATE },
-    { k: "Population + area", v: b.r2.pop_area, col: SLATE },
-    { k: "Lights alone", v: b.r2.lights, col: AMBER },
-    { k: "Population + area + lights", v: b.r2.pop_area_lights, col: AMBER },
+    { k: "Population alone", v: hr.r2.pop, col: SLATE },
+    { k: "Population + area", v: hr.r2.pop_area, col: SLATE },
+    { k: "Lights alone", v: hr.r2.lights, col: AMBER },
+    { k: "Population + area + lights", v: hr.r2.pop_area_lights, col: AMBER },
   ];
   const bw = W - L - Rr, rh = 34;
   const body = rows.map((r, i) => {
@@ -295,72 +327,108 @@ function fig9() {
   }).join("");
   const yA = T + 1 * rh + 14, yB = T + 3 * rh + 14;
   const xA = L + rows[1].v * bw, xB = L + rows[3].v * bw;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Lights add 0.15 of R-squared over population and area">
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="${esc(`Light adds ${f(hr.increment, 2)} of R² over population and area, ${hr.year}`)}">
     ${body}
     <path d="M${xA.toFixed(1)} ${yA + 10} L${(xA + 18).toFixed(1)} ${yA + 10} L${(xA + 18).toFixed(1)} ${(yB - 4).toFixed(1)} L${xB.toFixed(1)} ${(yB - 4).toFixed(1)}"
       fill="none" stroke="${AMBER}" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.8"/>
-    <text x="${L}" y="${H - 14}" fill="${AMBER}" font-size="11.5" font-family="var(--font-data)">lights add R² +${b.increment.toFixed(3)} over population and area · conditional β ${b.beta_lights_full.toFixed(2)}</text>
+    <text x="${L}" y="${H - 14}" fill="${AMBER}" font-size="11.5" font-family="var(--font-data)">light adds R² +${hr.increment.toFixed(3)} over population and area</text>
   </svg>`;
 }
 
-const F1 = fig1(), F2 = fig2(), F3 = fig3(), F4 = fig4(), F5 = fig5(), F6 = fig6(), F7 = fig7();
-const F8 = fig8(), F9 = fig9();
-const rk = R.testA.map((r: any) => r.kabupaten.r2);
-const g15 = R.testA.find((r: any) => r.year === 2015), g16 = R.testA.find((r: any) => r.year === 2016);
-const hr = R.testB[R.testB.length - 1];
-const dens = R.testC[R.testC.length - 1];
+/* ── the link under stricter and stricter comparisons ──────────────────────────────────────────────────────────── */
+function figLadder() {
+  const W = 720, H = 300, L = 240, Rr = 96, T = 26, B = 44;
+  const rows = A.ladder;
+  const lo = Math.min(...rows.map((r: any) => (r.lo ?? r.b)));
+  const hi = Math.max(...rows.map((r: any) => (r.hi ?? r.b)));
+  const pad = (hi - lo) * 0.08;
+  const sx = (v: number) => L + ((v - (lo - pad)) / ((hi + pad) - (lo - pad))) * (W - L - Rr);
+  const rh = (H - T - B) / rows.length;
+  const body = rows.map((r: any, i: number) => {
+    const y = T + i * rh + rh / 2;
+    const bar = r.lo !== null
+      ? `<line x1="${sx(r.lo).toFixed(1)}" y1="${y}" x2="${sx(r.hi).toFixed(1)}" y2="${y}" stroke="${AMBER}" stroke-width="2" opacity="0.5"/>`
+      : "";
+    const zero = r.lo !== null && r.lo < 0 && r.hi > 0;
+    return `${bar}<circle cx="${sx(r.b).toFixed(1)}" cy="${y}" r="5" fill="${zero ? SLATE : AMBER}"/>
+      <text x="${L - 14}" y="${y - 3}" fill="${INK}" font-size="12.5" text-anchor="end">${esc(r.k)}</text>
+      <text x="${L - 14}" y="${y + 12}" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">${esc(r.spec)}</text>
+      <text x="${W - Rr + 12}" y="${y + 4}" fill="${zero ? SLATE : AMBER}" font-size="12" font-family="var(--font-data)">${r.b.toFixed(3)}</text>`;
+  }).join("");
+  const zx = sx(0);
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="${esc(`The elasticity of output with respect to light falls from ${f(rows[0].b, 2)} across places to ${f(growthRow.b, 3)} in growth`)}">
+    <line x1="${zx.toFixed(1)}" y1="${T - 6}" x2="${zx.toFixed(1)}" y2="${H - B + 4}" stroke="${GRID}" stroke-dasharray="3 4"/>
+    <text x="${zx.toFixed(1)}" y="${H - B + 20}" fill="${MUTED}" font-size="10.5" text-anchor="middle">0</text>
+    ${body}
+    <text x="${W / 2}" y="${H - 10}" fill="${MUTED}" font-size="11.5" text-anchor="middle">elasticity of output with respect to light →</text>
+  </svg>`;
+}
 
-/* ── The plain summary after §6: how far off one regency is, from the published levels fit ──
-   Refitted here on scatterLatest (natural logs) so every figure in that box traces to the record. */
-const PS = A.scatterLatest.points as any[];
-const pmx = mean(PS.map((q) => q.x)), pmy = mean(PS.map((q) => q.y));
-const pb = PS.reduce((t, q) => t + (q.x - pmx) * (q.y - pmy), 0) / PS.reduce((t, q) => t + (q.x - pmx) ** 2, 0);
-const pa = pmy - pb * pmx;
-const RES = PS.map((q) => ({ name: q.name, r: q.y - (pa + pb * q.x) }));
-const absR = RES.map((q) => Math.abs(q.r)).sort((u, v) => u - v);
-const typicalFactor = Math.exp(absR[Math.floor(absR.length / 2)]);
-const offTwice = absR.filter((v) => v > Math.log(2)).length / absR.length;
-const richerThanLight = [...RES].sort((u, v) => v.r - u.r).slice(0, 3);
-const brighterThanOutput = [...RES].sort((u, v) => u.r - v.r).slice(0, 2);
-const richerThanList = richerThanLight
-  .map((q) => `${q.name} (GDP about ${Math.round(Math.exp(q.r))} times what its light predicts)`)
-  .reduce((acc, t, i, all) => (i === 0 ? t : acc + (i === all.length - 1 ? " and " : ", ") + t), "");
-const growthRow = A.ladder.find((l: any) => l.k.startsWith("Growth, annual"));
-// PDRB in the scatter is ln(BPS var 2194: billion rupiah, constant 2010 prices)
-const bySize = [...PS].sort((u, v) => u.y - v.y);
-const smallest = bySize[0], largest = bySize[bySize.length - 1];
-const sizeRatio = Math.exp(largest.y - smallest.y);
-const rp = (lnBillion: number) => {
-  const b = Math.exp(lnBillion);
-  return b >= 1000 ? `Rp ${Math.round(b / 1000).toLocaleString("en-US")} trillion` : `Rp ${Math.round(b)} billion`;
-};
-const rkMin = Math.min(...rk), rkMax = Math.max(...rk);
-const javaLight = 0.667, javaGdp = 0.5702, javaLand = 0.066;
-// Only the terms this article actually uses, scanned from its own source at build
-// time so no per-article list has to be kept in step by hand. The frontmatter is
-// excluded: variable names are not prose, and scanning them defined 'F1' and
-// 'median' on pages where no reader ever meets those words.
-const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
-// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
-// before concatenation. Used by the view switcher at the foot of the page.
-const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+/* ── measured growth against how much of the country the satellite saw ─────────────────────────────────────────── */
+function figCoverage() {
+  const W = 720, H = 360, L = 62, Rr = 130, T = 22, B = 50;
+  const rows = A.coverage.rows;
+  const cs = rows.map((r: any) => r.cov), gs = rows.map((r: any) => r.lights);
+  const c0 = Math.min(...cs) * 0.9, c1 = Math.max(...cs) * 1.06;
+  const g0 = Math.min(...gs, 0) - 0.02, g1 = Math.max(...gs) + 0.03;
+  const sx = (v: number) => L + ((v - c0) / (c1 - c0)) * (W - L - Rr);
+  const sy = (v: number) => H - B - ((v - g0) / (g1 - g0)) * (H - T - B);
+  const lines = rows.filter((r: any) => r.bps !== null).map((r: any) =>
+    `<line x1="${sx(r.cov).toFixed(1)}" y1="${sy(r.lights).toFixed(1)}" x2="${sx(r.cov).toFixed(1)}" y2="${sy(r.bps).toFixed(1)}" stroke="${GRID}" stroke-width="1.4"/>`).join("");
+  const amber = rows.map((r: any) =>
+    `<circle class="cv" cx="${sx(r.cov).toFixed(1)}" cy="${sy(r.lights).toFixed(1)}" r="6" fill="${AMBER}"/>`).join("");
+  const teal = rows.filter((r: any) => r.bps !== null).map((r: any) =>
+    `<circle cx="${sx(r.cov).toFixed(1)}" cy="${sy(r.bps).toFixed(1)}" r="3.4" fill="${TEAL}"/>`).join("");
+  const labels = rows.map((r: any) =>
+    `<text x="${(sx(r.cov) + 11).toFixed(1)}" y="${(sy(r.lights) + 4).toFixed(1)}" fill="${INK}" font-size="11.5" font-family="var(--font-data)">${r.year}</text>`).join("");
+  const zero = `<line x1="${L}" y1="${sy(0).toFixed(1)}" x2="${W - Rr}" y2="${sy(0).toFixed(1)}" stroke="${GRID}" stroke-dasharray="3 4"/>`;
+  const ticks = [c0, (c0 + c1) / 2, c1].map((v) =>
+    `<text x="${sx(v).toFixed(1)}" y="${H - B + 20}" fill="${MUTED}" font-size="11" text-anchor="middle">${(v * 100).toFixed(0)}%</text>`).join("");
+  const yt = [g0, 0, g1].map((v) =>
+    `<text x="${L - 10}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="11" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="${esc(`Measured light growth rises with satellite coverage, correlation ${f(A.coverage.corr, 2)}`)}">
+    <line x1="${L}" y1="${H - B}" x2="${W - Rr}" y2="${H - B}" stroke="${GRID}"/>
+    <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="${GRID}"/>
+    ${zero}${ticks}${yt}${lines}${amber}${teal}${labels}
+    <g><circle cx="${W - Rr + 22}" cy="${T + 16}" r="6" fill="${AMBER}"/><text x="${W - Rr + 34}" y="${T + 20}" fill="${MUTED}" font-size="11.5">light, year on year</text>
+       <circle cx="${W - Rr + 22}" cy="${T + 40}" r="3.4" fill="${TEAL}"/><text x="${W - Rr + 34}" y="${T + 44}" fill="${MUTED}" font-size="11.5">BPS real GDP</text></g>
+    <text x="${(L + (W - Rr)) / 2}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">how much of the country the satellite saw that year →</text>
+  </svg>`;
+}
+
+/* ── the share of each regency's light that is gas flaring ─────────────────────────────────────────────────────── */
+function figFlares() {
+  const rows = FL.top;
+  const W = 720, rh = 26, T = 10;
+  const H = T + rows.length * rh + 16, L = 168, Rr = 62;
+  const body = rows.map((r: any, i: number) => {
+    const y = T + i * rh;
+    const w = r.share * (W - L - Rr);
+    return `<text x="${L - 12}" y="${y + 16}" fill="${INK}" font-size="12" text-anchor="end">${esc(place(r.name))}</text>
+      <rect x="${L}" y="${y + 5}" width="${w.toFixed(1)}" height="14" fill="${CORAL}" rx="2"/>
+      <text x="${(L + w + 8).toFixed(1)}" y="${y + 16}" fill="${CORAL}" font-size="11.5" font-family="var(--font-data)">${(r.share * 100).toFixed(1)}%</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Share of each regency's night light that is gas flaring">${body}</svg>`;
+}
+
+const F_LEVELS = figLevels(), F_PRODUCT = figProduct(), F_SCALE = figScale(), F_LADDER = figLadder(), F_COVER = figCoverage(), F_FLARES = figFlares();
+
+// the words this article uses, from its own text and every sentence it builds or imports
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) => [x.q, x.a]), CLOSE_ANSWER, CLOSE_SILVER, AHEAD_SAID, FELL_SAID, Y2020_SAID,
+  DARK_ON_PLN, CHECKS.map((c) => [c.name, c.mark, c.res]), FX.map(([, e]) => e.wording), ABROAD.map((a) => a.wording), E.wording, NYC.wording, BOATS.wording,
+  AT.wording, CX.bosscha.sky.wording, DSK.wording, IR.national.wording, IR.west_java_2016.wording, CX.timau.park.wording, SF.wording)
+  // "La Palma", the island in Spain's lighting law, is not the Palma ratio the shared word list matches on its first word
+  .filter((g) => g.term !== "Palma ratio");
 ---
 <html lang="en" data-case="nightlights" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
-         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
-         openstudy app serves the icon at the host root, so an absolute path reaches it
-         from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
-         WhatsApp: there was nothing to render. Each case already ships a screenshot named
-         for its slug, so the card shows the instrument itself. Absolute URL and a raster
-         file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="A replication and stress test of night-lights economic measurement at Indonesian kabupaten level, 2018-2025, against Gibson et al. (2021)." />
-    <meta name="twitter:description" content="A replication and stress test of night-lights economic measurement at Indonesian kabupaten level, 2018-2025, against Gibson et al. (2021)." />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta name="twitter:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -368,46 +436,36 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Do Night Lights Measure Indonesia's Regional Economy?" />
-    <title>Do Night Lights Measure Indonesia's Regional Economy?</title>
-    <meta name="description" content="A replication and stress test of night-lights economic measurement at Indonesian kabupaten level, 2018-2025, against Gibson et al. (2021)." />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <meta property="og:title" content={`${QUESTION} — technical article`} />
+    <title>{QUESTION} — technical article</title>
+    <meta name="description" content={STANDFIRST} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · DATA VINTAGE <span class="nb">{A.vintage}</span></span>
+      <span class="stamp dim">TECHNICAL ARTICLE · LIGHT TO <span class="nb">{LAST.toUpperCase()}</span></span>
     </header>
 
     <main id="content">
     <article>
       <div class="masthead">
-        <span class="eyebrow">METHODS &amp; VALIDATION · NIGHTTIME-LIGHTS ECONOMIC PULSE</span>
-        <h1>Do night lights measure Indonesia's regional economy?</h1>
-        <p class="standfirst">We tested whether night lights seen from space can stand in for official
-        regional GDP across Indonesia's {A.bps.n_regencies} regencies. For cities, we get almost the same
-        result as a published study, <a href="#ref-gibson">Gibson et al. (2021)</a>. For rural regencies we
-        do not: lights explain about {pct(mean(kabR2), 0)} of the differences in their output, where that
-        study found {pct(R.gibson.kabupaten.r2, 0)}. But they fail on growth: tested on {A.oos.annual.year},
-        a year held back from the model, its growth estimates were on average
-        {Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% further off than
-        simply repeating last year's growth.</p>
+        <span class="eyebrow">INDONESIA'S NIGHT LIGHTS, MEASURED · METHODS AND RESULTS</span>
+        <h1>{QUESTION}</h1>
+        <p class="standfirst">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
-          <div><dt>What this is</dt><dd>A check of the night-light index on this case's dashboard: NASA
-            Black Marble monthly images, {first.year} to {last.year}, compared with official regional GDP
-            (PDRB) from BPS. The pass marks were set before the results.</dd></div>
-          <div><dt>Why it matters</dt><dd>Official regional GDP takes time to publish, and night lights are
-            often offered as a faster stand-in. This test shows which uses of them hold up in Indonesia,
-            and which do not.</dd></div>
-          <div><dt>What you can use</dt><dd>Corrected night lights can show where activity is, and flag
-            regencies where light and official GDP disagree. They cannot give one regency's GDP, or its
-            growth. The <a href={`${CASE_BASE}/#calibration`}>dashboard</a> lists the regencies that
-            disagree most.</dd></div>
+          <div><dt>What this is</dt><dd>{GL_WHAT} The <a href={`${CASE_BASE}/`}>main page</a> tells it plainly, with the pictures.</dd></div>
+          <div><dt>The answers, in short</dt><dd><ul class="qa">{QA.map((x) => <li><b>{x.q}</b> {x.a}</li>)}</ul></dd></div>
+          <div><dt>Why it matters</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can use</dt><dd>The method behind each figure, the {word(CHECKS.length)} checks with their pass marks, and, in the
+            {" "}<a href={`${CASE_BASE}/#find`}>finder on the main page</a>, every regency's share of people where no light is seen, its sky and
+            its nearest dark sky. Terms are explained in the glossary below.</dd></div>
         </dl>
         <div class="byline">
-          <span>openstudy.id</span><span>Data through {A.vintage}</span>
-          <span>{A.bps.n_regencies} regencies · {A.levels.length} years</span>
+          <span>openstudy.id</span><span>Light to {LAST}</span>
+          <span>{int(P.n_regencies)} regencies and cities · {word(CHECKS.length)} checks</span>
         </div>
       </div>
 
@@ -433,439 +491,425 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section class="abstract">
         <h2>Abstract</h2>
-        <p><b>Question.</b> Night-lights indices are widely sold as a substitute for slow official
-        statistics. We ask what they can actually support at Indonesia's second sub-national level.</p>
-        <p><b>Method.</b> NASA Black Marble monthly composites ({A.levels[0].year}–{last.year}) over
-        {A.bps.n_regencies} regencies on fixed 2020 boundaries, matched to BPS real PDRB, with a gas-flare mask
-        and coverage-weighted seasonal adjustment. Thresholds were registered before results.</p>
-        <p><b>Findings.</b> Lights explain {pct(minR2, 0)}–{pct(maxR2, 0)} of the cross-regency variation
-        in output, every year. But the elasticity collapses from <b>{sig(last.all.slope)}</b> in the
-        cross-section to <b>{sig(A.ladder[3].b)}</b> once place and year are absorbed, and to
-        <b>{sig(A.nowcast.beta, 4)}</b> in growth, where the confidence interval contains zero. Out of
-        sample, the annual model is <b>{Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% worse than
-        assuming last year's growth</b>. Running the same specification on annual composites for every
-        year since 2012 shows the rural result is a property of the <i>sensor product</i>, not of the
-        decade: on 2015–16 — the years Gibson et al. used — Black Marble gives rural R² of
-        <b>{sig(g15.kabupaten.r2, 2)}</b> and <b>{sig(g16.kabupaten.r2, 2)}</b> against their
-        <b>{R.gibson.kabupaten.r2}</b>. The fit is not an artefact of scale either: lights add
-        <b>R² +{hr.increment.toFixed(2)}</b> over population and area. Measured lights growth correlates <b>r = {A.coverage.corr.toFixed(2)}</b>
-        with how much of the country the satellite actually saw, so the growth series is partly an
-        observation artefact. The instrument's bias is structured, not random: lights overstate Java by
-        {Math.round((javaLight - javaGdp) * 100)} points, and in {A.flares.top[0].name}
-        {pct(A.flares.top[0].share, 0)} of all measured light is a single gas flare.</p>
-        <p><b>Conclusion.</b> Night lights are a <i>location</i> instrument, not a <i>timing</i> instrument.
-        Used for allocation and targeting they are defensible; used for nowcasting regional growth they
-        are, on this evidence, worse than doing nothing.</p>
+        <p><b>Question.</b> Is the night getting brighter across Indonesia, and what does its light show about electricity, wealth and
+          the night sky?</p>
+        <p><b>Data.</b> NASA Black Marble: monthly composites from {FIRST} to {LAST}, yearly composites for {SY0} and {SY1}, and the
+          daily nights around Nyepi. BPS population, household electricity and regional GDP; Google Open Buildings; the {AT.data_year} world
+          atlas of night-sky brightness, to calibrate a sky map. Every check's pass mark was written down before it ran.</p>
+        <p><b>Findings.</b> Indonesia's light grew by about {f(CH.national_pct, 0)}% a year, in {int(CH.n_up)} of {int(P.n_regencies)}
+          {" "}regencies and cities. Neither population growth (R² {f(G.r2.population, 3)}) nor economic growth (R² {f(G.r2.gdp, 3)})
+          explains which regencies brightened faster. Light tracks the size of a regency's economy (R² {f(minR2, 2)} to {f(maxR2, 2)} in
+          every year) but not its growth: forecasts of growth from the light lost to simply repeating last year's growth. About
+          {" "}{mil(D.people, 1)} people, {pc(D.share, 1)} ({pc(D.share_ghs, 1)} to {pc(D.share_hrsl, 1)} on other population maps), live
+          where no light is seen; dark regencies are where homes lack electricity (rank correlation ρ {f(CK["C-R1"].result, 2)}), and dark
+          provinces where homes are not connected to PLN, the state power company (ρ {f(CK["C-R2"].result, 2)}). On the sky map, the share of Indonesians who cannot see the Milky Way from
+          home rose from {pc(M0.milky_way_lost, 1)} in {SY0} to {pc(M1.milky_way_lost, 1)} in {SY1}. On Nyepi, Bali's light fell to
+          {" "}{pc(NY.bali_ratio_min, 1)} to {pc(NY.bali_ratio_max, 1)} of nearby clear nights in all {word(NY.usable_years.length)} clear
+          years, while its neighbours stayed lit. For half of Indonesians, a sky where the Milky Way shows clearly is within
+          {" "}{f(DSS.milky_way.median_km_by_people, 1)} km.</p>
+        <p><b>Conclusion.</b> Night lights are a good record of where light is and a poor one of why it grew. Read for what they measure,
+          they show who lives in the dark, how much of the sky is lost, and that a whole island can go dark in a single night.</p>
       </section>
 
       <nav class="toc">
-        <a href="#s1">1 · The claim under test</a><a href="#s2">2 · Prior art</a>
-        <a href="#s3">3 · Data and method</a><a href="#s4">4 · Lights locate activity</a>
-        <a href="#s5">5 · The sensor, not the decade</a><a href="#s6">6 · Not an artefact of scale</a>
-        <a href="#proxy">In short · Can lights stand in for GDP?</a>
-        <a href="#s7">7 · The signal dies</a><a href="#s8">8 · The nowcast is a constant</a>
-        <a href="#s9">9 · Coverage confounds growth</a><a href="#s10">10 · The bias is structured</a>
-        <a href="#s11">11 · What follows for decisions</a><a href="#s12">12 · What remains open</a>
-        <a href="#refs">References</a>
+        <a href="#s1">1 · What the satellites see</a><a href="#brighter">2 · Brighter almost everywhere</a>
+        <a href="#richer">3 · Brighter is not richer</a><a href="#dark">4 · Where no light is seen</a>
+        <a href="#nopeople">5 · Light with no one under it</a><a href="#sky">6 · The Milky Way is fading</a>
+        <a href="#harm">7 · What the light does</a><a href="#nyepi">8 · Nyepi</a>
+        <a href="#find">9 · Where to see the Milky Way</a><a href="#checks">10 · How sure we are</a>
+        <a href="#limits">11 · What this does not show</a><a href="#answer">12 · The answer</a>
+        <a href="#refs">Sources</a>
       </nav>
 
       <section id="s1">
-        <h2><span class="num">1</span> The claim under test</h2>
-        <p>Indonesia publishes real GDP for all {A.bps.n_regencies} kabupaten and kota, but annually and
-        with a long lag. The appeal of night lights is obvious: a satellite passes nightly, sees every
-        regency equally, and cannot be lobbied. The claim that follows — that radiance can stand in for
-        regional accounts, months ahead of the statistical office — is the one this paper tests.</p>
-        <p>We separate two questions that are routinely merged. <b>Where</b> is economic activity? and
-        <b>When</b> does it move? They are not the same question, they do not have the same answer, and
-        conflating them is how a defensible instrument becomes an indefensible forecast.</p>
+        <h2><span class="num">1</span> What the satellites see</h2>
+        <p>Every night, at about half past one, satellites carrying the VIIRS instrument pass over Indonesia and measure its lights. NASA's
+          Black Marble products clean those measurements of moonlight, cloud, the atmosphere, terrain and stray light. This study uses three
+          of them: the monthly composites from {FIRST} ({P.product}) for the light record, the yearly composites for the sky map and the
+          people count, and the daily nights for Nyepi (<a href="#ref-roman">Román et al. 2018</a>).</p>
+        <p><b>Places.</b> The study reads the light for each of Indonesia's {int(P.n_regencies)} regencies and cities ({int(P.n_kota)} of them
+          cities), on geoBoundaries' lines fixed at their 2020 vintage. A crosswalk carries later splits, so a regency divided in two
+          (<i>pemekaran</i>) never shows up as growth.</p>
+        <p><b>Flares.</b> {int(FL.n_sites)} persistent gas-flare sites from the VIIRS Nightfire survey, each with a {f(FL.buffer_km, 0)} km
+          buffer, are removed from the light record before any statistic.</p>
+        <p><b>Cloud.</b> Indonesia is cloudy: {pc(A.deseason.regency_months_no_data)} of regency-months have no usable composite, and
+          {" "}{A.deseason.national_low_coverage_months} of {A.deseason.months} national months are low-coverage. Each month is weighted by
+          how much of the place the satellite saw clearly, and the series is seasonally adjusted.</p>
+        <p>The light is far from even. Java sends up {pc(JV.light_share)} of the country's light from {pc(JV.grid_share, 1)} of its land.</p>
       </section>
 
-      <section id="s2">
-        <h2><span class="num">2</span> Prior art, and the benchmark we replicate</h2>
-        <p><a href="#ref-hsw">Henderson, Storeygard &amp; Weil (2012)</a> established the method at country
-        level, reporting that a one-percent change in luminosity accompanies roughly a 0.28-percent change
-        in GDP, and proposing lights as a composite input where national accounts are weak.
-        <a href="#ref-cn">Chen &amp; Nordhaus (2011)</a> made the boundary condition explicit: lights add
-        statistical value only where conventional data are poor.</p>
-        <p>The link between light and growth is real, but it has a scope. Henderson et al. estimate it for
-        whole countries. <a href="#ref-martinez">Martinez (2022)</a> uses the same link to show that
-        autocracies overstate their yearly GDP growth by about 35%: their reported growth runs ahead of
-        their light. Big shocks show clearly. In India, night lights fell during the 2020 lockdown, and fell
-        more in districts with more infections (<a href="#ref-beyer">Beyer, Franco-Bedoya &amp; Galdo,
-        2021</a>). Inside a country the link is much less stable. <a href="#ref-bickenbach">Bickenbach et
-        al. (2016)</a> find that how light growth relates to GDP growth differs a great deal from region to
-        region in Brazil and India, and in the United States and Western Europe; urban counties in Brazil
-        are the main exception. Year-to-year growth between Indonesian regencies (§7) falls in this second
-        group.</p>
-        <p>The decisive prior work for our setting is <a href="#ref-gibson">Gibson, Olivia, Boe-Gibson &amp; Li
-        (2021)</a>, who chose Indonesia precisely because it is one of the few developing countries publishing
-        GDP at the second sub-national level. Their verdict was blunt: using VIIRS composites for 2015–16,
-        night lights predicted city GDP well (elasticity {GIBSON.kota.b}, R² {GIBSON.kota.r2}) and rural
-        kabupaten GDP essentially not at all (elasticity {GIBSON.kabupaten.b}, R² {GIBSON.kabupaten.r2}).
-        They concluded that lights are "not a suitable source of data to proxy for GDP in non-urban areas in
-        developing countries like Indonesia."</p>
-        <p>We run their specification — log real GDP on log sum of lights, same administrative level, same
-        country — on a different lights product and a later decade. This is a direct replication, and the
-        two halves of it disagree.</p>
-      </section>
-
-      <section id="s3">
-        <h2><span class="num">3</span> Data and method</h2>
-        <p><b>Radiance.</b> NASA Black Marble monthly composites (VNP46A3 / VJ146A3, Román et al. 2018),
-        15 arc-second, QA-masked below two cloud-free observations. Black Marble applies atmospheric,
-        terrain, vegetation and lunar BRDF corrections that the annual composites used by earlier work do
-        not — a difference that matters most exactly where the signal is dimmest.</p>
-        <p><b>Boundaries.</b> geoBoundaries ADM2, frozen at the 2020 vintage, with a crosswalk for
-        subsequent splits. Without freezing, district <i>pemekaran</i> manufactures growth that never
-        happened.</p>
-        <p><b>Flares.</b> {A.flares.n_sites} persistent gas-flare sites from the VIIRS Nightfire survey,
-        buffered at {A.flares.buffer_km} km, removed before every statistic. The buffer is a measured
-        choice, not an inherited one: 3 km captures about 84% of an isolated flare's excess light, while
-        the 5 km often used swallows whole towns.</p>
-        <p><b>Output.</b> BPS real PDRB (ADHK), annual table {A.bps.annual_var} and quarterly table
-        {A.bps.quarterly_var}, {A.bps.annual_years[0]}–{A.bps.latest_annual}.</p>
-        <p class="caveat"><b>Registered in advance.</b> The location check required R² ≥ {A.gates["G-A1"].threshold}; it
-        passed at {sig(A.gates["G-A1"].min_r2)}. The out-of-sample check required a
-        {pct(0.6, 0)} province win rate; it reached {pct(A.gates["G-A2"].prov_win_rate)} and
-        <b>failed</b>. Both are published here, unchanged.</p>
-      </section>
-
-      <section id="s4">
-        <h2><span class="num">4</span> Finding one — lights locate activity, and the rural verdict does not replicate</h2>
-        <p>Across every year in the sample, log real PDRB regressed on log sum of lights yields
-        R² between {sig(minR2)} and {sig(maxR2)} over all {A.bps.n_regencies} regencies. That is the
-        result the instrument is built on, and it is stable.</p>
+      <section id="brighter">
+        <h2><span class="num">2</span> Brighter almost everywhere</h2>
+        <p class="pull"><b>Is your night getting brighter? Almost everywhere, yes:</b> since {FIRST}, Indonesia's light at night has grown by
+          about {f(CH.national_pct, 0)}% a year, and it grew in {int(CH.n_up)} of its {int(P.n_regencies)} regencies and cities.</p>
+        <p>The rate is the slope through every month of the national trend, seasonally adjusted and on a logarithmic scale:
+          {" "}{f(CH.national_pct, 2)}% a year. The ratio of the trend's last month to its first is not used, because both ends are the
+          trend's least certain points.{lastIsClearest ? ` ${LAST} was the clearest month since the record began (${pc(COV_LAST)} of the country seen), and the trend's last months rise with it.` : ""}</p>
         <figure>
-          <Fragment set:html={F1} />
-          <figcaption><b>Figure 1.</b> The cross-section in {A.scatterLatest.year}. Each dot is one
-          regency; teal are kota (cities), amber kabupaten. Fitted separately, cities give a slope of
-          {sig(last.kota.slope)} and rural regencies {sig(last.kabupaten.slope)}. Hover any dot.</figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={natW} /></div><div class="cn"><Fragment set:html={natN} /></div></div>
+          <figcaption><b>Figure 1.</b> The trend of the light the whole country sends up, month by month, with {FIRST} at 100, and under it
+            how much of the country the satellite saw through the clouds each month. In cloudy months the trend leans on the months around
+            them. Gas flares removed.</figcaption>
         </figure>
-        <p>Splitting the sample the way Gibson et al. split it produces a result in two halves. For
-        <b>cities</b>, we replicate them almost exactly: our mean elasticity is {sig(mean(kotaB))}
-        against their {GIBSON.kota.b}, with R² {sig(mean(A.levels.map((l: any) => l.kota.r2)))} against
-        their {GIBSON.kota.r2}. An independent pipeline, a different sensor product and a different decade
-        land on the same number — which is the strongest available evidence that the pipeline is sound.</p>
-        <p>For <b>rural kabupaten</b>, we do not replicate them at all. Where they found an elasticity of
-        {GIBSON.kabupaten.b} and R² of {GIBSON.kabupaten.r2} — statistically indistinguishable from no
-        relationship — we find an elasticity of {sig(mean(kabB))} and R² of {sig(mean(kabR2))}.</p>
+        <p>Why the slope, and not the steps from one year to the next? Because the steps follow the clouds. Across the years, measured
+          growth correlates <b>r = {f(A.coverage.corr, 2)}</b> with how much of the country the satellite saw. {AHEAD_SAID}{FELL_SAID}
+          {" "}A clear pixel is not a random pixel: when the satellite sees less of the country it sees a different country, and dividing by
+          the share it saw does not undo that.</p>
         <figure>
-          <Fragment set:html={F3} />
-          <figcaption><b>Figure 2.</b> This study against Gibson et al. (2021). The city result replicates;
-          the rural result does not. Bars are clipped at 1.05.</figcaption>
+          <Fragment set:html={F_COVER} />
+          <figcaption><b>Figure 2.</b> Measured growth in light, year on year, against how much of the country the satellite saw that year.
+            Teal dots are BPS real GDP growth for the same year; the line between them is the gap.</figcaption>
         </figure>
-        <p>Two explanations are consistent with this, and they have very different implications. The first
-        is <b>instrumental</b>: Black Marble's BRDF and stray-light corrections rescue a signal that the
-        uncorrected annual composites of 2015–16 buried in noise, and dim rural regencies are precisely
-        where that correction bites. The second is <b>substantive</b>: Indonesia's electrification ratio
-        rose from roughly 88% in 2015 to near-universal by 2024, so rural light may genuinely have crossed
-        the detection floor in the intervening decade. The next section separates them.</p>
+        {Y2020_SAID && <p>{Y2020_SAID}</p>}
+        <p>So the yearly steps are not read as growth, and the rate over the whole record is. The light that is measured also undercounts
+          the newest lamps: no satellite that watches the whole Earth sees light bluer than about {SF.figures.satellite_blind_below_nm}
+          {" "}nanometres, where white LEDs shine most, so the real rise may be faster than the record shows
+          {" "}(<a href={SRC["kyba-2023"]?.url}>Kyba et al. 2023</a>).</p>
       </section>
 
-      <section id="s5">
-        <h2><span class="num">5</span> Finding two — the divergence is the sensor, not the decade</h2>
-        <p>The two explanations make opposite predictions, which makes this cheap to settle. If rural
-        light only became legible as Indonesia electrified, fit should be poor early in the series and
-        improve steadily. If the earlier verdict was a property of the composites, fit should be high
-        <i>in every year</i> — including 2015 and 2016, the exact years Gibson et al. analysed.</p>
-        <p>We ran the identical specification on NASA Black Marble <b>annual</b> composites for all
-        {R.testA.length} years from {R.testA[0].year} to {R.testA[R.testA.length - 1].year}, holding
-        boundaries, output data and estimator fixed.</p>
+      <section id="richer">
+        <h2><span class="num">3</span> Brighter is not richer</h2>
+        <p>Is Indonesia getting brighter because there are more people, or because people are getting richer? The study compared the two,
+          regency by regency, for the {int(G.regencies)} regencies the satellite saw clearly in at least {CH.well_observed_months} months.
+          Each growth rate is a slope on a logarithmic scale: light from {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
+          people from BPS's yearly figures for {G.window.population[0]} to {G.window.population[1]}, and real regional GDP (GRDP, PDRB in
+          Indonesian) from {G.window.gdp[0]} to {G.window.gdp[1]}.</p>
+        <p class="pull"><b>No.</b> Population growth explains {r2pop} of the differences in how fast the light grew (R²
+          {" "}{f(G.r2.population, 3)}), economic growth {pc(G.r2.gdp, 1)}, and the two together {pc(G.r2.both, 1)}.</p>
+        <p>The pass mark asked population growth to explain at least a quarter ({CK["C-R4"].pass_mark}); the check failed. In the typical
+          regency the light grew {f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people {f(G.median_pct_yr.pop_pct_yr, 1)}% and
+          the economy {f(G.median_pct_yr.gdp_pct_yr, 1)}%; {pc(G.share_brightening)} of these regencies brightened.</p>
         <figure>
-          <Fragment set:html={F8} />
-          <figcaption><b>Figure 3.</b> Cross-sectional R² by year on one consistent product family. The
-          coral markers are Gibson et al.'s published rural result for 2015 and 2016 — the same two years,
-          a different lights product.</figcaption>
+          <div class="sc-pair">
+            <div><p class="sc-h">Light growth and population growth</p><Fragment set:html={scPop} /></div>
+            <div><p class="sc-h">Light growth and economic growth</p><Fragment set:html={scGdp} /></div>
+          </div>
+          <figcaption><b>Figure 3.</b> One dot for each of the {int(G.regencies)} regencies seen clearly enough. If either explained the
+            light, the dots would line up. Points beyond the edges are drawn as arrows on the edge; the ringed mark is
+            {" "}{place(FAST[0].name)}.</figcaption>
         </figure>
-        <p>The answer is unambiguous. Rural fit in <b>2015 is {sig(g15.kabupaten.r2)}</b> and in
-        <b>2016 is {sig(g16.kabupaten.r2)}</b>, against the {R.gibson.kabupaten.r2} reported for those
-        same years. Across the whole {R.testA[0].year}–{R.testA[R.testA.length - 1].year} span rural R²
-        moves only from {sig(rk[0])} to {sig(rk[rk.length - 1])} — essentially flat, with no trend
-        resembling an electrification ramp.</p>
-        <p class="pull">The conclusion that night lights cannot proxy rural Indonesian output is a
-        property of the composite product it was measured on, not a property of night lights.</p>
-        <p>This matters beyond this case. Gibson et al.'s finding is widely cited as the reason not to
-        use lights below the provincial level in developing countries. On this evidence that caution
-        should be re-scoped: it applies to uncorrected annual composites, not to BRDF- and
-        stray-light-corrected products, and the difference between them in rural Indonesia is the
-        difference between R² of {R.gibson.kabupaten.r2} and R² of {sig(Math.max(...rk), 2)}.</p>
-        <p class="caveat"><b>What this test does not do.</b> We did not re-run their pipeline — EOG's
-        programmatic access became paid in June 2026 — so this compares our Black Marble estimates to
-        their <i>published</i> table rather than to composites we processed ourselves. Two further
-        differences remain: they used 497 units on the 2010 administrative vintage where we use
-        {A.bps.n_regencies} on the frozen 2020 vintage, and our series crosses a sensor change from
-        Suomi-NPP to NOAA-20 in {R.sensorSplit} (visible in Figure 3, and undramatic). Finer units and a
-        sensor change would both tend to <i>depress</i> fit, so neither explains the gap — but a full
-        head-to-head on identically processed composites remains the cleaner test.</p>
-      </section>
 
-      <section id="s6">
-        <h2><span class="num">6</span> Finding three — and it is not an artefact of scale</h2>
-        <p>A sceptic should still object that both sides of that regression are extensive quantities.
-        Big regencies have more output and more light because they are big, so some of R² = 0.8 could be
-        arithmetic rather than evidence. We put the objection to the data directly.</p>
+        <h3 class="sub">Size, yes</h3>
+        <p>Across places, light does follow the economy. Log real GRDP regressed on log light over all {A.bps.n_regencies} regencies and
+          cities gives R² between {f(minR2, 3)} and {f(maxR2, 3)} in every year from {A.levels[0].year} to {last.year}, against a pass mark
+          of {f(GA1.threshold, 2)}: passed. On the scale of an island it shows too: Java sends up {pc(JV.light_share)} of the light, and
+          {" "}{pc(javaOut)} of the regencies' real output in {CY} was made there.</p>
         <figure>
-          <Fragment set:html={F9} />
-          <figcaption><b>Figure 4.</b> Nested models for {hr.year}. Population is from BPS (WebAPI table 2790,
-          kabupaten/kota totals); area is computed from the fixed 2020 boundaries on an equal-area
-          projection.</figcaption>
+          <Fragment set:html={F_LEVELS} />
+          <figcaption><b>Figure 4.</b> The cross-section in {A.scatterLatest.year}. Each dot is one regency or city; teal are cities, amber
+            rural regencies. Fitted separately, cities give a slope of {sig(last.kota.slope)} and rural regencies
+            {" "}{sig(last.kabupaten.slope)}. Hover any dot.</figcaption>
         </figure>
-        <p>Population alone explains {sig(hr.r2.pop)} of the variation in regency output and adding area
-        moves it only to {sig(hr.r2.pop_area)} — so the sceptic is partly right, and most of what a raw
-        lights regression captures is scale. But lights are not merely a scale proxy: adding them lifts
-        R² to <b>{sig(hr.r2.pop_area_lights)}</b>, an increment of <b>+{hr.increment.toFixed(3)}</b>, and
-        the conditional lights coefficient remains <b>{sig(hr.beta_lights_full, 2)}</b>. Lights carry
-        information about where output is that population and area do not.</p>
-        <p>The stronger version of the test removes area from both sides entirely. Regressing log output
-        per km² on log lights per km² gives R² <b>{sig(dens.all.r2)}</b> with elasticity
-        {sig(dens.all.slope)} — <i>higher</i> than the levels form, and {sig(dens.kabupaten.r2)} for rural
-        regencies alone. Stripping scale out does not weaken the relationship; it sharpens it.</p>
-      </section>
-
-      <section id="proxy" class="plainbox">
-        <h2>In short — can night lights stand in for GDP in Indonesia?</h2>
-        <p>For the size of a regency's economy, roughly yes. For its growth, no. On size, this study
-        and Gibson et al. (2021) agree about cities and disagree about rural regencies.</p>
-        <h3>What "size" and "growth" mean</h3>
-        <p><b>Size</b> is how much a regency's economy produces in a year: the total value of all the
-        goods and services made there, its regional GDP (PDRB). It is money, not land area or
-        population. In {last.year}, at constant 2010 prices, the largest is {largest.name} at about
-        {" "}{rp(largest.y)} a year, and the smallest is {smallest.name} at about {rp(smallest.y)}. The
-        largest economy is about {(Math.round(sizeRatio / 100) * 100).toLocaleString("en-US")} times the
-        smallest.</p>
-        <p><b>Growth</b> is how much one regency's economy changed from the year before: for example,
-        whether it grew 4% or 6%.</p>
-        <p>Lights can tell sizes apart because the differences between places are enormous, and even a
-        rough measure sees a gap that large. Growth differences are small: most regencies grow a few
-        percent a year, close to one another. Measured light often moves by more than that from year to
-        year for reasons that have nothing to do with the economy, such as clouds, new LED streetlights
-        or a change of satellite (§9). The noise is bigger than the signal. It is like a bathroom scale
-        that is off by two kilograms: it can tell an adult from a child, but not whether you gained half
-        a kilo this month.</p>
-
+        <p>This is where the study meets the literature. <a href="#ref-hsw">Henderson, Storeygard &amp; Weil (2012)</a> set out the method
+          for whole countries, and <a href="#ref-cn">Chen &amp; Nordhaus (2011)</a> showed that light adds most where official data are
+          weakest. For Indonesia, <a href="#ref-gibson">Gibson, Olivia, Boe-Gibson &amp; Li (2021)</a> found that VIIRS composites for
+          {" "}{GB.years.join(" and ")} predicted city GDP well (R² {GB.kota.r2}) and rural GDP hardly at all (R² {GB.kabupaten.r2}). The same
+          regression here repeats their city result: a mean elasticity (the percentage change in output that comes with a 1% change in
+          light) of {sig(mean(kotaB), 2)} against their {GB.kota.b}. For rural
+          regencies it does not: R² {sig(mean(kabR2), 2)} against their {GB.kabupaten.r2}.</p>
         <div class="tablewrap">
         <table>
-          <thead><tr><th></th><th>Gibson et al. (2021), {R.gibson.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
+          <thead><tr><th></th><th>Gibson et al. (2021), {GB.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
           <tbody>
-            <tr><td>Cities (kota)</td><td>R² {GIBSON.kota.r2}: lights work</td><td>R² {sig(last.kota.r2, 2)}: lights work</td></tr>
-            <tr><td>Rural regencies (kabupaten)</td><td>R² {GIBSON.kabupaten.r2}: lights do not work</td><td>R² {sig(last.kabupaten.r2, 2)}: lights work</td></tr>
-            <tr><td>Rural regencies, their years, our product</td><td>—</td><td>R² {sig(g15.kabupaten.r2, 2)} ({g15.year}), {sig(g16.kabupaten.r2, 2)} ({g16.year})</td></tr>
+            <tr><td>Cities</td><td>R² {GB.kota.r2}</td><td>R² {sig(last.kota.r2, 2)}</td></tr>
+            <tr><td>Rural regencies</td><td>R² {GB.kabupaten.r2}</td><td>R² {sig(last.kabupaten.r2, 2)}</td></tr>
+            <tr><td>Rural regencies, their years, Black Marble</td><td>—</td><td>R² {sig(g15.kabupaten.r2, 2)} ({g15.year}), {sig(g16.kabupaten.r2, 2)} ({g16.year})</td></tr>
           </tbody>
         </table>
         </div>
-
-        <h3>Why the rural results differ</h3>
-        <p>The two studies use different satellite products. Gibson et al. used yearly composites with
-        little correction. This study uses NASA Black Marble, which corrects for moonlight, the
-        atmosphere, terrain and vegetation, and stray light. Those errors matter most where lights are
-        dim, and rural regencies are where lights are dim.</p>
-        <p>Three checks point to the product, not the country. First, Black Marble for the same two years
-        they used gives rural R² of {sig(g15.kabupaten.r2, 2)} and {sig(g16.kabupaten.r2, 2)}, not
-        {" "}{GIBSON.kabupaten.r2}. Second, the rural fit stays between {sig(rkMin, 2)} and {sig(rkMax, 2)}
-        in every year from {R.testA[0].year} to {R.testA[R.testA.length - 1].year}; if rural light had only
-        become visible as villages got electricity, the fit would rise over time, and it does not (§5).
-        Third, lights add about {Math.round(hr.increment * 100)} points of R² on top of population and land
-        area, so they measure economic activity, not just how big a place is (§6).</p>
-
-        <h3>How rough it is for one regency</h3>
-        <p>A good fit across {A.bps.n_regencies} places still leaves large errors for any single place. In
-        {" "}{last.year}, the typical regency's GDP differs from what its light predicts by a factor of about
-        {" "}<b>{typicalFactor.toFixed(1)}</b>, up or down. <b>{pct(offTwice, 0)}</b> of regencies, almost one
-        in four, are off by more than a factor of two.</p>
-        <p>The misses follow a pattern (§10). The places that earn most above their light are
-        {" "}{richerThanList}. Their output is high-value but gives off little light: office and banking
-        districts, and oil and gas produced offshore or at a few sealed sites. At the other end, {brighterThanOutput.map((q) => q.name).join(" and ")} show far more light
-        than their recorded output, by factors of about
-        {" "}{brighterThanOutput.map((q) => Math.round(Math.exp(-q.r))).join(" and ")}. A place where the
-        satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
-
-        <h3>Growth</h3>
-        <p>Studies elsewhere do find a link between light and growth. It shows clearly for whole countries
-        and after big shocks, such as India's 2020 lockdown. One study even uses it to show that
-        autocracies overstate their growth (§2). What does not work is small, year-to-year growth
-        differences between regions inside one country, and that is the case here. Year on year, a
-        regency's light growth explains <b>{pct(growthRow.r2, 1)}</b> of the differences in its GDP growth
-        (§7), and a forecast built on it did worse than simply assuming last year's growth again (§8). The
-        link is not zero, but it is far too small to use.</p>
-
-        <h3>What this settles, and what it does not</h3>
-        <ul>
-          <li>We compared our results with their published table. We did not re-run their pipeline,
-          because the data source they used became paid in June 2026.</li>
-          <li>They used {GIBSON.all.n} regencies on 2010 boundaries; we use {A.bps.n_regencies} on
-          frozen 2020 boundaries. Finer units would tend to lower our fit, not raise it.</li>
-          <li>Their result is peer reviewed. Ours is not.</li>
-        </ul>
-        <p class="pull"><b>For Indonesia:</b> corrected night lights show roughly where economic activity
-        is, in cities and in rural regencies, and they flag places where light and official figures
-        disagree. Do not use them to put a GDP number on one regency, and do not use them for growth.</p>
-      </section>
-
-      <section id="s7">
-        <h2><span class="num">7</span> Finding four — the signal dies as the cross-section is removed</h2>
-        <p>A cross-sectional fit answers "where", and it is flattered by scale: big regencies have more
-        light and more output. The question that matters for any timing use is what survives once you stop
-        comparing places to each other and start comparing a place to itself.</p>
+        <p>The gap is the satellite product, not the decade. If rural light had only become visible as villages got electricity, the rural
+          fit would be poor early on and rise over time. Run on Black Marble's yearly composites for every year from {R.testA[0].year} to
+          {" "}{R.testA[R.testA.length - 1].year}, it stays between {sig(rkMin, 2)} and {sig(rkMax, 2)}, and in {GB.years.join(" and ")},
+          the years they used, it is {sig(g15.kabupaten.r2, 2)} and {sig(g16.kabupaten.r2, 2)}. Black Marble corrects for moonlight, the
+          atmosphere, terrain, vegetation and stray light, and those errors matter most where light is dim.</p>
         <figure>
-          <Fragment set:html={F2} />
-          <figcaption><b>Figure 5.</b> The same relationship under progressively stricter designs. Bars are
-          95% intervals; grey means the interval contains zero.</figcaption>
+          <Fragment set:html={F_PRODUCT} />
+          <figcaption><b>Figure 5.</b> The fit in each year on one family of yearly composites. The coral marks are Gibson et al.'s
+            published rural result for the same two years, on another product.</figcaption>
         </figure>
-        <p>The decay is monotone and severe. Absorbing regency fixed effects cuts the elasticity from
-        {sig(last.all.slope)} to {sig(A.ladder[2].b)}. Absorbing year effects as well — that is, asking
-        whether a regency that brightened faster than average also grew faster than average — leaves
-        {sig(A.ladder[3].b)}, with an interval spanning zero. In growth rates the coefficient is
-        {sig(A.nowcast.beta, 4)} and the within-R² is {A.ladder[5].r2.toExponential(1)}.</p>
-        <p>This is not a failure of the pipeline. It is the well-documented shape of the phenomenon —
-        Gibson et al. observed the same ordering, noting that between-R² "greatly exceed[s] the within-R²".
-        Our contribution is to quantify how far the collapse goes on modern data: <b>a factor of roughly
-        600 between the cross-sectional and the growth elasticity</b>.</p>
-      </section>
-
-      <section id="s8">
-        <h2><span class="num">8</span> Finding five — the published nowcast is, numerically, a constant</h2>
-        <p>If the growth coefficient is {sig(A.nowcast.beta, 4)}, then a growth nowcast built on it cannot
-        carry much information. It is worth making that concrete rather than abstract.</p>
+        <p>Nor is the fit only a matter of size, though both sides grow with it. Population alone explains {sig(hr.r2.pop)} of the
+          differences in output and population with area {sig(hr.r2.pop_area)}; adding light lifts that to {sig(hr.r2.pop_area_lights)}, an
+          increase of {hr.increment.toFixed(3)}. With area taken out of both sides, output per km² on light per km² gives R²
+          {" "}{sig(dens.all.r2)}.</p>
         <figure>
-          <Fragment set:html={F5} />
-          <figcaption><b>Figure 6.</b> Decomposition of the published headline nowcast for {A.vintage}.</figcaption>
+          <Fragment set:html={F_SCALE} />
+          <figcaption><b>Figure 6.</b> Nested models for {hr.year}. Population is BPS's; area is measured on the fixed 2020 lines on an
+            equal-area projection.</figcaption>
         </figure>
-        <p>National lights moved {pct(A.nowcast.lightsGrowth)} year-on-year. Passed through the calibration,
-        that motion contributes <b>{(A.nowcast.contribution * 100).toFixed(3)} percentage points</b> to a
-        headline of {pct(A.nowcast.published, 2)}. The remaining
-        <b>{pct(A.nowcast.constantShare, 1)} is the intercept</b> — a number that would print essentially
-        unchanged if the satellite had been switched off. The 95% band is
-        {A.nowcast.bandVsContribution.toFixed(0)} times wider than the signal inside it.</p>
-        <p>The same collapse holds across regencies. Among those whose lights moved most, lights growth ranges from
-        {pct(A.movers.lightsRange[0])} to {pct(A.movers.lightsRange[1])} — a
-        {Math.round((A.movers.lightsRange[1] - A.movers.lightsRange[0]) * 100)}-point spread — which the
-        mapping compresses into {((A.movers.mappedRange[1] - A.movers.mappedRange[0]) * 100).toFixed(2)}
-        points of predicted growth. {A.movers.top[0].name} brightened
-        {pct(A.movers.top[0].lights_growth, 0)} and {A.movers.bottom[0].name} darkened
-        {pct(Math.abs(A.movers.bottom[0].lights_growth), 0)}; the model separates them by
-        {((A.movers.top[0].g - A.movers.bottom[0].g) * 100).toFixed(2)} points.</p>
-        <p class="caveat"><b>Out of sample this is not merely uninformative, it is harmful.</b> On the held-out
-        year, mean absolute error using lights was {sig(A.oos.annual.mae_lights, 4)} against
-        {sig(A.oos.annual.mae_naive, 4)} for assuming last year's growth — the lights model is
-        <b>{Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% worse than doing
-        nothing</b>, winning in only {pct(A.oos.annual.prov_win_rate)} of provinces. The quarterly variant
-        does better than naive on error ({sig(A.oos.quarterly.mae_lights, 4)} against
-        {sig(A.oos.quarterly.mae_naive, 4)}) but still wins in under half of provinces
-        ({pct(A.oos.quarterly.prov_win_rate)}). This is the out-of-sample check, and it is published failed.</p>
-      </section>
+        <p>Even so, it is rough for any one place. In {last.year}, the typical regency's output differs from what its light predicts by a
+          factor of about {typicalFactor.toFixed(1)}, up or down, and {pc(offTwice)} are off by more than a factor of two. The places that
+          earn most above their light are {richerThanList}: office and banking districts, and oil and gas produced offshore or at a few
+          sealed sites. {join(brighterThanOutput.map((q) => place(q.name)))} show far more light than their recorded output.{BRIGHT_NOTE} A place where the
+          satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
 
-      <section id="s9">
-        <h2><span class="num">9</span> Finding six — coverage confounds the growth series</h2>
-        <p>Indonesia is equatorial and cloudy. In this sample {pct(A.deseason.regency_months_no_data)} of
-        regency-months carry no usable composite at all, and
-        {A.deseason.national_low_coverage_months} of {A.deseason.months} national months are flagged
-        low-coverage. The pipeline divides by coverage to compensate. We tested whether that works.</p>
+        <h3 class="sub">Growth, no</h3>
+        <p>The link fades as soon as a place is compared with itself. Allowing every regency its own level cuts the elasticity from
+          {" "}{sig(A.ladder[0].b)} to {sig(A.ladder[2].b)}; allowing every year its own level as well leaves {sig(withinYear.b)}, with an
+          interval that includes zero; in growth rates it is {sig(growthRow.b)}. Studies elsewhere do find light and growth moving together
+          for whole countries and after big shocks (<a href="#ref-martinez">Martinez 2022</a>; <a href="#ref-beyer">Beyer et al. 2021</a>),
+          but within a country the link differs a great deal from region to region (<a href="#ref-bickenbach">Bickenbach et al. 2016</a>),
+          and Indonesia's regencies fall there.</p>
         <figure>
-          <Fragment set:html={F4} />
-          <figcaption><b>Figure 7.</b> Measured lights growth against mean satellite coverage, by year.
-          Teal dots are BPS real GDP growth for the same year; the connecting line is the gap.</figcaption>
+          <Fragment set:html={F_LADDER} />
+          <figcaption><b>Figure 7.</b> The same relationship under stricter and stricter comparisons. Bars are 95% intervals; grey means the
+            interval includes zero.</figcaption>
         </figure>
-        <p>It does not work well enough. Across years, measured lights growth correlates
-        <b>r = {A.coverage.corr.toFixed(2)}</b> with mean coverage. The two years where lights most
-        overshoot official growth are the two years coverage jumped, and the year lights show a
-        <i>contraction</i> that BPS does not is the year coverage fell to its sample minimum. A
-        clear-sky pixel is not a random pixel, so when the satellite sees less of the country it sees a
-        systematically different country, and dividing by the observed fraction does not undo that.</p>
-        <p class="caveat">This has a direct consequence for a claim the case's dashboard used to make.
-        It used to say that in 2020 "GDP fell while the lights barely blinked." On the case's own numbers
-        that is not what happened: BPS real GDP fell {pct(Math.abs(A.coverage.rows[1].bps!), 2)} and mean
-        measured lights fell {pct(Math.abs(A.coverage.rows[1].lights), 2)} — they moved together almost
-        exactly. But coverage also fell sharply that year, so the agreement cannot be read as the
-        instrument succeeding either. The honest statement is that 2020 is <b>not identified</b>: signal
-        and artefact moved in the same direction and cannot be separated. The dashboard has since been
-        corrected and now says that 2020 cannot be separated.</p>
+        <p>Tested on {A.oos.annual.year}, a year held back from the fit, growth estimates from the light were on average {pctWorse}% further
+          off than simply repeating last year's growth. Quarterly estimates beat that simple guess in {pc(GA2.prov_win_rate)} of provinces,
+          against a pass mark of {pc(GA2.threshold)}: failed.</p>
+        <p class="pull"><b>Bigger economies shine brighter, but economies that grow faster do not brighten faster.</b> Light shows how big an
+          economy is, roughly; it does not show how fast it grows.</p>
       </section>
 
-      <section id="s10">
-        <h2><span class="num">10</span> Finding seven — the bias is structured, and therefore usable</h2>
-        <p>An instrument with random error is noisy. An instrument with <i>structured</i> error is
-        correctable, and its residuals carry information. This one is the second kind.</p>
-        <div class="stat-row">
-          <div class="stat"><span class="sv">{pct(javaLight, 1)}</span><span class="sl">of national light is on Java</span></div>
-          <div class="stat"><span class="sv">{pct(javaGdp, 1)}</span><span class="sl">of national GDP is on Java (BPS, 2024)</span></div>
-          <div class="stat"><span class="sv amber">+{Math.round((javaLight - javaGdp) * 100)} pts</span><span class="sl">the instrument's urban tilt, measured</span></div>
+      <section id="dark">
+        <h2><span class="num">4</span> Where no light is seen</h2>
+        <p>Does everyone in Indonesia have electricity? Officially, almost every home does: {pct(E.figures.ratio_pct, 2)} at the
+          {" "}{E.as_of.replace(/ \(.*\)$/, "")}, by the energy ministry's count. That count includes {int(KITS_Q)} homes with solar lamp kits
+          handed out from {E.solar_kits_handed_out.replace("-", " to ")}, and the ministry itself says the kits last three to five years, so
+          most are thought to no longer work. <span class="srcin">({cites([E.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <div class="bigpair" role="group" aria-label="Two counts of who has light">
+          <div class="bp"><b class="bp-n">{pct(E.figures.ratio_pct, 2)}</b><span class="bp-l">of homes have electricity, by the energy ministry's count, {yearIn(E.as_of)}</span></div>
+          <div class="bp dark"><b class="bp-n">{pc(D.share)}</b><span class="bp-l">of people, about {mil(D.people, 0)}, live where the satellite sees no light at night, {D.year}</span></div>
         </div>
-        <p>Java holds {pct(javaLand, 1)} of the land and {pct(javaGdp, 1)} of the output, but emits
-        {pct(javaLight, 1)} of the light. The {Math.round((javaLight - javaGdp) * 100)}-point gap is the
-        urban-industrial weighting of the sensor made numerical — the same bias Gibson et al. identified
-        qualitatively, here with a magnitude attached to it.</p>
-        <p>The extractive tilt is sharper still. In {A.flares.n_regencies_flagged} regencies a meaningful
-        share of all measured light is gas flaring rather than economic life:</p>
+        <p class="pull"><b>From space, {inN(D.share)} Indonesians, about {mil(D.people, 0)} people, live where no light is seen at
+          night.</b> Dark from space is not the same as no electricity, but where the darkness is deepest, it does mean little or no power
+          from the grid.</p>
+        <p><b>Where people live.</b> BPS's {D.year} population for each regency is spread over its 15-arc-second cells, about half a kilometre
+          across, in proportion to the buildings Google Open Buildings detects in each. WorldPop's map is not used, because it places
+          people with the help of night lights. Google's building map has gaps over Aceh and the Bird's Head of Papua, so in
+          {" "}{D.building_map_holes.regencies} regencies, home to {mil(D.building_map_holes.bps_people, 1)} people, people are spread with the
+          GHS-POP map instead.</p>
+        <p><b>No light seen.</b> A cell counts as lit when its {D.year} brightness on the yearly composite is above the faint glow the satellite
+          records over empty land nearby: the level that 95% of cells with no buildings and no people, in the same one-degree square, stay
+          below. Cells within 3 km of a gas flare or 5 km of a nickel industrial park are left out, with the
+          {" "}{mil(D.left_out.flares, 1)} and {int(D.left_out.nickel_parks)} people who live in them, because that light would hide whether
+          their homes are lit.</p>
+        <p><b>What it finds.</b> {cap(inN(D.java.share_of_all_dark))} of the people where no light is seen live on Java, where at least
+          {" "}{pct(D.java.households_with_electricity_pct_lowest, 2)} of homes in every province have power: their village lights are simply
+          too faint or too few for the satellite to see. In {place(HL.name)} ({HL.name}), about {inN(HL.dark_share)} people live where no
+          light is seen; {f(HL.households_with_electricity_pct, 1)}% of homes have any electricity and {f(HL.households_with_pln_pct, 1)}% are
+          connected to PLN, the state power company. In {join(LOW.map((r) => r.name))}, only {join(LOW.map((r) => pct(r.households_with_electricity_pct)))}
+          {" "}of homes have electricity at all.</p>
         <figure>
-          <Fragment set:html={F6} />
-          <figcaption><b>Figure 8.</b> Share of each regency's measured night light removed as gas flaring.
-          In {A.flares.top[0].name} the instrument is, before correction, very largely an LNG sensor.</figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={provW} /></div><div class="cn"><Fragment set:html={provN} /></div></div>
+          <figcaption><b>Figure 8.</b> The ten provinces where the largest share of people live where no light is seen, {D.year}, with the
+            share of their homes connected to PLN. Sources: NASA Black Marble; BPS population placed with Google Open Buildings; BPS
+            household survey (Susenas) {D.year}.</figcaption>
         </figure>
-        <p>And the residuals themselves are diagnostic. {A.weakFitN} regencies sit beyond two standard
-        deviations of the levels fit in the latest year. They are not scattered at random: the largest
-        positive residuals are dense service economies where output vastly exceeds light
-        ({A.weakFit.find((w: any) => w.name.includes("Jakarta"))?.name ?? "Kota Jakarta Pusat"}), and the
-        largest negative residuals are sparsely-populated regencies where light vastly exceeds recorded
-        output. A regency that is bright but poor, or dark but rich, is a place where the satellite and the
-        statistical office disagree — and that disagreement is a question worth asking, not a defect to
-        hide.</p>
+        <p><b>Checked against the household survey.</b> Regency by regency, the share of people where no light is seen follows the share
+          of homes the national household survey finds without electricity: they put the regencies in much the same order (Spearman ρ {f(CK["C-R1"].result, 2)}, where 1 is the same
+          order exactly; pass mark
+          {" "}{CK["C-R1"].pass_mark.replace(/^Spearman ρ /, "")}: passed). Province by province it follows the share of homes not on PLN more
+          closely (ρ {f(CK["C-R2"].result, 2)}, pass mark {CK["C-R2"].pass_mark.replace(/^Spearman ρ /, "")}: passed). Dark is still not
+          always unconnected. {DARK_ON_PLN}</p>
+        <p><b>How sure the count is.</b> It depends on the map of where people live. With GHS-POP it is {pc(D.share_ghs, 1)}, and with Meta
+          and CIESIN's settlement map {pc(D.share_hrsl, 1)}. GHS-POP sits {f(CK["C-R3"].result, 1)} percentage points from the
+          building-based share, more than the {f(C3_MAX, 1)} allowed, though the two put the regencies in almost the same order (ρ
+          {" "}{f(CK["C-R3"].result_rho, 2)}): failed, so the count is given as a range. Where "no light" begins matters too: at fixed
+          thresholds of 0.5 and 1.0 nW/cm²/sr the share is {pc(D.share_at_0_5nW, 1)} and {pc(D.share_at_1_0nW, 1)}.</p>
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
       </section>
 
-      <section id="s11">
-        <h2><span class="num">11</span> What follows for decisions</h2>
-        <p>Evidence is only worth gathering if it changes an action. Read strictly, this instrument
-        supports three uses and forbids a fourth.</p>
-        <ol class="uses">
-          <li><b>Allocation and targeting.</b> Where the cross-section is stable at R² ≈ 0.7 and refreshes
-          monthly, lights are a defensible input to spatial targeting between annual PDRB releases —
-          which regencies look under-served relative to their economic footprint.</li>
-          <li><b>Audit and triage.</b> The residual list is the product. Persistent divergence between
-          measured light and reported output flags where regional statistics deserve a second look.
-          This is the highest-value use.</li>
-          <li><b>Structural monitoring.</b> Flare shares, urban expansion and electrification are measured
-          well by lights because they are precisely what lights physically are.</li>
-          <li class="no"><b>Not: regional growth nowcasting.</b> On this evidence the growth mapping is
-          {Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% worse than a naive
-          rule out of sample and its headline is {pct(A.nowcast.constantShare, 1)} intercept. It has been
-          withdrawn as a forecast and is shown only as a diagnostic.</li>
-        </ol>
-        <p class="pull">The discipline that makes this instrument trustworthy is the same one that
-        forbids its most marketable use. That trade is the point: an organisation that will publish its own
-        failed gate is one whose passed gates mean something.</p>
+      <section id="nopeople">
+        <h2><span class="num">5</span> Light with no one under it</h2>
+        <p>And just as dark does not always mean no power, light does not always mean homes. Gas flares, burning off unwanted gas at oil and
+          gas fields, make {pc(FL.national_share, 1)} of the light seen over Indonesia. In {FL.n_regencies_flagged} regencies they are a
+          meaningful share of all the light; in {place(FL.top[0].name)}, {pc(FL.top[0].share)} of it.</p>
+        <figure>
+          <Fragment set:html={F_FLARES} />
+          <figcaption><b>Figure 9.</b> Share of each regency's measured light that is gas flaring, removed from the record. Source: VIIRS
+            Nightfire flare sites (<a href="#ref-elvidge">Elvidge &amp; Zhizhin 2021</a>).</figcaption>
+        </figure>
+        <p>Industry adds its own light. Since {Y0}, no regency the satellite saw clearly has brightened faster than {place(FAST[0].name)}
+          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
+        <p>At sea, {f(SEA.lit_sea_km2, 0)} km² more than 3 km offshore was lit above 1 nW/cm²/sr in {D.year}, inside the study's frame. Only
+          {" "}{f(SEA.lit_sea_in_eez_km2, 0)} km² of it is inside Indonesia's exclusive economic zone, {f(SEA.java_sea_km2, 0)} km² of that in
+          the Java Sea; {pc(SEA.south_china_sea_share_of_sea_light)} of the sea's light is in the South China Sea outside it, and the records
+          do not say what it is. Boats that fish with lamps move from night to night, so a year's picture barely shows them; on dark-moon
+          nights from {BOATS.years.replace("-", " to ")}, satellites counted on average {int(BOATS.figures.dark_moon_boats)} lit boats in the
+          Java Sea, against {int(BOATS.figures.bright_moon_boats)} with a bright moon. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
       </section>
 
-      <section id="s12">
-        <h2><span class="num">12</span> What remains open</h2>
-        <p>Two of the open questions are answered in §5 and §6. Three remain, and
-        we state them as work not done rather than as caveats.</p>
-        <ol class="next">
-          <li><b>A true head-to-head on identically processed composites.</b> §5 compares our estimates
-          to a published table. The cleaner test processes both products ourselves over the same years
-          and units, which needs EOG access that became paid in June 2026.</li>
-          <li><b>Match the pixels before differencing.</b> Compute year-on-year change only on pixels
-          observed in both periods. This removes the composition change behind Figure 7 at its source,
-          rather than dividing by coverage after the fact — and it is the most likely route to a growth
-          signal that survives §7 and §8.</li>
-          <li><b>Interact Ramadan with what it should depend on.</b> The national Ramadan coefficient is
-          {pct(A.deseason.ramadan_beta_national, 2)} — indistinguishable from nothing — but that average
-          conceals a spread from {pct(A.deseason.ramadan_beta_regency_quantiles["0.1"], 0)} to
-          {pct(A.deseason.ramadan_beta_regency_quantiles["0.9"], 0)} across regencies.</li>
-        </ol>
+      <section id="sky">
+        <h2><span class="num">6</span> The Milky Way is fading</h2>
+        <p>Wherever it comes from, light that shines upward does not simply vanish. The air scatters it back down, and the whole sky starts
+          to glow: skyglow. Once the added glow reaches {pc(LVL.polluted)} of the natural sky's own, the sky counts as polluted; at about
+          {" "}{word(Math.round(LVL.mw_lost))} times the natural sky the Milky Way can no longer be seen; at about {int(LVL.no_adapt)} times the
+          eyes never fully adapt to the dark (<a href={SRC["falchi-2016"]?.url}>Falchi et al. 2016</a>).</p>
+        <p>The world atlas of night-sky brightness, made from {AT.data_year} satellite pictures, found {pct(ATF.people_polluted_pct, 1)} of
+          Indonesians under polluted skies and {pct(ATF.people_no_milky_way_pct, 1)} unable to see the Milky Way from home.</p>
+        <p><b>The study's sky map.</b> The study rebuilt that map for {SY0} and for {SY1}, the same way both years. Each lit cell's light,
+          gas flares masked, is spread over the sky around it, weakening with distance as in <a href="#ref-cinzano">Cinzano &amp; Falchi
+          (2012)</a>, out to 200 km and including lights beyond Indonesia's borders. The result is fitted to the {AT.data_year} atlas, with
+          elevation, on {int(SK.fit_cells)} land cells of Java and Sumatra, and tested on Sulawesi, Kalimantan and Nusa Tenggara, which the
+          fit never saw. The {SY1} map applies the same fit to the {SY1} pictures of the same satellite; the other satellite's pictures are
+          the cross-check.</p>
+        <p><b>Checks.</b> Sky brightness is measured in magnitudes per square arcsecond, which run the other way from brightness: the
+          bigger the number, the darker the sky. On the islands it was not fitted on, the map's typical gap from the atlas is {f(CK["C-R5"].result, 2)} magnitudes
+          and nine in ten cells are within {f(CK["C-R5"].result_p90, 2)} (pass marks: a typical gap of at most {C5[0]}, and nine in ten
+          within {C5[1]}): passed. On the ground, it puts Mount Timau {f(CK["C-R6"].result, 2)} magnitudes darker than the Bosscha Observatory (pass mark
+          {" "}{CK["C-R6"].pass_mark}): passed. Over Timau the map reads {f(TIM[`${SY1}_mag`], 2)}, and astronomers measured {TIM.measured}. Over
+          Bosscha it reads {f(BOS[`${SY1}_mag`], 2)}, darker than astronomers measure there: {BOS.measured}.</p>
+        <p class="pull"><b>On the study's map, the share of Indonesians who cannot see the Milky Way from home grew from {mwFifth} in {SY0}
+          to {mwThird} in {SY1}</b>, and {pc(M1["8%"])} now live under a polluted sky.</p>
+        <p>Its count starts a little below the atlas's. Read with this study's map of where people live, the atlas itself gives
+          {" "}{pc(AP.milky_way_lost, 1)} for {SY0}, and the study's own map {pc(M0.milky_way_lost, 1)}. The change from {SY0} to {SY1} is read
+          on the study's two maps, built the same way; from the other satellite's {SY1} pictures it is {pc(MN.milky_way_lost, 1)}.</p>
         <figure>
-          <Fragment set:html={F7} />
-          <figcaption><b>Figure 9.</b> The regency-level Ramadan coefficient. A national average of
-          approximately zero sits inside a 42-point spread — one of the clearest signals in the dataset,
-          which the national adjustment treats only as a nuisance.</figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={mwW} /></div><div class="cn"><Fragment set:html={mwN} /></div></div>
+          <figcaption><b>Figure 10.</b> Share of Indonesians who cannot see the Milky Way from where they live. Grey bars are the atlas and
+            the cross-check; red bars, the study's map in {SY0} and {SY1}.</figcaption>
         </figure>
-        <p>That last one is not a robustness check but an unexploited result. Some Indonesian regencies
-        brighten by a fifth during Ramadan and others darken by a fifth. Whatever explains that — night
-        markets, <i>mudik</i> outflow, industrial shutdown, the local balance of household against
-        industrial lighting — is a measurable feature of Indonesian economic life that no national
-        statistic records, and this case already computes it.</p>
+        <p>How fast is the night sky brightening elsewhere? Star counts sent in by people around the world show about
+          {" "}{f(SF.figures.sky_brighter_pct_per_year, 1)}% a year from {SF.years.replace("-", " to ")}, mostly from Europe and North America.
+          At that pace, a child who sees {int(SF.figures.stars_at_birth)} stars where they are born would see about
+          {" "}{int(SF.figures.stars_at_18)} by the age of {SF.figures.age}. Satellites measure a slower rise, about
+          {" "}{SF.figures.satellite_pct_per_year}% a year, perhaps partly because they cannot see the blue of white LEDs. <span class="srcin">({cites(SF.sources.slice(0, 2)).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+      </section>
+
+      <section id="harm">
+        <h2><span class="num">7</span> What the light does, and what protects the dark</h2>
+        <p>Skyglow is not only a loss for stargazers. Each of these is given as its source gives it, with its own caution.</p>
+        <ul class="fx">
+          {FX.map(([h, e]) => (
+            <li><b>{h}.</b> {e.wording} <span class="srcin">({cites(e.sources ?? [e.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></li>
+          ))}
+        </ul>
+        <p>What protects the night sky? {IR.national.wording} <span class="srcin">({cites([IR.national.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>A regional rule does exist. {IR.west_java_2016.wording} <span class="srcin">({cites(IR.west_java_2016.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
+          {" "}Yet {CX.bosscha.searchlights_2024.wording[0].toLowerCase()}{CX.bosscha.searchlights_2024.wording.slice(1)} <span class="srcin">({cites([CX.bosscha.searchlights_2024.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>Under a far darker sky, {CX.timau.park.wording[0].toLowerCase()}{CX.timau.park.wording.slice(1)} <span class="srcin">({cites(CX.timau.park.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
+          {" "}{CX.timau.telescope.wording} <span class="srcin">({cites(CX.timau.telescope.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <p>Other countries write rules into law:</p>
+        <ul class="abroad">
+          {ABROAD.map((a) => (
+            <li><span class="ab-h"><b>{a.country}</b> <span>{a.year}{a.status && !/^in force$/.test(a.status) ? ` · ${a.status}` : ""}</span></span>
+              <span class="ab-t">{a.wording} <span class="srcin">({cites(a.sources ?? [a.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></span></li>
+          ))}
+        </ul>
+        <p>{DSK.wording} <span class="srcin">({cites(DSK.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+      </section>
+
+      <section id="nyepi">
+        <h2><span class="num">8</span> One night a year, Bali goes dark</h2>
+        <p>Closer to home, once a year, Bali goes dark on purpose. On Nyepi, the Balinese day of silence, the island switches off its
+          lights.</p>
+        <p class="pull"><b>What does Bali look like from space on Nyepi? Almost dark:</b> its light falls to between
+          {" "}{pc(NY.bali_ratio_min, 1)} and {pc(NY.bali_ratio_max, 1)} of a normal night, while Lombok and East Java, across the straits,
+          stay lit.</p>
+        <p><b>Method.</b> The daily nights from all three satellites (VNP46A2, VJ146A2, VJ246A2), on the layer corrected for viewing angle
+          and moonlight, not the gap-filled one. A pixel counts only on a night its cloud mask calls clear or probably clear, with no
+          cirrus. Each Nyepi night is compared with clear nights two to seven days either side from the same satellite, as pairs, over the
+          pixels clear on both nights. Bali's area is its brightly lit pixels; the yardsticks (the controls) are Lombok and East Java's coast
+          from Banyuwangi to Situbondo. A year counts when at least half of Bali's lit pixels are clear on both nights of a pair, and its ratio is the
+          middle of its pairs.</p>
+        <figure>
+          <div class="chartbox"><div class="cw"><Fragment set:html={nyW} /></div><div class="cn"><Fragment set:html={nyN} /></div></div>
+          <figcaption><b>Figure 11.</b> Bali's light on Nyepi night as a share of clear nights around it, in each year clear enough to
+            measure. Source: NASA Black Marble daily nights, clear nights only.</figcaption>
+        </figure>
+        <p><b>Check.</b> It happened in every year clear enough to see it: {word(NY.usable_years.length)} times, from
+          {" "}{NY.usable_years[0]} to {NY.usable_years.at(-1)}. Lombok and East Java measured between {pc(NY.controls_min)} and
+          {" "}{pc(NY.controls_max)} of their own nights, so the darkness is Bali's own, not the weather's (pass mark: {CK["C-R7"].pass_mark}):
+          passed. A 2021 study, measuring Bali against other islands, found its light falls by "{NYC.light}" on Nyepi
+          {" "}<span class="srcin">({cites(NYC.sources.slice(0, 1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>.</p>
+        <p>Yet {NY_REST[0].toLowerCase()}{NY_REST.slice(1)} <span class="srcin">({cites(NYC.sources.slice(1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+      </section>
+
+      <section id="find">
+        <h2><span class="num">9</span> Where to see the Milky Way</h2>
+        <p>That leaves one question: where can you still see the Milky Way?</p>
+        <p class="pull"><b>Often closer than you think:</b> for half of Indonesians, a sky where the Milky Way still shows clearly is within
+          about {f(DSS.milky_way.median_km_by_people, 0)} km of where they live.</p>
+        <p><b>Method.</b> Three levels of darkness are read off the {SY1} sky map. A destination must be land, part of a dark patch at least
+          about 3 km across, and on the same island as the start; the start is the centre of where each regency's people live; the distance is a straight
+          line, with a link to the route. The best months come from how often the satellite saw each destination clearly, month by month,
+          since {Y0}.</p>
+        <div class="tablewrap">
+        <table>
+          <thead><tr><th>Level</th><th>Half of the people whose island has one are within</th><th>People with one within 100 km</th><th>Regencies with none on their island</th></tr></thead>
+          <tbody>{LEVEL_ROWS.map((l) => (
+            <tr><td>{l.name}<span class="tdef">{l.def}; {f(magOf(l.ratio), 2)} mag/arcsec² or darker</span></td>
+              <td>{f(l.s.median_km_by_people, 0)} km</td><td>{pc(l.s.people_within_100km)}</td><td>{int(l.s.regencies_without)}</td></tr>
+          ))}</tbody>
+        </table>
+        </div>
+        <p>A truly dark sky, almost untouched by artificial light, is further. From central Jakarta, the nearest is about
+          {" "}{about(JKT.truly_dark_km)} km away, in {JKT.truly_dark_in}, at the western tip of Java; from Yogyakarta, about
+          {" "}{about(YOG.truly_dark_km)} km, in {YOG.truly_dark_in}, at the island's eastern end. {NODARK.regencies} regencies, home to
+          {" "}{mil(NODARK.people, 1)} people, have none on their island, among them all of Bali and Madura. The clearest nights come in the
+          dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians, and the darkest nights come near a new moon.
+          The <a href={`${CASE_BASE}/#find`}>finder on the main page</a> gives the nearest sky at each level for every regency, with
+          directions.</p>
+      </section>
+
+      <section id="checks">
+        <h2><span class="num">10</span> How sure we are</h2>
+        <p>Each check was written down, with the result that would count as a pass, before it was run. {Word(nPass)} passed and
+          {" "}{word(nFail)} failed. The passes show the satellite data do what this article uses them for: they find where homes lack
+          electricity, map the sky's glow, and see Bali go dark on Nyepi. The failures set limits: the count of people where no light is seen
+          depends on the population map, so it is given as a range, and the light's growth says little about growth in people or money, so
+          nothing here reads it that way.</p>
+        <div class="tablewrap">
+        <table>
+          <thead><tr><th>Check</th><th>Pass mark</th><th>Result</th><th></th></tr></thead>
+          <tbody>{CHECKS.map((c, i) => (
+            <tr><td><a href={c.at}>{i + 1}. {c.name}</a></td><td>{c.mark}</td><td>{c.res}</td>
+              <td class={c.ok ? "ok" : "no"}>{c.ok ? "Passed" : "Failed"}</td></tr>
+          ))}</tbody>
+        </table>
+        </div>
+      </section>
+
+      <section id="limits">
+        <h2><span class="num">11</span> What this does not show</h2>
+        <ul class="limits">
+          <li>The satellites pass at about half past one at night. Light that is off by then, such as a generator that runs only in the
+            evening, is not seen, and solar lamps and faint bulbs may not show.</li>
+          <li>The count of people where no light is seen depends on the population map and on where "no light" begins (section 4).</li>
+          <li>Highland Papua and the rainy season are often under cloud. Growth is given only for the {int(G.regencies)} regencies seen
+            clearly in at least {CH.well_observed_months} months, and the year-to-year steps follow the clouds (section 2).</li>
+          <li>The satellite cannot see blue light, where white LEDs shine most. As towns switch to white LEDs, it undercounts their light, and
+            a town can look dimmer while its sky glows more.</li>
+          <li>The sky map is a model fitted to the {AT.data_year} atlas; at Bosscha it reads darker than astronomers measure there.</li>
+          <li>Only {word(NY.usable_years.length)} Nyepi nights were clear enough to measure; in the other years cloud hid Bali.</li>
+          <li>Distances to dark skies are straight lines on the same island. Roads, terrain, access and safety are not considered.</li>
+          <li>The comparison with Gibson et al. uses their published table: their pipeline was not re-run, because the data service they
+            used became paid in June 2026. Their result is peer reviewed; this one is not.</li>
+        </ul>
+        <p>Two questions stay open. The cleaner test of the product against the decade processes both products over the same years and
+          units. And year-to-year change measured only on pixels seen clearly in both years would remove the effect of the clouds at its
+          source, the most likely route to a growth signal that holds.</p>
+      </section>
+
+      <section id="answer">
+        <h2><span class="num">12</span> So, is your night getting brighter?</h2>
+        <p class="pull"><b>In most places, yes.</b> {CLOSE_ANSWER}</p>
+        <p><b>What the satellite cannot tell you:</b> dark from space is not the same as no electricity, and getting brighter is not the same
+          as getting richer. It also misses the blue light of white LEDs, so the real rise may be faster than it shows.</p>
+        <p class="pull"><b>Still, the dark can come back in a single night.</b> {CLOSE_SILVER}</p>
       </section>
 
       <section id="refs">
-        <h2><span class="num">13</span> References</h2>
+        <h2>Sources</h2>
+        <h3 class="sub">Data</h3>
+        <ul class="srclist">
+          <li id="ref-roman"><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a>: monthly ({P.product}), yearly (VJ146A4, VNP46A4) and daily
+            (VNP46A2, VJ146A2, VJ246A2) night lights. Román, M.O. et al. (2018). NASA's Black Marble nighttime lights product suite.
+            <i>Remote Sensing of Environment</i> 210, 113–143. doi:10.1016/j.rse.2018.03.017</li>
+          <li id="ref-bps"><a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia) WebAPI</a>: population {D.year}, households using
+            electricity {D.year} (Susenas), homes on PLN by province, and real GRDP by regency, constant prices (tables
+            {" "}{A.bps.annual_var} and {A.bps.quarterly_var}).</li>
+          <li><a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings v3</a>, to place each regency's people. CC BY 4.0 and ODbL.</li>
+          <li><a href="https://human-settlement.emergency.copernicus.eu/">GHS-POP, European Commission JRC</a>, a second population map. CC BY 4.0.</li>
+          <li><a href="https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps">High Resolution Settlement Layer, Meta and CIESIN</a>, a third population map (2020). CC BY 4.0.</li>
+          <li id="ref-elvidge">Elvidge, C.D. &amp; Zhizhin, M. (2021). Global Gas Flare Survey by Infrared Imaging, VIIRS Nightfire
+            2012–2019. ORNL DAAC. doi:{FL.doi}. <a href="https://www.worldbank.org/en/programs/gasflaringreduction/global-flaring-data">World Bank flare sites</a>,
+            for the people count.</li>
+          <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022</a> elevation; <a href="https://www.marineregions.org/">Marine Regions</a>
+            seas and Indonesia's exclusive economic zone (CC BY 4.0); <a href="https://www.geoboundaries.org/">geoBoundaries</a> regency lines (CC BY 3.0 IGO).</li>
+        </ul>
+        <h3 class="sub">Literature</h3>
         <ol class="refs">
           <li id="ref-hsw">Henderson, J.V., Storeygard, A. &amp; Weil, D.N. (2012). Measuring Economic
           Growth from Outer Space. <i>American Economic Review</i> 102(2), 994–1028.
@@ -882,22 +926,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li id="ref-beyer">Beyer, R., Franco-Bedoya, S. &amp; Galdo, V. (2021). Examining the economic
           impact of COVID-19 in India through daily electricity consumption and nighttime light intensity.
           <i>World Development</i> 140.</li>
-          <li id="ref-roman">Román, M.O. et al. (2018). NASA's Black Marble nighttime lights product suite.
-          <i>Remote Sensing of Environment</i> 210, 113–143. doi:10.1016/j.rse.2018.03.017</li>
-          <li id="ref-elvidge">Elvidge, C.D. &amp; Zhizhin, M. (2021). Global Gas Flare Survey by Infrared
-          Imaging, VIIRS Nightfire 2012–2019. ORNL DAAC. doi:{A.flares.doi}</li>
-          <li id="ref-bps">BPS-Statistics Indonesia. Gross Regional Domestic Product, constant prices,
-          kabupaten/kota. WebAPI tables {A.bps.annual_var} (annual) and {A.bps.quarterly_var} (quarterly).</li>
+          <li id="ref-cinzano">Cinzano, P. &amp; Falchi, F. (2012). The propagation of light pollution in the atmosphere.
+          <i>Monthly Notices of the Royal Astronomical Society</i> 427(4).</li>
         </ol>
-        <p class="repro">Data vintage {A.vintage}. Every threshold was fixed and recorded in advance
-        of the result it judges. Boundaries are frozen at the 2020 vintage under a published
-        crosswalk.</p>
+        <h3 class="sub">Also cited</h3>
+        <ul class="srclist">
+          {CX.sources.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.what}{s.terms && s.terms !== "Cited" ? ` · ${s.terms}` : ""}</span></li>)}
+        </ul>
+        <p class="repro">Light to {LAST}. Every check's pass mark was fixed and recorded before the result it judges. Regency lines are
+          fixed at their 2020 vintage under a published crosswalk.</p>
       </section>
 
       <footer class="end">
-        <p>Built end-to-end on public data — acquisition, pipeline, model,
-        validation, and this article.</p>
-        <a class="cta" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/`}>← Story and data</a>
+        <p>Built end to end on public data: acquisition, pipeline, checks, and this article.</p>
+        <a class="cta" href={`${CASE_BASE}/`}>← Story and data</a>
       </footer>
       <p class="fixme">
         <b>Found something wrong on this page?</b>
@@ -909,7 +951,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
   </article>
 
-    <div id="tip" hidden></div>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
 
     <style is:global>
       body { margin: 0; background: var(--ground); color: var(--ink);
@@ -921,36 +963,18 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
         backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
       .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
-        font-size: 0.9rem; letter-spacing: 0.02em;   /* matches .brand on the site pages */
-        margin-right: auto; padding-right: 1rem; }
-      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem;
-        /* `.bar a` colours every link in the bar with the accent, so without this the
-           whole wordmark came out magenta on haze, lime on rice, and the distinction
-           between the name and its domain vanished. The site header has always been ink
-           plus an accent tld; this makes the case pages agree. */
-        color: var(--ink, #E8EAED); }
+        font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
+        display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink, #E8EAED); text-decoration: none; }
       .bar .home .mark { display: block; flex: 0 0 auto; }
-      /* WAS `.bar .home span { opacity: 0.6 }`, which dimmed the whole wordmark and gave
-         the domain no colour at all — the site header has always shown it in the accent.
-         That rule would now also match the wrapper the words sit in, so it is scoped to
-         the top-level domain, the only part that is ever the accent. */
       .bar .home .tld { color: var(--accent); }
-      /* The words go, the mark stays. 700px matches the main site's header so the logo
-         behaves the same everywhere, rather than each file following its own breakpoint. */
       @media (max-width: 700px) { .bar .home .words { display: none; } }
       .bar .nb { white-space: nowrap; }
       @media (max-width: 30rem) { .bar { font-size: 0.72rem; } }
-
-  /* The bar is full-bleed so its background spans the window, but its CONTENTS
-     have to line up with the article column — otherwise the back-link floats in
-     the top-left corner while the prose starts 300px inboard. Padding derived
-     from the same 50rem centring the article uses, with max() so it collapses to
-     a plain 24px once the window is narrower than the column. */
-  .bar {
-    padding-left: max(24px, calc((100% - 50rem) / 2 + 24px));
-    padding-right: max(24px, calc((100% - 50rem) / 2 + 24px));
-  }
-      .back { text-decoration: none; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.06em; }
+      /* the bar's contents line up with the article column */
+      .bar {
+        padding-left: max(24px, calc((100% - 50rem) / 2 + 24px));
+        padding-right: max(24px, calc((100% - 50rem) / 2 + 24px));
+      }
       .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
       .stamp.dim { color: var(--ink-muted); }
 
@@ -959,15 +983,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
-      .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+      .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 18px; max-width: 42rem; }
+      /* when this was built and what its data cover: small, but on the first screen */
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: 0 0 1.2rem; }
 
-      /* the first-minute summary: what this is, why it matters, what you can do here */
+      /* the first-minute summary: what this is, the answers, why it matters, what you can use */
       .glance { border: 1px solid var(--hairline, #232B44); background: rgba(255,255,255,0.025);
         padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
       .glance div { display: grid; gap: 0.2rem; }
       .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E8A33D); }
       .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      .glance ul.qa { margin: 0.15rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+      .glance ul.qa li { font-size: 1rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 
@@ -986,21 +1014,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       section { margin: 6vh 0; }
       h2 { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.25; letter-spacing: -0.01em;
         margin: 0 0 20px; display: flex; gap: 14px; align-items: baseline; }
+      h3.sub { font-family: var(--font-display); font-size: 1.15rem; margin: 30px 0 10px; }
       .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
       p { margin: 0 0 18px; }
       b { color: #FFF3DC; font-weight: 600; }
+      .srcin { font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); }
+      .bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
 
-      .caveat { border-left: 2px solid var(--alert); padding: 2px 0 2px 18px; color: var(--ink-muted); }
-      .plainbox { border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface);
-                  padding: 22px 24px 8px; margin: 34px 0; }
-      .plainbox h3 { margin: 22px 0 8px; font-size: 1.02rem; }
-      .plainbox .tablewrap { overflow-x: auto; margin: 16px 0 6px; }
-      .plainbox table { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
-      .plainbox th, .plainbox td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
-      .plainbox th { color: var(--ink-muted); font-weight: 500; }
-      .plainbox ul { padding-left: 20px; }
-      .plainbox li { margin-bottom: 8px; }
-      .caveat b { color: var(--alert); }
       .pull { font-size: 1.1rem; line-height: 1.6; border-left: 3px solid var(--accent);
         padding: 8px 0 8px 20px; color: #FFF3DC; }
 
@@ -1009,27 +1029,33 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       .fig { display: block; width: 100%; height: auto; overflow: visible; }
       figcaption { font-size: 0.85rem; color: var(--ink-muted); margin-top: 14px; line-height: 1.55; }
       figcaption b { color: var(--ink); }
+      .chartbox .cw svg { max-width: 44rem; }
 
       .d1 { fill: var(--accent); opacity: 0.5; transition: opacity 0.12s, r 0.12s; cursor: crosshair; }
       .d1.kota { fill: #4BB8A9; opacity: 0.75; }
       .d1:hover { opacity: 1; }
       .cv { cursor: crosshair; }
 
-      .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 26px 0; }
-      .stat { padding: 18px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
-      .sv { display: block; font-family: var(--font-display); font-size: 1.7rem; letter-spacing: -0.01em; }
-      .sv.amber { color: var(--accent); }
-      .sl { display: block; font-size: 0.82rem; color: var(--ink-muted); margin-top: 6px; line-height: 1.45; }
+      .tablewrap { overflow-x: auto; margin: 16px 0 22px; }
+      .tablewrap table { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+      .tablewrap th, .tablewrap td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      .tablewrap th { color: var(--ink-muted); font-weight: 500; }
+      .tablewrap td a { color: var(--ink); text-decoration: none; }
+      .tablewrap td a:hover { color: var(--accent); }
+      .tablewrap td.ok { color: var(--pass); font-weight: 600; }
+      .tablewrap td.no { color: var(--fail); font-weight: 600; }
+      .tablewrap .tdef { display: block; font-size: 0.8rem; color: var(--ink-muted); }
 
-      ol.uses, ol.next { padding-left: 22px; margin: 0 0 18px; }
-      ol.uses li, ol.next li { margin-bottom: 14px; }
-      ol.uses li.no { color: var(--ink-muted); }
-      ol.uses li.no b { color: var(--alert); }
+      ul.fx, ul.limits { padding-left: 20px; }
+      ul.fx li, ul.limits li { margin-bottom: 12px; }
+      ul.abroad .ab-t { font-size: 0.95rem; line-height: 1.6; }
 
       ol.refs { padding-left: 22px; font-size: 0.9rem; color: var(--ink-muted); }
       ol.refs li { margin-bottom: 12px; }
+      ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; }
+      ul.srclist li { font-size: 0.9rem; line-height: 1.5; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); color: var(--ink-muted); }
+      ul.srclist .st { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; }
       .repro { font-size: 0.86rem; color: var(--ink-muted); border-top: 1px solid var(--hairline); padding-top: 18px; }
-      code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent); }
 
       .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); }
       .end p { color: var(--ink-muted); font-size: 0.9rem; }
@@ -1037,25 +1063,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 10px 18px; text-decoration: none; }
       .cta:hover { background: var(--accent-ink); }
 
-      #tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface-raised);
-        border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 11px; font-family: var(--font-data);
-        font-size: 0.72rem; line-height: 1.5; color: var(--ink); box-shadow: 0 8px 26px rgba(0,0,0,0.5); }
-
       @media (max-width: 680px) {
         article { padding: 0 18px 10vh; }
         .masthead { padding-top: 5vh; }
         figure { padding: 14px 10px 10px; }
       }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    
+
   .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
     border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
   .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
     flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
     font-size: 0.95rem; font-weight: 600; color: var(--ink, #e8ede9); }
   .glossary > summary:hover { color: var(--accent, #6fc7d6); }
-  /* display:flex on a <summary> removes the disclosure marker in every browser, so
-     the panel read as a static bar rather than a control. Put one back explicitly. */
   .glossary > summary { list-style: none; }
   .glossary > summary::-webkit-details-marker { display: none; }
   .glossary > summary::before { content: "\25B8"; color: var(--accent, #6fc7d6);
@@ -1074,34 +1094,35 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 </style>
 
     <script>
-      /* Hover read-out for the two scatter figures. Pure SVG, no GPU path. */
+      import "../lib/tip.js";
+      /* Hover read-out for the levels scatter, whose dots carry their own fields. */
       const tip = document.getElementById("tip");
-      const show = (html, e) => {
-        tip.innerHTML = html; tip.hidden = false;
-        const r = tip.getBoundingClientRect();
-        let x = e.clientX + 14, y = e.clientY + 14;
-        if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
-        if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
-        tip.style.left = x + "px"; tip.style.top = y + "px";
-      };
-      document.querySelectorAll(".d1").forEach((el) => {
-        el.addEventListener("mousemove", (e) => {
+      if (tip) {
+        const show = (el, e) => {
           const d = el.dataset;
-          show(`<b>${d.n}</b><br>log lights ${d.x} · log PDRB ${d.y}` +
-               (d.f ? "<br>flare-corrected" : ""), e);
+          tip.replaceChildren();
+          const b = document.createElement("b"); b.textContent = d.n ?? "";
+          tip.append(b, document.createElement("br"), document.createTextNode(`log light ${d.x} · log output ${d.y}`));
+          if (d.f) tip.append(document.createElement("br"), document.createTextNode("flares removed"));
+          tip.hidden = false;
+          const r = tip.getBoundingClientRect();
+          let x = e.clientX + 14, y = e.clientY + 14;
+          if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+          if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+          tip.style.left = x + "px"; tip.style.top = y + "px";
+        };
+        document.querySelectorAll<SVGElement>(".d1").forEach((el) => {
+          el.addEventListener("mousemove", (e) => show(el, e));
+          el.addEventListener("mouseleave", () => { tip.hidden = true; });
         });
-        el.addEventListener("mouseleave", () => { tip.hidden = true; });
-      });
-      document.querySelectorAll(".cv").forEach((el) => {
-        el.addEventListener("mouseleave", () => { tip.hidden = true; });
-      });
+      }
     </script>
-  
+
     <section class="colophon">
       <style>
         .colophon { max-width: var(--content-width, 72rem); margin: 0 auto;
           padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline, #2a2a2a);
-          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
         .colophon h3 { font-family: var(--font-data, monospace); font-size: 0.7rem;
           letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem;
           color: var(--accent, #6fc7d6); }
@@ -1111,43 +1132,30 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         .colophon .sm { font-size: 0.78rem; }
       </style>
       <div>
-        <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-        <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
-        were fixed before any result was seen, and every gate is published with its outcome
-        including the failures.</p>
+        <h3>Analysis</h3>
+        <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+        <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome,
+          including the ones that fail. Figures are rounded for reading; every result was decided on unrounded numbers. Implementation
+          was AI-assisted (Claude), under the author's direction.</p>
       </div>
       <div>
-        <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows Indonesian regional economic statistics. The nowcast is {pct(A.nowcast.constantShare, 1)} intercept and 41% worse than carrying last year forward; the Gibson relationship holds for kota and inverts for kabupaten. What is missing is why it inverts — whether BPS's GRDP methodology explains it, and what nightlights can honestly proxy in a country with this settlement pattern.</p>
-        <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
+        <h3>Data</h3>
+        <p class="sm">Night lights: NASA Black Marble (Román et al. 2018). People: BPS, placed with Google Open Buildings; GHS-POP and
+          Meta's settlement map to compare. Sky: the study's model, calibrated on Falchi et al. (2016). Facts from outside the study are
+          quoted with their sources. A separate case follows the coal behind Indonesia's nickel boom: <a href="/energy/">the energy
+          case</a>.</p>
       </div>
     </section>
     </main>
 
-    
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>
     <script>
-
-      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
-         Applied here in one place rather than as an attribute on each of the ~76
-         external anchors, because a hand-maintained list of them is wrong the moment
-         somebody adds a link — and 75 of the 76 were inconsistent already, with a
-         single lone `target="_blank"` on one GDELT link.
-         Leaving the site is the one case where a new tab is conventional and helps: the
-         reader keeps their place. Same-site navigation stays in the tab, so the back
-         button keeps working and a reader who wants a tab can still cmd/middle-click.
-         With no JavaScript nothing is marked and every link navigates normally, which
-         is the safe default rather than a broken one.
-         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
-         context be announced rather than sprung. */
-      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="http"], a[href^="//"]')) {
         if (!a.host || a.host === location.host) continue;
         a.target = "_blank";
-        // add noopener without duplicating one the markup already carries
         const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
         rels.add("noopener");
         a.rel = [...rels].join(" ");
