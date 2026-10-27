@@ -250,6 +250,30 @@ def export_checks() -> dict:
             rec.update({"years_outside": d["years_outside"], "band": {"lo": r(d["band"]["lo"]), "hi": r(d["band"]["hi"]),
                         "years": d["band"]["years"]},
                         "ratio_by_year": {k: r(v) for k, v in d["ratio_by_year"].items()}})
+            # The technical article's record of this check at vintage 2026-10, from the pipeline's own full record
+            # (the only cross-check whose figures moved since September: partners kept reporting). Every year's
+            # ratio and who had reported, the band, and the sensitivities by name and outcome only (they decide
+            # nothing); no record's notes. The three largest regular reporters missing, in the reader form the September pages used.
+            full = rd(REV / "gg_2026-10" / "check_G-G7.json")
+            sys.path.insert(0, str(CASE / "pipeline"))
+            from export_web import READER_PARTNERS  # noqa: E402
+            cy = full["sensitivities"]["complete_years"]
+            rec["detail"] = {
+                "band": {"mean": r(full["band"]["mean"]), "sd": r(full["band"]["sd"]), "lo": r(full["band"]["lo"]),
+                         "hi": r(full["band"]["hi"]), "k": full["band"]["k"], "years": full["band"]["years"]},
+                "test_years": full["test_years"], "years_outside": full["years_outside"], "n_outside": full["n_outside"],
+                "reporters_band_min": full["reporters_band_min"], "panel_size": full["panel_size"],
+                "panel_years": full["panel_years"],
+                "complete_share": cy["complete_share"], "complete_test_years": cy["complete_test_years"],
+                "sensitivity_list": [{"what": s["what"], "outcome_if_it_decided": s["outcome_if_it_decided"]}
+                                     for s in full["sensitivity_list"]],
+                "series": [{"year": x["year"], "role": x["role"], "exports_fob_usd": x["exports_fob_usd"],
+                            "partners_all_cif_usd": x["partners_all_cif_usd"], "reporters_all": x["reporters_all"],
+                            "ratio_all": r(x["ratio_all"]), "ratio_panel_matched": r(x["ratio_panel_matched"]),
+                            "regular_coverage": r(x["regular_coverage"]),
+                            "regular_missing": [{"name": READER_PARTNERS.get(m["name"], m["name"])}
+                                                for m in (x.get("regular_missing") or [])[:3]]}
+                           for x in full["series"]]}
         out[cid] = rec
     return out
 

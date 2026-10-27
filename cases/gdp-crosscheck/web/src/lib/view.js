@@ -107,8 +107,10 @@ export function g6(size = "wide") {
   return { c, chart, rows };
 }
 
-export function g7(size = "wide") {
-  const c = BY["G-G7"];
+// `rec` replaces the September record when a later vintage of the same check is passed in (the article passes the
+// October one: partners kept reporting, so the latest years' ratios moved).
+export function g7(size = "wide", rec = null) {
+  const c = rec ?? BY["G-G7"];
   const rows = c.series.map((r) => ({ ...r, text: `${r.year}\nall reporters ${f(r.ratio_all, 3)} (${r.reporters_all} reporters)\nsame partners ${f(r.ratio_panel_matched, 3)}\n${ROLE[r.role] ?? r.role}` }));
   const win = { fitted: c.band.years, fittedWord: "band", tested: [c.test_years[0], c.test_years[c.test_years.length - 1]], excluded: W.excluded };
   const chart = pair(K.ratioChart, { rows, band: c.band, win, size,

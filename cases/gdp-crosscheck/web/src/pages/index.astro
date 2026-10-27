@@ -29,6 +29,7 @@ import { builtISO, said } from "../lib/asof.js";
 import { f, pct, spct, pts, int, word, Word, join, cap, aboutFrac, times, tenth, qsaid, span, MONTHS } from "../lib/fmt.js";
 import { hbars, lines, columns, stacked, blocks, shareBars, both } from "../lib/story-charts.js";
 import * as CL from "../lib/claims.js";
+import { answers, plainer, QUESTIONS as Q } from "../lib/answers.js";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 const CX = read("src/data/revamp/context.json", { facts: [], celios_report: [] });
@@ -214,6 +215,13 @@ const frW = both((a, o) => lines({ ...o, H: o.narrow ? 220 : 240, x0: frx(FR[0])
   xticks: FR.filter((q) => q.q === 1 && q.y % (o.narrow ? 4 : 2) === 0).map((q) => frx(q)), xfmt: (v) => String(Math.floor(v)),
   tips: FR.map((q) => ({ x: frx(q), text: `${q.y} Q${q.q}\nFirst release: ${f(q.first, 2)}%${PAND.includes(q) ? " (pandemic, not drawn)" : ""}${q.current != null && q.current !== q.first ? `\nNow: ${f(q.current, 2)}%` : ""}` })),
   aria: `BPS's first estimate of quarterly growth, ${FR[0].y} to ${FR[FR.length - 1].y}, with the ${RUN.n} quarters from ${RUN.from} to ${RUN.to} shaded` }), null, {}, {});
+// the questioned quarter, when it is one of the run's own first releases; the highest first release after the run, and
+// whether BPS's own release names government spending as the fastest-growing part that quarter
+const CQ = V("celios_letter", "q2_2025_growth_pct");
+const cqIn = CQ != null && FR.some((q, i) => i >= RUN.from_i && i <= RUN.to_i && Math.abs(q.first - CQ) < 0.005);
+const AFTER = FR.slice(RUN.to_i + 1);
+const PEAK = AFTER.length ? AFTER.reduce((a, b) => (b.first > a.first ? b : a)) : null;
+const PEAK_GOV = PEAK && V("bps_q1_2026", "growth_q1_2026_pct") != null && Math.abs(V("bps_q1_2026", "growth_q1_2026_pct") - PEAK.first) < 0.005 && PEAK.q === 1;
 const SD = H.steadiness_sd;
 const nameOf = Object.fromEntries(H.countries.map((c) => [c.iso, c.name.replace(/^the /, "")]));
 const sdRows = (w) => Object.entries(SD[w]).sort((a, b) => a[1] - b[1]).map(([iso, v]) => ({ label: nameOf[iso], v, cls: iso === "IDN" ? "k-off" : "k-mute", strong: iso === "IDN",
@@ -225,6 +233,7 @@ const GGc = GG.map((id) => R(id)).filter(Boolean);
 const allUnchanged = GGc.every((c) => c.unchanged);
 const sepWhen = monthYear(GGc[0].september_computed), octWhen = monthYear(GGc[0].computed);
 const CXE = MT.cross_check_explanations;
+const G8Y = CXE["G-G8"]?.measures?.match(/after (\d{4})/)?.[1];   // the steadiness check's base, as its evidence line says it
 const GNAME = { "G-G1": "Manufacturing", "G-G2": "Sea transport", "G-G3": "Electricity", "G-G4": "Mining", "G-G5": "Provinces", "G-G6": "Household spending", "G-G7": "Trade, as partners record it", "G-G8": "Steadiness" };
 const CARDS = GG.map((id) => ({ id, c: R(id), o: CL.outcomeOf(R(id)), finding: CL.crossFinding(id, R(id)), measures: CXE[id]?.measures, why: CXE[id]?.explanations ?? [] }))
   .sort((a, b) => ["disagrees", "agrees", "inconclusive"].indexOf(a.c.outcome) - ["disagrees", "agrees", "inconclusive"].indexOf(b.c.outcome));
@@ -362,16 +371,13 @@ const M7 = MS["M-7"];
 
 // ── 8 and after ────────────────────────────────────────────────────────────────────────────────────────────────
 const INFORMAL = V("informal_jobs", "informal_share_2025_pct");
-// The registered explanations are written for specialists; the page says the same things in plain words.
-const PLAIN = [
-  [/^(\d+) categories hide price shifts inside industries/, (_, n) => `Working with only ${word(+n)} broad industries hides price shifts inside them`],
-  [/^The SNA permits fixed bases;/, "The UN's rulebook allows a fixed base year;"],
-  [/^Sakernas wages/, "Wages in the labour force survey"],
-  [/includes capital income and mining rents/, "also counts income that goes to owners, including mining profits"],
-  [/^The smelters' value added belongs largely/, "The income the smelters make goes largely"],
-  [/\(PPP-adjusted, (\d{4}) prices\)/, (_, y) => `(adjusted for price differences between places, at ${y} prices)`],
-];
-const plainer = (t) => PLAIN.reduce((x, [re, to]) => x.replace(re, to), String(t));
+// The registered explanations are written for specialists; the page says the same things in plain words (lib/answers.js).
+
+// ── the short answers ──────────────────────────────────────────────────────────────────────────────────────────
+// The title question and the four the video opens on, answered in the glance box and again, highlighted, where the
+// story answers each; then the close and the good news. The article says them the same way (lib/answers.js).
+const ANS = answers({ R, MS, SR, F });
+const ANS_REAL = ANS.real, ANS_FIVE = ANS.five, ANS_CHECK = ANS.check, ANS_PAY = ANS.pay, ANS_NICKEL = ANS.nickel, SILVER = ANS.silver;
 const EXP = Object.fromEntries(Object.entries(MT.explanations).map(([k, v]) => [k, v.map(plainer)]));
 // which Sulawesi province carried the island group's rise in share of output, from the province records
 const PY0 = PV.years.indexOf(Number(i0)), PY1 = PV.years.indexOf(Number(i1));
@@ -394,10 +400,10 @@ const CHECKS = [
 const gatedOut = (id) => (id === "G-S1" || id === "G-S2") && S0.status !== "pass";
 
 const SECTIONS = [["meaning", "1 · What 5% means"], ["method", "2 · How BPS counts"], ["history", "3 · Sixty years"], ["causes", "4 · Why 5%"], ["real", "5 · Is it real?"],
-  ["who", "6 · Who gets it"], ["own", "7 · Who owns it"], ["you", "8 · For you"], ["find", "Your province"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+  ["who", "6 · Who gets it"], ["own", "7 · Who owns it"], ["you", "8 · For you"], ["limits", "Limits"], ["find", "Your province"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
-const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, HERO_DECK, ...KPI.map((k) => k.s), CL.methodMatters(R), CL.seasonal(R, last4), CL.inventories(R), CL.isItReal(R),
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANS_REAL, ANS_FIVE, ANS_CHECK, ANS_PAY, ANS_NICKEL, SILVER, ANS.close, ANS.misuse, HERO_DECK, ...KPI.map((k) => k.s), CL.methodMatters(R), CL.seasonal(R, last4), CL.inventories(R), CL.isItReal(R),
   CL.tooSteady(R), CL.provincesCheck(R), CL.pay(R, WG), CL.catchUp(R), CL.nickel(R), ...CARDS.map((c) => c.finding), ...CARDS.flatMap((c) => c.why),
   ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat()];
 const __text = __src.slice(__src.indexOf("\n---", 3));
@@ -432,10 +438,17 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
       <section class="hero">
         <p class="eyebrow">Indonesia's economy · the official figures, checked</p>
         <h1>{QUESTION}</h1>
-        <p class="standfirst">{STANDFIRST}</p>
+        <p class="standfirst output">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          <div><dt>The short answers</dt><dd><ul class="gl-ans">
+            <li><b>{Q.real}</b> {ANS_REAL}</li>
+            <li><b>{Q.five}</b> {ANS_FIVE}</li>
+            <li><b>{Q.check}</b> {ANS_CHECK}</li>
+            <li><b>{Q.pay}</b> {ANS_PAY}</li>
+            <li><b>{Q.nickel}</b> {ANS_NICKEL}</li>
+          </ul></dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
             {" "}<a href="#glossary">word list</a> at the end of the page.
@@ -465,9 +478,9 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           produced, called real growth. It counts the whole economy, not your income. And BPS measures each quarter against the same quarter a year earlier.</p>
         <p>The world standard for these figures is the UN's System of National Accounts, the SNA.</p>
         {factsFor("standard").filter((x) => x.id !== "sna_gdi").length > 0 && <ul class="facts">{factsFor("standard").filter((x) => x.id !== "sna_gdi").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
-        <p>Why the price year matters is easiest to see in a small example.</p>
+        <p>Why it matters which year's prices are used is easiest to see in a small example.</p>
         <BaseYearToy />
-        <p>Per person, and after export and import prices, growth is lower than the headline. In {span("2022-2025")} GDP grew {f(cagr(2022, 2025), 1)}% a
+        <p>Shared over a growing population, and after export and import prices, growth is lower than the headline. In {span("2022-2025")} GDP grew {f(cagr(2022, 2025), 1)}% a
           year; per person, {f(P22.bps_gdp_pc, 1)}% a year; and real income per person, GDI, {f(P22.bps_gdi_pc, 1)}% a year.</p>
         {F("sna_gdi") && <ul class="facts"><li>{F("sna_gdi").claim} <a class="cite" href={F("sna_gdi").url} title={F("sna_gdi").source}>{F("sna_gdi").short}</a></li></ul>}
         <figure class="pfig viz">
@@ -490,14 +503,15 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
             <ul class="facts">{srcFacts.map(({ r, s }) => <li><b>{r.name}:</b> {s.claim} <a class="cite" href={s.url} title={s.source}>{s.short}</a></li>)}</ul></details>}
           <p class="psrc">Source: BPS, GDP by industry at current prices, {IND.year}.</p>
         </figure>
-        <p>Adding up what is spent should give the same total, but it never quite does. What the spending side does not explain is published as its own
-          line, the statistical discrepancy.</p>
+        <p>GDP can also be added up from what is spent: by households, businesses, the government and buyers abroad. That should give the same total,
+          but it never quite does. What the spending side does not explain is published as its own line, the statistical discrepancy.</p>
         {F("bps_discrepancy") && <ul class="facts"><li>{F("bps_discrepancy").claim} <a class="cite" href={F("bps_discrepancy").url} title={F("bps_discrepancy").source}>{F("bps_discrepancy").short}</a><span class="q" lang="id">“{F("bps_discrepancy").quotes.join(" … ")}”</span></li></ul>}
         <p>BPS still values output at 2010's prices.</p>
         {factsFor("method").filter((x) => x.id.startsWith("imf_")).length > 0 && <ul class="facts">{["imf_rebasing", "imf_adequate", "imf_c_rating"].map(F).filter(Boolean).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
 
         <h3>Redone the world-standard way</h3>
-        <p>Chain-linking values each year's output at the year before's prices. We redid BPS's own industry tables that way for {BY[0].year} to {BY[BY.length - 1].year}.</p>
+        <p>Chain-linking values each year's output at the year before's prices. BPS publishes its industry tables at both current and 2010 prices, which is all
+          chain-linking needs, so we redid them that way for {BY[0].year} to {BY[BY.length - 1].year}.</p>
         <p class={`result ${CL.outcomeOf(M1).cls}`}>{CL.methodMatters(R)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{M1.years_beyond_0_3_pp.length ? `Within ${halfPt} every year, but not within ${pts(M1.thresholds.agree_each_pp, 1)} in ${join(M1.years_beyond_0_3_pp.map(String))}` : `Within ${pts(M1.thresholds.agree_each_pp, 1)} every year`}</span>
@@ -523,7 +537,8 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
 
         <p>Inventories, goods made but not yet sold, count as spending when they pile up, so they can lift growth for a while.
           {F("lpem_inventory") && <>{" "}{F("lpem_inventory").claim}{" "}<a class="cite" href={F("lpem_inventory").url} title={F("lpem_inventory").source}>{F("lpem_inventory").short}</a></>}
-          {" "}The check below takes inventories together with the statistical discrepancy, the part of GDP that the spending lines leave unexplained, averaged over four quarters.</p>
+          {" "}The check below takes inventories together with the statistical discrepancy, the part of GDP that the spending lines leave unexplained, over the four
+          quarters whose figures were argued over in public (the debate is in <a href="#debate">chapter 5</a>).</p>
         <p class={`result ${CL.outcomeOf(M3).cls}`}>{CL.inventories(R)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Inventories and the discrepancy stayed within their usual range</span>
@@ -535,7 +550,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </figure>
 
         <h2 id="history"><span class="chn">3</span>Sixty years of growth</h2>
-        <p>In {span("1967-96")} the economy grew {f(P12["1967-96"].WDI, 1)}% a year. In 1998 it shrank {f(-y1998, 1)}%. In {span("2000-12")} it grew
+        <p>Growth was not always this steady. In {span("1967-96")} the economy grew {f(P12["1967-96"].WDI, 1)}% a year. In 1998 it shrank {f(-y1998, 1)}%. In {span("2000-12")} it grew
           {" "}{f(P12["2000-12"].WDI, 1)}% a year, and since then about {f(P12["2013-19"].WDI, 1)}% a year outside the pandemic: {f(P12["2013-19"].WDI, 2)}% in
           {" "}{span("2013-19")} and {f(P12["2022-25"].WDI, 2)}% in {span("2022-25")}.</p>
         <p>Before 2013 the long-run sources disagree. For {span(widest[0])} the World Bank, the IMF, the Penn World Table and the Maddison Project put average growth
@@ -552,7 +567,8 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {factsFor("history").length > 0 && <ul class="facts">{factsFor("history").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
 
         <h2 id="causes"><span class="chn">4</span>What changed it, and why 5%</h2>
-        <p>The big turns follow oil and commodity prices, investment and policy. Since 2013 each point of growth has taken more investment: for each point,
+        <p class="result"><b>{Q.five}</b> {ANS_FIVE}</p>
+        <p>The big turns follow oil and commodity prices, investment and policy. For each point of growth,
           Indonesia invested about {f(I13["2001-07"].icor, 1)}% of GDP in {span("2001-07")}, {f(I13["2013-19"].icor, 1)}% in {span("2013-19")} and
           {" "}{f(I13["2022-25"].icor, 1)}% in {span("2022-25")}.</p>
         <figure class="pfig viz">
@@ -585,8 +601,19 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {factsFor("causes").filter((x) => x.id !== "rpjmn_8").length > 0 && <ul class="facts">{factsFor("causes").filter((x) => x.id !== "rpjmn_8").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
 
         <h2 id="real"><span class="chn">5</span>Is it real?</h2>
-        <p>BPS's first estimate of growth stayed between {f(RUN.lo, 2)}% and {f(RUN.hi, 2)}% for {word(RUN.n)} quarters in a row, from {qsaid(RUN.from)} to
-          {" "}{qsaid(RUN.to)}.{steadiest("2022-2025") && steadiest("2013-2019") && ` Over ${span("2022-2025")}, Indonesia's yearly growth was the steadiest of the ${word(H.countries.length)} economies in the opening picture, as it was in ${span("2013-2019")}.`}</p>
+        <p class="result"><b>{Q.check}</b> {ANS_CHECK}</p>
+
+        <h3 id="debate">The 2025–26 debate</h3>
+        <p>The figures for 2025 and 2026 were argued over in public. Each side, in its own words:</p>
+        <div class="debate">
+          <div><h4>Critics</h4><ul>{factsFor("debate", "critic").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a><span class="q" lang={x.lang === "id" ? "id" : "en"}>“{x.quotes.map((q) => q.replace(/[,;]$/, "")).join(" … ")}”</span></li>)}</ul></div>
+          <div><h4>BPS and the government</h4><ul>{factsFor("debate", "official").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a><span class="q" lang={x.lang === "id" ? "id" : "en"}>“{x.quotes.map((q) => q.replace(/[,;]$/, "")).join(" … ")}”</span></li>)}</ul></div>
+        </div>
+        {factsFor("debate", "neutral").length > 0 && <ul class="facts">{factsFor("debate", "neutral").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
+
+        <h3>How steady is it?</h3>
+        <p>{cqIn && `The ${f(CQ, 2)}% that CELIOS questioned was part of a run: `}BPS's first estimate of growth stayed between {f(RUN.lo, 2)}% and {f(RUN.hi, 2)}% for {word(RUN.n)} quarters in a row, from {qsaid(RUN.from)} to
+          {" "}{qsaid(RUN.to)}{PEAK ? <>, then rose as high as {f(PEAK.first, 2)}% in {qsaid(`${PEAK.y} Q${PEAK.q}`)}{PEAK_GOV && ", when government spending jumped"}</> : ""}.{steadiest("2022-2025") && steadiest("2013-2019") && ` Over ${span("2022-2025")}, Indonesia's yearly growth was the steadiest of the ${word(H.countries.length)} economies in the opening picture, as it was in ${span("2013-2019")}.`}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{Word(RUN.n)} first estimates in a row inside a band of {pts(RUN.hi - RUN.lo, 2)}</span>
             <span class="pdeck">BPS's first estimate of each quarter's growth on a year earlier. Shaded green: the run from {RUN.from} to {RUN.to}. The pandemic quarters, {PAND[0].y} to {PAND[PAND.length - 1].y}, fall far outside it and are left out.</span></figcaption>
@@ -600,7 +627,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={sdTable} /></div></details>
           <p class="psrc">Source: World Bank, World Development Indicators (CC BY 4.0). Our arithmetic.</p>
         </figure>
-        <p>Steadiness by itself proves nothing: a large economy driven by spending at home is expected to move less than smaller ones that live on exports. So
+        <p>Steadiness by itself proves nothing: a large economy driven by spending at home is expected to move less than smaller ones that live on exports. Instead,
           the checks below set the official figures against other records of the same activity. BPS publishes most of these too, from
           other surveys and records, so where they agree, that shows the figures fit together rather than outside proof.</p>
 
@@ -626,6 +653,8 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           the present, it had to follow the past. Fitted on {S0.train_years[0]}–{S0.train_years[1]} with each year left out in turn, it accounted for
           {" "}{int(S0.loo_r2 * 100)}% of the ups and downs in spending at home; to be used as a test it needed {int(S0.need * 100)}%.</p>
         <p class="result unsure">{CL.isItReal(R)} {CL.tooSteady(R)}</p>
+        {R("G-G8")?.outcome === "agrees" && G8Y && <p>Two narrower records give part of an answer: next to factory output and port cargo, official growth has not
+          become much steadier since {G8Y}, though that check could only have caught a large change (see <a href="#cc-g8">Steadiness</a> above).</p>}
         <figure class="pfig viz">
           <figcaption><span class="ptitle">The index followed only part of the past</span>
             <span class="pdeck">Growth of spending at home (households and investment) each year, and what the index made of it with that year left out of its fitting.</span></figcaption>
@@ -650,16 +679,8 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <p class="psrc">Sources: BPS; US Department of Agriculture, PSD Online (public domain); GAPKI press releases. Growth rates are our arithmetic.</p>
         </figure>
 
-        <h3>The 2025–26 debate</h3>
-        <p>The figures for 2025 and 2026 were argued over in public. Each side, in its own words:</p>
-        <div class="debate">
-          <div><h4>Critics</h4><ul>{factsFor("debate", "critic").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a><span class="q" lang={x.lang === "id" ? "id" : "en"}>“{x.quotes.map((q) => q.replace(/[,;]$/, "")).join(" … ")}”</span></li>)}</ul></div>
-          <div><h4>BPS and the government</h4><ul>{factsFor("debate", "official").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a><span class="q" lang={x.lang === "id" ? "id" : "en"}>“{x.quotes.map((q) => q.replace(/[,;]$/, "")).join(" … ")}”</span></li>)}</ul></div>
-        </div>
-        {factsFor("debate", "neutral").length > 0 && <ul class="facts">{factsFor("debate", "neutral").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
-
         <h2 id="who"><span class="chn">6</span>Who gets it?</h2>
-        <p>The household survey shows whose spending grew. Over {span("2015-2025")} {tenth(fastest.d)}'s spending grew fastest, {f(fastest.v, 1)}% a year, against
+        <p>Whether the figure holds up is one question. The bigger one is who gets the growth. The household survey shows whose spending grew. Over {span("2015-2025")} {tenth(fastest.d)}'s spending grew fastest, {f(fastest.v, 1)}% a year, against
           {" "}{f(DEC["2015-2025"]["10"], 1)}% for {tenth(10)}.{uShape && ` Since ${MID} the pattern has a U shape: ${tenth(f19.d)} grew fastest (${f(f19.v, 1)}% a year), ${SLOW}, and ${tenth(10)} picked up again (${f(DEC["2019-2025"]["10"], 1)}%).`}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Growth of spending for each tenth of the people</span>
@@ -689,7 +710,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={povTable} /></div></details>
           <p class="psrc">Sources: BPS, poverty by province and nationally; World Bank, Poverty and Inequality Platform (CC BY 4.0).</p>
         </figure>
-        <h3 id="pay">Did pay keep up?</h3>
+        <h3 id="pay">Why doesn't pay feel the growth?</h3>
         <p class={`result ${W1.status === "pass" ? "agree" : "unsure"}`}>{CL.pay(R, WG)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{slipped ? `Real pay rose until ${MID}, then slipped` : "Real pay and output per worker"}</span>
@@ -702,7 +723,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {EXP["G-W1"]?.length > 0 && <div class="why"><p class="why-h">What this measure leaves out</p><ul>{EXP["G-W1"].map((t) => <li>{t}</li>)}</ul></div>}
 
         <h2 id="own"><span class="chn">7</span>Who owns it?</h2>
-        <p>Java still makes {f(SH.Java[i1], 0)}% of the economy, {f(SH.Java[i1], 0) === f(SH.Java[i0], 0) ? `as it did in ${i0}` : `against ${f(SH.Java[i0], 0)}% in ${i0}`}. Sulawesi's share rose from {f(SH.Sulawesi[i0], 1)}% to
+        <p>From people to places: Java still makes {f(SH.Java[i1], 0)}% of the economy, {f(SH.Java[i1], 0) === f(SH.Java[i0], 0) ? `as it did in ${i0}` : `against ${f(SH.Java[i0], 0)}% in ${i0}`}. Sulawesi's share rose from {f(SH.Sulawesi[i0], 1)}% to
           {" "}{f(SH.Sulawesi[i1], 1)}%{sulTop && sulTotal > 0 && <>, and {aboutFrac(sulTop.d / sulTotal)} of that rise came from one province, {sulTop.name}{sulTop.name === "Central Sulawesi" && F("lpem_smelter") &&
           <>, where investment has been driven by the building of smelters <a class="cite" href={F("lpem_smelter").url} title={F("lpem_smelter").source}>{F("lpem_smelter").short}</a></>}</>}.</p>
         <figure class="pfig viz">
@@ -746,7 +767,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           countryside {MT.parks_method.ring_km[0]} to {MT.parks_method.ring_km[1]} km away; each park's charts have their own scale. {parkPartial ? `Heat detections for ${IMIP.partial.heat.year} cover the year to ${said(parkPartial)} and are shown in grey.` : ""} Sources: NASA Black Marble and
           FIRMS; Copernicus Sentinel-5P via NASA GES DISC; park outlines from OpenStreetMap (ODbL); BPS regional accounts.</p>
 
-        <h3 id="nickel">Did the nickel boom reach households?</h3>
+        <h3 id="nickel">Who gets the money from the nickel boom?</h3>
         {RG2.status !== "pass" && EXP["G-R2"]?.length > 0 && <div class="why"><p class="why-h">Reasons output and household spending can part company</p><ul>{EXP["G-R2"].map((t) => <li>{t}</li>)}</ul></div>}
         <p class={`result ${CL.outcomeOf(RG2).cls}`}>{CL.nickel(R)}</p>
         <p>For every 1% that output per person grew in the {word(NK.regencies.length)} nickel regencies, household spending grew about {f(RG2.r, 2)}%; the mark for growth that reached
@@ -761,6 +782,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </figure>
 
         <h3 id="wealth">Wealth</h3>
+        <p>Money is concentrated too.</p>
         {depW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Most accounts are small; most of the money is in a few</span>
             <span class="pdeck">Commercial-bank deposits, {monthYear(F("lps_5bn").as_of + "-01")}. Accounts are not people: one person or firm can hold many.</span></figcaption>
@@ -777,6 +799,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </div>
 
         <h3 id="firms">Firms</h3>
+        <p>Most businesses are very small, and how much of the economy they make rests on a figure whose method is not published.</p>
         {F("bps_se2016") && <div class="tiles">
           <div class="tile"><b>{f(V("bps_se2016", "businesses_million"), 1)} million</b><span>businesses outside farming in BPS's 2016 economic census</span></div>
           <div class="tile"><b>{f(V("bps_se2016", "micro_small_pct"), 0)}%</b><span>of them micro or small</span></div>
@@ -786,12 +809,19 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {F("ministry_msme") && <p class="small">No document we found sets out how that share of GDP is computed. BPS's census, which leaves out farms, counted far fewer businesses than the ministry's figure.</p>}
 
         <h2 id="you"><span class="chn">8</span>What it means for you</h2>
+        <p class="result"><b>{QUESTION}</b> {ANS.close}</p>
+        <p class="misuse">{ANS.misuse}</p>
+
+        <h3 id="limits">What this cannot tell you</h3>
         <ul class="limits">
-          <li>The headline is a fair guide to the measured economy as a whole: redone the world-standard way it stays within {halfPt} of the official figure,
-            though not equally close in every year, and {word(NC.agrees)} of the {word(nGG)} other records move with it.</li>
-          <li>It is not a guide to your pay, your district or your savings. Real pay has {slipped ? "slipped" : "risen"} since {MID}; output in the nickel regencies
-            has far outrun what households there spend{lpsMoney != null ? `; and ${f(lpsMoney, 1)}% of the money in banks sits in accounts above ${TIER_HI}` : ""}.</li>
+          {INFORMAL != null && <li>Most other records of the same activity miss farming and informal work; informal jobs were {f(INFORMAL, 1)}% of all jobs in {F("informal_jobs").claim.match(/in (\d{4})/)?.[1] ?? "the latest year"}, by BPS's count.</li>}
+          <li>Surveys miss the rich: the household survey under-records the richest households, so spending by tenth and the Gini leave out the very top.</li>
+          {F("imf_rebasing") && <li>The next rebasing will revise every growth rate on the 2010 base. {F("imf_rebasing").claim}</li>}
+          {EXP["G-R1"]?.length > 0 && <li>{EXP["G-R1"][0]}</li>}
+          <li>BPS's figures for the latest years are provisional and may be revised.</li>
+          <li>The test of provinces against a provincial index of other records is still to come.</li>
         </ul>
+        {SILVER && <p class="result agree"><b>The good news.</b> {SILVER}</p>}
 
         <h2 id="find">Your province</h2>
         <p>Growth, output per person, poverty and each province's share of the national economy, {PV.years[0]} to {PV.years[PV.years.length - 1]}.</p>
@@ -799,16 +829,6 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
       </article>
 
       <div class="col after">
-        <h2 id="limits">What this cannot tell you</h2>
-        <ul class="limits">
-          {INFORMAL != null && <li>Most of these records miss farming and informal work, which is {f(INFORMAL, 0)}% of jobs.</li>}
-          <li>Surveys miss the rich: the household survey under-records the richest households, so spending by tenth and the Gini leave out the very top.</li>
-          {F("imf_rebasing") && <li>The next rebasing will revise every growth rate on the 2010 base. {F("imf_rebasing").claim}</li>}
-          {EXP["G-R1"]?.length > 0 && <li>{EXP["G-R1"][0]}</li>}
-          <li>BPS's figures for the latest years are provisional and may be revised.</li>
-          <li>The test of provinces against a provincial index of other records is still to come.</li>
-        </ul>
-
         <h2 id="checks">How sure we are</h2>
         <p>Each check below was written down, with the result that would count as a pass, before any of them ran.</p>
         {CHECKS.map(([group, xs]) => (
@@ -827,7 +847,8 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         ))}
 
         <h2>If you want the detail</h2>
-        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method and the full record of the eight cross-checks.</p>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> tells the same story with the method: every check's rule and result, and the full record of
+          the {word(nGG)} cross-checks.</p>
 
         <h2 id="sources">Sources</h2>
         <ul class="srclist">

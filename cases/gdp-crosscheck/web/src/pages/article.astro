@@ -1,73 +1,116 @@
 ---
-// The GDP cross-check, technical article: data, method, each check with its rule quoted from
-// config.py, results with every sensitivity, limits, the load and freeze timeline, and sources. Every figure, outcome word, direction and year is imported from
-// the records the pipeline wrote (web/src/data/*.json); none is typed into prose.
+// Is Indonesia's 5% growth real? The technical article: the main page's story in the same order, with the method. Each
+// chapter opens on its answer, then gives each check's rule as it was written down before it ran, its result with the
+// numbers behind it, and the measures beside it (no pass mark). It closes as the main page does: the answer, what this
+// cannot tell you, then the good news.
+//
+// Figures come from the records, never typed. The revamp's records (data/revamp/*.json) are the main page's. The eight
+// cross-checks' full record (fits, sensitivities, every period) is the pipeline's own export (data/checks.json,
+// summary.json, meta.json): at vintage 2026-10 seven of the eight are the same to rounding; the trade check's moved as
+// partners kept reporting, so its record here is the October one (data/revamp/checks.json, G-G7.detail). Outside facts
+// come from data/revamp/context.json, each checked word for word against a saved copy of its source.
 import "../styles/tokens.css";
-import { glossaryFor } from "../data/glossary.js";
-import __src from "./article.astro?raw";
-import { caseGlossaryFor } from "../data/glossary_case.js";
 import "../styles/case.css";
+import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { glossaryFor } from "../data/glossary.js";
+import { mainGlossaryFor } from "../data/glossary_main.js";
+import __src from "./article.astro?raw";
 import OPS from "../data/operational.json";
-const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
-  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import S from "../data/summary.json";
-import C from "../data/checks.json";
 import M from "../data/meta.json";
-import PW from "../data/portwatch.json";
-import HERO from "../data/hero.json";
+import CK from "../data/revamp/checks.json";
+import MS from "../data/revamp/measures.json";
+import SR from "../data/revamp/series.json";
+import PV from "../data/revamp/provinces.json";
+import MT from "../data/revamp/meta.json";
 import Pill from "../components/Pill.astro";
 import Sector from "../components/Sector.astro";
 import G5Block from "../components/G5Block.astro";
 import G6Block from "../components/G6Block.astro";
 import G7Block from "../components/G7Block.astro";
 import G8Block from "../components/G8Block.astro";
-import ShipBlock from "../components/ShipBlock.astro";
-import { f, sg, pc, pv } from "../lib/charts.js";
+import { sg, pv } from "../lib/charts.js";
 import * as V from "../lib/view.js";
-import * as P from "../lib/prose.js";
+import { f, pc, pct, spct, pts, int, word, Word, join, cap, aboutFrac, times, tenth, qsaid, span } from "../lib/fmt.js";
+import * as CL from "../lib/claims.js";
+import { answers, plainer, QUESTIONS as Q } from "../lib/answers.js";
+import { builtISO, said } from "../lib/asof.js";
 
+const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const CX = read("src/data/revamp/context.json", { facts: [] });
+const FX = Object.fromEntries((CX.facts ?? []).map((x) => [x.id, x]));
+const F = (id) => FX[id] ?? null;
+const VV = (id, k) => FX[id]?.values?.[k] ?? null;
+const R = (id) => CK[id] ?? null;
+const factList = (ids) => ids.map(F).filter(Boolean);
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const QUESTION = "Is Indonesia's 5% growth real?";
+
+// ── the results and the short answers (the main page's) ──────────────────────────────────────────────────────────
+const M1 = R("G-M1"), M2 = R("G-M2"), M3 = R("G-M3"), S0 = R("G-S0"), W1 = R("G-W1"), RG1 = R("G-R1"), RG2 = R("G-R2");
+const GG = ["G-G1", "G-G2", "G-G3", "G-G4", "G-G5", "G-G6", "G-G7", "G-G8"];
+const NC = CL.crossCount(R, GG), nGG = GG.filter((id) => R(id)).length;
+const NEW = Object.keys(CK).filter((id) => !id.startsWith("G-G"));
+const NEW_RUN = NEW.filter((id) => CK[id].status !== "not_run"), NEW_TODO = NEW.filter((id) => CK[id].status === "not_run");
+const ANS = answers({ R, MS, SR, F });
+const halfPt = M1.thresholds.disagree_each_pp === 0.5 ? "half a point" : pts(M1.thresholds.disagree_each_pp, 1);
+const METHOD = M1.outcome === "agrees" ? "comes out about the same as the official figure"
+  : M1.outcome === "inconclusive" ? `stays within ${halfPt} of the official figure in every year, though not within the closer ${pts(M1.thresholds.agree_each_pp, 1)} in ${join(M1.years_beyond_0_3_pp.map(String))}`
+  : `differs from the official figure by up to ${pts(M1.max_abs_gap_pp, 2)}`;
+const NK = RG2.nickel;
+const STANDFIRST = `We redid BPS's growth figures the way the UN's rules recommend, set them beside other records of the same activity, and followed growth `
+  + `down to pay, households, regions and wealth. Redone, growth ${METHOD}. Of ${word(nGG)} other records, ${word(NC.agrees)} move with the official figures, `
+  + `${word(NC.disagrees)} part company and ${word(NC.inconclusive)} cannot tell${S0.status !== "pass" ? `, and an index of ${word(S0.series.length)} records from outside BPS was too weak to settle it` : ""}. `
+  + `The headline is a fair guide to the measured economy, not to pay: since ${ANS.MID} real pay has ${ANS.slipped ? "slipped" : "risen"}, and in the nickel regencies `
+  + `output per person grew ${RG2.status !== "pass" ? "far faster than household spending" : "with household spending"}.`;
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${MT.window.to}`;
+// the day the October rules were committed, read from the repository at build time (as the built date is)
+const SPEC_DAY = (() => {
+  try {
+    const d = execSync(`git show -s --format=%cs ${MT.spec_commit}`, { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  } catch { return null; }
+})();
+const PREREG_DAY = M.timeline.prereg.slice(0, 10);
+const RERUN_DAY = CK["G-G1"].computed;
+const allUnchanged = GG.every((id) => CK[id]?.unchanged);
+
+// ── the eight cross-checks: the pipeline's full record ─────────────────────────────────────────────────────────
 const B = V.BY;
-const W = S.windows;
-const X = S.context;
-const L = S.lead;
-const g1 = B["G-G1"], g2 = B["G-G2"], g3 = B["G-G3"], g4 = B["G-G4"], g5 = B["G-G5"], g6 = B["G-G6"], g7 = B["G-G7"], g8 = B["G-G8"];
+const g1 = B["G-G1"], g2 = B["G-G2"], g3 = B["G-G3"], g4 = B["G-G4"], g5 = B["G-G5"], g6 = B["G-G6"], g8 = B["G-G8"];
+const G7D = CK["G-G7"].detail;
+const g7 = { ...B["G-G7"], ...G7D };          // October: the latest years' ratios moved as partners kept reporting
+const g7last = G7D.series[G7D.series.length - 1];
 const coal = g4.clauses.coal, ore = g4.clauses.metal_ores;
-const share = V.share();
+const W = S.windows, X = S.context;
 const alpha = g1.threshold.alpha;
 const RULE = Object.fromEntries(M.gates.map((g) => [g.id, g]));
-const SRC = Object.fromEntries(M.sources.map((s) => [s.id, s]));
-const byOutcome = (o) => C.filter((c) => c.outcome === o);
-const names = (o) => V.join(byOutcome(o).map((c) => c.name.toLowerCase()));
-const yrs = (rows) => V.years(rows.filter((r) => r.role === "fitted" || r.role === "tested").map((r) => r.year));
-const weakFits = [...[g1, g2, g3].filter((c) => c.descriptors.weak).map((c) => `${c.name.toLowerCase()} (${c.id}, ${P.outcomeWord(c.outcome)})`),
-  ...Object.values(g4.clauses).filter((c: any) => c.descriptors.weak).map((c: any) => `${c.name} (G-G4, ${P.outcomeWord(c.outcome)})`)];
-const DATA_ROWS = [
-  ["Official", "Growth by industry, year on year (G-G1 to G-G4, G-G8)", "BPS var 104", "quarterly and annual", V.years(g1.series.filter((r) => r.official != null).map((r) => r.year))],
-  ["Official", "GDP by industry, current prices (shares of the economy)", "BPS var 65", "annual", String(X.share_year)],
-  ["Official", "Provincial GDP growth, constant prices (G-G5)", "BPS var 291", "annual", V.years(g5.years.map((y) => y.year))],
-  ["Official", "Provincial household consumption, current prices (G-G6)", "BPS var 534", "annual", V.years(g6.provinces[0].series.map((r) => r.year))],
-  ["Official", "National household consumption, current prices (G-G6, beside)", "BPS var 1955", "annual", V.years(g6.national.series.map((r) => r.year))],
-  ["Official", "Goods exports and imports, constant prices (ship-tracking panel)", "BPS var 1956", "quarterly", V.years(PW.quarters.map((q) => q.year))],
-  ["Evidence", "Production index, large and medium manufacturing, all industries (G-G1)", "BPS var 2084", "quarterly", V.years(g1.series.filter((r) => r.indicator != null).map((r) => r.year))],
-  ["Evidence", "Cargo loaded and unloaded, inter-island, five main ports (G-G2)", "BPS var 68", "monthly", V.years(g2.series.filter((r) => r.indicator != null).map((r) => r.year))],
-  ["Evidence", "Cargo loaded and unloaded, international, four main ports (G-G2 sensitivity)", "BPS var 2348", "monthly", `from ${g2.sensitivity.with_international.fit.train_periods[0]}`],
-  ["Evidence", "Electricity distributed by province (G-G3, G-G5)", "BPS var 859", "annual", V.years(g3.series.filter((r) => r.indicator != null).map((r) => r.year))],
-  ["Evidence", "Coal and nickel ore production, tonnes (G-G4)", "BPS var 508", "annual", V.years(coal.series.filter((r) => r.indicator != null).map((r) => r.year))],
-  ["Evidence", "Spending per person by province, Susenas March round (G-G6)", "BPS static table 945", "annual", V.years(g6.national.series.map((r) => r.year))],
-  ["Evidence", "Partners' imports from Indonesia; Indonesia's exports (G-G7)", "UN Comtrade", "annual", V.years(g7.series.map((r) => r.year))],
-  ["Evidence", "Port calls and cargo, all Indonesian ports (descriptive)", "IMF PortWatch", "daily", `from ${PW.first_year}`],
-];
-const RUNS = C.map((c) => ({ id: c.id, name: c.name, last: c.run_history[c.run_history.length - 1] }));
-const __glossary = caseGlossaryFor(__src.slice(__src.indexOf('\n---', 3)) + " " + M.prose,
-  glossaryFor(__src.slice(__src.indexOf('\n---', 3)) + " " + M.prose));
-const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `${L.sentences[0]} The checks were fixed before any comparison ran. Data, method, every rule quoted, results, sensitivities and limits.`;
-// "25 Sep 2026" from the timeline's "2026-09-25 14:50:37": the day the pass marks were committed.
+// the main page's words for an outcome, so the two pages say the same thing
+const SAY = { agrees: "agrees", disagrees: "disagrees", inconclusive: "cannot tell" };
+const OW = { agrees: { label: "Agrees", gloss: M.outcome_words.agrees.gloss }, disagrees: { label: "Disagrees", gloss: M.outcome_words.disagrees.gloss },
+  inconclusive: { label: "Cannot tell", gloss: M.outcome_words.inconclusive.gloss } };
+const verdict = (o, who = "the check") => `${who} ${SAY[o]}`;
+const sens = (list, reg) => (list?.length ? `Extra tests that do not count toward the result: ${list.map((s) => `${s.what}: ${SAY[s.outcome_if_it_decided]}`).join("; ")}.`
+  + (list.every((s) => s.outcome_if_it_decided === reg) ? " The outcome is the same under all of them." : "") : "");
+const says = (o) => ({ agrees: "agree", disagrees: "disagree", inconclusive: "not be able to tell" }[o]);
+// the registered reasons are written for specialists; both pages say them in the same plain words (lib/answers.js)
+const plain = plainer;
+const GNAME = { "G-G1": "Manufacturing", "G-G2": "Sea transport", "G-G3": "Electricity", "G-G4": "Mining", "G-G5": "Provinces", "G-G6": "Household spending",
+  "G-G7": "Trade, as partners record it", "G-G8": "Steadiness" };
+const AGAINST = { "G-G1": "the factory production index", "G-G2": "cargo at the five main ports", "G-G3": "electricity delivered to customers",
+  "G-G4": "coal and nickel-ore tonnes mined", "G-G5": "each province's electricity use", "G-G6": "the household survey",
+  "G-G7": "what trading partners record as imports from Indonesia", "G-G8": "the spread of factory output and port cargo" };
+const weakFits = [...[g1, g2, g3].filter((c) => c.descriptors.weak).map((c) => `${c.name.toLowerCase()} (${c.id}, ${SAY[c.outcome]})`),
+  ...Object.values(g4.clauses).filter((c) => c.descriptors.weak).map((c) => `${c.name} (G-G4, ${SAY[c.outcome]})`)];
+const share = V.share();
+const COVER = Object.entries(X.covered_share_by_check).map(([k, v]) => `${GNAME[k].toLowerCase()} ${pc(v, 1)}`);
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (s) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
-// Pass marks in words, from the registered threshold record (config.py's GATES, as exported).
 const THR = {
   margin_pp: (v) => (typeof v === "object"
     ? `margin ${Object.entries(v).map(([k, x]) => `${f(x, 1)} points for ${k.replace("_", " ")}`).join(", ")}`
@@ -81,6 +124,147 @@ const THR = {
   ratio_floor: (v) => `floor ${f(v, 1)} of the ${S.steady_base[0]}–${S.steady_base[1]} ratio`,
 };
 const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `${k} ${v}`)).join("; ");
+
+// ── chapter 4: redone the world-standard way ───────────────────────────────────────────────────────────────────
+const BY = M1.by_year, VOL = M1.volume_index_2025;
+const IND = SR.industries;
+const last4 = M2.quarters.slice(-4);
+const SQ = SR.sa_quarters, QS = SQ.filter((q) => q.y >= 2022);
+const WP = M3.window_parts;
+const EXP = Object.fromEntries(Object.entries(MT.explanations).map(([k, v]) => [k, v.map(plainer)]));
+
+// ── chapter 5: sixty years, and why about 5% ───────────────────────────────────────────────────────────────────
+const LR = SR.long_run, P12 = MS["M-12"].periods;
+const y1998 = LR.find((r) => r.year === 1998)?.wdi;
+const pre = Object.entries(P12).filter(([k, v]) => v.years[1] < 2013 && v.years[1] - v.years[0] >= 1);
+const widest = [...pre].sort((a, b) => b[1].spread_pp - a[1].spread_pp)[0];
+const postMax = Math.max(...Object.entries(P12).filter(([k, v]) => v.years[0] >= 2013 && v.years[1] - v.years[0] >= 2).map(([, v]) => v.spread_pp));
+const LRSRC = ["WDI", "IMF WEO", "PWT 11.0", "Maddison 2023"];
+const LRNAME = { WDI: "World Bank", "IMF WEO": "IMF", "PWT 11.0": "Penn World Table", "Maddison 2023": "Maddison" };
+const PERIOD_ROWS = Object.entries(P12).filter(([k, v]) => v.years[1] - v.years[0] >= 1 && !["1967-96", "2000-12", "2013-25"].includes(k));
+const I13 = MS["M-13"].by_period, ICOR_KEYS = ["2001-07", "2008-09", "2010-12", "2013-19", "2022-25"].filter((k) => I13[k]);
+const PM = MS["M-9"].period_means, H1 = MS["M-9"].h1_2026;
+const CPARTS = [["household", "Households"], ["gfcf", "Investment"], ["government", "Government"], ["inventories_plus_discrepancy", "Inventories and the discrepancy"],
+  ["net", "Exports less imports"], ["gdp_growth", "Growth, %"]];
+const cval = (o, k) => (k === "net" ? o.exports + o.imports : k === "household" ? o.household + o.npish : o[k]);
+const TARGET = VV("rpjmn_8", "target_2029_pct"), icor22 = I13["2022-25"];
+const need8 = TARGET != null ? TARGET * icor22.icor : null;
+
+// ── chapter 6: is it real? ─────────────────────────────────────────────────────────────────────────────────────
+const H = SR.hero, RUN = SR.steady_run, FR = SR.first_release, IDNR = H.range_since_2013.IDN;
+const M11 = MS["M-11"], MW = Object.entries(M11.windows);
+const BPS_REV = M11.revisions;   // internal-ok: BPS's own revisions to its first releases (measure M-11), a fact about the official figures, not this page's history
+const SD = H.steadiness_sd;
+const AFTER = FR.slice(RUN.to_i + 1);
+const PEAK = AFTER.length ? AFTER.reduce((a, b) => (b.first > a.first ? b : a)) : null;
+const PEAK_GOV = PEAK && VV("bps_q1_2026", "growth_q1_2026_pct") != null && Math.abs(VV("bps_q1_2026", "growth_q1_2026_pct") - PEAK.first) < 0.005 && PEAK.q === 1;
+const nameOf = Object.fromEntries(H.countries.map((c) => [c.iso, c.name.replace(/^the /, "")]));
+const steadiest = (w) => Object.entries(SD[w]).sort((a, b) => a[1] - b[1])[0][0] === "IDN";
+const SNAME = { car: "car sales", moto: "motorbike sales", cement: "cement sales", credit: "bank credit", vat: "VAT receipts", pln: "electricity sales", capital: "machinery imports as partners record them" };
+const CXE = MT.cross_check_explanations;
+const G8Y = CXE["G-G8"]?.measures?.match(/after (\d{4})/)?.[1];
+const M15 = MS["M-15"], FM = SR.farming;
+
+// ── chapter 7: who gets it ─────────────────────────────────────────────────────────────────────────────────────
+const DEC = MS["M-1"].by_period, DPER = ["2015-2019", "2019-2025", "2015-2025"];
+const d1525 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((d) => ({ d, v: DEC["2015-2025"][String(d)] }));
+const fastest = [...d1525].sort((a, b) => b.v - a.v)[0];
+const GI = MS["M-2"].gini, B40 = MS["M-2"].bottom40;
+const giPeak = [...GI].sort((a, b) => b.gini - a.gini)[0], giLast = GI[GI.length - 1];
+const perSaid = (g) => `${g.period === "Mar" ? "March" : g.period === "Sep" ? "September" : ""} ${g.year}`.trim();
+const giLow = [...GI].filter((g) => g.year >= 2020).sort((a, b) => a.gini - b.gini)[0];
+const b40First = B40[0], b40Last = B40[B40.length - 1];
+const b40Said = (p) => said(p.period);
+const WID = MS["M-5"].wid_last[0], LS = MS["M-5"].labour_share;
+const ls0 = LS.find((x) => x.year === 2014), ls1 = LS[LS.length - 1];
+const NAT = MS["M-4"].national, PIP = MS["M-4"].pip, pipYears = Object.keys(PIP).sort(), pipLast = pipYears[pipYears.length - 1];
+const LINES = Object.keys(PIP[pipLast]).sort((a, b) => parseFloat(a.slice(1)) - parseFloat(b.slice(1))), TOPL = LINES[LINES.length - 1];
+const natLast = NAT[NAT.length - 1];
+const natMar = (y) => NAT.find((n) => n.year === y && n.period !== "Sep")?.pct;
+const WG = SR.wages;
+const WK = Object.keys(W1.windows);
+const WALL = WK.find((k) => +k.slice(0, 4) === Math.min(...WK.map((x) => +x.slice(0, 4))) && +k.slice(5) === Math.max(...WK.map((x) => +x.slice(5))));
+const WOTHER = WK.filter((k) => k !== WALL);
+
+// ── chapter 8: who owns it ─────────────────────────────────────────────────────────────────────────────────────
+const SH = MS["M-6"].share_pct;
+const iy = Object.keys(SH.Java).map(Number).sort((a, b) => a - b), i0 = String(iy[0]), i1 = String(iy[iy.length - 1]);
+const ISL = ["Java", "Sumatra", "Kalimantan", "Sulawesi", "Bali and Nusa Tenggara", "Maluku and Papua"].filter((k) => SH[k]);
+const PY0 = PV.years.indexOf(Number(i0)), PY1 = PV.years.indexOf(Number(i1));
+const sulRise = PV.provinces.filter((p) => p.island === "Sulawesi" && p.share_pct[PY0] != null && p.share_pct[PY1] != null)
+  .map((p) => ({ name: p.name, d: p.share_pct[PY1] - p.share_pct[PY0] })).sort((a, b) => b.d - a.d);
+const sulTotal = sulRise.reduce((a, p) => a + p.d, 0), sulTop = sulRise[0];
+const WM = RG1.without_mining;
+const PK = SR.parks, M14 = MS["M-14"].parks, PARK_ORDER = ["imip", "iwip", "obi", "morosi"];
+const fullYears = (p, m) => Object.keys(p[m]).sort().filter((y) => p.partial?.[m]?.year !== y);
+const PARK_ROWS = PARK_ORDER.filter((k) => PK[k] && M14[k]).map((k) => {
+  const p = PK[k], m = M14[k], hy = fullYears(p, "heat"), ny = fullYears(p, "no2");
+  return { label: m.label, regency: m.regency, l0: m.lights_2012, l1: m.lights_2025, x: m.lights_2025 / m.lights_2012,
+    h0: [hy[0], p.heat[hy[0]]], h1: [hy[hy.length - 1], p.heat[hy[hy.length - 1]]], n0: [ny[0], p.no2[ny[0]]], n1: [ny[ny.length - 1], p.no2[ny[ny.length - 1]]] };
+});
+const LY = MS["M-14"].lights_years;
+const IMIP = PARK_ROWS.find((r) => r.label.startsWith("IMIP")), IWIP = PARK_ROWS.find((r) => r.label.startsWith("IWIP"));
+const M7 = MS["M-7"], FORBES = VV("forbes_2025", "wealth_usd_bn_2025");
+const INFORMAL = VV("informal_jobs", "informal_share_2025_pct");
+const INFORMAL_YEAR = F("informal_jobs")?.claim.match(/in (\d{4})/)?.[1];
+
+// ── sources ────────────────────────────────────────────────────────────────────────────────────────────────────
+const SOURCES = [
+  ...M.sources.filter((s) => s.id !== "portwatch"),
+  { name: "World Bank, World Development Indicators and Poverty and Inequality Platform", url: "https://data.worldbank.org/",
+    what: "Yearly growth of the seven economies, population and income; spending by tenth and the international poverty lines. CC BY 4.0." },
+  { name: "IMF, World Economic Outlook; Penn World Table 11.0; Maddison Project Database 2023", url: "https://www.rug.nl/ggdc/",
+    what: "Long-run growth. Penn World Table and Maddison: CC BY 4.0." },
+  { name: "ILO and the World Inequality Database", url: "https://wid.world/", what: "Workers' share of GDP (modelled estimates); top income shares." },
+  { name: "Bank Indonesia and the Ministry of Finance", url: "https://www.bi.go.id/", what: "Bank credit and income paid abroad; VAT receipts." },
+  { name: "Gaikindo, AISI and the Indonesian cement association", url: "https://www.gaikindo.or.id/",
+    what: "Car, motorbike and cement sales, used to compute the index. Their figures are not republished here." },
+  { name: "US Bureau of Labor Statistics", url: "https://www.bls.gov/mxp/", what: "Import prices of capital goods, used only to take price changes out of machinery imports." },
+  { name: "US Department of Agriculture, PSD Online, and GAPKI", url: "https://apps.fas.usda.gov/psdonline/",
+    what: "Rice production estimates (public domain); palm-oil production from GAPKI's press releases." },
+  { name: "NASA Black Marble and FIRMS; Copernicus Sentinel-5P via NASA GES DISC; OpenStreetMap", url: "https://blackmarble.gsfc.nasa.gov/",
+    what: "Night lights, heat detections and nitrogen dioxide over the nickel parks; park outlines (ODbL)." },
+  { name: "US Census Bureau, X-13ARIMA-SEATS", url: "https://www.census.gov/data/software/x13as.html",
+    what: "Seasonal adjustment software; Idul Fitri dates from the Ministry of Religious Affairs." },
+];
+const CITED = [...new Map((CX.facts ?? []).map((x) => [x.url, x])).values()];
+
+// ── the series used ────────────────────────────────────────────────────────────────────────────────────────────
+const yr = (a, b) => (String(a) === String(b) ? String(a) : `${a}–${b}`);
+const DATA_ROWS = [
+  ["Official", "GDP by industry and by spending, at current and 2010 prices", "BPS", "quarterly and annual", `${SQ[0].y} to ${MT.window.to}`],
+  ["Official", "The first release of each quarter's growth", "BPS press releases", "quarterly", `${FR[0].y} Q${FR[0].q} to ${FR[FR.length - 1].y} Q${FR[FR.length - 1].q}`],
+  ["Official", "Growth by industry, year on year (the cross-checks)", "BPS", "quarterly and annual", V.years(g1.series.filter((r) => r.official != null).map((r) => r.year))],
+  ["Official", "Provincial accounts and poverty", "BPS", "annual", yr(PV.years[0], PV.years[PV.years.length - 1])],
+  ["Official", "Regency accounts and household spending per person", "BPS", "annual", RG2.years.join(" and ")],
+  ["Official", "Pay of employees (August labour force survey), consumer prices, employment", "BPS", "annual", yr(WG[0].year, WG[WG.length - 1].year)],
+  ["Official", "Poverty on the national line; the Gini index", "BPS", "half-yearly", yr(NAT[0].year, NAT[NAT.length - 1].year)],
+  ["Other record", "Production index, large and medium manufacturing", "BPS", "quarterly", V.years(g1.series.filter((r) => r.indicator != null).map((r) => r.year))],
+  ["Other record", "Cargo loaded and unloaded, inter-island, five main ports", "BPS", "monthly", V.years(g2.series.filter((r) => r.indicator != null).map((r) => r.year))],
+  ["Other record", "Electricity distributed, by province", "BPS, from PLN", "annual", V.years(g3.series.filter((r) => r.indicator != null).map((r) => r.year))],
+  ["Other record", "Coal and nickel-ore tonnes mined", "BPS mining statistics", "annual", V.years(coal.series.filter((r) => r.indicator != null).map((r) => r.year))],
+  ["Other record", "Spending per person by province, March household survey", "BPS (Susenas)", "annual", V.years(g6.national.series.map((r) => r.year))],
+  ["Other record", "Partners' imports from Indonesia; Indonesia's exports", "UN Comtrade", "annual", yr(G7D.series[0].year, g7last.year)],
+  ["Index", join(S0.series.map((k) => SNAME[k] ?? k)), "Gaikindo, AISI, the cement association, Bank Indonesia, the Ministry of Finance, PLN, UN Comtrade", "annual", `from ${S0.train_years[0]}`],
+  ["Outside BPS", "Yearly growth of the seven economies", "World Bank", "annual", yr(H.years[0], H.years[H.years.length - 1])],
+  ["Outside BPS", "Long-run growth", "World Bank, IMF, Penn World Table, Maddison Project", "annual", yr(LR[0].year, LR[LR.length - 1].year)],
+  ["Outside BPS", "Spending by tenth; international poverty lines", "World Bank", "annual", yr(pipYears[0], pipLast)],
+  ["Outside BPS", "Top income shares; workers' share of GDP", "World Inequality Database; ILO", "annual", `to ${WID.year}; ${yr(LS[0].year, ls1.year)}`],
+  ["Outside BPS", "Rice and palm-oil production", "US Department of Agriculture; GAPKI", "annual", yr(FM[0].year, FM[FM.length - 1].year)],
+  ["Outside BPS", "Night lights, heat detections and nitrogen dioxide over four nickel parks", "NASA; Copernicus", "yearly", `lights ${yr(LY[0], LY[LY.length - 1])}`],
+  ["Outside BPS", "Deposits by account size", "LPS", "monthly", F("lps_5bn") ? said(F("lps_5bn").as_of) : "—"],
+];
+
+const SECTIONS = [["s1", "1 · The questions"], ["s2", "2 · Data"], ["s3", "3 · Method and rules"], ["s4", "4 · Redone the world-standard way"],
+  ["s5", "5 · Why about 5%"], ["s6", "6 · Is it real?"], ["s7", "7 · Who gets it"], ["s8", "8 · Who owns it"], ["s9", "9 · What it means"], ["refs", "10 · Sources"]];
+
+// every sentence the page builds from its records, so the word list can see the words a reader meets in them
+const RENDERED = [STANDFIRST, ANS.real, ANS.five, ANS.check, ANS.pay, ANS.nickel, ANS.close, ANS.misuse, ANS.silver, CL.methodMatters(R), CL.seasonal(R, last4),
+  CL.inventories(R), CL.isItReal(R), CL.tooSteady(R), CL.catchUp(R), CL.nickel(R), ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat(),
+  ...GG.flatMap((id) => (B[id]?.caveats?.explanations ?? []).map(plain)), ...M.gates.map((g) => g.rule), ...M.disclosed, ...M.departures];
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
+const DESC = STANDFIRST;
 ---
 <html lang="en" data-case="gdp" data-theme="dark">
   <head>
@@ -97,43 +281,45 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content={S.question} />
-    <title>{S.question}</title>
+    <meta property="og:title" content={`${QUESTION} The technical article`} />
+    <title>{`${QUESTION} The technical article`}</title>
     <meta name="description" content={DESC} />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · OFFICIAL FIGURES TO <span class="nb">{X.official_latest_label}</span></span>
+      <span class="stamp dim">TECHNICAL ARTICLE · DATA TO <span class="nb">{MT.window.to}</span></span>
     </header>
 
     <main id="content">
     <article>
       <div class="masthead">
-        <span class="eyebrow">METHODS &amp; RESULTS · OFFICIAL GROWTH AGAINST EVIDENCE COLLECTED SEPARATELY</span>
-        <h1>{S.question}</h1>
-        <p class="standfirst">We asked whether BPS's official GDP growth moves with evidence of the same activity collected
-          separately. Of {V.word(S.n_checks)} checks, {V.word(S.counts.agrees)} agree, {V.word(S.counts.disagrees)} disagree
-          ({V.join(byOutcome("disagrees").map((c) => c.plain.lead))}) and {V.word(S.counts.inconclusive)} are inconclusive.
-          Neither disagreement holds up under extra tests that do not count toward the result, and neither shows that an
-          official figure is wrong. {V.Word(L.weak_agreements.length)} of the {V.word(S.counts.agrees)} agreements come from weak
-          tests that were unlikely to find a gap.</p>
+        <span class="eyebrow">METHODS &amp; RESULTS · THE OFFICIAL GROWTH FIGURES, REDONE AND CHECKED</span>
+        <h1>{QUESTION}</h1>
+        <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
-          <div><dt>What this is</dt><dd>A one-off check of official figures to {X.official_latest_label}, not a monitor.
-            Checks that pair a sector with its evidence fit a line on the years before {W.excluded[0]} and test the gap from
-            {" "}{W.test_from}.</dd></div>
-          <div><dt>Why it matters</dt><dd>For anyone who relies on official growth figures, this shows how far public data
-            can test them. The sector checks reach {pc(X.covered_share)} of GDP, and services other than sea transport,
-            {" "}{pc(X.services_unmeasured_share)}, have no separate evidence.</dd></div>
-          <div><dt>What you can use</dt><dd>A way to test official figures with public data: write down the pass marks and
-            the possible reasons for a gap before comparing, then publish every outcome. The <a href={`${CASE_BASE}/plain/`}>plain-language
-            page</a> gives the same results in plain words.</dd></div>
+          <div><dt>What this is</dt><dd>The method and the full results behind the <a href={`${CASE_BASE}/`}>main page</a>, in the same order: BPS's growth redone
+            the world-standard way, each check of it against other records of the same activity, and how growth reached pay, households, regions and wealth. Every
+            check's rule was written down before it ran.</dd></div>
+          <div><dt>The short answers</dt><dd><ul class="gl-ans">
+            <li><b>{Q.real}</b> {ANS.real}</li>
+            <li><b>{Q.five}</b> {ANS.five}</li>
+            <li><b>{Q.check}</b> {ANS.check}</li>
+            <li><b>{Q.pay}</b> {ANS.pay}</li>
+            <li><b>{Q.nickel}</b> {ANS.nickel}</li>
+          </ul></dd></div>
+          <div><dt>Why it matters</dt><dd>Anyone who quotes the growth figure, or doubts it, can see here how far public data can test it, and where that stops:
+            the sector cross-checks reach {pc(X.covered_share)} of GDP, and services other than sea transport, {pc(X.services_unmeasured_share)}, have no other
+            record here.</dd></div>
+          <div><dt>What you can use</dt><dd>A way to test official figures with public data: write down the pass marks and the reasons a gap could appear, then
+            compare, then publish every outcome. The <a href={`${CASE_BASE}/`}>main page</a> tells the same story in plain words, with your province's figures.</dd></div>
         </dl>
         <div class="byline">
-          <span>openstudy.id</span><span>Official figures to {X.official_latest_label}</span>
-          <span>Rules fixed {day(M.timeline.prereg)} (commit <span class="nocase">{S.prereg_commit}</span>)</span>
+          <span>openstudy.id</span><span>Data {MT.window.from} to {MT.window.to}</span>
+          <span>Rules fixed {said(PREREG_DAY)} (commit <span class="nocase">{S.prereg_commit}</span>){SPEC_DAY && <> and {said(SPEC_DAY)} (commit <span class="nocase">{MT.spec_commit}</span>)</>}, each before its checks ran</span>
         </div>
       </div>
 
@@ -142,11 +328,7 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
           <span>Plain-language glossary</span>
           <span class="gcount">{__glossary.length} terms this article uses</span>
         </summary>
-        <p class="glossary-lede">
-          Written for someone who knows the subject and not this vocabulary. The instrument
-          and measurement terms come first, because those are the ones a specialist in the
-          subject has no reason to know; the statistics follow.
-        </p>
+        <p class="glossary-lede">Written for someone who knows the subject and not this vocabulary.</p>
         <dl>
           {__glossary.map((g) => (
             <div>
@@ -159,321 +341,544 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
 
       <section class="abstract">
         <h2>Abstract</h2>
-        <p><b>Question.</b> Does BPS's official growth move with evidence of the same activity collected separately from the
-          national accounts?</p>
-        <p><b>Data.</b> Official growth by industry, provincial growth and household consumption from BPS. As evidence: the
-          production index of large and medium factories, cargo at the main ports, electricity distributed, coal and nickel
-          ore tonnage, Susenas spending per person, and partners' import records from UN Comtrade. IMF PortWatch ship tracking
-          is shown and not tested. {M.shared_source.text}</p>
-        <p><b>Method.</b> Eight checks with pass marks committed before any comparison ({S.prereg_commit}). Four pair a sector
-          with its evidence: a least-squares line fitted on the years before {W.excluded[0]}, and the mean gap from it tested from
-          {" "}{W.test_from} against a margin and a Newey-West t test. Four others test provincial rankings, the gap between survey
-          and accounts, the partners' ratio and steadiness. Code and inputs are fingerprinted, and the checks refuse to run on
-          anything else. Sensitivities, added after the results, decide nothing.</p>
-        <p><b>Findings.</b> {L.sentences[0]} In mining, {P.verdict(coal.outcome, "the coal part")} and {P.verdict(ore.outcome, "the metal-ore part")} (gap {sg(ore.test.m, 1)} points against ±{f(ore.margin_pp, 0)}, {pv(ore.test.p)}),
-          while {P.triple(ore, "nickel ore tonnes", "metal-ore")}. In trade, {V.join(g7.years_outside.map(String))} fell outside
-          the usual range; {g7.series[g7.series.length - 1].reporters_all} partners had reported {g7.series[g7.series.length - 1].year}.
-          {" "}{L.sentences[1]} Weak tests, with training R² below {f(g1.descriptors.weak_r2_below, 1)}: {V.join(weakFits)}.</p>
-        <p><b>Limits.</b> The four sector checks pair {pc(X.covered_share)} of GDP with evidence; services other than sea
-          transport ({pc(X.services_unmeasured_share)}) have none. The checks that carry information end in {S.info_last}. The
-          checks test how growth moves, not the level of output.</p>
+        <p><b>Question.</b> {QUESTION} Measured the way the UN's rules recommend, does BPS's growth come out the same? Does it move with other records of
+          the same activity? And whom does it reach?</p>
+        <p><b>Data.</b> BPS's national accounts by industry and by spending, at current and 2010 prices, {SQ[0].y} to {MT.window.to}, in the tables
+          of {said(MT.vintages.bps_national_accounts)}, and BPS's first releases. Beside them: the factory production index, port cargo, electricity delivered,
+          coal and nickel-ore tonnes, the household survey and trading partners' records; an index of {word(S0.series.length)} records BPS does not produce;
+          long-run growth from the World Bank, the IMF, the Penn World Table and the Maddison Project; spending by tenth, pay, regency accounts, bank deposits,
+          and satellite records of {word(PARK_ROWS.length)} nickel parks.</p>
+        <p><b>Method.</b> {Word(nGG + NEW_RUN.length)} checks with pass marks written down before they ran: the {word(nGG)} cross-checks on {said(PREREG_DAY)},
+          run again with the latest data on {said(RERUN_DAY)}, and {word(NEW_RUN.length)} more{SPEC_DAY ? ` on ${said(SPEC_DAY)}` : ""}{NEW_TODO.length > 0 && `, with ${word(NEW_TODO.length)} still to run`}.
+          Growth is chain-linked from BPS's {word(IND.rows.length)} industries plus taxes on products; the seasonal adjustment uses X-13ARIMA-SEATS with Idul Fitri
+          allowed for; each sector cross-check fits official growth on its record over {W.train[0]}–{W.train[1]} and tests the gap from {W.test_from}; the index
+          is the first principal component of its records and had to follow the past before it could test the present. Measures without a pass mark are shown
+          as measured.</p>
+        <p><b>Findings.</b> {CL.methodMatters(R)} The seasonally adjusted series, which BPS does not publish,
+          {" "}{M2.status === "pass" ? "passed its quality tests" : "failed its quality tests and is not shown"}. From {qsaid(M3.window[0])} to
+          {" "}{qsaid(M3.window[M3.window.length - 1])}, inventories and the statistical discrepancy
+          {" "}{M3.outcome === "agrees" ? "stayed within their usual range" : M3.outcome === "disagrees" ? "lifted growth more than the 2011–2019 record would lead us to expect" : "were higher than usual, but not clearly"}.
+          Of the {word(nGG)} cross-checks, {word(NC.agrees)} agree, {word(NC.disagrees)} disagree ({join(GG.filter((id) => CK[id].outcome === "disagrees").map((id) => GNAME[id].toLowerCase().replace(", as partners record it", "")))})
+          and {word(NC.inconclusive)} cannot tell, as in {said(PREREG_DAY.slice(0, 7))}. The index followed {pc(S0.loo_r2)} of past swings in spending at home, short of
+          the {pc(S0.need)} it needed, so the two checks that rest on it cannot tell. {CL.pay(R, WG)} Are poorer provinces catching up? {CL.catchUp(R)} In the nickel regencies household
+          spending per person grew about {f(RG2.r, 2)}% for each 1% of output per person, under the {f(RG2.threshold, 2)} needed to count as reaching households.</p>
+        <p><b>Limits.</b> The sector cross-checks pair {pc(X.covered_share)} of GDP with another record, and most of those records come from BPS too. Farming,
+          informal work and most services have no other record here. The index that could have tested spending at home failed its gate. The household survey
+          misses the richest households. The next rebasing will revise every growth rate.</p>
       </section>
 
-      <nav class="toc">
-        <a href="#s1">1 · The question</a><a href="#s2">2 · Data</a><a href="#s3">3 · Method and rules</a>
-        <a href="#s4">4 · Results</a><a href="#s5">5 · Ship tracking</a><a href="#s6">6 · What the checks cannot tell</a>
-        <a href="#s7">7 · What was fixed, and when</a><a href="#refs">8 · Sources and references</a>
-      </nav>
+      <nav class="toc">{SECTIONS.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
 
       <section id="s1">
-        <h2><span class="num">1</span> The question</h2>
-        <p>BPS publishes GDP every quarter, nationally and for every province. This study does not ask anyone to trust or
-          distrust BPS. It asks a narrower question that public data can answer: where there is evidence of the same activity
-          collected separately from the national accounts, does the official figure move with it?</p>
-        <p>A gap between two measurements has many possible causes, and most of them say nothing about which, if either, is
-          wrong: a method change on either side, a part of the sector the evidence does not cover, a break in the evidence's
-          own series, or its noise. The reasons that could explain each gap were written down for each check before it ran,
-          fingerprinted so that any later change would show, and are listed first with every result.</p>
+        <h2><span class="num">1</span> The questions</h2>
+        <p>BPS's growth figure is quoted in every argument about Indonesia's economy, and since {H.calm_years[0]}, outside the pandemic, it has stayed between
+          {" "}{f(IDNR.min, 1)}% and {f(IDNR.max, 1)}% a year. People ask four things about it: why it is always about 5%, whether anyone can check it, why pay
+          does not seem to grow with it, and who gets the money from the nickel boom. In 2025 and 2026 the figures were argued over in public:</p>
+        <ul class="facts">{factList(["celios_letter", "aei_q1_2026", "bps_standards"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <p>This study does not ask anyone to trust or distrust BPS. It asks narrower questions that public data can answer. Measured the way the UN's rules
+          recommend, does growth come out the same? Where other records of the same activity exist, does the official figure move with them? And does growth
+          reach pay, households and regions?</p>
+        <p>A gap between two measurements has many possible causes, and most of them have nothing to do with how well either was measured: a method change on
+          either side, a part of the activity one record does not cover, a break in a series, or plain noise. So the reasons that could explain each gap were
+          written down before each check ran, and where the two part company those reasons come first.</p>
       </section>
 
       <section id="s2">
         <h2><span class="num">2</span> Data</h2>
         <div class="table-wrap">
           <table class="vals">
-            <caption>Series used. Official figures are what is checked; evidence is what they are checked against. Years are those the checks used.</caption>
+            <caption>Series used. Official figures are what is checked; the other records are what they are checked against; the index and the outside series
+              come from neither BPS's accounts nor its other surveys.</caption>
             <thead><tr><th scope="col" class="l">Role</th><th scope="col" class="l">Series</th><th scope="col" class="l">Source</th><th scope="col" class="l">Frequency</th><th scope="col" class="l">Years</th></tr></thead>
-            <tbody>{DATA_ROWS.map((r) => <tr><td class="l">{r[0]}</td><td class="l wrap">{r[1]}</td><td class="l">{r[2]}</td><td class="l">{r[3]}</td><td class="l">{r[4]}</td></tr>)}</tbody>
+            <tbody>{DATA_ROWS.map((r) => <tr><td class="l">{r[0]}</td><td class="l wrap">{r[1]}</td><td class="l wrap">{r[2]}</td><td class="l">{r[3]}</td><td class="l">{r[4]}</td></tr>)}</tbody>
           </table>
         </div>
-        <p><b>Holes, kept as holes.</b> The electricity and mining tables have no {V.years(g3.indicator_info.years_missing)}, so
-          annual growth for that year and the next cannot be computed. The quarter {g2.indicator_info.incomplete_quarters_dropped.join(", ")}
-          {" "}of port cargo is incomplete and is dropped. Nickel ore tonnage starts in {ore.indicator_info.years[0]}. {g6.province_rule}
-          {" "}Partners report late: {g7.series[g7.series.length - 1].reporters_all} reporters for {g7.series[g7.series.length - 1].year}
-          against at least {g7.reporters_band_min} in every year of {g7.band.years[0]}–{g7.band.years[1]}. No hole is filled.</p>
-        <p><b>Breaks on the evidence's side.</b> BPS notes that from {g2.sensitivities.without_break_year.break_year} the port cargo
-          series was adjusted for ports added to or removed from coverage. The factory index moved to a new industry
-          classification (KBLI 2020). Mining output is from BPS's publication {X.mining_source}. Some figures are provisional:
-          official GDP for {V.years(X.provisional.official_gdp)}, electricity and mining output for
+        <p><b>Holes, kept as holes.</b> The electricity and mining tables have no {V.years(g3.indicator_info.years_missing)}, so annual growth for that year and
+          the next cannot be computed. The quarter {g2.indicator_info.incomplete_quarters_dropped.join(", ")} of port cargo is incomplete and is dropped.
+          Nickel-ore tonnage starts in {ore.indicator_info.years[0]}. {g6.province_rule} Partners report late: {g7last.reporters_all} reporters for
+          {" "}{g7last.year}, against at least {G7D.reporters_band_min} in every year of {G7D.band.years[0]}–{G7D.band.years[1]}. For the measures, provinces are
+          counted as they were in 2015, with the Papua provinces created in 2022 merged back into the ones they came from. No hole is filled.</p>
+        <p><b>Breaks on the records' side.</b> BPS notes that from {g2.sensitivities.without_break_year.break_year} the port cargo series was adjusted for
+          ports added to or removed from coverage. The factory index moved to a new industry classification (KBLI 2020). Mining output is from BPS's publication
+          {" "}{X.mining_source}. Some figures are provisional: official GDP for {V.years(X.provisional.official_gdp)}, electricity and mining output for
           {" "}{V.years([...X.provisional.electricity, ...X.provisional.mining])}.</p>
       </section>
 
       <section id="s3">
-        <h2><span class="num">3</span> Method and the registered rules</h2>
-        <h3>3.1 The rule every sector check uses</h3>
+        <h2><span class="num">3</span> Method, and when the rules were fixed</h2>
+        <h3>3.1 Redoing the official figures</h3>
+        <p><b>Chain-linking.</b> Growth in each year is the sum, over BPS's {word(IND.rows.length)} industries plus taxes on products, of each part's value at
+          the previous year's current prices times its real growth, divided by the previous year's total, minus one: Σ V(i,t−1)·Q(i,t)/Q(i,t−1) ÷ Σ V(i,t−1) − 1,
+          where V is output at current prices and Q at 2010 prices. The check agrees if every year is within {pts(M1.thresholds.agree_each_pp, 1)} of the
+          official figure and the mean absolute gap is at most {pts(M1.thresholds.agree_mean_pp, 2)}; it disagrees if any year is beyond
+          {" "}{pts(M1.thresholds.disagree_each_pp, 1)} or the mean gap is over {pts(M1.thresholds.disagree_mean_pp, 1)}; otherwise it cannot tell.</p>
+        <p><b>Seasonal adjustment.</b> X-13ARIMA-SEATS on log quarterly GDP at 2010 prices, {SQ[0].y} to {MT.window.to}, with a regressor counting the
+          days from a week before to a week after Idul Fitri in each quarter, automatic model and outlier selection, and X-11 decomposition. It is a gate: the
+          adjusted series is shown only if the X-11 quality statistics M7 and Q are both under 1 and no seasonality is left in it.</p>
+        <p><b>Inventories and the discrepancy.</b> Points of year-on-year growth from the change in inventories plus the statistical discrepancy, averaged over
+          the four quarters from {qsaid(M3.window[0])} to {qsaid(M3.window[M3.window.length - 1])}. It disagrees if that is above the 97.5th percentile of
+          four-quarter averages in the 2011–2019 record (by a block bootstrap), agrees at or below its 90th percentile, and otherwise cannot tell.</p>
+        <h3>3.2 The index of other records</h3>
+        <p>{Word(S0.series.length)} records BPS does not produce: {join(S0.series.map((k) => SNAME[k] ?? k))}. Price indices are used only to take price changes
+          out, never as activity. Each record becomes year-on-year log growth, standardised over the training years; the index is their first principal component,
+          mapped onto official growth of spending at home (household consumption plus investment) by least squares, with prediction ranges from the errors made
+          when each training year is left out. Training years: {S0.train_years[0]}–{S0.train_years[1]}. A gate comes first: the index is used only if, with each
+          training year left out in turn, it accounts for at least {pc(S0.need)} of the ups and downs in spending at home. Two checks rest on it: whether official
+          growth of spending at home stays inside the index's prediction range in the test years, and whether official growth has become too steady against it.</p>
+        <h3>3.3 Who gets it</h3>
+        <p><b>Pay.</b> The change in real pay divided by the change in real output per worker, both as cumulative log changes over {span(WALL)}. Pay kept up at a
+          ratio of {f(W1.kept_up_at, 2)} or more and fell behind below {f(W1.fell_behind_below, 2)}; in between, it partly kept up. Pay is BPS's average monthly
+          net pay of employees in August, after the August consumer price index.</p>
+        <p><b>Catch-up.</b> Least squares of each province's yearly growth of real output per person, {i0}–{i1}, on its {i0} level in logs, across the
+          {" "}{word(RG1.n)} provinces of 2015. Yes if the slope is negative and statistically significant; otherwise no clear catch-up. Beside it, deciding
+          nothing: the same without the provinces where mining was {RG1.mining_cut_pct}% or more of output in {i0}.</p>
+        <p><b>Nickel.</b> Growth of real household spending per person divided by growth of real output per person, both cumulative log changes from
+          {" "}{RG2.years[0]} to {RG2.years[1]}, weighted by {RG2.years[0]} population, over the {word(NK.regencies.length)} nickel regencies:
+          {" "}{join(NK.regencies.map((x) => x.name))}. The boom reached households at a ratio of {f(RG2.threshold, 2)} or more.</p>
+        <h3>3.4 The {word(nGG)} cross-checks</h3>
         <ol class="steps">
-          <li><b>Growth.</b> Official: year on year as BPS publishes it (var 104, the "y-on-y" category; quarters, or the annual
-            figure). Evidence: its own year-on-year change in level, in percent; quarters are summed from months, and a quarter
-            counts only when every month, port and flow in it is present.</li>
-          <li><b>Fit.</b> official = a + b × evidence, by least squares, over {W.train[0]}–{W.train[1]} (the years both series
-            have). {W.excluded[0]} and {W.excluded[1]} are used in neither fit nor test.</li>
-          <li><b>Test.</b> From {W.test_from}, every period both series have: the gaps official − (a + b × evidence), and their
-            mean m.</li>
-          <li><b>Outcome.</b> Agrees if |m| is within the margin and the gap is not significant (p ≥ {f(alpha, 2)}); disagrees if
-            |m| exceeds the margin and is significant; otherwise inconclusive. Where the site counts checks, a disagreement
-            is counted as failed; that describes the check, not BPS.</li>
+          <li><b>Growth.</b> Official: year on year as BPS publishes it, quarterly or annual. The record: its own year-on-year change in level, in percent;
+            quarters are summed from months, and a quarter counts only when every month, port and flow in it is present.</li>
+          <li><b>Fit.</b> official = a + b × record, by least squares, over {W.train[0]}–{W.train[1]} (the years both series have). {W.excluded[0]} and
+            {" "}{W.excluded[1]} are used in neither fit nor test.</li>
+          <li><b>Test.</b> From {W.test_from}, every period both series have: the gaps official − (a + b × record), and their mean m.</li>
+          <li><b>Outcome.</b> Agrees if |m| is within the margin and the gap could be chance (p ≥ {f(alpha, 2)}); disagrees if |m| exceeds the margin and is too
+            steady to be chance; otherwise it cannot tell.</li>
         </ol>
-        <p><b>Choices the registration left open, fixed in the code before the first run.</b> Significance: the gaps are
-          regressed on a constant with Newey-West (Bartlett) standard errors (<a href="#ref-newey-west">Newey &amp; West, 1987</a>),
-          {" "}{g1.lags} lags for quarterly data and {g3.lags} for annual, no small-sample correction, and a two-sided p from Student's
-          t with n − 1 degrees of freedom, the conservative choice for annual test windows of {g3.test.n} years. SD is the sample
-          standard deviation throughout. Bands (G-G6, G-G7) are built from {S.band_years[0]}–{S.band_years[1]}, the years the rules
-          name; G-G8's base period is {S.steady_base[0]}–{S.steady_base[1]}.</p>
-        <p><b>Sensitivities, added after the results, deciding nothing.</b> For each sector check: the fitted line's own uncertainty
-          (its coefficient covariance, OLS or Newey-West, added to the variance of the tested mean), an ordinary t test on the
-          tested gaps, and the normal distribution in place of Student's t. For sea transport: leaving out
-          {" "}{g2.sensitivities.without_break_year.break_year}, when the port series changed coverage. For trade: the same partners
-          every year against Indonesia's exports to those partners, and complete-reporting years only. Descriptors that decide
-          nothing: training R², slope t, and the number of periods fitted and tested. A fit with training R² below
-          {" "}{f(g1.descriptors.weak_r2_below, 1)} is labelled a weak test.</p>
-
-        <h3>3.2 Each check as registered</h3>
-        <p>Quoted from <code>pipeline/config.py</code> as committed in {S.prereg_commit}; not changed since.</p>
+        <p><b>Choices the rules left open, fixed in the code before the first run.</b> Significance: the gaps are regressed on a constant with Newey-West
+          (Bartlett) standard errors (<a href="#ref-newey-west">Newey &amp; West, 1987</a>), {g1.lags} lags for quarterly data and {g3.lags} for annual, no
+          small-sample correction, and a two-sided p from Student's t with n − 1 degrees of freedom, the cautious choice for annual tests of {g3.test.n} years.
+          Bands for household spending and trade are built from {S.band_years[0]}–{S.band_years[1]}; the steadiness check's base period is
+          {" "}{S.steady_base[0]}–{S.steady_base[1]}.</p>
+        <p><b>Sensitivities, added after the results, deciding nothing.</b> For each sector check: the fitted line's own uncertainty added to the uncertainty of the
+          tested mean, an ordinary t test on the tested gaps, and the normal distribution in place of Student's t. For sea transport: leaving out
+          {" "}{g2.sensitivities.without_break_year.break_year}, when the port series changed coverage. For trade: the same partners every year, and
+          complete-reporting years only. A fit with an R² below {f(g1.descriptors.weak_r2_below, 1)} in its own years, a line that barely follows the official
+          figure even where it was fitted, is labelled a weak test.</p>
+        <details class="data"><summary>Each cross-check's rule, as registered</summary>
         <dl class="rules">
           {M.gates.map((g) => (
             <div>
-              <dt><span class="gid">{g.id}</span> {g.name}</dt>
+              <dt><span class="gid">{g.id}</span> {GNAME[g.id] ?? g.name}</dt>
               <dd><q>{g.rule}</q><span class="thr">Pass marks: {thrText(g.threshold)}</span></dd>
             </div>
           ))}
         </dl>
+        </details>
+        <h3>3.5 When the rules were fixed, and what was seen first</h3>
+        <p>The cross-checks' pass marks, and the reasons a gap could appear, were committed on {said(PREREG_DAY)} (commit {S.prereg_commit}) before any comparison
+          ran. On {said(RERUN_DAY)} they ran again with data through the latest year, under the same code and pass marks;
+          {" "}{allUnchanged ? "no outcome changed" : "some outcomes changed"}. The other checks were written down{SPEC_DAY ? ` on ${said(SPEC_DAY)}` : ""} (commit
+          {" "}{MT.spec_commit}) before any of them was computed, and none has been changed since. Every run is fingerprinted: a code computed from the code, the
+          pass marks and every input, so that a change after the fact would show.</p>
+        <p><b>Seen before the cross-checks were written, and disclosed:</b></p>
+        <ul class="small">{M.disclosed.map((d) => <li>{d}</li>)}</ul>
+        <p><b>Seen before the October checks were written:</b> BPS's first releases and how steady they were; yearly growth against six neighbours; the part
+          inventories and the discrepancy played in early 2026; spending growth by tenth, the Gini index, the middle class, poverty on both lines, top income
+          shares and workers' share of GDP; pay in 2019 and 2025 before inflation; the islands' shares of output, North Maluku's growth, poverty in some nickel
+          regencies, and the deposit and rich-list figures. Not computed by anyone before the rules: chain-linked growth, the adjusted series, the usual range
+          for inventories and the discrepancy, the index, pay against output per worker, the catch-up slope, and spending against output in the nickel
+          regencies.</p>
+        <p><b>Departures from the original plan for the cross-checks:</b></p>
+        <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
+        <p>The October rules brought such an index back, with that guard as its gate (chapter 6.3).</p>
       </section>
 
       <section id="s4">
-        <h2><span class="num">4</span> Results</h2>
-        <div class="table-wrap">
-          <table class="vals">
-            <caption>The sector checks. Gap m in percentage points; p two-sided, Newey-West, Student's t. The last two columns decide nothing.</caption>
-            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col">Fitted n</th><th scope="col">R² fitted</th><th scope="col">Slope t</th><th scope="col">Tested n</th><th scope="col">m</th><th scope="col">Margin</th><th scope="col">p</th><th scope="col" class="l">With the fitted line's uncertainty</th><th scope="col" class="l">Weak test</th></tr></thead>
-            <tbody>
-              {[["G-G1", g1], ["G-G2", g2], ["G-G3", g3], ["G-G4 coal", coal], ["G-G4 metal ores", ore]].map(([id, c]: any) => (
-                <tr><th scope="row" class="l">{id}</th><td class="l"><Pill outcome={c.outcome} words={c.words} /></td><td>{c.fit.n_train}</td><td>{f(c.fit.r2, 3)}</td><td>{f(c.fit.slope_t, 2)}</td><td>{c.test.n}</td><td>{sg(c.test.m, 2)}</td><td>±{f(c.margin_pp, 1)}</td><td>{f(c.test.p, 4)}</td><td class="l">{P.outcomeWord(c.sensitivities.fit_uncertainty_ols.outcome_if_it_decided)} (p {f(c.sensitivities.fit_uncertainty_ols.p, 3)}) / {P.outcomeWord(c.sensitivities.fit_uncertainty_hac.outcome_if_it_decided)} (p {f(c.sensitivities.fit_uncertainty_hac.p, 3)})</td><td class="l">{c.descriptors.weak ? "yes" : "no"}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div class="table-wrap">
-          <table class="vals">
-            <caption>All eight checks as registered, and what each sensitivity would say if it decided (it does not).</caption>
-            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col" class="l">Sensitivities</th></tr></thead>
-            <tbody>{C.map((c) => <tr><th scope="row" class="l">{c.id} {c.name}</th><td class="l"><Pill outcome={c.outcome} words={c.words} /></td><td class="l wrap">{(c.sensitivity_list || []).map((s) => `${s.what}: ${P.outcomeWord(s.outcome_if_it_decided)}`).join("; ") || "none"}</td></tr>)}</tbody>
-          </table>
-        </div>
+        <h2><span class="num">4</span> Redone the world-standard way</h2>
+        <p class="result unsure">{CL.methodMatters(R)}</p>
+        <p>BPS publishes its industry tables at both current and 2010 prices, which is all chain-linking needs. Chain-linked, the economy in
+          {" "}{BY[BY.length - 1].year} was {f(VOL.chain_linked_17_plus_taxes - 100, 1)}% larger than in 2010; at fixed 2010 prices, {f(VOL.fixed_2010_prices - 100, 1)}%
+          larger. Across {BY[0].year}–{BY[BY.length - 1].year} the mean absolute gap was {pts(M1.mean_abs_gap_pp, 2)}, well inside
+          {" "}{pts(M1.thresholds.agree_mean_pp, 2)}; the one year beyond {pts(M1.thresholds.agree_each_pp, 1)} is what keeps the check from agreeing.</p>
+        {EXP["G-M1"]?.length > 0 && <div class="first"><p><b>Why the two can differ, written before the result.</b></p><ul>{EXP["G-M1"].map((t) => <li>{t}</li>)}</ul></div>}
+        <details class="data"><summary>Every year, as a table</summary>
+          <div class="tw"><table class="vals"><caption>Annual growth, %, and the gap in points (chain-linked minus official)</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">Official</th><th scope="col">Chain-linked</th><th scope="col">Gap</th></tr></thead>
+            <tbody>{BY.map((b) => <tr><th scope="row">{b.year}</th><td>{f(b.official, 2)}</td><td>{f(b.chain, 2)}</td><td>{sg(b.gap, 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
 
-        {[{ c: g1, sec: "4.1", what: "manufacturing outside oil and gas", on: "manufacturing", ev: "factory index" },
-          { c: g2, sec: "4.2", what: "sea transport", on: "sea transport", ev: "port cargo" },
-          { c: g3, sec: "4.3", what: "electricity and gas supply", on: "electricity and gas", ev: "electricity delivered" }].map(({ c, sec, what, on, ev }) => (
+        <h3>Adjusted for the seasons</h3>
+        <p>BPS compares each quarter only with the same quarter a year earlier. Adjusting for the seasons lets each quarter be compared with the one before.</p>
+        <p class={`result ${M2.status === "pass" ? "agree" : "differ"}`}>{CL.seasonal(R, last4)}</p>
+        <p>The X-11 quality statistics were M7 {f(M2.M7, 2)} and Q {f(M2.Q, 2)}, both under 1, and no seasonality was left in the adjusted series: the gate
+          {" "}{M2.status === "pass" ? "passed" : "failed"}.</p>
+        {M2.status === "pass" && <details class="data"><summary>Every quarter since {QS[0].y}, as a table</summary>
+          <div class="tw"><table class="vals"><caption>Quarterly growth, %: adjusted, on the quarter before at an annual rate; official, on a year earlier</caption>
+            <thead><tr><th scope="col">Quarter</th><th scope="col">Adjusted, annual rate</th><th scope="col">Official, on a year earlier</th></tr></thead>
+            <tbody>{QS.map((q) => <tr><th scope="row">{q.y} Q{q.q}</th><td>{f(q.qoq_ann, 2)}</td><td>{f(q.yoy, 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>}
+
+        <h3>Inventories and the discrepancy</h3>
+        <p>Inventories, goods made but not yet sold, count as spending when they pile up, so they can lift growth for a while.
+          {F("lpem_inventory") && <>{" "}{F("lpem_inventory").claim}{" "}<a class="cite" href={F("lpem_inventory").url} title={F("lpem_inventory").source}>{F("lpem_inventory").short}</a></>}
+          {" "}The check takes inventories together with the statistical discrepancy over the four quarters whose figures were argued over in public.</p>
+        <p class={`result ${M3.outcome === "agrees" ? "agree" : M3.outcome === "disagrees" ? "differ" : "unsure"}`}>{CL.inventories(R)}</p>
+        <p>Of that, inventories {WP.inventories < 0 ? "took" : "added"} {pts(Math.abs(WP.inventories), 2)} and the discrepancy
+          {" "}{WP.discrepancy < 0 ? "took" : "added"} {f(Math.abs(WP.discrepancy), 2)}, while growth averaged {f(WP.gdp_growth, 2)}%. In 2011–2019 the
+          four-quarter average ran from {f(M3.record_min, 2)} to {f(M3.record_max, 2)} points, with a median of {f(M3.median, 2)}; the check would have disagreed
+          above {f(M3.p97_5, 2)}, the 97.5th percentile.</p>
+      </section>
+
+      <section id="s5">
+        <h2><span class="num">5</span> Sixty years, and why about 5%</h2>
+        <p class="result"><b>{Q.five}</b> {ANS.five}</p>
+        <p>Growth was not always this steady. In {span("1967-96")} the economy grew {f(P12["1967-96"].WDI, 1)}% a year. In 1998 it shrank {f(-y1998, 1)}%. In
+          {" "}{span("2000-12")} it grew {f(P12["2000-12"].WDI, 1)}% a year, and since then about {f(P12["2013-19"].WDI, 1)}% a year outside the pandemic:
+          {" "}{f(P12["2013-19"].WDI, 2)}% in {span("2013-19")} and {f(P12["2022-25"].WDI, 2)}% in {span("2022-25")}.</p>
+        <p>Before 2013 the long-run sources disagree. For {span(widest[0])} the World Bank, the IMF, the Penn World Table and the Maddison Project put average
+          growth anywhere from {f(widest[1].range_low, 1)}% to {f(widest[1].range_high, 1)}% a year. Each rebasing changes past growth rates, and the sources join
+          the old and new series in different ways. Since 2013 their averages agree to within {pts(postMax, 2)}.</p>
+        <details class="data"><summary>Average growth by period, from each source</summary>
+          <div class="tw"><table class="vals"><caption>Average growth a year, %</caption>
+            <thead><tr><th scope="col" class="l">Period</th>{LRSRC.map((k) => <th scope="col">{LRNAME[k]}</th>)}<th scope="col">Spread, points</th></tr></thead>
+            <tbody>{PERIOD_ROWS.map(([k, v]) => <tr><th scope="row" class="l">{span(k)}</th>{LRSRC.map((s) => <td>{f(v[s], 2)}</td>)}<td>{f(v.spread_pp, 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+        <ul class="facts">{factList(["bps_rebased", "imf_nickel", "lowy_bust"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <p>The big turns follow oil and commodity prices, investment and policy. For each point of growth, Indonesia invested about
+          {" "}{join(ICOR_KEYS.map((k, i) => `${f(I13[k].icor, 1)}%${i === 0 ? " of GDP" : ""} in ${span(k)}`))} (investment per point of growth, which economists call the ICOR).
+          Households added about {f(PM["2011-2019"].household + PM["2011-2019"].npish, 1)} points a year in {span("2011-2019")} and
+          {" "}{f(PM["2022-2025"].household + PM["2022-2025"].npish, 1)} in {span("2022-2025")}; investment's part fell from {f(PM["2011-2019"].gfcf, 1)} points to
+          {" "}{f(PM["2022-2025"].gfcf, 1)}. In the first half of 2026, government spending added {f(H1.government, 1)} points, against
+          {" "}{f(PM["2022-2025"].government, 1)} a year in {span("2022-2025")}.</p>
+        <details class="data"><summary>Points of growth by kind of spending</summary>
+          <div class="tw"><table class="vals"><caption>Average points of growth a year from each kind of spending</caption>
+            <thead><tr><th scope="col" class="l">Period</th>{CPARTS.map(([, n]) => <th scope="col">{n}</th>)}</tr></thead>
+            <tbody>{[["2011-2019", PM["2011-2019"]], ["2022-2025", PM["2022-2025"]], ["2026 H1", H1]].map(([k, o]) => <tr><th scope="row" class="l">{span(k)}</th>{CPARTS.map(([c]) => <td>{f(cval(o, c), 2)}</td>)}</tr>)}</tbody>
+          </table></div>
+        </details>
+        {need8 != null && <p>{F("rpjmn_8").claim} <a class="cite" href={F("rpjmn_8").url} title={F("rpjmn_8").source}>{F("rpjmn_8").short}</a> At {span("2022-25")}'s
+          rate of investment per point of growth, {TARGET}% growth would take investment of about {f(need8, 0)}% of GDP a year, against
+          {" "}{f(icor22.mean_share_pct, 0)}% in {span("2022-25")}.</p>}
+        <ul class="facts">{factList(["lowy_stability", "imf_productivity"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+      </section>
+
+      <section id="s6">
+        <h2><span class="num">6</span> Is it real? Other records of the same activity</h2>
+        <p class="result"><b>{Q.check}</b> {ANS.check}</p>
+
+        <h3>6.1 How steady the figure is</h3>
+        <p>{F("celios_letter") && `The ${f(VV("celios_letter", "q2_2025_growth_pct"), 2)}% that CELIOS questioned was part of a run: `}BPS's first estimate of
+          growth stayed between {f(RUN.lo, 2)}% and {f(RUN.hi, 2)}% for {word(RUN.n)} quarters in a row, from {qsaid(RUN.from)} to {qsaid(RUN.to)}{PEAK ? <>, then
+          rose as high as {f(PEAK.first, 2)}% in {qsaid(`${PEAK.y} Q${PEAK.q}`)}{PEAK_GOV && ", when government spending jumped"}</> : ""}.
+          {" "}The first releases' standard deviation was {join(MW.map(([k, v]) => `${pts(v.first_release.sd_population_pp, 2)} in ${k.replace("-", "–")}`))}.
+          First releases are seldom revised much: across {BPS_REV.quarters} quarters the mean revision, either way, is {pts(BPS_REV.mean_abs_pp, 3)},
+          and the largest {pts(BPS_REV.max_abs_pp, 2)}.{steadiest("2022-2025") && steadiest("2013-2019") && ` Over ${span("2022-2025")}, Indonesia's yearly growth was the steadiest of the ${word(H.countries.length)} economies the main page opens with, as it was in ${span("2013-2019")}.`}</p>
+        <details class="data"><summary>How much yearly growth swings, by economy</summary>
+          <div class="tw"><table class="vals"><caption>Standard deviation of yearly growth, points (World Bank)</caption>
+            <thead><tr><th scope="col" class="l">Economy</th><th scope="col">2013–2019</th><th scope="col">2022–2025</th></tr></thead>
+            <tbody>{Object.keys(SD["2013-2019"]).map((iso) => <tr><th scope="row" class="l">{nameOf[iso]}</th><td>{f(SD["2013-2019"][iso], 2)}</td><td>{f(SD["2022-2025"][iso], 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+        <p>Steadiness by itself proves nothing: a large economy driven by spending at home is expected to move less than smaller ones that live on exports.
+          Instead, the checks set the official figures against other records of the same activity. BPS publishes most of these too, from other surveys and records:
+          its survey of large and medium factories, the state electricity company's sales and the mining statistics. For manufacturing, electricity and mining that
+          is the kind of data national accountants use to estimate those sectors, so where they agree, that shows the figures fit together rather than outside
+          proof.</p>
+
+        <h3>6.2 The {word(nGG)} cross-checks</h3>
+        <p>Each compares one official figure with another record of the same activity, against a pass mark written down before any of them ran. They first ran on
+          {" "}{said(PREREG_DAY)} and ran again on {said(RERUN_DAY)} with the latest data; {allUnchanged ? "no outcome changed" : "some outcomes changed"}. Where a
+          record and the official figure part company, the reasons they can do so come first.</p>
+        <div class="table-wrap">
+          <table class="vals">
+            <caption>The {word(nGG)} cross-checks, as they ran in September and in October 2026</caption>
+            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Official figure against</th><th scope="col" class="l">September</th><th scope="col" class="l">October</th></tr></thead>
+            <tbody>{GG.map((id) => <tr><th scope="row" class="l"><a href={`#r-${id}`}>{id} {GNAME[id]}</a></th><td class="l wrap">{AGAINST[id]}</td>
+              <td class="l"><Pill outcome={CK[id].september.outcome} words={OW[CK[id].september.outcome]} /></td><td class="l"><Pill outcome={CK[id].outcome} words={OW[CK[id].outcome]} /></td></tr>)}</tbody>
+          </table>
+        </div>
+        <p>In {X.share_year}, at current prices, the sectors the four sector checks pair with a record made up {pc(X.covered_share)} of GDP: {join(COVER)}.
+          Services other than sea transport made up {pc(X.services_unmeasured_share)} and have no other record here; the bar shows every part of the economy.</p>
+        <Fragment set:html={share.html} />
+        <p class="small">Weak tests, with an R² below {f(g1.descriptors.weak_r2_below, 1)} in the years they were fitted on: {join(weakFits)}. A disagreement
+          names two series that differ by more than a pass mark; it does not say which, if either, is off. Annual checks rest on few test years.</p>
+
+        {[{ c: g1, what: "manufacturing outside oil and gas", on: "manufacturing", ev: "factory index" },
+          { c: g2, what: "sea transport", on: "sea transport", ev: "port cargo" },
+          { c: g3, what: "electricity and gas supply", on: "electricity and gas", ev: "electricity delivered" }].map(({ c, on, ev }) => (
           <div class="check" id={`r-${c.id}`}>
-            <h3>{sec} {c.id} · {c.name} <Pill outcome={c.outcome} words={c.words} /></h3>
+            <h4>{c.id} · {GNAME[c.id]} <Pill outcome={c.outcome} words={OW[c.outcome]} /></h4>
             <p class="rule"><b>Rule.</b> {RULE[c.id].rule}</p>
             <div class="first">
               <p><b>Reasons the two could differ, written before the result.</b></p>
-              <ul>{c.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
-              <p class="small"><b>Not covered by the evidence:</b> {c.caveats.not_covered}</p>
+              <ul>{c.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul>
+              <p class="small"><b>Not covered by the record:</b> {c.caveats.not_covered}</p>
             </div>
             <p><b>Result.</b> Fitted on {c.fit.n_train} {c.freq === "quarterly" ? "quarters" : "years"} ({c.fit.fitted_span.join(" to ")}):
               a = {f(c.fit.a, 3)}, b = {f(c.fit.b, 3)} (standard error {f(c.fit.b_se, 3)}, t = {f(c.fit.slope_t, 2)}), R² = {f(c.fit.r2, 3)}.
               Tested on {c.test.n} periods, {c.test.first} to {c.test.last}: official growth averaged {f(c.test.official_mean, 2)}%, the
-              evidence {f(c.test.indicator_mean, 2)}%, and the fitted line gives {f(c.test.fitted_mean, 2)}%. The mean gap is m =
+              record {f(c.test.indicator_mean, 2)}%, and the fitted line gives {f(c.test.fitted_mean, 2)}%. The mean gap is m =
               {" "}{sg(c.test.m, 3)} points (standard error {f(c.test.se, 3)}, t = {f(c.test.t, 2)}, {pv(c.test.p)}), against a margin of
-              ±{f(c.margin_pp, 1)}: {P.verdict(c.outcome)}.</p>
-            <p class="small">{P.sensSentence(c.sensitivity_list, c.outcome)}</p>
+              ±{f(c.margin_pp, 1)}: {verdict(c.outcome)}.</p>
+            <p class="small">{sens(c.sensitivity_list, c.outcome)}</p>
             {c.sensitivity && (
-              <p class="small"><b>Two more readings, deciding nothing.</b> {Object.values(c.sensitivity).map((s: any) =>
-                `${s.what[0].toUpperCase() + s.what.slice(1)}: the rule would ${P.says(s.outcome_if_it_decided)} (m ${sg(s.test.m, 2)} points, ${pv(s.test.p)}, R² fitted ${f(s.fit.r2, 3)}).`).join(" ")}</p>
+              <p class="small"><b>Two more readings, deciding nothing.</b> {Object.values(c.sensitivity).map((s) =>
+                `${cap(s.what)}: the rule would ${says(s.outcome_if_it_decided)} (m ${sg(s.test.m, 2)} points, ${pv(s.test.p)}, R² fitted ${f(s.fit.r2, 3)}).`).join(" ")}</p>
             )}
-            {c.post_result && <div class="after small"><span class="when">Written after the result was known ({M.post_result_date})</span>{c.post_result.map((t) => <p>{t}</p>)}</div>}
+            {c.post_result && <div class="after small"><span class="when">Written after the result was known ({said(M.post_result_date)})</span>{c.post_result.map((t) => <p>{t}</p>)}</div>}
             <p class="small"><b>What agreement would not show:</b> {c.caveats.agreement_limits}</p>
-            <Sector rec={c} id={`fig-${c.id}`} title={c.name} officialName={on} evidenceName={ev} size="article" />
+            <Sector rec={c} id={`fig-${c.id}`} title={GNAME[c.id]} officialName={on} evidenceName={ev} size="article" />
           </div>
         ))}
 
         <div class="check" id="r-G-G4">
-          <h3>4.4 {g4.id} · {g4.name} <Pill outcome={g4.outcome} words={g4.words} /></h3>
+          <h4>{g4.id} · {GNAME["G-G4"]} <Pill outcome={g4.outcome} words={OW[g4.outcome]} /></h4>
           <p class="rule"><b>Rule.</b> {RULE["G-G4"].rule}</p>
           <div class="first">
             <p><b>Reasons the two could differ, written before the result.</b></p>
-            <ul>{g4.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
-            <p class="small"><b>Not covered by the evidence:</b> {g4.caveats.not_covered}</p>
+            <ul>{g4.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul>
+            <p class="small"><b>Not covered by the record:</b> {g4.caveats.not_covered}</p>
           </div>
           <p><b>Coal.</b> Fitted on {coal.fit.n_train} years: a = {f(coal.fit.a, 2)}, b = {f(coal.fit.b, 3)} (t = {f(coal.fit.slope_t, 2)}),
             R² = {f(coal.fit.r2, 3)}. Tested {coal.test.first}–{coal.test.last}: m = {sg(coal.test.m, 3)} points (t = {f(coal.test.t, 2)},
-            {" "}{pv(coal.test.p)}), margin ±{f(coal.margin_pp, 1)}: {P.verdict(coal.outcome, "the coal part")}. {P.coalNote(coal)}</p>
+            {" "}{pv(coal.test.p)}), margin ±{f(coal.margin_pp, 1)}: {verdict(coal.outcome, "the coal part")}.</p>
           <p><b>Metal ores.</b> Fitted on {ore.fit.n_train} years ({ore.fit.fitted_span.join(" to ")}): a = {f(ore.fit.a, 2)},
             b = {f(ore.fit.b, 4)} (standard error {f(ore.fit.b_se, 3)}, t = {f(ore.fit.slope_t, 2)}), R² = {f(ore.fit.r2, 4)}. Tested
             {" "}{ore.test.first}–{ore.test.last}: m = {sg(ore.test.m, 2)} points (standard error {f(ore.test.se, 2)}, t = {f(ore.test.t, 2)},
-            {" "}{pv(ore.test.p)}), margin ±{f(ore.margin_pp, 1)}: {P.verdict(ore.outcome, "the metal-ore part")}. Beside that gap:
-            {" "}{P.triple(ore, "nickel ore tonnes", "metal-ore")}. Combined under the rule, {P.verdict(g4.outcome)}.</p>
-          <p><b>How far this goes.</b> The fitted line has no slope to speak of (R² {f(ore.fit.r2, 3)}, {V.word(ore.fit.n_train)} years),
-            so it is essentially the fitted years' average of official metal-ore growth. The check finds official growth well
-            {" "}{V.dir(ore.test.m, "above", "below")} it while the evidence grew {V.dir(ore.test.indicator_mean - ore.test.official_mean, "faster", "slower")} still.
-            It shows that nickel ore tonnage and official metal-ore growth did not move together in the fitted years and do not
-            now. It does not show which, if either, is wrong.</p>
-          <p class="small">{P.sensSentence(g4.sensitivity_list, g4.outcome)}</p>
-          <div class="after small"><span class="when">Written after the result was known ({M.post_result_date}), and not part of the registered reasoning</span>{g4.post_result.map((t) => <p>{t}</p>)}</div>
+            {" "}{pv(ore.test.p)}), margin ±{f(ore.margin_pp, 1)}: {verdict(ore.outcome, "the metal-ore part")}. Beside that gap, nickel-ore tonnes
+            {" "}{ore.test.indicator_mean >= 0 ? "grew" : "fell"} {f(Math.abs(ore.test.indicator_mean), 1)}% a year on average, official metal-ore growth averaged
+            {" "}{f(ore.test.official_mean, 1)}%, and the fitted line gives {f(ore.test.fitted_mean, 1)}%. Combined under the rule, {verdict(g4.outcome)}.</p>
+          <p><b>How far this goes.</b> The fitted line has no slope to speak of (R² {f(ore.fit.r2, 3)}, {word(ore.fit.n_train)} years), so it is in effect the
+            fitted years' average of official metal-ore growth. The check finds official growth well {ore.test.m > 0 ? "above" : "below"} it while the record grew
+            {" "}{ore.test.indicator_mean > ore.test.official_mean ? "faster" : "slower"} still. It shows that nickel-ore tonnage and official metal-ore growth did
+            not move together in the fitted years and do not now; it does not say why.</p>
+          <p class="small">{sens(g4.sensitivity_list, g4.outcome)}</p>
+          <div class="after small"><span class="when">Written after the result was known ({said(M.post_result_date)}), and not part of the registered reasoning</span>{g4.post_result.map((t) => <p>{t}</p>)}</div>
           <p class="small"><b>What agreement would not show:</b> {g4.caveats.agreement_limits}</p>
-          <Sector rec={ore} id="fig-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel ore tonnes" size="article" />
+          <Sector rec={ore} id="fig-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel-ore tonnes" size="article" />
           <Sector rec={coal} id="fig-coal" title="Coal mining" officialName="coal mining" evidenceName="coal tonnes" size="article" />
         </div>
 
         <div class="check" id="r-G-G5">
-          <h3>4.5 {g5.id} · {g5.name} <Pill outcome={g5.outcome} words={g5.words} /></h3>
+          <h4>{g5.id} · {GNAME["G-G5"]} <Pill outcome={g5.outcome} words={OW[g5.outcome]} /></h4>
           <p class="rule"><b>Rule.</b> {RULE["G-G5"].rule}</p>
-          <div class="first"><ul>{g5.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <div class="first"><ul>{g5.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul></div>
           <p><b>Result.</b> <a href="#ref-spearman">Spearman</a> rank correlation across {g5.years[g5.years.length - 1].n} provinces each
-            year. Over {V.years(g5.test_years)} the yearly values are {V.join(g5.years.filter((y) => y.role === "tested").map((y) => `${f(y.rho, 3)} (${y.year})`))},
-            median {f(g5.median_rho_test, 3)}: between {f(g5.threshold.disagree_rho, 1)} and {f(g5.threshold.agree_rho, 1)},
-            {" "}{P.verdict(g5.outcome)}. The fitted-years median, shown beside it by rule, is {f(g5.median_rho_train, 3)}. The years
-            at or above {f(g5.threshold.agree_rho, 1)}: {V.join(g5.years_at_or_above_agree.map(String))}.</p>
-          <p class="small"><b>Provinces.</b> {g5.province_rule} Growth years missing because the electricity table has a hole:
-            {" "}{V.years(g5.holes_years)}.</p>
+            year. Over {V.years(g5.test_years)} the yearly values are {join(g5.years.filter((y) => y.role === "tested").map((y) => `${f(y.rho, 3)} (${y.year})`))},
+            median {f(g5.median_rho_test, 3)}: between {f(g5.threshold.disagree_rho, 1)} and {f(g5.threshold.agree_rho, 1)}, so {verdict(g5.outcome)}. The
+            fitted-years median, shown beside it by rule, is {f(g5.median_rho_train, 3)}. The years at or above {f(g5.threshold.agree_rho, 1)}:
+            {" "}{join(g5.years_at_or_above_agree.map(String))}.</p>
+          <p class="small"><b>Provinces.</b> {g5.province_rule} Growth years missing because the electricity table has a hole: {V.years(g5.holes_years)}.</p>
           <G5Block size="article" />
         </div>
 
         <div class="check" id="r-G-G6">
-          <h3>4.6 {g6.id} · {g6.name} <Pill outcome={g6.outcome} words={g6.words} /></h3>
+          <h4>{g6.id} · {GNAME["G-G6"]} <Pill outcome={g6.outcome} words={OW[g6.outcome]} /></h4>
           <p class="rule"><b>Rule.</b> {RULE["G-G6"].rule}</p>
-          <div class="first"><ul>{g6.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <div class="first"><ul>{g6.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul></div>
           <p><b>Result.</b> {g6.n_in_band} of {g6.n_provinces} provinces have a mean gap since {W.test_from} inside their
             {" "}{g6.band_years[0]}–{g6.band_years[1]} mean ± {f(g6.threshold.band_sd, 0)} SD ({pc(g6.share_in_band)}; agrees at
-            {" "}{pc(g6.threshold.agree_share)}): {P.verdict(g6.outcome)}. The gap is a difference of growth rates, and part of it is
-            population growth. The national series, shown beside it and deciding nothing, had a fitted-years mean gap of
-            {" "}{sg(g6.national.train_mean, 2)} points (SD {f(g6.national.train_sd, 2)}) and {sg(g6.national.test_mean, 2)} points since
-            {" "}{W.test_from}, {g6.national.in_band ? "inside" : "outside"} its band. That household surveys capture a changing share
-            of national-accounts consumption is well documented (<a href="#ref-deaton">Deaton, 2005</a>).</p>
+            {" "}{pc(g6.threshold.agree_share)}): {verdict(g6.outcome)}. The gap is a difference of growth rates, and part of it is population growth. The national
+            series, shown beside it and deciding nothing, had a fitted-years mean gap of {sg(g6.national.train_mean, 2)} points (SD {f(g6.national.train_sd, 2)}) and
+            {" "}{sg(g6.national.test_mean, 2)} points since {W.test_from}, {g6.national.in_band ? "inside" : "outside"} its band. That household surveys capture a
+            changing share of national-accounts consumption is well documented (<a href="#ref-deaton">Deaton, 2005</a>).</p>
           <p class="weak"><span class="weak-tag">Weak test</span> {g6.weak_text}</p>
           {g6.deviation && <p class="caveat"><b>Deviation.</b> {g6.deviation}</p>}
-          <p class="small"><b>Provinces.</b> {g6.n_provinces_in_accounts} in the accounts; left out: {V.join(g6.dropped_provinces.map(V.title))}.
-            {" "}{g6.province_rule}</p>
+          <p class="small"><b>Provinces.</b> {g6.n_provinces_in_accounts} in the accounts; left out: {join(g6.dropped_provinces.map(V.title))}. {g6.province_rule}</p>
           <G6Block size="article" />
         </div>
 
         <div class="check" id="r-G-G7">
-          <h3>4.7 {g7.id} · {g7.name} <Pill outcome={g7.outcome} words={g7.words} /></h3>
+          <h4>{g7.id} · {GNAME["G-G7"]} <Pill outcome={CK["G-G7"].outcome} words={OW[CK["G-G7"].outcome]} /></h4>
           <p class="rule"><b>Rule.</b> {RULE["G-G7"].rule}</p>
           <div class="first">
-            <p><b>Late reporting first.</b> {g7.series[g7.series.length - 1].reporters_all} reporters for {g7.series[g7.series.length - 1].year},
-              against at least {g7.reporters_band_min} in every year of {g7.band.years[0]}–{g7.band.years[1]}. The regular reporters
-              that had reported covered {V.join(g7.series.filter((r) => r.role === "tested").map((r) => `${pc(r.regular_coverage, 1)} (${r.year})`))}
-              {" "}of their {g7.band.years[1]} imports from Indonesia. Largest missing:
-              {" "}{g7.series.filter((r) => r.role === "tested" && r.regular_missing.length).map((r) => `${r.year}: ${r.regular_missing.slice(0, 3).map((m) => m.name).join(", ")}`).join("; ")}.</p>
+            <p><b>Late reporting first.</b> {g7last.reporters_all} reporters for {g7last.year}, against at least {G7D.reporters_band_min} in every year of
+              {" "}{G7D.band.years[0]}–{G7D.band.years[1]}. The regular reporters that had reported covered
+              {" "}{join(G7D.series.filter((r) => r.role === "tested").map((r) => `${pc(r.regular_coverage, 1)} (${r.year})`))} of their {G7D.band.years[1]} imports
+              from Indonesia. Largest missing: {G7D.series.filter((r) => r.role === "tested" && r.regular_missing.length).map((r) => `${r.year}: ${r.regular_missing.map((m) => m.name).join(", ")}`).join("; ")}.</p>
             <p><b>Reasons written before the result.</b></p>
-            <ul>{g7.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
-            <p class="small">The last reason refers to a reading with a fixed set of partners. The check uses all reporters, as registered; the fixed partners are a sensitivity that decides nothing.</p>
+            <ul>{g7.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul>
+            <p class="small">The last reason refers to a reading with a fixed set of partners. The check uses all reporters, as registered; the fixed partners are
+              a sensitivity that decides nothing.</p>
           </div>
           <p><b>Result, as registered.</b> All reporters' recorded imports from Indonesia over Indonesia's recorded exports. Band from
-            {" "}{g7.band.years[0]}–{g7.band.years[1]}: {f(g7.band.mean, 4)} ± {f(g7.band.k, 0)} × {f(g7.band.sd, 4)}, that is
-            {" "}{f(g7.band.lo, 4)} to {f(g7.band.hi, 4)}. Tested years: {g7.series.filter((r) => r.role === "tested").map((r) => `${r.year} ${f(r.ratio_all, 4)}`).join(", ")}.
-            {" "}{V.Word(g7.n_outside)} outside ({V.join(g7.years_outside.map(String))}): {P.verdict(g7.outcome)}. Valuation (partners
-            record imports with freight and insurance) is at most part of the level of the ratio; the check reads its movement,
-            as mirror-trade reconciliations do (<a href="#ref-baci">Gaulier &amp; Zignago, 2010</a>).</p>
-          <p class="small">{P.sensSentence(g7.sensitivity_list, g7.outcome)} The same-partners panel is {g7.panel_size} reporters
-            present every year {g7.panel_years[0]}–{g7.panel_years[1]}; complete-reporting years are those in which reporters covering at
-            least {pc(g7.sensitivities.complete_years.complete_share)} of the regular reporters' {g7.band.years[1]} imports had reported
-            ({V.join(g7.sensitivities.complete_years.complete_test_years.map(String))}).</p>
-          <G7Block size="article" />
+            {" "}{G7D.band.years[0]}–{G7D.band.years[1]}: {f(G7D.band.mean, 4)} ± {f(G7D.band.k, 0)} × {f(G7D.band.sd, 4)}, that is {f(G7D.band.lo, 4)} to
+            {" "}{f(G7D.band.hi, 4)}. Tested years: {G7D.series.filter((r) => r.role === "tested").map((r) => `${r.year} ${f(r.ratio_all, 4)}`).join(", ")}.
+            {" "}{Word(G7D.n_outside)} outside ({join(G7D.years_outside.map(String))}): {verdict(CK["G-G7"].outcome)}. Valuation (partners record imports with
+            freight and insurance) is at most part of the level of the ratio; the check reads its movement, as mirror-trade reconciliations do
+            (<a href="#ref-baci">Gaulier &amp; Zignago, 2010</a>).</p>
+          <p class="small">{sens(G7D.sensitivity_list, CK["G-G7"].outcome)} The same-partners panel is {G7D.panel_size} reporters present every year
+            {" "}{G7D.panel_years[0]}–{G7D.panel_years[1]}; complete-reporting years are those in which reporters covering at least {pc(G7D.complete_share)} of the
+            regular reporters' {G7D.band.years[1]} imports had reported ({join(G7D.complete_test_years.map(String))}).</p>
+          <G7Block size="article" rec={g7} />
         </div>
 
         <div class="check" id="r-G-G8">
-          <h3>4.8 {g8.id} · {g8.name} <Pill outcome={g8.outcome} words={g8.words} /></h3>
+          <h4>{g8.id} · {GNAME["G-G8"]} <Pill outcome={g8.outcome} words={OW[g8.outcome]} /></h4>
           <p class="rule"><b>Rule.</b> {RULE["G-G8"].rule}</p>
-          <div class="first"><ul>{g8.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
-          <p><b>Result.</b> {Object.entries(g8.pairs).map(([k, p]: any) => `${V.g8().names[k]}: ratio ${f(p.periods.base.ratio, 3)} in ${p.periods.base.years[0]}–${p.periods.base.years[1]}, ${f(p.periods.mid.ratio, 3)} in ${p.periods.mid.years[0]}–${p.periods.mid.years[1]} and ${f(p.periods.late.ratio, 3)} in ${p.periods.late.years[0]}–${p.periods.late.years[1]}, so ${f(p.relative_to_base.mid, 3)} and ${f(p.relative_to_base.late, 3)} of the first period.`).join(" ")}
-            {" "}{Object.values(g8.pairs).some((p: any) => p.fell_below_floor) ? "At least one pair" : "Neither pair"} fell below
-            {" "}{f(g8.ratio_floor, 1)} of its first-period ratio: {P.verdict(g8.outcome)}.</p>
+          <div class="first"><ul>{g8.caveats.explanations.map((e) => <li>{plain(e)}</li>)}</ul></div>
+          <p><b>Result.</b> {Object.entries(g8.pairs).map(([k, p]) => `${V.g8().names[k]}: ratio ${f(p.periods.base.ratio, 3)} in ${p.periods.base.years[0]}–${p.periods.base.years[1]}, ${f(p.periods.mid.ratio, 3)} in ${p.periods.mid.years[0]}–${p.periods.mid.years[1]} and ${f(p.periods.late.ratio, 3)} in ${p.periods.late.years[0]}–${p.periods.late.years[1]}, so ${f(p.relative_to_base.mid, 3)} and ${f(p.relative_to_base.late, 3)} of the first period.`).join(" ")}
+            {" "}{Object.values(g8.pairs).some((p) => p.fell_below_floor) ? "At least one pair" : "Neither pair"} fell below {f(g8.ratio_floor, 1)} of its
+            first-period ratio: {verdict(g8.outcome)}.</p>
           <p class="weak"><span class="weak-tag">Weak test</span> {g8.weak_text}</p>
           <G8Block size="article" />
         </div>
-      </section>
 
-      <section id="s5">
-        <h2><span class="num">5</span> Ship tracking, descriptive</h2>
-        <p>{PW.what.replace("AIS-estimated international cargo", "AIS-estimated cargo")}</p>
-        <p>From {PW.first_day} to {PW.last_day}, {PW.ports} ports. Correlation of year-on-year change, ship calls against official
-          sea transport: {f(PW.correlations.calls_vs_sea_transport.since_2020.r, 2)} from
-          {" "}{PW.correlations.calls_vs_sea_transport.since_2020.from} (n = {PW.correlations.calls_vs_sea_transport.since_2020.n}),
-          {" "}{f(PW.correlations.calls_vs_sea_transport.since_2022.r, 2)} from {PW.correlations.calls_vs_sea_transport.since_2022.from}.
-          Ship cargo against official goods trade volume: {f(PW.correlations.cargo_vs_goods_trade.since_2020.r, 2)} and
-          {" "}{f(PW.correlations.cargo_vs_goods_trade.since_2022.r, 2)}. These are descriptions, not tests.</p>
-        <ShipBlock />
-      </section>
+        <h3>6.3 The index of other records</h3>
+        <p>The broadest test combines {word(S0.series.length)} records from outside the national accounts: {join(S0.series.map((k) => SNAME[k] ?? k))}. Their first
+          principal component carries {pc(S0.pc1_share)} of their joint variation. Before the index could test the present, it had to follow the past: fitted on
+          {" "}{S0.train_years[0]}–{S0.train_years[1]} with each year left out in turn, it accounted for {pc(S0.loo_r2)} of the ups and downs in spending at home,
+          against the {pc(S0.need)} it needed.</p>
+        <p class="result unsure">{CL.isItReal(R)} {CL.tooSteady(R)}</p>
+        {R("G-G8")?.outcome === "agrees" && G8Y && <p>Two narrower records give part of an answer: next to factory output and port cargo, official growth has not
+          become much steadier since {G8Y}, though that check could only have caught a large change (<a href="#r-G-G8">G-G8</a> above).</p>}
+        {EXP["G-S1"]?.length > 0 && <div class="first"><p><b>Why an index like this can follow spending at home poorly, written before the result.</b></p><ul>{EXP["G-S1"].map((t) => <li>{t}</li>)}</ul></div>}
+        <details class="data"><summary>Every training year, as a table</summary>
+          <div class="tw"><table class="vals"><caption>Growth of spending at home, %: official, and the index's reading with that year left out of its fitting</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">Official</th><th scope="col">The index's reading</th></tr></thead>
+            <tbody>{S0.train.map((t) => <tr><th scope="row">{t.year}</th><td>{f(t.official, 2)}</td><td>{f(t.index_loo, 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
 
-      <section id="s6">
-        <h2><span class="num">6</span> What the checks cannot tell</h2>
-        <p>In {X.share_year}, at current prices, the sectors the four sector checks pair with evidence made up
-          {" "}{pc(X.covered_share)} of GDP: {Object.entries(X.covered_share_by_check).map(([k, v]) => `${k} ${pc(v, 1)}`).join(", ")}.
-          Services other than sea transport made up {pc(X.services_unmeasured_share)} and have no independent measure here; the
-          bar below shows every part of the economy.</p>
-        <Fragment set:html={share.html} />
-        <ul>{M.cannot_tell.map((t) => <li>{t}</li>)}</ul>
-        <p>Weak tests, with training R² below {f(g1.descriptors.weak_r2_below, 1)}: {V.join(weakFits)}. A disagreement names two
-          series that differ by more than a pass mark, not an error. Annual checks rest on few test years.</p>
+        <h3>6.4 Farming, from outside BPS</h3>
+        <p>Farming, which most of these records miss, can be set beside outside estimates too. BPS's food-crop growth rises and falls with the US Department of
+          Agriculture's estimates of Indonesia's rice harvest, though not closely: a correlation of {f(M15.food_vs_rice.pearson_r_growth, 2)} over
+          {" "}{word(M15.food_vs_rice.n_years)} years, where 1 would mean they always move together. Estate crops do the same with palm-oil output reported by GAPKI,
+          the producers' association ({f(M15.estate_vs_cpo.pearson_r_growth, 2)} over {word(M15.estate_vs_cpo.n_years)} years). No pass mark was set for either.</p>
       </section>
 
       <section id="s7">
-        <h2><span class="num">7</span> What was fixed, and when</h2>
-        <p>{M.timeline_text}</p>
+        <h2><span class="num">7</span> Who gets it</h2>
+        <p>Whether the figure holds up is one question. The bigger one is who gets the growth. In the household survey, over {span("2015-2025")}
+          {" "}{tenth(fastest.d)}'s spending grew fastest, {f(fastest.v, 1)}% a year, against {f(DEC["2015-2025"]["10"], 1)}% for {tenth(10)}.</p>
+        <details class="data"><summary>Growth of spending for each tenth of the people</summary>
+          <div class="tw"><table class="vals"><caption>Growth of spending per person a year, % (World Bank, from BPS's household survey; comparable years only)</caption>
+            <thead><tr><th scope="col" class="l">Tenth</th>{DPER.map((p) => <th scope="col">{span(p)}</th>)}</tr></thead>
+            <tbody>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((d) => <tr><th scope="row" class="l">{cap(tenth(d))}</th>{DPER.map((p) => <td>{f(DEC[p][String(d)], 2)}</td>)}</tr>)}</tbody>
+          </table></div>
+        </details>
+        <p>Inequality measured from spending fell: BPS's Gini index went from {f(giPeak.gini, 3)} in {perSaid(giPeak)} to {f(giLow.gini, 3)} in {perSaid(giLow)}, and
+          was {f(giLast.gini, 3)} in {perSaid(giLast)}. The poorest 40%'s share of spending was {f(b40First.share_pct, 1)}% in {b40Said(b40First)} and
+          {" "}{f(b40Last.share_pct, 1)}% in {b40Said(b40Last)}. But the household survey misses the very top: the World Inequality Database puts the richest 1%'s
+          share of income at {f(WID.top1, 2)}% in {WID.year}, and the richest 10%'s at {f(WID.top10, 2)}%. Workers' share of GDP fell from {f(ls0.pct, 1)}% in
+          {" "}{ls0.year} to {f(ls1.pct, 1)}% in {ls1.year}, by the ILO's estimate.</p>
+        <ul class="facts">{factList(["lpem_mc_def", "lpem_mc_2018", "lpem_mc_2023"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <p>Poverty depends on where the line is drawn. On BPS's national line, {f(natLast.pct, 2)}% of people were poor in {perSaid(natLast)}; on the World Bank's
+          line for upper-middle-income countries, {f(PIP[pipLast][TOPL], 0)}% in {pipLast}.</p>
+        <ul class="facts">{factList(["poverty_lines_purpose", "poverty_line_national", "poverty_line_830"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <details class="data"><summary>People below each line, by year</summary>
+          <div class="tw"><table class="vals"><caption>People below each line, %</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">National line (March)</th>{LINES.map((l) => <th scope="col">US{l} a day</th>)}</tr></thead>
+            <tbody>{pipYears.map((y) => <tr><th scope="row">{y}</th><td>{f(natMar(+y), 2)}</td>{LINES.map((l) => <td>{f(PIP[y][l], 1)}</td>)}</tr>)}</tbody>
+          </table></div>
+        </details>
+
+        <h3 id="pay">Why doesn't pay feel the growth?</h3>
+        <p class={`result ${W1.status === "pass" ? "agree" : "unsure"}`}>{CL.pay(R, WG)}</p>
+        <p>The check divides the change in real pay by the change in output per worker over {span(WALL)}: {f(W1.r, 2)}, against {f(W1.kept_up_at, 2)} to count as
+          keeping up. Reported beside it, deciding nothing: {join(WOTHER.map((k) => `${span(k)}, ${f(W1.windows[k].r, 2)} (real pay ${spct(W1.windows[k].real_wage_change_pct, 1)}, output per worker ${spct(W1.windows[k].output_per_worker_change_pct, 1)})`))}.</p>
+        {EXP["G-W1"]?.length > 0 && <div class="first"><p><b>What this measure leaves out, written before the result.</b></p><ul>{EXP["G-W1"].map((t) => <li>{t}</li>)}</ul></div>}
+        <details class="data"><summary>Real pay and output per worker, every year</summary>
+          <div class="tw"><table class="vals"><caption>Index, {WG[0].year} = 100</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">Real pay</th><th scope="col">Output per worker</th></tr></thead>
+            <tbody>{WG.map((w) => <tr><th scope="row">{w.year}</th><td>{f(w.real_wage_index, 1)}</td><td>{f(w.output_per_worker_index, 1)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+      </section>
+
+      <section id="s8">
+        <h2><span class="num">8</span> Who owns it</h2>
+        <p>From people to places: Java still makes {f(SH.Java[i1], 0)}% of the economy, {f(SH.Java[i1], 0) === f(SH.Java[i0], 0) ? `as it did in ${i0}` : `against ${f(SH.Java[i0], 0)}% in ${i0}`}.
+          Sulawesi's share rose from {f(SH.Sulawesi[i0], 1)}% to {f(SH.Sulawesi[i1], 1)}%{sulTop && sulTotal > 0 && `, and ${aboutFrac(sulTop.d / sulTotal)} of that rise came from one province, ${sulTop.name}`}.
+          {F("lpem_smelter") && <>{" "}{F("lpem_smelter").claim}{" "}<a class="cite" href={F("lpem_smelter").url} title={F("lpem_smelter").source}>{F("lpem_smelter").short}</a></>}</p>
+        <details class="data"><summary>Each island group's share of output</summary>
+          <div class="tw"><table class="vals"><caption>Share of national output at current prices, %</caption>
+            <thead><tr><th scope="col" class="l">Island group</th><th scope="col">{i0}</th><th scope="col">{i1}</th></tr></thead>
+            <tbody>{ISL.map((k) => <tr><th scope="row" class="l">{k}</th><td>{f(SH[k][i0], 1)}</td><td>{f(SH[k][i1], 1)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+        <h3>Are poorer provinces catching up?</h3>
+        <p class={`result ${RG1.status === "pass" ? "agree" : "unsure"}`}>{CL.catchUp(R)}</p>
+        <p>Across {word(RG1.n)} provinces the slope is {f(RG1.slope, 4)} (95% range {f(RG1.ci[0], 4)} to {f(RG1.ci[1], 4)}, p = {f(RG1.p, 3)}). Without the
+          {" "}{word(RG1.n - WM.n)} mining provinces ({WM.excluded.join("; ")}) it is {f(WM.slope, 4)}, p = {f(WM.p, 2)}. The spread of output per person across
+          provinces, in logs, went from {f(RG1.sigma.from, 3)} in {RG1.sigma.from_year} to {f(RG1.sigma.to, 3)} in {RG1.sigma.to_year}.
+          {" "}{EXP["G-R1"]?.[0]}</p>
+
+        <h3>The nickel parks, from space</h3>
+        <p>Satellites show {word(PARK_ROWS.length)} nickel industrial parks growing: in night lights, in heat from furnaces and power plants, and in nitrogen
+          dioxide, a gas from burning coal and fuel.{IMIP && ` From ${LY[0]} to ${LY[LY.length - 1]}, the light over ${IMIP.label.replace(", ", " at ")} in ${IMIP.regency} grew ${times(IMIP.x)} over.`}
+          {IWIP && ` ${IWIP.label.replace(", ", " at ")} went from ${IWIP.h0[1] === 0 ? "no" : int(IWIP.h0[1])} heat detections in ${IWIP.h0[0]} to ${int(IWIP.h1[1])} in ${IWIP.h1[0]}.`}
+          {" "}Light is the yearly total over each park and {MT.parks_method.buffer_km} km around it; nitrogen dioxide is the amount over the park above the
+          countryside {MT.parks_method.ring_km[0]} to {MT.parks_method.ring_km[1]} km away. No pass mark was set for these.</p>
         <div class="table-wrap">
           <table class="vals">
-            <caption>Every freeze (a fingerprint of the code, the pass marks, the reasons and every raw input)</caption>
-            <thead><tr><th scope="col" class="l">Frozen (UTC)</th><th scope="col" class="l">Digest</th></tr></thead>
-            <tbody>{M.timeline.freezes.map((z) => <tr><td class="l">{z.frozen.replace("T", " ").replace("Z", "")}</td><td class="l"><code class="digest">{z.digest}</code></td></tr>)}</tbody>
+            <caption>Four nickel parks from space: yearly night light, heat detections and extra nitrogen dioxide (micromoles per square metre)</caption>
+            <thead><tr><th scope="col" class="l">Park</th><th scope="col" class="l">Regency</th><th scope="col">Light, {LY[0]}</th><th scope="col">Light, {LY[LY.length - 1]}</th><th scope="col">Heat detections</th><th scope="col">Nitrogen dioxide</th></tr></thead>
+            <tbody>{PARK_ROWS.map((r) => <tr><th scope="row" class="l">{r.label}</th><td class="l">{r.regency}</td><td>{int(r.l0)}</td><td>{int(r.l1)}</td>
+              <td>{int(r.h0[1])} ({r.h0[0]}) → {int(r.h1[1])} ({r.h1[0]})</td><td>{f(r.n0[1], 0)} ({r.n0[0]}) → {f(r.n1[1], 0)} ({r.n1[0]})</td></tr>)}</tbody>
           </table>
         </div>
-        <div class="table-wrap">
-          <table class="vals">
-            <caption>Each check's result, with when it ran and under which freeze</caption>
-            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col" class="l">Ran (UTC)</th><th scope="col" class="l">Freeze</th></tr></thead>
-            <tbody>{RUNS.map((r) => <tr><th scope="row" class="l">{r.id} {r.name}</th><td class="l">{P.outcomeWord(r.last.outcome)}</td><td class="l">{(r.last.computed || "").replace("T", " ").slice(0, 16)}</td><td class="l"><code class="digest">{(r.last.freeze_digest || "").slice(0, 8)}</code></td></tr>)}</tbody>
-          </table>
-        </div>
-        <p>Publishing refuses any result computed under an older fingerprint. The script that lays the results out for these
-          pages decides nothing, so it is outside the fingerprint, and it refuses to run if its count of outcomes differs from
-          the checked results.</p>
-        <p><b>Seen before the checks were written, and disclosed:</b></p>
-        <ul class="small">{M.disclosed.map((d) => <li>{d}</li>)}</ul>
-        <p><b>Departures from the original plan:</b></p>
-        <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
-        <p class="small">Reproduce: on a machine with the repository, <code>make official indicators portwatch extra comtrade-partners coverage freeze checks validate timeline export</code>
-          {" "}in <code>cases/gdp-crosscheck</code>. The dashboard's opening map is drawn by <code>make hero</code>, which reads the
-          PortWatch inputs, decides nothing and sits outside the freeze.</p>
+
+        <h3 id="nickel">Who gets the money from the nickel boom?</h3>
+        {RG2.status !== "pass" && EXP["G-R2"]?.length > 0 && <div class="first"><p><b>Reasons output and household spending can part company, written before the result.</b></p><ul>{EXP["G-R2"].map((t) => <li>{t}</li>)}</ul></div>}
+        <p class={`result ${RG2.status === "pass" ? "agree" : "differ"}`}>{CL.nickel(R)}</p>
+        <p>For every 1% that output per person grew in the {word(NK.regencies.length)} nickel regencies together, household spending per person grew about
+          {" "}{f(RG2.r, 2)}% (95% range {f(RG2.ci[0], 2)} to {f(RG2.ci[1], 2)}); the mark for growth that reached households was {f(RG2.threshold, 2)}. Across the
+          other {int(RG2.others.n)} regencies and cities, the typical one's spending grew about {f(RG2.others.median_r, 2)}% for each 1% of output (the middle half
+          from {f(RG2.others.quartiles[0], 2)} to {f(RG2.others.quartiles[1], 2)}).</p>
+        <details class="data"><summary>Each nickel regency</summary>
+          <div class="tw"><table class="vals"><caption>Growth per person, {RG2.years.join("–")}, %, and spending growth for each 1% of output growth</caption>
+            <thead><tr><th scope="col" class="l">Regency</th><th scope="col">Output</th><th scope="col">Household spending</th><th scope="col">Ratio</th></tr></thead>
+            <tbody>{NK.regencies.map((x) => <tr><th scope="row" class="l">{x.name}</th><td>{int((Math.exp(x.dlog_grdp_pc) - 1) * 100)}</td><td>{f((Math.exp(x.dlog_spend_pc) - 1) * 100, 1)}</td><td>{f(x.r, 2)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+
+        <h3>Wealth and firms</h3>
+        <p>Money is concentrated too.</p>
+        <ul class="facts">{factList(["lps_5bn", "lps_100m", "forbes_2025", "oxfam_four"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        {FORBES != null && FORBES === M7.forbes_usd_bn && <p>Set against the economy, the 50 richest people's wealth equals about {f(M7.forbes_top50_to_gdp_pct, 0)}% of
+          one year's GDP ({M7.gdp_year}). Wealth is a stock and GDP a yearly flow, so this compares scale, not shares.</p>}
+        <p>Most businesses are very small, and how much of the economy they make rests on a figure whose method is not published.</p>
+        <ul class="facts">{factList(["bps_se2016", "ministry_msme"]).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        {F("ministry_msme") && <p class="small">No document we found sets out how that share of GDP is computed. BPS's census, which leaves out farms, counted far
+          fewer businesses than the ministry's figure.</p>}
+      </section>
+
+      <section id="s9">
+        <h2><span class="num">9</span> What it means, and what this cannot tell you</h2>
+        <p class="result"><b>{QUESTION}</b> {ANS.close}</p>
+        <p class="misuse">{ANS.misuse}</p>
+        <h3 id="limits">What this cannot tell you</h3>
+        <ul class="limits">
+          {INFORMAL != null && <li>Most other records of the same activity miss farming and informal work; informal jobs were {f(INFORMAL, 1)}% of all jobs
+            {INFORMAL_YEAR ? ` in ${INFORMAL_YEAR}` : ""}, by BPS's count.</li>}
+          <li>The sector cross-checks pair {pc(X.covered_share)} of GDP with another record. Services other than sea transport, {pc(X.services_unmeasured_share)} of
+            GDP, and farming, construction and oil and gas have no other record here.</li>
+          <li>A record and an official figure can share a source. Most of these records come from BPS too, so agreement shows the figures fit together, not
+            outside proof.</li>
+          <li>The cross-checks that carry most information end in {S.info_last}, so the years argued about are covered only by weak checks; and the index that
+            could have tested them failed its gate.</li>
+          <li>The checks compare how growth moves, not how large the economy is, and use the official figures as BPS publishes them now, not as first released.</li>
+          <li>Surveys miss the rich: the household survey under-records the richest households, so spending by tenth and the Gini leave out the very top.</li>
+          {F("imf_rebasing") && <li>The next rebasing will revise every growth rate on the 2010 base. {F("imf_rebasing").claim}</li>}
+          {EXP["G-R1"]?.length > 0 && <li>{EXP["G-R1"][0]}</li>}
+          <li>Some figures are provisional: official GDP for {V.years(X.provisional.official_gdp)}, and electricity and mining output for
+            {" "}{V.years([...X.provisional.electricity, ...X.provisional.mining])}.</li>
+          {NEW_TODO.length > 0 && <li>The test of provinces against a provincial index of other records is still to come.</li>}
+        </ul>
+        {ANS.silver && <p class="result agree"><b>The good news.</b> {ANS.silver}</p>}
       </section>
 
       <section id="refs">
-        <h2><span class="num">8</span> Sources and references</h2>
+        <h2><span class="num">10</span> Sources and references</h2>
         <ol class="refs">
-          {M.sources.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a>{s.endpoint && <> Endpoint: <code class="digest">{s.endpoint}</code></>}</li>)}
-          {HERO.sources.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a>{s.endpoint && <> Endpoint: <code class="digest">{s.endpoint}</code></>}</li>)}
+          {SOURCES.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a>{s.endpoint && <> Endpoint: <code class="digest">{s.endpoint}</code></>}</li>)}
           {M.references.map((r) => <li id={`ref-${r.id}`}>{r.text} <a href={r.url}>{r.url}</a></li>)}
         </ol>
-        <p class="small">BPS data are published for public use, and UN Comtrade's public API is open. IMF PortWatch data are
-          reused under the IMF's terms for data, with the attribution PortWatch asks for; the opening map shows weekly sums per
-          port. Only aggregates and derived growth rates are shown. Figures are rounded for reading; every result was decided on unrounded
-          numbers.</p>
+        {CITED.length > 0 && <><h3>Also cited</h3>
+          <ol class="refs">{CITED.map((x) => <li><a href={x.url}>{x.source}</a></li>)}</ol></>}
+        <p class="small">BPS data are published for public use, and UN Comtrade's public API is open. Sales figures from Gaikindo, AISI and the cement
+          association are used to compute the index and are not republished. Only aggregates and derived growth rates are shown. Figures are rounded for
+          reading; every result was decided on unrounded numbers.</p>
       </section>
 
       <footer class="end">
         <p>Built end to end on public data: acquisition, checks, validation and this write-up.</p>
-        <a class="cta" href={`${CASE_BASE}/`}>← Dashboard</a>
+        <a class="cta" href={`${CASE_BASE}/`}>← Story and data</a>
       </footer>
       <p class="fixme">
         <b>Found something wrong on this page?</b>
@@ -500,15 +905,13 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
       <div>
         <h3>Instrument</h3>
         <p>Method, checks, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-        <p class="sm">Pairing of sectors with evidence, pass marks, validation design. Implementation was AI-assisted
-        (Claude), under the author's direction. Pass marks were fixed before any comparison ran, and every check is
-        published with its outcome, including the ones that disagree.</p>
+        <p class="sm">The checks and their pass marks, and the validation design. Implementation was AI-assisted (Claude), under the author's direction. Pass
+          marks were fixed before any check ran, and every check is published with its outcome, including the ones that disagree or cannot tell.</p>
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows how BPS compiles the national accounts, sector by
-        sector. What is missing is how each sector's value added is estimated in practice, which would say which of the
-        listed reasons explains each gap.</p>
+        <p>This instrument has no domain author yet. Someone who knows how BPS compiles the national accounts, sector by sector. What is missing is how each
+          sector's value added is estimated in practice, which would say which of the listed reasons explains each gap.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
@@ -546,8 +949,7 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
     </script>
     <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
-      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/`}>Story and data</a>
       <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
     <script src="/assistant.js" defer></script>
@@ -577,15 +979,18 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
       .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -0.02em;
         margin: 18px 0 20px; }
-      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 44rem; }
+      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 14px; max-width: 44rem; }
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: 0 0 22px; }
 
-      /* the first-minute summary: what this is, why it matters, what you can do here */
+      /* the first-minute summary: what this is, the short answers, why it matters, what you can use */
       .glance { border: 1px solid var(--hairline, #252C3A); background: rgba(255,255,255,0.025);
         padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
       .glance div { display: grid; gap: 0.2rem; }
       .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #9AA8FF); }
       .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      .glance .gl-ans { margin: 0.15rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.55rem; }
+      .glance .gl-ans li { margin: 0; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem;
         letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
       .byline .nocase { text-transform: none; }
@@ -604,12 +1009,25 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
         display: flex; gap: 14px; align-items: baseline; }
       h3 { font-family: var(--font-display); font-size: 1.12rem; margin: 30px 0 12px; display: flex; flex-wrap: wrap;
         gap: 8px 12px; align-items: center; }
+      .check h4 { font-family: var(--font-display); font-size: 1.02rem; margin: 0 0 12px; display: flex; flex-wrap: wrap;
+        gap: 8px 12px; align-items: center; }
       .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
       p { margin: 0 0 16px; }
       b { color: var(--ink); font-weight: 600; }
       .small { font-size: 0.86rem; color: var(--ink-muted); }
       .rule { font-size: 0.92rem; color: var(--ink-muted); }
       .caveat { border-left: 2px solid var(--ink-muted); padding: 2px 0 2px 18px; color: var(--ink-muted); }
+      /* an answer, said where the article gives it: the site's result line (as on the main page) */
+      .result { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; }
+      .result.agree { border-left-color: var(--agree); }
+      .result.differ { border-left-color: var(--parts); }
+      .result.unsure { border-left-color: var(--unsure); }
+      ul.facts { padding-left: 20px; margin: 0 0 16px; }
+      ul.facts li { margin: 0 0 8px; }
+      .cite { font-family: var(--font-data); font-size: 0.78em; white-space: nowrap; }
+      ul.limits li { margin-bottom: 6px; }
+      details.data { margin: 10px 0 18px; }
+      details.data > summary { cursor: pointer; font-family: var(--font-data); font-size: 0.78rem; color: var(--accent); }
       .first { margin: 12px 0 16px; padding: 12px 18px; border-left: 3px solid var(--ink-muted); background: var(--surface);
         border-radius: 0 var(--radius) var(--radius) 0; }
       .first p { margin: 0 0 6px; }
