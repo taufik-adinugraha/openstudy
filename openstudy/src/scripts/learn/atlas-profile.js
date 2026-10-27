@@ -274,20 +274,24 @@ export function modelBlock(e, INST) {
 }
 
 // Which of our cases read this satellite's data, and how where it is through a product made from them.
-function usedIn(e) {
+// Only the listed cases (`listed`, a Set of their keys from the page) are named; a satellite read only by cases that
+// are not listed gets an empty string, and the profile leaves out its "Used in" block.
+function usedIn(e, listed) {
   const keys = e.cases ?? [];
   if (!keys.length) {
     return `<p class="pf-small">${e.list === "retired" ? "No published case of ours read its data." : "No published case of ours reads its data yet."}</p>`;
   }
-  return `<ul class="pf-cases">${keys.filter((k) => CASE[k]).map((k) => {
+  const shown = keys.filter((k) => CASE[k] && listed?.has(k));
+  if (!shown.length) return "";
+  return `<ul class="pf-cases">${shown.map((k) => {
     const via = e.cases_via?.[k];
     return `<li><a href="${esc(CASE[k].href)}">${esc(CASE[k].title)}</a>${via ? ` <span>${esc(via)}</span>` : ""}</li>`;
   }).join("")}</ul>`;
 }
 
 // ── the whole profile ──
-export function profileHTML(e, INST, { liveHref }) {
-  const f = orbitFacts(e);
+export function profileHTML(e, INST, { liveHref, listed }) {
+  const f = orbitFacts(e), used = usedIn(e, listed);
   const st = statusWords(e), who = flownBy(e), b = badgeOf(e), detail = accessDetail(e);
   const facts = [
     ["Status", st],
@@ -319,10 +323,10 @@ export function profileHTML(e, INST, { liveHref }) {
     </div>
     ${orbitBlock(e, f)}
     ${instSection(INST, e)}
-    <section class="pf-sec" aria-labelledby="pf-h-used">
+    ${used ? `<section class="pf-sec" aria-labelledby="pf-h-used">
       <h3 id="pf-h-used">Used in</h3>
-      ${usedIn(e)}
-    </section>
+      ${used}
+    </section>` : ""}
     <p class="pf-words">Words such as altimeter, swath or GHz are explained in <a href="#glossary" data-glossary>the glossary at the foot of the page</a>.</p>`;
 }
 

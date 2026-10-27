@@ -12,6 +12,7 @@
 // with LightGBM itself, which is src/data/gbm-check.json (openstudy/tools/gbm-check/run.sh).
 import Page from "../../layouts/Page.astro";
 import CHECK from "../../data/gbm-check.json";
+import { isListed } from "../../data/cases.js";
 
 const E = CHECK.engine, L = CHECK.lightgbm;
 const shapes = Object.keys(E.shapes);
@@ -19,6 +20,15 @@ const pc = (x) => `${Math.round(x * 100)}%`;
 const accDiffs = shapes.map((k) => Math.abs(E.shapes[k].test_acc - L.shapes[k].test_acc));
 const binMoves = shapes.map((k) => Math.abs(L.shapes[k].test_acc - L.shapes_63[k].test_acc));
 const P = CHECK.engine.params;
+
+// The cases that use the method. Only the listed ones are shown (isListed, data/cases.js); with none, the "Used in"
+// heading and list go and the section keeps only its links to the other lessons.
+const USED = [
+  { case: "poverty", href: "/poverty/plain/", title: "Can you see poverty from space?", how: "LightGBM" },
+  { case: "haze", href: "/haze/plain/", title: "Who caused the haze?", how: "LightGBM" },
+  { case: "airquality", href: "/airquality/plain/", title: "Is the air where you live being measured?", how: "histogram gradient boosting (scikit-learn), the same method" },
+  { case: "rice", href: "/rice/plain/", title: "Java's rice harvest, read from radar", how: "histogram gradient boosting, as a check on a deep model" },
+].filter((u) => isListed(u.case));
 ---
 
 <Page
@@ -341,14 +351,13 @@ const P = CHECK.engine.params;
   </section>
 
   <section class="sec wide" id="used">
-    <div class="rail">Used in<span>on this site</span></div>
+    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
     <div class="col">
-      <ul class="cases">
-        <li><a href="/poverty/plain/">Can you see poverty from space?</a><span>LightGBM</span></li>
-        <li><a href="/haze/plain/">Who caused the haze?</a><span>LightGBM</span></li>
-        <li><a href="/airquality/plain/">Is the air where you live being measured?</a><span>histogram gradient boosting (scikit-learn), the same method</span></li>
-        <li><a href="/rice/plain/">Java's rice harvest, read from radar</a><span>histogram gradient boosting, as a check on a deep model</span></li>
-      </ul>
+      {USED.length > 0 && (
+        <ul class="cases">
+          {USED.map((u) => <li><a href={u.href}>{u.title}</a><span>{u.how}</span></li>)}
+        </ul>
+      )}
       <p class="note">
         Next in this series: <a href="/learn/networks/">learning from examples</a> (neural
         networks and deep learning), and <a href="/learn/validation/">how do you know it works</a>. <a href="/learn/">All lessons</a>

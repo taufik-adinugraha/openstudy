@@ -17,10 +17,20 @@
 import Page from "../../layouts/Page.astro";
 import CHECK from "../../data/cv-check.json";
 import { CASE } from "../../data/satellites.js";
+import { isListed } from "../../data/cases.js";
 
 const SK = CHECK.scikit_learn;
 const DIFF = SK.neighbours.max_abs_difference;
 const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.round(DIFF / 10 ** DIFF_E) : 0;
+
+// The cases that use these tests. Only the listed ones are shown (isListed, data/cases.js); with none, the list goes.
+const USED = [
+  { case: "poverty", href: "/poverty/article/#s5", how: "shuffled folds, 200 km blocks of the map, and whole provinces held out one at a time, scored side by side" },
+  { case: "haze", href: "/haze/article/#s7", how: "whole fire seasons held out, then whole squares of the map as well" },
+  { case: "airquality", href: "/airquality/article/#s6", how: "one split in time: trained on the first three quarters of the observed hours, tested on the last quarter" },
+  { case: "nightlights", href: "/nightlights/article/#richer", how: "trained on earlier years, tested on the latest" },
+  { case: "rice", href: "/rice/article/#s14", how: "one regency held out at a time" },
+].filter((u) => isListed(u.case));
 ---
 
 <Page
@@ -386,15 +396,13 @@ const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.rou
   </section>
 
   <section class="sec wide" id="used">
-    <div class="rail">Used in<span>on this site</span></div>
+    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
     <div class="col">
-      <ul class="cases">
-        <li><a href="/poverty/article/#s5">{CASE.poverty.title}</a><span>shuffled folds, 200 km blocks of the map, and whole provinces held out one at a time, scored side by side</span></li>
-        <li><a href="/haze/article/#s7">{CASE.haze.title}</a><span>whole fire seasons held out, then whole squares of the map as well</span></li>
-        <li><a href="/airquality/article/#s6">{CASE.airquality.title}</a><span>one split in time: trained on the first three quarters of the observed hours, tested on the last quarter</span></li>
-        <li><a href="/nightlights/article/#s8">{CASE.nightlights.title}</a><span>trained on earlier years, tested on the latest</span></li>
-        <li><a href="/rice/article/#s14">{CASE.rice.title}</a><span>one regency held out at a time</span></li>
-      </ul>
+      {USED.length > 0 && (
+        <ul class="cases">
+          {USED.map((u) => <li><a href={u.href}>{CASE[u.case].title}</a><span>{u.how}</span></li>)}
+        </ul>
+      )}
       <p class="note"><a href="/learn/">All lessons</a></p>
     </div>
   </section>

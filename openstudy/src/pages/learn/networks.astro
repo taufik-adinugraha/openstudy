@@ -13,10 +13,18 @@
 // Every number is computed in the browser, except the check that the engine's gradients
 // are right, which is src/data/nn-check.json (openstudy/tools/nn-check/check.mjs).
 import Page from "../../layouts/Page.astro";
+import { isListed } from "../../data/cases.js";
 import CHECK from "../../data/nn-check.json";
 
 const G = CHECK.gradients, T = CHECK.training;
 const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
+
+// The cases that use the method. Only the listed ones are shown (isListed, data/cases.js); with none, the "Used in"
+// heading and list go and the section keeps only its links to the other lessons.
+const USED = [
+  { case: "rice", href: "/rice/article/#s14", title: "Java's rice harvest, read from radar", how: "a convolutional network reading each field's radar history over time" },
+  { case: "haze", href: "/haze/article/#s16", title: "Who caused the haze?", how: "a convolutional network over a weather grid" },
+].filter((u) => isListed(u.case));
 ---
 
 <Page
@@ -324,12 +332,13 @@ const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
   </section>
 
   <section class="sec wide" id="used">
-    <div class="rail">Used in<span>on this site</span></div>
+    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
     <div class="col">
-      <ul class="cases">
-        <li><a href="/rice/article/#s14">Java's rice harvest, read from radar</a><span>a convolutional network reading each field's radar history over time</span></li>
-        <li><a href="/haze/article/#s16">Who caused the haze?</a><span>a convolutional network over a weather grid</span></li>
-      </ul>
+      {USED.length > 0 && (
+        <ul class="cases">
+          {USED.map((u) => <li><a href={u.href}>{u.title}</a><span>{u.how}</span></li>)}
+        </ul>
+      )}
       <p class="note">Next in this series: <a href="/learn/cnn/">how a network reads a picture</a>, then <a href="/learn/validation/">how do you know it works</a>. <a href="/learn/">All lessons</a></p>
     </div>
   </section>

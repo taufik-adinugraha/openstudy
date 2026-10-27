@@ -17,33 +17,59 @@
 // that is planned and not written does not appear.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
-import { CASES, word, Word } from "../data/cases.js";
+import { CASES, LISTED, isListed, word, Word } from "../data/cases.js";
+
+// ONLY THE LISTED CASES ARE DESCRIBED (LISTED in data/cases.js). stack.json is still written from every case in the
+// register, so each row's cases are narrowed to the listed ones here, at build time: the site itself and its assistant
+// stay, a row left with no case is dropped, the counts are recounted and ops/stack's order is restored. A link into an
+// unlisted case's code is left off rather than pointed somewhere else. All of it comes back when a case is listed again.
+const LISTED_DIRS = new Set(LISTED.map((c) => c.dir));
+const UNLISTED_DIRS = new Set(CASES.map((c) => c.dir).filter((d) => !LISTED_DIRS.has(d)));
+const shown = (c) => !UNLISTED_DIRS.has(c);
+const linkable = (f) => (f && !(f.startsWith("cases/") && UNLISTED_DIRS.has(f.split("/")[1])) ? f : null);
+const narrow = (rows, key, count) => rows
+  .map((r) => ({ ...r, [key]: r[key].filter(shown) }))
+  .filter((r) => r[key].length)
+  .map((r) => ({ ...r, [count]: r[key].length, ...("file" in r ? { file: linkable(r.file) } : {}) }));
+// ops/stack's order: most cases first, then by name as Python sorts it (by code point, capitals first)
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const byCount = (count) => (a, b) => b[count] - a[count] || cmp(a.name, b.name);
+const GROUP_ORDER = [...new Set(S.sources.map((s) => s.group))];
+const SOURCES = narrow(S.sources, "cases", "n_cases")
+  .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || byCount("n_cases")(a, b));
+const PYTHON = narrow(S.python, "cases", "n_cases").sort(byCount("n_cases"));
+const JS = narrow(S.javascript, "apps", "n_apps").sort(byCount("n_apps"));
+const MODELS = narrow(S.models, "cases", "n_cases").sort(byCount("n_cases"));
+const showsSource = (name) => SOURCES.some((s) => s.name === name);
+// ops/stack's two counts, taken over the listed cases: the case apps plus this site, and the cases with a pipeline
+const APPS = new Set(S.javascript.flatMap((j) => j.apps).filter((a) => LISTED_DIRS.has(a))).size + 1;
+const PIPELINES = new Set(S.python.flatMap((p) => p.cases).filter((c) => LISTED_DIRS.has(c))).size;
 
 // Training facts come from each case's own dl_results.json, carried here by ops/stack, so
 // this page cannot claim a GPU run the pipelines never did.
 
 const blob = (f) => `${S.blob}/${f}`;
 const n = (x) => x.toLocaleString("en-US");
-const LEARNED = S.learned ?? [];
+const LEARNED = (S.learned ?? []).filter((m) => shown(m.case));
 // Seventy-odd sources read better in the five kinds ops/stack files them under than as one list, and the heading
 // counts shapes (the part of `kind` before " · ": raster, tables, vector, ...) rather than claiming every source
 // arrives in a shape of its own, which stopped being true once the list outgrew sixteen.
-const SHAPES = new Set(S.sources.map((s) => s.kind.split(" · ")[0])).size;
-const GROUPS = [...new Set(S.sources.map((s) => s.group))].map((g) => ({ g, rows: S.sources.filter((s) => s.group === g) }));
+const SHAPES = new Set(SOURCES.map((s) => s.kind.split(" · ")[0])).size;
+const GROUPS = GROUP_ORDER.map((g) => ({ g, rows: SOURCES.filter((s) => s.group === g) })).filter((x) => x.rows.length);
 
 // what each package is for, in this repository specifically
 const BLURB = {
   pandas: "the tabular spine of every pipeline",
   pyarrow: "Parquet on the way in and out; every intermediate is columnar",
   requests: "HTTP against a dozen agency APIs, each with its own idea of an error",
-  numpy: "arrays, and the per-cell radar stacks",
+  numpy: "arrays",
   duckdb: "SQL over Parquet without standing up a database",
   geopandas: "vector geometry with a coordinate reference system attached",
   rasterio: "reading and windowing satellite rasters without loading the scene",
   scipy: "signal filtering, interpolation, distribution fitting",
   exactextract: "area-weighted zonal statistics — the correct way to summarise a raster over a polygon, rather than counting pixels whose centre falls inside",
   shapely: "geometry predicates and repair",
-  pillow: "encodes Jakarta's velocity field as a lookup PNG, and composes its hero image",
+  pillow: "draws the night-lights pictures: maps of the night, and skyglow added to a photo of the Milky Way",
   pyogrio: "the fast Arrow path into and out of vector formats",
   "scikit-learn": "the estimators, the calibration, and permutation importance",
   cdsapi: "queued requests to the Copernicus Climate Data Store",
@@ -74,7 +100,7 @@ const BLURB = {
   CoolProp: "refrigerant thermodynamic properties, for the replication",
   ecomplexity: "economic complexity indices",
   h5py: "HDF5, which is how NASA ships Black Marble",
-  hijridate: "the Hijri calendar — Ramadan moves through the solar year and it shows up in both night-time lights and the harvest calendar",
+  hijridate: "the Hijri calendar — Ramadan moves through the solar year, so the night-lights seasonal adjustment allows for it",
   networkx: "the trade graph",
   r5py: "the R5 routing engine — real multimodal travel times from a timetable, not straight-line buffers",
   s2sphere: "S2 cells, for indexing points on a sphere",
@@ -82,7 +108,7 @@ const BLURB = {
   astro: "one static app per case plus this site; every route prerendered, no server rendering anywhere",
   d3: "scales, axes, shape generators and hit-testing. The low-level pieces — the charts are composed from them rather than configured",
   "maplibre-gl": "vector tile maps, self-hosted",
-  three: "the 3D trade network view",
+  three: "the lessons' 3D views: the globe, the satellite models and the network reading a digit",
 };
 
 const kb = (x) => Math.round(x / 1024);
@@ -92,8 +118,8 @@ const caseLabel = (c) => (c === "platform/assistant" ? "the site's assistant" : 
 // The learned models are named by the case a reader knows, not its directory.
 const CASE_NAME = { "fire-haze": "the fire and haze case", "rice-security": "the rice harvest case" };
 const caseName = (c) => CASE_NAME[c] ?? c;
-const pyTop = S.python.filter((p) => p.n_cases >= 2);
-const pySpec = S.python.filter((p) => p.n_cases === 1);
+const pyTop = PYTHON.filter((p) => p.n_cases >= 2);
+const pySpec = PYTHON.filter((p) => p.n_cases === 1);
 ---
 
 <Page
@@ -113,9 +139,9 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
       install. Where a row links to a file, that is the file that uses it.
     </p>
     <dl class="tally">
-      <div><dt>Data sources</dt><dd>{S.sources.length}</dd><span>external, all publicly obtainable</span></div>
-      <div><dt>Python packages</dt><dd>{S.python.length}</dd><span>declared per component, each pipeline and the assistant its own uv project</span></div>
-      <div><dt>Static apps</dt><dd>{S.apps}</dd><span>every route prerendered, no server rendering</span></div>
+      <div><dt>Data sources</dt><dd>{SOURCES.length}</dd><span>external, all publicly obtainable</span></div>
+      <div><dt>Python packages</dt><dd>{PYTHON.length}</dd><span>declared per component, each pipeline and the assistant its own uv project</span></div>
+      <div><dt>Static apps</dt><dd>{APPS}</dd><span>every route prerendered, no server rendering</span></div>
       <div><dt>Served from</dt><dd>1</dd><span>2-core, 1.9 GB virtual machine</span></div>
     </dl>
   </section>
@@ -123,12 +149,12 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="data">
     <div class="rail">Data<span>where it comes from</span></div>
     <div class="col wide">
-      <h2>{Word(S.sources.length)} sources, {word(SHAPES)} different shapes</h2>
+      <h2>{Word(SOURCES.length)} sources, {word(SHAPES)} different shapes</h2>
       <p class="note">
         This is most of the work and the least visible part of it. Black Marble arrives as
         HDF5 on an authenticated NASA endpoint; ERA5 arrives through a request queue that
-        can take hours; Sentinel-1 arrives as terrain-corrected radar scenes that have to be
-        found by STAC query and reduced to per-cell time series before a model sees anything.
+        can take hours{showsSource("Sentinel-1 radar") && <>; Sentinel-1 arrives as terrain-corrected radar scenes that have to be
+        found by STAC query and reduced to per-cell time series before a model sees anything</>}.
         The counts below are cases whose <em>pipeline code</em> reads the source, not cases
         that cite it: a source named only in a comment, a reference list or a figure quoted
         from someone's report is not counted.
@@ -166,8 +192,8 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
         <p>
           <b>Publicly obtainable is not the same as open.</b> Most of these need a free
           account and an API key, one moved behind a paid wall mid-project, and several
-          datasets were excluded on licence — including two whose exclusion cost a case
-          its planned independent cross-check. The full accounting is on
+          datasets were excluded on licence{isListed("poverty") && <> — including two whose exclusion cost a case
+          its planned independent cross-check</>}. The full accounting is on
           <a href="/standards/#sources">Standards</a>.
         </p>
       </div>
@@ -175,11 +201,11 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   </section>
 
   <section class="sec wide" id="pipelines">
-    <div class="rail">Pipelines<span>{S.cases} uv projects</span></div>
+    <div class="rail">Pipelines<span>{PIPELINES} uv projects</span></div>
     <div class="col wide">
       <h2>The geospatial and data layer</h2>
       <p class="note">
-        Used by two or more of the {S.cases} cases. Each pipeline is a separate
+        Used by two or more of the {PIPELINES} cases. Each pipeline is a separate
         <code>uv</code> project with its own declared dependencies, so one case cannot break
         another and any single case can be re-run on its own.
       </p>
@@ -217,6 +243,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
     </div>
   </section>
 
+  {MODELS.length > 0 && (
   <section class="sec wide" id="models">
     <div class="rail">Models<span>and how they are judged</span></div>
     <div class="col wide">
@@ -230,9 +257,9 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
         <table>
           <thead><tr><th>What</th><th>Why it is that and not something else</th><th>Case</th></tr></thead>
           <tbody>
-            {S.models.map((m) => (
+            {MODELS.map((m) => (
               <tr>
-                <td><a href={blob(m.file)}><b>{m.name}</b></a></td>
+                <td>{m.file ? <a href={blob(m.file)}><b>{m.name}</b></a> : <b>{m.name}</b>}</td>
                 <td>{m.what}</td>
                 <td class="dim">{m.cases.join(", ")}</td>
               </tr>
@@ -245,11 +272,11 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
           <b>How they are scored matters more than what they are, and it is where the
           results actually came from.</b> Every model is scored against a naive rival that
           already contains the easy knowledge, and the validation is spatially blocked
-          rather than randomly folded. On the poverty case that single decision was the
+          rather than randomly folded.{isListed("poverty") && <> On the poverty case that single decision was the
           finding: a random k-fold reported R² 0.65 where a spatially-blocked design
           reported <b>0.395</b>, and 57% of the squared error turned out to be one
           constant per province — the model was recovering the survey's own offsets, not
-          seeing poverty.
+          seeing poverty.</>}
         </p>
         <p class="dim">
           The night-lights case is the other half of the same discipline: the nowcast came
@@ -260,11 +287,12 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
       </div>
     </div>
   </section>
+  )}
 
   <section class="sec wide" id="interfaces">
-    <div class="rail">Interfaces<span>{S.apps} static apps</span></div>
+    <div class="rail">Interfaces<span>{APPS} static apps</span></div>
     <div class="col wide">
-      <h2>{Word(S.apps)} static apps, no server rendering</h2>
+      <h2>{Word(APPS)} static apps, no server rendering</h2>
       <p class="note">
         Each case is its own Astro app with its own base path, built to static files.
         There is no backend behind any dashboard: the numbers are computed in the pipeline
@@ -276,7 +304,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
         <table>
           <thead><tr><th>Package</th><th>Version</th><th>What it does here</th><th class="num">Apps</th></tr></thead>
           <tbody>
-            {S.javascript.map((j) => (
+            {JS.map((j) => (
               <tr>
                 <td><b>{j.name}</b></td>
                 <td class="mono dim">{j.spec}</td>
@@ -304,8 +332,10 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
       <p class="note">
         The footprint below is what it costs to <em>serve</em> these pages, and it would be
         easy to read it as what it costs to <em>reproduce</em> them. It is not, by more than
-        an order of magnitude. Two of the {word(CASES.length)} cases train a convolutional network on a GPU,
-        and several ingest stages peak in gigabytes while reprojecting satellite granules.
+        an order of magnitude. {LEARNED.length
+          ? <>{Word(LEARNED.length)} of the {word(LISTED.length)} cases train a convolutional network on a GPU,
+        and several</>
+          : "Several"} ingest stages peak in gigabytes while reprojecting satellite granules.
         Anyone who cloned this and started on the web server would meet the memory wall
         rather than a result.
       </p>
@@ -349,7 +379,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="serving">
     <div class="rail">Serving<span>one small server</span></div>
     <div class="col wide">
-      <h2>{Word(S.apps)} apps on two cores and 1.9 GB</h2>
+      <h2>{Word(APPS)} apps on two cores and 1.9 GB</h2>
       <p class="note">
         The Astro dev servers cost about 4.5 GB between them, which would have needed a
         four-times-larger machine to serve pages that are already fully static. So one
@@ -370,7 +400,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
           against the rendered output rather than the source, so a check cannot pass on a
           template that fails in the page.</li>
         <li><b><a href={blob("ops/glossary")}><code>ops/glossary</code></a></b> keeps one set of
-          plain-language definitions in step across {word(S.apps)} separate Astro apps, and each
+          plain-language definitions in step across {word(APPS)} separate Astro apps, and each
           article scans its own source at build time to render only the terms it uses —
           no per-article list to go stale.</li>
       </ul>

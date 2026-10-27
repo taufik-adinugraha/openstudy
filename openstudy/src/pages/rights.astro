@@ -1,5 +1,7 @@
 ---
 import Page from "../layouts/Page.astro";
+// A passage about one case is shown only while that case is listed (isListed, data/cases.js), and comes back with it.
+import { isListed } from "../data/cases.js";
 ---
 
 <Page
@@ -67,6 +69,7 @@ import Page from "../layouts/Page.astro";
         attribution, the attribution is on the page — not in a footnote on this one.
       
 
+      {isListed("transit") && (
       <div class="callout warn">
         <p>
           <b>One exception, named rather than hidden.</b> The transit case uses TransJakarta's
@@ -75,7 +78,8 @@ import Page from "../layouts/Page.astro";
           were to drop the source silently or to soften the rule above — naming the deviation
           is better than either, and the case page says the same thing.
         </p>
-      </div></div>
+      </div>
+      )}</div>
     </div>
   </section>
 
@@ -132,7 +136,7 @@ import Page from "../layouts/Page.astro";
       </p>
       <ul>
         <li>the text of the question, up to 500 characters, and the time it was asked;</li>
-        <li>the address of the page it was asked on, such as <code>/rice/plain/</code>;</li>
+        <li>the address of the page it was asked on, such as <code>/energy/</code>;</li>
         <li>what kind of answer it got (a definition, a pointer to a page, an explanation,
           a referral to the author, and so on), how many links the answer carried, and
           whether it also pointed you to the author;</li>
@@ -198,7 +202,7 @@ import Page from "../layouts/Page.astro";
         <b>That is pseudonymity, not anonymity.</b> A stable hash links one visitor's
         visits to each other, and a reverse-DNS lookup on an address frequently names an
         employer — a ministry, a university, a company. Both are kept on purpose, because
-        "somebody at a ministry read the poverty case and then its technical article" is
+        "somebody at a ministry read the energy case and then its technical article" is
         exactly the thing this site is built to find out, and neither is dressed up as
         less than it is. Kept for ninety days as visits; the server's own log is kept
         fourteen. What is never kept: the address, the full hostname, the exact browser

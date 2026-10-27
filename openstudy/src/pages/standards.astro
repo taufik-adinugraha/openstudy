@@ -1,5 +1,7 @@
 ---
 import Page from "../layouts/Page.astro";
+// Passages about one case are shown only while that case is listed (isListed, data/cases.js), and come back with it.
+import { isListed } from "../data/cases.js";
 ---
 
 <Page
@@ -23,7 +25,7 @@ import Page from "../layouts/Page.astro";
         what would count as it failing. Those thresholds live in version control, and the
         commit that set them is dated before the run that tested them. <b>That is checkable
         by you</b> — the repository is at <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>,
-        and <code>git log --reverse -- cases/fire-haze/pipeline/validate.py</code> dates the
+        and <code>git log --reverse -- cases/energy-transition/pipeline/config.py</code> dates the
         thresholds against the gate record they produced,
         and it is the single reason anything else here is worth believing.
       </p>
@@ -38,9 +40,7 @@ import Page from "../layouts/Page.astro";
       <div class="callout warn">
         <p>
           The instruments on this site currently include a nowcast that is <b>41% worse
-          than doing nothing</b>, two hard gates that <b>fail</b> on a transport model, and a
-          detector whose R² is <b>−11.09</b> before calibration. All three are on their own
-          pages, stated in those words.
+          than doing nothing</b>. It is on its own page, stated in those words.
         </p>
       </div>
     </div>
@@ -101,11 +101,11 @@ import Page from "../layouts/Page.astro";
       </div>
       <p>
         Those six are run as a checker over every case, and a case that fails any of them
-        is not published. <b>Passing them does not make a result right.</b> In the fire-haze
+        is not published. <b>Passing them does not make a result right.</b>{isListed("haze") && <> In the fire-haze
         case a fault once scored one headline comparison on 133,386 cell-days while the
         figure beside it used 2,142,680, and that output passed all six rules, because a
         wrong answer can be well formed. Reading the processing records line by line caught
-        it, which is code review. The six rules are a floor, not an acceptance test.
+        it, which is code review.</>} The six rules are a floor, not an acceptance test.
       </p>
     </div>
   </section>
@@ -155,6 +155,7 @@ import Page from "../layouts/Page.astro";
           </tbody>
         </table>
       </div>
+      {isListed("poverty") && (
       <div class="callout warn">
         <p>
           <b>The exclusions cost something, and one of them cost a result.</b> Dropping
@@ -165,6 +166,7 @@ import Page from "../layouts/Page.astro";
           the weaker test.
         </p>
       </div>
+      )}
       <p class="dim">
         The requirement for a contributor is therefore not "open data". It is
         <b>data you can lawfully share, from a source whose terms are stated</b> — which is
@@ -211,6 +213,7 @@ import Page from "../layouts/Page.astro";
           is not the same epistemic object. The repository does not fix this — it only makes
           it possible for someone else to.</li>
       </ul>
+      {isListed("rice") && (
       <div class="callout warn">
         <p>
           <b>One anomaly, disclosed before anyone finds it.</b> In the rice case the
@@ -221,6 +224,7 @@ import Page from "../layouts/Page.astro";
           caught by it. The repository lets you judge that yourself, which is the point.
         </p>
       </div>
+      )}
       <div class="callout">
         <p>
           <b>What is left, in order:</b> content hashes in every manifest; a pinned

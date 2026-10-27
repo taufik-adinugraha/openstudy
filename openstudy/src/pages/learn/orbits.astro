@@ -29,6 +29,7 @@ import RADAR from "../../data/radar-jakarta-bay.json";
 import * as SATDATA from "../../data/satellites.js";
 import { SATELLITES, FAMILIES, CASE, ORDER, NOT_DRAWN, RETIRED, UPCOMING, INVENTORY } from "../../data/satellites.js";
 import { glossaryFor } from "../../data/glossary.js";
+import { isListed } from "../../data/cases.js";
 import PAGE_SRC from "./orbits.astro?raw";
 import { stripSpan } from "../../scripts/learn/strip.js";
 import { partsOf, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
@@ -202,7 +203,11 @@ const LOOK_PLACES = [["Jakarta", -6.2, 106.85, 7, "the capital, on Java's north 
   ["Jayapura", -2.53, 140.72, 9, "Papua"]];
 
 // ── where this leads: cases, each with the satellites that fed it ──
-const caseRows = Object.entries(CASE).map(([k, c]) => ({ ...c,
+// Only the listed cases are named (isListed, data/cases.js); the satellite card's "Used in" gets the same list, as
+// data-listed on #sim. Which satellites "our cases read" still counts every case: it picks the satellites the
+// lesson's figures teach with, and names none of the cases.
+const LISTED_KEYS = Object.keys(CASE).filter(isListed);
+const caseRows = Object.entries(CASE).filter(([k]) => isListed(k)).map(([k, c]) => ({ ...c,
   sats: ORDER.filter((id) => SATELLITES[id].cases?.includes(k)).map((id) => SATELLITES[id].name) }))
   .filter((r) => r.sats.length);
 
@@ -255,7 +260,8 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     data-leo-min={Math.floor(LEO_MIN / 10) * 10} data-leo-max={Math.ceil(LEO_MAX / 10) * 10}
     data-leo-period={LEO_PERIOD} data-most-polar={MOST_POLAR ? "1" : "0"}
     data-look-days={LOOK_DAYS} data-label-max={LABEL_MAX} data-table-first={TABLE_FIRST}
-    data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)} data-look-places={JSON.stringify(LOOK_PLACES)}>
+    data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)} data-look-places={JSON.stringify(LOOK_PLACES)}
+    data-listed={JSON.stringify(LISTED_KEYS)}>
     <div class="stage" id="stage">
       <div class="labels" id="labels"></div>
       <aside class="selcard" id="sel-card" aria-live="off" aria-label="Selected satellite" hidden></aside>
@@ -1295,7 +1301,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   import { twoline2satrec, propagate, gstime, eciToEcf, ecfToLookAngles } from "satellite.js";
   import FALLBACK from "../../data/orbits.json";
   import AER from "../../data/aerosol-2026-09-05.json";
-  import { SATELLITES, FAMILIES, ORDER, NOT_DRAWN, casesFor } from "../../data/satellites.js";
+  import { SATELLITES, FAMILIES, ORDER, NOT_DRAWN, CASE } from "../../data/satellites.js";
 
   // ONE DAYLIGHT FLAG. The globe, the hub card and the main-thread pass counter read
   // `daylightOnly`; the data may also spell it daylight_only. Whichever is set, set both
@@ -1358,6 +1364,10 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   // and clickable, and the selected one is always named.
   const FAM_KEYS = Object.keys(FAMILIES);
   const usedByCases = (id) => !!SATELLITES[id]?.cases?.length;
+  // The cases a satellite's card names: only the listed ones (data-listed, from data/cases.js). A satellite read only by
+  // cases that are not listed gets no "Used in" at all, rather than a line saying no case reads it.
+  const LISTED_CASES = new Set(JSON.parse(D.listed || "[]"));
+  const casesOf = (id) => (SATELLITES[id]?.cases ?? []).filter((k) => LISTED_CASES.has(k) && CASE[k]).map((k) => CASE[k]);
   const LESSON_EXAMPLES = [25994, 27424];   // Terra, Aqua: the lesson's drifting orbits, read by no case
   const high = (id) => isHigh(SATELLITES[id]);
   const hasStrip = (id) => !!stripSpan(SATELLITES[id]);
@@ -1702,7 +1712,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     if (!r) { if (shownId !== null) { el.hidden = true; el.replaceChildren(); shownId = null; } return; }
     const s = SATELLITES[r.id];
     if (r.id !== shownId) {
-      const cases = casesFor(r.id), place = esc(placeName()), multi = !!s.parts, parts = partsOf(s);
+      const cases = casesOf(r.id), place = esc(placeName()), multi = !!s.parts, parts = partsOf(s);
       const strip = s.stripOf ? parts.find((p) => p.id === s.stripOf) : null, tl = typeLine(s);
       const intro = tl ?? (multi ? `Carries ${parts.length} instruments${strip ? `; the strip drawn is ${strip.name}'s` : ""}.` : FAMILIES[s.family].blurb);
       el.innerHTML = `<div class="sel-top"><h3>${esc(s.name)}</h3>
@@ -1724,8 +1734,8 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
               ${s.orbitLine ? `<p class="ro-orbit">${esc(s.orbitLine)}</p>` : parts[0]?.orbitLine ? `<p class="ro-orbit">${esc(parts[0].orbitLine)}</p>` : ""}
               <ul class="ro-parts">${parts.map(partBlock).join("")}</ul>`
             : aboutLines(s)}
-          <p class="pp-k">Used in</p>
-          ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-none">No published case of ours reads its data yet.</p>'}
+          ${cases.length ? `<p class="pp-k">Used in</p><ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>`
+            : usedByCases(r.id) ? "" : '<p class="pp-k">Used in</p><p class="ro-none">No published case of ours reads its data yet.</p>'}
         </details>`;
       el.querySelector(".sel-x").addEventListener("click", () => { sim?.select(null); $("#pick").focus(); });
       el.querySelector("[data-ride]")?.addEventListener("click", () => { endTour(); setMode("ride"); });
@@ -2081,8 +2091,9 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
       const fams = sel.families.map((k) => `"${FAMILIES[k].label}"`).join(", ");
       lines.push(sel.parts ? `Selected: ${sel.name}, which carries ${sel.parts.length} instruments (groups ${fams}): ${sel.parts.map(partWords).join(" | ")}`
         : `Selected satellite, in the group ${fams}: ${partWords(sel)}`);
-      const cs = casesFor(selId);
-      lines.push(cs.length ? `Our cases that read it: ${cs.map((c) => c.title).join("; ")}.` : "No published case of ours reads its data.");
+      const cs = casesOf(selId);
+      if (cs.length) lines.push(`Our cases that read it: ${cs.map((c) => c.title).join("; ")}.`);
+      else if (!usedByCases(selId)) lines.push("No published case of ours reads its data.");
     }
     lines.push(`Shown on the globe: ${shown.length} of ${present.size}${filtered() ? ` (filter: ${filterWords()}${shown.length <= 30 ? `: ${shown.join(", ")}` : ""})` : ""}.`);
     if (!$("#chooser").hidden) lines.push(`Open panel: "Show satellites". It has a search box (whole words, over names, owners, what each one is and what it is used for), one button per group (with every group on, the first press shows that group alone), "Only those our cases read", "Show all", and every satellite shown, by group, each with an "only" button that shows it alone.`);

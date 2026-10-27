@@ -13,6 +13,7 @@ import { SATELLITES, FAMILIES, ORDER, CASE } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
 import { atlasEntries, launchYear } from "../../scripts/learn/atlas-entries.js";
 import { modelKind } from "../../scripts/learn/atlas-profile.js";
+import { isListed } from "../../data/cases.js";
 
 // The lesson's globe draws every satellite it has an element set for; the count says so.
 const HAVE = new Set(ORBITS.sats.map((s) => s.id));
@@ -43,34 +44,37 @@ const N_ATLAS = ATLAS.length;
 const N_ATLAS_OWN = ATLAS.filter((e) => modelKind(e.id) === "own").length;
 const N_ATLAS_STAND = ATLAS.filter((e) => modelKind(e.id) === "stand").length;
 
+// The cases a lesson leads to, by their keys in satellites.js's CASE. Only the listed cases are named (isListed,
+// data/cases.js); a lesson none of whose cases is listed names none, and the line goes.
+const leadsTo = (keys) => keys.filter((k) => CASE[k] && isListed(k)).map((k) => CASE[k].short);
 const LESSONS = [
   { href: "/learn/orbits/", viz: "orbits", kind: "Satellites",
     title: "Where satellites are",
     play: `${N_DRAWN} real satellites on a turning globe: Earth-observing satellites whose data anyone can get free, at least in part. Pick one, speed up time and watch it paint the strip of ground it records.`,
     learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why imaging radar looks sideways, and why some volcanoes are almost never seen.",
     // The cases that read these satellites, from the same register the lesson links to.
-    cases: Object.values(CASE).map((c) => c.short).join(", ") },
+    cases: leadsTo(Object.keys(CASE)) },
   { href: "/learn/satellites/", viz: "atlas", kind: "Satellites",
     title: "The satellite atlas",
     play: `${N_ATLAS} Earth-observing satellites and instruments to browse: what each one carries, its orbit, who owns it and how to get its data; ${N_ATLAS_OWN} of them in 3D, and ${N_ATLAS_STAND} more shown by a labelled stand-in.`,
     learn: "How raw numbers become a picture: pixels and bands, haze taken out, passes stitched past cloud, radar in decibels, a swath put on a map, and a geostationary disk stretched near its edge.",
-    cases: Object.values(CASE).map((c) => c.short).join(", ") },
+    cases: leadsTo(Object.keys(CASE)) },
   { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
     play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
     learn: "How a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
-    cases: "Poverty, haze, air quality, rice" },
+    cases: leadsTo(["poverty", "haze", "airquality", "rice"]) },
   { href: "/learn/networks/", viz: "networks", kind: "Models", title: "Artificial Neural Network",
     play: "A small neural network trains in your browser. Add layers and neurons, change how it learns, and see what every neuron picks out.",
     learn: "What one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
-    cases: "Rice, haze" },
+    cases: leadsTo(["rice", "haze"]) },
   { href: "/learn/cnn/", viz: "cnn", kind: "Models", title: "How a network reads a picture",
     play: "Draw a digit and watch a convolutional network read it, in 3D: every unit lights up, and beams of light trace its answer back to your pen.",
     learn: "What filters find, how layers build parts out of strokes, why it still answers when there is no digit, and why a small shift can break it.",
-    cases: "Rice, haze" },
+    cases: leadsTo(["rice", "haze"]) },
   { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works",
     play: "Test one simple model with shuffled folds, blocks, or past against future, and see each score set beside the truth.",
     learn: "Why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
-    cases: "Poverty, haze, air quality, night lights, rice" },
+    cases: leadsTo(["poverty", "haze", "airquality", "nightlights", "rice"]) },
 ];
 ---
 
@@ -85,7 +89,7 @@ const LESSONS = [
     <p class="lead">
       Short lessons on the satellites and models behind the cases on this site. Each one
       starts with something to play with, shows what the data looks like before anyone tidies
-      it, and ends in a case that used it — and in where it fails.
+      it, and ends in where it fails.
     </p>
   </section>
 
@@ -97,7 +101,7 @@ const LESSONS = [
             <h2>{l.title}</h2>
             <p class="play">{l.play}</p>
             <p class="learn">{l.learn}</p>
-            <p class="cases">Leads to: {l.cases}</p>
+            {l.cases.length > 0 && <p class="cases">Leads to: {l.cases.join(", ")}</p>}
             {l.viz === "cv" ? (
               <ul class="key" aria-label="Colours in the picture">
                 <li><i style="background:#8fa6a0"></i>Days it learned from</li>

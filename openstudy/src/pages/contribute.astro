@@ -1,8 +1,19 @@
 ---
 import Page from "../layouts/Page.astro";
-import { CASES, word } from "../data/cases.js";
+import { LISTED, isListed, word, Word } from "../data/cases.js";
 import { SEEKING } from "../data/instruments.js";
 import { PATHS, DOOR_WORD } from "../data/paths.js";
+
+// Openings to break, each in one case. Only those in a listed case are shown (isListed, data/cases.js), and with none
+// the box goes; the rest come back when their case is listed again.
+const OPENINGS = [
+  { case: "transit", href: "/transit/", name: "The Hour",
+    rest: ", the transit case, has two failing hard checks — timetable sanity and network integrity. Are they fatal or cosmetic?" },
+  { case: "rice", href: "/rice/", name: "The rice harvest case",
+    rest: ": its R² goes from −11.09 to 0.82 through a least-squares calibration. Is that legitimate, or is it fitting the answer?" },
+  { case: "haze", href: "/haze/", name: "The fire and haze case",
+    rest: " scores a 3.8% event class with ROC-AUC. Is precision-recall the honest metric instead?" },
+].filter((o) => isListed(o.case));
 
 // Contribution is routed by what someone already has, not by what they call themselves.
 // A quantitative economist is a researcher and a data scientist both; asking them to pick
@@ -348,18 +359,14 @@ import { PATHS, DOOR_WORD } from "../data/paths.js";
         </p>
       </div>
 
-      <div class="callout">
-        <p><b>Three specific openings right now:</b></p>
-        <ul>
-          <li><b><a href="/transit/">The Hour</a></b>, the transit case, has two failing hard
-            checks — timetable sanity and network integrity. Are they fatal or cosmetic?</li>
-          <li><b><a href="/rice/">The rice harvest case</a></b>: its R² goes from −11.09 to
-            0.82 through a least-squares calibration. Is that legitimate, or is it fitting
-            the answer?</li>
-          <li><b><a href="/haze/">The fire and haze case</a></b> scores a 3.8% event class with
-            ROC-AUC. Is precision-recall the honest metric instead?</li>
-        </ul>
-      </div>
+      {OPENINGS.length > 0 && (
+        <div class="callout">
+          <p><b>{Word(OPENINGS.length)} specific opening{OPENINGS.length === 1 ? "" : "s"} right now:</b></p>
+          <ul>
+            {OPENINGS.map((o) => <li><b><a href={o.href}>{o.name}</a></b>{o.rest}</li>)}
+          </ul>
+        </div>
+      )}
     </div>
   </section>
 
@@ -483,7 +490,7 @@ import { PATHS, DOOR_WORD } from "../data/paths.js";
               <td class="yes">Yes, a short separate output</td>
             </tr>
             <tr>
-              <td><a href="#interpret">Interpret one of the {word(CASES.length)}</a></td>
+              <td><a href="#interpret">Interpret one of the {word(LISTED.length)}</a></td>
               <td class="yes">You</td>
               <td>Six roles → <b>methods co-author</b></td>
               <td class="yes">Yes</td>

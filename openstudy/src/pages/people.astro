@@ -20,8 +20,7 @@
 //
 // So: evidence first, apparatus gone, and a missing fact omitted rather than announced.
 import Page from "../layouts/Page.astro";
-import { CASES } from "../data/cases.js";
-import G from "../data/gates.json";
+import { LISTED, isListed, word } from "../data/cases.js";
 
 const ME = {
   name: "Taufik Adi Nugraha",
@@ -39,24 +38,31 @@ const ME = {
 // Each of these is a choice that could have gone the other way. Two are from work
 // outside this site and are labelled as such: range matters to someone deciding whether
 // this transfers to their problem.
+//
+// `case` names the case an entry is about. Only entries about the listed cases are shown (isListed, data/cases.js);
+// the others stay here and come back when their case is listed again.
 const DECISIONS = [
   {
     where: "night lights",
+    case: "nightlights",
     here: true,
     text: "Re-ran the levels regression on annual composites 2012–2025 rather than accepting the published relationship. Rural fit of 0.825 in 2015 against 0.01 in the benchmark study pointed at the sensor product rather than at electrification — so the case reports the discontinuity instead of the correlation.",
   },
   {
     where: "rice",
+    case: "rice",
     here: true,
     text: "Calibrated the radar detector to the official survey with an interpretable regression per regency-month, carrying cropping intensity and observation density, rather than a single national scale factor. A scale factor would have made the headline agree and taught nothing; this keeps the residual structure visible — where detection over- and under-counts, and against what.",
   },
   {
     where: "fire and haze",
+    case: "haze",
     here: true,
     text: "Required the ignition model to clear both a per-cell day-of-year climatology and the operational Fire Weather Index, at every lead, with the climatology fitted on training folds only. A baseline fitted on the full record has seen the test set, which is a common and quiet way to publish skill that is not there.",
   },
   {
     where: "forest",
+    case: "forest",
     here: true,
     text: "Computed the base rate before believing the headline. Three-quarters of alerted hectares fall inside a mill catchment — but sampling the alertable domain itself gives the share chance alone would produce, which is what makes the number informative or empty.",
   },
@@ -72,12 +78,15 @@ const DECISIONS = [
   },
 ];
 
+// `case` as above; the gate tally was the transit case's, the nowcast the night-lights case's.
 const CORRECTIONS = [
-  "Published a nowcast 41% worse than carrying last year forward, with the 99.5% intercept share stated, instead of dropping the model.",
-  "Replaced a gate tally that read “one of three passed” with per-gate outcomes, which exposed two failing hard gates the count had hidden.",
-  "Rewrote the automatic checker for the site’s publishing rules four times, after its first version raised three hundred false alarms — a field named “name” is not personal data, a gate id in an HTML attribute is not visible to a reader, and an outcome recorded as a boolean is still an outcome.",
-  "Counted the site’s own pre-registered checks three times and got three different answers, all wrong, because the cases recorded verdicts in six different ways. The count now stops rather than guesses when it cannot read one.",
+  { case: "nightlights", text: "Published a nowcast 41% worse than carrying last year forward, with the 99.5% intercept share stated, instead of dropping the model." },
+  { case: "transit", text: "Replaced a gate tally that read “one of three passed” with per-gate outcomes, which exposed two failing hard gates the count had hidden." },
+  { text: "Rewrote the automatic checker for the site’s publishing rules four times, after its first version raised three hundred false alarms — a field named “name” is not personal data, a gate id in an HTML attribute is not visible to a reader, and an outcome recorded as a boolean is still an outcome." },
+  { text: "Counted the site’s own pre-registered checks three times and got three different answers, all wrong, because the cases recorded verdicts in six different ways. The count now stops rather than guesses when it cannot read one." },
 ];
+
+const shown = (e) => !e.case || isListed(e.case);
 ---
 
 <Page
@@ -102,7 +111,7 @@ const CORRECTIONS = [
         methodological judgement should be held to. Two are from work outside this site.
       </p>
       <ul class="judgements">
-        {DECISIONS.map((d) => (
+        {DECISIONS.filter(shown).map((d) => (
           <li>
             <span class="tag">{d.where}</span>
             <p>{d.text}</p>
@@ -121,13 +130,12 @@ const CORRECTIONS = [
         answer was wrong and the record says so.
       </p>
       <ul>
-        {CORRECTIONS.map((c) => <li>{c}</li>)}
+        {CORRECTIONS.filter(shown).map((c) => <li>{c.text}</li>)}
       </ul>
       <p>
-        The same discipline runs through the cases themselves: of the {G.checks} checks
-        written down before the analyses ran, <b>{G.failed} failed</b>, and all
-        {" "}{G.failed} are published beside the findings they qualify.
-        <a href="/#caught"> The ones worth reading</a>.
+        The same discipline runs through the cases themselves: every check was written
+        down before the analysis ran, and <b>every one that failed</b> is published beside
+        the finding it qualifies.
       </p>
       <div class="aside">
         Implementation on these cases was AI-assisted, and that is disclosed on every one.
@@ -151,7 +159,7 @@ const CORRECTIONS = [
       </div>
       <p>
         Where a case would be stronger for a specialist's reading, it says so. The ask is
-        small and the dissent gets published: <a href="/#collaborate">what that involves</a>.
+        small and the dissent gets published: <a href="/contribute/#interpret">what that involves</a>.
       </p>
     </div>
   </section>
@@ -168,7 +176,7 @@ const CORRECTIONS = [
         )}
       </ul>
       <p class="dim">
-        If one of the {CASES.length} questions is in your field, this is the person to
+        If one of the {word(LISTED.length)} questions is in your field, this is the person to
         write to. <a href="/about/">More about the work and the arrangement</a>.
       </p>
     </div>

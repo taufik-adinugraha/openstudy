@@ -44,6 +44,22 @@ const elninoAnswer = () => {
     + `${Math.round(Math.abs(f24.jan_apr_change) * 100)}%, but the whole year by under ${Math.ceil(Math.abs(f24.whole_year_change) * 100)}%: `
     + "the rice came later, not much less.";
 };
+// Energy, as its October 2026 main page asks and answers it: clean power's share of the power plants, first year against
+// latest, and the page's own rule for "Barely" (the plants' share up by less than a point and the electricity's by less
+// than five). summary.json's own question and lead ("Where is the energy transition happening? Slowly…") are the
+// earlier story's; the owner turned down "slowly" on 17 October.
+const energyAnswer = () => {
+  const NAT = ENERGY.national, y0 = ENERGY.base_year, y1 = ENERGY.capacity_year;
+  const share = (y) => NAT[`all_${y}`].renewable_mw / NAT[`all_${y}`].total_mw;
+  const idn = ENERGY_CX.neighbours.countries.find((c) => c.code === "IDN");
+  const barely = share(y1) - share(y0) < 0.01 && idn.latest.clean - idn.first.clean < 5;
+  return `${barely ? "Barely" : "A little"}. From ${y0} to ${y1}, clean power's share of Indonesia's power plants went from `
+    + `${(share(y0) * 100).toFixed(1)}% to ${(share(y1) * 100).toFixed(1)}%, and the nickel boom runs mostly on coal.`;
+};
+// Night lights, in its main page's own short-answer words
+const nightAnswer = () => `Almost everywhere, yes. Indonesia's light at night has grown by about `
+  + `${NIGHT.change.national_pct.toFixed(0)}% a year since ${NIGHT.firstMonth.slice(0, 4)}, and it grew in `
+  + `${NIGHT.change.n_up.toLocaleString("en-US")} of its ${NIGHT.n_regencies.toLocaleString("en-US")} regencies and cities.`;
 // Rice Season Watch: the question and the two-sentence answer are assembled by the case's pipeline from
 // its check records (wording.answer, exported to web/src/data/checks.json), so they cannot drift from its pages.
 import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
@@ -53,6 +69,9 @@ import AIRASEAN from "../../../cases/air-asean/web/src/data/summary.json";
 // Energy Transition, Measured: the question and the answer are composed by the case's exporter from ESDM's books, the
 // handbook and the check records (summary.question, summary.lead.answer), so the figures cannot drift from its pages.
 import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
+import ENERGY_CX from "../../../cases/energy-transition/web/src/data/context.json";
+// Night lights, as its main page's short answer says it (plain.json: the national change and the regencies it grew in)
+import NIGHT from "../../../cases/nightlights-pulse/web/src/data/plain.json";
 // Ready for the Energy Transition?: the question and the answer are composed by the case's exporter from its check
 // records and the figures added after the results (summary.question, summary.lead.answer), so they cannot drift.
 
@@ -173,8 +192,7 @@ export const CASES = [
     slug: "nightlights", dir: "nightlights-pulse",
     question: "Is your night getting brighter?",
     audience: "If you care about the night sky",
-    answer: "Almost everywhere, yes. This is the one question these satellites answer "
-      + "without standing in for something else — light pollution is what they measure.",
+    answer: nightAnswer(),
     methods: "/nightlights/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
@@ -304,10 +322,9 @@ export const CASES = [
   },
   {
     slug: "energy", dir: "energy-transition",
-    question: ENERGY.question,
+    question: "Is Indonesia's electricity getting cleaner?",
     audience: "If you follow Indonesia's move from coal to clean power",
-    // Composed by the case's exporter from ESDM's books and the handbook (summary.lead.answer).
-    answer: ENERGY.lead.answer,
+    answer: energyAnswer(),
     methods: "/energy/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
@@ -323,9 +340,18 @@ export const CASES = [
 
 export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 
+// Which cases the site lists, in the order the front page shows them. From October 2026 each case is rebuilt around the
+// questions people ask (research, a plan frozen before any result, then one main page, its article and its video); the
+// owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
+// others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
+// every slug/dir pair in this file, and the video tools read it too.
+const SHOWN = ["nightlights", "gdp", "elnino", "energy"];
+export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
+export const isListed = (slug) => SHOWN.includes(slug);
+
 // Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
 // "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
-const MERGED = new Set(["energy"]);
+const MERGED = new Set(["energy", "gdp", "elnino", "nightlights"]);
 
 /** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
 export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);

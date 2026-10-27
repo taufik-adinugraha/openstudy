@@ -15,6 +15,7 @@
 // figures in them cannot drift from its pages.
 import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
 import READINESS from "../../../cases/energy-readiness/web/src/data/summary.json";
+import { isListed } from "./cases.js";
 
 // Same origin: the instruments live at /forest, /rice and so on beneath this site.
 // Set this to an absolute origin only when developing the site away from them.
@@ -143,16 +144,20 @@ export const INSTRUMENTS = [
   },
 ];
 
-export const SEEKING = INSTRUMENTS.filter((i) => i.status === "seeking-author");
-export const AUTHORED = INSTRUMENTS.filter((i) => i.status === "authored");
+// Only the instruments of the listed cases are counted (isListed, data/cases.js). The others stay in INSTRUMENTS,
+// as CASES keeps every case, and count again when their case is listed.
+const SHOWN = INSTRUMENTS.filter((i) => isListed(i.slug));
+
+export const SEEKING = SHOWN.filter((i) => i.status === "seeking-author");
+export const AUTHORED = SHOWN.filter((i) => i.status === "authored");
 export const OPEN_COUNT = SEEKING.length;
 
 // Every instrument is open to challenge whatever its status, so this is simply the total.
-export const CHALLENGEABLE = INSTRUMENTS.length;
+export const CHALLENGEABLE = SHOWN.length;
 
 /** "Ten of ten", "three of ten" — so prose never hardcodes a count that will change. */
 export function seekingPhrase() {
-  const n = SEEKING.length, t = INSTRUMENTS.length;
+  const n = SEEKING.length, t = SHOWN.length;
   if (n === 0) return `all ${t} have a conclusion`;
   if (n === t) return `none of the ${t} has a conclusion yet`;
   return `${n} of ${t} are still without one`;

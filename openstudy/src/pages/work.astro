@@ -1,461 +1,97 @@
 ---
-// Three cases in depth, for a reader deciding whether the person who built this can do
-// the work. Ten shallow entries read as nothing finished; three deep ones read as
-// focused. The other seven are a strip at the bottom, which is the right weight for them.
+// Every question on the site, in one list. Rewritten 27 October 2026 with the front page: the owner asked to "hide the
+// cases not yet revamped" and to make the site casual ("it's just my playground to entertain my curiosity"), so this
+// page lists only LISTED from data/cases.js, each with its answer read from that case's records, and nothing else.
 //
-// Every figure comes from openstudy/src/data/work.json, which ops/work extracts from the
-// records the pipelines wrote. Nothing here is typed by hand, and `ops/work check` fails
-// if the extract drifts from the pipelines.
-//
-// The three are not a sequence, so they are not numbered. They are labelled by what each
-// one demonstrates, because that is the only ordering a reader of this page cares about.
-import { existsSync } from "node:fs";
+// What it used to carry, and why it went: three worked examples in full depth (poverty, rice and haze, all unlisted
+// now), and a daily-operations verdict per case, written for the earlier stories and stale for the rebuilt ones. Both
+// return with their cases when those are rebuilt, through the register rather than by hand here.
 import Page from "../layouts/Page.astro";
-import W from "../data/work.json";
 import S from "../data/stack.json";
-import { INSTRUMENTS } from "../data/instruments.js";
-import { CASES, plainUrl, dashUrl, dashLabel, methodsUrl, tileFor } from "../data/cases.js";
+import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 
-const P = W.poverty, R = W.rice, H = W.haze;
-const n = (x) => x.toLocaleString("en-US");
-const pc = (x) => `${(x * 100).toFixed(0)}%`;
-const f2 = (x) => x.toFixed(2);
-const f3 = (x) => x.toFixed(3);
-const blob = (f) => `${S.blob}/${f}`;
-// which tiles animate is read off the filesystem rather than listed by hand, because a
-// hand-kept list would drift the moment a case is added or its art is redrawn
-
-// This page is the index of everything, and the homepage carries only highlights —
-// so as cases are added, only data/cases.js changes. The three worked examples below
-// keep their depth; they are now an appendix to the index rather than the whole page.
-const DEEP = ["poverty", "rice", "haze"];
-const deepSet = new Set(DEEP);
+const TOPIC = { nightlights: "The night sky", gdp: "The economy", elnino: "Rice and rain", energy: "Electricity" };
 ---
 
 <Page
-  title="Work"
-  description="Every question this site answers from Indonesian public data, what came back, and what each answer must not be used for — plus three worked examples in full methodological depth."
+  title="Questions"
+  description="Every question openstudy.id has dug into so far, each answered from Indonesian public data, with the story, the charts and a long read behind it."
   current="/work/"
 >
   <section class="hero">
-    <p class="eyebrow">{CASES.length} questions · three of them in full depth</p>
-    <h1>Every question,<br /><em>and what came back.</em></h1>
-    {/* This described three cases and "the other seven", which was true when the page
-         WAS three cases. It now indexes all of them, so a lead about three sat directly
-         above a list of ten. */}
+    <p class="eyebrow">{Word(LISTED.length)} questions so far</p>
+    <h1>Everything I've dug into, <em>with the answers.</em></h1>
     <p class="lead">
-      Every one is a question somebody actually asks, answered from public data. Each has
-      a plain-language version anyone can read, an interactive one you can operate, and
-      the methods with every check that failed. Where the answer is partly <em>no</em>,
-      that is written down as the answer.
-    </p>
-    <p class="lead">
-      Three carry their full method below, because a worked example says more than a
-      summary — and in all three the figure that mattered came out of the evaluation
-      rather than the model.
+      Each question opens with its answer, then the story of how I got there. The long read has every check, including
+      the ones that failed.
     </p>
   </section>
 
   <section class="sec wide" id="all">
-    <div class="rail">All of them<span>{CASES.length} questions</span></div>
-    <div class="col wide">
-      <h2>Every question, and the honest answer</h2>
-      <p>
-        Each one links to a plain-language version anyone can read, an interactive
-        version you can operate, and the methods with every check that failed. Where an
-        answer is partly <em>no</em>, that is the answer.
-      </p>
+    <div class="rail">So far<span>{Word(LISTED.length)} questions</span></div>
+    <div class="col">
       <ul class="qindex">
-        {CASES.map((c) => (
+        {LISTED.map((c) => (
           <li id={`q-${c.slug}`}>
             {tileFor(c.slug) && (
-              <a class="qshot" href={plainUrl(c.slug) ?? dashUrl(c.slug)}
-                 aria-hidden="true" tabindex="-1">
+              <a class="qshot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
                 <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
               </a>
             )}
-            <p class="qfor">{c.audience}</p>
-            <h3><a href={plainUrl(c.slug) ?? dashUrl(c.slug)}>{c.question}</a></h3>
-            <p class="qans">{c.answer}</p>
-                {/* The operational verdict, so someone comparing ten cases need not open
-                    ten pages to find which are deployable. Same register field the plain
-                    pages render, distributed to them by ops/readiness. */}
-                {c.operational && (
-                  <p class="qops">
-                    <span class="stamp">{c.operational.verdict.toUpperCase()}</span>
-                    {" · "}
-                    <a href={`${plainUrl(c.slug) ?? dashUrl(c.slug)}#operations`}
-                      >in daily operations<span aria-hidden="true"> →</span></a>
-                  </p>
-                )}
-            <p class="qlinks">
-              {plainUrl(c.slug) && <a href={plainUrl(c.slug)}>Read the answer<span aria-hidden="true"> →</span></a>}
-              <a href={dashUrl(c.slug)}>{dashLabel(c.slug)}<span aria-hidden="true"> →</span></a>
-              <a href={methodsUrl(c.slug)}>How it was checked<span aria-hidden="true"> →</span></a>
-              {deepSet.has(c.slug) && <a href={`#${c.slug}`}>In full depth below<span aria-hidden="true"> ↓</span></a>}
-            </p>
+            <div class="qbody">
+              <p class="topic">{TOPIC[c.slug]}</p>
+              <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
+              <p class="qans">{c.answer}</p>
+              <p class="qlinks">
+                <a href={`/${c.slug}/`}>Read the story<span aria-hidden="true"> →</span></a>
+                <a href={methodsUrl(c.slug)}>The long read<span aria-hidden="true"> →</span></a>
+              </p>
+            </div>
           </li>
         ))}
       </ul>
+      <p class="dim more">A few more questions are on my desk. They'll show up here when they're done.</p>
       <p class="go">
-        <a href="/stack/">What all of it is built with<span aria-hidden="true"> →</span></a>
-        <a href="/standards/">How a result gets to count<span aria-hidden="true"> →</span></a>
+        <a href="/standards/">How I check things<span aria-hidden="true"> →</span></a>
+        <a href="/stack/">The tools I use<span aria-hidden="true"> →</span></a>
+        <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
       </p>
     </div>
   </section>
-
-  {/* ─────────────────────────────  POVERTY  ───────────────────────────── */}
-  <section class="sec case wide" id="poverty">
-    <div class="rail">Validation design<span>{P.units} regencies</span></div>
-    <div class="col wide">
-      <p class="topic">Poverty mapping from space</p>
-      {/* The heading was the three scores. On a page whose index is written in
-           questions, a heading made of figures reads as a different site. The claim goes
-           up here and the figures move one line down, still from the record. */}
-      <h2>The same model looks twice as accurate, depending only on how you test it</h2>
-      <p class="dim">
-        {f2(P.validation[0].r2)}, {f2(P.validation[1].r2)} or {f2(P.validation[2].r2)},
-        on the three fold designs below — same model, same data, three ways of asking.
-      </p>
-      <p>
-        A LightGBM model predicting regency poverty rate from {P.features} features across
-        five families — {Object.entries(P.families).map(([k, v]) => `${k} (${v})`).join(", ")} —
-        built from night-time lights, building footprints, land cover and population.
-        Nothing about the model changes between these three rows. Only the fold design
-        does.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Validation design</th><th class="num">Folds</th><th class="num">R²</th><th>What it answers</th></tr></thead>
-          <tbody>
-            {P.validation.map((v, i) => (
-              <tr class={i === P.validation.length - 1 ? "keep" : ""}>
-                <td><b>{v.design}</b></td>
-                <td class="num dim">{v.folds}</td>
-                <td class="num big">{f3(v.r2)}</td>
-                <td class="dim">{v.what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Choosing the first row would have been defensible, conventional, and wrong by
-        <b>0.26 of R²</b>. Neighbouring regencies are similar, so a random fold leaves the
-        answer next door; blocking at 200 km removes some of that, and holding out a whole
-        province removes it properly. <b>{f3(P.validation[2].r2)} is the number a reader
-        gets.</b>
-      </p>
-
-      <h3>Where the remaining skill actually comes from</h3>
-      <p>
-        Reporting the honest R² is not the same as understanding it, so the case
-        decomposes it — and the answer is uncomfortable.
-      </p>
-      <ul class="findings">
-        <li><b>{pc(P.offset_share_of_sse)} of the squared error is a single constant per
-          province.</b> The model is substantially recovering each province's own offset
-          rather than seeing poverty.</li>
-        <li><b>Within a province, R² is {f3(P.within_province_r2)}.</b> Rank a province's
-          own regencies against each other and the model is close to blind — which is
-          exactly the comparison a targeting decision would need.</li>
-        <li><b>On cities, R² is {f3(P.kota_r2)}</b> against {f3(P.kabupaten_r2)} on rural
-          regencies. Worse than predicting the mean. A single national figure hides that
-          completely.</li>
-        <li><b>A naive temporal split reports {f3(P.temporal.naive)}.</b> Removing the
-          leakage takes the same model to {f3(P.temporal.strict)}. Both numbers are
-          published, because the first one is the one most write-ups would print.</li>
-        <li><b>Ridge on the same features and the same folds: {f3(P.ridge_lopo_r2)}.</b>
-          The gradient boosting is earning its complexity — which is worth checking rather
-          than assuming.</li>
-      </ul>
-      <p class="demo">
-        <b>What this demonstrates.</b> Knowing that a validation design is a modelling
-        decision, that a spatial target leaks through geography, and that a headline metric
-        can be almost entirely composed of structure the model was handed rather than
-        signal it found.
-      </p>
-      <p class="go">
-        <a class="strong" href="/poverty/">Open the dashboard<span aria-hidden="true"> →</span></a>
-        <a href="/poverty/plain/">In plain language<span aria-hidden="true"> →</span></a>
-        <a href="/poverty/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <span class="code">Code:</span>
-        <a href={blob("cases/poverty-map/pipeline/model.py")}><code>model.py</code><span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/poverty-map/pipeline/review.py")}><code>review.py</code><span aria-hidden="true"> →</span></a>
-      </p>
-    </div>
-  </section>
-
-  {/* ──────────────────────────────  RICE  ─────────────────────────────── */}
-  <section class="sec case wide" id="rice">
-    <div class="rail">Data engineering<span>{n(R.scenes)} radar scenes</span></div>
-    <div class="col wide">
-      <p class="topic">Java's rice harvest, from radar</p>
-      <h2>Right where it fires, blind to most of the crop — and an experiment showing why</h2>
-      <p class="dim">
-        It agrees with an independent rice map {pc(R.precision)} of the time on the cells
-        it flags, and finds {pc(R.recall)} of the fields that map calls rice.
-      </p>
-      <p>
-        {n(R.scenes)} Sentinel-1 scenes over {R.regencies} of Java's largest rice
-        regencies, {R.first} to {R.last}, reduced to per-cell backscatter time series —
-        {n(R.cells_one_regency)} cells × {R.acquisitions_one_regency} acquisitions in
-        {R.one_regency} alone, a median of {R.median_obs_per_cell} observations per cell. C-band
-        radar because it sees through monsoon cloud, which optical cannot.
-      </p>
-      <p>
-        <b>Precision is the one statistic a detector can always buy by finding fewer
-        fields</b>, so the interesting question is what limits recall. The case's first
-        write-up blamed cell size. The experiment below shows it is not.
-      </p>
-
-      <h3>The experiment: same fields, same detector, fewer looks</h3>
-      <p>
-        {R.thinning.kabupaten}, {n(R.thinning.cells)} known rice cells,
-        {" "}{R.thinning.seasons} seasons. Acquisitions are removed from the record and the
-        unchanged detector re-runs. Soil, variety, weather, thresholds and code are all
-        held constant — only the revisit interval moves.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th class="num">Median gap</th><th class="num">Acquisitions</th><th class="num">Crop cycles found</th><th class="num">vs full record</th><th class="num">Extent recall</th></tr></thead>
-          <tbody>
-            {R.thinning.ladder.map((l, i) => (
-              <tr class={i === 0 ? "keep" : ""}>
-                <td class="num"><b>{l.gap_days} days</b></td>
-                <td class="num dim">{l.acquisitions}</td>
-                <td class="num">{n(l.cycles)}</td>
-                <td class="num big">{pc(l.cycles_vs_full)}</td>
-                <td class="num dim">{pc(l.extent_recall)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Doubling the revisit interval from {R.thinning.ladder[0].gap_days} to
-        {" "}{R.thinning.ladder[1].gap_days} days costs
-        {" "}<b>{pc(1 - R.thinning.ladder[1].cycles_vs_full)} of the crop cycles</b>. The
-        binding constraint is how often the satellite looks, not how finely it resolves —
-        and across regencies the correlation between revisit gap and extent recall is
-        {" "}<b>{f2(R.revisit_corr)}</b>.
-      </p>
-
-      <h3>What it is actually good for</h3>
-      <ul class="findings">
-        <li><b>The date, not the hectares.</b> Monthly area correlates with the official
-          series at {f2(R.timing.xcorr_at_zero)} — near nothing. Allow a
-          {" "}{R.timing.lag_months}-month systematic lag and the same series correlates at
-          {" "}<b>{f2(R.timing.xcorr_at_lag)}</b>. The instrument recovers <em>when</em> the
-          harvest lands, which is the more useful product, and not the quantity it was
-          built to estimate.</li>
-        <li><b>Calibration, scored on a hold-out rather than in-sample.</b> Uncalibrated
-          monthly R² {f2(R.calibration.uncalibrated_r2)} → in-sample
-          {" "}{f2(R.calibration.in_sample_r2)} → <b>hold-out
-          {" "}{f2(R.calibration.holdout_r2)}</b>. Reporting only the middle number is the
-          usual way this gets published.</li>
-        <li><b>The benchmark was checked before it was trusted.</b> The official survey
-          changed method in {R.benchmark_break_year}, a {R.benchmark_break_pct}% step —
-          {" "}four years before this record opens on {R.record_opens}, so it cannot explain
-          the shortfall. Ruling that out mattered more than any model change.</li>
-      </ul>
-      <p class="demo">
-        <b>What this demonstrates.</b> Satellite ingest and reduction at volume; designing
-        a controlled experiment on a pipeline you already built; and being willing to
-        conclude that the product is a different quantity than the one you set out to
-        measure.
-      </p>
-      <p class="go">
-        <a class="strong" href="/rice/">Open the dashboard<span aria-hidden="true"> →</span></a>
-        <a href="/rice/plain/">In plain language<span aria-hidden="true"> →</span></a>
-        <a href="/rice/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <span class="code">Code:</span>
-        <a href={blob("cases/rice-security/pipeline/ingest_sar.py")}><code>ingest_sar.py</code><span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/rice-security/pipeline/audit.py")}><code>audit.py</code><span aria-hidden="true"> →</span></a>
-      </p>
-    </div>
-  </section>
-
-  {/* ──────────────────────────────  HAZE  ─────────────────────────────── */}
-  <section class="sec case wide" id="haze">
-    <div class="rail">Operational modelling<span>{n(H.fwi_rows)} rows</span></div>
-    <div class="col wide">
-      <p class="topic">Fire and haze early warning</p>
-      <h2>Better than the index fire services use today, one day ahead</h2>
-      <p class="dim">
-        Given one square that burned and one that did not, it puts them in the right
-        order {pc(H.vs_fwi.model)} of the time against the operational index's
-        {" "}{pc(H.vs_fwi.fwi)}, on the same rows.
-      </p>
-      <p>
-        Day-ahead fire risk over {n(H.cells)} cells, trained on {n(H.fwi_rows)} rows of
-        weather and fire history across {H.fwi_years} years. The positive class is
-        {" "}<b>{(H.base_rate * 100).toFixed(1)}%</b> of rows, so the model is scored on
-        ranking rather than accuracy, and negatives are subsampled at
-        {" "}{H.neg_sample_rate} with {H.rounds} boosting rounds.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Horizon</th><th class="num">Rows scored</th><th class="num">AUC</th></tr></thead>
-          <tbody>
-            {H.leads.map((l) => (
-              <tr>
-                <td><b>{l.days} day{l.days > 1 ? "s" : ""} ahead</b></td>
-                <td class="num dim">{n(l.n)}</td>
-                <td class="num big">{f3(l.auc)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul class="findings">
-        <li><b>The rival is an operational index, not nothing.</b> On the same
-          {" "}{n(H.vs_fwi.n)} rows, the Fire Weather Index scores
-          {" "}{f3(H.vs_fwi.fwi)} and this model {f3(H.vs_fwi.model)}. Beating a real
-          incumbent is the only comparison that means anything; beating a constant is not
-          a result.</li>
-        <li><b>Held out on the years that matter.</b> {H.anchors.map((a) => a.year).join(" and ")}
-          {" "}— the two catastrophic haze seasons — are excluded from training entirely
-          and scored as anchors: AUC {H.anchors.map((a) => f3(a.auc)).join(" and ")}. A
-          model that only works in ordinary years is useless for the purpose.</li>
-        <li><b>Blocked in space and in season.</b> {H.spatial.folds} spatial folds over
-          {" "}{H.spatial.blocks} blocks of {H.spatial.block_deg}°, plus season-held-out
-          folds, because fire is autocorrelated in both dimensions and a random split
-          would flatter it in both.</li>
-        <li><b>Attribution that admits when it cannot attribute.</b> A back-trajectory
-          ensemble over {n(H.trajectory.parcels)} parcels and
-          {" "}{n(H.trajectory.receptor_days)} receptor-days names a likely source province
-          for smoke — and reports that <b>{pc(H.trajectory.unattributable)} of receptor-days
-          have no attributable source at all.</b> The naming is stable for
-          {" "}{pc(H.trajectory.stable_at_48h)} of episodes when the trajectory is truncated
-          at 48 hours, and agrees with observed bearing within 30° for
-          {" "}{pc(H.trajectory.bearing_within_30)} of them.</li>
-      </ul>
-      <p class="demo">
-        <b>What this demonstrates.</b> Imbalanced ranking problems scored the way they
-        should be, a baseline that is a real operational system, hold-out chosen for
-        consequence rather than convenience, and a downstream attribution step that
-        publishes its own failure rate.
-      </p>
-      <p class="go">
-        <a class="strong" href="/haze/">Open the dashboard<span aria-hidden="true"> →</span></a>
-        <a href="/haze/plain/">In plain language<span aria-hidden="true"> →</span></a>
-        <a href="/haze/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <span class="code">Code:</span>
-        <a href={blob("cases/fire-haze/pipeline/risk.py")}><code>risk.py</code><span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/fire-haze/pipeline/transport.py")}><code>transport.py</code><span aria-hidden="true"> →</span></a>
-      </p>
-    </div>
-  </section>
-
-  {/* ────────────────────────────  THE REST  ───────────────────────────── */}
 </Page>
 
 <style>
-  /* The index. One entry per case: audience, question, answer, links. Generated from
-     data/cases.js so adding a case is one edit in one file. */
-  .qindex { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 1px;
-    background: var(--rule); border: 1px solid var(--rule); }
-  .qindex > li { background: var(--ground); padding: 0 0 1.05rem; display: flex;
-    flex-direction: column; }
-  .qindex > li > :not(.qshot) { padding-left: 1.2rem; padding-right: 1.2rem; }
-  /* Every case has art, and all ten are purpose-drawn SVGs animated with the
-     phenomenon they measure. The index is where a reader browses, so this is where the
-     art earns its weight. */
-  .qshot { display: block; margin: 0 0 0.9rem; overflow: hidden;
-    border-bottom: 1px solid var(--rule); background: var(--panel); }
-  /* The tiles are all drawn at 400x240 — 5:3 — so the ratio below matches the art
-     exactly and nothing is cropped or letterboxed. Forcing 16:6 with `cover` had sliced
-     better than a third off the height of every one of them, which is the whole picture
-     in some. `contain` is kept rather than `cover` so that a future tile drawn at some
-     other ratio letterboxes, which is a better failure than a silent crop. */
-  .qshot img { display: block; width: 100%; aspect-ratio: 5 / 3;
-    object-fit: contain; background: var(--panel); }
-  @media (min-width: 60rem) { .qindex { grid-template-columns: 1fr 1fr; } }
-  .qfor { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 0.4rem; }
-  .qindex h3 { font-family: var(--serif); font-size: 1.14rem; line-height: 1.3;
-    font-weight: 600; margin: 0 0 0.45rem; text-wrap: pretty; }
-  .qindex h3 a { color: var(--ink); text-decoration: none; }
-  .qindex h3 a:hover { color: var(--accent); }
-  .qans { font-family: var(--sans); font-size: 0.85rem; line-height: 1.55;
-    color: var(--muted); margin: 0 0 0.7rem; max-width: 60ch; }
-  .qlinks { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; margin: 0;
-    font-family: var(--sans); font-size: 0.78rem; }
-  .qlinks a { color: var(--muted); text-decoration: none;
-    border-bottom: 1px solid var(--rule); }
-  .qlinks a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-
   .hero { padding-bottom: 0.5rem; }
+  .hero h1 { font-size: clamp(1.85rem, 3.8vw, 2.6rem); max-width: 24ch; }
+  .hero .lead { max-width: 60ch; }
   .eyebrow {
     font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
     letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
     margin: 0 0 1.1rem;
   }
-  .hero h1 { max-width: 26ch; }
-  /* `.sec .col.wide { max-width: none }` lived here and was a no-op: the clamp is
-     the grid track on .sec, not a max-width on the item. Use `class="sec wide"`. */
-  .case .col > p { max-width: 74ch; }
-
-  .topic { font-family: var(--sans); font-size: 0.7rem; font-weight: 600;
-    letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
-    margin: 0 0 0.5rem; }
-  .case h2 { max-width: 30ch; }
-  .case h3 { margin-top: 2rem; }
-
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.dim { color: var(--muted); }
-  td.big { font-weight: 600; color: var(--ink); font-size: 1.02rem; }
-  tr.keep td.big { color: var(--accent); }
-
-  .findings { list-style: none; padding: 0; margin: 0.8rem 0 0;
-    font-family: var(--sans); font-size: 0.88rem; line-height: 1.62; color: var(--muted); }
-  .findings li { padding: 0.9rem 0; border-top: 1px solid var(--rule); max-width: 74ch; }
-  .findings b { color: var(--ink); font-weight: 600; }
-
-  .demo { font-family: var(--sans); font-size: 0.88rem; line-height: 1.6;
-    color: var(--muted); border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem;
-    margin: 1.8rem 0 0; max-width: 72ch; }
-  .demo b { color: var(--ink); }
-
-  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.5rem 0 0;
-    font-family: var(--sans); font-size: 0.88rem; }
-  .go a { color: var(--muted); text-decoration: none;
-    border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
-  .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .go a.strong { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  /* "Code:" labels the file links that follow it, so it sits closer to them than the
-     row's gap would put it. */
-  .go .code { color: var(--muted); margin-right: -1.1rem; }
-  .go a code { font-family: var(--mono); font-size: 0.86em; }
-
-  .strip { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1px;
+  /* One question per row: the picture on the left, the question, its answer and the two ways in on the right. */
+  .qindex { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px;
     background: var(--rule); border: 1px solid var(--rule); }
-  .strip > li { background: var(--ground); display: flex; flex-direction: column;
-    padding: 0; }
-  .strip .shot { display: block; overflow: hidden; background: var(--panel);
-    border-bottom: 1px solid var(--rule); }
-  .strip .shot img { display: block; width: 100%; aspect-ratio: 16 / 9;
-    object-fit: cover; transition: transform .4s ease; }
-  .strip > li:hover .shot img { transform: scale(1.04); }
-  @media (prefers-reduced-motion: reduce) {
-    .strip .shot img { transition: none; }
-    .strip > li:hover .shot img { transform: none; }
-  }
-  .strip .body { padding: 0.9rem 1rem 1rem; }
-  .strip .name { font-family: var(--sans); font-size: 0.94rem; font-weight: 600;
-    color: var(--ink); text-decoration: none; }
-  .strip .name:hover { color: var(--accent); }
-  .strip span { display: block; margin-top: 0.25rem; font-family: var(--sans);
-    font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
-  .strip em { display: block; margin-top: 0.45rem; padding-top: 0.45rem;
-    border-top: 1px solid var(--rule); font-family: var(--sans);
-    font-size: 0.79rem; font-style: normal; line-height: 1.5;
-    color: var(--muted); opacity: 0.9; }
-
-  /* the operational verdict line under each case answer */
-  .qops { margin: 0.35rem 0 0; font-size: 12px; letter-spacing: 0.02em; }
-  .qops .stamp { color: var(--faint); }
+  .qindex > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.3rem;
+    background: var(--ground); padding: 1.2rem; margin: 0; }
+  @media (max-width: 640px) { .qindex > li { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; } }
+  .qshot { display: block; overflow: hidden; border: 1px solid var(--rule); background: var(--panel); align-self: start; }
+  .qshot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: contain;
+    background: var(--panel); }
+  .qbody { min-width: 0; }
+  .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.45rem; }
+  .qindex h2 { font-family: var(--serif); font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }
+  .qindex h2 a { color: var(--ink); text-decoration: none; }
+  .qindex h2 a:hover { color: var(--accent); }
+  .qans { font-family: var(--sans); font-size: 0.9rem; line-height: 1.58; color: var(--ink); margin: 0; max-width: 62ch; }
+  .qlinks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.9rem 0 0;
+    font-family: var(--sans); font-size: 0.8rem; }
+  .qlinks a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .qlinks a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .more { margin: 1.2rem 0 0; font-size: 0.92rem; }
+  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.2rem 0 0;
+    font-family: var(--sans); font-size: 0.88rem; }
+  .go a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+  .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 </style>

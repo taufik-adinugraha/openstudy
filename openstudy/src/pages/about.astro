@@ -18,8 +18,9 @@
 // a public page must never carry "[TODO]". The build prints what is absent, so the gap
 // is visible to whoever maintains the page and invisible to whoever reads it.
 import Page from "../layouts/Page.astro";
-import G from "../data/gates.json";
-import { CASES } from "../data/cases.js";
+// Only the listed cases are counted here (LISTED in data/cases.js). The check tallies in data/gates.json count every
+// case directory, unlisted ones included, so this page says what the checks are without a number.
+import { LISTED, Word } from "../data/cases.js";
 
 const ME = {
   name: "Taufik Adi Nugraha",
@@ -68,11 +69,11 @@ if (missing.length) {
         full of people can argue with.
       </p>
       <p>
-        <b>That middle part is what I do.</b> {CASES.length} worked examples are on this
+        <b>That middle part is what I do.</b> {Word(LISTED.length)} worked examples are on this
         site, built end to end on Indonesian public data, each answering a question
-        somebody actually asks — whether a neighbourhood is sinking, how much of a city a
-        person can reach in an hour, whether a deforestation alert near a mill means
-        anything.
+        somebody actually asks — whether Indonesia's 5% growth is real, whether El Niño
+        will shrink the rice harvest or only delay it, whether the country's electricity is
+        getting cleaner.
       </p>
       {ME.background && (
         <p>
@@ -158,12 +159,11 @@ if (missing.length) {
         the thing that should persuade anyone.
       </p>
       <p>
-        So the work does not rest on it. Across the {G.cases} cases,
-        <b>{G.checks} checks</b> were written down before the analysis ran —
-        thresholds set in advance, so a result could fail. <b>{G.failed} of them
-        failed.</b> All {G.failed} are published, on the page of the case they belong to,
-        next to the finding they qualify. {G.pending} remain unresolved and are labelled
-        as unresolved.
+        So the work does not rest on it. In every case, <b>the checks</b> were written
+        down before the analysis ran — thresholds set in advance, so a result could fail.
+        <b>Some of them failed.</b> Every one that failed is published, on the page of the
+        case it belongs to, next to the finding it qualifies. Any still unresolved are
+        labelled as unresolved.
       </p>
       <p>
         Every figure on every page is read from the record its pipeline wrote, not typed

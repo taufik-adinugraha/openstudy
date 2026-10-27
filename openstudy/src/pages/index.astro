@@ -1,472 +1,146 @@
 ---
-// The front door.
+// The front door, rewritten 27 October 2026 in the owner's own voice. Their brief: this site is "collection of my
+// curiosity on questions popped up in my head, that makes me want to go deeper, and visualize it, of course should be
+// backed by valid data and reasoning ... it's not academic publications it's just my playground to entertain my
+// curiosity." So the page talks the way a person talks, and keeps the rigour in what it promises rather than in its tone.
 //
-// This page used to open "You did the research. It still lives in a PDF." — a pitch to
-// an academic with a finished paper who wanted it revived. That is not what this is for.
-// The direction is a portfolio: someone deciding whether the person who built this can
-// do the work, with domain specialists validating findings as a second audience.
+// What it carries, in order: who is asking and why (the hero); the questions dug into so far, each with its answer read
+// from that case's records (data/cases.js), never typed here; the house rules that keep a playground honest; the
+// lessons; an invitation. The earlier portfolio version (the checks tally, the "caught" table, two kinds of
+// collaboration) is gone: its tallies counted cases that are no longer listed, and its findings were the old stories.
 //
-// So the journal furniture is gone from here — the reusable-analysis argument, the
-// conference pitch, the four-stage service menu, the intake process, the authorship
-// tally whose headline column was a zero. What is left is what an evaluator needs:
-// what this is, three cases in depth, the findings the analysis caught, what it is
-// built with, and one short line on collaboration. /work/ carries the depth,
-// /stack/ the tools, /contribute/ the intake.
-//
-// First person, deliberately. The site used to speak as an institution ("this site will
-// not publish"), which is a strange voice for work whose point is that one person built
-// it.
-import { existsSync } from "node:fs";
+// Only the cases rebuilt in the October 2026 revamp are listed (LISTED in data/cases.js). The others still exist at
+// their addresses, unlinked, until their own rebuild is published.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
-import W from "../data/work.json";
-import G from "../data/gates.json";
-import { INSTRUMENTS } from "../data/instruments.js";
-import { FEATURED, SHOW_REST, isFeatured } from "../data/featured.js";
-import { CASES, BY_SLUG, plainUrl, dashUrl, dashLabel, methodsUrl, tileFor, word, Word } from "../data/cases.js";
+import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 
-
-const n = (x) => x.toLocaleString("en-US");
-// A sentence starting "10 are answered here" reads as a stray figure. The count still
-// comes from the instrument list, so the sentence cannot go stale.
-
-// Which cases appear comes from data/featured.js — one list, because the cases are
-// being reviewed and signed off one at a time. Jakarta is first: the most relatable
-// question on the site, the only one with a map a reader can find their own street on,
-// and the one whose finding contradicts what everyone already believes. It has no
-// /work/ entry, so its methods link goes straight to its own article.
-const deep = FEATURED.map((d) => INSTRUMENTS.find((i) => i.slug === d)).filter(Boolean);
-const rest = INSTRUMENTS.filter((i) => !isFeatured(i.slug));
-// Copy that changes with how many cases are on the page reads the list, not the
-// flag: the two are independent, and conflating them is how a page ends up saying
-// "four questions" above a single card.
-const ONE = deep.length === 1;
-// Short citation labels for the verify block: first author and year, derived from the
-// source string in the record so the label cannot outlive the citation it points at.
-const cite = (src) => {
-  const year = (src.match(/\((\d{4})\)/) || [])[1];
-  // The FIRST word, not the last: "Ohenhen et al. (2026)..." splits to "Ohenhen et al."
-  // and slice(-1) took "al.", which published "al. et al. (2026)" on the front page.
-  const first = src.split(/[,(]/)[0].trim().split(/\s+/)[0].replace(/[^\w-]/g, "");
-  return year ? `${first} et al. (${year})` : first;
-};
-// Fail the build rather than ship a link that silently degrades: every case either
-// page names must exist in the register.
-for (const slug of FEATURED) {
-  if (!BY_SLUG[slug]) throw new Error(`featured.js names "${slug}" but data/cases.js has no entry`);
-}
-// The remaining questions, in the order featured.js sets, skipping anything already in
-// a card and anything the instrument list does not carry.
-const others = CASES.filter((c) => !isFeatured(c.slug));
-
-// Who each one is for, stated as a person with a decision rather than as a method.
-// These read "Validation design", "Data engineering", "Operational modelling" before —
-// the names of techniques, which tell a reader nothing about whether the work concerns
-// them.
-
-// The hook is a question, because a statement invites agreement and a question invites
-// a click. Each one is a question somebody actually asks — and each is answerable from
-// this case, including where the answer is partly no.
-// One question per case, matching the h1 of its own plain-language page so a reader who
-// clicks lands on the same sentence they clicked. Covers all ten: the four in cards and
-// the six in the list below them.
-
-// The answer, in the plainest words the finding allows. No metric names: those were on
-// this page as a second line under every card ("0.65 by the usual check, 0.40 once
-// folds are spatially blocked") and they answered a question nobody on a front page is
-// asking yet. The evidence still exists — it is one click away on each case's own
-// technical page, where a reader who wants it goes looking.
-
-// The findings, as data rather than hand-written table rows. Only the finding itself
-// lives here — the question and the link come from the register by slug, because they
-// belong to the case. Hand-writing them meant this table still advertised "Can night
-// lights measure an economy?" for a page since reframed to "Is your night getting
-// brighter?", promising a reader one question and delivering another.
-const CAUGHT = [
-  {
-    slug: "poverty",
-    lead: "Over half the map's error was one fixed offset per province.",
-    rest: "A satellite cannot see the poverty line the roofs are judged against, so "
-      + "checking the map the usual way makes it look much more accurate than it is",
-    how: "Only a spatially-blocked fold design exposes it: a random 10-fold reports "
-      + "R\u00b2 0.65 where blocked folds report 0.395, and 57% of the squared error is "
-      + "that per-province offset. The inflation was the finding.",
-  },
-  {
-    slug: "nightlights",
-    lead: "A forecast 41% worse than guessing.",
-    rest: "Nearly everything it produced was a fixed number that would print almost "
-      + "unchanged if the satellite were switched off",
-    how: "Requires scoring against a naive rival; 99.5% of the fit was intercept. "
-      + "Without a rival it looks like skill.",
-  },
-  {
-    slug: "jakarta",
-    lead: "A map of sinking ground that does not say where it floods.",
-    rest: `Of the ${W.jakarta.already_below} neighbourhoods already below the line, `
-      + `${W.jakarta.below_with_any_flood} have ever flooded \u2014 and not one is among `
-      + `the worst-flooded parts of the city`,
-    how: `A check set before the analysis compared the exposure ranking with recorded flood `
-      + `events, against an equal-length list of the worst-flooded neighbourhoods: `
-      + `\u03c1 ${W.jakarta.flood_rho.toFixed(3)} against a `
-      + `${W.jakarta.flood_threshold.toFixed(1)} threshold. It failed, and is published as failed.`,
-  },
-  {
-    slug: "haze",
-    lead: "A smoke-tracking model that refuses to answer rather than guess.",
-    rest: `On ${Math.round(W.haze.trajectory.unattributable * 100)}% of smoky days it `
-      + "cannot name a source at all \u2014 and when it can, it agrees with the direction the "
-      + "smoke actually came from less often than the target required",
-    how: `Two of five pre-registered gates failed, both in the attribution half: bearing `
-      + `agreement within 30\u00b0 on ${Math.round(W.haze.trajectory.bearing_within_30 * 100)}% `
-      + `of ${n(W.haze.trajectory.receptor_days)} receptor days against a 70% target, and `
-      + `${(W.haze.trajectory.unattributable * 100).toFixed(1)}% of days unattributable. `
-      + `The fire-risk half passed, which is why the warning is trustworthy and the `
-      + `accusation is not.`,
-  },
-  {
-    slug: "transit",
-    lead: "A rail network whose benefit skips the people furthest out.",
-    rest: `Of everything the trains add to what people can reach, `
-      + `${Math.round(W.transit.rail_dki_share_of_gain * 100)}% lands inside Jakarta, `
-      + `which holds ${Math.round(W.transit.dki_share_of_pop * 100)}% of the region's `
-      + `people. Of that gain, `
-      + `${Math.round(W.transit.rail_top_decile_share * 100)}% goes `
-      + `to the tenth of places that could already reach the most`,
-    how: `Measured as incidence, not as an average: the gain is decomposed by where it `
-      + `lands. Rail moves the spread of access by ${W.transit.rail_gini_delta}, the `
-      + `whole bus and minibus system by ${W.transit.transit_gini_delta}. Note this is `
-      + `about distribution, not geography — Jakarta captures a larger share of the bus `
-      + `gain than of the rail gain, and both are Jakarta systems.`,
-  },
-  {
-    slug: "narrative",
-    lead: "The archive now holds a quarter of the articles it held nine years ago.",
-    rest: "Counting raw mentions would have told a confident and completely false story "
-      + "about what the world pays attention to",
-    how: "Found by checking the denominator, which nothing in the data announces.",
-  },
-  {
-    slug: "rice",
-    lead: "Accuracy bought by finding less.",
-    rest: "A detector offered 83% agreement as proof it had found the rice \u2014 but "
-      + "that figure always improves when a detector finds fewer fields",
-    how: "We had published the 83% as proof. It is not proof, because precision rises "
-      + "as recall falls, and the page now says so.",
-  },
-];
-// Ordered to match the register, so a reader scanning down meets the questions in the
-// same sequence twice rather than having to re-find them.
-//
-// This used to be filtered to the four featured cases, which was right while the others
-// were unlinked and wrong the moment they were published: it hid three findings whose
-// pages are live, under a heading that counted the survivors and read as a total.
-const ORDER = CASES.map((c) => c.slug);
-const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
-
-
-// Which cases have a plain-language version, read off the filesystem rather than
-// hand-listed: the homepage never linked these at all, so the best evidence on the
-// site that this work can be explained to a non-specialist was reachable only from
-// /work/ and the dashboards.
+// A two- or three-word topic over each card, so a skimming eye can sort the questions before reading them.
+const TOPIC = { nightlights: "The night sky", gdp: "The economy", elnino: "Rice and rain", energy: "Electricity" };
 ---
 
 <Page
-  title="Advanced analytics on Indonesian public data"
-  description={`Is your neighbourhood sinking? Where will tomorrow's smoke come from? ${Word(CASES.length)} questions about Indonesia answered from public satellite and official data — advanced analytics, machine learning and interactive visualization, with every check that failed published alongside the ones that passed.`}
+  title="Curious about Indonesia"
+  description="Questions about Indonesia that got stuck in my head (is the 5% growth real, is my night getting brighter, will El Niño shrink the rice harvest), chased down with public data, tested properly and drawn so they are easy to see."
   current="/"
 >
   <section class="hero">
-    <p class="eyebrow">
-      <a href="/standards/#sources">{S.sources.length} public data sources</a> · Indonesia ·
-      {SHOW_REST && (
-        <><a href="/work/">{CASES.length} questions answered</a> · </>
-      )}
-      <a href={S.repo}>the code is public</a>
-    </p>
-    {/* This read "Advanced analytics, machine learning, interactive visualization —
-         tested until something breaks." A list of the three things I do, which is a
-         useful thing for the person doing them to say and a useless thing for a reader
-         who came with a question. The keywords still do their scanning and search work
-         in the page description and on /stack/; the headline now carries the message. */}
-    <h1>Hard questions about Indonesia, answered from public data —<br /><em>including the ones the data cannot answer.</em></h1>
-    {/* The site spoke in the first person for its whole length and never said who "I"
-         was: the name appeared nowhere on this page, and neither did an email. A reader
-         could admire the work and have no way to reach the person who did it. */}
+    <p class="eyebrow">Indonesia · public data · <a href={S.repo}>the code is public</a></p>
+    <h1>Questions that popped into my head, <em>chased down with public data.</em></h1>
     <p class="byline">
       <b>Taufik Adi Nugraha</b> ·
       <a href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a> ·
       <a href={S.repo}>GitHub</a> ·
       <a href="/about/">more about me</a>
     </p>
-    {/* This read "the data to answer them is usually already public — just never in a
-        form anyone can use", which is a criticism of whoever published it. Several of
-        the sources ARE government agencies — BPS among them — and this site's own case
-        pages treat their figures as the benchmark to be measured against: the rice page
-        says in as many words that nothing there suggests the official survey is wrong.
-        So the front page was insulting both the reader and the data the rest of the site
-        relies on. The structural version is truer anyway: the difficulty is not the
-        quality of any one source, it is that answering a decision needs several of them
-        joined, and joining them is nobody's mandate. */}
     <p class="lead">
-      Is my neighbourhood sinking? Where will tomorrow's smoke come from? When does the
-      rice come in? People and governments ask these questions, and the data to answer
-      them has usually already been published. It was published to do a different job —
-      a statistical yearbook, a satellite archive, a compliance record — so answering a
-      decision with it means joining {S.sources.length} sources that were never designed
-      to meet, and then testing the result until something breaks.
-      <b>That is the part I do.</b>
+      Some questions just won't leave me alone. Is Indonesia's 5% growth real? Why does the night sky look brighter
+      than it used to? When El Niño comes back, does the rice harvest shrink, or just arrive late? When one sticks, I
+      go digging: I find the public data, test the idea properly, and draw what I find so it's easy to see.
     </p>
     <p class="lead">
-      {ONE
-        ? "One is below, in full. It says plainly what it is good for and what it must not be used for — because the second half is what makes the first half safe to act on."
-        : `${Word(CASES.length)} are answered here. Each one says plainly what it is good for and what it must not be used for — because the second half is what makes the first half safe to act on.`}
+      This is my playground, not an academic journal, so I write the way I'd talk. The checking is the serious part:
+      every number is read straight from a public record, every test is written down before I look at the result,
+      and when the answer is "no" or "we can't tell", the page says so.
     </p>
-    {/* The tally that stood here counted rows modelled and satellite scenes. That is
-         the size of the machine, not the value of the answer, and a government or an
-         NGO reading this page does not buy machinery. Scope now lives in the eyebrow
-         and the detail on /stack/. */}
-    {/* "Who is this guy, and is this credible?" is the first question an unknown
-         author gets, and the site could answer it — just not quickly. The strongest
-         evidence sat around sentence 25, and the two places this work can be checked
-         against somebody else's published result were not on the page at all.
-         Four lines, every figure from a record, each pointing at where to verify it. */}
-    <ul class="verify">
-      <li>
-        <b>{G.checks} checks written before the analysis ran</b>, thresholds set so a
-        result could fail. <b>{G.failed} failed.</b> All {G.failed} are published, next
-        to the finding they qualify. <a href="#caught">See them</a>
-      </li>
-      <li>
-        <b>Reproduces a published measurement</b> to
-        {W.literature.reproduces.max_err_cm_yr} cm/yr, and agrees with independent ground
-        stations. <a href="/jakarta/article/">Jakarta, against {cite(W.literature.reproduces.source)}</a>
-      </li>
-      <li>
-        <b>Contradicts a published finding</b> — {W.literature.contradicts.ours_r2}
-        where the paper reports {W.literature.contradicts.published_r2} — and identifies
-        the cause rather than claiming the win.
-        <a href="/nightlights/plain/">Night lights, against {cite(W.literature.contradicts.source)}</a>
-      </li>
-      <li>
-        <b>Every figure is read from the record its pipeline wrote</b>, never typed, so a
-        chart and a sentence cannot disagree. <a href={S.repo}>The code is public</a>
-      </li>
-      <li>
-        <b>The judgement calls are written down too</b>, with the errors that had to be
-        corrected in public. <a href="/people/">Decisions and corrections</a>
-      </li>
-    </ul>
-    {/* There was a third, PRIMARY button here reading "Is your neighbourhood sinking?"
-        and pointing at /jakarta/plain/. Removed: this row closes the block about why
-        the work can be believed — replication, contradiction, figures read from the
-        record, decisions written down — and a reader who has just finished that wants
-        to see everything or to make contact, not one specific case. It also mixed
-        kinds (two categories beside one sample question), took the strongest visual
-        emphasis on the page for a single case, and hardcoded Jakarta as a favourite
-        that would age badly as cases are added. Jakarta still leads the question cards
-        above, where it has its tile and its answer beside it. */}
-    <p class="ctas">
-      {SHOW_REST && (
-        <a class="cta" href="/work/">All {CASES.length} questions</a>
-      )}
-      <a class="cta ghost" href="#collaborate">Work with me</a>
-    </p>
-
   </section>
 
-  <section class="sec" id="three">
-    <div class="rail">{ONE ? "The question" : `${Word(deep.length)} questions`}<span>in depth</span></div>
-    <div class="col wide">
-      <h2>{ONE ? "A question worth asking, and what came back" : `${Word(deep.length)} questions worth asking, and what came back`}</h2>
-      <p>
-        {ONE
-          ? "Half of this answer is a no — said here rather than buried, because a client who is told what work cannot do can trust what it can."
-          : "Two of these answers are partly no — said here rather than buried, because a client who is told what work cannot do can trust what it can."}
+  <section class="sec wide" id="questions">
+    <div class="rail">So far<span>{Word(LISTED.length)} questions</span></div>
+    <div class="col">
+      <h2>What I've dug into so far</h2>
+      <p class="intro">
+        Each one opens with the answer, then shows how I got there, with charts and maps you can play with. Behind
+        each is a longer read with every check, for anyone who wants all of it.
       </p>
-      <ul class="three">
-        {deep.map((i) => (
+      <ul class="cards">
+        {LISTED.map((c) => (
           <li>
-            {tileFor(i.slug) && (
-              <a class="card-shot" href={plainUrl(i.slug) ?? dashUrl(i.slug)}
-                 aria-hidden="true" tabindex="-1">
-                <img src={tileFor(i.slug).src} alt="" loading="lazy" decoding="async" />
+            {tileFor(c.slug) && (
+              <a class="card-shot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
+                <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
               </a>
             )}
-            <p class="shows">{BY_SLUG[i.slug].audience}</p>
-            <h3><a href={plainUrl(i.slug) ?? dashUrl(i.slug)}>{BY_SLUG[i.slug].question}</a></h3>
-            <p class="claim">{BY_SLUG[i.slug].answer}</p>
-            <p class="cname">{i.title}</p>
+            <p class="topic">{TOPIC[c.slug]}</p>
+            <h3><a href={`/${c.slug}/`}>{c.question}</a></h3>
+            <p class="claim">{c.answer}</p>
             <p class="links">
-              {plainUrl(i.slug) && (
-                <a href={plainUrl(i.slug)}>Read the answer<span aria-hidden="true"> →</span></a>
-              )}
-              <a href={dashUrl(i.slug)}>{dashLabel(i.slug)}<span aria-hidden="true"> →</span></a>
-              <a href={methodsUrl(i.slug)}>How it was checked<span aria-hidden="true"> →</span></a>
+              <a href={`/${c.slug}/`}>Read the story<span aria-hidden="true"> →</span></a>
+              <a href={methodsUrl(c.slug)}>The long read<span aria-hidden="true"> →</span></a>
             </p>
           </li>
         ))}
       </ul>
-      {/* Moved below the cards from above them: it explains the three links a reader
-           has just seen on every card, and above the cards it was one more paragraph
-           between someone arriving and someone clicking. */}
-      <p class="dim">
-        {ONE ? "This question has" : "Each of these has"} <b>three ways in</b>, all
-        built from the same record — an <b>interactive dashboard</b> to explore, a
-        <b>plain-language</b> write-up anyone can read, and a <b>technical</b> one with
-        the methods and every check that failed. None can disagree with the others: every
-        number in all three is read from the same record, not typed by hand.
-      </p>
-      {SHOW_REST && others.length > 0 && (
-        <div class="more">
-          <p class="mtitle">{Word(others.length)} more questions, answered the same way</p>
-          <ul class="qlist">
-            {others.map((c) => (
-              <li>
-                {tileFor(c.slug) && (
-                  <a class="qthumb" href={plainUrl(c.slug) ?? dashUrl(c.slug)}
-                     aria-hidden="true" tabindex="-1">
-                    <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
-                  </a>
-                )}
-                <div class="qbody">
-                  <a href={plainUrl(c.slug) ?? dashUrl(c.slug)}>{c.question}</a>
-                  <span class="qfor">{c.audience}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {SHOW_REST && (
-        <p class="go">
-          <a class="strong" href="/work/">All {CASES.length} questions, with the answers<span aria-hidden="true"> →</span></a>
-          <a href="/standards/">How a result gets to count<span aria-hidden="true"> →</span></a>
-        </p>
-      )}
+      <p class="dim more">A few more questions are on my desk. They'll show up here when they're done.</p>
     </div>
   </section>
 
-  <section class="sec" id="caught">
-    <div class="rail">Analysis<span>what the checks found</span></div>
-    <div class="col wide">
-      <h2>Where the data said something nobody expected</h2>
-      {/* This paragraph used to say only that the findings were a selection, because
-           the total could not be counted: the ten cases expressed a verdict six
-           different ways and three attempts to tally them gave three wrong answers.
-           ops/gates now reads every convention and refuses to guess, so the page can
-           state the real figure — which is a much stronger claim than the selection. */}
-      <p>
-        Across the {G.cases} cases, <b>{G.checks} checks</b> were written down before the
-        analysis ran. <b>{G.failed} of them failed</b>, {G.pending} are unresolved, and
-        every one is published. Below are {word(caught.length)} of those results, chosen
-        because each changed what its answer could honestly be used for.
+  <section class="sec" id="rules">
+    <div class="rail">House rules<span>casual, not careless</span></div>
+    <div class="col">
+      <h2>A playground with rules</h2>
+      <ul class="rules">
+        <li>
+          <b>Public data only.</b> Official statistics, weather records and satellite pictures that anyone can get.
+          My code is public too, so you can rerun any of it.
+        </li>
+        <li>
+          <b>Numbers are read, never typed.</b> Every figure on a page, in a chart or in a video is read straight from
+          the record a script wrote, so a sentence can't quietly disagree with its chart.
+        </li>
+        <li>
+          <b>The test comes first.</b> Before I look at an answer, I write down how I'll judge it and what counts as a
+          pass, so I can't move the goalposts afterwards.
+        </li>
+        <li>
+          <b>A "no" stays on the page.</b> Tests that failed, and things the data can't tell, sit right next to the
+          answers.
+        </li>
+      </ul>
+      <p class="go">
+        <a class="strong" href="/standards/">How I check things<span aria-hidden="true"> →</span></a>
+        <a href="/stack/">The tools I use<span aria-hidden="true"> →</span></a>
+        <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
       </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>What came back</th><th>Which question</th></tr></thead>
-          <tbody>
-            {caught.map((c) => (
-              <tr>
-                <td><b>{c.lead}</b> {c.rest}</td>
-                <td><a href={plainUrl(c.slug) ?? dashUrl(c.slug)}>{BY_SLUG[c.slug].question}</a></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {/* This was a third table column, in front of everyone. It is the most
-           convincing material on the site for one reader in twenty and noise for the
-           rest, so it folds. */}
-      <details class="how">
-        <summary><span>How {caught.length === 1 ? "this" : "each of these"} was caught</span><span class="gcount">for the technically minded</span></summary>
-        <dl>
-          {caught.map((c) => (
-            <div><dt>{BY_SLUG[c.slug].question}</dt><dd>{c.how}</dd></div>
-          ))}
-        </dl>
-      </details>
     </div>
   </section>
 
-  <section class="sec" id="how">
-    <div class="rail">Built with<span>and where to check</span></div>
-    <div class="col wide">
-      <h2>Everything here can be checked</h2>
+  <section class="sec" id="learn">
+    <div class="rail">Learn<span>play with the tools</span></div>
+    <div class="col">
+      <h2>Things I had to learn along the way</h2>
       <p>
-        Every figure on every page is read from a record a pipeline wrote, not typed in
-        by hand — so a number on a chart and the same number in a sentence cannot drift
-        apart. The data comes from {S.sources.length} public sources, and none of it
-        arrives in a usable shape.
+        Some questions needed a new tool first: how satellites see the ground, how a small neural network reads a
+        picture, how to test a model without fooling yourself. So I built the lessons I wished I'd had. They're small
+        interactive pages on made-up data, so you can poke at them and break things safely.
       </p>
+      <p class="go"><a class="strong" href="/learn/">Open the lessons<span aria-hidden="true"> →</span></a></p>
+    </div>
+  </section>
+
+  <section class="sec" id="hello">
+    <div class="rail">Say hello<span>or tell me I'm wrong</span></div>
+    <div class="col">
+      <h2>Know something I don't?</h2>
       <p>
-        <a href="/stack/">/stack/</a> lists every tool with its version and a link to the
-        file that uses it, generated from the repository rather than typed, so it cannot
-        name a library the code does not install. <a href="/standards/">/standards/</a>
-        is the rule a result has to pass before it appears here at all.
+        If you know one of these subjects from the inside, you can add what the data alone can't tell: what a result
+        means on the ground. Spotted a mistake, know a better record, or have a question that's been bugging you? Write
+        to me. I'll fix what's wrong and, if you'd like, credit you for it.
       </p>
       <p class="go">
-        <a class="strong" href="/stack/">The stack, in full<span aria-hidden="true"> →</span></a>
-        <a href="/standards/">How a result gets to count<span aria-hidden="true"> →</span></a>
-        <a href={S.repo}>The repository<span aria-hidden="true"> →</span></a>
+        <a class="strong" href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a>
+        <a href="/contribute/">How you can help<span aria-hidden="true"> →</span></a>
       </p>
-    </div>
-  </section>
-
-  <section class="sec" id="collaborate">
-    <div class="rail">Collaboration<span>two kinds</span></div>
-    <div class="col wide">
-      <h2>What I need, and what I can build</h2>
-      <div class="sides">
-        <div class="side">
-          <h3>If you know the subject</h3>
-          {/* Considered and rejected: a blanket "data scientist with no domain
-               expertise" disclaimer. It is not true — building these meant learning
-               real working knowledge in each field — and it invites a reader to
-               discount the gated findings along with the speculative ones. Naming
-               the specific gap, and the discipline that covers it, is both more
-               honest and stronger. */}
-          <p>
-            <b>I am not a hydrologist, an agronomist or an epidemiologist.</b> That
-            is exactly why nothing here rests on my judgement: every finding is gated
-            by checks written down before the analysis ran, and every page states what
-            its answer must not be used for.
-          </p>
-          <p>
-            Every case here stops at measurement; what none of them carries is what the
-            result <em>means</em> in its own field. That needs someone who knows the
-            subject, and it is a small ask: read the finding, tell me whether it is
-            plausible, and say so in your own words if you want the credit. If your
-            reading is that it should not be published, that ends it.
-          </p>
-          <p><a href="/contribute/#interpret">What that involves, exactly</a></p>
-        </div>
-        <div class="side">
-          <h3>If you have the research and not the tools</h3>
-          <p>
-            Most of the people this would help are strong in their own field and have
-            never had to open a NASA endpoint, fit a gradient booster or build something
-            interactive — the work sits in Excel or SPSS because that is what was
-            available. That gap is the thing I am useful for, and it costs nothing. The
-            findings stay yours.
-          </p>
-          <p><a href="/contribute/">How a case starts</a></p>
-        </div>
-      </div>
+      <p class="dim small">openstudy.id is non-commercial: no ads, no paywall, nothing to sell.</p>
     </div>
   </section>
 </Page>
 
 <style>
   .hero { padding-bottom: 0.5rem; }
-  /* Scoped to the homepage, not changed in tokens.css, because the other pages want
-     the larger size. At clamp(…, 3.1rem) this headline ran to four lines and pushed
-     the four questions — the things a reader is meant to click — off the first screen
-     entirely. The job of this page is to get someone into a case, so the headline
-     yields room to them. */
-  .hero h1 { font-size: clamp(1.85rem, 3.6vw, 2.5rem); margin-bottom: 0.55rem; }
-  /* 48ch under a headline this wide left a visible column of nothing to the right. */
-  .hero .lead { max-width: 62ch; }
+  /* Smaller than the site's default h1: the headline yields the first screen to the questions below it. */
+  .hero h1 { font-size: clamp(1.85rem, 3.8vw, 2.6rem); max-width: 24ch; margin-bottom: 0.55rem; }
+  .hero .lead { max-width: 60ch; }
   .eyebrow {
     font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
     letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
@@ -475,43 +149,6 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
   .eyebrow a { color: inherit; text-decoration: none;
     border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
   .eyebrow a:hover { border-bottom-color: var(--accent); }
-  .hero h1 { max-width: 28ch; }
-  .sec .col.wide { max-width: none; }
-
-  .tally {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 1px; margin: 2rem 0 0; padding: 0;
-    background: var(--rule); border: 1px solid var(--rule);
-  }
-  .tally > div { background: var(--ground); padding: 0.85rem 1rem; }
-  .tally dt { font-family: var(--sans); font-size: 0.66rem; font-weight: 600;
-    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .tally dd { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 1.6rem;
-    font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
-
-  /* The credibility block. Not a set of big number cards — a count of cases is a scale
-     claim and those were deliberately stripped from this page. These are four things a
-     stranger can go and check, each with the link to check it. */
-  .verify { list-style: none; margin: 1.4rem 0 1.6rem; padding: 0; display: grid;
-    gap: 0.55rem; max-width: 62ch; }
-  .verify li { font-family: var(--sans); font-size: 0.86rem; line-height: 1.55;
-    color: var(--muted); padding-left: 1.1rem; position: relative; }
-  .verify li::before { content: "\2713"; position: absolute; left: 0; top: 0;
-    color: var(--accent); font-weight: 700; }
-  .verify b { color: var(--ink); font-weight: 600; }
-  .verify a { color: var(--muted); text-decoration: none;
-    border-bottom: 1px solid var(--rule); white-space: nowrap; }
-  .verify a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-
-  .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.8rem 0 0; }
-  .cta { font-family: var(--sans); font-size: 0.88rem; font-weight: 600;
-    text-decoration: none; padding: 0.62rem 1.1rem; border: 1px solid var(--accent);
-    background: var(--accent); color: var(--ground);
-    box-shadow: 0 0 26px -10px var(--glow); }
-  .cta.ghost { background: transparent; color: var(--accent); box-shadow: none; }
-  .cta:hover { filter: brightness(1.08); }
-  .cta.ghost:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-
   .byline { font-family: var(--sans); font-size: 0.85rem; line-height: 1.55;
     color: var(--muted); margin: 0.1rem 0 1.4rem; max-width: 62ch; }
   .byline b { color: var(--ink); font-weight: 600; }
@@ -519,99 +156,48 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
     border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
   .byline a:hover { border-bottom-color: var(--accent); }
 
-  /* Four cards, so 2x2 rather than four across: a question needs two or three lines to
-     land and four columns gives it one. */
-  .three { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid;
+  .intro { color: var(--muted); max-width: 62ch; }
+
+  /* Four questions, two by two: a question needs two or three lines to land and four columns gives it one. */
+  .cards { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
     background: var(--rule); border: 1px solid var(--rule); }
-  @media (max-width: 620px) { .three { grid-template-columns: 1fr; } }
-  .three > li { background: var(--ground); padding: 0 0 1.15rem; display: flex;
-    flex-direction: column; }
-  .three > li > :not(.card-shot) { padding-left: 1.2rem; padding-right: 1.2rem; }
+  @media (max-width: 620px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  .cards > li { background: var(--ground); padding: 0 0 1.15rem; margin: 0; display: flex;
+    flex-direction: column; min-width: 0; }
+  .cards > li > :not(.card-shot) { padding-left: 1.2rem; padding-right: 1.2rem; }
   .card-shot { display: block; margin: 0 0 1.05rem; overflow: hidden;
     border-bottom: 1px solid var(--rule); background: var(--panel); }
-  /* 16:9 against art drawn at 5:3 cropped ~7% off the height, and the hover scale
-     cropped a little more. Native ratio, contained. */
-  .card-shot img { display: block; width: 100%; aspect-ratio: 5 / 3;
+  .card-shot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3;
     object-fit: contain; background: var(--panel); transition: transform .4s ease; }
-  .three > li:hover .card-shot img { transform: scale(1.03); }
+  .cards > li:hover .card-shot img { transform: scale(1.03); }
   @media (prefers-reduced-motion: reduce) {
     .card-shot img { transition: none; }
-    .three > li:hover .card-shot img { transform: none; }
+    .cards > li:hover .card-shot img { transform: none; }
   }
-  .links { margin-top: auto; }
-  .shows { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 0.55rem; }
-  .three h3 { font-family: var(--serif); font-size: 1.12rem; font-weight: 600;
+  .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }
+  .cards h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600;
     line-height: 1.25; margin: 0 0 0.5rem; }
-  .three h3 a { color: var(--ink); text-decoration: none; }
-  .three h3 a:hover { color: var(--accent); }
-  /* The claim carries the message now, so it takes the readable ink; the metric is
-     the evidence behind it and sits back. --muted, never --faint: that token is
-     3.48:1 and its own comment says decoration only. */
-  .claim { font-family: var(--sans); font-size: 0.875rem; line-height: 1.56;
-    color: var(--ink); margin: 0; }
-  /* The case's own name, demoted under the question and the answer: a reader picks a
-     card because the question is theirs, not because they recognise the project. */
-  .cname { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.07em;
-    text-transform: uppercase; color: var(--muted); margin: 0.7rem 0 0; }
-
-  /* The folded methodology under the evidence table. */
-  details.how { border: 1px solid var(--rule); background: var(--panel);
-    margin: 1.3rem 0 0; }
-  details.how > summary { cursor: pointer; padding: 0.8rem 1.1rem; display: flex;
-    flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; list-style: none;
-    font-family: var(--sans); font-size: 0.88rem; font-weight: 600; }
-  details.how > summary::-webkit-details-marker { display: none; }
-  details.how > summary::before { content: "\25B8"; color: var(--accent); }
-  details.how[open] > summary::before { content: "\25BE"; }
-  details.how .gcount { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
-  details.how dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.85rem; }
-  details.how dt { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; }
-  details.how dd { margin: 0.2rem 0 0; font-size: 0.86rem; line-height: 1.6;
-    color: var(--muted); }
-  .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.9rem 0 0;
+  .cards h3 a { color: var(--ink); text-decoration: none; }
+  .cards h3 a:hover { color: var(--accent); }
+  .claim { font-family: var(--sans); font-size: 0.875rem; line-height: 1.56; color: var(--ink); margin: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: auto 0 0; padding-top: 0.9rem;
     font-family: var(--sans); font-size: 0.8rem; }
-  .links a { color: var(--muted); text-decoration: none;
-    border-bottom: 1px solid var(--rule); }
+  .links a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); }
   .links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .more { margin: 1.2rem 0 0; font-size: 0.92rem; }
 
-  /* The six that are not cards. Each one's QUESTION is the link, so the list does the
-     same job as a card at a tenth of the height — and nothing is hidden behind a click
-     the way a second page would hide it. */
-  .more { margin: 1.7rem 0 0; padding: 1.2rem 0 0; border-top: 1px solid var(--rule); }
-  .mtitle { font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 0.9rem; }
-  .qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem 2rem;
-    grid-template-columns: 1fr; }
-  @media (min-width: 46rem) { .qlist { grid-template-columns: 1fr 1fr; } }
-  /* A thumbnail per row, not a card: the six get visual identity without the list
-     turning into a second grid, which is what showing ten full cards would do. */
-  .qlist li { display: flex; align-items: flex-start; gap: 0.7rem;
-    padding-bottom: 0.55rem; border-bottom: 1px solid var(--rule); }
-  .qbody { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-  .qthumb { flex: 0 0 auto; display: block; width: 3.4rem; overflow: hidden;
-    border: 1px solid var(--rule); background: var(--panel); }
-  .qthumb img { display: block; width: 100%; aspect-ratio: 5 / 3;
-    object-fit: contain; background: var(--panel); }
-  .qlist a { font-family: var(--serif); font-size: 1rem; line-height: 1.35;
-    color: var(--ink); text-decoration: none; text-wrap: pretty; }
-  .qlist a:hover { color: var(--accent); }
-  .qfor { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.04em;
-    color: var(--muted); }
+  /* The house rules: four short promises, each a bold lead and one sentence, ticked like a checklist. */
+  .rules { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: 0.75rem; max-width: 62ch; }
+  .rules li { position: relative; padding-left: 1.4rem; margin: 0; color: var(--muted); line-height: 1.6; }
+  .rules li::before { content: "\2713"; position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700; }
+  .rules b { color: var(--ink); font-weight: 600; }
 
-  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.5rem 0 0;
+  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.2rem 0 0;
     font-family: var(--sans); font-size: 0.88rem; }
-  .go a { color: var(--muted); text-decoration: none;
-    border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+  .go a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
   .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
   .go a.strong { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-
-  /* the evidence table, kept from the previous version of this page */
-  .tw { overflow-x: auto; margin: 1.4rem 0; }
-  .tw table { min-width: 34rem; }
-  td .chip, .chip { font-family: var(--sans); font-size: 0.66rem; font-weight: 600;
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+  .small { font-size: 0.85rem; margin-top: 1.4rem; }
 </style>

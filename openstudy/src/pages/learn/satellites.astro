@@ -21,6 +21,7 @@ import DEMOS from "../../data/atlas-demos.json";
 import MODELS from "../../data/atlas-models.json";
 import INST from "../../data/atlas-instruments.json";
 import { FAMILIES, CASE, INVENTORY, AS_OF } from "../../data/satellites.js";
+import { isListed } from "../../data/cases.js";
 import { glossaryFor } from "../../data/glossary.js";
 import PAGE_SRC from "./satellites.astro?raw";
 import { atlasEntries, LISTS, ORBIT_KINDS, ORBIT_TAG, orbitKind, isDrifting, OWNER_GROUPS, OTHER_OWNER, ownerGroups, leadOwner, launchYear } from "../../scripts/learn/atlas-entries.js";
@@ -160,8 +161,10 @@ const COP_TERMS = G.licence.url;
 
 // ── where these satellites turn up in our work: links only ──
 // From every entry, retired ones too (a case may read an archive); where a case reaches the
-// data through a product made from them, the product is named.
-const caseRows = Object.entries(CASE).map(([k, c]) => {
+// data through a product made from them, the product is named. Only the listed cases are named
+// (isListed, data/cases.js); the profile's "Used in" gets the same list, as data-listed on #profile.
+const LISTED_KEYS = Object.keys(CASE).filter(isListed);
+const caseRows = Object.entries(CASE).filter(([k]) => isListed(k)).map(([k, c]) => {
   const linked = E.filter((e) => (e.cases ?? []).includes(k));
   const groups = new Map();
   for (const e of linked) {
@@ -345,7 +348,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     </div>
   </section>
 
-  <dialog class="profile" id="profile" aria-labelledby="pf-name">
+  <dialog class="profile" id="profile" aria-labelledby="pf-name" data-listed={JSON.stringify(LISTED_KEYS)}>
     <div class="pf-bar">
       <button type="button" class="pf-nav" data-nav="-1" aria-label="Previous satellite">‹ Previous</button>
       <span class="pf-pos" id="pf-pos"></span>
@@ -1555,6 +1558,8 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
 
   // ── the profile ──
   const DLG = $("#profile");
+  // The cases a profile's "Used in" may name: the listed ones, handed over by the page.
+  const LISTED = new Set(JSON.parse(DLG.dataset.listed || "[]"));
   let INST = null, instLoading = null, viewer = null, viewerLoading = null, current = null, opener = null;
   const loadInst = () => (instLoading ??= import("../../data/atlas-instruments.json").then((m) => (INST = m.default)));
   const wallOrder = () => ROWS.filter((r) => r.ok).map((r) => r.id);
@@ -1569,7 +1574,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   function render(e) {
     $("#pf-kick").innerHTML = headHTML(e);
     $("#pf-name").textContent = e.name;
-    $("#pf-body").innerHTML = profileHTML(e, INST, { liveHref: liveHref(e) });
+    $("#pf-body").innerHTML = profileHTML(e, INST, { liveHref: liveHref(e), listed: LISTED });
     const ids = wallOrder(), i = ids.indexOf(e.id);
     $("#pf-pos").textContent = i >= 0 ? `${i + 1} of ${ids.length}` : "";
     $('[data-nav="-1"]', DLG).disabled = i <= 0;

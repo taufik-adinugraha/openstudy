@@ -1,11 +1,14 @@
 ---
 import Page from "../layouts/Page.astro";
-import { ERRATA, REPO } from "../data/errata.js";
-import { CASES, word, Word } from "../data/cases.js";
-import G from "../data/gates.json";
+import { ERRATA as ALL_ERRATA, REPO } from "../data/errata.js";
+import { BY_SLUG, LISTED, isListed, Word } from "../data/cases.js";
 
 // Every entry is read from data/errata.js, so the count in the prose and the rows in the
 // table cannot disagree — and an empty list renders as a claim rather than a blank page.
+// An entry about a case that is not listed (its page's first path segment is an unlisted case's slug) is left out
+// until that case is listed again; pages that belong to no case, and folded studies, stay.
+const caseOf = (page) => page.split("/")[1];
+const ERRATA = ALL_ERRATA.filter((e) => !BY_SLUG[caseOf(e.page)] || isListed(caseOf(e.page)));
 const changed = ERRATA.filter((e) => e.changed_finding).length;
 const fmt = (iso) =>
   new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB",
@@ -31,7 +34,7 @@ const fmt = (iso) =>
           <h2>Nothing has been corrected yet</h2>
           <p>
             That is a statement about this page's age, not about the work.
-            {Word(CASES.length)} instruments are published here, {word(G.failed)} of their
+            {Word(LISTED.length)} instruments are published here, some of their
             pre-registered checks failed, and no outside reader has yet found an error in
             what survived. The honest reading is that not many people have looked.
           </p>
