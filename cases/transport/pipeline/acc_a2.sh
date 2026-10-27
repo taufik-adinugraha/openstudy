@@ -25,6 +25,8 @@ exec 9>"$HOME/locks/heavy.lock"
 echo "$(date -u +%FT%TZ) waiting for the heavy lock"
 flock 9
 echo "$(date -u +%FT%TZ) lock held"
+# the road graph is rebuilt from the same OSM extract when the VM no longer holds it (raw inputs restored from GCS)
+[ -f "$W/roads_graph.npz" ] || step 1 acc_roads.py build
 step 1 acc_roads.py route_a
 step 1 acc_pt.py ttm_a main
 step 0 acc_pt.py ttm_a mikro12
