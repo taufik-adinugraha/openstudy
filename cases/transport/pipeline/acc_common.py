@@ -99,6 +99,17 @@ N_PER_PAIR = 50
 DEPARTURE_HOURS = (7, 8)     # D-T7 "Departure: 07:00-08:00"; each (a) trip's hour drawn from Table 19 (see acc_trips.py)
 FINDER_HOUR = 7              # (b) the finder: departures 07:00-08:00, D-T7's window read literally
 
+# ---- A2, 28 Oct 2026, written after the first run failed T-5 and T-6 (spec, Amendments): M-B (a) only ----
+A2_SEED = 20261028
+A2_CANDIDATES = 2000         # candidate trips per pair, each drawn as in the first run
+A2_DETOUR = 1.25             # road length / straight line: the first run's median over 6,699 routed trips (1.245)
+A2_DIST_BANDS = [("<10", 0, 10), ("10-19", 10, 20), ("20-29", 20, 30), ("30-39", 30, 40), ("40-49", 40, 50),
+                 ("50-59", 50, 60), ("60+", 60, 1e9)]        # BPS 2023 Table 15, one-way km
+A2_IPF_ROUNDS = 100
+A2_IPF_TOL_POINTS = 0.5
+A2_HOUR_OF_T19 = {"00:00-05:59": 5, "06:00-06:59": 6, "07:00-07:59": 7, "08:00-08:59": 8, "09:00-11:59": 10,
+                  "12:00-23:59": 12}     # each of Table 19's six columns, timed at this hour
+
 # ---- D-T7 roads ---------------------------------------------------------------------------------------------------
 K_MOTORBIKE = 1.25
 K_RANGE = (1.0, 1.5)

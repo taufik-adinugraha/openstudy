@@ -203,7 +203,7 @@ def main() -> None:
     if limit:
         a = a.sample(limit, random_state=2)
     rows = []
-    for hour in C.DEPARTURE_HOURS:
+    for hour in sorted(int(h) for h in a.hour.unique()):     # A2: Table 19's six hours
         net = Net(hour)
         t0 = time.time()
         sub = a[a.hour == hour]

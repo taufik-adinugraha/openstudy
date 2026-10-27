@@ -48,6 +48,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acc_common as C  # noqa: E402
 
+# Written into T-5, T-6 and T-9: these files come from the second run.
+A2_NOTE = ("A2 (28 Oct 2026): the second run, after the first failed T-5 and T-6. Trips drawn to BPS 2023 Table 15's "
+           "distance bands, hours from all of Table 19. The first run is in data/checks/first-run-2026-10-22/.")
 BANDS_T = [("<30", 0, 30), ("30-59", 30, 60), ("60-89", 60, 90), ("90-119", 90, 120), ("120+", 120, 1e9)]
 
 
@@ -296,6 +299,20 @@ def main() -> None:
     bands_c = [("<5000", 0, 5000), ("5000-9999", 5000, 10000), ("10000-14999", 10000, 15000),
                ("15000-24999", 15000, 25000), ("25000+", 25000, 1e12)]
     mod_c_bands = {b: round(100 * float(cw[(cc >= lo) & (cc < hi)].sum() / cw.sum()), 2) for b, lo, hi in bands_c}
+
+    def t6_shares(**kw):
+        """T-6's two shares with A1's declared parking variants (A2: reported beside the main values, not judged)."""
+        mbv, carv = daily_costs(d.mb_hour_km, d.car_hour_km, d.car_hour_toll_rp, **kw)
+        parts = [(np.asarray(mbv), base * d.w_mb.values), (np.asarray(carv), base * d.w_car.values),
+                 (d.pt_daily.values, np.where(d.pt_ok & d.fare_ok, base * d.w_pt.values, 0.0))]
+        cv = np.concatenate([q[0] for q in parts])
+        wv = np.concatenate([q[1] for q in parts])
+        keep = np.isfinite(cv) & (wv > 0)
+        cv, wv = cv[keep], wv[keep]
+        return {"share_ge_25000_pct": round(100 * float(wv[cv >= 25000].sum() / wv.sum()), 2),
+                "share_lt_10000_pct": round(100 * float(wv[cv < 10000].sum() / wv.sum()), 2)}
+    t6_variants = {"parking_low: Rp 5,000 motorbike, Rp 15,000 car": t6_shares(park_mb=5000, park_car=15000),
+                   "parking_free: staff parking, zero": t6_shares(park_mb=0, park_car=0)}
     bps_c_bands = {b: round(100 * float(t35[b]) / float(t35["total"]), 2) for b, _, _ in bands_c}
 
     # ---------------- M-E / T-9 ----------------
@@ -340,7 +357,7 @@ def main() -> None:
     inp = inputs_common()
     notes_common = __doc__.split("Choices made before any result was seen")[1]
     C.write_json(C.CHECKS / "T-5.json", {
-        "id": "T-5", "status": "pass" if t5_pass else "fail",
+        "id": "T-5", "status": "pass" if t5_pass else "fail", "amendment": A2_NOTE,
         "value": {b: round(v, 2) for b, v in mod_t.items()}, "ci": None,
         "pass_mark": "Each of the five time bands within 7 points of BPS",
         "bps_2023_table20_pct": {b: round(v, 2) for b, v in bps_t.items()},
@@ -351,21 +368,22 @@ def main() -> None:
         "notes": ("Modelled one-way door-to-door times of the 6,700 trips of M-B (a), each weighted by its pair's "
                   "commuters / 50 and split across motorbike, car and public transport by the home city's BPS shares "
                   "(2023 Table 27, private split by 2019 Table 27). Motorbike k = 1.25, not tuned. Departure hour per "
-                  "trip from Table 19 (07:00 or 08:00). " + notes_common)})
+                  "trip from all six columns of Table 19 (amendment A2). " + notes_common)})
     C.write_json(C.CHECKS / "T-6.json", {
-        "id": "T-6", "status": "pass" if t6_pass else "fail",
+        "id": "T-6", "status": "pass" if t6_pass else "fail", "amendment": A2_NOTE,
         "value": {"share_ge_25000_pct": round(mod_ge25, 2), "share_lt_10000_pct": round(mod_lt10, 2)}, "ci": None,
         "pass_mark": ("The share at Rp 25,000 or more within 5 points of 28.6%, and the share under Rp 10,000 within "
                       "5 points of 22.9%"),
         "bps_2023_table35_pct": {"share_ge_25000_pct": round(bps_ge25, 2), "share_lt_10000_pct": round(bps_lt10, 2)},
         "difference_points": {"ge_25000": round(mod_ge25 - bps_ge25, 2), "lt_10000": round(mod_lt10 - bps_lt10, 2)},
         "bands_model_pct": mod_c_bands, "bands_bps_pct": bps_c_bands,
+        "parking_variants_not_judged": t6_variants,
         "public_transport_weight_dropped_pct": round(100 * dropped_c, 2),
         "inputs": inp, "computed_utc": now,
         "notes": ("Modelled daily round-trip costs (A1 main values: Pertalite Rp 10,000/L, 35 km/L motorbike, 9.8 km/L "
                   "car, parking Rp 10,000 / Rp 25,000 a day, tolls by A1), same weights as T-5. " + notes_common)})
     C.write_json(C.CHECKS / "T-9.json", {
-        "id": "T-9", "status": "pass" if t9_pass else "fail", "value": round(t9), "ci": None, "unit": "Rp a year, 2026 prices",
+        "id": "T-9", "status": "pass" if t9_pass else "fail", "amendment": A2_NOTE, "value": round(t9), "ci": None, "unit": "Rp a year, 2026 prices",
         "pass_mark": "Between Rp 2 million and Rp 10 million a year, in 2026 prices",
         "by_mode": {"motorbike": round(float(np.average(me["mb"]["annual_min_wage"][okm], weights=wmb[okm]))),
                     "car": round(float(np.average(me["car"]["annual_min_wage"][okm], weights=wcar[okm])))},
