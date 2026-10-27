@@ -292,12 +292,12 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {/* El Niño's "record" holds only on the traditional weekly index, so it is said only beside NOAA's official one */}
         <p>El Niño is measured by how much warmer than normal one stretch of the Pacific is.
           {RONI && RONI_OFFICIAL ? <Fragment>
-            {" "}On the traditional weekly index, Niño 3.4, the Pacific stood +{N.peak_2026.anom.toFixed(1)} °C warmer than normal in the week centred
-            on {said(N.peak_2026.week)}, past that index's previous high of +{N.record_before_2026.anom.toFixed(1)} °C (the week centred on
+            {" "}On the traditional weekly index, Niño 3.4, the Pacific stood +{N.peak_2026.anom.toFixed(1)}&nbsp;°C warmer than normal in the week centred
+            on {said(N.peak_2026.week)}, past that index's previous high of +{N.record_before_2026.anom.toFixed(1)}&nbsp;°C (the week centred on
             {" "}{said(N.record_before_2026.week)}). NOAA's official index is now a relative one (RONI), which takes the warming of the whole tropical
             ocean out of the reading. <a class="cite" href={RONI_OFFICIAL.url} title={RONI_OFFICIAL.source}>NOAA notice</a>{" "}
-            On it, 2026 is {RONI_STRONG ? "a strong El Niño but " : ""}behind 1997 so far: {roni("roni_jas_2026_c")} °C for July to September,
-            against {roni("roni_jas_1997_c")} °C in 1997. <a class="cite" href={RONI.url} title={RONI.source}>NOAA index</a>
+            On it, 2026 is {RONI_STRONG ? "a strong El Niño but " : ""}behind 1997 so far: {roni("roni_jas_2026_c")}&nbsp;°C for July to September,
+            against {roni("roni_jas_1997_c")}&nbsp;°C in 1997. <a class="cite" href={RONI.url} title={RONI.source}>NOAA index</a>
             {RONI_STRONG && <Fragment>{" "}<a class="cite" href={RONI_STRONG.url} title={RONI_STRONG.source}>NOAA, {said(RONI_STRONG.as_of)}</a></Fragment>}
           </Fragment> : <Fragment>
             {" "}In the week centred on {said(N.peak_2026.week)}, the traditional weekly index, Niño 3.4, stood at +{N.peak_2026.anom.toFixed(1)} °C.
@@ -665,7 +665,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       .tl-y ul.facts { margin-top: 0.2rem; }
       .cgroup h3 { margin: 1.2rem 0 0.4rem; font-size: 1rem; }
       .clist { list-style: none; padding: 0; margin: 0; }
-      .clist li { padding: 0.32rem 0; border-top: 1px solid var(--hairline); }
+      .clist li { padding: 0.32rem 0; border-top: 1px solid var(--hairline); display: flex; align-items: baseline; }
+      .clist li > .pill { flex: 0 0 auto; }          /* a long name wraps beside its pill, not under it */
       .clist .pill { display: inline-flex; gap: 0.3rem; align-items: center; min-width: 6.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem;
         border-radius: 999px; border: 1px solid var(--hairline); color: var(--ink-muted); margin-right: 0.5rem; }
       .clist .pill.pass { color: var(--ink); border-color: #6FBF8E; }

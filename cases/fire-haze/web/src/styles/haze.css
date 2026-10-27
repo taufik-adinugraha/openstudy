@@ -1,0 +1,51 @@
+/* The fire-and-haze page: chart series and the opening replay. Colours come from tokens.css ([data-case="haze"]):
+   --fire for fire detections only, --accent (plume magenta) for smoke and the case's identity, --clean for the
+   clear-air and restoration references, the ink tones for context. */
+
+.chart .bar.k-F { fill: var(--fire); }
+.chart .bar.k-C { fill: var(--clean); }
+.chart .bar.k-A { fill: var(--accent); }
+/* context bars in a series' chart stay muted (this file loads after case.css, so the series colour would otherwise win) */
+.chart .bar.k-F.dim, .chart .bar.k-C.dim, .chart .bar.k-A.dim { fill: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+
+/* the opening: the season replayed as sparks on the map */
+.fhero { position: relative; height: min(88vh, 860px); min-height: 540px; overflow: hidden; background: #0B0908; }
+.fhero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fhero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 9, 8, 0.82) 0%, rgba(11, 9, 8, 0.15) 34%, rgba(11, 9, 8, 0) 60%, rgba(11, 9, 8, 0.55) 100%); }
+.fhero-copy { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); top: clamp(48px, 9vh, 104px);
+  right: max(6vw, 16px); max-width: 42rem; }   /* the right bound keeps a gutter on a phone */
+.fhero-copy h1 { margin: 0 0 0.6rem; font-family: var(--font-display, var(--font-body)); font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.08; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.fhero-copy .lead { margin: 0; font-size: clamp(1.02rem, 1.5vw, 1.2rem); color: var(--ink); max-width: 36rem; text-wrap: pretty; }
+.fhero-hud { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 54px;
+  display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.fhero-hud .yr { font-family: var(--font-mono, monospace); font-size: 1.6rem; font-weight: 600; color: var(--fire); }
+.fhero-hud .day { font-size: 1.05rem; color: var(--ink); min-width: 8.5rem; }
+.fhero-hud .tot { font-size: 0.98rem; color: var(--ink); }
+.fhero-hud .tot b { font-family: var(--font-mono, monospace); font-weight: 600; }
+.fhero-hud .other { font-size: 0.92rem; color: var(--ink-muted); }
+.fhero-bar { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px));
+  right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 38px; height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
+.fhero-bar b { display: block; height: 100%; width: 0; background: var(--fire); border-radius: 2px; }
+.fhero-switch { position: absolute; z-index: 3; right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 54px; display: flex; gap: 6px; }
+.fhero-switch button { font: inherit; font-size: 0.9rem; padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer;
+  background: rgba(26, 23, 21, 0.85); color: var(--ink-muted); border: 1px solid var(--hairline); }
+.fhero-switch button[aria-pressed="true"] { color: var(--ink); border-color: var(--fire); }
+.fhero-credit { position: absolute; z-index: 2; right: 12px; bottom: 8px; margin: 0; font-size: 0.72rem; color: var(--ink-muted); }
+.fhero [hidden] { display: none !important; }
+
+/* the province finder */
+.pfind { margin: var(--space-4, 1.5rem) 0; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); }
+.pfind label { display: block; font-size: 0.9rem; color: var(--ink-muted); margin-bottom: 0.4rem; }
+.pfind select { font: inherit; font-size: 1rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--surface-raised); color: var(--ink);
+  border: 1px solid var(--hairline); min-width: 16rem; max-width: 100%; }
+.pfind .pf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem 1.4rem; margin: 1rem 0 0.6rem; }
+.pfind .pf-facts div { border-top: 1px solid var(--hairline); padding-top: 0.5rem; }
+.pfind .pf-facts b { display: block; font-family: var(--font-mono, monospace); font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.pfind .pf-facts span { font-size: 0.9rem; color: var(--ink-muted); }
+.pfind .pf-note { font-size: 0.88rem; color: var(--ink-muted); margin: 0.6rem 0 0; }
+
+/* a recovery check set aside because its gate failed: neither passed nor failed */
+.pill.aside { border-style: dashed; border-color: var(--pending); color: var(--ink-muted); }
+.cgroup .cnote { font-size: 0.88rem; color: var(--ink-muted); margin: 0.2rem 0 0.6rem; max-width: 60ch; }
