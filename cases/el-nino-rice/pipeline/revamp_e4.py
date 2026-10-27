@@ -270,16 +270,16 @@ def main() -> None:
     manifest = json.loads((RAW / "manifest.json").read_text())
     inputs = [{
         "dataset": "openstudy.id El Nino and rice case: onset per regency and season (BMKG rule: a dasarian of "
-                   ">= 50 mm then two more, from 1 August; none by 31 March = censored at 1 April), on CHIRPS v2.0 "
+                   ">= 50 mm then two more, from 1 August; none by 31 March = censored at 1 April), on CHIRPS v3.0 "
                    "pentads over Java, weighted by NESEA-Rice10 2019 paddy",
         "version": "rebuilt 2026-10-26 on the laptop with the case's unchanged code (paddy.py, regions.py, onset.py) "
                    "from the archive gs://raw-data-open-study/laptop-archive/2026-10-12/demo-cases/el-nino-rice/data/; "
                    f"reproduces G-K1: {ver['all_match']}",
         "dates": f"seasons {FIRST}/{str(FIRST + 1)[2:]}-{LAST}/{str(LAST + 1)[2:]}; CHIRPS cubes fetched 2026-09-25",
-        "url": "https://doi.org/10.5281/zenodo.5645344 (NESEA-Rice10); https://www.chc.ucsb.edu/data/chirps (CHIRPS; "
-               "no request made to CHC: archived cubes)",
-        "licence": "CHIRPS: public domain ('CHIRPS data is in the public domain as registered with Creative "
-                   "Commons'); NESEA-Rice10: CC BY 4.0",
+        "url": "https://doi.org/10.5281/zenodo.5645344 (NESEA-Rice10); https://www.chc.ucsb.edu/data/chirps3 (CHIRPS v3, "
+               "data doi:10.15780/G2JQ0P; no request made to CHC: archived cubes)",
+        "licence": "CHIRPS v3: CC BY 4.0 ('licensed under a Creative Commons Attribution 4.0 International License', "
+                   "https://www.chc.ucsb.edu/data/chirps3); NESEA-Rice10: CC BY 4.0",
         "sha256": {"onset.parquet": sha(DATA / "onset.parquet")}}]
     for k in ("roni", "dmi", "oni"):
         src = SOURCES[k]

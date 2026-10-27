@@ -77,17 +77,26 @@ const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} t
 const janAprFall = f(Math.abs(F24.jan_apr_change) * 100, 0);
 const yearUnder = Math.ceil(Math.abs(F24.whole_year_change) * 100);
 const rank = ES?.relative_jas_rank_2026;
-const strongest = rank && rank <= 3
-  ? `This El Niño is one of the strongest measured: on NOAA's official index, July–September 2026 was the ${ORD[rank]}-highest since ${ES.relative_jas_first}${ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}.`
-  : "";
 const P = SR.prices ?? null, LB = P?.latest_both;
 const reserveTimes = V("reserve_2026", "jul_mt") && V("bulog_2023", "mt") ? V("reserve_2026", "jul_mt") / V("bulog_2023", "mt") : null;
-const STANDFIRST = [
-  `If this season follows the last one, mostly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%, but the whole year by under ${yearUnder}%: the rice came later, not much less.`,
-  strongest,
-  F("bmkg_late") && F("bmkg_begun") ? "Indonesia's weather agency, BMKG, expects the rains to arrive late across most of the country, and on Java they had barely begun by late October." : "",
-  LB && reserveTimes ? `World rice, in rupiah, costs ${fracSaid(LB.ratio)} Indonesia's wholesale price, and the government's rice reserve is ${timesSaid(reserveTimes)} what the state food company, Bulog, held in ${F("bulog_2023").as_of.slice(0, 4)}.` : "",
-].filter(Boolean).join(" ");
+// the opening answers the title question; the other questions people ask get their short answers in the glance box
+const STANDFIRST = `If this season follows the last one, mostly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%, but the whole year by under ${yearUnder}%: the rice came later, not much less.`;
+const NOAA_83 = F("noaa_historic") ? `NOAA puts an ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
+const ANSWERS = [
+  { q: "Will the harvest shrink, or arrive late?", a: `Mostly later, partly less, if this season follows the last one: by December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up.`, href: "#harvest" },
+  (EW?.record || rank) && { q: "Is this El Niño the strongest ever?", href: "#strength", a: [
+    EW?.record ? `On NOAA's traditional weekly index, it set a record: ${sign(EW.latest.v, 1)}\u00a0°C in the week centred on ${said(EW.latest.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)}.` : "",
+    rank ? `On NOAA's official index, ${rank === 1 ? "yes" : "not yet"}: July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}${rank > 1 && NOAA_83 ? `, and ${NOAA_83}` : ""}.` : "",
+  ].filter(Boolean).join(" ") },
+  F("bmkg_when") && { q: "When will the rains come?", href: "#rains", a: `Late. BMKG, Indonesia's weather agency, expects most of the country to enter the rainy season in November or December 2026 (BMKG, ${said(F("bmkg_when").source_date)})`
+    + (F("bmkg_begun") ? `; by ${said(F("bmkg_begun").as_of)} only ${V("bmkg_begun", "zones")} of its ${int(V("bmkg_699", "zones"))} season zones had entered it, and on Java only a small part of Bogor (BMKG, ${said(F("bmkg_begun").source_date)}).` : ".")
+    + ` On Java, our own outlook, a research test rather than a forecast, puts the typical regency's rains about ${int(Math.round(O.median_days_later))} days later than usual.` },
+  F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ym(F("mill_prices").as_of)} premium rice cost ${f(V("mill_prices", "premium_yoy_pct"), 1)}% more than a year earlier, and medium rice ${f(V("mill_prices", "medium_yoy_pct"), 1)}% more. How much of a rise comes from abroad cannot be told.` },
+  F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
+].filter(Boolean);
+// the close: the answer, then what this cannot tell you, then the hopeful fact from the case's own record (2024; nothing about 2027)
+const SILVER = "One hopeful fact: last time, most of the rice missing early in the year came in before the year was out.";
+const SILVER_FIG = `By December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up, and the whole year fell only ${f(Math.abs(F24.whole_year_change) * 100, 2)}%.`;
 const GL_WHAT = `How El Niño moves Indonesia's rains, and with them the rice harvest, prices and farmers. Measured on ${int(NSEAS)} seasons of rain from space and the monthly harvests of BPS, the statistics agency, with tests set before the 2027 harvest is known.`;
 const GL_WHY = "Rice is the staple food, and its price moves with the harvest. A late harvest shifts when prices peak, and with it who gains and who pays.";
 const GL_USE = "See when the rains are expected in your regency, and whether they had begun on our latest rain record.";
@@ -114,7 +123,7 @@ const KPI = [
 ].filter(Boolean);
 const SECTIONS = [["strength", "1 · How strong"], ["mechanism", "2 · How it reaches"], ["harvest", "3 · Less or later"], ["rains", "4 · Your rains"],
   ["find", "Finder"], ["prices", "5 · Prices"], ["buffers", "6 · Buffers"], ["who", "7 · Who loses"], ["satellites", "8 · Satellites"],
-  ["decades", "9 · Decades"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+  ["decades", "9 · Decades"], ["answer", "The answer"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // ── 1. how strong ──────────────────────────────────────────────────────────────────────────────────────────────
 const YCLS = { 1997: "k-2", 2015: "k-4", 2023: "k-5", 2026: "k-1" };
@@ -126,6 +135,11 @@ const ensoPanel = (kind) => (a, o) => {
     tips: ES.seasons.map((s, i) => ({ x: i, text: `${s}\n${ES.years.map((y) => `${y}${y === 2026 ? "" : `/${String(y + 1).slice(2)}`}: ${ES[kind][y][i] == null ? "—" : `${sign(ES[kind][y][i], 2)} °C`}`).join("\n")}` })),
     aria: `NOAA's ${kind} index by three-month season from May–July to January–March, for 1997, 2015, 2023 and 2026` });
 };
+// the chapter's answer, said before its evidence: each value names its index, "record" only where it holds
+const STRONG_SHORT = cap([
+  EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ym(EW.latest.d)}` : "",
+  rank ? `on NOAA's official index, July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}` : "",
+].filter(Boolean).join("; ")) + ".";
 const ensoRelW = ES ? both(ensoPanel("relative"), null, {}, {}) : "";
 const ensoTraW = ES?.traditional ? both(ensoPanel("traditional"), null, {}, {}) : "";
 const ensoTable = ES ? table("Three-month index, °C", ["Season", ...ES.years.flatMap((y) => [`${y}, relative`, `${y}, traditional`])],
@@ -287,7 +301,7 @@ const ear = (id) => CL.earlier(id, E[id], { pct: (v) => pctOf(v), said });
 const WCK = CK.watch;
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
-const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, HERO_DECK, ...KPI.map((k) => k.s), ...(CX.facts ?? []).map((x) => x.claim),
+const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), SILVER, SILVER_FIG, GL_WHAT, GL_WHY, GL_USE, HERO_DECK, ...KPI.map((k) => k.s), ...(CX.facts ?? []).map((x) => x.claim),
   ...EARLIER.map(ear), CL.watchEnded(WCK, said), ...NEWROWS.map((r) => r.text), ...Object.values(EXP).flat()];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
@@ -322,10 +336,11 @@ const cites = (ids) => ids.map(F).filter(Boolean);
       <section class="hero">
         <p class="eyebrow">Indonesia's rice · the {OR.season} season</p>
         <h1>{QUESTION}</h1>
-        <p class="standfirst">{STANDFIRST}</p>
+        <p class="standfirst output">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          {ANSWERS.length > 0 && <div><dt>The short answers</dt><dd><ul class="facts">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
             {" "}<a href="#glossary">word list</a> at the end of the page.
@@ -354,6 +369,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         <h2 id="strength"><span class="chn">1</span>How strong is this El Niño?</h2>
         <p>El Niño is a warming of the sea surface in the central Pacific that comes back every few years and moves rain away from
           Indonesia. It is measured in one box of the Pacific called Niño 3.4, and since this year there are two ways of reading it.</p>
+        {(EW?.record || rank) && <p class="result"><b>{STRONG_SHORT}</b> The two differ because the official index takes out the warming of the whole tropics, and the traditional one does not.</p>}
         {cites(["noaa_relative", "noaa_relative_why"]).length > 0 && <ul class="facts">{cites(["noaa_relative", "noaa_relative_why"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>}
         {F("roni_jas") && <p><b>On NOAA's official relative index</b>, July–September 2026 stood at {sign(V("roni_jas", "jas_2026"), 2)} °C: behind 1997
           ({sign(V("roni_jas", "jas_1997"), 2)}), ahead of 2015 ({sign(V("roni_jas", "jas_2015"), 2)}) and 2023 ({sign(V("roni_jas", "jas_2023"), 2)}) at the same point of the
@@ -390,7 +406,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         </figure>}
 
         <!-- ── 2 ──────────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="mechanism"><span class="chn">2</span>How does it reach the rice fields?</h2>
+        <h2 id="mechanism"><span class="chn">2</span>How does El Niño reach the rice fields?</h2>
         {F("walker_rising") && <p>{F("walker_rising").claim}{" "}<a class="cite" href={F("walker_rising").url} title={F("walker_rising").source}>{F("walker_rising").short}</a>
           {F("walker_loop") && <>{" "}{F("walker_loop").claim}{" "}<a class="cite" href={F("walker_loop").url} title={F("walker_loop").source}>{F("walker_loop").short}</a></>} In an El Niño year the warm water and the rising air move east, and Indonesia turns drier.</p>}
         <ElNinoExplainer idp="ens" />
@@ -400,8 +416,10 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         </ul>
         <p>Where it bites, in the published records of rain gauges:</p>
         <ul class="facts">{cites(["hamada_stations", "knmi_priangan"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <h3>The words BMKG uses</h3>
+        {cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).length > 0 && <ul class="facts">{cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).map((x) => <li>{x.claim} <span class="cite">Sumber: BMKG{x.short === "BMKG" ? ", " : `, via ${x.short}, `}<a href={x.url} title={x.source}>{x.short === "BMKG" ? said(x.source_date).replace(/^\d+ /, "") : said(x.source_date)}</a></span><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul>}
         <h3 id="record">Our own record</h3>
-        <p>We dated the start of the rains in each Java regency for every season since {MX.seasons[0].s}, from rain measured by satellite and BMKG's rule.
+        <p>With that rule and rain measured by satellite, we dated the start of the rains in each Java regency for every season since {MX.seasons[0].s}.
           On Java, each degree of July–September warmth on NOAA PSL's traditional index has meant the rains arriving about {f(MX.slope, 0)} days later.</p>
         <p>We set that down as a check before running it. Its measure, a rank correlation, says how closely one ranking follows another: 0 if not at all,
           1 if exactly.</p>
@@ -416,12 +434,11 @@ const cites = (ids) => ids.map(F).filter(Boolean);
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={mechTable} /></div></details>
           <p class="psrc">Sources: CHIRPS (UC Santa Barbara Climate Hazards Center); NOAA PSL; rice land from NESEA-Rice10. Our arithmetic.</p>
         </figure>
-        <h3>The words BMKG uses</h3>
-        {cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).length > 0 && <ul class="facts">{cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).map((x) => <li>{x.claim} <span class="cite">Sumber: BMKG{x.short === "BMKG" ? ", " : `, via ${x.short}, `}<a href={x.url} title={x.source}>{x.short === "BMKG" ? said(x.source_date).replace(/^\d+ /, "") : said(x.source_date)}</a></span><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul>}
 
         <!-- ── 3 ──────────────────────────────────────────────────────────────────────────────── -->
         <span id="national"></span><h2 id="harvest"><span class="chn">3</span>Less rice, or later rice?</h2>
-        <p>The last two late seasons left the same mark. In {F24.season + 1}, after the late rains of {F24.season}, January–April production fell
+        <p class="result"><b>After the last two late seasons, the rice came mostly later, partly less.</b></p>
+        <p>In {F24.season + 1}, after the late rains of {F24.season}, January–April production fell
           {" "}{f(Math.abs(F24.jan_apr_change) * 100, 2)}%, but the whole year only {f(Math.abs(F24.whole_year_change) * 100, 2)}%: May to December made up
           {" "}{aboutFrac(F24.recovered_share)} of the gap. In {F20.season + 1}, after the late rains of {F20.season}, January–April fell {f(Math.abs(F20.jan_apr_change) * 100, 1)}% and the
           year {Math.abs(F20.whole_year_change) < 0.005 ? `was flat (${sign(F20.whole_year_change * 100, 2)}%)` : `${sign(F20.whole_year_change * 100, 1)}%`}.</p>
@@ -448,11 +465,14 @@ const cites = (ids) => ids.map(F).filter(Boolean);
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={harvTable} /></div></details>
           <p class="psrc">Source: BPS, national rice production by month (tonnes of dry unhusked grain); * BPS's projection. The brighter a cell, the larger the month; the outlined cell is the year's largest; hatched cells are projections.</p>
         </figure>}
+        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
+          {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}{" "}<a class="cite" href={F("bps_ksa").url} title={F("bps_ksa").source}>BPS</a></>}</p>}
         {ja26 && ja25 && <p>This year so far: January–August 2026 was level with 2025 ({sign((ja26 / ja25 - 1) * 100, 2)}%).{sepNov26 && sepNov25 && <> BPS's projection for
           September–November, published on {said(F("bps_potential_2026").source_date)}, is {f(Math.abs(sepNov26 / sepNov25 - 1) * 100, 0)}% {sepNov26 < sepNov25 ? "below" : "above"} the same months of 2025. <a class="cite" href={F("bps_potential_2026").url} title={F("bps_potential_2026").source}>BPS</a></>}</p>}
         <h3>2027: scenarios, not a prediction</h3>
-        <p>Our harvest forecast failed its own test, so the page shows what the last two late seasons would mean if 2027 repeated them. This is arithmetic,
-          not a forecast: it shows a size, not a likelihood.</p>
+        <p>The harvest this season's rains will shape comes in January–April {SC.from_year + 1}. We built a forecast for it, and it failed its own test, so the
+          page shows instead what the last two late seasons would mean if {SC.from_year + 1} repeated them. This is arithmetic, not a forecast: it shows a size,
+          not a likelihood.</p>
         <p class="result differ"><b>{CL.NAME["G-K4"]}: failed.</b> {ear("G-K4")}</p>
         <div class="scen">
           {SC.rows.map((r) => <div><b>{f(r.jan_apr_t / 1e6, 1)} Mt</b><span>January–April 2027 if it falls as January–April {r.like} did ({sign(r.jan_apr_change * 100, 1)}%)</span></div>)}
@@ -471,13 +491,14 @@ const cites = (ids) => ids.map(F).filter(Boolean);
             </div>
           ))}
         </div>
-        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
-          {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}{" "}<a class="cite" href={F("bps_ksa").url} title={F("bps_ksa").source}>BPS</a></>}</p>}
+        <p>Both checks depend on when this season's rains arrive.</p>
 
         <!-- ── 4 ──────────────────────────────────────────────────────────────────────────────── -->
         <span id="rain"></span><h2 id="rains"><span class="chn">4</span>When will the rains reach my regency?</h2>
+        <p class="result"><b>Later than usual across most of the country.</b> {F("bmkg_when") ? `BMKG expects most of it to get its rains in November or December 2026 (its outlook of ${said(F("bmkg_when").source_date)}); on Java, our outlook puts` : "On Java, our outlook puts"} the
+          typical regency's rains about {int(Math.round(O.median_days_later))} days late. The finder below gives your regency's own dates.</p>
         {F("bmkg_late") && <div class="said">
-          <p>BMKG, Indonesia's weather agency, expects a late start across most of the country. {F("bmkg_late").claim}{F("bmkg_699") && ` Indonesia has ${int(V("bmkg_699", "zones"))} such zones.`}
+          <p>BMKG, Indonesia's weather agency, gives the official outlook. {F("bmkg_late").claim}{F("bmkg_699") && ` Indonesia has ${int(V("bmkg_699", "zones"))} such zones.`}
             {F("bmkg_when") && <>{" "}{F("bmkg_when").claim}</>}{F("bmkg_shorter") && <>{" "}{F("bmkg_shorter").claim}</>}</p>
           <span class="q" lang="id">“{F("bmkg_late").quotes[0]}”</span>
           <span class="who">Sumber: BMKG, <a href={F("bmkg_late").url}>{said(F("bmkg_late").source_date)}</a>{F("bmkg_when") && <> and <a href={F("bmkg_when").url}>{said(F("bmkg_when").source_date)}</a></>}</span>
@@ -502,12 +523,13 @@ const cites = (ids) => ids.map(F).filter(Boolean);
 
         <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="prices"><span class="chn">5</span>Will rice cost more, and how much of that comes from abroad?</h2>
+        <p class="result"><b>{F("mill_prices") ? `By ${ym(F("mill_prices").as_of)}, rice at the mill already cost more than a year earlier. ` : ""}How much of a rise comes from abroad cannot be told.</b></p>
+        {F("mill_prices") && <p>{F("mill_prices").claim}{" "}<a class="cite" href={F("mill_prices").url} title={F("mill_prices").source}>BPS, {said(F("mill_prices").source_date)}</a></p>}
         <p>We tried to split Indonesia's price rises into a part from abroad and a part from home. It did not work, so this page does not attempt it.</p>
         <p class="result differ"><b>{CL.NAME["G-K5"]}: failed.</b> {ear("G-K5")}</p>
         <p>Instead, three things side by side: the world price converted to rupiah, Indonesia's own prices, and the dated policy steps that set limits on them.</p>
         {LB && <p>In {ym(LB.ym)} world rice, converted to rupiah, cost Rp{int(LB.world)} a kilogram before shipping and duty, against Rp{int(LB.wholesale)} for wholesale rice
           at home: {fracSaid(LB.ratio)} as much.{WY && ` In dollars, the world price was ${f(Math.abs(WY.change) * 100, 0)}% ${WY.change >= 0 ? "higher" : "lower"} than a year earlier.`}</p>}
-        {F("mill_prices") && <p>{F("mill_prices").claim}{" "}<a class="cite" href={F("mill_prices").url} title={F("mill_prices").source}>BPS, {said(F("mill_prices").source_date)}</a></p>}
         {PP.length > 0 && <figure class="pfig viz wide">
           <figcaption><span class="ptitle">The world price sits far below Indonesia's</span>
             <span class="pdeck">Rupiah a kilogram, monthly, from January 2021 (BPS's wholesale series changes there). The world price is Thai white rice with 5% broken grains,
@@ -523,6 +545,8 @@ const cites = (ids) => ids.map(F).filter(Boolean);
 
         <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="buffers"><span class="chn">6</span>Do pumps, reserves and imports soften the blow?</h2>
+        <p class="result">{reserveTimes ? <b>The government went into this season with far more rice: its reserve in July 2026 was {timesSaid(reserveTimes)} what Bulog, the state food company, held in {ym(F("bulog_2023").as_of)}.</b> : null}
+          {" "}Whether the reserves softened prices will be checked once this season is over; whether the pumps helped may never be checked.</p>
         <h3>Reserves</h3>
         <ul class="facts">{cites(["reserve_2026", "bulog_2023", "bulog_peak", "bulog_oct7", "stock_to_may"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
         {RS.length > 0 && <figure class="pfig viz">
@@ -555,7 +579,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         <p class="result unsure"><b>{CL.NAME["G-K8"]}.</b> {ear("G-K8")}</p>
 
         <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="who"><span class="chn">7</span>Who loses?</h2>
+        <h2 id="who"><span class="chn">7</span>Who loses when the rains come late?</h2>
         {rainfedShare && <p>Rain-fed fields can be planted only once the rain has soaked the soil, so they wait longest in a late season. {F("rainfed_area").claim} That is
           {" "}{pctOf(rainfedShare)}. <a class="cite" href={F("rainfed_area").url} title={F("rainfed_area").source}>Ministry of Agriculture</a></p>}
         {java23 && java24 && <p>In 2024 the loss fell on Java: its rice production fell {f(Math.abs(java24 / java23 - 1) * 100, 1)}% while the rest of Indonesia's
@@ -572,7 +596,10 @@ const cites = (ids) => ids.map(F).filter(Boolean);
             <p class="psrc">Sources: Ministry of Agriculture, irrigated and total rice land by province ({RFY}); BPS, January–April production by province. Our arithmetic.</p>
           </figure>}
         </>}
-        <h3>Farmers' terms of trade</h3>
+        {E3 && <p>The value of the rice crop tells the same story.</p>}
+        <p class="result differ"><b>{CL.NAME["G-K6"]}: failed.</b> {ear("G-K6")}</p>
+        <h3>Why many farm families do not gain when rice gets dearer</h3>
+        <p>First, a higher rice price helps a farmer only if there is rice to sell. BPS follows this through farmers' terms of trade: the prices they receive against the prices they pay.</p>
         {F("ntp_2024") && <p>{F("ntp_2024").claim}{hBy["2024-02"] && hBy["2024-04"] && ` In February 2024 BPS counted ${f(hBy["2024-02"].t / 1e6, 2)} million tonnes of grain harvested; in April, ${f(hBy["2024-04"].t / 1e6, 2)}.`} {F("ntp_2026")?.claim}{" "}<a class="cite" href={F("ntp_2024").url} title={F("ntp_2024").source}>BPS</a></p>}
         {NT.length > 0 && <figure class="pfig viz">
           <figcaption><span class="ptitle">Farmers' prices peaked before the late harvest came in</span>
@@ -580,13 +607,13 @@ const cites = (ids) => ids.map(F).filter(Boolean);
           <div class="chartbox"><Fragment set:html={ntpW} /></div>
           <p class="psrc">Source: BPS, farmers' terms of trade for food crops.</p>
         </figure>}
-        <p>A higher rice price helps a farmer only if there is rice to sell. Many farm households buy more rice than they sell.</p>
+        <p>Second, many farm households buy more rice than they sell.</p>
         {F("net_buyers") && <ul class="facts"><li>{F("net_buyers").claim}{" "}<a class="cite" href={F("net_buyers").url} title={F("net_buyers").source}>{F("net_buyers").short}</a></li></ul>}
-        <p class="result differ"><b>{CL.NAME["G-K6"]}: failed.</b> {ear("G-K6")}</p>
+        <p class="result"><b>For the many farm families who buy more rice than they sell, dearer rice is a cost, not a gain.</b></p>
 
         <!-- ── 8 ──────────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="satellites"><span class="chn">8</span>Can satellites watch the crop?</h2>
-        <p>The rain, yes, month by month; the crop, not yet with what we had.</p>
+        <h2 id="satellites"><span class="chn">8</span>Can satellites watch a late season unfold?</h2>
+        <p class="result"><b>The rain, yes, month by month; the crop, not yet with what we had.</b></p>
         {F("imerg_skill") && <ul class="facts"><li>{F("imerg_skill").claim}{" "}<a class="cite" href={F("imerg_skill").url} title={F("imerg_skill").source}>{F("imerg_skill").short}</a></li></ul>}
         <p>Radar can see rice through cloud, because a flooded field and a growing crop reflect a radar pulse very differently.</p>
         <ul class="facts">{cites(["riice", "radar_cloud", "ginting_under"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
@@ -619,7 +646,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
 
         <!-- ── 9 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="decades"><span class="chn">9</span>Are Java's rains arriving later over the decades?</h2>
-        <p>Late seasons have bunched in recent years, so it is fair to ask whether Java's rains are drifting later on their own. To see that, El Niño and the Indian
+        <p>Last, a longer view. Late seasons have bunched in recent years, so it is fair to ask whether Java's rains are drifting later on their own. To see that, El Niño and the Indian
           Ocean have to be held fixed first. We set the test down before running it.</p>
         {(EXP["E-4"] ?? []).length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{EXP["E-4"].map((t) => <li>{t}</li>)}</ul></div>}
         {E4 && <p class={`result ${CL.outcomePill(E4).cls}`}>{CL.decades(E4, ojFirst, ojLast)}</p>}
@@ -637,6 +664,27 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         </figure>}
         {F("naylor_2050") && <p>Looking ahead: {F("naylor_2050").claim.charAt(0).toLowerCase() + F("naylor_2050").claim.slice(1)}{" "}<a class="cite" href={F("naylor_2050").url} title={F("naylor_2050").source}>{F("naylor_2050").short}</a></p>}
 
+        <!-- ── the answer ─────────────────────────────────────────────────────────────────────── -->
+        <h2 id="answer">Will Indonesia's rice harvest shrink, or just arrive late?</h2>
+        <p class="result"><b>If this season follows the last one: mostly later, partly less.</b></p>
+        <p>El Niño delays Java's rains, and this season they are late again: on our rain record to {dm(OR.rain_through)}, {nBegun === 0 ? `none of the ${nLive} regencies in our outlook had begun` : `${word(nBegun)} of the ${nLive} regencies in our outlook had begun`}.
+          The harvest those rains shape comes in January–April {SC.from_year + 1}. Two checks set before the season will say which way it went: whether April
+          out-harvests March, from BPS's release expected in {ym(NEW["E-1a"].expected)}, and whether the whole crop year falls by less than half as much as
+          January–April, expected in {ym(NEW["E-1b"].expected)}.</p>
+        <h3 id="limits">What this cannot tell you</h3>
+        <p class="misuse"><b>This page does not forecast the {SC.from_year + 1} harvest, and it cannot say how much of a price rise comes from abroad.</b> The
+          scenarios show a size, not a likelihood, and the outlook's dates are a research test, not BMKG's forecast.</p>
+        <ul class="limits">
+          <li>We found no public archive of when each of BMKG's zones saw its rains begin in past seasons, so our rain dates cannot be checked against BMKG's.</li>
+          {F("ksa_2018_cut") && <li>Before 2018, BPS's rice figures were eye estimates. {F("ksa_2018_cut").claim} So the harvest comparisons here start in 2018.</li>}
+          {F("net_buyers") && <li>Who buys and who sells rice rests on a census from 2003, the latest such count we found.</li>}
+          {F("stock_national") && <li>{F("stock_national").claim}</li>}
+          <li>2027's harvest is not yet known. The checks set for it are scored as BPS publishes.</li>
+          {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
+          <li>The two El Niño indices tell different stories about how strong this one is, so each value on this page names its index.</li>
+        </ul>
+        <p class="result"><b>{SILVER}</b> {SILVER_FIG}</p>
+
         <h2 id="explore">Explore</h2>
         <div class="explore">
           <a href="#find"><b>Find your regency</b><span>When the rains are expected, whether they have begun, how much land waits for them, the last El Niño.</span></a>
@@ -646,18 +694,6 @@ const cites = (ids) => ids.map(F).filter(Boolean);
       </article>
 
       <div class="col after">
-        <h2 id="limits">What this cannot tell you</h2>
-        <ul class="limits">
-          <li>We found no public archive of when each of BMKG's zones saw its rains begin in past seasons, so our rain dates cannot be checked against BMKG's.</li>
-          {F("ksa_2018_cut") && <li>Before 2018, BPS's rice figures were eye estimates. {F("ksa_2018_cut").claim} So the harvest comparisons here start in 2018.</li>}
-          {F("net_buyers") && <li>Who buys and who sells rice rests on a census from 2003, the latest such count we found.</li>}
-          {F("stock_national") && <li>{F("stock_national").claim}</li>}
-          <li>2027's harvest is not yet known. The checks set for it are scored as BPS publishes.</li>
-          {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
-          <li>The two El Niño indices tell different stories about how strong this one is, so each value on this page names its index.</li>
-          {F("chirps_v2_end") && <li>{F("chirps_v2_end").claim}</li>}
-        </ul>
-
         <h2 id="checks">How sure we are</h2>
         <p>Each check below was written down, with the result that would count as a pass, before any of them ran.</p>
         <div class="cgroup">
@@ -669,7 +705,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
             })}
           </ul>
           <p class="small">One more check was planned, where El Niño bites across all of Indonesia. It was dropped before it was computed: it needs rain data for the
-            whole country, and we have asked the data's publisher how we may obtain it.</p>
+            whole country.</p>
         </div>
         <div class="cgroup">
           <h3>The case's earlier checks</h3>
@@ -680,13 +716,13 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         </div>
 
         <h2>If you want the detail</h2>
-        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method and the full record of the case's earlier checks.</p>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method, and every check with its rule and its result.</p>
 
         <h2 id="sources">Sources</h2>
         <ul class="srclist">
           <li><a href="https://www.bps.go.id/">BPS-Statistics Indonesia</a><span class="st">Rice harvested area and production, national, by province and by regency; wholesale and mill-gate prices; farmers' terms of trade; imports. Free to use with attribution.</span></li>
           <li><a href="https://www.cpc.ncep.noaa.gov/">NOAA Climate Prediction Center</a>, <a href="https://psl.noaa.gov/">NOAA Physical Sciences Laboratory</a>, <a href="https://stateoftheocean.osmc.noaa.gov/">NOAA State of the Ocean Climate</a><span class="st">The relative and traditional El Niño indices, weekly and three-monthly; the Dipole Mode Index. US government data.</span></li>
-          <li><a href="https://www.chc.ucsb.edu/data/chirps">UC Santa Barbara Climate Hazards Center, CHIRPS</a><span class="st">Rain from space over Java, 1981 on, final and preliminary. Public domain.</span></li>
+          <li><a href="https://www.chc.ucsb.edu/data/chirps3">UC Santa Barbara Climate Hazards Center, CHIRPS version 3</a><span class="st">Rain from space over Java, 1981 on, final and preliminary. CC BY 4.0.{F("chirps_v2_end") && ` ${F("chirps_v2_end").claim}`}</span></li>
           <li><a href="https://www.bmkg.go.id/">BMKG</a><span class="st">The season outlook and reports of the rains so far, quoted in BMKG's own words with their dates, not used as data. Sumber: BMKG.</span></li>
           <li><a href="https://doi.org/10.5281/zenodo.5645344">NESEA-Rice10</a><span class="st">Where rice grows, to weigh each regency's rain by its rice land. CC BY 4.0.</span></li>
           <li><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank, Commodity Price Data</a> and <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/">ECB reference rates</a><span class="st">World rice prices (CC BY 4.0) and the exchange rate used to convert them.</span></li>
