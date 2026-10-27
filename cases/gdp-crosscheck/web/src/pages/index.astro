@@ -64,13 +64,13 @@ const slipped = W19.real_wage_change_pct < 0;
 // the pay windows as the spec reports them: the whole span, and the two halves either side of its midpoint
 const WKEYS = Object.keys(W1.windows), WY0 = Math.min(...WKEYS.map((k) => +k.slice(0, 4)));
 const MID = WKEYS.map((k) => +k.slice(0, 4)).find((y) => y !== WY0);
-const STANDFIRST = `Redone the world-standard way, BPS's growth figures ${METHOD_SHORT}. Of ${word(nGG)} independent records we could test, `
+const STANDFIRST = `Redone the world-standard way, BPS's growth figures ${METHOD_SHORT}. Of ${word(nGG)} other records we could test, `
   + `${CL.countWords(NC)}${S0.status !== "pass" ? `, and the broadest test, an index of ${word(S0.series.length)} records, is too weak to settle it` : ""}. `
   + `The bigger story is who gets the growth: since ${MID} real pay has ${slipped ? "slipped" : "risen"}, and in the nickel districts output per person `
   + `${NK.grdp_pc_growth_pct > 100 ? "more than doubled" : `rose ${int(NK.grdp_pc_growth_pct)}%`} while household spending rose by ${aboutFrac(NK.spend_pc_growth_pct / 100)}.`;
 const BUILT = builtISO();
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${MT.window.to}`;
-const GL_WHAT = "Indonesia's official growth, redone the way the UN's rules recommend and set beside records BPS does not produce, then followed down to wages, households, regions and wealth.";
+const GL_WHAT = "Indonesia's official growth, redone the way the UN's rules recommend and set beside other records of the same activity, then followed down to wages, households, regions and wealth.";
 const GL_WHY = "Growth sets jobs, wages and the budget, and the official figure is quoted in every argument about the economy. Whether it holds up, and who it reaches, decides whether it describes your life.";
 const GL_USE = `See your province's growth, output per person and poverty since ${PV.years[0]}.`;
 
@@ -79,7 +79,7 @@ const Y25 = M1.by_year[M1.by_year.length - 1];
 const KPI = [
   { e: "The figure", b: `${f(Y25.official_published, 2)}%`, s: `official growth in ${Y25.year}`, href: "#meaning" },
   { e: "The method", b: f(M1.max_abs_gap_pp, 2), s: `points: the largest gap when growth is redone the world-standard way, in ${M1.year_of_max}`, href: "#method" },
-  { e: "Is it real?", b: `${NC.agrees} of ${nGG}`, s: "independent records that move with the official figures", href: "#real" },
+  { e: "Is it real?", b: `${NC.agrees} of ${nGG}`, s: "other records that move with the official figures", href: "#real" },
   { e: "Pay", b: spct(W19.real_wage_change_pct, 1), s: `real pay, ${span("2019-2025")}, while output per worker rose ${f(W19.output_per_worker_change_pct, 0)}%`, href: "#pay" },
   { e: "Nickel", b: `+${int(NK.grdp_pc_growth_pct)}%`, s: `output per person in the nickel regencies, ${RG2.years.join("–")}; household spending +${f(NK.spend_pc_growth_pct, 1)}%`, href: "#nickel" },
   F("lps_5bn") && { e: "Wealth", b: `${f(V("lps_5bn", "share_of_money_pct"), 1)}%`, s: `of the money in banks sits in accounts above Rp${V("lps_5bn", "tier_above_rp_billion")} billion`, href: "#wealth" },
@@ -234,7 +234,7 @@ const idxW = both((a, o) => lines({ ...o, x0: TR[0].year, x1: TR[TR.length - 1].
   series: [{ cls: "k-off", pts: TR.map((t) => ({ x: t.year, y: t.official })), w: 2.4, dots: true }, { cls: "k-2", pts: TR.map((t) => ({ x: t.year, y: t.index_loo })), dots: true }],
   xticks: TR.filter((t) => t.year % (o.narrow ? 6 : 3) === 1).map((t) => t.year),
   tips: TR.map((t) => ({ x: t.year, text: `${t.year}\nOfficial: ${f(t.official, 1)}%\nThe index's reading: ${f(t.index_loo, 1)}%` })),
-  aria: `Official growth of spending at home and the independent index's reading of it, ${TR[0].year} to ${TR[TR.length - 1].year}: the index misses many of the ups and downs` }), null, {}, {});
+  aria: `Official growth of spending at home and the index's reading of it, ${TR[0].year} to ${TR[TR.length - 1].year}: the index misses many of the ups and downs` }), null, {}, {});
 const FM = SR.farming, M15 = MS["M-15"];
 const farmW = both((a, o) => lines({ ...o, H: o.narrow ? 210 : 220, x0: FM[0].year, x1: FM[FM.length - 1].year, yfmt: (v) => `${f(v, 0)}%`,
   series: [{ cls: "k-off", pts: FM.map((r) => ({ x: r.year, y: r.bps_food_crops_growth })), w: 2.2 }, { cls: "k-2", pts: FM.map((r) => ({ x: r.year, y: r.usda_rice_growth })) }],
@@ -384,8 +384,8 @@ const parkPartial = IMIP.partial?.heat?.to;
 const CHECKS = [
   ["Redone the world-standard way", [["G-M1", "Chain-linked growth against official growth, 2011–2025"], ["G-M2", "The seasonal adjustment passes its own quality tests"],
     ["G-M3", "Inventories and the discrepancy in the debated year, against 2011–2019"]]],
-  ["The independent index", [["G-S0", "The index can follow spending at home in the past (it must pass to be used)"], ["G-S1", "Official spending at home against the index, 2022–2025"],
-    ["G-S2", "Has official growth become too steady against the index?"], ["G-S3", "Provinces against an independent provincial index"]]],
+  ["The index of other records", [["G-S0", "The index can follow spending at home in the past (it must pass to be used)"], ["G-S1", "Official spending at home against the index, 2022–2025"],
+    ["G-S2", "Has official growth become too steady against the index?"], ["G-S3", "Provinces against a provincial index of other records"]]],
   [`${Word(nGG)} cross-checks, run in ${sepWhen} and again in ${octWhen}`, GG.map((id) => [id, { "G-G1": "Manufacturing against the factory production index", "G-G2": "Sea transport against cargo at the main ports",
     "G-G3": "Electricity against electricity delivered", "G-G4": "Mining against tonnes mined", "G-G5": "Provinces' growth against their electricity use",
     "G-G6": "Household spending against the household survey", "G-G7": "Exports against what partners record", "G-G8": "Steadiness against the evidence" }[id]])],
@@ -423,7 +423,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
     <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
-      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <span class="stamp">INDONESIA'S GROWTH, CHECKED</span>
       <span class="stamp dim">BPS TABLES OF {said(MT.vintages.bps_national_accounts).toUpperCase()}<span class="hash"> · DATA TO {MT.window.to}</span></span>
     </header>
@@ -484,7 +484,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           company PLN, company accounts, the budget and the household survey.{F("bps_17") && <> <a class="cite" href={F("bps_17").url} title={F("bps_17").source}>{F("bps_17").short}</a></>}</p>
         <figure class="pfig viz wide">
           <figcaption><span class="ptitle">The {word(IND.rows.length)} industries, sized by their share of GDP in {IND.year}</span>
-            <span class="pdeck">Hover over or tap a block to see where BPS gets its figures. The darker blocks are the industries this page checks against an independent record.</span></figcaption>
+            <span class="pdeck">Hover over or tap a block to see where BPS gets its figures. The darker blocks are the industries this page checks against another record of the same activity.</span></figcaption>
           <div class="chartbox"><Fragment set:html={blkW} /></div>
           {srcFacts.length > 0 && <details class="data"><summary>Where each industry's figures come from</summary>
             <ul class="facts">{srcFacts.map(({ r, s }) => <li><b>{r.name}:</b> {s.claim} <a class="cite" href={s.url} title={s.source}>{s.short}</a></li>)}</ul></details>}
@@ -601,10 +601,11 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <p class="psrc">Source: World Bank, World Development Indicators (CC BY 4.0). Our arithmetic.</p>
         </figure>
         <p>Steadiness by itself proves nothing: a large economy driven by spending at home is expected to move less than smaller ones that live on exports. So
-          the checks below set the official figures against records BPS does not produce.</p>
+          the checks below set the official figures against other records of the same activity. BPS publishes most of these too, from
+          other surveys and records, so where they agree, that shows the figures fit together rather than outside proof.</p>
 
         <h3>{Word(nGG)} cross-checks</h3>
-        <p>Each compares one official figure with a record kept by someone else, against a pass mark written down before any of them ran. They were first run in
+        <p>Each compares one official figure with another record of the same activity, against a pass mark written down before any of them ran. They were first run in
           {" "}{sepWhen} and run again in {octWhen} with the latest data; {allUnchanged ? "no result changed" : "some results changed"}. Where a record and the official
           figure part company, the reasons they can do so come first.</p>
         <div class="ccards">
@@ -620,21 +621,21 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           ))}
         </div>
 
-        <h3>The independent index</h3>
-        <p>The broadest test combines {word(S0.series.length)} records BPS does not produce: {join(S0.series.map((k) => SNAME[k] ?? k))}. Before it could test
+        <h3>The index of other records</h3>
+        <p>The broadest test combines {word(S0.series.length)} records from outside the national accounts: {join(S0.series.map((k) => SNAME[k] ?? k))}. Before it could test
           the present, it had to follow the past. Fitted on {S0.train_years[0]}–{S0.train_years[1]} with each year left out in turn, it accounted for
           {" "}{int(S0.loo_r2 * 100)}% of the ups and downs in spending at home; to be used as a test it needed {int(S0.need * 100)}%.</p>
         <p class="result unsure">{CL.isItReal(R)} {CL.tooSteady(R)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">The index followed only part of the past</span>
-            <span class="pdeck">Growth of spending at home (households and investment) each year, and what the independent index made of it with that year left out of its fitting.</span></figcaption>
+            <span class="pdeck">Growth of spending at home (households and investment) each year, and what the index made of it with that year left out of its fitting.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-ln k-off"></i>official</li><li><i class="k-ln k-2"></i>the index's reading</li></ul>
           <div class="chartbox"><Fragment set:html={idxW} /></div>
           <p class="psrc">Sources: BPS; Gaikindo, AISI and the cement association (sales, used in the index and not republished); Bank Indonesia; Ministry of Finance; PLN via BPS; UN Comtrade; US Bureau of Labor Statistics. Our arithmetic.</p>
         </figure>
 
         <h3>Farming</h3>
-        <p>Farming, which most independent records miss, can be checked from outside BPS too. BPS's food-crop growth rises and falls with the US Department of
+        <p>Farming, which most of these records miss, can be checked from outside BPS too. BPS's food-crop growth rises and falls with the US Department of
           Agriculture's estimates of Indonesia's rice harvest, though not closely: a correlation of {f(M15.food_vs_rice.pearson_r_growth, 2)} over
           {" "}{word(M15.food_vs_rice.n_years)} years, where 1 would mean they always move together. Estate crops do the same with palm-oil output reported by
           GAPKI, the producers' association ({f(M15.estate_vs_cpo.pearson_r_growth, 2)} over {word(M15.estate_vs_cpo.n_years)} years).</p>
@@ -787,7 +788,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h2 id="you"><span class="chn">8</span>What it means for you</h2>
         <ul class="limits">
           <li>The headline is a fair guide to the measured economy as a whole: redone the world-standard way it stays within {halfPt} of the official figure,
-            though not equally close in every year, and {word(NC.agrees)} of the {word(nGG)} independent records move with it.</li>
+            though not equally close in every year, and {word(NC.agrees)} of the {word(nGG)} other records move with it.</li>
           <li>It is not a guide to your pay, your district or your savings. Real pay has {slipped ? "slipped" : "risen"} since {MID}; output in the nickel regencies
             has far outrun what households there spend{lpsMoney != null ? `; and ${f(lpsMoney, 1)}% of the money in banks sits in accounts above ${TIER_HI}` : ""}.</li>
         </ul>
@@ -800,12 +801,12 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
       <div class="col after">
         <h2 id="limits">What this cannot tell you</h2>
         <ul class="limits">
-          {INFORMAL != null && <li>Most independent records miss farming and informal work, which is {f(INFORMAL, 0)}% of jobs.</li>}
+          {INFORMAL != null && <li>Most of these records miss farming and informal work, which is {f(INFORMAL, 0)}% of jobs.</li>}
           <li>Surveys miss the rich: the household survey under-records the richest households, so spending by tenth and the Gini leave out the very top.</li>
           {F("imf_rebasing") && <li>The next rebasing will revise every growth rate on the 2010 base. {F("imf_rebasing").claim}</li>}
           {EXP["G-R1"]?.length > 0 && <li>{EXP["G-R1"][0]}</li>}
           <li>BPS's figures for the latest years are provisional and may be revised.</li>
-          <li>The test of provinces against an independent provincial index is still to come.</li>
+          <li>The test of provinces against a provincial index of other records is still to come.</li>
         </ul>
 
         <h2 id="checks">How sure we are</h2>
@@ -813,7 +814,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {CHECKS.map(([group, xs]) => (
           <div class="cgroup">
             <h3>{group}</h3>
-            {group === "The independent index" && S0.status !== "pass" && <p class="small">The index did not pass the first check, so the two that rest on it cannot tell either way.</p>}
+            {group === "The index of other records" && S0.status !== "pass" && <p class="small">The index did not pass the first check, so the two that rest on it cannot tell either way.</p>}
             <ul class="clist">
               {xs.map(([id, name]) => {
                 const c = R(id), o = CL.outcomeOf(c);
@@ -835,7 +836,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <li><a href="https://www.imf.org/en/Publications/WEO">IMF</a>, <a href="https://www.rug.nl/ggdc/productivity/pwt/">Penn World Table 11.0</a>, <a href="https://www.rug.nl/ggdc/historicaldevelopment/maddison/">Maddison Project Database 2023</a><span class="st">Long-run growth. Penn World Table and Maddison: CC BY 4.0.</span></li>
           <li><a href="https://ilostat.ilo.org/">ILO</a> and the <a href="https://wid.world/">World Inequality Database</a><span class="st">Workers' share of GDP (modelled estimates); top income shares.</span></li>
           <li><a href="https://www.bi.go.id/">Bank Indonesia</a>, the <a href="https://www.kemenkeu.go.id/">Ministry of Finance</a>, <a href="https://comtradeplus.un.org/">UN Comtrade</a>, the <a href="https://www.bls.gov/mxp/">US Bureau of Labor Statistics</a><span class="st">Credit and income paid abroad; VAT receipts; partners' trade records; prices of imported machinery.</span></li>
-          <li><a href="https://www.gaikindo.or.id/">Gaikindo</a>, <a href="https://www.aisi.or.id/">AISI</a> and the Indonesian cement association<span class="st">Car, motorbike and cement sales, used to compute the independent index. Their figures are not republished here.</span></li>
+          <li><a href="https://www.gaikindo.or.id/">Gaikindo</a>, <a href="https://www.aisi.or.id/">AISI</a> and the Indonesian cement association<span class="st">Car, motorbike and cement sales, used to compute the index. Their figures are not republished here.</span></li>
           <li><a href="https://apps.fas.usda.gov/psdonline/">US Department of Agriculture</a> and <a href="https://gapki.id/">GAPKI</a><span class="st">Rice production estimates (public domain); palm-oil production from GAPKI's press releases.</span></li>
           <li><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a>, Copernicus Sentinel-5P via <a href="https://disc.gsfc.nasa.gov/">NASA GES DISC</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="st">Night lights, heat detections and nitrogen dioxide over the nickel parks; park outlines (ODbL).</span></li>
           <li><a href="https://www.census.gov/data/software/x13as.html">US Census Bureau, X-13ARIMA-SEATS</a><span class="st">Seasonal adjustment software; Idul Fitri dates from the Ministry of Religious Affairs.</span></li>

@@ -50,13 +50,13 @@ export function inventories(R) {
     + `In the 2011–2019 record, nine in ten four-quarter averages added ${pts(c.p90, 2)} or less.`;
 }
 
-// Is it real? G-S1 against the independent index, which first had to pass the gate G-S0.
+// Is it real? G-S1 against the index of other records, which first had to pass the gate G-S0.
 export function isItReal(R) {
   const g = R("G-S0"), s = R("G-S1");
   if (!has(s)) return "";
-  if ((g && g.status !== "pass") || s.outcome === "inconclusive") return "The independent evidence cannot settle it.";
-  if (s.outcome === "agrees") return "Independent evidence agrees with official growth of spending at home, 2022–2025.";
-  return s.years_outside?.length ? `Official growth and the independent evidence part company in ${join(s.years_outside.map(String))}.` : "";
+  if ((g && g.status !== "pass") || s.outcome === "inconclusive") return "The other evidence cannot settle it.";
+  if (s.outcome === "agrees") return "The other evidence agrees with official growth of spending at home, 2022–2025.";
+  return s.years_outside?.length ? `Official growth and the other evidence part company in ${join(s.years_outside.map(String))}.` : "";
 }
 
 // Too steady? G-S2 (excess smoothness against the index), also behind the gate.
@@ -73,9 +73,9 @@ export function provincesCheck(R) {
   const s = R("G-S3"), g = R("G-G5");
   const c = has(s) ? s : g;
   if (!has(c)) return "";
-  if (c.outcome === "agrees") return "Provinces that grew faster in the official figures also grew faster on the independent records.";
-  if (c.outcome === "disagrees") return "Provinces' official growth does not rank them as the independent records do.";
-  return "Whether provinces that grew faster officially also grew faster on independent records cannot be decided: provinces "
+  if (c.outcome === "agrees") return "Provinces that grew faster in the official figures also grew faster on the other records.";
+  if (c.outcome === "disagrees") return "Provinces' official growth does not rank them as the other records do.";
+  return "Whether provinces that grew faster officially also grew faster on the other records cannot be decided: provinces "
     + "whose electricity use grew faster tended only weakly to grow faster in the official figures, too weakly to agree and not "
     + "weakly enough to disagree.";
 }

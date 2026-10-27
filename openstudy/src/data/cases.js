@@ -16,10 +16,34 @@
 
 import { existsSync } from "node:fs";
 import W from "./work.json";
-// The GDP cross-check's answer is counted from its own published record (committed, written by
-// cases/gdp-crosscheck/pipeline/export_web.py), so the sentence cannot drift from the page.
-import GDP from "../../../cases/gdp-crosscheck/web/src/data/summary.json";
-import ELNINO from "../../../cases/el-nino-rice/web/src/data/checks.json";
+// GDP and El Niño answer from the records their October 2026 main pages read (committed, written by each case's
+// pipeline/revamp_export.py), so the sentences cannot drift from the pages.
+import GDPR from "../../../cases/gdp-crosscheck/web/src/data/revamp/checks.json";
+import ELR from "../../../cases/el-nino-rice/web/src/data/revamp/series.json";
+
+const NUMWORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const numWord = (n) => NUMWORD[n] ?? String(n);
+// GDP, as its page says it: the method check (G-M1), the eight cross-checks and real pay since the middle year (G-W1)
+const gdpAnswer = () => {
+  const m1 = GDPR["G-M1"], w1 = GDPR["G-W1"];
+  const cross = ["G-G1", "G-G2", "G-G3", "G-G4", "G-G5", "G-G6", "G-G7", "G-G8"].map((id) => GDPR[id]).filter(Boolean);
+  const agree = cross.filter((c) => c.outcome === "agrees").length;
+  const method = m1.outcome === "agrees" ? "come out about the same"
+    : m1.outcome === "inconclusive" ? `stay within ${m1.thresholds.disagree_each_pp === 0.5 ? "half a point" : `${m1.thresholds.disagree_each_pp} points`}`
+    : `differ by up to ${m1.max_abs_gap_pp.toFixed(2)} points`;
+  const years = Object.keys(w1.windows).map((k) => +k.slice(0, 4));
+  const mid = years.find((y) => y !== Math.min(...years));
+  const pay = w1.windows[Object.keys(w1.windows).find((k) => +k.slice(0, 4) === mid)].real_wage_change_pct < 0 ? "slipped" : "risen";
+  return `A fair guide to the measured economy as a whole: redone the world-standard way, the figures ${method}, and `
+    + `${numWord(agree)} of ${numWord(cross.length)} other records move with them. Not a guide to pay: since ${mid}, real pay has ${pay}.`;
+};
+// El Niño, as its page's opening says it: the last late season, 2024's January-April against the whole year
+const elninoAnswer = () => {
+  const f24 = ELR.national.falls["2024"];
+  return `If this season follows the last one, mostly later, partly less. In ${f24.season + 1} the January–April harvest fell by `
+    + `${Math.round(Math.abs(f24.jan_apr_change) * 100)}%, but the whole year by under ${Math.ceil(Math.abs(f24.whole_year_change) * 100)}%: `
+    + "the rice came later, not much less.";
+};
 // Rice Season Watch: the question and the two-sentence answer are assembled by the case's pipeline from
 // its check records (wording.answer, exported to web/src/data/checks.json), so they cannot drift from its pages.
 import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
@@ -179,19 +203,17 @@ export const CASES = [
   },
   {
     slug: "gdp", dir: "gdp-crosscheck",
-    question: GDP.question,
+    question: "Is Indonesia's 5% growth real?",
     audience: "If you rely on official growth figures",
-    // The whole answer is assembled by the case's pipeline from its records (wording.py), so the
-    // counts, the names and the qualification cannot drift from the page.
-    answer: GDP.lead.answer,
+    answer: gdpAnswer(),
     methods: "/gdp/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
       scope: "none — a one-off check of the official figures, not a monitor",
-      blocker: "This is a study, not a product. Several checks rest on annual data with only a few test years. The two quarterly indicators barely follow their sectors even in the years they were fitted on. Services have no independent measure at all.",
-      needs: "Independent quarterly measures for services, and indicators that follow their sectors in the fitted years.",
+      blocker: "This is a study, not a product. Several checks rest on annual data with only a few test years. The two quarterly indicators barely follow their sectors even in the years they were fitted on. Services have no separate measure at all.",
+      needs: "Separate quarterly measures for services, and indicators that follow their sectors in the fitted years.",
     },
   },
   {
@@ -229,10 +251,7 @@ export const CASES = [
     slug: "elnino", dir: "el-nino-rice",
     question: "El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?",
     audience: "If you follow rice stocks, imports or the planting season",
-    answer: "The records cannot tell yet whether the harvest will shrink or only come late. In the last "
-      + `El Niño the harvest in West and East Java came about ${Math.round(
-        ELNINO.gates.find((g) => g.id === "G-K2").detail.median_shift_weeks * 7)} days late, and it was not `
-      + "smaller where the rains came later. This season's rain dates are published as a test, not a forecast.",
+    answer: elninoAnswer(),
     methods: "/elnino/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
