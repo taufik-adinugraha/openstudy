@@ -16,6 +16,12 @@ user-supplied styles, so their areas cannot be read from it.
 Tiles: 2,048 x 2,048 pixels at 3 arc-seconds (1/1200 degree, about 93 m), drawn without anti-aliasing so every pixel
 is one legend colour or transparent. The forest estate is fetched first over the whole box; the other layers only on
 tiles where it shows land.
+
+Peat units (KHG): the layer to use is khg_ar_250k, the ministry's national map at 1:250,000. Over the study area's land it
+draws about 16.6 million ha (data/measurements/TN-2.json, khg_layers). The first download (22 October 2026) took
+khg_ar_50k instead: a partial 1:50,000 remapping whose extent stops at 95.97-117.01 E, 2.72 S-4.36 N; it draws about 1.6
+million ha, and test requests over Jambi, South Sumatra and Central and South Kalimantan drew nothing. It is still
+fetched, only so the land-type code that reads its tiles for the record keeps working; never use it as a peat map.
 """
 import hashlib
 import json
@@ -37,7 +43,8 @@ WEST, SOUTH, NX, NY = 94.8, -9.1, 15, 10   # Sumatra, Java, Bali, Kalimantan (th
 FIRST = "kwshutan_ar_250k_jun2026"   # forest estate, June 2026: conservation, protection, production (3 kinds), other use
 LAYERS = {
     FIRST: "forest estate by function, June 2026 (1:250,000)",
-    "khg_ar_50k": "peat hydrological units (KHG, 1:50,000)",
+    "khg_ar_250k": "peat hydrological units (KHG), the national map (1:250,000): the peat-unit layer to use",
+    "khg_ar_50k": "peat hydrological units (KHG), a partial 1:50,000 remapping: kept for the record, not a peat map",
     "hutan_adat_50k_092025": "customary forest, September 2025 (1:50,000)",
     "pippib_2026_i_250k": "moratorium map 2026-I: peat and primary forest (1:250,000)",
 }
@@ -77,6 +84,7 @@ def main() -> None:
     man = json.loads(man_path.read_text()) if man_path.exists() else {
         "service": WMS, "credit": CREDIT, "rules": "Permenhut 2/2026 Art. 28 and 31", "pixel_deg": RES, "tile_px": PX,
         "origin": [WEST, SOUTH], "tiles": {}, "layers": LAYERS}
+    man["layers"] = {**man.get("layers", {}), **LAYERS}   # a manifest from an earlier run lists the layers fetched since
     land = []
     for layer in LAYERS:
         (OUT / layer).mkdir(exist_ok=True)

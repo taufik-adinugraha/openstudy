@@ -314,7 +314,10 @@ FWI_DOI = "10.24381/cds.0e89c522"
 FWI_VARS = ["fire_weather_index", "fine_fuel_moisture_code", "duff_moisture_code",
             "drought_code", "initial_spread_index", "build_up_index",
             "daily_severity_rating", "keetch_byram_drought_index"]
-FWI_COVERAGE = "1940-01-03 -> 2026-08-28 (~2-day latency)"
+# The case's archived parts (data/fwi_parts, consolidated, system 4_1) end on 2026-06-30, not 2026-08-28: the October
+# 2026 checks found the 2026 part's last day there and take later days from EWDS's intermediate stream, which matches the
+# consolidated values exactly over June 2026.
+FWI_COVERAGE = "1940-01-03 -> 2026-06-30 (the case's archived consolidated parts; later days from the intermediate stream)"
 FWI_SIZE_MB_PER_YEAR = 29           # all seven Canadian indices, AOI-subset, compressed
 FWI_LICENCE = "CC BY 4.0"
 # NO open medium-range FWI FORECAST exists: cems-fire-forecast 404s and only cems-fire-seasonal
