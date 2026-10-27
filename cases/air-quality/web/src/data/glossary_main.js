@@ -1,0 +1,63 @@
+/**
+ * The words of the case's main page, in plain language, beside the site-wide glossary (glossary.js, which ops/glossary
+ * manages and this file never edits). An entry is shown only when the page uses one of its names; an entry here replaces
+ * a shared entry of the same term. No definition uses another term that needs defining.
+ */
+const MAIN = {
+  ugm3: { term: "µg/m³", names: ["µg/m³"], plain: "Micrograms per cubic metre: how many millionths of a gram of particles float in a cubic metre of air. A cubic metre is about what a person breathes in an hour or two." },
+  reference: { term: "reference-grade monitor", names: ["reference-grade", "reference monitor", "reference monitors", "reference station", "reference stations"], plain: "An instrument approved for official measurement, which weighs the dust it collects (for example by how much it blocks a weak radiation source). It costs tens of thousands of dollars and needs regular upkeep; cheaper sensors are judged against it." },
+  lowcost: { term: "low-cost sensor", names: ["low-cost sensor", "low-cost sensors", "low-cost"], plain: "A sensor costing hundreds of dollars that estimates fine dust from how particles scatter a beam of light. It reads differently in humid air and from place to place, so it needs checking against a reference-grade monitor nearby." },
+  ispu: { term: "ISPU", names: ["ISPU"], plain: "Indeks Standar Pencemar Udara, Indonesia's official air-quality index, set by the environment ministry's 2020 rule. It turns a measured amount of dust into a number from 0 upward and one of five categories: Baik (good), Sedang (moderate), Tidak Sehat (unhealthy), Sangat Tidak Sehat (very unhealthy) and Berbahaya (hazardous)." },
+  aqi: { term: "US AQI", names: ["AQI", "US index", "US AQI"], plain: "The United States' Air Quality Index, which many apps show. It turns a measured amount of dust into a number from 0 to 500 and one of six categories, from Good to Hazardous. Its fine-dust breakpoints were tightened in 2024." },
+  category: { term: "category (of an index)", names: ["category", "categories"], plain: "The named band an index number falls in, such as Sedang or Moderate. The same amount of dust can fall in a milder band on one index than on another, because each country draws its bands differently." },
+  who: { term: "WHO guideline", names: ["WHO guideline", "WHO's guideline", "WHO's daily guideline", "WHO's 24-hour guideline"], plain: "The World Health Organization's 2021 advice on how much fine dust is safe enough: 5 µg/m³ as a yearly average and 15 µg/m³ for a day. It is advice, not law." },
+  standard: { term: "Indonesia's standard", names: ["Indonesia's standard", "Indonesia's own standard", "Indonesia's daily standard", "national standard", "Indonesia's 24-hour standard"], plain: "The legal limit for fine dust in outdoor air under government regulation PP 22/2021: 55 µg/m³ for a day and 15 µg/m³ for a year." },
+  jabodetabek: { term: "Jabodetabek", names: ["Jabodetabek"], plain: "Greater Jakarta: Jakarta itself with Bogor, Depok, Tangerang and Bekasi around it, home to tens of millions of people." },
+  district: { term: "district (kecamatan)", names: ["district", "districts", "kecamatan"], plain: "A kecamatan, the level below a city or regency. Jabodetabek has close to two hundred of them." },
+  regency: { term: "regency (kabupaten)", names: ["regency", "regencies", "Kabupaten"], plain: "A kabupaten: a largely rural administrative area below a province, next to the cities (kota) of the same level." },
+  openarchive: { term: "open data", names: ["open data", "open archive", "openly", "reports openly", "reporting openly"], plain: "Readings published so that anyone may download and reuse them, with a licence that says so. A number shown in an app or on a website, but not downloadable or not reusable, is not open data." },
+  mixing: { term: "mixing layer (mixing depth)", names: ["mixing layer", "mixing depth", "room to mix", "mixing height"], plain: "The lowest layer of air, stirred by the sun's heat, through which pollution from the ground spreads. When it is shallow, at night and in the morning, the same pollution fills less air and the air is dirtier." },
+  inversion: { term: "inversion", names: ["inversion"], plain: "A layer where the air gets warmer with height instead of colder. It acts like a lid and holds pollution near the ground." },
+  seabreeze: { term: "sea breeze", names: ["sea breeze"], plain: "A daytime wind from the sea onto the land, which forms when the land warms faster than the water. At night the flow reverses." },
+  radiosonde: { term: "weather balloon (radiosonde)", names: ["weather balloon", "radiosonde", "soundings", "sounding"], plain: "A balloon that carries instruments up through the air, measuring temperature, humidity and wind at each height." },
+  monsoon: { term: "dry season (east monsoon)", names: ["dry season", "east monsoon", "monsoon"], plain: "Over Java the wind turns with the seasons: from the east and south-east, dry, from about May to September; from the west, wet, from about December to March." },
+  apportion: { term: "source study (source apportionment)", names: ["source apportionment", "sorted Jakarta's fine dust by its chemistry", "receptor study"], plain: "Working out which sources the dust people breathe came from, by matching the chemical make-up of particles caught on filters to the known fingerprints of exhaust, coal smoke, soil, sea salt and so on." },
+  inventory: { term: "emission inventory", names: ["emission inventory", "inventory", "inventories"], plain: "A tally of what each sector emits inside a boundary, worked out from fuel use and activity. It says what is released, not what people breathe, and leaves out sources beyond the boundary." },
+  dispersion: { term: "dispersion model", names: ["dispersion model", "trajectory model"], plain: "A computer model that follows a source's smoke downwind with the weather, to estimate how much of it reaches a place. Its answer depends on the emissions and chemistry it assumes." },
+  secondary: { term: "particles formed in the air", names: ["formed in the air", "secondary"], plain: "Particles that are not emitted as dust but form later from gases, such as sulfur and nitrogen oxides from burning fuel, as they react in the air." },
+  cra: { term: "comparative risk assessment", names: ["comparative risk assessment"], plain: "A way to estimate deaths from pollution: take the pollution people breathe and how many people breathe it, and apply the extra risk of illness that other studies have measured at those levels." },
+  gbd: { term: "Global Burden of Disease", names: ["Global Burden of Disease"], plain: "A worldwide study, led from the University of Washington, that estimates deaths and illness from every major cause, air pollution among them, for every country, by one common method." },
+  aqli: { term: "AQLI", names: ["AQLI"], plain: "The Air Quality Life Index of the University of Chicago, which turns satellite estimates of fine dust into years of life expectancy lost." },
+  persistence: { term: "\"same as now\" (persistence)", names: ["same as now", "persistence"], plain: "The simplest forecast there is: tomorrow's air will be what it is now. A forecast that cannot beat it adds nothing." },
+  skill: { term: "error (typical error)", names: ["typical error"], plain: "How far a forecast or an estimate is from what was measured, on average, in µg/m³. Smaller is better." },
+  range80: { term: "80% range", names: ["80% range", "80% ranges"], plain: "The span a forecast says the true value should fall inside eight times in ten. If it holds the measured value much less often, the forecast is surer of itself than it should be." },
+  ci: { term: "95% interval", names: ["95% interval", "interval"], plain: "The range a measured value is likely to lie in, given how much data there is. If it lies entirely on one side of the line that matters, the answer is clear; if it straddles it, the answer cannot be told." },
+  satno2: { term: "satellite NO2", names: ["satellite NO2", "NO2 over Jakarta", "NO2 column"], plain: "Nitrogen dioxide seen from space once a day around 13:30, through the whole depth of the air. It tracks burning fuel, from traffic, industry and power plants, but it is not the air at street level." },
+  weatheradjust: { term: "what the weather predicted", names: ["what the weather predicted", "weather's prediction", "beyond the weather", "what the weather explains"], plain: "What pollution would have been on each day given that day's wind, mixing layer, sunshine and rain, from a model fitted to the months around it. A drop beyond it is a drop the weather does not explain." },
+  cloudseed: { term: "cloud seeding", names: ["cloud seeding", "cloud-seeding", "rain-making"], plain: "Spraying salt from aircraft into clouds to make them rain, here in the hope of washing dust out of the air." },
+  oddeven: { term: "odd-even rule", names: ["odd-even"], plain: "Jakarta's rule that on some roads, at set hours, cars with odd number plates drive on odd dates and even plates on even dates." },
+  satellite: { term: "satellite estimate of PM2.5", names: ["satellite estimate", "satellite estimates"], plain: "An estimate of the dust at ground level made from how hazy the air looks from space, combined with a chemistry model and calibrated against ground monitors. It covers everywhere, but it is a model's number, not a measurement." },
+  correction: { term: "simple correction", names: ["simple correction", "corrected"], plain: "In Air across ASEAN: one straight-line adjustment of NASA's chemistry model, learned from Thailand's monitors, that scales the model's numbers to what monitors measure." },
+  boosted: { term: "boosted trees", names: ["boosted trees"], plain: "A machine-learning method that builds many small decision rules, each correcting the errors of those before it." },
+  supersite: { term: "supersite", names: ["supersite"], plain: "A monitoring station that measures many pollutants and the make-up of the dust in detail, not just how much there is." },
+  floor: { term: "floor (minimum number of monitors)", names: ["floor", "floors"], plain: "The least a rule allows, not a target: the US and EU rules both say a working network needs more monitors than their minimums." },
+  colocation: { term: "co-location", names: ["co-location", "beside reference monitors", "beside a reference monitor"], plain: "Running a cheap sensor next to a reference-grade monitor for weeks, to learn how far off it reads and correct it." },
+  klh: { term: "KLH", names: ["KLH", "KLHK", "environment ministry"], plain: "Indonesia's environment ministry: the Ministry of Environment and Forestry (KLHK) until October 2024, the Ministry of Environment (KLH) since. It runs the national monitoring stations and the ISPU index." },
+  cnn: { term: "CNN, CNN Indonesia", names: ["CNN"], plain: "The US news network, and its Indonesian partner channel and website, CNN Indonesia. On this page the name always means the news outlet." },
+  mw: { term: "MW (megawatt)", names: ["MW"], plain: "A million watts: how much electricity a power plant can produce when running flat out. A thousand MW is one gigawatt." },
+  euro: { term: "Euro 5 and Euro 6", names: ["Euro 5"], plain: "Limits on what a new vehicle's exhaust may emit, first set in Europe and adopted by many countries; each step is stricter than the one before." },
+  ccby: { term: "CC BY 4.0, CC0", names: ["CC BY 4.0", "CC0"], plain: "Open licences: CC BY lets anyone reuse the data as long as they name the source; CC0 asks for nothing at all." },
+  dlh: { term: "Jakarta's environment agency (DLH DKI)", names: ["Jakarta's environment agency", "DLH"], plain: "The provincial government's environment office, which runs Jakarta's own monitoring stations and shows them in the JAKI app." },
+};
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const uses = (text, name) => new RegExp(`(?<![A-Za-z])${esc(name)}(?![A-Za-z])`, name === name.toLowerCase() ? "i" : "").test(text);
+
+/** This page's terms the text uses, overriding shared entries of the same term, sorted by term. */
+export function mainGlossaryFor(text, shared) {
+  const own = Object.values(MAIN).filter((e) => e.names.some((n) => uses(text, n)));
+  // a shared entry is replaced when its term is one of ours, or one of the names ours go by
+  const taken = new Set(own.flatMap((g) => [g.term, ...g.names].map((x) => String(x).toLowerCase())));
+  const rest = shared.filter((g) => !taken.has(String(g.term).toLowerCase()));
+  return [...own.map(({ term, plain }) => ({ term, plain })), ...rest].sort((a, b) => a.term.localeCompare(b.term));
+}

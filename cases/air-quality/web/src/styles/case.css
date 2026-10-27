@@ -1,0 +1,57 @@
+/* Air quality case: the main page's data colours, beside the shared tokens.css (which keeps the case's chrome: a washed
+ * sky-cyan accent on a dark ground, the accent never a data series).
+ *
+ * Validated with the dataviz palette validator against this case's surface (#181D26 dark, #EEF1F4 light), 27 October
+ * 2026:
+ *   - series slots --s1..--s5: every check passes in the dark theme; in the light theme four slots sit under 3:1, so
+ *     every chart carries direct labels and a "show the numbers" table;
+ *   - the opening picture's two lights, gold for reference-grade monitors and violet for low-cost sensors: separation
+ *     passes in both themes; they also differ in shape (a ring and a dot) and size;
+ *   - the PM2.5 ramp --pm-0..--pm-4: one hue, lightness monotone, its first step above 2:1 against the surface;
+ *   - the two official scales keep their regulations' hues (ISPU: green, blue, yellow, red, black; the US index: green,
+ *     yellow, orange, red, purple, maroon), stepped so neighbours separate for colour-blind and full-colour vision; every
+ *     band is named in words, so colour is never the only cue, and the dark bands carry an outline.
+ * Status colours travel with an icon and a word. The page is drawn dark; the light values serve a light theme.
+ */
+[data-case="airquality"] {
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+  --lt-ref: #BF8219; --lt-ref-glow: #FFD27A; --lt-low: #8A7FF0; --lt-low-glow: #C9C2FF; --lt-off: #67717F;
+  --night: #080B11; --sea: #05080F; --land: #1B2330; --land-line: #3A475D; --land-far: #121821; --metro: #273244;
+  --pm-0: #94500A; --pm-1: #BA6A0C; --pm-2: #DD8A14; --pm-3: #F5AD3A; --pm-4: #FFD58A; --pm-none: #222A36;
+  --ispu-1: #3DA857; --ispu-2: #3E7FD6; --ispu-3: #EACF52; --ispu-4: #BC2937; --ispu-5: #0A0C10;
+  --aqi-1: #3DA857; --aqi-2: #EACF52; --aqi-3: #E0761D; --aqi-4: #BC2937; --aqi-5: #7F55C9; --aqi-6: #9E2F55;
+  --cat-ink-dark: #10131A; --cat-ink-light: #FFFFFF; --cat-edge: #5E6878;
+  --plant: #E4735F; --wind: #8FD1DE;
+  --pass: #54B884; --fail: #E4735F; --pending: #97A1AC; --disclosed: #D6B04E;
+}
+:root[data-theme="light"][data-case="airquality"] {
+  --ground: #F7F8FA; --surface: #EEF1F4; --surface-raised: #FFFFFF;
+  --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+  --accent: #157A8C; --accent-ink: #E4F2F5;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+  --lt-ref: #B47B12; --lt-ref-glow: #B47B12; --lt-low: #5B4BC4; --lt-low-glow: #5B4BC4; --lt-off: #A9B2BE;
+  --night: #EEF2F6; --sea: #DCE6F0; --land: #F7F8FA; --land-line: #B9C3CF; --land-far: #E8ECF1; --metro: #FFFFFF;
+  --pm-0: #D9921C; --pm-1: #B8690E; --pm-2: #924A03; --pm-3: #6B3104; --pm-4: #451A02; --pm-none: #DDE2E8;
+  --ispu-1: #2E9A4B; --ispu-2: #2F6FC4; --ispu-3: #D9B62C; --ispu-4: #B32432; --ispu-5: #14161A;
+  --aqi-1: #2E9A4B; --aqi-2: #D9B62C; --aqi-3: #D2661A; --aqi-4: #B32432; --aqi-5: #6F4BC0; --aqi-6: #8E2850;
+  --cat-edge: #8A94A2;
+  --plant: #B8432F; --wind: #1F7E8E;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-case="airquality"]:not([data-theme="dark"]) {
+    --ground: #F7F8FA; --surface: #EEF1F4; --surface-raised: #FFFFFF;
+    --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+    --accent: #157A8C; --accent-ink: #E4F2F5;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+    --lt-ref: #B47B12; --lt-ref-glow: #B47B12; --lt-low: #5B4BC4; --lt-low-glow: #5B4BC4; --lt-off: #A9B2BE;
+    --night: #EEF2F6; --sea: #DCE6F0; --land: #F7F8FA; --land-line: #B9C3CF; --land-far: #E8ECF1; --metro: #FFFFFF;
+    --pm-0: #D9921C; --pm-1: #B8690E; --pm-2: #924A03; --pm-3: #6B3104; --pm-4: #451A02; --pm-none: #DDE2E8;
+    --ispu-1: #2E9A4B; --ispu-2: #2F6FC4; --ispu-3: #D9B62C; --ispu-4: #B32432; --ispu-5: #14161A;
+    --aqi-1: #2E9A4B; --aqi-2: #D9B62C; --aqi-3: #D2661A; --aqi-4: #B32432; --aqi-5: #6F4BC0; --aqi-6: #8E2850;
+    --cat-edge: #8A94A2;
+    --plant: #B8432F; --wind: #1F7E8E;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+  }
+}
+html[data-case="airquality"] { scroll-padding-top: 76px; }

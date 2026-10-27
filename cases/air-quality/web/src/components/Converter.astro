@@ -1,0 +1,68 @@
+---
+// The scale converter: type a PM2.5 value, a 24-hour average in µg/m³, and see where it lands on Indonesia's ISPU
+// (PermenLHK P.14/2020) and on the US AQI (40 CFR 58 Appendix G, 2024), side by side, each with its category named. The
+// arithmetic is each regulation's own (lib/scales.js); the breakpoints come from data/revamp/scales.json, checked
+// against the regulations. Nothing here is a reading of the air.
+import { ispu, usaqi } from "../lib/scales.js";
+interface Props { S: any; idp: string; value: number; valueNote: string }
+const { S, idp, value, valueNote } = Astro.props;
+const a = ispu(S.ispu, value), b = usaqi(S.usaqi, value);
+const iCls = (r: any) => `ispu-${S.ispu.categories.indexOf(r.cat) + 1}`;
+const uCls = (r: any) => `aqi-${S.usaqi.bands.indexOf(r.band) + 1}`;
+const en = (r: any) => (r.cat.en ? ` (${r.cat.en})` : "");
+---
+<div class="conv" id={idp} data-conv>
+  <div class="cv-in">
+    <label for={`${idp}-n`}>PM2.5 over 24 hours, in µg/m³</label>
+    <div class="cv-row">
+      <input id={`${idp}-n`} class="cv-num" type="number" min="0" max="1000" step="0.1" inputmode="decimal" value={value} />
+      <input class="cv-range" type="range" min="0" max="300" step="0.5" value={Math.min(300, value)} aria-label="PM2.5, µg/m³" />
+    </div>
+    <p class="cv-start">{valueNote}</p>
+  </div>
+  <div class="cv-out" aria-live="polite">
+    <div class="cv-card">
+      <p class="cv-k">Indonesia's index, ISPU</p>
+      <p class="cv-n"><b class="cv-ispu-n">{a?.index ?? "—"}</b></p>
+      <p class="cv-c"><i class={`sw ${a ? iCls(a) : ""}`}></i><span class="cv-ispu-c">{a ? `${a.cat.name}${en(a)}` : "—"}</span></p>
+    </div>
+    <div class="cv-card">
+      <p class="cv-k">The US index, AQI (2024)</p>
+      <p class="cv-n"><b class="cv-aqi-n">{b?.index ?? "—"}</b></p>
+      <p class="cv-c"><i class={`sw ${b ? uCls(b) : ""}`}></i><span class="cv-aqi-c">{b ? b.cat.name : "—"}</span></p>
+    </div>
+  </div>
+  <p class="cv-diff" aria-live="polite"></p>
+  <p class="cv-src">The arithmetic is each regulation's own: ISPU from PermenLHK P.14/2020 (its table read from the official gazette), the US index from
+    40 CFR 58 Appendix G as revised in 2024, which first cuts the value to one decimal. Both are meant for 24-hour averages; an app's hourly number is not one.</p>
+  <script type="application/json" class="cv-json" set:html={JSON.stringify({ ispu: S.ispu, usaqi: S.usaqi })} />
+</div>
+
+<script>
+  import { ispu, usaqi } from "../lib/scales.js";
+  for (const root of document.querySelectorAll<HTMLElement>("[data-conv]")) {
+    const S = JSON.parse(root.querySelector(".cv-json")?.textContent || "{}");
+    const num = root.querySelector<HTMLInputElement>(".cv-num")!;
+    const rng = root.querySelector<HTMLInputElement>(".cv-range")!;
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const sw = root.querySelectorAll<HTMLElement>(".sw");
+    const show = (v: number) => {
+      const a = ispu(S.ispu, v), b = usaqi(S.usaqi, v);
+      q(".cv-ispu-n").textContent = a ? (a.index == null ? "above 500" : String(a.index)) : "—";
+      q(".cv-ispu-c").textContent = a ? `${a.cat.name}${a.cat.en ? ` (${a.cat.en})` : ""}` : "—";
+      q(".cv-aqi-n").textContent = b ? String(b.index) + (b.above ? " (beyond the scale's top of 500)" : "") : "—";
+      q(".cv-aqi-c").textContent = b ? b.cat.name : "—";
+      sw[0].className = `sw ${a ? `ispu-${S.ispu.categories.indexOf(S.ispu.categories.find((c: any) => c.name === a.cat.name)) + 1}` : ""}`;
+      sw[1].className = `sw ${b ? `aqi-${S.usaqi.bands.findIndex((x: any) => x.name === b.cat.name) + 1}` : ""}`;
+      const fine = a && ["Baik", "Sedang"].includes(a.cat.name);
+      const warns = b && S.usaqi.bands.findIndex((x: any) => x.name === b.cat.name) >= 2;
+      q(".cv-diff").textContent = fine && warns
+        ? `The same air: Indonesia's index calls it ${a.cat.name}, while the US index already warns sensitive groups.`
+        : a && b ? "" : "Type a value of 0 or more.";
+    };
+    const read = () => { const v = Number(num.value); if (num.value !== "" && isFinite(v)) { rng.value = String(Math.min(300, v)); show(v); } else show(NaN); };
+    num.addEventListener("input", read);
+    rng.addEventListener("input", () => { num.value = rng.value; show(Number(rng.value)); });
+    read();
+  }
+</script>

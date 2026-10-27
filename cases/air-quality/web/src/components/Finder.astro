@@ -1,0 +1,113 @@
+---
+// "Find the monitor nearest you": pick a district (kecamatan) of Jabodetabek and see the nearest monitor anyone can read
+// that was still reporting on the day of the inventory, how far it is from the district's centre and when it last
+// reported, and the nearest reference-grade monitor with the day its readings stopped. Distances were measured when the
+// page's data were exported (pipeline/revamp_export.py), from each district's centre on geoBoundaries' map to each
+// monitor; the district shapes themselves are not drawn. A monitor's number describes the air where the monitor stands,
+// so the finder names the monitor and the distance and never calls it the air where you live.
+interface Props { F: any; D: any; idp: string; start?: string }
+const { F, D, idp, start } = Astro.props;
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const said = (iso: string) => { const [y, m, d] = iso.split("-"); return `${Number(d)} ${MON[Number(m) - 1]} ${y}`; };
+const M = D.monitors, MP = D.map, FR = MP.frame;
+const pt = Object.fromEntries(MP.points.map((p: any) => [p.i, p]));
+const xy = (lon: number, lat: number) => [(lon - FR.lon0) * FR.c * FR.k, (FR.lat1 - lat) * FR.k];
+const groups = F.regencies.map((r: string) => ({ r, ds: F.districts.map((d: any, i: number) => ({ ...d, i })).filter((d: any) => d.r === r) }));
+const first = F.districts.findIndex((d: any) => `${d.n}|${d.r}` === start);
+const sel = first >= 0 ? first : 0;
+const MON_C = M.map((m: any) => ({ name: m.name, ref: m.reference, provider: m.run_by ?? m.provider, last: m.last, status: m.status, district: m.district }));
+const DS = F.districts.map((d: any) => { const [x, y] = xy(d.lon, d.lat); return [d.n, d.r, Math.round(x * 10) / 10, Math.round(y * 10) / 10, d.now?.i ?? null, d.now?.km ?? null, d.ref?.i ?? null, d.ref?.km ?? null]; });
+const CLIENT = { DS, M: MON_C, P: M.map((m: any) => [pt[m.i].x, pt[m.i].y]), taken: D.taken, near: F.within_km };
+const d0 = F.districts[sel];
+const nowM = d0.now ? M[d0.now.i] : null, refM = d0.ref ? M[d0.ref.i] : null;
+const [sx, sy] = xy(d0.lon, d0.lat);
+const kmSaid = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} km`;
+// the first district's read-out, written here so the page shows it without script
+const T = {
+  nowName: nowM?.name ?? "—",
+  nowKind: nowM ? `, a ${nowM.reference ? "reference-grade monitor" : "low-cost sensor"} run by ${nowM.run_by ?? nowM.provider}${nowM.district ? `, in ${nowM.district}` : ""}` : "",
+  nowKm: d0.now ? kmSaid(d0.now.km) : "—",
+  nowFrom: `from the centre of ${d0.n}`,
+  within: d0.now && d0.now.km <= F.within_km ? `Within ${F.within_km} km.` : `More than ${F.within_km} km away.`,
+  refName: refM?.name ?? "—",
+  refKind: refM ? `, run by ${refM.run_by ?? refM.provider}` : "",
+  refKm: d0.ref ? kmSaid(d0.ref.km) : "—",
+  refLast: refM ? (refM.status === "reporting" ? `away; it was still reporting on ${said(D.taken)}.` : `away; its readings stopped reaching the public after ${said(refM.last)}.`) : "",
+  label: `Nearest monitor reporting openly on ${said(D.taken)}`,
+};
+---
+<div class="finder" id={idp} data-finder>
+  <div class="fd-pick">
+    <label for={`${idp}-sel`}>Your district (kecamatan)</label>
+    <select id={`${idp}-sel`}>
+      {groups.map((g: any) => <optgroup label={g.r}>{g.ds.map((d: any) => <option value={d.i} selected={d.i === sel}>{d.n}</option>)}</optgroup>)}
+    </select>
+    <p class="fd-hint">{F.n} districts of Jabodetabek, grouped by city and regency.</p>
+  </div>
+  <div class="fd-body">
+    <div class="fd-out" aria-live="polite">
+      <div class="fd-card now">
+        <p class="fd-k">{T.label}</p>
+        <p class="fd-v"><b class="fd-now-name">{T.nowName}</b><span class="fd-now-kind">{T.nowKind}</span></p>
+        <p class="fd-d"><b class="fd-now-km">{T.nowKm}</b> <span class="fd-now-from">{T.nowFrom}</span></p>
+        <p class="fd-w fd-now-within">{T.within}</p>
+      </div>
+      <div class="fd-card ref">
+        <p class="fd-k">Nearest reference-grade monitor that ever reported openly</p>
+        <p class="fd-v"><b class="fd-ref-name">{T.refName}</b><span class="fd-ref-kind">{T.refKind}</span></p>
+        <p class="fd-d"><b class="fd-ref-km">{T.refKm}</b> <span class="fd-ref-last">{T.refLast}</span></p>
+      </div>
+      <p class="fd-note">A monitor's number describes the air where the monitor stands. A nearer monitor is more likely to be like your street, but it is not the air where you live.</p>
+    </div>
+    <svg class="fd-map" viewBox={`0 0 ${FR.w} ${FR.h}`} role="img" aria-label={`Map of Jabodetabek showing the centre of the chosen district and the monitors nearest to it`}>
+      <rect class="mh-sea" x="0" y="0" width={FR.w} height={FR.h} />
+      <path class="mh-far" d={MP.beyond} />
+      {MP.units.map((u: any) => <path class={`mh-unit${u.jakarta ? " jk" : ""}`} d={u.d} />)}
+      {M.map((m: any) => { const p = pt[m.i]; return <circle class={`fd-m ${m.reference ? "ref" : "low"} ${m.status === "reporting" ? "on" : "off"}`} cx={p.x} cy={p.y} r={m.reference ? 13 : 9} />; })}
+      <line class="fd-l ref" x1={sx} y1={sy} x2={refM ? pt[refM.i].x : sx} y2={refM ? pt[refM.i].y : sy} />
+      <line class="fd-l now" x1={sx} y1={sy} x2={nowM ? pt[nowM.i].x : sx} y2={nowM ? pt[nowM.i].y : sy} />
+      <circle class="fd-you" cx={sx} cy={sy} r="15" />
+    </svg>
+  </div>
+  <ul class="mh-legend fd-legend" aria-label="Key">
+    <li><i class="k-you"></i>the centre of your district</li>
+    <li><i class="k-low"></i>low-cost sensor reporting</li>
+    <li><i class="k-off"></i>monitor that has stopped (rings: reference-grade)</li>
+    <li><i class="k-line"></i>to the nearest monitor reporting</li>
+    <li><i class="k-line-ref"></i>to the nearest reference-grade monitor</li>
+  </ul>
+  <script type="application/json" class="fd-json" set:html={JSON.stringify(CLIENT)} />
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-finder]")) {
+    const C = JSON.parse(root.querySelector(".fd-json")?.textContent || "{}");
+    const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const said = (iso: string) => { const [y, m, d] = iso.split("-"); return `${Number(d)} ${MON[Number(m) - 1]} ${y}`; };
+    const kmSaid = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} km`;
+    const sel = root.querySelector<HTMLSelectElement>("select")!;
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const setLine = (cls: string, x: number, y: number, m: number | null) => {
+      const l = root.querySelector<SVGLineElement>(`.fd-l.${cls}`)!;
+      const [x2, y2] = m == null ? [x, y] : C.P[m];
+      l.setAttribute("x1", String(x)); l.setAttribute("y1", String(y)); l.setAttribute("x2", String(x2)); l.setAttribute("y2", String(y2));
+    };
+    const show = (i: number) => {
+      const [n, , x, y, ni, nk, ri, rk] = C.DS[i];
+      const nm = ni == null ? null : C.M[ni], rm = ri == null ? null : C.M[ri];
+      q(".fd-now-name").textContent = nm ? nm.name : "—";
+      q(".fd-now-kind").textContent = nm ? `, a ${nm.ref ? "reference-grade monitor" : "low-cost sensor"} run by ${nm.provider}${nm.district ? `, in ${nm.district}` : ""}` : "";
+      q(".fd-now-km").textContent = nk == null ? "—" : kmSaid(nk);
+      q(".fd-now-from").textContent = `from the centre of ${n}`;
+      q(".fd-now-within").textContent = nk != null && nk <= C.near ? `Within ${C.near} km.` : `More than ${C.near} km away.`;
+      q(".fd-ref-name").textContent = rm ? rm.name : "—";
+      q(".fd-ref-kind").textContent = rm ? `, run by ${rm.provider}` : "";
+      q(".fd-ref-km").textContent = rk == null ? "—" : kmSaid(rk);
+      q(".fd-ref-last").textContent = rm ? (rm.status === "reporting" ? `away; it was still reporting on ${said(C.taken)}.` : `away; its readings stopped reaching the public after ${said(rm.last)}.`) : "";
+      const you = root.querySelector<SVGCircleElement>(".fd-you")!;
+      you.setAttribute("cx", String(x)); you.setAttribute("cy", String(y));
+      setLine("now", x, y, ni); setLine("ref", x, y, ri);
+    };
+    sel.addEventListener("change", () => show(Number(sel.value)));
+  }
+</script>

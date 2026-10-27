@@ -1,0 +1,173 @@
+---
+// The opening picture, "the city's monitors going dark": every monitor whose PM2.5 readings ever reached OpenAQ's open
+// archive in the Jabodetabek box is a light on the map, lit from its first reading to its last, from 2016 to the day of
+// the inventory (26 October 2026). Gold rings are reference-grade monitors, violet dots low-cost sensors; a light that
+// has gone out stays as a grey ring. Beside the map, each monitor's years of reporting as a line, with the date running
+// across them. On first view the picture plays once, from January 2016 to the inventory; under reduced motion, or with no
+// script, it shows the inventory's day. Every date comes from the saved inventory (data/revamp/monitors.json); the
+// page passes the title, deck and credit in.
+interface Props { D: any; title: string; deck: string; credit: string }
+const { D, title, deck, credit } = Astro.props;
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const t0 = Date.parse(`${D.start}T00:00:00Z`);
+const dayOf = (iso: string) => Math.round((Date.parse(`${iso}T00:00:00Z`) - t0) / 86400000);
+const END = dayOf(D.taken);
+const said = (k: number) => { const d = new Date(t0 + k * 86400000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const M = D.monitors;
+const SP = M.map((m: any) => m.spans.map(([a, b]: [string, string]) => [dayOf(a), dayOf(b)]));
+const state = (i: number, k: number) => (SP[i].some(([a, b]: number[]) => a <= k && k <= b) ? "on" : SP[i][0][0] > k ? "pre" : "off");
+const lit = (k: number) => ({ ref: M.filter((m: any, i: number) => m.reference && state(i, k) === "on").length,
+  low: M.filter((m: any, i: number) => !m.reference && state(i, k) === "on").length });
+const now = lit(END);
+const MP = D.map, FR = MP.frame;
+const pt = Object.fromEntries(MP.points.map((p: any) => [p.i, p]));
+// years for the scrubber and the lines
+const y0 = Number(D.start.slice(0, 4)), y1 = Number(D.taken.slice(0, 4));
+const YEARS = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i);
+// the lines beside the map: one row per monitor, reference-grade first; drawn twice, wide and narrow, so the names stay
+// readable on a phone
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const linesSvg = (LW: number, LL: number, RH: number, cut: number, every: number) => {
+  const LH = 28 + M.length * RH + 26, LR = 12;
+  const lx = (k: number) => LL + ((LW - LL - LR) * k) / END;
+  const short = (s: string) => (s.length > cut ? `${s.slice(0, cut - 1)}…` : s);
+  const body = `<text class="mh-axis" x="${LL}" y="12">${y0}</text>`
+    + YEARS.filter((y) => y > y0 && (y - y0) % every === 0).map((y) => `<text class="mh-axis" x="${lx(dayOf(`${y}-01-01`)).toFixed(1)}" y="12" text-anchor="middle">${y}</text>`).join("")
+    + YEARS.filter((y) => y > y0).map((y) => `<line class="mh-yr" x1="${lx(dayOf(`${y}-01-01`)).toFixed(1)}" x2="${lx(dayOf(`${y}-01-01`)).toFixed(1)}" y1="18" y2="${LH - 20}"/>`).join("")
+    + M.map((m: any, i: number) => {
+      const y = 28 + i * RH;
+      return `<g class="mh-row ${m.reference ? "ref" : "low"}${state(i, END) === "on" ? " live" : ""}" data-i="${i}"><text class="mh-name" x="${LL - 8}" y="${y + RH * 0.55}" text-anchor="end">${esc(short(m.name))}</text>`
+        + SP[i].map(([a, b]: number[]) => `<rect class="mh-span" x="${lx(a).toFixed(1)}" y="${(y + RH * 0.14).toFixed(1)}" width="${Math.max(3, lx(b) - lx(a)).toFixed(1)}" height="${(RH * 0.55).toFixed(1)}" rx="4"/>`).join("")
+        + `<title>${esc(`${m.name}: ${m.reference ? "reference-grade monitor" : "low-cost sensor"} (${m.run_by ?? m.provider}), ${m.spans.map(([a, b]: string[]) => `${said(dayOf(a))} to ${said(dayOf(b))}`).join("; ")}`)}</title></g>`;
+    }).join("")
+    + `<line class="mh-now" x1="${lx(END).toFixed(1)}" x2="${lx(END).toFixed(1)}" y1="18" y2="${LH - 20}"/>`
+    + `<text class="mh-axis" x="${lx(END).toFixed(1)}" y="${LH - 6}" text-anchor="end">${esc(said(END))}</text>`;
+  return `<svg class="mh-lines" viewBox="0 0 ${LW} ${LH}" role="img" aria-label="${esc(`Timeline of ${M.length} monitors' open reporting from ${y0} to ${said(END)}`)}" data-ll="${LL}" data-lw="${LW}">${body}</svg>`;
+};
+const LINES_W = linesSvg(640, 232, 22, 27, 2), LINES_N = linesSvg(420, 162, 24, 16, 4);
+const ALT = `Map of Jabodetabek with every monitor that ever reported openly: on ${said(END)}, ${now.low} low-cost sensors were lit and ${now.ref === 0 ? "no" : now.ref} reference-grade monitor${now.ref === 1 ? " was" : "s were"}; the other ${M.length - now.low - now.ref} had stopped.`;
+const CLIENT = { start: D.start, END, SP, ref: M.map((m: any) => m.reference), taken: D.taken };
+const fmtSpan = (m: any) => m.spans.map(([a, b]: string[]) => `${said(dayOf(a))} to ${said(dayOf(b))}`).join("; ");
+---
+<section class="mhero" aria-labelledby="mh-title" data-mh>
+  <div class="mh-head">
+    <p class="mh-kicker">The city's monitors going dark</p>
+    <h2 id="mh-title">{title}</h2>
+    <p class="mh-deck">{deck}</p>
+  </div>
+  <div class="mh-stage">
+    <div class="mh-mapbox">
+      <div class="mh-read" aria-live="polite">
+        <p class="mh-date">{said(END)}</p>
+        <dl class="mh-count">
+          <div><dt>Reference-grade, reporting</dt><dd><b class="mh-nref">{now.ref}</b></dd></div>
+          <div><dt>Low-cost, reporting</dt><dd><b class="mh-nlow">{now.low}</b></dd></div>
+        </dl>
+      </div>
+      <svg class="mh-map" viewBox={`0 0 ${FR.w} ${FR.h}`} role="img" aria-label={ALT}>
+        <rect class="mh-sea" x="0" y="0" width={FR.w} height={FR.h} />
+        <path class="mh-far" d={MP.beyond} />
+        {MP.units.map((u: any) => <path class={`mh-unit${u.jakarta ? " jk" : ""}`} d={u.d}><title>{u.name}</title></path>)}
+        <text class="mh-place" x={MP.jakarta_label.x} y={MP.jakarta_label.y + 4} text-anchor="middle">Jakarta</text>
+        {M.map((m: any, i: number) => {
+          const p = pt[m.i];
+          const dx = m.same_place_as != null ? 9 : 0;
+          return <g class={`lt ${m.reference ? "ref" : "low"} ${state(i, END)}`} data-i={i} transform={`translate(${(p.x + dx).toFixed(1)} ${p.y.toFixed(1)})`}>
+            <circle class="halo" r={m.reference ? 24 : 17} />
+            <circle class="core" r={m.reference ? 10 : 7} />
+            <title>{`${m.name} · ${m.reference ? "reference-grade" : "low-cost"} · ${m.run_by ?? m.provider}${m.district ? ` · ${m.district}` : ""} · ${fmtSpan(m)}`}</title>
+          </g>;
+        })}
+      </svg>
+    </div>
+    <div class="mh-side">
+      <p class="mh-lab">Each monitor's years of open reporting</p>
+      <div class="mh-lw"><Fragment set:html={LINES_W} /></div>
+      <div class="mh-ln"><Fragment set:html={LINES_N} /></div>
+    </div>
+  </div>
+  <div class="mh-controls">
+    <button type="button" class="mh-play" aria-label={`Play ${y0} to ${y1}`} data-state="paused">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="i-play" d="M4 2.5v11l9-5.5z" /><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" /></svg>
+    </button>
+    <div class="mh-track">
+      <input class="mh-scrub" type="range" min="0" max={END} step="1" value={END} aria-label="Date" aria-valuetext={said(END)} />
+      <div class="mh-ticks" aria-hidden="true">{YEARS.map((y) => <span style={`left:${((100 * dayOf(`${y}-01-01`)) / END).toFixed(2)}%`}>{y}</span>)}</div>
+    </div>
+  </div>
+  <ul class="mh-legend" aria-label="Key">
+    <li><i class="k-ref"></i>reference-grade monitor, reporting</li>
+    <li><i class="k-low"></i>low-cost sensor, reporting</li>
+    <li><i class="k-off"></i>stopped reporting</li>
+  </ul>
+  <p class="mh-credit">{credit}</p>
+  <details class="data mh-data-t"><summary>Show the numbers</summary><div class="tw"><table class="vals">
+    <caption>Every monitor that ever reported openly in the Jabodetabek box, with the dates of its first and last reading</caption>
+    <thead><tr><th scope="col">Monitor</th><th scope="col">Kind</th><th scope="col">Run by</th><th scope="col">District</th><th scope="col">Reporting</th><th scope="col">On {said(END)}</th></tr></thead>
+    <tbody>{M.map((m: any) => <tr><th scope="row">{m.name}</th><td>{m.reference ? "reference-grade" : "low-cost"}</td><td>{m.run_by ?? m.provider}</td><td>{m.district ?? "—"}</td><td>{fmtSpan(m)}</td><td>{m.status === "reporting" ? "reporting" : "stopped"}</td></tr>)}</tbody>
+  </table></div></details>
+  <script type="application/json" class="mh-json" set:html={JSON.stringify(CLIENT)} />
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-mh]");
+  if (root) {
+    const C = JSON.parse(root.querySelector(".mh-json")?.textContent || "{}");
+    const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const t0 = Date.parse(`${C.start}T00:00:00Z`);
+    const said = (k: number) => { const d = new Date(t0 + k * 86400000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+    const lights = [...root.querySelectorAll<SVGGElement>(".lt")];
+    const rows = [...root.querySelectorAll<SVGGElement>(".mh-row")];
+    const drawings = [...root.querySelectorAll<SVGSVGElement>(".mh-lines")].map((svg) => ({ cur: svg.querySelector<SVGLineElement>(".mh-now"), ll: Number(svg.dataset.ll), lw: Number(svg.dataset.lw) }));
+    const scrub = root.querySelector<HTMLInputElement>(".mh-scrub")!;
+    const play = root.querySelector<HTMLButtonElement>(".mh-play")!;
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    let k = C.END;
+    const set = (day: number) => {
+      k = Math.max(0, Math.min(C.END, Math.round(day)));
+      let ref = 0, low = 0;
+      C.SP.forEach((sp: number[][], i: number) => {
+        const on = sp.some(([a, b]) => a <= k && k <= b);
+        const st = on ? "on" : sp[0][0] > k ? "pre" : "off";
+        const g = lights[i];
+        if (g) { g.classList.toggle("on", st === "on"); g.classList.toggle("off", st === "off"); g.classList.toggle("pre", st === "pre"); }
+        rows.filter((r) => r.dataset.i === String(i)).forEach((r) => r.classList.toggle("live", on));
+        if (on) { if (C.ref[i]) ref++; else low++; }
+      });
+      q(".mh-date").textContent = said(k);
+      q(".mh-nref").textContent = String(ref);
+      q(".mh-nlow").textContent = String(low);
+      for (const d of drawings) { if (!d.cur) continue; const x = d.ll + ((d.lw - d.ll - 12) * k) / C.END; d.cur.setAttribute("x1", x.toFixed(1)); d.cur.setAttribute("x2", x.toFixed(1)); }
+      scrub.value = String(k);
+      scrub.setAttribute("aria-valuetext", said(k));
+    };
+    let raf = 0, from = 0, to = 0, ts = 0, dur = 0;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; play.dataset.state = "paused"; play.setAttribute("aria-label", "Play"); };
+    const run = (a: number, b: number, ms: number) => {
+      from = a; to = b; dur = ms; ts = performance.now();
+      play.dataset.state = "playing"; play.setAttribute("aria-label", "Pause");
+      const step = (t: number) => {
+        const u = Math.min(1, (t - ts) / dur);
+        set(from + (to - from) * u);
+        if (u < 1) raf = requestAnimationFrame(step); else stop();
+      };
+      raf = requestAnimationFrame(step);
+    };
+    scrub.addEventListener("input", () => { stop(); set(Number(scrub.value)); });
+    play.addEventListener("click", () => {
+      if (raf) { stop(); return; }
+      const a = k >= C.END ? 0 : k;
+      run(a, C.END, Math.max(2500, ((C.END - a) / C.END) * 16000));
+    });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((x) => x.isIntersecting && x.intersectionRatio >= 0.3)) return;
+        io.disconnect();
+        set(0);
+        run(0, C.END, 16000);
+      }, { threshold: [0, 0.3, 0.6] });
+      io.observe(root.querySelector(".mh-map")!);
+    }
+  }
+</script>
