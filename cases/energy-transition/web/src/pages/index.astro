@@ -34,7 +34,7 @@ import ProvinceMap from "../components/ProvinceMap.astro";
 import ProvinceCard from "../components/ProvinceCard.astro";
 import Explore from "../components/Explore.astro";
 import { builtISO, said } from "../lib/asof.js";
-import { waffle, slope, hbars, rangedot, bullet } from "../lib/charts.js";
+import { waffle, waffleRows, slope, hbars, rangedot, bullet } from "../lib/charts.js";
 import { f, pc, int, sint, spc, rho, word, Word, join, cap, unit, ruleFig, times } from "../lib/fmt.js";
 import { island, KIND } from "../lib/defs.js";
 import { plainLine, peaks } from "../lib/checks.js";
@@ -67,6 +67,15 @@ const ccred = (ids) => credits(CX.sources, ids);
 const NI = CX.nickel, EV = CX.ev, LW = CX.lfp_world;
 const CXS = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
 const CREA_DATE = ruleFig(CXS["crea-nickel"]?.name, /, (\d{1,2} \w+ \d{4})$/);
+// where the nickel goes: two estimates on different bases (CREA's of the nickel produced in its year; CORE Indonesia's
+// given later, with no year), each said with its own source and date, never merged into one number
+const EST = Object.fromEntries((NI.estimates ?? []).map((e) => [e.id, e]));
+const EA = EST.crea, EB = EST.core;
+const ab = (e) => (e.about ? "about " : "");
+const monthYear = (d) => String(d ?? "").replace(/^\d{1,2} /, "");
+const shortWho = (e) => String(e.who).split(" ")[0];
+// where the nickel meant for batteries goes (context.json battery_nickel: Comtrade's record, then quoted sources)
+const BN = CX.battery_nickel, BX = BN.exports, CELLS = BN.cells;
 
 // A ratio said in words, never more than it is: "about fourteen times", "more than six times", "more than twice",
 // "more than two and a half times" (2.66 once read "nearly three times", which rounds a third of a time up)
@@ -104,7 +113,7 @@ const capVsClean = CAPN / N.renewable_added_mw;
 const BAN = ruleFig(S.policy_context?.text, /^Since (\w+ \d{4})/);
 
 // the opening, and the first-minute box
-const STANDFIRST = `Indonesia made processing its nickel at home the rule, hoping for electric-car batteries. In ${NI.year}, ${NI.stainless_pct > 50 ? "most of the nickel" : `${NI.stainless_pct}% of the nickel`} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
+const STANDFIRST = `Indonesia made processing its nickel at home the rule, hoping for electric-car batteries. In ${NI.year}, ${NI.stainless_lo > 50 ? "most of the nickel" : "much of the nickel"} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
 const GL_WHAT = `The story of Indonesia's new power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest sites, measured from space. Then your province: what it built, and how many of its homes have electricity. After the story come the data themselves, to explore.`;
 const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more nitrogen dioxide (NO2) into the air, a gas from burning fuel that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
 const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
@@ -115,14 +124,18 @@ const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Math.min(Num
 const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
 
 // where the nickel goes, and picture 1
-const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home. The goal was to process the nickel at home; the hope was batteries for electric cars, which can be made with nickel. But in ${NI.year}, ${NI.stainless_pct}% of the nickel Indonesia produced went into stainless steel, the metal of sinks, pans and cutlery, and only ${NI.battery_pct}% went towards electric-car batteries, according to CREA, an independent research centre.`;
-const nickelAria = `Of every 100 tonnes of nickel Indonesia produced in ${NI.year}, ${NI.stainless_pct} went into stainless steel and ${NI.battery_pct} towards electric-car batteries`;
-const nickGroups = (short) => [
-  { label: short ? `Stainless steel: ${NI.stainless_pct}%` : `Stainless steel: ${NI.stainless_pct}%`, n: NI.stainless_pct, cls: "k-X", tip: `Stainless steel, ${NI.year}\n${NI.stainless_pct}% of Indonesia's nickel` },
-  { label: short ? `Batteries: ${NI.battery_pct}%` : `Electric-car batteries: ${NI.battery_pct}%`, n: NI.battery_pct, cls: "k-C", tip: `Electric-car batteries, ${NI.year}\n${NI.battery_pct}% of Indonesia's nickel` },
-];
-const nickW = waffle(nickGroups(false), { cols: 25, size: 14, aria: nickelAria });
-const nickN = waffle(nickGroups(true), { cols: 20, size: 12, aria: nickelAria });
+// (the estimate's year goes with CREA's figure alone: CORE Indonesia's was given in September 2026, of no stated year)
+const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home. The goal was to process the nickel at home; the hope was batteries for electric cars, which can be made with nickel. But ${NI.stainless_lo > 50 ? "most of it" : "much of it"} went into stainless steel, the metal of sinks, pans and cutlery: ${ab(EA)}${EA.stainless_pct}% of the nickel produced in ${EA.of_year}, by the estimate of ${EA.who}, an independent research centre, and ${ab(EB)}${EB.stainless_pct}% by ${EB.who}'s estimate of ${monthYear(EB.date)}. Only a small share went towards electric-car batteries: ${ab(EA)}${EA.battery_pct}% by ${shortWho(EA)}'s estimate, ${ab(EB)}${EB.battery_pct}% by ${shortWho(EB)}'s.`;
+const nickelAria = `Two estimates of where Indonesia's nickel goes, each in squares of one tonne in every hundred. ${EA.who}, of the nickel produced in ${EA.of_year}: ${EA.stainless_pct} into stainless steel and ${EA.battery_pct} towards electric-car batteries. ${EB.who}, ${monthYear(EB.date)}: ${ab(EB)}${EB.stainless_pct} into stainless steel, ${ab(EB)}${EB.battery_pct} towards batteries, and ${EB.unassigned_pct} not assigned in this estimate`;
+const nickRows = (short) => [EA, EB].map((e) => ({
+  label: e.of_year ? `${e.who}, ${short ? "" : "nickel produced in "}${e.of_year}` : `${e.who}, ${monthYear(e.date)}`,
+  tip: `${e.who}${e.of_year ? `, the nickel produced in ${e.of_year} (published ${monthYear(e.date)})` : `, estimate given in ${monthYear(e.date)}`}\nStainless steel: ${ab(e)}${e.stainless_pct}%\nElectric-car batteries: ${ab(e)}${e.battery_pct}%${e.unassigned_pct ? `\nNot assigned in this estimate: ${e.unassigned_pct}%` : ""}`,
+  parts: [{ n: e.stainless_pct, cls: "k-X" }, { n: e.battery_pct, cls: "k-C" }, { n: e.unassigned_pct, cls: "k-N" }],
+}));
+const nickW = waffleRows(nickRows(false), { cols: 25, size: 14, aria: nickelAria });
+const nickN = waffleRows(nickRows(true), { cols: 20, size: 12, aria: nickelAria });
+// where the nickel meant for batteries goes, and picture 1's companion paragraph
+const BATTERY_P = `The nickel meant for batteries mostly leaves half made. In ${BX.year} Indonesia exported about ${f(BX.weight_mt, 1)} million tonnes of mixed hydroxide precipitate, a nickel powder, ${f(100 * BX.china_share_of_value, 1)}% of it by value to China, where the next steps towards a battery are done. Its biggest battery-cell plant, run by Hyundai and LG in Karawang, says it exports ${CELLS.export_pct}% of its cells.`;
 
 // the electric cars Indonesians bought, and picture 2 (squares of a thousand cars; the size is stated on the page)
 const SQE = 1000;
@@ -199,7 +212,8 @@ const CAR_P1 = `Partly, but not on the coal at the nickel parks. Those plants ma
 const CAR_P2 = `An electric car is charged from the public grid, and that is mostly coal too: ${f(GR.coal_pct, 0)}% of the electricity made in Indonesia in ${GR.year} came from coal, by Ember's count.`;
 const CAR_P3 = `Even so, it is better for the climate. Over its life, an electric car sold in ${IC.year_sold} causes ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas than a comparable petrol car, counting the coal power it is charged with and the making of its battery, the ICCT found. On renewable power the cut would be ${IC.renew_lo_pct}–${IC.renew_hi_pct}%. An electric motor wastes much less energy than a petrol engine, so even coal electricity goes further.`;
 const CAR_P4 = `For a city's air, an electric car moves the exhaust from the street, where people walk, to the power plant's chimney: the street gets cleaner, and the plant's neighbours carry the exhaust instead. What makes the electricity itself cleaner is the power plants, not the cars, and from ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power.`;
-const FLOW_STEEL = `${NI.stainless_pct}% of the nickel, ${NI.year}. Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
+const FLOW_STEEL = `${NI.stainless_lo > 50 ? "Most" : "Much"} of the nickel (${NI.stainless_lo}–${NI.stainless_hi}% by two estimates). Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
+const FLOW_BATT = `A small part of the nickel (${NI.battery_lo}–${NI.battery_hi}% by two estimates)`;
 const FLOW_GRID = `${f(GR.coal_pct, 0)}% of its electricity came from coal in ${GR.year}`;
 const FLOW_CAR = `At least ${EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
 
@@ -269,7 +283,13 @@ const accW = rangedot(accRows, { W: 640, lw: 170, rh: 26, min: plnLo, max: 100, 
 const accN = rangedot(accRows, { W: 360, lw: 128, rh: 24, min: plnLo, max: 100, small: true, cls: "k-C", head: `Households, ${YC}`, fmt: (v) => `${f(v, 0)}%`, ticks: [plnLo, (plnLo + 100) / 2, 100], aria: accAria });
 const c1Common = (() => { const n = {}; for (const p of PV) n[p.indicators.C1] = (n[p.indicators.C1] ?? 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0]; })();
 const without = Math.round(100 - byC1[0].indicators.C1);
-const CONN_P1 = `Almost every household has electricity as the energy ministry counts it, solar-lamp kits included. The lowest shares are in ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%): in ${byC1[0].name}, about ${word(without)} in every hundred households have none.`;
+// the fewest households connected as the ministry's table prints them (all its provinces, context.json access.lowest_38),
+// beside this study's own provinces, where the ones created in 2022 are counted inside their parents (Decision 12)
+const A38 = CX.access?.lowest_38 ?? [];
+const sameGap = A38.length >= 2 && A38[0].without_per_100 === A38[1].without_per_100;
+const CONN_P1 = A38.length >= 2
+  ? `Almost every household has electricity as the energy ministry counts it, solar-lamp kits included. In the ministry's table of all ${CX.access.provinces_38} provinces, the lowest shares are in ${A38[0].name} (${f(A38[0].ratio_pct, 2)}%) and ${A38[1].name} (${f(A38[1].ratio_pct, 2)}%): ${sameGap ? `about ${word(A38[0].without_per_100)} in every hundred households there have none` : `in ${A38[0].name}, about ${word(A38[0].without_per_100)} in every hundred households have none`}. This study counts ${NP} provinces, as BPS's data still list them${m12 ? `, with the ${m12[1]} Papua provinces created in ${m12[2]} counted inside Papua and West Papua` : ""}; on that count the lowest are ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%).`
+  : `Almost every household has electricity as the energy ministry counts it, solar-lamp kits included. The lowest shares are in ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%): in ${byC1[0].name}, about ${word(without)} in every hundred households have none.`;
 const CONN_P2 = `How much electricity PLN sells per person, to homes, shops and factories together, differs far more: ${int(byC2[0].indicators.C2)} kWh in ${byC2[0].name} in ${YC}, ${xTimes(byC2[0].indicators.C2 / byC2[byC2.length - 1].indicators.C2)} ${byC2[byC2.length - 1].name}'s ${int(byC2[byC2.length - 1].indicators.C2)} kWh.`;
 
 // your province: the card, and the four numbers as a table
@@ -340,8 +360,8 @@ const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __exploreText = __explore.slice(__explore.indexOf("\n---", 3));
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText + " " + __exploreText;
-const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_WHY, AIR_P2, AIR_P3, AIR_P4,
-  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text,
+const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, BATTERY_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_WHY, AIR_P2, AIR_P3, AIR_P4,
+  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_BATT, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text,
   C.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, AR.exposure,
   AR.sources.map((s) => [s.name, s.terms]), CX.sources.map((s) => [s.name, s.what]), S.d2?.published?.map((p) => [p.who, p.of, p.counts]), (S.d2?.steps ?? []).map((s) => s.what),
   S.d1?.caution, S.d1?.papua_note, S.new_energy, S.suralaya?.cut, PS.source, S.bps_notice];
@@ -405,12 +425,13 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h2 id="nickel">Most of the nickel becomes stainless steel</h2>
         <p>{NICKEL_P}</p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">Where Indonesia's nickel went in {NI.year}</span>
-            <span class="pdeck">Each square is one tonne in every hundred that Indonesia produced.</span></figcaption>
-          <ul class="legend" aria-label="Key"><li><i class="k-sq-X"></i>stainless steel</li><li><i class="k-sq-C"></i>electric-car batteries</li></ul>
+          <figcaption><span class="ptitle">Where Indonesia's nickel goes: two estimates</span>
+            <span class="pdeck">Each square is one tonne in every hundred. The two estimates rest on different bases, so each is shown as its source gave it.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-sq-X"></i>stainless steel</li><li><i class="k-sq-C"></i>electric-car batteries</li><li><i class="k-sq-N"></i>not assigned in this estimate</li></ul>
           <div class="chartbox"><div class="cw"><Fragment set:html={nickW} /></div><div class="cn"><Fragment set:html={nickN} /></div></div>
-          <p class="psrc">Source: {ccred(["crea-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}{CREA_DATE ? `, ${CREA_DATE}` : ""}.</p>
+          <p class="psrc">Sources: {ccred(["crea-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}{CREA_DATE ? `, ${CREA_DATE}` : ""}; {ccred(["core-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}, {EB.date}.</p>
         </figure>
+        <p>{BATTERY_P} <span class="srcin">({ccred(["comtrade-mhp", "kontan-kni", "cnbc-mhp", "katadata-hli", "kumparan-hli"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
 
         <p>{EV_P}</p>
         <figure class="pfig viz">
@@ -475,7 +496,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
                 <li class="node n-mid"><b>Smelters</b><span>turn nickel ore into metal</span></li>
                 <li class="split">
                   <div class="node n-steel"><b>Stainless steel</b><span>{FLOW_STEEL}</span></div>
-                  <div class="node n-batt"><b>Battery materials</b><span>{NI.battery_pct}% of the nickel, {NI.year}</span></div>
+                  <div class="node n-batt"><b>Battery materials</b><span>{FLOW_BATT}</span></div>
                 </li>
               </ol>
             </div>
@@ -488,7 +509,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
               </ol>
             </div>
           </div>
-          <p class="psrc">Sources: {[...cred(["esdm-stat", "ember"]), ...ccred(["crea-nickel", "smm-stainless", "ev-sales"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
+          <p class="psrc">Sources: {[...cred(["esdm-stat", "ember"]), ...ccred(["crea-nickel", "core-nickel", "smm-stainless", "ev-sales"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
         </figure>
         <p>{CAR_P2} <span class="srcin">({cred(["ember"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{CAR_P3} <span class="srcin">({ccred(["icct"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>

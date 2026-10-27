@@ -11,18 +11,35 @@ Battery chemistry is counted only where a source below says it, and only the 20 
 the share of cars with nickel-free batteries is a floor: a brand's count covers its best-sellers alone, and models the
 sources do not cover are counted as not checked, never as nickel.
 
+Where the nickel goes is given as two estimates on different bases, CREA's and CORE Indonesia's, neither "the" number;
+then where the nickel meant for batteries goes (the exports of mixed hydroxide precipitate, read from UN Comtrade's
+record of Indonesia's customs data; the biggest cell plant's exports; the policy and the planned plant). Each of these
+facts is quoted word for word from a saved copy of its source (data/raw/sources/, git-ignored; a PDF is kept with its
+`pdftotext -layout` text) in QUOTES below, and every figure typed in such a fact must appear in its quotes. `--check`
+confirms both, collapsing whitespace and nothing else; the JSON is not written while a quote or a figure fails. The
+older facts above them were quoted before saved copies were kept, and are not part of the check.
+
 Writes web/src/data/context.json.
 
-    python3 pipeline/context.py
+    python3 pipeline/context.py            # check the quoted facts, then write the JSON
+    python3 pipeline/context.py --check    # only confirm the quotes and figures against the saved copies
 """
 
 from __future__ import annotations
 
+import csv
+import html
 import json
 import re
+import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "web" / "src" / "data" / "context.json"
+CASE = Path(__file__).resolve().parent.parent
+OUT = CASE / "web" / "src" / "data" / "context.json"
+TEXTS = CASE / "data" / "raw" / "sources"
+# UN Comtrade's record of Indonesia's customs data, as read through its public API on 19 October 2026 (the battery-nickel
+# research of that day): one row per product, flow and year, with China's part of the value
+COMTRADE = CASE / "data" / "research-battery-nickel-2026-10-19" / "comtrade_indonesia_2023_2025.csv"
 
 SOURCES = [
     {"id": "crea-nickel", "name": "CREA (Moezbar and Hasan), Indonesia's nickel: Aimed at EVs but still parked in stainless "
@@ -119,12 +136,209 @@ SOURCES = [
     {"id": "usgs-volcgas", "name": "US Geological Survey, Volcanic gases can be harmful to health, vegetation and infrastructure",
      "url": "https://www.usgs.gov/programs/VHP/volcanic-gases-can-be-harmful-health-vegetation-and-infrastructure",
      "what": "Volcanoes give off sulphur dioxide, often without stopping", "terms": "US government publication; cited"},
+    # where the nickel goes, the second estimate; and where the nickel meant for batteries goes
+    {"id": "core-nickel", "name": "Bisnis Indonesia (Lorenzo Anugrah Mahardhika), Sosialisasi MediaMIND 2026: Hilirisasi Nikel "
+     "Dituntut Naik Kelas, in the Indonesian Mining Association's Daily News Update of 15 September 2026, quoting CORE "
+     "Indonesia's executive director, Mohammad Faisal, on 14 September 2026",
+     "url": "https://ima-api.org/wp-content/uploads/2026/09/IMA-Daily-News-Update-Tuesday-September-15-2026.pdf",
+     "what": "CORE Indonesia's estimate of where Indonesia's nickel goes: about 71% into stainless steel, about 3% into batteries",
+     "terms": "Cited"},
+    {"id": "comtrade-mhp", "name": "UN Comtrade, Indonesia's exports as its customs data report them, HS 7501.20 (nickel oxide "
+     "sinters and other intermediate products of nickel metallurgy, which takes in mixed hydroxide precipitate), 2025, "
+     "read through the public API on 19 October 2026", "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS",
+     "what": "How much mixed hydroxide precipitate Indonesia exported in 2025, and how much of its value went to China",
+     "terms": "Cited"},
+    {"id": "kontan-kni", "name": "Kontan (Amalia Nur Fitri), Masih On-Track, PT KNI Targetkan Proyek HPAL Mulai Produksi Perdana "
+     "Agustus 2026, 13 June 2026, quoting PT Kolaka Nickel Indonesia's vice general manager, Yang Bo",
+     "url": "https://jelajahekonomi.kontan.co.id/pariwisata/news/masih-on-track-pt-kni-targetkan-proyek-hpal-mulai-produksi-perdana-agustus-2026",
+     "what": "A plant that turns nickel ore into mixed hydroxide precipitate, and why its first output goes to China",
+     "terms": "Cited"},
+    {"id": "cnbc-mhp", "name": "CNBC Indonesia, Mirip Matcha! Harita Punya Produk Nikel Untuk Bahan Baku Baterai EV, 14 June 2025",
+     "url": "https://www.cnbcindonesia.com/news/20250613193841-4-640930/mirip-matcha-harita-punya-produk-nikel-untuk-bahan-baku-baterai-ev",
+     "what": "What mixed hydroxide precipitate looks like: a green powder, like matcha", "terms": "Cited"},
+    {"id": "katadata-hli", "name": "KatadataOTO (Adi Hidayat), Hyundai Produces 120,000 Battery Cells Per Day, Targets Export "
+     "Market, 14 May 2025, quoting HLI Green Power", "url": "https://auto.katadata.co.id/car/hyundai-produces-120000-battery-cells-per-day-targets-export-market-18948",
+     "what": "HLI Green Power, Southeast Asia's largest battery-cell factory, says 98% of its cells are exported", "terms": "Cited"},
+    {"id": "kumparan-hli", "name": "kumparanOTO, 98 Persen Produksi Baterai Mobil Listrik HLI Green Power Karawang untuk Ekspor, "
+     "15 May 2025", "url": "https://kumparan.com/kumparanoto/98-persen-produksi-baterai-mobil-listrik-hli-green-power-karawang-untuk-ekspor-254J2trkJ1e",
+     "what": "The same split of HLI Green Power's cells: 98% for export, 2% for cars built in Indonesia", "terms": "Cited"},
+    {"id": "swarajya-hli", "name": "Swarajya, A Giant Leap For EV Ambitions: Hyundai And LG Energy Unveil Indonesia’s First "
+     "Battery Cell Factory, 3 July 2024", "url": "https://swarajyamag.com/amp/story/economy/a-giant-leap-for-ev-ambitions-hyundai-and-lg-energy-unveil-indonesias-first-battery-cell-factory",
+     "what": "Where HLI Green Power's plant is, who owns it, and what it makes", "terms": "Cited"},
+    {"id": "kompas-kona", "name": "Kompas.com (Aprida Mega Nanda), Hyundai Kona Electric Pakai Sel Baterai Lokal, TKDN 80 Persen, "
+     "15 May 2025", "url": "https://otomotif.kompas.com/read/2025/05/15/072200715/hyundai-kona-electric-pakai-sel-baterai-lokal-tkdn-80-persen",
+     "what": "The only car in Indonesia that uses HLI Green Power's cells", "terms": "Cited"},
+    {"id": "kompas-bahlil", "name": "Kompas.com, Insentif Mobil Listrik Berbasis Baterai Nikel, Bahlil: Bagian dari Strategi, "
+     "4 August 2026", "url": "https://money.kompas.com/read/2026/08/04/104300726/insentif-mobil-listrik-berbasis-baterai-nikel-bahlil--bagian-dari-strategi",
+     "what": "The government plans incentives that favour electric cars with nickel batteries; no final decision yet", "terms": "Cited"},
+    {"id": "btechnoz-dragon", "name": "Bloomberg Technoz (Nyoman Ary Wahyudi), Memahami Proyek Dragon: Kongsi Baterai CATL & IBC "
+     "Nyaris Rp100 T, 7 May 2025", "url": "https://www.bloombergtechnoz.com/detail-news/70509/memahami-proyek-dragon-kongsi-baterai-catl-ibc-nyaris-rp100-t/2",
+     "what": "A planned plant in East Halmahera to turn mixed hydroxide precipitate into battery material, from the end of 2027",
+     "terms": "Cited"},
 ]
 
-# CREA's brief, in its own words.
+def q(key: str, source: str, file: str, quote: str, en: str | None = None) -> dict:
+    d = {"key": key, "source": source, "file": file, "quote": quote}
+    if en:
+        d["en"] = en
+    return d
+
+
+# Every quote below, word for word from the saved copy of its source (data/raw/sources/<file>; a web page as saved, read
+# without its scripts and styles; a PDF as `pdftotext -layout` gives it). Collapsing whitespace is the only change the
+# check allows: line-break artefacts and odd spellings in the sources stay as they are. The IMA digest prints Bisnis's
+# Indonesian text beside its own English, so its cited pages are also kept with each column cut apart (the .columns.txt).
+# A translation (en) is ours.
+QUOTES = [
+    # --- where the nickel goes: CREA's estimate (its report, and its web page)
+    q("crea-83", "crea-nickel", "crea-nickel-2026.txt", "83% of Indonesia’s 2025 nickel production was absorbed by the stainless steel sector"),
+    q("crea-17", "crea-nickel", "crea-nickel-2026.txt", "Only 17% currently goes into the Electric Vehicle (EV) battery supply chain"),
+    q("crea-date", "crea-nickel", "crea-nickel-2026.txt", "16 April 2026"),
+    q("crea-page", "crea-nickel", "crea-nickel-page.html",
+      "the vast majority (83%) of Indonesiaʼs nickel production was absorbed by the stainless steel sector in 2025, with only 17% "
+      "going to the EV battery supply chain"),
+    # --- where the nickel goes: CORE Indonesia's estimate, as Bisnis reported it (the IMA digest's pages 8 and 9)
+    q("core-71", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt",
+      "Menurutnya, sekitar 71% pemanfaatan nikel Indonesia masih mengarah ke industri baja nirkarat atau stainless steel.",
+      "In his view, about 71% of the nickel Indonesia uses still goes to the stainless steel industry."),
+    q("core-3", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt", "kontribusi nikel untuk industri baterai baru sekitar 3%.",
+      "nickel's contribution to the battery industry is only about 3%."),
+    q("core-en", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt",
+      "According to him, approximately 71% of Indonesia's nickel consumption is still directed towards the stainless steel "
+      "industry. Meanwhile, nickel's contribution to the battery industry is only around 3%."),
+    q("core-who", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt", "Direktur Eksekutif Core Indonesia Mohammad Faisal",
+      "CORE Indonesia's executive director, Mohammad Faisal"),
+    q("core-when", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt",
+      "Hal itu terungkap dalam acara Sosialisasi MediaMIND 2026 di Jakarta, Senin (14/9/2026).",
+      "This came out at the MediaMIND 2026 briefing in Jakarta on Monday, 14 September 2026."),
+    q("core-bisnis", "core-nickel", "ima-daily-2026-09-15.txt", "Sosialisasi MediaMIND 2026: Hilirisasi Nikel Bisnis",
+      "The article's title in the digest's contents, beside the newspaper it comes from, Bisnis."),
+    # --- the plants make mixed hydroxide precipitate (MHP), a powder, and send it to China for the next steps
+    q("kni-mhp", "kontan-kni", "kontan-kni-2026-06-13.html", "untuk menghasilkan produk utama Mixed Hydroxide Precipitate (MHP).",
+      "to make its main product, mixed hydroxide precipitate (MHP)."),
+    q("kni-ore", "kontan-kni", "kontan-kni-2026-06-13.html",
+      "Bijih nikel ini nantinya akan diproses menggunakan asam sulfat di dalam autoclave yang beroperasi pada suhu dan tekanan "
+      "tinggi untuk menghasilkan produk MHP.",
+      "The nickel ore will be processed with sulphuric acid in an autoclave at high temperature and pressure to make MHP."),
+    q("kni-none", "kontan-kni", "kontan-kni-2026-06-13.html",
+      "karena saat ini Indonesia belum memiliki fasilitas hilirisasi lanjutan yang memadai untuk mengolah MHP menjadi material "
+      "baterai, maka seluruh produksi awal akan diekspor ke China melalui Huayou.",
+      "because Indonesia does not yet have adequate plants to process MHP further into battery material, all of the first "
+      "output will be exported to China through Huayou."),
+    q("kni-china", "kontan-kni", "kontan-kni-2026-06-13.html",
+      "MHP akan dikirim ke China karena proses lanjutan untuk menjadi bahan baku baterai masih dilakukan di sana.",
+      "MHP will be sent to China because the further processing into battery raw material is still done there."),
+    q("kni-who", "kontan-kni", "kontan-kni-2026-06-13.html",
+      "Vice General Manager PT KNI, Yang Bo, kepada Kontan saat menyambangi pembangunannya di Pomalaa, Kolaka, Selasa (9/6/2026).",
+      "PT KNI's vice general manager, Yang Bo, told Kontan at the construction site in Pomalaa, Kolaka, on Tuesday, 9 June 2026."),
+    q("cnbc-powder", "cnbc-mhp", "cnbc-harita-mhp-2025-06-13.html",
+      "Produk itu bernama Mixed Hydroxide Precipitate (MHP). Jika dilihat lebih teliti, produk ini ' plek ketiplek ' mirip seperti "
+      "matcha atau teh hijau berbentuk serbuk, dari warna hingga serbuknya, apabila sudah dilebur dari bongkahan awal.",
+      "The product is called mixed hydroxide precipitate (MHP). Looked at closely, it is just like matcha, green tea in powder "
+      "form, from its colour to its powder, once the first lumps are broken up."),
+    q("cnbc-hpal", "cnbc-mhp", "cnbc-harita-mhp-2025-06-13.html",
+      "Produk 'matcha' ini dihasilkan melalui smelter berteknologi High Pressure Acid Leaching (HPAL) milik PT Trimegah Bangun "
+      "Persada Tbk (Harita Nikel).",
+      "This 'matcha' is made by the high pressure acid leaching (HPAL) smelter of PT Trimegah Bangun Persada Tbk (Harita Nickel)."),
+    # --- the biggest battery-cell plant, who runs it, and where its cells go
+    q("kat-largest", "katadata-hli", "katadata-hli-2025-05-14.html",
+      "The company, named Hyundai LG Indonesia (HLI) Green Power, is located in Karawang and has become the largest battery cell "
+      "factory in Southeast Asia."),
+    q("kat-98", "katadata-hli", "katadata-hli-2025-05-14.html",
+      "About 98 percent or around 19.7 million battery cells are sent to export markets in South Korea and India. While the "
+      "remaining 2 percent or 375,264 are used for domestic needs,"),
+    q("kum-98", "kumparan-hli", "kumparan-hli-2025-05-15.html",
+      "98 persen atau sekitar 19.752.300 sel baterai per tahun digunakan untuk kebutuhan ekspor. Sementara 2 persen sisanya atau "
+      "sekitar 375.264 sel per tahun digunakan untuk memenuhi kebutuhan produksi mobil listrik domestik di fasilitas HMMI.",
+      "98 percent, about 19,752,300 battery cells a year, are for export. The other 2 percent, about 375,264 cells a year, go "
+      "to the electric cars built in Indonesia at HMMI's plant."),
+    q("kum-who", "kumparan-hli", "kumparan-hli-2025-05-15.html",
+      "PT Hyundai LG Industry (HLI) Green Power, perusahaan kemitraan Hyundai Motor Group dengan LG Energy Solution",
+      "PT Hyundai LG Industry (HLI) Green Power, a partnership of Hyundai Motor Group and LG Energy Solution"),
+    q("swa-near", "swarajya-hli", "swarajya-hli-2024-07-03.html", "Strategically located near Jakarta and adjacent to a Hyundai car manufacturing facility"),
+    q("swa-who", "swarajya-hli", "swarajya-hli-2024-07-03.html",
+      "Located in Karawang, West Java province, the plant has been developed by HLI Green Power, a 50:50 joint venture between "
+      "LG Energy Solution and Hyundai Motor."),
+    q("swa-gwh", "swarajya-hli", "swarajya-hli-2024-07-03.html",
+      "annual production capacity of 10 Gigawatt-hours (GWh) of NCMA (nickel-cobalt-manganese-aluminum) lithium-ion battery cells"),
+    q("swa-open", "swarajya-hli", "swarajya-hli-2024-07-03.html", "have opened a $1.2 billion battery cell plant in Indonesia"),
+    q("kona-only", "kompas-kona", "kompas-kona-2025-05-15.html",
+      "All-new Kona EV saat ini menjadi satu-satunya mobil listrik Hyundai yang menggunakan sel baterai buatan PT HLI Green Power. "
+      "Saat ini untuk pemakaian sel baterai di Indonesia baru Kona EV saja.",
+      "The All-new Kona EV is the only Hyundai electric car that uses battery cells made by PT HLI Green Power. In Indonesia, so "
+      "far only the Kona EV uses the cells."),
+    q("kona-who", "kompas-kona", "kompas-kona-2025-05-15.html",
+      "Ucap Ubaidah Jarrah, Professional Cell Technology Team PT HLI Green Power, di Karawang, Jawa Barat, Rabu (14/5/2025).",
+      "said Ubaidah Jarrah, of PT HLI Green Power's professional cell technology team, in Karawang, West Java, on Wednesday, 14 May 2025."),
+    # --- the policy, and the plant planned to turn the powder into battery material at home
+    q("bahlil-nmc", "kompas-bahlil", "kompas-bahlil-2026-08-04.html",
+      "Bahlil Lahadalia memastikan pemerintah tengah mengarahkan kebijakan insentif untuk mendukung pengembangan kendaraan listrik "
+      "berbasis baterai nickel-manganese-cobalt (NMC) sebagai bagian dari strategi memperkuat industri nikel nasional.",
+      "Bahlil Lahadalia said the government is steering its incentives to support electric vehicles with nickel-manganese-cobalt "
+      "(NMC) batteries, as part of a strategy to strengthen the national nickel industry."),
+    q("bahlil-when", "kompas-bahlil", "kompas-bahlil-2026-08-04.html",
+      "ujar Bahlil saat ditemui di Kantor Kementerian ESDM, Jakarta, Senin (3/8/2026)",
+      "Bahlil said at the energy ministry in Jakarta on Monday, 3 August 2026"),
+    q("bahlil-final", "kompas-bahlil", "kompas-bahlil-2026-08-04.html",
+      "Hingga kini, pemerintah belum mengumumkan keputusan final mengenai bentuk maupun waktu implementasi kebijakan tersebut.",
+      "So far the government has not announced a final decision on the form or the timing of the policy."),
+    q("dragon-cam", "btechnoz-dragon", "btechnoz-dragon-p2.html",
+      "Pabrik berlokasi di Halmahera Timur itu bakal mengolah mixed hydroxide precipitate (MHP) menjadi ternery (NCM) prekursor dan "
+      "kemudian prekursor menjadi cathode active material (CAM) dengan kapasitas produksi 30.000 ton CAM per tahun.",
+      "The plant in East Halmahera will turn mixed hydroxide precipitate (MHP) into ternary (NCM) precursor, and the precursor "
+      "into cathode active material (CAM), 30,000 tonnes of it a year."),
+    q("dragon-q4", "btechnoz-dragon", "btechnoz-dragon-p2.html", "Konsorsium menargetkan proyek ini bisa beroperasi komersial pada kuartal IV-2027.",
+      "The consortium aims for the plant to begin commercial operation in the fourth quarter of 2027."),
+    q("dragon-fid", "btechnoz-dragon", "btechnoz-dragon-p2.html",
+      "Saat ini, konsorsium tengah memasuki tahap pemenuhan condition precedent (CP) pada joint venture agreement (JVA), termasuk "
+      "anggaran dasar, antitrust filling , serta menunggu CBL melengkapi dokumen yang digunakan untuk f inal investment decision "
+      "(FID), termasuk offtake agreement.",
+      "The consortium is meeting the conditions of its joint venture agreement, and waiting for CBL to complete the documents for "
+      "the final investment decision (FID), including the offtake agreement."),
+]
+
+# Checked like the rest, but not written for the page: why the video and the page say "a plant ... planned for the end of
+# 2027" and not "the first plants": another company's nickel precursor plant was expected by the end of 2026 (an
+# operating LFP cathode plant and Harita's nickel sulphate, both at home, are other reasons; not quoted here).
+HELD = [
+    q("cngr-2026", "petromindo-cngr", "petromindo-cngr-2025-04-30.html",
+      "a new nickel-based pCAM production facility for ternary batteries with a designed capacity of 20,000 metal tons, expected "
+      "to commence operations by the end of 2026"),
+]
+HELD_SOURCES = {"petromindo-cngr"}
+
+# Where Indonesia's nickel goes: two estimates on different bases, neither "the" number. CREA's (its key findings and its
+# web page) is of 2025's production, "according to publicly available industry data"; CORE Indonesia's executive director
+# gave his of the nickel used, in September 2026, with no year, and it leaves about a quarter unassigned. The top-level
+# year and shares are CREA's, as before; the range is the two estimates' lowest and highest.
+NICKEL_ESTIMATES = [
+    {"id": "crea", "who": "CREA", "about": False, "of_year": 2025, "date": "16 April 2026", "source": "crea-nickel",
+     "figures": {"stainless_pct": 83, "battery_pct": 17, "of_year": 2025}, "quotes": ["crea-83", "crea-17", "crea-date", "crea-page"]},
+    {"id": "core", "who": "CORE Indonesia", "about": True, "of_year": None, "date": "14 September 2026", "source": "core-nickel",
+     "figures": {"stainless_pct": 71, "battery_pct": 3}, "quotes": ["core-71", "core-3", "core-en", "core-who", "core-when", "core-bisnis"]},
+]
 NICKEL = {"year": 2025, "stainless_pct": 83, "battery_pct": 17, "source": "crea-nickel",
           "quote": "the vast majority (83%) of Indonesiaʼs nickel production was absorbed by the stainless steel sector "
                    "in 2025, with only 17% going to the EV battery supply chain"}
+
+# Where the nickel meant for batteries goes, each fact in its sources' words (the exports themselves are read from the
+# Comtrade record at run time, below, never typed).
+BATTERY = {
+    "powder": {"what": "mixed hydroxide precipitate (MHP)", "looks": "a green powder, like matcha", "sources": ["kontan-kni", "cnbc-mhp"],
+               "quotes": ["kni-mhp", "kni-ore", "cnbc-powder", "cnbc-hpal"]},
+    "next_steps": {"who": "Yang Bo, vice general manager of PT Kolaka Nickel Indonesia", "date": "9 June 2026", "source": "kontan-kni",
+                   "quotes": ["kni-china", "kni-none", "kni-who"]},
+    "cells": {"plant": "HLI Green Power", "owners": "Hyundai and LG Energy Solution", "where": "Karawang, West Java", "near": "Jakarta",
+              "export_to": ["South Korea", "India"], "date": "14 May 2025", "sources": ["katadata-hli", "kumparan-hli", "swarajya-hli"],
+              "figures": {"export_pct": 98, "domestic_pct": 2, "gwh": 10},
+              "quotes": ["kat-largest", "kat-98", "kum-98", "kum-who", "swa-near", "swa-who", "swa-gwh", "swa-open"]},
+    "car": {"model": "Hyundai Kona Electric", "source": "kompas-kona", "quotes": ["kona-only", "kona-who"]},
+    "policy": {"who": "Bahlil Lahadalia, the energy minister", "date": "3 August 2026", "final": False, "source": "kompas-bahlil",
+               "quotes": ["bahlil-nmc", "bahlil-when", "bahlil-final"]},
+    "plant": {"project": "Dragon", "where": "East Halmahera", "due": "end of 2027", "makes": "precursor and cathode material",
+              "source": "btechnoz-dragon", "figures": {"due_year": 2027, "cam_t_per_year": 30000},
+              "quotes": ["dragon-cam", "dragon-q4", "dragon-fid"]},
+}
 
 # Gaikindo's wholesales as KatadataOTO lists them: the year's total, the year before's, and the 20 best-selling models
 # in the source's order (it lists the Jaecoo J5 EV after the Omoda E5 although it sold more; the order is kept).
@@ -316,13 +530,42 @@ def policy() -> dict:
             "ban_since": re.search(r"^Since (\w+ \d{4})", text).group(1)}
 
 
+NAMES_2022 = {"Papua Barat Daya": "Southwest Papua", "Papua Tengah": "Central Papua", "Papua Selatan": "South Papua",
+              "Papua Pegunungan": "Highland Papua"}
+
+
 def access() -> dict:
     """Who has electricity: the province with the fewest households connected, and the gap in PLN's sales per person
-    between the provinces that buy the most and the least, from the study's own record (provinces.json)."""
+    between the provinces that buy the most and the least, from the study's own record (provinces.json).
+
+    The study's frame is BPS's 34 provinces (decisions D12 and A4): the four provinces created in 2022 are folded into
+    their parents. ESDM's table prints all 38, and a reader knows 38, so the provinces with the fewest households
+    connected are also given as ESDM prints them (lowest_38): the four new provinces' own rows, kept in the table's
+    check record (data/official/esdm_checks.json); each parent's own row, worked back from its folded figure and
+    households (data/official/esdm_electrification_2024.parquet); and the other provinces as they stand."""
+    import pandas as pd
     pv = json.loads((OUT.parent / "provinces.json").read_text())
     lo = min(pv, key=lambda p: p["indicators"]["C1"])
     hi_k, lo_k = max(pv, key=lambda p: p["indicators"]["C2"]), min(pv, key=lambda p: p["indicators"]["C2"])
+    official = OUT.parents[3] / "data" / "official"
+    folded = json.loads((official / "esdm_checks.json").read_text())["electrification_2024"]["folded_rows_not_in_frame"]
+    el = pd.read_parquet(official / "esdm_electrification_2024.parquet").set_index("province_code")
+    kids = {}
+    rows = [{"name": NAMES_2022[n], "name_id": n, "ratio_pct": v["ratio_pct"]} for n, v in folded.items()]
+    for n, v in folded.items():
+        kids.setdefault(v["parent"], []).append(v)
+    for p in pv:
+        if p["code"] in kids:
+            hh = float(el.loc[p["code"], "households"])
+            lit = float(el.loc[p["code"], "ratio_pct"]) / 100 * hh - sum(k["ratio_pct"] / 100 * k["households"] for k in kids[p["code"]])
+            own = hh - sum(k["households"] for k in kids[p["code"]])
+            rows.append({"name": p["name"], "name_id": p["name"], "ratio_pct": round(100 * lit / own, 2), "worked_back": True})
+        else:
+            rows.append({"name": p["name"], "name_id": p["name"], "ratio_pct": p["indicators"]["C1"]})
+    rows.sort(key=lambda r: r["ratio_pct"])
     return {"lowest_name": lo["name"], "lowest_pct": lo["indicators"]["C1"], "lowest_without_per_100": round(100 - lo["indicators"]["C1"]),
+            "provinces_38": len(rows),
+            "lowest_38": [{**r, "without_per_100": round(100 - r["ratio_pct"])} for r in rows[:3]],
             "kwh_max_name": hi_k["name"], "kwh_max": hi_k["indicators"]["C2"], "kwh_min_name": lo_k["name"], "kwh_min": lo_k["indicators"]["C2"],
             "kwh_ratio": hi_k["indicators"]["C2"] / lo_k["indicators"]["C2"],
             "year": json.loads((OUT.parent / "summary.json").read_text())["capacity_year"], "source": "esdm-stat"}
@@ -339,7 +582,120 @@ def grid_coal() -> dict:
     raise SystemExit("Ember's coal share is no longer in article.json")
 
 
+def comtrade_mhp(year: int = 2025) -> dict:
+    """Indonesia's exports of HS 7501.20 (where mixed hydroxide precipitate is counted) in one year, from the Comtrade
+    record: the product's weight (not its nickel), its value, and China's part of the value."""
+    rows = [r for r in csv.DictReader(line for line in COMTRADE.read_text().splitlines() if not line.startswith("#"))
+            if r["hs"] == "750120" and r["flow"] == "export" and int(r["year"]) == year]
+    if len(rows) != 1:
+        raise SystemExit(f"the Comtrade record has {len(rows)} rows for HS 750120 exports in {year}")
+    r = rows[0]
+    kt, usd, cn = float(r["weight_kt"]), float(r["value_usd_million"]), float(r["china_value_usd_million"])
+    if abs(100 * cn / usd - float(r["china_share_of_value_pct"])) > 0.05:
+        raise SystemExit("the Comtrade record's China share does not match its own values")
+    return {"year": year, "hs": "7501.20", "weight_kt": kt, "weight_mt": kt / 1000, "value_usd_m": usd, "china_value_usd_m": cn,
+            "china_share_of_value": cn / usd, "others": r["other_top_partners_usd_million"], "source": "comtrade-mhp"}
+
+
+# ── the check: every quote in its saved copy, every typed figure in its fact's quotes ──
+def _flat(s: str) -> str:
+    for ch in (" ", " ", " ", " "):
+        s = s.replace(ch, " ")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _saved(file: str) -> str | None:
+    """A saved copy as text: a web page without its scripts, styles and tags; a text file as it is."""
+    p = TEXTS / file
+    if not p.exists():
+        return None
+    raw = p.read_bytes().decode("utf-8", errors="replace")
+    if p.suffix == ".html":
+        raw = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", raw)
+        raw = html.unescape(re.sub(r"(?s)<[^>]+>", " ", raw))
+    return _flat(raw)
+
+
+def _forms(v) -> set[str]:
+    """How a typed figure may be printed in a source: 30000, 30,000, 30.000 or 30 000; 1.5 or 1,5."""
+    if isinstance(v, bool) or v is None:
+        return set()
+    if isinstance(v, int):
+        f = f"{v:,}"
+        return {str(v), f, f.replace(",", "."), f.replace(",", " ")}
+    s = repr(float(v))
+    return {s, s.replace(".", ",")}
+
+
+def _facts() -> list[tuple[str, dict]]:
+    return [(f"nickel.{e['id']}", e) for e in NICKEL_ESTIMATES] + [(f"battery.{k}", v) for k, v in BATTERY.items()]
+
+
+def check() -> int:
+    problems, found, texts = [], 0, {}
+    by_key = {}
+    for d in QUOTES + HELD:
+        if d["key"] in by_key:
+            problems.append(f"quote key used twice: {d['key']}")
+        by_key[d["key"]] = d
+    source_ids = {s["id"] for s in SOURCES} | HELD_SOURCES
+    for d in QUOTES + HELD:
+        if d["source"] not in source_ids:
+            problems.append(f"{d['key']}: unknown source {d['source']}")
+        if d["file"] not in texts:
+            texts[d["file"]] = _saved(d["file"])
+        t = texts[d["file"]]
+        if t is None:
+            problems.append(f"{d['key']}: no saved copy {d['file']}")
+        elif _flat(d["quote"]) not in t:
+            problems.append(f"{d['key']}: NOT FOUND word for word in {d['file']}: {d['quote'][:90]}")
+        else:
+            found += 1
+    n_fig = 0
+    for path, fact in _facts():
+        srcs = set(fact.get("sources", [])) | ({fact["source"]} if "source" in fact else set())
+        quoted = []
+        for k in fact["quotes"]:
+            if k not in by_key:
+                problems.append(f"{path}: unknown quote {k}")
+            elif by_key[k]["source"] not in srcs:
+                problems.append(f"{path}: quote {k} is from {by_key[k]['source']}, not one of this fact's sources")
+            else:
+                quoted.append(_flat(by_key[k]["quote"]))
+        joined = " | ".join(quoted)
+        for name, v in fact.get("figures", {}).items():
+            n_fig += 1
+            if not any(re.search(rf"(?<![\d.,]){re.escape(f)}(?![\d])", joined) for f in _forms(v)):
+                problems.append(f"{path}: figure {name}={v} is not in its quotes")
+    used = {d["source"] for d in QUOTES}
+    quoted_sources = {"crea-nickel"} | {s for _p, f in _facts() for s in (f.get("sources") or [f.get("source")])}
+    for sid in sorted(quoted_sources - used):
+        problems.append(f"source {sid} has no quote")
+    try:
+        c = comtrade_mhp()
+        cx = f"Comtrade {c['year']}: {c['weight_kt']:,.0f} thousand tonnes, US${c['value_usd_m']:,.0f} million, {c['china_share_of_value']:.2%} of the value to China"
+    except (OSError, KeyError, ValueError, SystemExit) as e:
+        problems.append(f"Comtrade record: {e}")
+        cx = "Comtrade record unreadable"
+    for p in problems:
+        print("  PROBLEM", p)
+    print(f"  {found} of {len(QUOTES) + len(HELD)} quotes found word for word in {sum(t is not None for t in texts.values())} saved "
+          f"copies; {n_fig} typed figures checked against their quotes; {cx}" + (f"; {len(problems)} problem(s)" if problems else ""))
+    return 1 if problems else 0
+
+
+def _resolve(fact: dict) -> dict:
+    """A fact for the JSON: its quote keys replaced by the quotes (with their translations, without the file names)."""
+    by_key = {d["key"]: d for d in QUOTES}
+    out = {k: v for k, v in fact.items() if k not in ("quotes", "figures")}
+    out.update(fact.get("figures", {}))
+    out["quotes"] = [{x: by_key[k][x] for x in ("source", "quote", "en") if x in by_key[k]} for k in fact["quotes"]]
+    return out
+
+
 def main() -> None:
+    if check():
+        raise SystemExit("context.json not written: a quoted fact does not check against its saved copy")
     models = [{"brand": b, "model": m, "units": u, "lfp_source": lfp_source(b, m)} for b, m, u in EV_MODELS]
     assert sum(r["units"] for r in models) < EV_TOTAL, "the 20 best-sellers cannot outsell the whole market"
     lfp = [r for r in models if r["lfp_source"]]
@@ -348,8 +704,16 @@ def main() -> None:
     wuling_lfp = [r for r in lfp if r["brand"] == "Wuling"]
     best = max(models, key=lambda r: r["units"])
     n_lfp, n_byd, n_wuling = (sum(r["units"] for r in x) for x in (lfp, byd, wuling_lfp))
+    est = [_resolve(e) for e in NICKEL_ESTIMATES]
+    for e in est:
+        e["unassigned_pct"] = 100 - e["stainless_pct"] - e["battery_pct"]          # what an estimate does not assign to either
+    nickel = {**NICKEL, "estimates": est,
+              "stainless_lo": min(e["stainless_pct"] for e in est), "stainless_hi": max(e["stainless_pct"] for e in est),
+              "battery_lo": min(e["battery_pct"] for e in est), "battery_hi": max(e["battery_pct"] for e in est)}
+    battery = {"exports": comtrade_mhp(), **{k: _resolve(v) for k, v in BATTERY.items()}}
     out = {
-        "nickel": NICKEL,
+        "nickel": nickel,
+        "battery_nickel": battery,
         "ev": {
             "year": EV_YEAR, "total": EV_TOTAL, "total_before": EV_TOTAL_BEFORE, "growth": EV_TOTAL / EV_TOTAL_BEFORE,
             "source": "ev-sales", "models": models,
@@ -384,8 +748,11 @@ def main() -> None:
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"  wrote {OUT.name}: {n_lfp:,} of {EV_TOTAL:,} electric cars sold in {EV_YEAR} have batteries known to hold "
           f"no nickel ({n_lfp / EV_TOTAL:.1%}); BYD {n_byd:,} ({n_byd / EV_TOTAL:.1%}); best-seller {best['brand']} "
-          f"{best['model']} {best['units']:,}")
+          f"{best['model']} {best['units']:,}; nickel into stainless steel {nickel['stainless_lo']}–{nickel['stainless_hi']}%, "
+          f"into batteries {nickel['battery_lo']}–{nickel['battery_hi']}% (two estimates)")
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv[1:]:
+        sys.exit(check())
     main()

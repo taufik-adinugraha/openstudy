@@ -14,6 +14,9 @@ export const SHORT = {
   "permen-2-2024": "Investortrust", oversupply: "Indonesia Business Post", energywatch: "Kontan, quoting Energy Watch",
   "nuclear-first": "Antara", "nuclear-2060": "CNBC Indonesia", thorcon: "Indonesia Business Post",
   "owid-ember": "Ember, via Our World in Data", readiness: "openstudy.id's readiness study",
+  "core-nickel": "CORE Indonesia, via Bisnis", "comtrade-mhp": "UN Comtrade (Indonesia's customs data)", "kontan-kni": "Kontan",
+  "cnbc-mhp": "CNBC Indonesia", "katadata-hli": "KatadataOTO", "kumparan-hli": "kumparanOTO", "swarajya-hli": "Swarajya",
+  "kompas-kona": "Kompas", "kompas-bahlil": "Kompas", "btechnoz-dragon": "Bloomberg Technoz",
 };
 const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu", "owid-ember"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code

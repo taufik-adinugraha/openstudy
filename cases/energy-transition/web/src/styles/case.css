@@ -296,6 +296,8 @@ button.pm-row:hover, .pm-list li.hl .pm-row { background: var(--surface-raised);
 .chart .wf-label { fill: var(--ink); font-size: 13px; }
 .chart .sq.k-A { fill: var(--clean); } .chart .sq.k-B { fill: var(--coal); }
 .chart .sq.k-C { fill: var(--access); } .chart .sq.k-X { fill: color-mix(in srgb, var(--ink-muted) 82%, var(--surface)); }
+/* a square an estimate leaves unassigned: empty, with a dashed edge, so it reads as "not counted" rather than a third kind */
+.chart .sq.k-N { fill: none; stroke: color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); stroke-width: 1.2; stroke-dasharray: 2.4 1.6; }
 .chart .sl-line { stroke-linecap: round; }
 .chart .sl-mute { stroke: var(--ink-muted); stroke-opacity: 0.35; stroke-width: 1.1; }
 .chart .sl-ink { stroke: var(--ink-muted); stroke-width: 1.8; }
@@ -340,6 +342,7 @@ button.pm-row:hover, .pm-list li.hl .pm-row { background: var(--surface-raised);
 .legend i.k-G { width: 14px; height: 9px; border-radius: 0 2px 2px 0; background: var(--gas); }
 .legend i.k-sq-C { width: 10px; height: 10px; border-radius: 2px; background: var(--access); }
 .legend i.k-sq-X { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 82%, var(--surface)); }
+.legend i.k-sq-N { width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; border: 1.2px dashed color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); }
 
 /* motion: marks fade in once, when their chart first comes into view; never under reduced motion, and never
    without JavaScript (the starting state applies only once the page script has marked itself ready) */

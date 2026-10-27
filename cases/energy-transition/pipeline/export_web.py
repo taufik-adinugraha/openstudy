@@ -96,7 +96,7 @@ SOURCES = [
     {"id": "perpres-112", "name": "Presidential Regulation 112/2022 on accelerating renewable energy for electricity "
      "(Peraturan Presiden Nomor 112 Tahun 2022), Article 3(4), 13 September 2022",
      "url": "https://peraturan.go.id/files/Salinan+Perpres+Nomor+112+Tahun+2022.pdf",
-     "what": "The ban on new coal power plants and its exception for plants built into industry",
+     "what": "The ban on new coal power plants and its two exceptions (Article 3(4))",
      "terms": "Government regulation; cited"},
     {"id": "suralaya", "name": "Malay Mail (Reuters), Indonesia halves output at coal power plant as pollution spikes, "
      "6 September 2023", "url": "https://www.malaymail.com/news/world/2023/09/06/indonesia-halves-output-at-coal-power-plant-as-pollution-spikes/89360",
@@ -109,8 +109,9 @@ SOURCES = [
 # The rule's exception as Article 3(4) words it: a commitment to emit at least 35% less within ten years of operation
 # than the 2021 average of Indonesia's coal plants (offsets count), not a cut in the plant's own emissions (17 Oct 2026).
 POLICY_CONTEXT = ("Since January 2020 Indonesia has not allowed nickel ore to be exported, so that it is processed at "
-                  "home. Presidential Regulation 112/2022, which since September 2022 bans new coal power plants, allows ones built "
-                  "into industries that add value to natural resources, if they commit to emitting at least 35% less within ten "
+                  "home. Presidential Regulation 112/2022, which since September 2022 bans new coal power plants, makes two "
+                  "exceptions: plants already in PLN's electricity plan (RUPTL) before it took effect, and ones built into "
+                  "industries that add value to natural resources, if they commit to emitting at least 35% less within ten "
                   "years than Indonesia's coal plants did on average in 2021, and close by 2050 at the latest.")
 # What the NO2 record rests on, from TEMIS's data-version page (checked 9 October 2026).
 NO2_VERSIONS = {"text": "The NO2 maps rest on one consistent reprocessing of TROPOMI's record (processor version 2.4.0) "

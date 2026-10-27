@@ -292,6 +292,32 @@ export function waffle(groups, o = {}) {
   return svg("waffle", W, y - 8, o.aria, body);
 }
 
+// Waffles side by side in meaning, one under the other: one block of squares per estimate of the same whole, each under
+// its own label, so two estimates on different bases are read as two answers, never merged into one. Each block's parts
+// fill in order; what an estimate leaves unassigned is drawn as empty, dashed squares (class k-N). One hover target per
+// block. rows: [{label, tip, parts: [{n, cls}]}]
+export function waffleRows(rows, o = {}) {
+  const sz = o.size ?? 12, g = o.gap ?? 2, cols = o.cols ?? 25;
+  const W = cols * (sz + g) - g;
+  let y = 0, body = "";
+  for (const row of rows) {
+    body += `<text class="wf-label" x="0" y="${r1(y + 13)}">${esc(row.label)}</text>`;
+    y += 22;
+    const n = row.parts.reduce((t, p) => t + p.n, 0), nrows = Math.max(1, Math.ceil(n / cols));
+    let cells = "", i = 0;
+    for (const p of row.parts) {
+      for (let k = 0; k < p.n; k++, i++) {
+        const r = Math.floor(i / cols), c = i % cols, inset = p.cls === "k-N" ? 0.6 : 0;
+        cells += `<rect class="sq ${p.cls}" x="${r1(c * (sz + g) + inset)}" y="${r1(y + r * (sz + g) + inset)}" width="${r1(sz - 2 * inset)}" height="${r1(sz - 2 * inset)}" rx="2"/>`;
+      }
+    }
+    body += `<g class="wf" data-anim="fade">${cells}</g>`;
+    body += `<rect class="hit" x="0" y="${r1(y)}" width="${W}" height="${nrows * (sz + g) - g}"${tipOf(row.tip)}/>`;
+    y += nrows * (sz + g) - g + 20;
+  }
+  return svg("waffle", W, y - 8, o.aria, body);
+}
+
 // Labels for one side of a chart, kept at least `gap` apart and inside [top, bottom]; each keeps the y of its mark
 // so a leader line can join the two when the label had to move. items: [{y, ...}] -> [{..., ly}]
 function spread(items, top, bottom, gap = 14) {
