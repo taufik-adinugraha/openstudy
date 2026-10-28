@@ -474,6 +474,11 @@ AMENDMENTS = [
 for _a in AMENDMENTS:
     SITES[_a["site"]][_a["field"]] = _a["now"]
 
+# 2026-10-28, amends PROCESSING["mintpy"]["unwrapError"] for HyP3 stacks (decisions.B6a), made after the first
+# Semarang-Demak loop check and before any MintPy inversion: a loop's misclosure counts only pixels whose HyP3
+# coherence is at least this in all three pairs. MintPy's default coherence cut (networkInversion.maskThreshold).
+HYP3_LOOP_MIN_COH = 0.4
+
 # Station positions (lon, lat): NGL DataHoldings.txt (server copy of 25 Sep 2026) and the Susilo 2023
 # files. Positions, spans and solution counts only; no position series was read.
 GNSS_COORDS = {

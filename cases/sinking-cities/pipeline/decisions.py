@@ -1,5 +1,7 @@
 """Choices the pre-registration (config.py) leaves open, each dated and committed BEFORE the step it affects.
-Nothing here changes a threshold, a pass mark or a processing parameter fixed in config.py.
+Nothing here changes a threshold, a pass mark or a processing parameter fixed in config.py, except an entry that
+says it amends the pre-registration (B6a); such an entry is dated, approved by the owner, and paired with a
+dated value in config.py's amendment section.
 
 Fields: id (a key, never shown as a bare code), date (UTC), amends (the id it replaces, if any), before (the
 step it precedes, as a reader phrase), choice and why (reader sentences, fit for a page), internal (operational
@@ -233,4 +235,32 @@ DECISIONS = [
                   "dtype and no-data kept; stats batched_0203.regridded lists each pair's old size, origin, pixel); "
                   "redo_skipped.py (licsar_fetch.py --pairs; keeps run_stats.run1.json and TS_GEOCml1GACOS.run1); "
                   "the skip stop in licsbas_run.py is judged over all pairs (20%), a batch over 60%.")},
+
+    {"id": "B6a", "date": "2026-10-28", "amends": "B6",
+     "before": "any HyP3 stack was inverted with MintPy",
+     "choice": (
+         "This amends the pre-registration's loop-closure rule for HyP3 stacks. HyP3 unwraps every pixel, including "
+         "the sea and waterlogged ground where the radar signal is lost; LiCSAR leaves such pixels blank before "
+         "unwrapping (46% of the Semarang-Demak ascending frame in 2024-25). Applied to HyP3 as written, the rule "
+         "therefore measured mostly noise: on Semarang-Demak's ascending track it judged all 208 loops bad and would "
+         "have dropped 259 of 288 pairs, and on the descending track all 193 loops were bad. From now on, for HyP3 "
+         "stacks only, a loop's misclosure is measured over the pixels whose coherence is at least 0.4 in all three of "
+         "its pairs. The 1.5 rad limit and the rest of the rule are unchanged, and the same cut applies to every HyP3 "
+         "stack. 0.4 is MintPy's own default for leaving out low-coherence pixels, taken as an outside standard. "
+         "Before it was chosen, Semarang-Demak's loops had also been measured over pixels with coherence of at least "
+         "0.3 (207 of 208 loops bad on the ascending track) and at least 0.5 (48 of 205 bad on the ascending track, "
+         "none of 193 on the descending), but not at 0.4. On coherent pixels the loops close on whole cycles (their "
+         "mean misclosure is 0.05 rad), so the HyP3 phase itself is consistent. The track is also noisy in the "
+         "other chain: LiCSBAS judged 368 of the 438 loops of LiCSAR's own 2024-25 pairs on the ascending track bad. "
+         "No loop of any other site had been looked at and no interferogram had been inverted. The first result, "
+         "without the coherence limit, is kept in the record."),
+     "why": ("The pre-registration applies the rule to HyP3 so that both processing chains drop bad pairs alike. "
+             "Counting pixels that LiCSAR never unwraps defeats that aim: the sea alone decided the result."),
+     "internal": ("config.HYP3_LOOP_MIN_COH = 0.4 (MintPy defaults: networkInversion.maskThreshold auto = 0.4); "
+                  "hyp3_loops.py reads <pair>_corr.tif beside each unw and sets the loop phase to NaN where the minimum "
+                  "of the three coherences is below it; loops.json records min_coh, loops_without_coherent_pixels and "
+                  "loop_rms_median. First result kept on the VM as data/hyp3/semarang_demak_127A/{loops,12bad_ifg}"
+                  ".unmasked.*; 76D's unmasked figures come from ~/loop_offset.py (same formula). Diagnostics "
+                  "~/loop_diag.py, ~/loop_offset.py on the research VM. The owner chose 'Mask at 0.4, declared' on "
+                  "2026-10-28 after the first coast MintPy run was stopped at its loop check.")},
 ]
