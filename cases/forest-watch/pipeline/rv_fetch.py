@@ -8,12 +8,16 @@
 - drivers:    Sims et al. 2025 drivers of forest loss v1.3 (Zenodo 19485190), md5 checked.
 - mapbiomas:  MapBiomas Indonesia land cover Collection 5, 2018 and 2025 (public bucket), md5 checked.
 - boundaries: provinces as a GeoPackage (from the old case's GeoParquet) and regencies with their province.
+- radd_sign, radd_latest: M-6's one pull of the latest RADD version (spec "The GFW key"), never for a check.
+              radd_sign runs on the laptop, which holds GFW_API_KEY, and writes the presigned tile URLs;
+              radd_latest downloads them on the VM. The key never leaves the laptop.
 
 Each step writes a manifest next to its files. Nothing is overwritten once complete.
 """
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -183,6 +187,72 @@ def boundaries() -> None:
     rc.log(f"  boundaries: 34 provinces, {len(rows)} regencies ({len(missing)} without a province)")
 
 
+RADD_LATEST = rc.RAWV / "radd_latest"
+
+
+def radd_sign() -> None:
+    """Laptop: the latest RADD version's presigned tile URLs (GFW answers download/geotiff with a 307 to S3)."""
+    import http.client
+    key = os.environ.get("GFW_API_KEY", "")
+    env = rc.REPO / ".env"
+    if not key and env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("GFW_API_KEY="):
+                key = line.split("=", 1)[1].strip().strip("'\"")
+    if not key:
+        raise SystemExit("GFW_API_KEY is not set")
+
+    def get(path: str):
+        c = http.client.HTTPSConnection("data-api.globalforestwatch.org", timeout=120)
+        c.request("GET", path, headers={"x-api-key": key})          # lowercase, as GFW wants it
+        r = c.getresponse()
+        return r.status, r.getheader("Location"), r.read()
+
+    status, _, body = get("/dataset/wur_radd_alerts")
+    if status != 200:
+        raise SystemExit(f"GFW dataset listing: HTTP {status}")
+    version = sorted(json.loads(body)["data"]["versions"])[-1]
+    urls, absent = {}, []
+    for t in rc.TILES:
+        status, loc, _ = get(f"/dataset/wur_radd_alerts/{version}/download/geotiff"
+                             f"?grid=10/100000&tile_id={t}&pixel_meaning=date_conf")
+        if status in (301, 302, 307, 308) and loc:
+            urls[t] = loc
+        else:
+            absent.append(t)
+            rc.log(f"  {t}: HTTP {status}, no tile")
+    rc.write_json(RADD_LATEST / "urls.json", {"version": version, "signed": rc.utc_now(), "urls": urls,
+                                              "absent": absent})
+    rc.log(f"  radd {version}: {len(urls)} tiles signed (the URLs are not printed)")
+
+
+def radd_latest() -> None:
+    """VM: download what radd_sign listed, then delete the signed URLs."""
+    signed = json.loads((RADD_LATEST / "urls.json").read_text())
+    man = {"dataset": "RADD forest disturbance alerts (GFW wur_radd_alerts)", "version": signed["version"],
+           "pixel_meaning": "date_conf", "grid": "10/100000", "licence": "CC BY 4.0",
+           "cite": "Reiche et al. 2021, Environ. Res. Lett. doi:10.1088/1748-9326/abd0a8",
+           "use": "M-6 only (spec: never for a check)", "signed": signed["signed"], "absent": signed["absent"],
+           "tiles": {}}
+    for t, u in signed["urls"].items():
+        dest = RADD_LATEST / f"{t}.tif"
+        part = dest.with_name(dest.name + ".part")
+        r = subprocess.run(["curl", "-fsSL", "--retry", "5", "--retry-delay", "15", "-C", "-", "-o", str(part), u],
+                           capture_output=True, text=True)
+        if r.returncode == 22 and "404" in r.stderr:             # presigned but never written: an all-ocean tile
+            part.unlink(missing_ok=True)
+            man["absent"].append(t)
+            continue
+        if r.returncode != 0:
+            raise SystemExit(f"radd {t}: curl rc={r.returncode} (rerun radd_sign if the URLs expired)")
+        part.rename(dest)
+        man["tiles"][t] = {"bytes": dest.stat().st_size, "md5": rc.md5_file(dest)}
+        rc.log(f"  radd {t}: {dest.stat().st_size / 1e6:.0f} MB")
+    man["retrieved"] = rc.utc_now()
+    rc.write_json(RADD_LATEST / "manifest.json", man)
+    (RADD_LATEST / "urls.json").unlink()
+
+
 if __name__ == "__main__":
     steps = sys.argv[1:] or ["all"]
     if steps == ["all"]:
@@ -190,4 +260,4 @@ if __name__ == "__main__":
     for s in steps:
         rc.log(f"fetch {s}")
         {"restore": restore, "glad": glad, "drivers": drivers, "mapbiomas": mapbiomas,
-         "boundaries": boundaries}[s]()
+         "boundaries": boundaries, "radd_sign": radd_sign, "radd_latest": radd_latest}[s]()
