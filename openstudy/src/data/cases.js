@@ -56,6 +56,19 @@ const energyAnswer = () => {
   return `${barely ? "Barely" : "A little"}. From ${y0} to ${y1}, clean power's share of Indonesia's power plants went from `
     + `${(share(y0) * 100).toFixed(1)}% to ${(share(y1) * 100).toFixed(1)}%, and the nickel boom runs mostly on coal.`;
 };
+// Air quality, as its October 2026 main page opens: whether anyone can check the app's number against an open
+// reference-grade monitor (the OpenAQ inventory the page reads, exported to web/src/data/revamp/monitors.json)
+import AIRQ from "../../../cases/air-quality/web/src/data/revamp/monitors.json";
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const airAnswer = () => {
+  const c = AIRQ.counts, last = AIRQ.last_reference;
+  const when = `${MONTH[+last.slice(5, 7) - 1]} ${last.slice(0, 4)}`;
+  return c.reporting_reference === 0
+    ? `It depends on the app, and you cannot check it: no reference-grade monitor around Jakarta has published its readings `
+      + `as open data since ${when}. ${capWord(numWord(c.reporting_lowcost))} low-cost sensors still do.`
+    : `${capWord(numWord(c.reporting_reference))} reference-grade monitors around Jakarta publish open readings, and ${numWord(c.reporting_lowcost)} low-cost sensors.`;
+};
+const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 // Night lights, in its main page's own short-answer words
 const nightAnswer = () => `Almost everywhere, yes. Indonesia's light at night has grown by about `
   + `${NIGHT.change.national_pct.toFixed(0)}% a year since ${NIGHT.firstMonth.slice(0, 4)}, and it grew in `
@@ -205,18 +218,17 @@ export const CASES = [
   },
   {
     slug: "airquality", dir: "air-quality",
-    question: "Is the air where you live actually being measured?",
+    question: "Your air app says the air is fine. Who measured it?",
     audience: "If you breathe Jakarta's air",
-    answer: "Almost certainly not. Across the whole of greater Jakarta one instrument "
-      + "was still reporting, and it sent a fraction of the month.",
+    answer: airAnswer(),
     methods: "/airquality/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "blocked by inputs",
-      scope: "none, and the model is not the reason",
-      blocker: "Four of six checks failed, but the one that decides it is data coverage — it asks for a handful of stations reporting near-continuously for three months. Almost none of the registered public sensors still report, and two last published nearly a decade ago.",
-      needs: "A working sensor network. That is a procurement and maintenance problem rather than a modelling one — a live service built on these sensors would have got worse without anyone noticing.",
+      scope: "none — a study over a fixed window, not a live service",
+      blocker: "No reference-grade monitor around Jakarta publishes open readings, so neither an app's number nor a forecast can be checked as it happens. The earlier forecast also failed four of its six checks, the decisive one on data coverage.",
+      needs: "Reference-grade monitors whose hourly readings are published as open data. That is a network and data-policy problem, not a modelling one.",
     },
   },
   {
@@ -345,7 +357,7 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "energy"];
+const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
