@@ -37,7 +37,8 @@ def main() -> None:
             if p["ref_date"].replace("-", "") >= s8 and p["sec_date"].replace("-", "") <= e8}
     have = {}
     for d in stack.iterdir():
-        if d.is_dir() and (d / "done").exists():
+        # a pair folder holds an unwrapped phase; geometry/ has a done marker too
+        if d.is_dir() and (d / "done").exists() and next(d.glob("*_unw_phase.tif"), None):
             parts = d.name.split("_")
             have[f"{parts[4]}_{parts[5]}"] = d
     # B4a: a pair whose orders failed twice is left out and listed
