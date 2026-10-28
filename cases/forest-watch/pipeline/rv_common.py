@@ -123,7 +123,9 @@ SIMS = dict(url="https://zenodo.org/api/records/19485190/files/drivers_forest_lo
 SIMS_CODES = {1: "permanent agriculture", 2: "hard commodities", 3: "shifting cultivation", 4: "logging",
               5: "wildfires", 6: "settlements and infrastructure", 7: "other natural disturbances"}
 SIMS_CLASS_BAND = 1
-SIMS_CONFIRMED = False
+# Read 28 October 2026: the file has no legend, so the codes are those of the producer's catalog entry, checked
+# against the file's own bands (spec Amendment 4).
+SIMS_CONFIRMED = True
 MB_LULC = ("https://storage.googleapis.com/mapbiomas-public/initiatives/indonesia/lulc/collection_5/coverage/"
            "coverage-indonesia_classification_{y}.tif")
 MB_LIST = ("https://storage.googleapis.com/storage/v1/b/mapbiomas-public/o?prefix={p}"
