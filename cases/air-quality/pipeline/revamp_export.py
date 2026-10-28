@@ -787,6 +787,48 @@ def spec_commit() -> str | None:
     return m.group(1) if m else None
 
 
+_MONTH = {m: i for i, m in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September",
+                                      "October", "November", "December"), 1)}
+
+
+def _iso(d: str, mon: str, y: str) -> str | None:
+    return f"{y}-{_MONTH[mon]:02d}-{int(d):02d}" if mon in _MONTH else None
+
+
+def spec_dates() -> dict:
+    """When the spec was written, and the date and heading of each amendment, as the spec's own text gives them (for the
+    technical article, which states the amendments as dated facts)."""
+    text = SPEC.read_text()
+    m = re.search(r"Written on (\d{1,2}) (\w+) (\d{4})", text)
+    out = {"written": _iso(*m.groups()) if m else None, "amendments": []}
+    sec = text.split("## Amendments", 1)[1] if "## Amendments" in text else ""
+    for a in re.finditer(r"^\*\*Amendment (\d+), (\d{1,2}) (\w+) (\d{4}): (.+?)\*\*", sec, re.M):
+        out["amendments"].append({"n": int(a.group(1)), "date": _iso(a.group(2), a.group(3), a.group(4)), "title": a.group(5).strip()})
+    return out
+
+
+def cleaning() -> dict | None:
+    """What cleaning the embassy's hourly record took out (series/embassy_cleaning.json), as numbers: the monitor's error
+    value and its hours, the NowCast spans dropped by the spec's Amendment 2, and what was left."""
+    c = rd(SERIES / "embassy_cleaning.json")
+    if not c:
+        SKIPPED.append("the embassy record's cleaning summary: not there yet")
+        return None
+    err = next(((int(m.group(1)), v) for k, v in c.items() if (m := re.fullmatch(r"hours_at_(\d+)", k))), None)
+    spans = []
+    for k, v in (c.get("dropped_in_spans") or {}).items():
+        s = re.fullmatch(r"(\w+) (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) to (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})", k)
+        if s:
+            spans.append({"site": s.group(1), "from": s.group(2), "from_time": s.group(3), "to": s.group(4), "to_time": s.group(5),
+                          "hours": v})
+    locs = [{"id": int(k), "site": v.get("site"), "rows": v.get("rows"), "from": v.get("from_wib_date")}
+            for k, v in (c.get("locations") or {}).items() if str(k).isdigit()]
+    return {"rows": c.get("rows_published"), "locations": locs, "dropped_below_0": c.get("dropped_below_0"),
+            "error_value": err[0] if err else None, "error_hours": err[1] if err else None, "nowcast_spans": spans,
+            "valid_hours": c.get("valid_hours"), "days_that_count": c.get("days_that_count"),
+            "months_that_count": c.get("months_that_count")}
+
+
 def window(mon: dict | None, series: dict, ear: dict) -> dict:
     starts, ends = [], []
     if mon:
@@ -829,6 +871,7 @@ def main() -> None:
     ear = earlier()
     checks = {"new": new_checks(), "measures": ms, "earlier": ear, "asean": asean()}
     meta = {"window": window(mon, series, ear), "spec_commit": spec_commit(), "explanations": spec_explanations(),
+            "spec": spec_dates(), "cleaning": cleaning(), "reporting_within_days": REPORTING_DAYS,
             "series_readme": (SERIES / "README.md").exists(), "skipped": SKIPPED}
     for name, obj in (("monitors", mon), ("finder", fnd), ("checks", checks), ("series", series), ("meta", meta)):
         if obj is None:
