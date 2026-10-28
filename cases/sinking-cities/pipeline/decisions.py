@@ -280,4 +280,41 @@ DECISIONS = [
                   "(fit_rates fits the semi-annual pair only when span >= 3); outputs data/velocity/<site>_<track>_"
                   "monitor_{los,vert1,n80m,valid}.tif and data/velocity_coverage.json['<site>/<track>/monitor']; "
                   "a tie station's rate by gnss_rate.rate over (MONITOR_STACK_START, last date).")},
+
+    {"id": "B6b", "date": "2026-10-28", "amends": "B6",
+     "before": "any burst seam was removed, any rate was combined across two geometries, or any coast check was scored",
+     "choice": (
+         "This amends the pre-registration's HyP3 processing, which removes no ramps and corrects nothing between "
+         "radar bursts. Each HyP3 interferogram is stitched from radar bursts, and the stitching can leave a constant "
+         "offset between neighbouring bursts. From now on, for HyP3 stacks only, one rate offset per burst is measured "
+         "and removed after the rates are fitted, before they are averaged into analysis cells. For each pair of "
+         "neighbouring bursts, the stack's own rates are taken within 4 km of the stitch on the valid cells, as medians "
+         "in 160 m strips across it. The stitch lies inside the two bursts' overlap, from ASF's published burst "
+         "outlines for the stack's first date. A straight line with one step is fitted to the strips; the step's "
+         "position is searched in 80 m moves inside the overlap and is shared by every seam of the same kind in a "
+         "subswath, because the stitching rule is the same for all of them. A seam is measured only if at least five "
+         "strips of 20 or more cells lie on each side. The bursts' offsets are then solved together from the measured "
+         "steps, each weighted by its precision. The correction leaves the reference area's median rate where the "
+         "reference rule put it. A burst that no measured seam links to the reference area's burst is left out of the "
+         "field and listed. Before this rule was written, steps had been seen on Surabaya's ascending track only. The "
+         "difference between the two geometries' one-look vertical rates jumped by about 12 mm/yr along a straight line "
+         "at 7.30 S and by about 6 mm/yr at 7.47-7.49 S, where the descending track alone shows no step. Profiles of the "
+         "ascending rate across its burst overlaps then showed jumps of about 5.5 and 7.7 mm/yr in the line of sight, "
+         "both about 1.3 km before the middle of the overlap. Semarang-Demak's two geometries had been compared the "
+         "same way (steps of at most 7 mm/yr, none along burst lines). No other stack's seams had been measured and no "
+         "rate had been combined. The first fields, without the correction, are kept in the record."),
+     "why": ("Left in, the steps would pass straight into the vertical rate combined from the two geometries, and into "
+             "the site's rates, as straight bands of false sinking or rising about 21 km apart. Each step is measured "
+             "from the stack's own rates on either side of the stitch, with a straight line to absorb real slopes, so "
+             "nothing is taken from the other geometry and the two stay independent for the comparison between them."),
+     "internal": ("config.BURST_SEAMS; burst_seams.py (footprints cached in data/hyp3/<site>_<track>/burst_footprints.json "
+                  "from asf_search SLC_BURST by fullBurstID on the first reference date; groups: along-track seams per "
+                  "subswath, across-track seams per subswath pair; overlap axes from the minimum rotated rectangle; "
+                  "least squares a + b s + c [s > s0]; offsets by weighted least squares anchored on the burst holding "
+                  "most reference pixels; reference shift = median removed offset over the reference pixels). "
+                  "velocity.py mintpy applies it to the native line-of-sight rate and writes "
+                  "data/velocity/<site>_<track>_<window>_seams.json and velocity_coverage.json[...]['burst_seams']; it "
+                  "also writes eunit/uunit grids for decompose.py (the pre-registered two-geometry vertical). First fields "
+                  "kept in data/velocity/before-B6b/. Diagnostics ~/seam_diag.py, ~/diff_transect.py, ~/vel_transect.py "
+                  "on the research VM. The owner chose 'remove the seams, then combine as planned' on 2026-10-28.")},
 ]

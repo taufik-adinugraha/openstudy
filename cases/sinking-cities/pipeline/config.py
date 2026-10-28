@@ -479,6 +479,11 @@ for _a in AMENDMENTS:
 # coherence is at least this in all three pairs. MintPy's default coherence cut (networkInversion.maskThreshold).
 HYP3_LOOP_MIN_COH = 0.4
 
+# 2026-10-28, amends PROCESSING["mintpy"] for HyP3 stacks (decisions.B6b), made after Surabaya's ascending stack showed
+# steps along two burst seams and before any seam was removed or any rate combined across two geometries: one rate
+# offset per radar burst is measured across the burst seams and removed (burst_seams.py).
+BURST_SEAMS = {"bin_m": 160, "half_window_m": 4000, "search_step_m": 80, "min_bins_side": 5, "min_px_bin": 20}
+
 # Station positions (lon, lat): NGL DataHoldings.txt (server copy of 25 Sep 2026) and the Susilo 2023
 # files. Positions, spans and solution counts only; no position series was read.
 GNSS_COORDS = {

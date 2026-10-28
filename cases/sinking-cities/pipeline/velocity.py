@@ -233,7 +233,11 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
         with h5py.File(work / "maskTempCoh.h5", "r") as m:
             mask = m["mask"][()].astype(bool)
         with h5py.File(work / "inputs" / "geometryGeo.h5", "r") as g:
-            U = np.cos(np.radians(g["incidenceAngle"][()]))
+            inc = np.radians(g["incidenceAngle"][()])
+            U = np.cos(inc)
+            # east part of the line-of-sight unit vector, for the two-geometry vertical (decompose.py); MintPy's
+            # azimuthAngle is the ground-to-satellite direction, from north, anticlockwise
+            E = -np.sin(inc) * np.sin(np.radians(g["azimuthAngle"][()]))
         # land test on the analysis grid, looked up per native pixel
         w, s, e, n = clip_box(site)
         nx, ny = int(round((e - w) / G)), int(round((n - s) / G))
@@ -289,8 +293,12 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
             vel[r0:r1] = v.reshape(r1 - r0, W)
             nd[r0:r1] = n_.reshape(r1 - r0, W)
     ok = valid & (nd >= min_dates) & np.isfinite(vel) & inside
+    # decision B6b: one rate offset per radar burst, measured across the burst seams and removed
+    import burst_seams
+    vel, seams = burst_seams.correct(site, track, vel, ok, X, Y, epsg, cells)
+    ok &= np.isfinite(vel)
     grids = {}
-    for k, arr in (("los", vel), ("vert1", vel / U)):
+    for k, arr in (("los", vel), ("vert1", vel / U), ("eunit", E), ("uunit", U)):
         ssum = np.zeros((ny, nx))
         cnt = np.zeros((ny, nx))
         np.add.at(ssum, (iy[ok], ix[ok]), arr[ok])
@@ -307,7 +315,12 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
     rec = {"chain": "hyp3+mintpy", "window": list(win), "dates": int(t.size), "span_years": round(float(span), 2),
            "min_dates": min_dates, "terms": "offset, rate, annual" + (", semi-annual" if semi else ""),
            "reference": {"primary": primary, "tried": tried}, "unreferenced": primary is None,
-           "native_valid_pixels_80m": int(ok.sum()), "written": utcnow()}
+           "native_valid_pixels_80m": int(ok.sum()), "written": utcnow(),
+           "burst_seams": {"stitch_position_m": seams["stitch_position_m"],
+                           "steps_mm_yr": {f"{q['a']}|{q['b']}": round(q["step"], 2) for q in seams["seams"] if q["used"]},
+                           "offsets_mm_yr": {b: round(v, 2) for b, v in seams["offsets_mm_yr"].items()},
+                           "unlinked_valid_pixels": seams["unlinked_valid_pixels"]}}
+    write_json(VEL / f"{site}_{track}_{window}_seams.json", seams)
     rec.update(built_share(site, grids["valid"], gt))
     cov[f"{site}/{track}" + ("" if window == "history" else f"/{window}")] = rec
     write_json(COV, cov)
