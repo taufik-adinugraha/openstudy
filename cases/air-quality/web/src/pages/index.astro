@@ -494,10 +494,12 @@ const A3_LEAD = A3?.outcome ? lead(CL.outcomePill(A3), CL.a3(A3)) : null;
 const NOT_RUN = [A1?.status === "not_run" && "whether the air is getting cleaner", A4?.status === "not_run" && "whether a satellite estimate matches the monitor"].filter(Boolean);
 const MISUSE_B = "Do not read any one monitor's number, or this page's, as the air where you live.";
 const MISUSE = "And a difference between two apps does not make either one wrong: they may read different sources, on different scales.";
-// The hopeful fact, from the case's verified facts (the 71 and the 111 are also in the network measure, M-5): the
-// city's own network grew. It softens no result: the readings are still not open, and the page says so.
-const SILVER = F("dki_71") && F("dki_111") ? "One hopeful fact: Jakarta's own network of monitors has grown." : "";
-const SILVER_FIG = SILVER ? `In ${ym(F("dki_71").as_of)} the city had built ${int(V("dki_71", "built"))} of the ${int(V("dki_71", "needed"))} monitoring points it said it needed; by ${ym(F("dki_111").as_of)} it counted ${int(V("dki_111", "stations"))}, a mix of reference stations and low-cost sensors`
+// The hopeful fact, from the case's verified facts (the 111 is also in the network measure, M-5): the city runs a
+// network of its own. The owner chose the strict version (2026-10-28): no "31 of the 71", because the 111 counts
+// low-cost sensors and the 31 may not, so the two are not a like-for-like growth. It softens no result: the readings
+// are still not open, and the page says so.
+const SILVER = F("dki_111") ? "One hopeful fact: Jakarta now runs a monitoring network of its own." : "";
+const SILVER_FIG = SILVER ? `By ${ym(F("dki_111").as_of)} the city counted ${int(V("dki_111", "stations"))} monitors, a mix of reference stations and low-cost sensors`
   + `${F("jaki_ispu") ? ", shown in its app, JAKI" : ""}. Published as open data, their readings would let anyone check the number in their own app.` : "";
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
