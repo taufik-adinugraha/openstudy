@@ -62,12 +62,18 @@ def p1() -> dict:
     b24 = b[b.year == 2024].iloc[0]
     m24, i24 = float(b24.mature_area_ha), float(b24.immature_area_ha)
     y24 = float(b24.cpo_t) / m24
-    trend = b[b.year.between(2015, 2024)].dropna(subset=["cpo_t", "mature_area_ha"])
+
+    def line(first: int):
+        t = b[b.year.between(first, 2024)].dropna(subset=["cpo_t", "mature_area_ha"])
+        yy = t.cpo_t.to_numpy() / t.mature_area_ha.to_numpy()
+        s, c = np.polyfit(t.year.to_numpy(), yy, 1)
+        return t, s, s * 2027 + c
+
+    # Amendment 2: BPS says its series before 2018 cannot be compared with later years
+    trend, slope, y27b = line(2018)
     if len(trend) < 7:
         return record("P-1", "B50 arithmetic", "", "Not run: fewer than 7 years of BPS yields")
-    yy = trend.cpo_t.to_numpy() / trend.mature_area_ha.to_numpy()
-    slope, icept = np.polyfit(trend.year.to_numpy(), yy, 1)
-    y27b = slope * 2027 + icept
+    _, slope_16, y27_16 = line(2016)
     ex = g[(g["item"] == "exports") & g.year.between(2021, 2025)]
     if len(ex) < 3:
         return record("P-1", "B50 arithmetic", "", "Not run: GAPKI exports for fewer than 3 of 2021-2025")
@@ -88,16 +94,20 @@ def p1() -> dict:
     else:
         status = "Depends on yields"
     no_cut = demand - exports + float(ex.tonnes.mean())
+    supply_16 = GAPKI_2024_PRODUCTION_T * (m24 + i24) * y27_16 / (m24 * y24)
     return record("P-1", "Can a full year of B50 (2027) be supplied from today's planted area?",
                   "B50 fits without new land, with exports near recent levels: G <= 0 in (b). Needs new land or "
-                  "lower exports: G > 0 in both (a) and (b). Otherwise depends on yields. Not blind: the research's "
-                  "arithmetic and a rough estimate while writing the rule were seen.",
+                  "lower exports: G > 0 in both (a) and (b). Otherwise depends on yields. (b)'s line runs through "
+                  "BPS's 2018-2024 yields (Amendment 2). Not blind: the research's arithmetic and a rough estimate "
+                  "while writing the rule were seen.",
                   status, value=out,
                   detail={"demand_t": demand, "biodiesel_t": ESDM_B50_T, "other_domestic_t": other,
                           "exports_t": exports, "export_years": ex.year.tolist(),
                           "bps_2024": {"mature_ha": m24, "immature_ha": i24, "yield_t_per_ha": y24},
                           "trend": {"years": trend.year.tolist(), "slope_t_per_ha_per_year": slope}},
-                  reported={"exports_no_cut": {c: no_cut - out[c]["supply_t"] for c in out}})
+                  reported={"exports_no_cut": {c: no_cut - out[c]["supply_t"] for c in out},
+                            "trend_2016_2024": {"slope_t_per_ha_per_year": slope_16, "yield_2027_t_per_ha": y27_16,
+                                                "gap_t": demand - supply_16}})
 
 
 # ── F-3 ──────────────────────────────────────────────────────────────────────────────────────────────────────
