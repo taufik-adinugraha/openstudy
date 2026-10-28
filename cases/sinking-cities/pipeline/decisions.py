@@ -263,4 +263,21 @@ DECISIONS = [
                   ".unmasked.*; 76D's unmasked figures come from ~/loop_offset.py (same formula). Diagnostics "
                   "~/loop_diag.py, ~/loop_offset.py on the research VM. The owner chose 'Mask at 0.4, declared' on "
                   "2026-10-28 after the first coast MintPy run was stopped at its loop check.")},
+
+    {"id": "B5a", "date": "2026-10-28", "amends": "B5", "before": "any rate was fitted over the newer HyP3 window",
+     "choice": (
+         "Current rates come from the HyP3 stacks that start on 1 January 2024 and run to the last radar date ordered "
+         "(September 2026). They are fitted cell by cell the way the pre-registration defines a velocity for a window "
+         "of that length: a window of two to three years fits an offset, a linear rate and an annual term, with at "
+         "least 30 dates; a window of three years or more also fits the semi-annual term and needs 40. Everything else "
+         "follows the 2017-2025 rates: the same valid-cell rule (MintPy's temporal-coherence threshold of 0.70, on "
+         "land), the same averaging of HyP3's 80 m cells into analysis cells, and the same reference rule, with a "
+         "GNSS station's rate measured over the same window as the radar rate it anchors. These rates are kept beside "
+         "the 2017-2025 rates, never in their place, and this step scores no check."),
+     "why": ("The earlier rule fixes how 2017-2025 rates are fitted but not rates over the newer HyP3 window, which "
+             "the study needs to say where the coast is sinking fastest now."),
+     "internal": ("velocity.py mintpy SITE TRACK monitor: window MONITOR_STACK_START to the last kept date; tier by span "
+                  "(fit_rates fits the semi-annual pair only when span >= 3); outputs data/velocity/<site>_<track>_"
+                  "monitor_{los,vert1,n80m,valid}.tif and data/velocity_coverage.json['<site>/<track>/monitor']; "
+                  "a tie station's rate by gnss_rate.rate over (MONITOR_STACK_START, last date).")},
 ]

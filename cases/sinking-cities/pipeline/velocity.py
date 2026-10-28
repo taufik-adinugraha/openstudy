@@ -1,10 +1,12 @@
-"""HISTORY velocity fields (decision B5): per-cell fit on the referenced displacement series, mapped onto the
-analysis grid. Writes files and a coverage share only; no check is scored and nothing is compared.
+"""HISTORY velocity fields (decision B5), and monitor-window fields from HyP3 stacks (decision B5a): per-cell fit
+on the referenced displacement series, mapped onto the analysis grid. Writes files and a coverage share only; no
+check is scored and nothing is compared.
 
     python velocity.py licsbas SITE TRACK
+    python velocity.py mintpy SITE TRACK [history|monitor]
 
-Outputs data/velocity/<site>_<track>_history_{los,vert1,valid,ndates}.tif on the analysis grid of the site's
-clip, and updates data/velocity_coverage.json["<site>/<track>"].
+Outputs data/velocity/<site>_<track>_<window>_{los,vert1,valid,...}.tif on the analysis grid of the site's clip,
+and updates data/velocity_coverage.json["<site>/<track>"] (history) or ["<site>/<track>/monitor"].
 """
 
 from __future__ import annotations
@@ -46,10 +48,12 @@ def land_mask(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     return ds.ReadAsArray().astype(bool)
 
 
-def fit_rates(t: np.ndarray, Y: np.ndarray, min_dates: int) -> tuple[np.ndarray, np.ndarray]:
-    """Least squares of c + v t + annual + semi-annual per column of Y (dates x cells); NaNs allowed."""
-    Gm = np.column_stack([np.ones_like(t), t - t[0], np.cos(2 * np.pi * t), np.sin(2 * np.pi * t),
-                          np.cos(4 * np.pi * t), np.sin(4 * np.pi * t)])
+def fit_rates(t: np.ndarray, Y: np.ndarray, min_dates: int, semi: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Least squares of c + v t + annual (+ semi-annual) per column of Y (dates x cells); NaNs allowed."""
+    cols = [np.ones_like(t), t - t[0], np.cos(2 * np.pi * t), np.sin(2 * np.pi * t)]
+    if semi:                 # the definition's >= 3-year tier; shorter windows fit the annual term only
+        cols += [np.cos(4 * np.pi * t), np.sin(4 * np.pi * t)]
+    Gm = np.column_stack(cols)
     ok = np.isfinite(Y)
     nd = ok.sum(0)
     v = np.full(Y.shape[1], np.nan, np.float32)
@@ -203,7 +207,8 @@ def licsbas(site: str, track: str) -> None:
 
 
 def mintpy(site: str, track: str, window: str = "history") -> None:
-    """HISTORY velocity from a MintPy inversion of a HyP3 stack; 80 m cells averaged into analysis cells."""
+    """HISTORY (B5) or monitor-window (B5a) velocity from a MintPy inversion of a HyP3 stack; 80 m cells averaged
+    into analysis cells."""
     from pyproj import Transformer
     config.require_site(site)
     work = config.DATA / "mintpy" / f"{site}_{track}_{window}"
@@ -211,10 +216,13 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
         at = dict(h.attrs)
         dates = [dt.date(int(d[:4]), int(d[4:6]), int(d[6:])) for d in (x.decode() for x in h["date"][()])]
         L, W = h["timeseries"].shape[1:]
-        h0, h1 = dt.date.fromisoformat(config.HISTORY[0]), dt.date.fromisoformat(config.HISTORY[1])
+        h0, h1 = (dt.date.fromisoformat(d) for d in (config.HISTORY if window == "history"
+                                                       else (config.MONITOR_STACK_START, "2099-12-31")))
         keep = np.array([h0 <= d <= h1 for d in dates])
         idx = np.where(keep)[0]
         t = np.array([decyear(d) for d, k in zip(dates, keep) if k])
+        # the window a tie station must cover: HISTORY, or the monitor stack's first day to its last date
+        win = config.HISTORY if window == "history" else (config.MONITOR_STACK_START, max(d for d, k in zip(dates, keep) if k).isoformat())
         x0, y0, dx, dy = (float(at[k]) for k in ("X_FIRST", "Y_FIRST", "X_STEP", "Y_STEP"))
         epsg = int(at.get("EPSG", 0)) or (32600 + int(str(at["UTM_ZONE"])[:-1]) if str(at["UTM_ZONE"]).endswith("N")
                                            else 32700 + int(str(at["UTM_ZONE"])[:-1]))
@@ -240,6 +248,7 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
         valid = mask & land
         span = t[-1] - t[0]
         min_dates = config.VELOCITY_MIN["3y"] if span >= 3 else (config.VELOCITY_MIN["2y"] if span >= 2 else config.VELOCITY_MIN["1y"])
+        semi = bool(span >= 3)
         # reference areas on the native grid (lon/lat are 2-D here)
         tried, primary, target, cells = [], None, None, None
         for i, (kind, name, clon, clat) in enumerate(disc_centres(site)):
@@ -254,7 +263,7 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
             A_los = 0.0
             if kind == "tie":
                 import gnss_rate
-                gr = gnss_rate.rate(name, *config.HISTORY)
+                gr = gnss_rate.rate(name, *win)
                 rec["gnss"] = gr
                 if not gr["usable"]:
                     rec["dropped"] = "tie station does not cover the window"
@@ -276,7 +285,7 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
             Y_ = h["timeseries"][:, r0:r1, :][idx].reshape(t.size, -1).astype(np.float64) * 1000.0
             if ref_series is not None:
                 Y_ -= ref_series[:, None]
-            v, n_ = fit_rates(t, Y_, min_dates)
+            v, n_ = fit_rates(t, Y_, min_dates, semi)
             vel[r0:r1] = v.reshape(r1 - r0, W)
             nd[r0:r1] = n_.reshape(r1 - r0, W)
     ok = valid & (nd >= min_dates) & np.isfinite(vel) & inside
@@ -293,13 +302,14 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
     gt = (w, G, 0.0, n, 0.0, -G)
     VEL.mkdir(parents=True, exist_ok=True)
     for k, a in grids.items():
-        write_tif(VEL / f"{site}_{track}_history_{k}.tif", a, gt)
+        write_tif(VEL / f"{site}_{track}_{window}_{k}.tif", a, gt)
     cov = json.loads(COV.read_text()) if COV.exists() else {}
-    rec = {"chain": "hyp3+mintpy", "window": config.HISTORY, "dates": int(t.size), "span_years": round(float(span), 2),
-           "min_dates": min_dates, "reference": {"primary": primary, "tried": tried}, "unreferenced": primary is None,
+    rec = {"chain": "hyp3+mintpy", "window": list(win), "dates": int(t.size), "span_years": round(float(span), 2),
+           "min_dates": min_dates, "terms": "offset, rate, annual" + (", semi-annual" if semi else ""),
+           "reference": {"primary": primary, "tried": tried}, "unreferenced": primary is None,
            "native_valid_pixels_80m": int(ok.sum()), "written": utcnow()}
     rec.update(built_share(site, grids["valid"], gt))
-    cov[f"{site}/{track}"] = rec
+    cov[f"{site}/{track}" + ("" if window == "history" else f"/{window}")] = rec
     write_json(COV, cov)
     print(json.dumps({k: rec[k] for k in ("dates", "span_years", "built_valid_share", "land_valid_share", "unreferenced")}), flush=True)
 
@@ -308,4 +318,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "licsbas":
         licsbas(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "mintpy":
-        mintpy(sys.argv[2], sys.argv[3])
+        mintpy(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "history")
