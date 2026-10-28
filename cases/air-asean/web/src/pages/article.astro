@@ -1,11 +1,21 @@
 ---
-// air-ASEAN, technical article: the registered rules quoted as committed, the models' exact settings, the decisions
-// the rules left open, every check's result with its numbers and sensitivities, the data fix after the first
-// results with its sources and robustness, what the data showed, limits, sources and licences. Every figure comes
-// from web/src/data/*.json (pipeline/export_web.py); nothing is typed. The one provider series shown day by day is
-// the opening map's, as colour classes only; other provider data appear as derived statistics.
+/* Air across ASEAN, the technical article: the full method and record behind the Jakarta air-quality case's chapter on
+ * satellites and global models (/airquality/#models), which states this analysis's findings. Told the way the Jakarta
+ * case's own article is told: the answer first, the built-date and data-window line, a glance box with the short
+ * answers, then the question and its design; the data and their licences; the three models; the rules, what was seen
+ * before them and the one cleaning rule added after the checks first ran; the results in the eight cities; the ten
+ * checks one by one; what the data showed before any model was fitted; how sure we are; what this cannot tell you; the
+ * answer, ending on the Jakarta case's hopeful fact; sources.
+ *
+ * Every figure comes from web/src/data/*.json (pipeline/export_web.py): summary, checks, ladder and article. The
+ * findings are said in the same words as the Jakarta page's chapter 8 where it states them, and each check's finding is
+ * its record's own reader sentence, as the Jakarta page lists it. The Jakarta case's hopeful fact is read from that
+ * case's verified facts (cases/air-quality/web/src/data/revamp/context.json), built exactly as its page builds it; if
+ * the file cannot be read, the paragraph is left out. Nothing measured is typed. SVG only.
+ */
 import "../styles/tokens.css";
 import "../styles/case.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
@@ -13,430 +23,728 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import L from "../data/ladder.json";
 import A from "../data/article.json";
-import E from "../data/estimates.json";
-import Pill from "../components/Pill.astro";
 import { dotplot, bins } from "../lib/charts.js";
-import { f, sg, pc, n, word, Word, join, UG } from "../lib/fmt.js";
+import { f, sg, pc, n, word, Word, join, cap, UG } from "../lib/fmt.js";
+import { builtISO, said } from "../lib/asof.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const R = S.rungs;
-const M = A.model;
-const DF = A.data;
-const AN = S.answer;
-const FX = S.fix;
-const T = S.timing;
+// the Jakarta air-quality case, of which this analysis is a part
+const MAIN = "/airquality/", MAIN_MODELS = "/airquality/#models", MAIN_ARTICLE = "/airquality/article/";
+const QUESTION = S.question.replace("ONLY", "only");
+const R = S.rungs, M = A.model, DF = A.data, T = S.timing, FX = S.fix;
 const BY = Object.fromEntries(C.map((c) => [c.id, c]));
+const g1 = BY["G-A1"], g2 = BY["G-A2"], g3 = BY["G-A3"], g4 = BY["G-A4"], g5 = BY["G-A5"], g6 = BY["G-A6"], g7 = BY["G-A7"], g8 = BY["G-A8"], g9 = BY["G-A9"], g10 = BY["G-A10"];
+const m1r = g1.m1_judged_by_this_rule;
 const pct = S.range_pct;
-const SHAPE = { m0: "circle", m1: "square", m2: "diamond" };
-const SERIES = ["m0", "m2", "m1"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: SHAPE[k], emph: k === S.chosen.rung }));
-const cityRows = L.cities.filter((c) => c.n).map((c) => ({ label: c.city, m0: c.rmse_m0, m1: c.rmse_m1, m2: c.rmse_m2 }));
-const g4 = BY["G-A4"], g5 = BY["G-A5"], g8 = BY["G-A8"];
-const m1r = BY["G-A1"].m1_judged_by_this_rule;
+const HD = A.high_days;
+const ymS = (iso) => (iso ? said(String(iso).slice(0, 7)) : "");
+const dayS = (iso) => (iso ? said(String(iso).slice(0, 10)) : "");
+
+// ── the window and the built date ──────────────────────────────────────────────────────────────────────────────
+const CITIES = L.cities.filter((c) => c.n);
+const FIRST = CITIES.map((c) => c.first).sort()[0], LAST = CITIES.map((c) => c.last).sort().at(-1);
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${ymS(FIRST)} to ${ymS(LAST)}`;
+const REG_DAY = dayS(T.registration.time);
+const DEC_TIME = String(T.decisions.label).split(", ").slice(-1)[0];
+
+// ── names: the three models, said in words ─────────────────────────────────────────────────────────────────────
+const NAME = { m0: "GEOS-CF as it stands", m1: `the ${R.m1.name}`, m2: `the ${R.m2.name}` };
+const SERIES = ["m0", "m2", "m1"].map((k) => ({ key: k, cls: `r-${k}`, label: cap(NAME[k]), shape: { m0: "circle", m1: "square", m2: "diamond" }[k], emph: k === S.chosen.rung }));
+
+// ── the answer, in the words of the Jakarta page's chapter 8 where it states the same facts ─────────────────────
+const NOT_LOWER_M1 = CITIES.filter((c) => c.rmse_m1 >= c.rmse_m0).map((c) => c.city);
+const CH8_WHAT = "Air across ASEAN took NASA's global chemistry model, GEOS-CF, and corrected it with a straight-line rule learned only from Thailand's monitors.";
+const CH8_CUT = `In ${word(m1r.cities_lower)} of ${word(m1r.cities)} cities outside Thailand the correction cut the model's daily error; across the ${word(m1r.cities)}, the median cut was ${pc(m1r.median_skill)}.`;
+const RANGES = `But the uncertainty ranges tested, built for the boosted trees, held the measured value on only about ${pc(g4.pooled_coverage)} of days, where they should have held it on ${pct}%.`;
+const BAD_DAYS = `And on days above Thailand's 24-hour standard, ${f(A.exceed_ug, 1)} ${UG}, the corrected estimate caught only ${pc(HD.pooled.m1.hit_rate)} of them.`;
+const STANDFIRST = [S.answer.opener,
+  `A straight-line correction of NASA's global chemistry model, GEOS-CF, learned only from Thailand's monitors, cut the model's daily error in ${word(m1r.cities_lower)} of ${word(m1r.cities)} Southeast Asian cities it never saw; across the ${word(m1r.cities)}, the median cut was ${pc(m1r.median_skill)}.`,
+  `It cannot yet say how unsure it is: the ${pct}% ranges tested held the measured value on only about ${pc(g4.pooled_coverage)} of days.`,
+  BAD_DAYS].join(" ");
+const JK = CITIES.find((c) => c.city === "Jakarta") ?? null;
+const JK_LEVEL = (L.level ?? []).find((x) => x.city === "Jakarta") ?? null;
+const ANSWERS = [
+  { q: "Does a correction learned in Thailand work in cities it never saw?", href: "#results",
+    a: `Mostly. The ${R.m1.name} cut GEOS-CF's daily error in ${word(m1r.cities_lower)} of ${word(m1r.cities)} cities; across the ${word(m1r.cities)}, the median cut was ${pc(m1r.median_skill)}.${NOT_LOWER_M1.length ? ` It did not in ${join(NOT_LOWER_M1)}.` : ""}` },
+  { q: "Does machine learning do better than the simple correction?", href: "#g-a2",
+    a: `No. The boosted trees had the smaller error in only ${word(g2.cities_m2_lower)} of ${word(g2.cities)} cities, and across the cities their error was a median ${pc(-g2.median_gain)} higher.` },
+  { q: "Does it say honestly how unsure it is?", href: "#g-a4",
+    a: `No. Its ${pct}% ranges held the measured value on about ${pc(g4.pooled_coverage)} of days, and only ${word(g4.cities_in_band)} of the ${word(g4.cities)} cities fell between ${pc(g4.threshold.city_band[0])} and ${pc(g4.threshold.city_band[1])}.` },
+  { q: "Does it catch the bad days?", href: "#g-a8",
+    a: `Not well. On days above Thailand's 24-hour standard (${f(A.exceed_ug, 1)} ${UG}), the ${R.m1.name} flagged ${pc(HD.pooled.m1.hit_rate)} of them. GEOS-CF as it stands flagged ${pc(HD.pooled.m0.hit_rate)}, but ${pc(HD.pooled.m0.false_alarm_ratio)} of its flags were false alarms.` },
+  JK && JK_LEVEL && { q: "What does it show for Jakarta?", href: "#results",
+    a: `GEOS-CF read about ${f(JK_LEVEL.ratio, 1)} times the level measured at Jakarta's monitors. The ${R.m1.name} cut its daily error from ${f(JK.rmse_m0, 1)} to ${f(JK.rmse_m1, 1)} ${UG}, but then read ${f(Math.abs(JK.bias_m1), 1)} ${UG} ${JK.bias_m1 < 0 ? "low" : "high"} on average.` },
+].filter(Boolean);
+
+// ── the data ───────────────────────────────────────────────────────────────────────────────────────────────────
+const OAQ = A.sources.find((s) => s.id === "openaq");
+const OTHERS = A.sources.filter((s) => s.id !== "openaq");
+const AIR4THAI = OAQ.providers.find((p) => /Air4Thai/.test(p.agency)) ?? null;
+const SINGLE = S.single_monitor;
+
+// ── the models ─────────────────────────────────────────────────────────────────────────────────────────────────
+const TERM = { "intercept": "Constant", "log1p(gcf_pm25)": "GEOS-CF's PM2.5, on a log scale", "log(gcf_zpbl)": "GEOS-CF's boundary-layer height, on a log scale",
+  "gcf_rh": "GEOS-CF's relative humidity", "pw_ws10m": "Wind speed (NASA POWER)", "log1p(pw_precip_mm)": "Rain (NASA POWER), on a log scale",
+  "sin_doy": "Time of year (sine)", "cos_doy": "Time of year (cosine)" };
+const FAMILY = { geoscf: "GEOS-CF: particles, gases, aerosol optical depth by species, clouds and weather", power: "NASA POWER weather at the monitor",
+  fires: "fire detections and their radiative power around the monitor", static: "land cover, terrain, built-up surface, population and distance to the coast",
+  date: "the time of year and the day of the week" };
+const fams = Object.entries(M.features);
+const FEAT = (code) => {
+  const km = code.match(/_(\d+)km$/);
+  if (/^fire_n_/.test(code)) return `fire detections within ${km ? km[1] : ""} km`;
+  if (/^fire_frp_/.test(code)) return `fire radiative power within ${km ? km[1] : ""} km`;
+  const aod = { gcf_aod_oc: "organic carbon", gcf_aod_bc: "black carbon", gcf_aod_dust: "dust", gcf_aod_sulf: "sulfate", gcf_aod_total: "all aerosols", gcf_aod_ssa: "fine sea salt", gcf_aod_ssc: "coarse sea salt" };
+  if (aod[code]) return `GEOS-CF's aerosol optical depth, ${aod[code]}`;
+  const gas = { gcf_o3: "ozone", gcf_no2: "NO2", gcf_co: "carbon monoxide", gcf_pm25: "PM2.5", gcf_zpbl: "boundary-layer height", gcf_rh: "relative humidity" };
+  if (gas[code]) return `GEOS-CF's ${gas[code]}`;
+  const pw = { pw_rh2m: "humidity", pw_ws10m: "wind speed", pw_ws2m: "wind speed near the ground", pw_wd10m: "wind direction", pw_t2m: "temperature",
+    pw_precip_mm: "rain", pw_swdown: "sunlight", pw_ps_kpa: "air pressure" };
+  if (pw[code]) return `${cap(pw[code])} (NASA POWER)`;
+  const dt = { sin_doy: "Time of year (sine)", cos_doy: "Time of year (cosine)", dow: "Day of the week" };
+  return dt[code] ?? code;
+};
+const MR = M.range;
+
+// ── the rules, and the one cleaning rule added after the checks first ran ──────────────────────────────────────
+const sentences = (t) => String(t ?? "").split(/(?<=\.)\s+(?=[A-Z0-9])/);
+const FAULT_FACTS = sentences(FX.what).filter((s) => /\d/.test(s) && !/^After the first results/.test(s)).join(" ");
+const RULE_PUB = FX.rules.find((r) => /published/.test(r.label)) ?? null;
+const RULE_NONE = FX.rules.find((r) => /registered rule alone/.test(r.label)) ?? null;
+const RULES_OTHER = FX.rules.filter((r) => r !== RULE_PUB && r !== RULE_NONE && !/also drop/.test(r.label));
+const RULES_DIFF = RULES_OTHER.filter((r) => r.ga1 !== RULE_PUB?.ga1);
+const RULES_SAME = RULES_OTHER.filter((r) => r.ga1 === RULE_PUB?.ga1 && r.chosen === RULE_PUB?.chosen);
+const GA3_RANGE = (() => { const xs = FX.rules.filter((r) => r !== RULE_NONE).map((r) => r.ga3_ratio); return [Math.min(...xs), Math.max(...xs)]; })();
+const FAULT_TXT = [
+  `One cleaning rule was added after the checks first ran, when a fault value was found: hourly readings of ${f(S.airnow_fault_ug, 0)} ${UG} are left out.`,
+  FAULT_FACTS,
+  sentences(FX.same)[0] ?? "",
+].filter(Boolean).join(" ");
+const FAULT_SENS = [
+  RULE_NONE && RULE_PUB ? `Without it, the first check would have landed between its marks (smaller error in ${word(RULE_NONE.ga1_lower)} cities, a median skill of ${f(RULE_NONE.ga1_skill, 2)}), and the check against Thai provinces would have failed (a ratio of ${f(RULE_NONE.ga3_ratio, 2)}).` : "",
+  RULES_SAME.length ? `Other ways of removing the value give the same outcome for the first check and choose the same model: ${join(RULES_SAME.map((r) => `\u201c${r.label}\u201d`))}.` : "",
+  RULES_DIFF.length ? `Under ${join(RULES_DIFF.map((r) => `\u201c${r.label}\u201d`))}, the first check would be left undecided.` : "",
+  `The check against Thai provinces depends on the choice: across the ways tried, the share of the gain kept abroad runs from ${pc(GA3_RANGE[0])} to ${pc(GA3_RANGE[1])}.`,
+].filter(Boolean).join(" ");
+const strip = (t) => String(t).replace(/\s*\[[^\]]*\]/g, "");
+
+// ── the results in the eight cities ────────────────────────────────────────────────────────────────────────────
+const cityRows = CITIES.map((c) => ({ label: c.city, m0: c.rmse_m0, m1: c.rmse_m1, m2: c.rmse_m2 }));
+const ladW = dotplot(cityRows, SERIES, { W: 720, lw: 160, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "The daily error (RMSE) of the three models in each of the eight cities" });
+const ladN = dotplot(cityRows, SERIES, { W: 340, lw: 124, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "The daily error (RMSE) of the three models in each of the eight cities" });
+const POOLED = `Pooled over the held-out station-days, the RMSE was ${f(L.pooled.m0, 1)} ${UG} for GEOS-CF as it stands, ${f(L.pooled.m1, 1)} for the ${R.m1.name} and ${f(L.pooled.m2, 1)} for the boosted trees. Inside Thailand, scored on provinces each model had not seen, it was ${f(L.thai_pooled.m0, 1)}, ${f(L.thai_pooled.m1, 1)} and ${f(L.thai_pooled.m2, 1)}: the boosted trees win at home and lose their lead abroad.`;
+const LEVEL_LOW = (L.level ?? []).filter((x) => x.ratio < 1).map((x) => x.city);
+
+// ── the checks ─────────────────────────────────────────────────────────────────────────────────────────────────
+const PILL = { pass: "✓", fail: "✕", disclosed: "◐", pending: "…" };
+const pillWord = (c) => cap(c.words?.plain ?? c.status);
+// G-A5's finding without "the fifth of days" (the same groups and ratio), as the Jakarta page says it
+const FINDING = (c) => (c.id === "G-A5" && c.status === "fail" && c.top_over_bottom != null && c.top_over_bottom <= 1
+  ? `Being unlike Thailand did not mark out worse days: on the days least like the Thai training data, the typical error was ${f(c.top_over_bottom, 2)} times that on the days most like it.`
+  : c.reader_finding);
+const NC = word(S.n_cities);
+const PASS = {
+  "G-A1": (c, t) => `Smaller error than GEOS-CF in at least ${word(t.agree_cities)} of the ${word(c.cities)} cities, with a median skill of ${f(t.agree_median_skill, 2)} or more. Fails at ${word(t.disagree_cities_max)} cities or fewer, or a median of ${f(t.disagree_median_skill, 0)} or less.`,
+  "G-A2": (c, t) => `The boosted trees' error smaller than the ${R.m1.name}'s in at least ${word(t.agree_cities)} of the ${word(c.cities)} cities, with a median gain of ${f(t.agree_median_gain, 2)} or more. Fails if the ${R.m1.name}'s is smaller in ${word(t.disagree_cities)} or more.`,
+  "G-A3": (c, t) => `The median skill in the ${NC} cities over the median skill in Thai provinces the model did not see: ${f(t.agree_ratio, 1)} or more passes; below ${f(t.disagree_ratio, 1)} fails.`,
+  "G-A4": (c, t) => `At least ${word(t.agree_cities)} of the ${word(c.cities)} cities with their ranges holding the measured value on ${pc(t.city_band[0])} to ${pc(t.city_band[1])} of days, and ${pc(t.pooled_band[0])} to ${pc(t.pooled_band[1])} over all the cities. Fails at ${word(t.disagree_cities_max)} cities or fewer, or below ${pc(t.disagree_pooled[0])} or above ${pc(t.disagree_pooled[1])} over all.`,
+  "G-A5": (c, t) => `Error rising across ${word((c.bins ?? []).length)} equal groups of days, from most like Thailand's training days to least, with a rank correlation of ${f(t.agree_rank_rho, 1)} or more and the least-alike group's error at least ${f(t.agree_top_over_bottom, 2)} times the most-alike group's. Fails if the least-alike group's error is no larger.`,
+  "G-A6": (c, t) => `In cities with at least ${n(t.min_days_each)} days on each side of ${S.before_training_label}, the median of skill before minus skill after: ${f(t.agree_median_drop, 2)} or more passes; ${f(t.disagree_median_drop, 2)} or less fails.`,
+  "G-A7": (c, t) => `On days both versions cover, the error with the newer version's inputs at most ${f(t.agree_ratio, 2)} times the older's passes; more than ${f(t.disagree_ratio, 2)} times fails.`,
+  "G-A8": (c, t) => `In cities with at least ${t.min_exceed_days} days above ${f(t.exceed_ug, 1)} ${UG}: a higher critical success index than GEOS-CF in most of them, and at least ${f(t.agree_pooled_gain, 2)} higher over all of them. Fails if lower over all of them.`,
+  "G-A9": (c, t) => `Applied unchanged to the same brand's sensors elsewhere with at least ${t.min_pair_days} paired days: a smaller error at ${pc(t.agree_share)} or more of them and at Jakarta Marunda. Fails below ${pc(t.disagree_share)}, or with a larger error at Jakarta Marunda.`,
+  "G-A10": (c, t) => `The median skill against GEOS-CF's own NO2 over Thai provinces the model did not see: ${f(t.agree_median_skill, 1)} or more passes; ${f(t.disagree_median_skill, 0)} or less fails. Needs at least ${t.min_units} provinces.`,
+};
+const RES = {
+  "G-A1": (c) => `${Word(c.cities_lower)} of ${word(c.cities)} cities; median skill ${f(c.median_skill, 2)}`,
+  "G-A2": (c) => `The trees smaller in ${word(c.cities_m2_lower)}, the ${R.m1.name} in ${word(c.cities_m1_lower)}; median gain ${f(c.median_gain, 2)}`,
+  "G-A3": (c) => `${f(c.ratio, 2)}: skill ${f(c.heldout_median_skill, 2)} abroad, ${f(c.thai_median_skill, 2)} in ${c.thai_units_scored} Thai provinces`,
+  "G-A4": (c) => `${Word(c.cities_in_band)} of ${word(c.cities)} cities in the band; ${pc(c.pooled_coverage)} over all`,
+  "G-A5": (c) => `${f(c.top_over_bottom, 2)} times; rank correlation ${f(c.rho, 2)}`,
+  "G-A6": (c) => `Median ${sg(c.median_drop, 2)} in ${word(c.cities_qualifying)} cities`,
+  "G-A7": (c) => `${f(c.ratio, 2)} times: ${f(c.rmse_v2, 1)} against ${f(c.rmse_v1, 1)} ${UG}`,
+  "G-A8": (c) => `Higher in ${c.cities_m2_better === 0 ? "none" : word(c.cities_m2_better)} of the ${word(c.cities_qualifying)} cities; ${f(c.pooled_m2.csi, 2)} against ${f(c.pooled_m0.csi, 2)} over all`,
+  "G-A9": (c) => `Smaller at ${word(c.lowered)} of ${word(c.transfer_sensors)} sensors; at Jakarta Marunda ${f(c.jakarta?.[0]?.rmse_raw, 1)} → ${f(c.jakarta?.[0]?.rmse_corrected, 1)} ${UG}`,
+  "G-A10": (c) => `Median skill ${f(c.median_skill, 2)} in ${c.units_scored} provinces`,
+};
+const TALLY = `Of Air across ASEAN's ${word(C.length)} checks, ${word(S.counts.pass)} passed, ${word(S.counts.fail)} failed and ${word(S.counts.disclosed)} could not decide.`;
+// the per-check figures and tables, as before
 const covRows = (g4.per_city || []).map((c) => ({ label: c.city, cov: c.coverage, tip: `${n(c.n)} station-days` }));
 const covOpts = { xmin: 0, xmax: 1, band: g4.threshold.city_band, fmt: (v) => pc(v), axis: `share inside the ${pct}% range`,
-  aria: `Coverage of the ${pct}% range in each held-out city, with the registered band shaded` };
-const covSeries = [{ key: "cov", cls: "measured", label: "coverage", shape: "circle" }];
+  aria: `How often the ${pct}% range held the measured value in each city, with the band the check asked for shaded` };
+const covSeries = [{ key: "cov", cls: "measured", label: "held", shape: "circle" }];
 const covW = dotplot(covRows, covSeries, { ...covOpts, W: 720, lw: 160 });
 const covN = dotplot(covRows, covSeries, { ...covOpts, W: 340, lw: 124 });
-const hdCity = Object.fromEntries(A.high_days.per_city.map((c) => [c.city, c]));
-const csiRows = (g8.per_city || []).filter((c) => c.m2).map((c) => ({ label: c.city, m0: c.m0.csi, m1: hdCity[c.city]?.m1?.csi, m2: c.m2.csi, tip: `${c.unhealthy_days} days above the standard` }));
-const csiOpts = { xmin: 0, xmax: 1, fmt: (v) => f(v, 2), axis: "critical success index",
-  aria: "Critical success index on days above Thailand's 24-hour standard, per city, for the three models" };
+const hdCity = Object.fromEntries(HD.per_city.map((c) => [c.city, c]));
+const csiRows = (g8.per_city || []).filter((c) => c.m2).map((c) => ({ label: c.city, m0: c.m0.csi, m1: hdCity[c.city]?.m1?.csi, m2: c.m2.csi, tip: `${n(c.unhealthy_days)} days above the standard` }));
+const csiOpts = { xmin: 0, xmax: 1, fmt: (v) => f(v, 2), axis: "critical success index", aria: "Critical success index on days above Thailand's 24-hour standard, per city, for the three models" };
 const csiW = csiRows.length ? dotplot(csiRows, SERIES, { ...csiOpts, W: 720, lw: 160 }) : "";
 const csiN = csiRows.length ? dotplot(csiRows, SERIES, { ...csiOpts, W: 340, lw: 124 }) : "";
-const ladW = dotplot(cityRows, SERIES, { W: 720, lw: 160, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
-const ladN = dotplot(cityRows, SERIES, { W: 340, lw: 124, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
 const binW = g5.bins ? bins(g5.bins, { pct, W: 720, H: 240 }) : "";
 const binN = g5.bins ? bins(g5.bins, { pct, W: 340 }) : "";
-const fams = Object.entries(M.features);
 const sens = (c, key) => (c.sensitivities || []).find((s) => s.key === key)?.value;
-const boot = sens(BY["G-A1"], "bootstrap_interval");
-const burn = sens(BY["G-A1"], "burning_season") || [];
-const rawv = sens(BY["G-A7"], "raw_geoscf");
-const cb = A.city_bootstrap;
-const vt = A.vientiane;
-const fx = DF.station_fixes;
+const boot = sens(g1, "bootstrap_interval");
+const burn = sens(g1, "burning_season") || [];
+const rawv = sens(g7, "raw_geoscf");
+const CB = A.city_bootstrap, VT = A.vientiane;
+const VT_NEAR = VT.nearest_thai_monitor.find((x) => x.city === "Vientiane") ?? null;
+const G1_BESIDE = [
+  boot ? `Resampling months within the ${NC} cities gives a ${pc(boot.level)} interval of ${f(boot.lo, 2)} to ${f(boot.hi, 2)} for the boosted trees' median skill (${n(boot.reps)} resamples).` : "",
+  CB ? `Resampling the cities themselves, closer to "cities it has never seen", gives ${f(CB.m2.lo, 2)} to ${f(CB.m2.hi, 2)}; leaving out one city at a time, the median runs from ${f(CB.m2.leave_one_out_min, 2)} to ${f(CB.m2.leave_one_out_max, 2)}.` : "",
+  VT ? `Without Vientiane, the boosted trees' error is smaller than GEOS-CF's in ${word(VT.without_vientiane.m2_lower)} of ${word(VT.without_vientiane.cities)} cities, with a median skill of ${f(VT.without_vientiane.m2_median_skill, 2)}.` : "",
+  burn.length ? `January–April skill, in the burning season: ${burn.map((b) => `${b.city} ${sg(b.skill_m2, 2)} (${n(b.n)} station-days)`).join("; ")}.` : "",
+].filter(Boolean).join(" ");
+const G7_BESIDE = rawv ? `GEOS-CF's own PM2.5 on the same station-days had an RMSE of ${f(rawv.rmse_v1, 1)} ${UG} in the older version and ${f(rawv.rmse_v2, 1)} in the newer.` : "";
+const G9_JK = g9.jakarta?.[0] ?? null;
+
+// ── what the data showed before any model was fitted ───────────────────────────────────────────────────────────
 const gv1 = DF.geoscf.v1, gv2 = DF.geoscf.v2;
-const openaq = A.sources.find((s) => s.id === "openaq");
-const others = A.sources.filter((s) => s.id !== "openaq");
 const snppGap = [...DF.fire_outages].sort((a, b) => b.days - a.days)[0];
 const probeOther = A.firms_probe.filter((x) => !x.product.includes("SNPP") && x.detections);
 const probeSnpp = A.firms_probe.filter((x) => x.product.includes("SNPP"));
-const shownFps = A.fingerprints.filter((z) => z.role);
-const first = S.first_run_record;
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.answer, FX, A.does_not_show,
-  C.map((c) => [c.name, c.plain, c.finding, c.rule, c.m1_beside]), A.prereg_text, A.decisions.map((d) => d.text),
-  A.sources, DF.station_fixes, A.disclosed);
-const DESC = AN.desc;
+const fxs = DF.station_fixes;
+const BEFORE = [
+  `Thailand's PM2.5 record in the archive starts on ${DF.air4thai_first_label}, so every Thai training day is from then on, while the embassy monitors in the held-out cities go back further. It also has gaps of a week or more: ${DF.air4thai_gaps.map((g) => `${g.from_label} to ${g.to_label}`).join("; ")}.`,
+  `GEOS-CF's archive repeats some hours: the older version holds ${n(gv1.n_steps)} hourly records for ${n(gv1.n_hours)} distinct hours, the newer ${n(gv2.n_steps)} for ${n(gv2.n_hours)}. Each hour uses its latest valid copy; where two valid copies existed they were compared ${n(gv1.dup_hours_compared + gv2.dup_hours_compared)} times and differed ${n(gv1.dup_hours_disagree + gv2.dup_hours_disagree)} times. The older version runs to ${gv1.last_day_label} and the newer to ${gv2.last_day_label}.`,
+  `Days with no GEOS-CF at all: ${DF.geoscf_absent_runs.map((r) => (r.days === 1 ? r.from_label : `${r.from_label} to ${r.to_label}`)).join("; ")}.`,
+  snppGap ? `On ${n(DF.fire_filters?.domain_days_with_zero_detections)} days no fire was detected anywhere in the study area, and fire counts are left missing then. The longest run, ${snppGap.from_label} to ${snppGap.to_label} (${snppGap.days} days), is a gap in the S-NPP satellite's record: on dates checked inside it, S-NPP's products had ${probeSnpp.every((x) => !x.detections) ? "no detections" : "few detections"}, while ${join(probeOther.map((x) => `${x.product.replace(/_/g, " ")} had ${n(x.detections)} on ${dayS(x.date)}`))} in the same area. Fire counts enter only the boosted trees and the range models, not the ${R.m1.name}.` : "",
+  `Of ${n(DF.fire_filters?.detections_loaded)} fire detections loaded, ${n(DF.fire_filters?.dropped_type_static)} were labelled static sources, ${n(DF.fire_filters?.dropped_low_conf)} were low-confidence and ${n(DF.fire_filters?.dropped_mask)} fell inside the static-source mask; ${n(DF.fire_filters?.kept)} were kept.`,
+  `Monitors are placed by their coordinates, not by OpenAQ's country field, which differs for ${word(fxs.openaq_country_differs.length)} of them; ${word(fxs.border.length)} within ${fxs.rules?.border_km} km of a border kept the network's own country. ${Word(fxs.dropped.length)} record${fxs.dropped.length === 1 ? " was" : "s were"} dropped because the coordinates put ${fxs.dropped.length === 1 ? "it" : "them"} far outside Thailand.`,
+  `${n(DF.ground_audit?.pm25_days_out_of_range)} daily PM2.5 values outside the valid range were dropped, and ${n(DF.ground_audit?.sensor_days_superseded)} duplicate sensor-days were replaced by the sensor with the most hours. A day counts with at least ${A.data_rules.min_hours} hours.`,
+  `Odd model values, seen and kept: GEOS-CF rain above ${f(DF.oddities?.gcf_tprec?.limit, 0)} mm a day on ${n(DF.oddities?.gcf_tprec?.station_days_above)} station-days, and GEOS-CF PM2.5 above ${n(DF.oddities?.gcf_pm25?.limit)} ${UG} on ${n(DF.oddities?.gcf_pm25?.station_days_above)}.`,
+].filter(Boolean);
+
+// ── how sure we are, and what this cannot tell you ─────────────────────────────────────────────────────────────
+const SURE_TXT = [TALLY,
+  `They test the boosted trees, except the check on low-cost sensors; where the ${R.m1.name} was measured the same way, its result is given beside the check, added after the results and deciding nothing.`,
+  `The ${R.m1.name} passed the first check by the same rule, so it is the model the Jakarta page reports. What limits it most is that no tested range held, and that it catches few of the bad days.`].join(" ");
+const DOES_NOT = A.does_not_show.filter((t) => !/estimates (are not|shown)/.test(t)).map((t) => t.replace(/ Phnom Penh gets estimates only\.$/, ""));
+const MISUSE_B = "Do not read a corrected GEOS-CF number as the air at your street on a given day.";
+const MISUSE = "Every score here is an average over days at monitors, and the ranges that were meant to say how far to trust one day's number did not hold.";
+const LIMITS_MORE = [
+  `${Word(SINGLE.n)} of the ${word(SINGLE.of)} held-out cities rest on a single monitor (${join(SINGLE.cities)}), so a city's score there is that site's score.`,
+  VT_NEAR ? `Vientiane's monitor stands ${f(VT_NEAR.km, 1)} km from a Thai training monitor in ${VT_NEAR.thai_unit}, in the same GEOS-CF grid cell: on ${pc(VT.vientiane_same_cell_share)} of its scored days a Thai training row had the same GEOS-CF inputs.` : "",
+  `Fire detections were collected only within ${A.fire_ring_km} km of a monitor.`,
+  g9.note ?? "",
+].filter(Boolean);
+
+// ── the close, and the Jakarta case's hopeful fact, built exactly as its page builds it ────────────────────────
+const readJ = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const JCX = readJ("../../air-quality/web/src/data/revamp/context.json", { facts: [] });
+const JFX = Object.fromEntries((JCX.facts ?? []).map((x) => [x.id, x]));
+const JF = (id) => JFX[id] ?? null;
+const JV = (id, k) => JFX[id]?.values?.[k] ?? null;
+const SILVER = JF("dki_111") ? "One hopeful fact: Jakarta now runs a monitoring network of its own." : "";
+const SILVER_FIG = SILVER ? `By ${ymS(JF("dki_111").as_of)} the city counted ${n(JV("dki_111", "stations"))} monitors, a mix of reference stations and low-cost sensors`
+  + `${JF("jaki_ispu") ? ", shown in its app, JAKI" : ""}. Published as open data, their readings would let anyone check the number in their own app.` : "";
+const CLOSE = [CH8_WHAT, CH8_CUT, RANGES, BAD_DAYS,
+  "A corrected global model gives a number everywhere, but checking that number still takes a monitor on the ground."].join(" ");
+
+const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), CH8_WHAT, CH8_CUT, RANGES, BAD_DAYS, FAULT_TXT, FAULT_SENS, POOLED, S.answer.level, TALLY, SURE_TXT,
+  MISUSE_B, MISUSE, CLOSE, SILVER, SILVER_FIG, G1_BESIDE, G7_BESIDE, ...BEFORE, ...DOES_NOT, ...LIMITS_MORE, ...C.map((c) => [c.reader_title, FINDING(c), c.m1_beside ?? "", PASS[c.id](c, c.threshold), RES[c.id](c)]),
+  ...Object.values(R).map((r) => r.what), ...A.disclosed.map(strip), ...FX.sources.map((s) => s.text), ...OTHERS.map((s) => s.what)];
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), ...RENDERED);
 ---
 <html lang="en" data-case="airasean" data-theme="dark">
-    <head>
+  <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="article" />
-    <meta property="og:description" content={DESC} />
-    <meta name="twitter:description" content={DESC} />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta name="twitter:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
-    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image" content="https://openstudy.id/shots/airquality.jpg" />
     <meta property="og:image:width" content="720" />
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content={`${S.question} — technical article`} />
-    <title>{S.question} — technical article</title>
-    <meta name="description" content={DESC} />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <meta name="twitter:image" content="https://openstudy.id/shots/airquality.jpg" />
+    <meta property="og:title" content={`${QUESTION} — Air across ASEAN, technical article`} />
+    <title>{QUESTION} — Air across ASEAN, technical article</title>
+    <meta name="description" content={STANDFIRST} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp">TECHNICAL ARTICLE</span>
+      <a class="stamp dim case" href={MAIN}>JAKARTA'S AIR <span class="nb">· AIR ACROSS ASEAN</span></a>
     </header>
 
-
     <main id="content">
-      <article class="col">
-        <p class="eyebrow">Air across ASEAN · methods and results</p>
-        <h1>{S.question}</h1>
-        <p class="standfirst">We tested whether models trained only on Thailand's reference monitors estimate daily PM2.5
-          better than NASA's GEOS-CF in {word(S.n_cities)} cities they never saw. A simple correction beat GEOS-CF in
-          {" "}{word(m1r.cities_lower)} of {word(m1r.cities)} cities, with a median RMSE cut of {pc(m1r.median_skill)}, once
-          readings at a monitor's fault value were removed. But the {pct}% ranges we tested held the measured value on only
-          {" "}{pc(g4.pooled_coverage)} of days. And the dashboard's estimate caught only {pc(A.high_days.pooled.m1.hit_rate)} of
-          {" "}{g8.plain.short}.</p>
+    <article class="ta">
+      <div class="masthead">
+        <span class="eyebrow">JAKARTA'S AIR, WHO MEASURES IT · AIR ACROSS ASEAN, METHODS AND RESULTS</span>
+        <h1>{QUESTION}</h1>
+        <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
-          <div><dt>What this is</dt><dd>The methods and results behind the <a href={`${CASE_BASE}/`}>dashboard</a>:
-            {" "}{word(Object.keys(R).length)} models scored on {n(L.scored)} station-days in {word(S.n_cities)} cities outside
-            Thailand, with {word(S.n_checks)} checks whose pass marks were fixed before any model was fitted.</dd></div>
-          <div><dt>Why it matters</dt><dd>In the open data used here, {word(S.single_monitor.n)} of the
-            {" "}{word(S.single_monitor.of)} cities have a single reference monitor, while Thailand has many. A correction that
-            carries over from Thailand could improve GEOS-CF where monitors are few.</dd></div>
-          <div><dt>What you can use</dt><dd>A test you can apply to any correction of a global air model: score it in unseen
-            cities, check its ranges, and count the high-pollution days it catches. The rules, settings and rerun commands are
-            below.</dd></div>
+          <div><dt>What this is</dt><dd>The full method and record behind the chapter on satellites and global models in the Jakarta air-quality case,
+            {" "}<a href={MAIN_MODELS}>Can satellites and global models fill the gap?</a> It covers the data and their licences, the three models, the rules written
+            down before any model was fitted, and all {word(C.length)} checks with their pass marks and results. The case's own method is in its
+            {" "}<a href={MAIN_ARTICLE}>technical article</a>.</dd></div>
+          <div><dt>The answers, in short</dt><dd><ul class="qa">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>
+          <div><dt>Why it matters</dt><dd>In the open data used here, {word(SINGLE.n)} of the {word(SINGLE.of)} cities have a single reference monitor, while Thailand has
+            many. A global model gives a number everywhere; whether a correction learned where monitors are many carries over to where they are few decides
+            whether that number can be used.</dd></div>
+          <div><dt>What you can use</dt><dd>A test you can apply to any correction of a global air model: score it in cities it never saw, check its ranges, and
+            count the bad days it catches. Each rule, setting and result is below, and terms are explained in the glossary.</dd></div>
         </dl>
-        <p class="byline"><span>{S.author}</span> · <span>rules committed {T.registration.label} (commit <code>{S.prereg_commit}</code>)</span> · <span>code fingerprint <code>{S.freeze.short}</code></span></p>
+        <div class="byline">
+          <span>openstudy.id</span><span>Part of the Jakarta air-quality case</span>
+          <span>{word(S.n_cities)} cities · {word(C.length)} checks set before any model was fitted</span>
+        </div>
+      </div>
 
-        <h2 id="answer">Answer</h2>
-        <p><b>{AN.opener}</b> {AN.part1} {AN.part2}</p>
-        {AN.qualifier && <p>{AN.qualifier} The fix is described <a href="#fix">below</a>.</p>}
-        <p>{AN.tally} {AN.level}</p>
+      <details class="glossary" id="glossary">
+        <summary>
+          <span>Plain-language glossary</span>
+          <span class="gcount">{__glossary.length} terms this article uses</span>
+        </summary>
+        <p class="glossary-lede">Written for someone who knows the subject and not this vocabulary.</p>
+        <dl>{__glossary.map((g) => <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>)}</dl>
+      </details>
 
-        <h2 id="design">Design</h2>
-        <p>Every model learns only from Thailand's reference monitors: {n(M.rows.thai_pm25)} station-days in {M.rows.thai_units}
-          hold-out units (a province; Bangkok's metropolitan region counts as one). It is scored in {word(S.n_cities)} cities outside
-          Thailand that it never saw: {n(S.first_run_record.scored)} eligible station-days before the data fix, {n(L.scored)} after it, all
-          with every model's inputs. In the open archive used here (OpenAQ), {word(S.single_monitor.n)} of the {word(S.single_monitor.of)}
-          {" "}cities have a single reference monitor with enough data ({join(S.single_monitor.cities)}), so a city's score there is
-          that site's score. Inside Thailand, anything estimated out of fold uses {word(A.data_rules.folds)} folds of whole units. Each
-          Thai station-day weighs one over the square root of its unit's station-days, so Bangkok's many monitors do not decide the fit
-          alone. The unit of every score is the station-day; RMSE is on the {UG} scale and skill is one minus a model's RMSE over
-          GEOS-CF's.</p>
-        <p>{S.tension}</p>
+      <section class="abstract">
+        <h2>Abstract</h2>
+        <p><b>Question.</b> {QUESTION}</p>
+        <p><b>Data.</b> Daily PM2.5 at Thailand's reference monitors, {n(M.rows.thai_pm25)} station-days in {M.rows.thai_units} provinces from {DF.air4thai_first_label}, and at
+          the reference monitors of {word(S.n_cities)} cities outside Thailand ({join(S.cities)}), {n(L.scored)} station-days from {dayS(FIRST)} to {dayS(LAST)}, all
+          from OpenAQ. NASA's GEOS-CF model, NASA POWER weather, NASA FIRMS fire detections, and maps of population, land cover and terrain.</p>
+        <p><b>Design.</b> Three models of increasing complexity: GEOS-CF as it stands, a {R.m1.name} of it, and boosted trees. Each learns only from Thailand and is
+          scored in cities it never saw. {Word(C.length)} checks with fixed pass marks were written down on {REG_DAY}, before any model was fitted.</p>
+        <p><b>Findings.</b> {CH8_CUT} The boosted trees cut it in {word(g1.cities_lower)} cities too, by a median {pc(g1.median_skill)}, but did not beat the {R.m1.name}.
+          {" "}{RANGES} On days above Thailand's 24-hour standard the {R.m1.name} flagged {pc(HD.pooled.m1.hit_rate)} of them and the boosted trees {pc(HD.pooled.m2.hit_rate)},
+          against {pc(HD.pooled.m0.hit_rate)} for GEOS-CF, which raises many false alarms. {S.answer.level} {TALLY}</p>
+        <p><b>Conclusion.</b> A correction learned where monitors are many carries over, mostly, to cities where they are few. Nothing here can yet say how far to
+          trust one day's number, so checking it still takes a monitor on the ground.</p>
+      </section>
 
-        <h2 id="prereg">The rules as registered</h2>
-        <p>The text below was committed on {T.registration.label} (commit <code>{A.prereg_commit}</code>), before any model was fitted
-          or any predictor compared with a ground value. It is quoted exactly as committed; notes we edited are in [brackets]. The
-          capitalised names refer to the settings tables in the next section.</p>
-        {A.prereg_text.map((t) => <pre class="quote">{t}</pre>)}
+      <nav class="toc" aria-label="Sections">
+        <a href="#question">1 · The question</a><a href="#data">2 · Data</a><a href="#method">3 · The models</a><a href="#rules">4 · The rules</a>
+        <a href="#results">5 · The eight cities</a><a href="#checks">6 · The checks</a><a href="#before">7 · The data</a><a href="#sure">8 · How sure we are</a>
+        <a href="#limits">9 · Limits</a><a href="#answer">10 · The answer</a><a href="#refs">Sources</a>
+      </nav>
 
-        <h2 id="models">The models' exact settings</h2>
-        <h3>{R.m1.code} {R.m1.name}</h3>
-        <p>Weighted least squares of log1p(PM2.5) on the registered terms, fitted on {n(M.m1_rows.thai_rows_used)} Thai
-          station-days{M.m1_rows.thai_rows_without_terms ? ` (${n(M.m1_rows.thai_rows_without_terms)} lacked a term)` : ", every one with all its terms"}; the estimate is expm1 of the fit, with no retransformation correction, which biases it low.</p>
-        <div class="tw"><table class="vals"><caption>{R.m1.code} coefficients, fitted on every Thai row</caption>
+      <!-- ── 1 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="question">
+        <h2><span class="num">1</span> The question, and why Thailand</h2>
+        <p>{CH8_WHAT} Thailand has a dense network of reference monitors{AIR4THAI && `, ${n(AIR4THAI.stations)} of them from its Pollution Control Department in these data`}; most of its
+          neighbours have very few. If a correction learned there carries over, a global model could stand in where nobody measures.</p>
+        <p>Every model learns only from Thailand's reference monitors: {n(M.rows.thai_pm25)} station-days in {M.rows.thai_units} provinces, with Bangkok's metropolitan
+          region counted as one. It is then scored in the {word(S.n_cities)} cities outside Thailand whose monitors met the coverage rule: {join(S.cities)}.
+          {" "}{Word(SINGLE.n)} of them have a single reference monitor in the open data, so a city's score there is that site's score. {join(S.unscored)} has no reference
+          monitor in the data and gets no score.</p>
+        <p>Inside Thailand, anything estimated "out of fold" comes from models fitted without the province being predicted, in {word(A.data_rules.folds)} folds of whole
+          provinces. Each Thai station-day weighs one over the square root of its province's station-days, so Bangkok's many monitors do not decide the fit
+          alone. No held-out city's data entered any fit or tuning.</p>
+        <p>Scores are over station-days. RMSE, the root-mean-square error, is in {UG}: smaller is better. Skill is one minus a model's RMSE over GEOS-CF's: 0 is
+          no better than GEOS-CF, 1 would be perfect, and {f(g1.median_skill, 2)} means an error {pc(g1.median_skill)} smaller.</p>
+      </section>
+
+      <!-- ── 2 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="data">
+        <h2><span class="num">2</span> Data and licences</h2>
+        <p><b>{OAQ.name}.</b> {OAQ.what} The licence is per location, as OpenAQ records it:</p>
+        <div class="tablewrap"><table class="stack">
+          <caption>Ground data used, by who runs the monitors</caption>
+          <thead><tr><th scope="col">Operator</th><th scope="col">Licence</th><th scope="col">Monitors</th><th scope="col">Training days</th><th scope="col">Held-out days</th></tr></thead>
+          <tbody>{OAQ.providers.map((p) => <tr><th scope="row">{p.agency}</th><td data-l="Licence">{p.licence}</td><td data-l="Monitors">{p.stations}</td><td data-l="Training days">{n(p.training_days)}</td><td data-l="Held-out days">{n(p.held_out_days)}</td></tr>)}</tbody>
+        </table></div>
+        <p class="small">{OAQ.lowcost} {OAQ.providers.filter((p) => p.credit).map((p) => p.credit).join(" ")}</p>
+        <div class="tablewrap"><table class="stack">
+          <caption>The other inputs</caption>
+          <thead><tr><th scope="col">Source</th><th scope="col">What it gives</th><th scope="col">Licence</th></tr></thead>
+          <tbody>{OTHERS.map((s) => <tr><th scope="row"><a href={s.url}>{s.name}</a></th><td data-l="What it gives">{s.what}</td><td data-l="Licence">{s.licence}</td></tr>)}</tbody>
+        </table></div>
+        <p class="small">{OTHERS.filter((s) => s.credit).map((s) => s.credit).join(" ")}</p>
+      </section>
+
+      <!-- ── 3 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="method">
+        <h2><span class="num">3</span> The three models</h2>
+        <ul class="facts">
+          <li><b>GEOS-CF as it stands.</b> {R.m0.what}</li>
+          <li><b>The {R.m1.name}.</b> {R.m1.what}</li>
+          <li><b>The {R.m2.name}.</b> {R.m2.what}</li>
+        </ul>
+        <h3 class="sub">The {R.m1.name}</h3>
+        <p>Weighted least squares of the log of PM2.5 on {word(M.m1_terms.length - 1)} terms and a constant, fitted on {n(M.m1_rows.thai_rows_used)} Thai station-days.
+          The estimate is the fit turned back from the log scale with no correction for that step, which pulls it low.</p>
+        <div class="tablewrap"><table>
+          <caption>The {R.m1.name}'s coefficients, fitted on every Thai station-day</caption>
           <thead><tr><th scope="col">Term</th><th scope="col">Coefficient</th></tr></thead>
-          <tbody>{M.m1_terms.map((t, i) => (<tr><th scope="row" class="l"><code>{t}</code></th><td>{f(M.m1_beta[i], 4)}</td></tr>))}</tbody>
+          <tbody>{M.m1_terms.map((t, i) => <tr><th scope="row">{TERM[t] ?? t}</th><td>{f(M.m1_beta[i], 4)}</td></tr>)}</tbody>
         </table></div>
-        <h3>{R.m2.code} {R.m2.name}</h3>
-        <p>LightGBM on log1p(PM2.5) with {M.n_features} features in {fams.length} families. No location identifier (latitude,
-          longitude, station, city, country, network) and no year is a feature. The number of trees is the median best iteration over
-          the {word(A.data_rules.folds)} Thai folds: {n(M.n_estimators)} (fold best iterations {M.best_iterations.join(", ")}).</p>
-        <div class="tw"><table class="vals"><caption>{R.m2.code} features by family</caption>
-          <thead><tr><th scope="col">Family</th><th scope="col" class="l">Features</th></tr></thead>
-          <tbody>{fams.map(([k, v]) => (<tr><th scope="row" class="l">{k}</th><td class="l wrap"><code>{(v as string[]).join(", ")}</code></td></tr>))}</tbody>
+        <h3 class="sub">The {R.m2.name}</h3>
+        <p>LightGBM on the log of PM2.5 with {M.n_features} inputs in {word(fams.length)} families. No location (latitude, longitude, station, city, country or network)
+          and no year is an input. The number of trees is the median best iteration over the {word(A.data_rules.folds)} Thai folds: {n(M.n_estimators)}.</p>
+        <div class="tablewrap"><table class="stack">
+          <caption>The boosted trees' inputs, by family</caption>
+          <thead><tr><th scope="col">Family</th><th scope="col">Inputs</th><th scope="col">What</th></tr></thead>
+          <tbody>{fams.map(([k, v]) => <tr><th scope="row">{k === "geoscf" ? "GEOS-CF" : k === "power" ? "NASA POWER" : cap(k)}</th><td data-l="Inputs">{v.length}</td><td data-l="What">{FAMILY[k] ?? ""}</td></tr>)}</tbody>
         </table></div>
-        <div class="tw"><table class="vals"><caption>{R.m2.code} learning settings, fixed in the registration</caption>
-          <thead><tr><th scope="col">Setting</th><th scope="col">Value</th></tr></thead>
-          <tbody>{Object.entries(M.params).map(([k, v]) => (<tr><th scope="row" class="l"><code>{k}</code></th><td>{String(v)}</td></tr>))}
-            <tr><th scope="row" class="l"><code>early stopping</code></th><td>patience {M.early_stop.patience}, at most {n(M.early_stop.max_rounds)}</td></tr></tbody>
+        <div class="tablewrap"><table>
+          <caption>The inputs with the largest share of the final model's split gain</caption>
+          <thead><tr><th scope="col">Input</th><th scope="col">Share of gain</th></tr></thead>
+          <tbody>{M.gain_top.map((g) => <tr><th scope="row">{cap(FEAT(g.feature))}</th><td>{pc(g.share, 1)}</td></tr>)}</tbody>
         </table></div>
-        <div class="tw"><table class="vals"><caption>{R.m2.code}: the {word(M.gain_top.length)} features with the largest share of split gain (final model)</caption>
-          <thead><tr><th scope="col">Feature</th><th scope="col">Share of gain</th></tr></thead>
-          <tbody>{M.gain_top.map((g) => (<tr><th scope="row" class="l"><code>{g.feature}</code></th><td>{pc(g.share, 1)}</td></tr>))}</tbody>
-        </table></div>
-        <h3>The {pct}% range</h3>
-        <p>LightGBM quantile models at the registered quantiles, with {R.m2.code}'s features, settings and number of trees, are
-          conformalised on the Thai out-of-fold scores max(lo − y, y − hi): the adjustment is {sg(M.range.adjustment_log1p, 4)} on the
-          log1p scale (rank {n(M.range.rank_used)} of {n(M.range.n_scores)}). Out of fold in Thailand, the raw quantile range held
-          {" "}{pc(M.range.thai_oof_coverage_before_adjustment, 1)} of station-days and the adjusted one {pc(M.range.thai_oof_coverage_after_adjustment, 1)}.
-          Outside Thailand it held far less (the fourth check below), so the dashboard draws no range.</p>
-        <h3>The unlike-training score</h3>
-        <p>The mean Euclidean distance from a station-day to its {M.ood.k} nearest Thai training rows, over the {R.m2.code} features other
-          than the date ones, each standardised with the Thai mean and standard deviation. The reference set has {n(M.unlike.reference_rows)}
-          {" "}rows: the registration asks for a fixed sample of {n(M.ood.reference_rows)}, and the Thai table is smaller than that, so every
-          row is used. A dashboard flag was defined at {f(M.unlike.flag_threshold, 3)}, the {M.flag_percentile}th percentile of
-          {" "}{n(M.unlike.flag_sample)} Thai station-days scored against the rows outside their own fold; it is not drawn, because the
-          fifth check found flagged days no less accurate.</p>
-        <h3>NO2</h3>
-        <p>For the NO2 check, the same LightGBM on log1p(NO2) with its own number of trees chosen the same way: {n(M.no2.n_estimators)}
-          (fold best iterations {M.no2.best_iterations.join(", ")}).</p>
-
-        <h2 id="decisions">Decisions the rules left open</h2>
-        <p>These were committed on {T.decisions.label} (commit <code>{T.decisions.commit}</code>) and fingerprinted with the code on
-          {" "}{S.first_freeze.frozen_label}, before any model was fitted on real data.</p>
-        <ol class="decisions">{A.decisions.map((d) => <li id={d.id.toLowerCase()}>{d.text}</li>)}</ol>
-
-        {first && (
-          <section id="fix">
-            <h2>A data fix after the first results</h2>
-            <p>{FX.what}</p>
-            <p>{FX.changed} {FX.same} The fix was committed on {T.data_fix.label} (commit <code>{T.data_fix.commit}</code>) and the code
-              and inputs fingerprinted again on {T.refreeze_label}; the first run's records are kept.</p>
-            <p><b>Sources for the fault value.</b></p>
-            <ul>{FX.sources.map((s) => <li>{s.text}{s.url && <> <a href={s.url}>{s.url}</a></>}</li>)}</ul>
-            <p><b>Other ways of removing it</b>, computed after the results with the saved models; they decide nothing. {FX.robust}</p>
-            <div class="tw"><table class="vals fit"><caption>Held-out outcomes under other ways of removing the fault value</caption>
-              <thead><tr><th scope="col" class="l">Rule</th><th scope="col">Held-out days</th><th scope="col">Thai days dropped</th><th scope="col">First check (trees)</th><th scope="col">Trees' median skill</th><th scope="col">Simple correction</th><th scope="col">Model shown</th><th scope="col">Another country</th></tr></thead>
-              <tbody>{FX.rules.map((x) => (<tr><th scope="row" class="l wrap">{x.label}</th><td>{n(x.rows)}</td><td>{n(x.thai_dropped)}</td><td>{x.ga1} ({x.ga1_lower})</td><td>{f(x.ga1_skill, 3)}</td><td>{x.m1} ({f(x.m1_skill, 3)})</td><td class="l">{x.chosen}</td><td>{x.ga3} ({f(x.ga3_ratio, 2)})</td></tr>))}</tbody>
-            </table></div>
-            <p class="tw-hint">Scroll the table sideways for more columns.</p>
-            <p>{FX.left_in}</p>
-            <div class="tw"><table class="vals fit"><caption>Each check's outcome before and after the fault-value fix</caption>
-              <thead><tr><th scope="col">Check</th><th scope="col" class="l">Before</th><th scope="col" class="l">After</th></tr></thead>
-              <tbody>{first.gates.map((g) => (<tr><th scope="row" class="l wrap">{g.id} {g.name}</th><td class="l">{g.words.label}</td><td class="l">{g.now_words.label}{g.changed ? " (changed)" : ""}</td></tr>))}</tbody>
-            </table></div>
-            <div class="tw"><table class="vals"><caption>Before the fix: RMSE per held-out city ({UG}), with the fault-value days still in</caption>
-              <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">Mean measured</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th></tr></thead>
-              <tbody>{first.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td></tr>))}</tbody>
-            </table></div>
-          </section>
-        )}
-
-        <h2 id="results">Results, check by check</h2>
-        <p><b>{S.checks_intro}</b></p>
-        <p>The ladder in the held-out cities first, since several checks read it. {AN.level}</p>
-        <ul class="legend" aria-label="Key">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{R[k].code} {R[k].name}</li>)}</ul>
-        <div class="chartbox"><div class="cw"><Fragment set:html={ladW} /></div><div class="cn"><Fragment set:html={ladN} /></div></div>
-        <div class="tw"><table class="vals">
-          <caption>RMSE ({UG}), mean error (bias), skill against GEOS-CF, and GEOS-CF's level against the measured mean, per held-out city</caption>
-          <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th><th scope="col">Bias {R.m1.code}</th><th scope="col">Skill {R.m1.code}</th><th scope="col">Skill {R.m2.code}</th><th scope="col">GEOS-CF ÷ measured</th></tr></thead>
-          <tbody>{L.cities.filter((c) => c.n).map((c) => { const lv = L.level.find((x) => x.city === c.city); return (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td><td>{sg(c.bias_m1, 2)}</td><td>{sg(c.skill_m1, 3)}</td><td>{sg(c.skill_m2, 3)}</td><td>{f(lv?.ratio, 2)}</td></tr>); })}</tbody>
-        </table></div>
-        <p class="tw-hint">Scroll the table sideways for more columns.</p>
-
-        {C.map((c) => (
-          <section class="check" id={c.id.toLowerCase()}>
-            <h3>{c.id} · {c.name} <Pill status={c.status} words={c.words} /></h3>
-            <p class="small">Tests {c.tested}.</p>
-            <blockquote class="rule"><p>{c.rule}</p></blockquote>
-            <p class="finding">{c.finding}</p>
-            {c.m1_beside && <p class="small">{c.m1_beside} Added after the results; decides nothing.</p>}
-            {c.not_testable_reason && <p class="small"><b>Not testable:</b> {c.not_testable_reason}.</p>}
-            {c.id === "G-A1" && (
-              <p class="small">Beside it, deciding nothing: resampling months within the same eight cities gives an interval of
-                {" "}{f(boot?.lo, 3)} to {f(boot?.hi, 3)} for the median skill ({pc(boot?.level)}, {n(boot?.reps)} resamples). Resampling the
-                cities themselves, which is closer to "cities it has never seen", gives {f(cb.m2.lo, 2)} to {f(cb.m2.hi, 2)}; leaving out one
-                city at a time, the median runs from {f(cb.m2.leave_one_out_min, 3)} to {f(cb.m2.leave_one_out_max, 3)}. Without Vientiane,
-                the boosted trees are lower than GEOS-CF in {vt.without_vientiane.m2_lower} of {vt.without_vientiane.cities} cities with a
-                median skill of {f(vt.without_vientiane.m2_median_skill, 3)}. January–April skill:
-                {" "}{burn.map((b) => `${b.city} ${sg(b.skill_m2, 3)} (${n(b.n)} station-days)`).join("; ")}.</p>
-            )}
-            {c.id === "G-A2" && (
-              <div class="tw"><table class="vals"><caption>{R.m1.code} against {R.m2.code}, per city</caption>
-                <thead><tr><th scope="col">City</th><th scope="col">{R.m1.code} RMSE</th><th scope="col">{R.m2.code} RMSE</th><th scope="col">Gain</th></tr></thead>
-                <tbody>{c.per_city.map((r) => (<tr><th scope="row" class="l">{r.city}</th><td>{f(r.rmse_m1, 2)}</td><td>{f(r.rmse_m2, 2)}</td><td>{sg(r.gain_m2_over_m1, 3)}</td></tr>))}</tbody>
-              </table></div>
-            )}
-            {c.id === "G-A3" && c.units && (
-              <details class="data"><summary>Thai units scored out of fold</summary>
-                <div class="tw"><table class="vals"><caption>Thai hold-out units with enough station-days: out-of-fold RMSE ({UG}) and skill</caption>
-                  <thead><tr><th scope="col">Unit</th><th scope="col">Fold</th><th scope="col">n</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m2.code}</th><th scope="col">Skill</th></tr></thead>
-                  <tbody>{c.units.map((u) => (<tr><th scope="row" class="l">{u.unit}</th><td>{u.fold}</td><td>{n(u.n)}</td><td>{f(u.rmse_m0, 2)}</td><td>{f(u.rmse_m2, 2)}</td><td>{sg(u.skill_m2, 3)}</td></tr>))}</tbody>
-                </table></div>
-              </details>
-            )}
-            {c.id === "G-A3" && <p class="small">This outcome is fragile: it depends on how the fault value is removed (see the data fix above).</p>}
-            {c.id === "G-A4" && (
-              <>
-                <ul class="legend"><li><i class="k-measured"></i>coverage</li><li><i class="k-okband"></i>registered city band</li></ul>
-                <div class="chartbox"><div class="cw"><Fragment set:html={covW} /></div><div class="cn"><Fragment set:html={covN} /></div></div>
-                <div class="tw"><table class="vals"><caption>Coverage of the {pct}% range per city</caption>
-                  <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">Inside</th><th scope="col">Below</th><th scope="col">Above</th><th scope="col">Median width ({UG})</th></tr></thead>
-                  <tbody>{c.per_city.map((r) => (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.n)}</td><td>{pc(r.coverage, 1)}</td><td>{pc(r.below, 1)}</td><td>{pc(r.above, 1)}</td><td>{f(r.median_width, 1)}</td></tr>))}</tbody>
-                </table></div>
-              </>
-            )}
-            {c.id === "G-A5" && (
-              <>
-                <div class="chartbox"><div class="cw"><Fragment set:html={binW} /></div><div class="cn"><Fragment set:html={binN} /></div></div>
-                <div class="tw"><table class="vals"><caption>{Word(c.bins.length)} equal groups of held-out station-days by unlike-training score</caption>
-                  <thead><tr><th scope="col">Group</th><th scope="col">n</th><th scope="col">Score range</th><th scope="col">Median |log error|</th><th scope="col">{R.m2.code} RMSE</th><th scope="col">Inside range</th></tr></thead>
-                  <tbody>{c.bins.map((b) => (<tr><th scope="row" class="l">{b.bin}</th><td>{n(b.n)}</td><td>{f(b.score_min, 2)}–{f(b.score_max, 2)}</td><td>{f(b.median_abs_log_error, 3)}</td><td>{f(b.rmse_m2, 2)}</td><td>{pc(b.coverage, 1)}</td></tr>))}</tbody>
-                </table></div>
-              </>
-            )}
-            {c.id === "G-A6" && (
-              <div class="tw"><table class="vals"><caption>Skill before and from {S.before_training_label}, per city</caption>
-                <thead><tr><th scope="col">City</th><th scope="col">n before</th><th scope="col">n from</th><th scope="col">Skill before</th><th scope="col">Skill from</th><th scope="col">Difference</th></tr></thead>
-                <tbody>{c.per_city.map((r) => (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.n_before)}</td><td>{n(r.n_from)}</td><td>{r.skill_before != null ? sg(r.skill_before, 3) : "—"}</td><td>{r.skill_from != null ? sg(r.skill_from, 3) : "—"}</td><td>{r.drop != null ? sg(r.drop, 3) : "—"}</td></tr>))}</tbody>
-              </table></div>
-            )}
-            {c.id === "G-A7" && rawv && (
-              <p class="small">Beside it, deciding nothing: GEOS-CF's own PM2.5 on the same station-days had an RMSE of {f(rawv.rmse_v1, 2)} {UG}
-                (version 1) and {f(rawv.rmse_v2, 2)} (version 2). The window is {A.v1v2_overlap[0]} to {A.v1v2_overlap[1]}. What changed between
-                the versions, as harmonised here: {DF.geoscf_v2_changes.map((x) => `${x.feature} ${x.v1} → ${x.v2 ?? "absent"}`).join("; ")}.</p>
-            )}
-            {c.id === "G-A8" && csiW && (
-              <>
-                <ul class="legend">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{R[k].code} {R[k].name}</li>)}</ul>
-                <div class="chartbox"><div class="cw"><Fragment set:html={csiW} /></div><div class="cn"><Fragment set:html={csiN} /></div></div>
-                <div class="tw"><table class="vals"><caption>Days above {f(A.exceed_ug, 1)} {UG} per city: critical success index, hit rate and false-alarm ratio (the simple correction's figures were added after the results)</caption>
-                  <thead><tr><th scope="col">City</th><th scope="col">Days above</th><th scope="col">CSI {R.m0.code}</th><th scope="col">CSI {R.m1.code}</th><th scope="col">CSI {R.m2.code}</th><th scope="col">Hit rate {R.m0.code}</th><th scope="col">Hit rate {R.m1.code}</th><th scope="col">Hit rate {R.m2.code}</th></tr></thead>
-                  <tbody>{c.per_city.map((r) => { const h = hdCity[r.city]; return (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.unhealthy_days)}</td>{r.m2 ? (<><td>{f(r.m0.csi, 3)}</td><td>{f(h?.m1?.csi, 3)}</td><td>{f(r.m2.csi, 3)}</td><td>{pc(r.m0.hit_rate, 1)}</td><td>{pc(h?.m1?.hit_rate, 1)}</td><td>{pc(r.m2.hit_rate, 1)}</td></>) : (<td colspan="6" class="l">too few such days to test</td>)}</tr>); })}</tbody>
-                </table></div>
-                <p class="tw-hint">Scroll the table sideways for more columns.</p>
-              </>
-            )}
-            {c.id === "G-A9" && (
-              <>
-                <div class="tw"><table class="vals"><caption>Bangkok corrections per brand: log1p(reference) = a + b·log1p(sensor) + c·RH</caption>
-                  <thead><tr><th scope="col">Brand</th><th scope="col">a</th><th scope="col">b</th><th scope="col">c</th><th scope="col">Pair-days</th><th scope="col">Sensors</th></tr></thead>
-                  <tbody>{Object.entries(c.fits || {}).map(([k, v]: [string, any]) => (<tr><th scope="row" class="l">{k}</th><td>{f(v.a, 3)}</td><td>{f(v.b, 3)}</td><td>{f(v.c, 4)}</td><td>{n(v.pair_days)}</td><td>{v.sensors}</td></tr>))}</tbody>
-                </table></div>
-                <div class="tw"><table class="vals"><caption>Low-cost sensors outside Bangkok: RMSE against the partner reference, raw and corrected ({UG})</caption>
-                  <thead><tr><th scope="col">Sensor</th><th scope="col" class="l">OpenAQ location</th><th scope="col">Pair-days</th><th scope="col">Raw</th><th scope="col">Corrected</th></tr></thead>
-                  <tbody>{(c.sensors || []).map((s) => (<tr><th scope="row" class="l">{s.label}</th><td class="l"><a href={`https://explore.openaq.org/locations/${s.openaq_id.slice(1)}`}>{s.openaq_id}</a></td><td>{n(s.pair_days)}</td><td>{s.transfer ? f(s.rmse_raw, 2) : "—"}</td><td>{s.transfer ? f(s.rmse_corrected, 2) : s.why_not}</td></tr>))}</tbody>
-                </table></div>
-                {c.note && <p class="small">{c.note}</p>}
-              </>
-            )}
-            {c.id === "G-A10" && c.units && (
-              <details class="data"><summary>Thai units scored for NO2</summary>
-                <div class="tw"><table class="vals"><caption>NO2: out-of-fold RMSE (ppb) and skill against GEOS-CF's NO2, per Thai unit</caption>
-                  <thead><tr><th scope="col">Unit</th><th scope="col">n</th><th scope="col">{R.m0.code}</th><th scope="col">LightGBM</th><th scope="col">Skill</th></tr></thead>
-                  <tbody>{c.units.map((u) => (<tr><th scope="row" class="l">{u.unit}</th><td>{n(u.n)}</td><td>{f(u.rmse_m0, 2)}</td><td>{f(u.rmse_m2, 2)}</td><td>{sg(u.skill, 3)}</td></tr>))}</tbody>
-                </table></div>
-              </details>
-            )}
-          </section>
-        ))}
-
-        <h2 id="data">What the data showed before any model was fitted</h2>
-        <ul class="findings">
-          <li><b>Thailand's PM2.5 record starts in {DF.air4thai_first_label?.slice(-4)}.</b> Air4Thai's first valid PM2.5 day in the table is
-            {" "}{DF.air4thai_first_label}, so every Thai training row is from then on, while the held-out cities' embassy monitors go back
-            further. The check on days before training data begins exists for that reason. OpenAQ's Air4Thai record also has gaps of a week
-            or more: {DF.air4thai_gaps.map((g) => `${g.from_label} to ${g.to_label}`).join("; ")}.</li>
-          <li><b>GEOS-CF's archive repeats some hours.</b> Version 1 holds {n(gv1.n_steps)} hourly records for {n(gv1.n_hours)} distinct
-            hours ({n(gv1.n_duplicate_hours)} stored more than once); version 2 holds {n(gv2.n_steps)} for {n(gv2.n_hours)}
-            ({n(gv2.n_duplicate_hours)} repeated). Some repeated copies are empty. Each hour uses its latest valid copy; where two valid copies
-            existed they were compared {n(gv1.dup_hours_compared + gv2.dup_hours_compared)} times and differed
-            {" "}{n(gv1.dup_hours_disagree + gv2.dup_hours_disagree)} times. Version 1 runs to {gv1.last_day_label} and version 2 to
-            {" "}{gv2.last_day_label}.</li>
-          <li><b>Days with no GEOS-CF at all:</b> {DF.geoscf_absent_runs.map((r) => r.days === 1 ? r.from_label : `${r.from_label} to ${r.to_label}`).join("; ")}.</li>
-          <li><b>Fire outages.</b> On {n(DF.fire_filters?.domain_days_with_zero_detections)} days no fire was detected anywhere in the study
-            area; fire counts are left missing then. The longest run, {snppGap.from_label} to {snppGap.to_label} ({snppGap.days} days), is a
-            gap in the S-NPP record: on dates checked inside it, S-NPP's products had {probeSnpp.every((x) => !x.detections) ? "no detections" : "few detections"},
-            while {join(probeOther.map((x) => `${x.product.replace(/_/g, " ")} had ${x.detections} on ${x.date}`))} in the same box. Fire counts
-            enter only the boosted trees and the range models, not the simple correction the dashboard shows; the opening map's season is
-            not affected. Of {n(DF.fire_filters?.detections_loaded)} detections loaded, {n(DF.fire_filters?.dropped_type_static)} were labelled
-            static sources, {n(DF.fire_filters?.dropped_low_conf)} were low-confidence and {n(DF.fire_filters?.dropped_mask)} fell inside the
-            static-source mask; {n(DF.fire_filters?.kept)} were kept.</li>
-          <li><b>Monitor coordinates.</b> Monitors are placed by their coordinates, not by OpenAQ's country field, which differs for
-            {" "}{fx.openaq_country_differs.length} of them. {fx.border.length} monitor{fx.border.length === 1 ? "" : "s"} within
-            {" "}{fx.rules?.border_km} km of a border kept the network's own country. {fx.dropped.length} record{fx.dropped.length === 1 ? " was" : "s were"}
-            {" "}dropped because the coordinates put {fx.dropped.length === 1 ? "it" : "them"} far outside Thailand
-            ({join(fx.dropped.map((d) => `${d.label}, at ${f(d.lat, 2)}° N ${f(d.lon, 2)}° E`))}).</li>
-          <li><b>Ground data.</b> {n(DF.ground_audit?.pm25_days_out_of_range)} daily PM2.5 values outside the valid range were dropped;
-            {" "}{n(DF.ground_audit?.sensor_days_superseded)} duplicate sensor-days were superseded by the sensor with the most hours. A day
-            counts with at least {A.data_rules.min_hours} hours.</li>
-          <li><b>Odd model values, seen and kept:</b> GEOS-CF precipitation above {f(DF.oddities?.gcf_tprec?.limit, 0)} mm a day on
-            {" "}{n(DF.oddities?.gcf_tprec?.station_days_above)} station-days, and GEOS-CF PM2.5 above {f(DF.oddities?.gcf_pm25?.limit, 0)}
-            {" "}{UG} on {n(DF.oddities?.gcf_pm25?.station_days_above)}.</li>
-        </ul>
-
-        <h2 id="estimates">The dashboard's estimates</h2>
-        <p>The dashboard shows the {R[S.chosen.rung].name} for the {S.freshness.window_days} days ending {S.freshness.last_estimate_label},
-          at each held-out city's monitor with the most valid days in that window (or, where none has any, the one with the most scored
-          days), and at Phnom Penh's centre, where there is no monitor. They are {S.freshness.lag_days} days behind this page's date because
-          GEOS-CF's public replay ends there, and they use GEOS-CF version 2 inputs.{E.live.length > 0 ? " Live feeds are archived hourly and shown beside the estimates where a day coincides; they are never scored and are not part of the fingerprinted data." : ""}</p>
-        <div class="tw"><table class="vals"><caption>Estimate points</caption>
-          <thead><tr><th scope="col">City</th><th scope="col" class="l">Point</th><th scope="col">Last valid day</th></tr></thead>
-          <tbody>{A.estimate_points.map((p) => (<tr><th scope="row" class="l">{p.city}</th><td class="l wrap">{p.label}</td><td>{p.last_valid_label ?? "—"}</td></tr>))}</tbody>
-        </table></div>
-
-        <h2 id="limits">Limits</h2>
-        <ul>{A.does_not_show.map((t) => <li>{t}</li>)}
-          <li>{word(S.single_monitor.n)[0].toUpperCase() + word(S.single_monitor.n).slice(1)} of the {word(S.single_monitor.of)} held-out cities rest on a single monitor, so a city's score is that site's score.</li>
-          <li>Vientiane's monitor stands {f(vt.nearest_thai_monitor.find((x) => x.city === "Vientiane")?.km, 1)} km from a Thai training
-            monitor in {vt.nearest_thai_monitor.find((x) => x.city === "Vientiane")?.thai_unit}, in the same GEOS-CF grid cell: on
-            {" "}{pc(vt.vientiane_same_cell_share)} of its scored days a Thai training row had identical GEOS-CF inputs. The nearest Thai
-            training monitor to the other cities: {vt.nearest_thai_monitor.filter((x) => x.city !== "Vientiane").map((x) => `${x.city} ${f(x.km, 0)} km`).join("; ")}.</li>
-          <li>Fire detections were collected only within {A.fire_ring_km} km of a monitor, so the fire inputs and the map's fire points cover
-            the land near monitors only.</li>
-          <li>{FX.left_in}</li>
-        </ul>
-
-        <h2 id="freeze">Code fingerprints</h2>
-        <ul>{shownFps.map((z) => <li>{z.label}, {z.role}: <code class="digest">{z.digest.slice(0, 16)}</code> ({z.n_code} code files, {z.n_inputs} inputs)</li>)}</ul>
-        <p class="small">{S.wording_note} The checks refuse to run under an older fingerprint; the first run's outcomes are shown only because
-          the data fix changed {word(S.fault_changed_count)} of them.</p>
-        <p class="small">Reproduce: the case's code is in the openstudy repository under <code>{A.reproduce.dir}</code>. On a machine with it,
-          run <code>{A.reproduce.make}</code>, then <code>{A.reproduce.cmd}</code> for the figures added after the results, and
-          {" "}<code>{A.reproduce.commands}</code> for the opening map and the card tile. The inputs are public: the GEOS-CF zarr stores on
-          <code>s3://smce-geos-cf-public</code> (anonymous), the OpenAQ v3 API (free key), the NASA FIRMS area service (free map key), the
-          NASA POWER daily point API, and the WorldPop, GHSL, ESA WorldCover, Copernicus DEM and Natural Earth downloads listed below.</p>
-
-        <h2 id="disclosed">Seen before the rules were written</h2>
-        <ul>{A.disclosed.map((d) => <li>{d}</li>)}</ul>
-
-        <h2 id="sources">Sources and licences</h2>
-        <p><b>{openaq.name}</b>. {openaq.what} <a href={openaq.url}>{openaq.url}</a>. Licence: {openaq.licence}.</p>
-        <div class="tw"><table class="vals"><caption>Ground data used, by who operates the monitors and the licence OpenAQ records</caption>
-          <thead><tr><th scope="col" class="l">Operator</th><th scope="col" class="l">Licence</th><th scope="col">Monitors</th><th scope="col">Training days</th><th scope="col">Held-out days</th></tr></thead>
-          <tbody>{openaq.providers.map((p) => (<tr><th scope="row" class="l wrap">{p.agency}</th><td class="l wrap">{p.licence}</td><td>{p.stations}</td><td>{n(p.training_days)}</td><td>{n(p.held_out_days)}</td></tr>))}</tbody>
-        </table></div>
-        <p class="tw-hint">Scroll the table sideways for more columns.</p>
-        <ul>{openaq.providers.filter((p) => p.credit).map((p) => <li class="small">{p.credit}</li>)}<li class="small">{openaq.lowcost}</li></ul>
-        <ol class="refs">{others.map((s) => (<li><b>{s.name}</b>. {s.what} <a href={s.url}>{s.url}</a>{s.doi ? <> · DOI <a href={`https://doi.org/${s.doi}`}>{s.doi}</a></> : null}. Licence: {s.licence}.{s.credit ? ` ${s.credit}` : ""}</li>))}</ol>
-        <h3>References</h3>
-        <ol class="refs">{A.references.map((r) => <li>{r.text}{r.url && <> <a href={r.url}>{r.url}</a></>}</li>)}</ol>
-
-        <details class="glossary">
-          <summary><span>Terms used in this article</span><span class="gcount">{__glossary.length} terms</span></summary>
-          <dl>{__glossary.map((g) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
+        <details class="data"><summary>The learning settings, fixed when the rules were written</summary>
+          <div class="tw"><table class="vals"><caption>LightGBM settings</caption>
+            <thead><tr><th scope="col">Setting</th><th scope="col">Value</th></tr></thead>
+            <tbody>{Object.entries(M.params).map(([k, v]) => <tr><th scope="row" class="l"><code>{k}</code></th><td>{String(v)}</td></tr>)}
+              <tr><th scope="row" class="l"><code>early stopping</code></th><td>patience {M.early_stop.patience}, at most {n(M.early_stop.max_rounds)}</td></tr></tbody>
+          </table></div>
         </details>
+        <h3 class="sub">The {pct}% range</h3>
+        <p>Two more boosted-tree models give the 10th and 90th percentiles, with the same inputs, settings and number of trees, and the range is then widened by
+          one adjustment learned from Thai out-of-fold errors ({sg(MR.adjustment_log1p, 3)} on the log scale). Out of fold in Thailand the range held the measured
+          value on {pc(MR.thai_oof_coverage_before_adjustment, 1)} of station-days before that adjustment and {pc(MR.thai_oof_coverage_after_adjustment, 1)} after it.
+          Outside Thailand it held far less (section 6).</p>
+        <h3 class="sub">The "unlike Thailand" score</h3>
+        <p>For each station-day, the mean distance to its {M.unlike.k} nearest Thai training days, over the boosted trees' inputs other than the date, each put on a
+          common scale with the Thai mean and standard deviation. All {n(M.unlike.reference_rows)} Thai training days serve as the reference.</p>
+        <h3 class="sub">NO2</h3>
+        <p>For NO2, measured only in Thailand in these data, the same boosted trees on the log of NO2, with their own number of trees chosen the same way:
+          {" "}{n(M.no2.n_estimators)}.</p>
+      </section>
 
-        <p class="onward"><a href={`${CASE_BASE}/`}>The dashboard</a> · <a href={`${CASE_BASE}/plain/`}>In plain language</a> · <a href="/work/">All cases</a></p>
-        <p class="foot">{S.author}. Implementation was AI-assisted (Claude), under the author's direction. The checks and their pass
-          marks were committed before any model was fitted, and every check is published with its outcome.</p>
-        <p class="fixme">
-          <b>Found something wrong on this page?</b>
-          <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
-          {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
-          credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
-          a finding says so on the page.
-        </p>
-      </article>
+      <!-- ── 4 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="rules">
+        <h2><span class="num">4</span> The rules, what was seen before, and one fault value</h2>
+        <p>The question, the three models, the {word(C.length)} checks and their pass marks were written down on {T.registration.label}, before any model was fitted or any
+          estimate compared with a measured value. The choices the rules left open were written down at {DEC_TIME}, also before any model was
+          fitted on real data. The model to report was fixed by rule: the simplest one that passes the first check.</p>
+        <p>Already seen when the rules were written:</p>
+        <ul class="facts">{A.disclosed.map((d) => <li>{strip(d)}</li>)}</ul>
+        <h3 class="sub">The fault value</h3>
+        <p>{FAULT_TXT}</p>
+        <p>{FAULT_SENS}</p>
+        <ul class="facts">{FX.sources.map((s) => <li>{s.text}{s.url && <>{" "}<a class="cite" href={s.url}>source</a></>}</li>)}</ul>
+        <p>{FX.left_in}</p>
+      </section>
+
+      <!-- ── 5 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="results">
+        <h2><span class="num">5</span> Results in the eight cities</h2>
+        <p class="pull"><b>{CH8_CUT}</b></p>
+        <p>{S.answer.level}{LEVEL_LOW.length > 0 && ` In ${join(LEVEL_LOW)} it reads low instead.`} {POOLED}</p>
+        <figure class="pfig">
+          <figcaption><span class="ptitle">Figure 1. The daily error of the three models in each city</span>
+            <span class="pdeck">RMSE in {UG}, on station-days the models never saw; the larger mark is the model the rule chose to show.</span></figcaption>
+          <ul class="legend" aria-label="Key">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{cap(NAME[k])}</li>)}</ul>
+          <div class="chartbox"><div class="cw"><Fragment set:html={ladW} /></div><div class="cn"><Fragment set:html={ladN} /></div></div>
+          <p class="psrc">Sources: ground PM2.5 via OpenAQ; NASA GEOS-CF. Our arithmetic.</p>
+        </figure>
+        <div class="tablewrap"><table class="nums">
+          <caption>Per city: station-days, monitors, the measured mean, each model's RMSE ({UG}), the {R.m1.name}'s mean error and skill, and GEOS-CF's level over the measured one</caption>
+          <thead><tr><th scope="col">City</th><th scope="col">Days</th><th scope="col">Monitors</th><th scope="col">Measured</th><th scope="col">GEOS-CF</th><th scope="col">Simple</th><th scope="col">Trees</th><th scope="col">Mean error</th><th scope="col">Skill</th><th scope="col">GEOS-CF ÷ measured</th></tr></thead>
+          <tbody>{CITIES.map((c) => { const lv = (L.level ?? []).find((x) => x.city === c.city); return <tr><th scope="row">{c.city}</th><td>{n(c.n)}</td><td>{c.stations}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 1)}</td><td>{f(c.rmse_m1, 1)}</td><td>{f(c.rmse_m2, 1)}</td><td>{sg(c.bias_m1, 1)}</td><td>{sg(c.skill_m1, 2)}</td><td>{f(lv?.ratio, 2)}</td></tr>; })}</tbody>
+        </table></div>
+      </section>
+
+      <!-- ── 6 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="checks">
+        <h2><span class="num">6</span> The ten checks</h2>
+        <p>{TALLY} Each was written down, with its pass and fail marks, before any model was fitted; a result between the two marks cannot decide.</p>
+        {C.map((c) => (
+          <div class="check" id={c.id.toLowerCase()}>
+            <h3 class="sub">{c.reader_title} <span class={`pill ${c.status}`}><span class="ic" aria-hidden="true">{PILL[c.status] ?? ""}</span>{pillWord(c)}</span></h3>
+            <p class="small">Tests {c.tested}.</p>
+            <p class="mark"><b>Pass mark.</b> {PASS[c.id](c, c.threshold)}</p>
+            <p class={`result ${c.status}`}>{FINDING(c)}</p>
+            {c.m1_beside && <p class="small">{c.m1_beside} Added after the results; decides nothing.</p>}
+            {c.id === "G-A1" && G1_BESIDE && <p class="small">Beside it, deciding nothing: {G1_BESIDE}</p>}
+            {c.id === "G-A2" && <details class="data"><summary>Show the numbers</summary><div class="tw"><table class="vals">
+              <caption>The {R.m1.name} against the boosted trees, per city (RMSE, {UG})</caption>
+              <thead><tr><th scope="col">City</th><th scope="col">Simple</th><th scope="col">Trees</th><th scope="col">Gain of the trees</th></tr></thead>
+              <tbody>{c.per_city.map((r) => <tr><th scope="row" class="l">{r.city}</th><td>{f(r.rmse_m1, 2)}</td><td>{f(r.rmse_m2, 2)}</td><td>{sg(r.gain_m2_over_m1, 3)}</td></tr>)}</tbody>
+            </table></div></details>}
+            {c.id === "G-A3" && c.units && <details class="data"><summary>Show the Thai provinces</summary><div class="tw"><table class="vals">
+              <caption>Thai provinces with enough station-days: out-of-fold RMSE ({UG}) and skill of the boosted trees</caption>
+              <thead><tr><th scope="col">Province</th><th scope="col">Days</th><th scope="col">GEOS-CF</th><th scope="col">Trees</th><th scope="col">Skill</th></tr></thead>
+              <tbody>{c.units.map((u) => <tr><th scope="row" class="l">{u.unit}</th><td>{n(u.n)}</td><td>{f(u.rmse_m0, 2)}</td><td>{f(u.rmse_m2, 2)}</td><td>{sg(u.skill_m2, 3)}</td></tr>)}</tbody>
+            </table></div></details>}
+            {c.id === "G-A4" && <figure class="pfig">
+              <figcaption><span class="ptitle">Figure 2. How often the {pct}% range held the measured value</span>
+                <span class="pdeck">Each city's share of station-days inside the range; the shaded band is what the check asked for.</span></figcaption>
+              <ul class="legend"><li><i class="k-measured"></i>share held</li><li><i class="k-okband"></i>the check's band</li></ul>
+              <div class="chartbox"><div class="cw"><Fragment set:html={covW} /></div><div class="cn"><Fragment set:html={covN} /></div></div>
+              <details class="data"><summary>Show the numbers</summary><div class="tw"><table class="vals">
+                <caption>The {pct}% range per city</caption>
+                <thead><tr><th scope="col">City</th><th scope="col">Days</th><th scope="col">Inside</th><th scope="col">Below</th><th scope="col">Above</th><th scope="col">Median width ({UG})</th></tr></thead>
+                <tbody>{c.per_city.map((r) => <tr><th scope="row" class="l">{r.city}</th><td>{n(r.n)}</td><td>{pc(r.coverage, 1)}</td><td>{pc(r.below, 1)}</td><td>{pc(r.above, 1)}</td><td>{f(r.median_width, 1)}</td></tr>)}</tbody>
+              </table></div></details>
+            </figure>}
+            {c.id === "G-A5" && <figure class="pfig">
+              <figcaption><span class="ptitle">Figure 3. Error by how unlike Thailand the day was</span>
+                <span class="pdeck">{Word(c.bins.length)} equal groups of held-out station-days, from most like Thailand's training days (1) to least like them; below each bar, the share inside the {pct}% range.</span></figcaption>
+              <div class="chartbox"><div class="cw"><Fragment set:html={binW} /></div><div class="cn"><Fragment set:html={binN} /></div></div>
+            </figure>}
+            {c.id === "G-A6" && <details class="data"><summary>Show the numbers</summary><div class="tw"><table class="vals">
+              <caption>Skill of the boosted trees before and from {S.before_training_label}, per city</caption>
+              <thead><tr><th scope="col">City</th><th scope="col">Days before</th><th scope="col">Days from</th><th scope="col">Skill before</th><th scope="col">Skill from</th><th scope="col">Difference</th></tr></thead>
+              <tbody>{c.per_city.map((r) => <tr><th scope="row" class="l">{r.city}</th><td>{n(r.n_before)}</td><td>{n(r.n_from)}</td><td>{r.skill_before != null ? sg(r.skill_before, 3) : "—"}</td><td>{r.skill_from != null ? sg(r.skill_from, 3) : "—"}</td><td>{r.drop != null ? sg(r.drop, 3) : "—"}</td></tr>)}</tbody>
+            </table></div></details>}
+            {c.id === "G-A7" && G7_BESIDE && <p class="small">Beside it, deciding nothing: {G7_BESIDE}</p>}
+            {c.id === "G-A8" && csiW && <figure class="pfig">
+              <figcaption><span class="ptitle">Figure 4. Catching days above Thailand's 24-hour standard</span>
+                <span class="pdeck">The critical success index per city, from 0 to 1, where 1 is perfect: the days caught, over the days caught, missed and wrongly flagged.</span></figcaption>
+              <ul class="legend">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{cap(NAME[k])}</li>)}</ul>
+              <div class="chartbox"><div class="cw"><Fragment set:html={csiW} /></div><div class="cn"><Fragment set:html={csiN} /></div></div>
+              <details class="data"><summary>Show the numbers</summary><div class="tw"><table class="vals">
+                <caption>Days above {f(A.exceed_ug, 1)} {UG} per city: critical success index and hit rate (the {R.m1.name}'s figures were added after the results)</caption>
+                <thead><tr><th scope="col">City</th><th scope="col">Days above</th><th scope="col">Index, GEOS-CF</th><th scope="col">Simple</th><th scope="col">Trees</th><th scope="col">Hit rate, GEOS-CF</th><th scope="col">Simple</th><th scope="col">Trees</th></tr></thead>
+                <tbody>{c.per_city.filter((r) => r.m2).map((r) => <tr><th scope="row" class="l">{r.city}</th><td>{n(r.unhealthy_days)}</td><td>{f(r.m0.csi, 2)}</td><td>{f(hdCity[r.city]?.m1?.csi, 2)}</td><td>{f(r.m2.csi, 2)}</td><td>{pc(r.m0.hit_rate, 1)}</td><td>{pc(hdCity[r.city]?.m1?.hit_rate, 1)}</td><td>{pc(r.m2.hit_rate, 1)}</td></tr>)}</tbody>
+              </table></div></details>
+            </figure>}
+            {c.id === "G-A9" && <details class="data"><summary>Show the sensors</summary><div class="tw"><table class="vals">
+              <caption>Low-cost sensors outside Bangkok: RMSE against the partner reference monitor, raw and corrected ({UG})</caption>
+              <thead><tr><th scope="col">Sensor</th><th scope="col">Paired days</th><th scope="col">Raw</th><th scope="col">Corrected</th></tr></thead>
+              <tbody>{(c.sensors || []).map((s) => <tr><th scope="row" class="l">{s.label}</th><td>{n(s.pair_days)}</td><td>{s.transfer ? f(s.rmse_raw, 2) : "—"}</td><td>{s.transfer ? f(s.rmse_corrected, 2) : s.why_not}</td></tr>)}</tbody>
+            </table></div></details>}
+            {c.id === "G-A10" && c.units && <details class="data"><summary>Show the Thai provinces</summary><div class="tw"><table class="vals">
+              <caption>NO2: out-of-fold RMSE (ppb) and skill against GEOS-CF's NO2, per Thai province</caption>
+              <thead><tr><th scope="col">Province</th><th scope="col">Days</th><th scope="col">GEOS-CF</th><th scope="col">Trees</th><th scope="col">Skill</th></tr></thead>
+              <tbody>{c.units.map((u) => <tr><th scope="row" class="l">{u.unit}</th><td>{n(u.n)}</td><td>{f(u.rmse_m0, 2)}</td><td>{f(u.rmse_m2, 2)}</td><td>{sg(u.skill, 3)}</td></tr>)}</tbody>
+            </table></div></details>}
+          </div>
+        ))}
+      </section>
+
+      <!-- ── 7 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="before">
+        <h2><span class="num">7</span> What the data showed before any model was fitted</h2>
+        <ul class="facts">{BEFORE.map((t) => <li>{t}</li>)}</ul>
+      </section>
+
+      <!-- ── 8 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="sure">
+        <h2><span class="num">8</span> How sure we are</h2>
+        <p>{SURE_TXT}</p>
+        <div class="tablewrap"><table class="checks">
+          <caption>The checks written down on {REG_DAY}, before any model was fitted</caption>
+          <thead><tr><th scope="col">Check</th><th scope="col">Pass mark</th><th scope="col">Result</th><th scope="col">Outcome</th></tr></thead>
+          <tbody>{C.map((c) => <tr><td><a href={`#${c.id.toLowerCase()}`}>{c.reader_title}</a></td><td data-l="Pass mark">{PASS[c.id](c, c.threshold)}</td><td data-l="Result">{RES[c.id](c)}</td>
+            <td><span class={`pill ${c.status}`}><span class="ic" aria-hidden="true">{PILL[c.status] ?? ""}</span>{pillWord(c)}</span></td></tr>)}</tbody>
+        </table></div>
+      </section>
+
+      <!-- ── 9 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="limits">
+        <h2><span class="num">9</span> What this cannot tell you</h2>
+        <p class="misuse"><b>{MISUSE_B}</b> {MISUSE}</p>
+        <ul class="limits">
+          {DOES_NOT.map((t) => <li>{t}</li>)}
+          {LIMITS_MORE.map((t) => <li>{t}</li>)}
+        </ul>
+      </section>
+
+      <!-- ── 10 ────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="answer">
+        <h2><span class="num">10</span> The answer</h2>
+        <p class="pull"><b>{S.answer.opener}</b> {CLOSE}</p>
+        <p>The Jakarta case's chapter on <a href={MAIN_MODELS}>satellites and global models</a> sets this beside what satellites and the city's own records can do.</p>
+        {SILVER && <p class="pull hope"><b>{SILVER}</b> {SILVER_FIG}</p>}
+      </section>
+
+      <section id="refs">
+        <h2>Sources</h2>
+        <h3 class="sub">Data</h3>
+        <ul class="srclist">
+          <li><a href={OAQ.url}>{OAQ.name}</a><span class="st">{OAQ.what}</span></li>
+          {OTHERS.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.licence}{s.doi && `; doi:${s.doi}`}</span></li>)}
+        </ul>
+        <h3 class="sub">Literature</h3>
+        <ol class="refs">{A.references.map((r) => <li>{r.text}{r.url && <>{" "}<a href={r.url}>{r.url}</a></>}</li>)}</ol>
+        <p class="repro">Data {ymS(FIRST)} to {ymS(LAST)}. Every check's pass mark was fixed before any model was fitted, and none has moved since. Figures are rounded for reading;
+          every result was decided on unrounded numbers.</p>
+      </section>
+
+      <footer class="end">
+        <a class="cta" href={MAIN}>← The Jakarta air-quality case</a>
+        <a class="cta" href={MAIN_ARTICLE}>Its technical article</a>
+      </footer>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </article>
+
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+
+    <section class="colophon">
+      <div>
+        <h3>Analysis</h3>
+        <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+        <p class="sm">Each check and its pass mark were written down before any model was fitted, and every check is published with its outcome, including the
+          ones that fail or cannot decide. Implementation was AI-assisted (Claude), under the author's direction.</p>
+      </div>
+      <div>
+        <h3>Data</h3>
+        <p class="sm">Ground PM2.5 and NO2: OpenAQ. The global model: NASA GEOS-CF. Weather: NASA POWER. Fires: NASA FIRMS. Population, land cover and terrain:
+          WorldPop, GHSL, ESA WorldCover, Copernicus DEM and Natural Earth.</p>
+      </div>
+    </section>
     </main>
 
-        <nav class="viewnav" aria-label="Views of this case, and all cases">
+    <style is:global>
+      /* the technical article's furniture, as the Jakarta case's article has it; charts, pills, legends and value tables come from case.css */
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+        padding: 12px max(24px, calc((100% - 50rem) / 2 + 24px)); background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto;
+        padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); text-decoration: none; }
+      @media (max-width: 30rem) { .bar .stamp { font-size: 0.64rem; } }
+
+      article.ta { max-width: 50rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px) 10vh; }
+      article.ta .masthead { padding: 7vh 0 4vh; border-bottom: 1px solid var(--hairline); }
+      article.ta .eyebrow { display: block; font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; color: var(--accent); }
+      article.ta h1 { font-family: var(--font-display); font-size: clamp(1.7rem, 4.2vw, 2.5rem); line-height: 1.14; letter-spacing: -0.02em; margin: 18px 0 20px; text-wrap: balance; }
+      article.ta .standfirst { font-size: 1.12rem; line-height: 1.6; color: var(--ink); margin: 0 0 18px; max-width: 42rem; }
+      article.ta .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: 0 0 1.2rem; }
+      article.ta .glance { border: 1px solid var(--hairline); background: rgba(255,255,255,0.025); padding: 1rem 1.3rem; margin: 0 0 1.6rem;
+        display: grid; gap: 0.85rem; max-width: 42rem; }
+      article.ta .glance div { display: grid; gap: 0.2rem; }
+      article.ta .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+      article.ta .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      article.ta .glance ul.qa { margin: 0.15rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+      article.ta .glance ul.qa li { font-size: 1rem; line-height: 1.55; }
+      article.ta .glance ul.qa a { text-decoration: none; }
+      article.ta .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.08em;
+        color: var(--ink-muted); text-transform: uppercase; }
+      article.ta .abstract { margin: 5vh 0; padding: 24px 26px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent);
+        border-radius: var(--radius); background: var(--surface); }
+      article.ta .abstract h2 { display: block; font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em; color: var(--accent); margin: 0 0 14px; text-transform: uppercase; }
+      article.ta .abstract p { margin: 0 0 12px; font-size: 0.97rem; }
+      article.ta .abstract p:last-child { margin-bottom: 0; }
+      article.ta .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 18px; margin-bottom: 4vh; border-bottom: 1px solid var(--hairline);
+        font-family: var(--font-data); font-size: 0.74rem; }
+      article.ta .toc a { text-decoration: none; color: var(--ink-muted); }
+      article.ta .toc a:hover { color: var(--accent); }
+      article.ta section { margin: 6vh 0; }
+      article.ta h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 3.4vw, 1.55rem); line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 20px;
+        display: flex; gap: 14px; align-items: baseline; }
+      article.ta h3.sub { font-family: var(--font-display); font-size: 1.12rem; margin: 30px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+      article.ta .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
+      article.ta p { margin: 0 0 18px; }
+      article.ta p.small, article.ta .small { font-size: 0.9rem; color: var(--ink-muted); }
+      article.ta b { color: var(--ink); font-weight: 600; }
+      article.ta .pull { font-size: 1.08rem; line-height: 1.6; border-left: 3px solid var(--accent); padding: 8px 0 8px 20px; color: var(--ink); }
+      article.ta .pull.hope { border-left-color: var(--pass); }
+      article.ta .result { border-left: 3px solid var(--pending); padding: 0.1rem 0 0.1rem 0.9rem; }
+      article.ta .result.pass { border-left-color: var(--pass); }
+      article.ta .result.fail { border-left-color: var(--fail); }
+      article.ta .result.disclosed { border-left-color: var(--disclosed); }
+      article.ta .check { border-top: 1px solid var(--hairline); margin-top: 1.4rem; }
+      article.ta .check .mark { font-size: 0.95rem; color: var(--ink-muted); }
+      article.ta ul.facts { margin: 0.4rem 0 1.2rem; padding-left: 1.2rem; }
+      article.ta ul.facts li { margin: 0 0 0.5rem; font-size: 0.98rem; line-height: 1.6; }
+      article.ta ul.limits { padding-left: 1.2rem; }
+      article.ta ul.limits li { margin-bottom: 0.6rem; }
+      article.ta .misuse b { color: var(--ink); }
+      article.ta .cite { font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); white-space: nowrap; }
+      article.ta .pfig { margin: 1.6rem 0 1.8rem; padding: 16px 16px 12px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
+      article.ta .pfig figcaption { display: grid; gap: 4px; margin: 0 0 10px; }
+      article.ta .ptitle { font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; color: var(--ink); }
+      article.ta .pdeck { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.5; color: var(--ink-muted); }
+      article.ta .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
+      article.ta .tablewrap { overflow-x: auto; margin: 14px 0 22px; }
+      article.ta .tablewrap table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+      article.ta .tablewrap caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding-bottom: 6px; }
+      article.ta .tablewrap th, article.ta .tablewrap td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      article.ta .tablewrap thead th { color: var(--ink-muted); font-weight: 500; }
+      article.ta .tablewrap tbody th { font-weight: 500; }
+      article.ta .tablewrap td a { color: var(--ink); text-decoration: none; }
+      article.ta .tablewrap td a:hover { color: var(--accent); }
+      article.ta table.nums td { text-align: right; white-space: nowrap; }
+      article.ta table.checks td:first-child { min-width: 10rem; }
+      article.ta table.checks td:nth-child(2) { min-width: 14rem; color: var(--ink-muted); }
+      article.ta table.checks td:nth-child(3) { min-width: 8.5rem; }
+      article.ta ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; }
+      article.ta ul.srclist li { font-size: 0.9rem; line-height: 1.5; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); color: var(--ink-muted); }
+      article.ta ul.srclist .st { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; }
+      article.ta ol.refs { padding-left: 22px; font-size: 0.9rem; color: var(--ink-muted); }
+      article.ta ol.refs li { margin-bottom: 10px; overflow-wrap: anywhere; }
+      article.ta .repro { font-size: 0.86rem; color: var(--ink-muted); border-top: 1px solid var(--hairline); padding-top: 18px; }
+      article.ta .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); display: flex; flex-wrap: wrap; gap: 10px; }
+      article.ta .cta { display: inline-block; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.08em; color: var(--accent);
+        border: 1px solid var(--accent); border-radius: 4px; padding: 10px 18px; text-decoration: none; }
+      article.ta .cta:hover { background: var(--accent-ink); }
+      code { font-family: var(--font-data); font-size: 0.86em; color: var(--accent); overflow-wrap: anywhere; }
+      .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; border: 1px solid var(--hairline); background: rgba(255,255,255,0.015); }
+      .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); font-size: 0.85em; line-height: 1.4; }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
+      .glossary dt { font-weight: 600; font-size: 0.93rem; color: var(--ink); }
+      .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6; color: var(--ink-muted); }
+      .colophon { max-width: var(--content-width, 72rem); margin: 0 auto; padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline);
+        display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.78rem; }
+      @media (max-width: 680px) {
+        article.ta .masthead { padding-top: 4vh; }
+        article.ta .abstract { padding: 18px 16px; }
+        article.ta .pfig { padding: 12px 8px 10px; }
+        article.ta h2 { gap: 10px; }
+        /* on a phone the wide tables of checks and inputs stack, one card per row */
+        article.ta table.checks thead, article.ta table.stack thead { display: none; }
+        article.ta table.checks caption, article.ta table.stack caption { display: block; }
+        article.ta table.checks, article.ta table.checks tbody, article.ta table.checks tr, article.ta table.checks td,
+        article.ta table.stack, article.ta table.stack tbody, article.ta table.stack tr, article.ta table.stack td,
+        article.ta table.stack th { display: block; min-width: 0 !important; }
+        article.ta table.checks tr, article.ta table.stack tr { padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+        article.ta table.checks td, article.ta table.stack td, article.ta table.stack th { border: 0; padding: 2px 0; }
+        article.ta table.checks td:first-child, article.ta table.stack th { font-weight: 600; color: var(--ink); }
+        article.ta table.checks td[data-l]::before, article.ta table.stack td[data-l]::before { content: attr(data-l) ": "; font-family: var(--font-data);
+          font-size: 0.72rem; letter-spacing: 0.04em; color: var(--ink-muted); }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
-      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
-      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+      <a class="" href={MAIN}>Story and data</a>
+      <a class="" href={MAIN_ARTICLE}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}>Air across ASEAN</a>
     </nav>
-    <div id="tip" role="status" aria-live="polite" hidden></div>
     <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
     <script>
       import "../lib/tip.js";
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
       const totop = document.querySelector(".totop");
       if (totop) {
         const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
@@ -446,64 +754,5 @@ const DESC = AN.desc;
       }
     </script>
     <script src="/assistant.js" defer></script>
-
-    <style is:global>
-      body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; }
-      *, *::before, *::after { box-sizing: border-box; }
-      .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
-        display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
-        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
-        padding-left: max(1.4rem, calc((100% - 50rem) / 2)); padding-right: max(1.4rem, calc((100% - 50rem) / 2)); }
-      .bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
-        display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
-      .bar .home .mark { display: block; flex: 0 0 auto; }
-      .bar .home .tld { color: var(--accent); }
-      @media (max-width: 700px) { .bar .home .words { display: none; } }
-      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
-      main { padding: 1.7rem 1rem 5rem; }
-      .col { max-width: 50rem; margin: 0 auto; }
-      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-      h1, h2, h3 { font-family: var(--font-display); }
-      h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.14; margin: 0 0 0.8rem; text-wrap: balance; }
-      h2 { font-size: 1.4rem; margin: 2.6rem 0 0.7rem; }
-      h3 { font-size: 1.1rem; margin: 1.8rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
-      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
-
-      /* the first-minute summary: what this is, why it matters, what you can use */
-      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
-        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
-      .glance div { display: grid; gap: 0.2rem; }
-      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
-        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
-      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
-      .byline { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; color: var(--ink-muted); }
-      p, li { font-size: 1.04rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
-      p b, li b { color: var(--ink); }
-      p.small, .small { font-size: 0.9rem; color: var(--ink-muted); }
-      a { color: var(--accent); overflow-wrap: anywhere; }
-      code { font-family: var(--font-data); font-size: 0.86em; color: var(--accent); overflow-wrap: anywhere; }
-      pre.quote { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-data); font-size: 0.8rem; line-height: 1.55; color: var(--ink);
-        background: var(--surface); border-left: 3px solid var(--accent); padding: 0.8rem 1rem; margin: 0 0 0.8rem; border-radius: 0 var(--radius) var(--radius) 0; }
-      blockquote.rule { margin: 0.4rem 0 0.8rem; padding: 0.6rem 1rem; border-left: 3px solid var(--ink-muted); background: var(--surface); }
-      blockquote.rule p { font-family: var(--font-data); font-size: 0.82rem; line-height: 1.55; margin: 0; }
-      section.check { border-top: 1px solid var(--hairline); margin-top: 1.6rem; }
-      ol.decisions li { font-size: 0.96rem; margin-bottom: 0.5rem; }
-      ol.decisions .when { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
-      .chartbox { margin: 0.6rem 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
-      .chartbox.cn-only .cn { max-width: 34rem; }
-      table.vals { font-size: 0.78rem; }
-      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
-      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
-        font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
-      .glossary > summary::-webkit-details-marker { display: none; }
-      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
-      .glossary[open] > summary::before { content: "\25BE"; }
-      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
-      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
-      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
-      .glossary dd { margin: 0.2rem 0 0; font-size: 0.95rem; line-height: 1.6; color: var(--ink-muted); }
-      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
-      .foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--hairline); font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; color: var(--ink-muted); }
-    </style>
   </body>
 </html>
