@@ -86,9 +86,11 @@ def main() -> None:
             w = min(W, nx - x0)
             west = gt[0] + x0 * gt[1]
             wgt = (west, gt[1], 0.0, north, 0.0, gt[5])
+            # No no-data on either side (0 is "not burned"; see rv_pass.warp_near); the TIF has a world file only
             burned = gdal.Warp("", ttm, format="MEM", outputBounds=(west, north + h * gt[5], west + w * gt[1], north),
-                               width=w, height=h, resampleAlg="near", dstNodata=0, multithread=False,
-                               srcSRS="EPSG:4326", dstSRS="EPSG:4326")      # the TIF carries a world file only
+                               width=w, height=h, resampleAlg="near", srcNodata="None", dstNodata="None",
+                               warpOptions=["INIT_DEST=0"], multithread=False, srcSRS="EPSG:4326",
+                               dstSRS="EPSG:4326")
             b = burned.GetRasterBand(1).ReadAsArray() >= 1
             if not b.any():
                 continue

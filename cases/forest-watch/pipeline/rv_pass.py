@@ -98,8 +98,11 @@ def fire_window(fire: Grid, west: float, north: float, x: int, y: int) -> np.nda
 def warp_near(src: str, west: float, north: float) -> np.ndarray:
     """Nearest neighbour at the 30 m pixel centres of one block (spec: other layers read at the pixel centre)."""
     e, s = west + rc.BLOCK * rc.PX, north - rc.BLOCK * rc.PX
+    # No no-data on either side: 0 is a real value (not palm), and a no-data of 0 makes GDAL rewrite every source
+    # 0 as 1 ("to avoid being treated as NoData"). Pixels no source tile covers start at 0.
     ds = gdal.Warp("", src, format="MEM", outputBounds=(west, s, e, north), xRes=rc.PX, yRes=rc.PX,
-                   resampleAlg="near", outputType=gdal.GDT_Byte, dstNodata=0, multithread=False)
+                   resampleAlg="near", outputType=gdal.GDT_Byte, srcNodata="None", dstNodata="None",
+                   warpOptions=["INIT_DEST=0"], multithread=False)
     a = ds.GetRasterBand(1).ReadAsArray()
     return a
 
