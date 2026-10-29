@@ -1,0 +1,189 @@
+---
+// A map of Indonesia drawn on a canvas from compact data (web/public/data/<file>.json, written by
+// pipeline/revamp_export.py): one class (0-15, log-spaced hectares) per 0.05-degree cell and frame. Two uses:
+//   - kind "loss": the opening picture, old-growth forest lost each year 2001-2025 (M-5). The year's loss glows in the
+//     ember ramp; what was lost in earlier years stays as a faint scar, so the clearing's path shows as it moves.
+//   - kind "alerts": radar alerts each month of 2026 (M-6). Alerts are never summed into a total: the readout names the
+//     month only.
+// The file is fetched only when the map comes into view. The picture plays once on first view; under reduced motion it
+// shows the last frame and does not move. The scrubber is a native range input, so the arrow keys step through the
+// frames. Cell classes are ranges, so the hover read-out gives a range, never a figure. The page passes the title, the
+// deck, the credit, the readout's totals (from the records) and the text summary.
+interface Props {
+  id: string; kind: "loss" | "alerts"; src: string; kicker: string; title: string; deck: string; credit: string;
+  frames: string[]; frameLabels: string[]; totals?: (string | null)[]; totalLabel?: string; summary: string; still?: boolean;
+  legendUnit: string; scarLabel?: string; headingLevel?: 2 | 3;
+}
+const { id, kind, src, kicker, title, deck, credit, frames, frameLabels, totals = [], totalLabel = "", summary, still = false,
+  legendUnit, scarLabel = "", headingLevel = 2 } = Astro.props;
+const last = frames.length - 1;
+const CLIENT = { kind, frames, labels: frameLabels, totals, still };
+const Tag = headingLevel === 2 ? "h2" : "h3";
+---
+<section class={`fmap ${kind}`} aria-labelledby={`${id}-title`} data-fmap data-src={src} id={id}>
+  <div class="fm-head">
+    <p class="fm-kicker">{kicker}</p>
+    <Tag id={`${id}-title`}>{title}</Tag>
+    <p class="fm-deck">{deck}</p>
+  </div>
+  <div class="fm-stage">
+    <div class="fm-read" aria-live="polite">
+      <p class="fm-date">{frameLabels[last]}</p>
+      {totals.length > 0 && <p class="fm-total"><b class="fm-tot">{totals[last]}</b> <span>{totalLabel}</span></p>}
+    </div>
+    <canvas class="fm-canvas" role="img" aria-label={summary}></canvas>
+    <div class="fm-tip" hidden></div>
+    <p class="fm-wait">The map loads when it comes into view.</p>
+  </div>
+  <div class="fm-controls">
+    <button type="button" class="fm-play" aria-label="Play" data-state="paused">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="i-play" d="M4 2.5v11l9-5.5z" /><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" /></svg>
+    </button>
+    <div class="fm-track">
+      <input class="fm-scrub" type="range" min="0" max={last} step="1" value={last} aria-label={kind === "loss" ? "Year shown" : "Month shown"} aria-valuetext={frameLabels[last]} />
+      <div class="fm-ticks" aria-hidden="true">{frameLabels.map((l, i) => (i === 0 || i === last || (frames.length > 12 ? i % 4 === 0 : true)) && <span style={`left:${((100 * i) / last).toFixed(2)}%`}>{frames.length > 12 ? l : l.slice(0, 3)}</span>)}</div>
+    </div>
+  </div>
+  <div class="fm-legend" aria-hidden="true">
+    <span class="fm-ramp"></span>
+    <span class="fm-ramp-l"><span class="fm-lo"></span><span class="fm-hi"></span></span>
+    <span class="fm-unit">{legendUnit}</span>
+    {scarLabel && <span class="fm-scar"><i></i>{scarLabel}</span>}
+  </div>
+  <p class="fm-summary">{summary}</p>
+  <p class="fm-credit">{credit}</p>
+  <slot />
+  <script type="application/json" class="fm-json" set:html={JSON.stringify(CLIENT)} />
+</section>
+
+<script>
+  const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const probe = document.createElement("canvas").getContext("2d")!;
+  const rgb = (c: string): number[] => { probe.fillStyle = "#000"; probe.fillStyle = c; const h = String(probe.fillStyle); return h.startsWith("#") ? [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) : [128, 128, 128]; };
+  const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const fmtHa = (v: number) => (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(0) : v.toFixed(1));
+  for (const root of document.querySelectorAll<HTMLElement>("[data-fmap]")) {
+    const C = JSON.parse(root.querySelector(".fm-json")?.textContent || "{}");
+    const canvas = root.querySelector<HTMLCanvasElement>(".fm-canvas")!;
+    const stage = root.querySelector<HTMLElement>(".fm-stage")!;
+    const tip = root.querySelector<HTMLElement>(".fm-tip")!;
+    const play = root.querySelector<HTMLButtonElement>(".fm-play")!;
+    const scrub = root.querySelector<HTMLInputElement>(".fm-scrub")!;
+    const outDate = root.querySelector<HTMLElement>(".fm-date")!;
+    const outTot = root.querySelector<HTMLElement>(".fm-tot");
+    const wait = root.querySelector<HTMLElement>(".fm-wait");
+    const reduce = C.still || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let D: any = null, idx: Uint32Array, q: Uint8Array, F = 0, t = C.frames.length - 1, timer: any = null;
+    let ramp: number[][] = [], scar: number[] = [], land = "", line = "", sea = "", inkMuted = "";
+    const prefix = C.kind === "loss" ? "ember" : "radar";
+    const readColours = () => {
+      const cs = getComputedStyle(root);
+      const stops = (C.kind === "loss" ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]).map((k) => rgb(cs.getPropertyValue(`--${prefix}-${k}`).trim()));
+      ramp = [[0, 0, 0]];
+      for (let k = 1; k <= 15; k++) {            // class k along the stops, evenly
+        const u = (k - 1) / 14 * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(u));
+        ramp.push(mix(stops[i], stops[i + 1], u - i));
+      }
+      scar = rgb(cs.getPropertyValue("--map-scar").trim());
+      land = cs.getPropertyValue("--map-land").trim(); line = cs.getPropertyValue("--map-line").trim();
+      sea = cs.getPropertyValue("--map-sea").trim(); inkMuted = cs.getPropertyValue("--ink-muted").trim();
+      const bar = root.querySelector<HTMLElement>(".fm-ramp");
+      if (bar) bar.style.background = `linear-gradient(90deg, ${[1, 4, 8, 12, 15].map((k) => `rgb(${ramp[k].join(",")})`).join(", ")})`;
+    };
+    // the class of cell n in frame f (4 bits each, frames in order, cells in order)
+    const cls = (n: number, f: number) => { const p = n * F + f, b = q[p >> 1]; return p & 1 ? b & 15 : b >> 4; };
+    const draw = () => {
+      if (!D) return;
+      const r = canvas.getBoundingClientRect();
+      if (!r.width) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d")!;
+      const [w0, s0, e0, n0] = D.box;
+      const X = (lon: number) => ((lon - w0) / (e0 - w0)) * W;
+      const Y = (lat: number) => ((n0 - lat) / (n0 - s0)) * H;
+      ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+      ctx.beginPath();
+      for (const ring of D.outline || []) {
+        for (let k = 0; k < ring.length; k += 2) { const x = X(ring[k]), y = Y(ring[k + 1]); if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.closePath();
+      }
+      ctx.fillStyle = land; ctx.fill("evenodd");
+      ctx.lineWidth = Math.max(0.6, dpr * 0.5); ctx.strokeStyle = line; ctx.stroke();
+      // cells into one image at display resolution: the brightest class wins where cells share a pixel
+      const img = ctx.createImageData(W, H), px = img.data;
+      const cw = W / D.cols, ch = H / D.rows;
+      const best = new Uint8Array(W * H), lay = new Uint8Array(W * H);    // layer 1 = earlier years' scar, 2 = this frame
+      for (let n = 0; n < D.n; n++) {
+        const g = idx[n], row = Math.floor(g / D.cols), col = g - row * D.cols;
+        const now = cls(n, t);
+        let was = 0;
+        if (C.kind === "loss" && !now) { for (let f = 0; f < t; f++) { const c = cls(n, f); if (c > was) was = c; } }
+        if (!now && !was) continue;
+        const x0 = Math.floor(col * cw), x1 = Math.max(x0 + 1, Math.floor((col + 1) * cw));
+        const y0 = Math.floor(row * ch), y1 = Math.max(y0 + 1, Math.floor((row + 1) * ch));
+        for (let y = y0; y < y1 && y < H; y++) for (let x = x0; x < x1 && x < W; x++) {
+          const p = y * W + x;
+          if (now) { if (lay[p] < 2) { lay[p] = 2; best[p] = now; } else if (now > best[p]) best[p] = now; }
+          else if (lay[p] === 0 || (lay[p] === 1 && was > best[p])) { lay[p] = 1; best[p] = was; }
+        }
+      }
+      for (let p = 0; p < W * H; p++) {
+        if (!lay[p]) continue;
+        const o = p * 4, c = lay[p] === 2 ? ramp[best[p]] : scar;
+        // the year's own classes fade in from faint to full, so a hectare's noise stays quiet and the hotspots stand out
+        px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = lay[p] === 2 ? Math.round(60 + (195 * (best[p] - 1)) / 14) : Math.min(255, 60 + best[p] * 8);
+      }
+      const off = document.createElement("canvas"); off.width = W; off.height = H;
+      off.getContext("2d")!.putImageData(img, 0, 0);
+      if ("filter" in ctx && C.kind === "loss") { ctx.save(); ctx.filter = `blur(${2 * dpr}px)`; ctx.globalAlpha = 0.7; ctx.drawImage(off, 0, 0); ctx.restore(); }
+      ctx.drawImage(off, 0, 0);
+      outDate.textContent = C.labels[t];
+      if (outTot && C.totals?.length) outTot.textContent = C.totals[t] ?? "—";
+      scrub.value = String(t); scrub.setAttribute("aria-valuetext", C.labels[t]);
+    };
+    const showTip = (ev: PointerEvent) => {
+      if (!D) return;
+      const r = canvas.getBoundingClientRect();
+      const col = Math.floor(((ev.clientX - r.left) / r.width) * D.cols), row = Math.floor(((ev.clientY - r.top) / r.height) * D.rows);
+      const g = row * D.cols + col;
+      let lo = 0, hi = D.n - 1, n = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (idx[m] === g) { n = m; break; } if (idx[m] < g) lo = m + 1; else hi = m - 1; }
+      const c = n >= 0 ? cls(n, t) : 0;
+      if (!c) { tip.hidden = true; return; }
+      const L = D.levels_ha, a = L[c - 1], b = c < 15 ? L[c] : null;
+      tip.textContent = `${C.labels[t]}: ${b ? `${fmtHa(a)} to ${fmtHa(b)} ha` : `over ${fmtHa(a)} ha`} ${C.kind === "loss" ? "of old-growth forest lost" : "under radar alerts"} in this square of about 5.5 km`;
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = `${Math.min(Math.max(0, ev.clientX - r.left - tw / 2), r.width - tw)}px`;
+      tip.style.top = `${Math.max(0, ev.clientY - r.top - tip.offsetHeight - 12)}px`;
+    };
+    canvas.addEventListener("pointermove", showTip);
+    canvas.addEventListener("pointerleave", () => { tip.hidden = true; });
+    const stop = () => { clearInterval(timer); timer = null; play.dataset.state = "paused"; play.setAttribute("aria-label", "Play"); };
+    const run = (from: number) => {
+      if (!D) return;
+      t = from; draw();
+      play.dataset.state = "playing"; play.setAttribute("aria-label", "Pause");
+      timer = setInterval(() => { if (t >= C.frames.length - 1) { stop(); return; } t++; draw(); }, C.kind === "loss" ? 520 : 700);
+    };
+    play.addEventListener("click", () => { if (timer) stop(); else run(t >= C.frames.length - 1 ? 0 : t); });
+    scrub.addEventListener("input", () => { stop(); t = Number(scrub.value); draw(); });
+    const load = async () => {
+      readColours();
+      try { D = await (await fetch(root.dataset.src!)).json(); } catch { if (wait) wait.textContent = "The map could not be loaded."; return; }
+      if (wait) wait.remove();
+      idx = new Uint32Array(b64(D.idx).buffer); q = b64(D.q); F = D.frames.length;
+      stage.style.setProperty("--fm-ratio", `${D.cols} / ${D.rows}`);
+      const L = D.levels_ha, lo = root.querySelector(".fm-lo"), hi = root.querySelector(".fm-hi");
+      if (lo) lo.textContent = `under ${fmtHa(L[1])} ha`; if (hi) hi.textContent = `over ${fmtHa(L[14])} ha`;
+      t = C.frames.length - 1; draw();
+      if (!reduce) run(0);
+    };
+    new ResizeObserver(() => draw()).observe(canvas);
+    new MutationObserver(() => { readColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "120px" });
+    io.observe(root);
+  }
+</script>

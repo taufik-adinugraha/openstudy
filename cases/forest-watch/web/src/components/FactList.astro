@@ -1,0 +1,19 @@
+---
+// Outside facts from data/revamp/context.json, each with its source and the source's date. An official's statement
+// made in Indonesian also carries the exact words quoted from the saved copy, in their own language, so the English
+// sentence can be checked against them. As a list by default; with `lead`, as one paragraph that opens with it.
+import { said } from "../lib/asof.js";
+
+interface Fact { id: string; claim: string; quotes?: string[]; lang?: string; role?: string; url?: string; source?: string; short?: string; source_date?: string }
+interface Props { items: Fact[]; lead?: string }
+const { items = [], lead = "" } = Astro.props;
+const words = (x: Fact) => (x.role === "official" && x.lang && x.lang !== "en" && x.quotes?.[0] ? x.quotes[0] : "");
+// a quote that already opens with its own quotation mark is shown as it stands, not wrapped in a second pair
+const marked = (w: string) => /^["“]/.test(w);
+// the source's date after its name, unless the name already carries it (a paper's year)
+const when = (x: Fact) => { const d = x.source_date ? said(x.source_date) : ""; return d && !String(x.short ?? "").includes(d) ? `, ${d}` : ""; };
+---
+{items.length > 0 && !lead && <ul class="facts">
+  {items.map((x) => <li>{x.claim}{words(x) && <>{" "}<span class="words">In the original: {marked(words(x)) ? <span lang={x.lang}>{words(x)}</span> : <q lang={x.lang}>{words(x)}</q>}</span></>}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{when(x)}</a></li>)}
+</ul>}
+{items.length > 0 && lead && <p class="facts-p"><b>{lead}</b>{items.map((x) => <>{" "}{x.claim}{words(x) && <>{" "}<span class="words">In the original: {marked(words(x)) ? <span lang={x.lang}>{words(x)}</span> : <q lang={x.lang}>{words(x)}</q>}</span></>}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{when(x)}</a></>)}</p>}

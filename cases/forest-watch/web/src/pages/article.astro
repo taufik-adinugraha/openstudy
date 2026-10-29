@@ -1,494 +1,214 @@
 ---
-/* Technical article — the case, stress-tested against the literature and against itself.
+/* Is Indonesia's forest still disappearing? The technical article: the same story as the main page, in the same order,
+ * with the method behind each answer and every check in full. Sections: the data and their licences; the method, the
+ * definitions, the rules and what was seen before them (with the dated amendments); then the eight questions (how fast,
+ * where, causes, fire, the oil palm program, the food estates, the promises, the alerts); how sure we are; what this
+ * cannot tell you; the answer, ending on the main page's hopeful fact.
  *
- * Every figure is built here in frontmatter from data/article.json, which pipeline/article.py
- * derives from the case's own published outputs (data/stats.json, data/baserate.json and the
- * event table itself). Nothing on this page is a hand-typed statistic, so the prose cannot
- * drift from the pipeline. SVG only: no WebGL, no canvas.
+ * Every figure comes from a record: data/revamp/ (checks.json, series.json, regencies.json, meta.json, context.json),
+ * written by the case's export and facts check from the check records of 28 October 2026. What a result allows the
+ * article to say comes from lib/claims.js, as on the main page. The rules are said in words, with their marks read
+ * from the records (checks.json "mark"), never typed. SVG only.
  */
 import "../styles/tokens.css";
+import "../styles/case.css";
+import "../styles/main.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
-// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
-// the issue template arrive with the operational block, so neither is copied per template.
+import { glossaryFor } from "../data/glossary.js";
+import { mainGlossaryFor } from "../data/glossary_main.js";
+import FactList from "../components/FactList.astro";
+import __src from "./article.astro?raw";
+import { builtISO, said } from "../lib/asof.js";
+import { f, int, word, Word, join } from "../lib/fmt-page.js";
+import { both, lines } from "../lib/story-charts.js";
+import * as CL from "../lib/claims.js";
+
+const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const CX = read("src/data/revamp/context.json", { facts: [] });
+const CK = read("src/data/revamp/checks.json", { new: {}, measures: {}, conditional: {}, earlier: null });
+const SR = read("src/data/revamp/series.json", {});
+const RG = read("src/data/revamp/regencies.json", null);
+const MT = read("src/data/revamp/meta.json", { window: {}, explanations: {}, said: {}, spec: {} });
+const FX = Object.fromEntries((CX.facts ?? []).map((x) => [x.id, x]));
+const F = (id) => FX[id] ?? null;
+const V = (id, k) => FX[id]?.values?.[k] ?? null;
+const facts = (ids) => ids.map(F).filter(Boolean);
+const ym = (s) => (s ? said(String(s).slice(0, 7)) : "");
+const pc = (v, d = 1) => CL.pct(v, d);
+const kha = (v) => (v == null ? "—" : v >= 1e6 ? `${f(v / 1e6, 2)} million` : int(Math.round(v / 1000) * 1000));
+const span = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+const ci = (c, d = 2) => (Array.isArray(c?.ci) ? `${f(c.ci[0], d)} to ${f(c.ci[1], d)}` : "");
+const lc = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : "");
+const orJoin = (xs) => (xs.length <= 1 ? String(xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`);
+
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
-import { glossaryFor } from "../data/glossary.js";
-import __src from "./article.astro?raw";
-import A from "../data/article.json";
-
-const GREEN = "#57B26A", LOSS = "#B4552A", EMBER = "#E0A63F";
-const TEAL = "#4BB8A9", SLATE = "#7C93B8", RUBBER = "#8F6FB0";
-const INK = "#E7ECE6", MUTED = "#93A394", GRID = "#243025";
-
-const pct = (x: number | null, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d)}%`);
-// Dataset ids carry their versions ("wur_radd_alerts v20260823"); prose names the dataset.
-const ver = (v: string) => String(v ?? "").split(" ")[1] ?? "";
-const num = (x: number | null, d = 0) =>
-  x == null ? "—" : x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-const mha = (x: number | null, d = 2) => (x == null ? "—" : `${(x / 1e6).toFixed(d)} Mha`);
-const esc = (s: unknown) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const L = A.loss, C = A.catchment, F = A.floor, ID = A.identifiability;
-const D = A.domain, S = A.sensors, R = A.record, DI = A.deforested_islands;
-const H = C.headline;
-
-/* Published benchmarks, transcribed from the papers cited in §14. Kept in one block so
-   every literature number on the page has a single, checkable origin. */
-const LIT = {
-  gaveau: { palmShareOfLoss: 0.32, lossMha: 9.79, toPalmMha: 3.09, palmMha: 16.24, adjMha: 18.83 },
-  austin: { palm: 0.23, lo: 0.18, hi: 0.25, grass: 0.20, smallAg: 0.22, timber: 0.14,
-            otherPlant: 0.07, logging: 0.10, other: 0.05, palmPeak: 0.40, palmLate: 0.15 },
-  curtis: { commodity: 0.27, forestry: 0.26, shifting: 0.24, wildfire: 0.23 },
-  descals: { mappedMha: 11.54, estMha: 12.05, industrial: 0.668 },
-  radd: { falsePos: 0.02, falseNeg: 0.05, mmuHa: 0.1, revisitLo: 6, revisitHi: 12 },
-};
-
-/* ── Figure 1 · two decades of loss, split by what the land already was ──────────── */
-function fig1() {
-  const W = 720, Hh = 430, Lm = 66, Rm = 54, T = 54, B = 46;
-  const ys = L.years as number[];
-  const n = ys.length;
-  const iw = (W - Lm - Rm) / n, bw = Math.min(20, iw * 0.74);
-  const max = Math.max(...(L.total_ha as number[]));
-  const sy = (v: number) => Hh - B - (v / max) * (Hh - T - B);
-  const sx = (i: number) => Lm + i * iw + iw / 2;
-  const stack = [
-    { k: "oil_palm_ha", c: LOSS, lab: "oil palm" },
-    { k: "wood_fibre_ha", c: EMBER, lab: "wood fibre" },
-    { k: "rubber_ha", c: RUBBER, lab: "rubber" },
-    { k: "outside_plantation_ha", c: "#3C5A42", lab: "outside mapped plantation" },
-  ];
-  let bars = "";
-  ys.forEach((y, i) => {
-    let base = 0;
-    const parts = stack.map((s) => {
-      const v = (L as any)[s.k][i] as number;
-      const y0 = sy(base + v), y1 = sy(base);
-      base += v;
-      return `<rect x="${(sx(i) - bw / 2).toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" ` +
-             `height="${Math.max(0.4, y1 - y0).toFixed(1)}" fill="${s.c}" opacity="0.92"/>`;
-    }).join("");
-    bars += `<g class="yr" data-y="${y}" data-t="${num(L.total_ha[i])}" data-p="${num(L.oil_palm_ha[i])}" ` +
-      `data-w="${num(L.wood_fibre_ha[i])}" data-r="${num(L.rubber_ha[i])}" ` +
-      `data-o="${num(L.outside_plantation_ha[i])}" data-s="${pct(L.in_plantation_share[i], 1)}">` +
-      `${parts}<rect x="${(sx(i) - iw / 2).toFixed(1)}" y="${T}" width="${iw.toFixed(1)}" ` +
-      `height="${Hh - T - B}" fill="transparent"/></g>`;
-  });
-  const shareLine = `<path fill="none" stroke="${GREEN}" stroke-width="2.2" stroke-dasharray="5 3" d="${
-    ys.map((_, i) => `${i ? "L" : "M"}${sx(i).toFixed(1)} ${(Hh - B - (L.in_plantation_share[i] / 0.7) * (Hh - T - B)).toFixed(1)}`).join("")}"/>`;
-  const yt = [0, 0.5e6, 1e6, 1.5e6, 2e6, 2.4e6].map((v) =>
-    `<line x1="${Lm}" y1="${sy(v).toFixed(1)}" x2="${W - Rm}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${Lm - 8}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${(v / 1e6).toFixed(1)}M</text>`).join("");
-  const rt = [0, 0.35, 0.7].map((v) =>
-    `<text x="${W - Rm + 8}" y="${(Hh - B - (v / 0.7) * (Hh - T - B) + 4).toFixed(1)}" fill="${GREEN}" font-size="10.5">${(v * 100).toFixed(0)}%</text>`).join("");
-  const xt = ys.map((y, i) => (y % 4 === 1 || i === n - 1)
-    ? `<text x="${sx(i).toFixed(1)}" y="${Hh - B + 18}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${String(y).slice(2)}</text>` : "").join("");
-  const leg = stack.map((s, i) =>
-    `<rect x="${Lm + i * 152}" y="14" width="10" height="10" rx="2" fill="${s.c}"/>
-     <text x="${Lm + i * 152 + 15}" y="23" fill="${MUTED}" font-size="10.5">${s.lab}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Indonesian tree-cover loss 2001 to 2025, split into loss inside mapped oil palm, wood fibre and rubber plantations and loss outside mapped plantation">
-    ${yt}${rt}${leg}
-    <text x="${Lm}" y="42" fill="${GREEN}" font-size="10.5" font-family="var(--font-data)">— — share of the year's loss inside mapped plantation (right axis)</text>
-    ${bars}${shareLine}${xt}
-    <text x="${Lm - 46}" y="${(T + Hh - B) / 2}" fill="${MUTED}" font-size="11" text-anchor="middle" transform="rotate(-90 ${Lm - 46} ${(T + Hh - B) / 2})">hectares of tree-cover loss</text>
-  </svg>`;
-}
-
-/* ── Figure 2 · the base rate ────────────────────────────────────────────────────── */
-function fig2() {
-  const W = 720, Hh = 400, Lm = 58, Rm = 168, T = 22, B = 52;
-  const bins = C.bins_km as number[];
-  const XMAX = 150;
-  const sx = (v: number) => Lm + (v / XMAX) * (W - Lm - Rm);
-  const sy = (v: number) => Hh - B - v * (Hh - T - B);
-  const series = [
-    { k: "land", c: SLATE, lab: "all Indonesian land" },
-    { k: "domain", c: TEAL, lab: "where an alert is possible" },
-    { k: "unfiltered", c: EMBER, lab: "alerted ha, no size floor" },
-    { k: "alert", c: LOSS, lab: "alerted ha, published events" },
-  ];
-  const paths = series.map((s) => {
-    const c = (C.cum as any)[s.k] as number[];
-    let d = `M${sx(0)} ${sy(0)}`;
-    for (let i = 0; i < bins.length - 1 && bins[i + 1] <= XMAX; i++)
-      d += `L${sx(bins[i + 1]).toFixed(1)} ${sy(c[i]).toFixed(1)}`;
-    return `<path fill="none" stroke="${s.c}" stroke-width="2.4" d="${d}"/>`;
-  }).join("");
-  const i50 = bins.indexOf(50) - 1;
-  const dots = series.map((s) => {
-    const v = (C.cum as any)[s.k][i50] as number;
-    return `<circle cx="${sx(50).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="4.6" fill="${s.c}" stroke="#0C120D" stroke-width="1.4"/>`;
-  }).join("");
-  const rows = series.slice().reverse().map((s, i) => {
-    const v = (C.cum as any)[s.k][i50] as number;
-    const y = T + 26 + i * 30;
-    return `<rect x="${W - Rm + 8}" y="${y - 9}" width="9" height="9" rx="2" fill="${s.c}"/>
-      <text x="${W - Rm + 22}" y="${y}" fill="${INK}" font-size="11.5" font-family="var(--font-data)">${pct(v, 1)}</text>
-      <text x="${W - Rm + 22}" y="${y + 13}" fill="${MUTED}" font-size="10">${s.lab}</text>`;
-  }).join("");
-  const gl = [0, 0.25, 0.5, 0.75, 1].map((v) =>
-    `<line x1="${Lm}" y1="${sy(v).toFixed(1)}" x2="${W - Rm}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${Lm - 8}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join("");
-  const xt = [0, 25, 50, 75, 100, 125, 150].map((v) =>
-    `<text x="${sx(v).toFixed(1)}" y="${Hh - B + 18}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${v}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Cumulative share of area within a given distance of the nearest palm mill, for all land, the alert detection domain, and alerted hectares">
-    ${gl}
-    <line x1="${sx(50).toFixed(1)}" y1="${T}" x2="${sx(50).toFixed(1)}" y2="${Hh - B}" stroke="${MUTED}" stroke-dasharray="3 4" opacity="0.65"/>
-    <text x="${(sx(50) + 6).toFixed(1)}" y="${T + 11}" fill="${MUTED}" font-size="10" font-family="var(--font-data)">50 km — the published radius</text>
-    ${paths}${dots}${rows}${xt}
-    <text x="${((Lm + W - Rm) / 2).toFixed(1)}" y="${Hh - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">kilometres to the nearest of ${num(A.record.n_mills)} Universal Mill List mills →</text>
-  </svg>`;
-}
-
-/* ── Figure 4 · lift by radius ───────────────────────────────────────────────────── */
-function figLift() {
-  const W = 720, Hh = 300, Lm = 56, Rm = 26, T = 26, B = 52;
-  const radii = C.radii as number[];
-  const iw = (W - Lm - Rm) / radii.length;
-  const max = 3.4;
-  const sy = (v: number) => Hh - B - (v / max) * (Hh - T - B);
-  const bars = radii.map((rr, i) => {
-    const nat = (C.national as any)[String(rr)];
-    const v = nat.lift_vs_domain as number;
-    const x = Lm + i * iw + iw * 0.22, w = iw * 0.56;
-    const hot = rr === 50, best = rr === C.best_radius.km;
-    return `<g class="lf" data-r="${rr}" data-l="${v.toFixed(2)}" data-b="${pct(nat.domain_base, 1)}" data-a="${pct(nat.alert_ha_share, 1)}">
-      <rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(sy(0) - sy(v)).toFixed(1)}"
-        fill="${best ? GREEN : hot ? LOSS : "#3C5A42"}" rx="2" opacity="${best || hot ? 0.95 : 0.75}"/>
-      <text x="${(x + w / 2).toFixed(1)}" y="${(sy(v) - 7).toFixed(1)}" fill="${best ? GREEN : hot ? LOSS : MUTED}"
-        font-size="11" text-anchor="middle" font-family="var(--font-data)">${v.toFixed(2)}×</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${Hh - B + 18}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${rr}</text></g>`;
-  }).join("");
-  const one = sy(1);
-  const gl = [1, 2, 3].map((v) =>
-    `<line x1="${Lm}" y1="${sy(v).toFixed(1)}" x2="${W - Rm}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${Lm - 8}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${v}×</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Enrichment of alerted hectares near mills over the base rate, by catchment radius; the lift peaks at 10 kilometres and decays">
-    ${gl}${bars}
-    <line x1="${Lm}" y1="${one.toFixed(1)}" x2="${W - Rm}" y2="${one.toFixed(1)}" stroke="${MUTED}" stroke-dasharray="4 4"/>
-    <text x="${W - Rm}" y="14" fill="${MUTED}" font-size="10" text-anchor="end" font-family="var(--font-data)">dashed rule at 1.00× — no information</text>
-    <text x="${((Lm + W - Rm) / 2).toFixed(1)}" y="${Hh - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">catchment radius, km →</text>
-  </svg>`;
-}
-
-/* ── Figure 3 · province by province ─────────────────────────────────────────────── */
-function figProv() {
-  const rows = (C.provinces as any[]).filter((p) => p.lift_50 != null)
-    .sort((a, b) => b.lift_50 - a.lift_50).slice(0, 16);
-  const W = 720, Lm = 152, Rm = 92, T = 30, rh = 22;
-  const Hh = T + rows.length * rh + 34;
-  const sx = (v: number) => Lm + v * (W - Lm - Rm);
-  const body = rows.map((p, i) => {
-    const y = T + i * rh + rh / 2;
-    const a = sx(p.domain_base_50), b = sx(p.alert_share_50);
-    const up = p.alert_share_50 >= p.domain_base_50;
-    return `<g class="pv" data-n="${esc(p.province)}" data-b="${pct(p.domain_base_50, 1)}" data-a="${pct(p.alert_share_50, 1)}" data-l="${p.lift_50.toFixed(2)}" data-h="${num(p.alert_ha)}">
-      <rect x="0" y="${y - rh / 2}" width="${W}" height="${rh}" fill="transparent"/>
-      <text x="${Lm - 12}" y="${y + 4}" fill="${INK}" font-size="11.5" text-anchor="end">${esc(p.province)}</text>
-      <line x1="${Math.min(a, b).toFixed(1)}" y1="${y}" x2="${Math.max(a, b).toFixed(1)}" y2="${y}"
-        stroke="${up ? LOSS : SLATE}" stroke-width="2.6" opacity="0.75"/>
-      <circle cx="${a.toFixed(1)}" cy="${y}" r="4" fill="${TEAL}"/>
-      <circle cx="${b.toFixed(1)}" cy="${y}" r="4" fill="${up ? LOSS : SLATE}"/>
-      <text x="${W - Rm + 14}" y="${y + 4}" fill="${p.lift_50 >= 1.3 ? LOSS : MUTED}" font-size="11"
-        font-family="var(--font-data)">${p.lift_50.toFixed(2)}×</text></g>`;
-  }).join("");
-  const gl = [0, 0.25, 0.5, 0.75, 1].map((v) =>
-    `<line x1="${sx(v).toFixed(1)}" y1="${T - 8}" x2="${sx(v).toFixed(1)}" y2="${Hh - 30}" stroke="${GRID}" opacity="0.6"/>
-     <text x="${sx(v).toFixed(1)}" y="${Hh - 14}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${(v * 100).toFixed(0)}%</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="For each province, the share of the detection domain within 50 kilometres of a mill against the share of alerted hectares, with the ratio">
-    ${gl}
-    <circle cx="${Lm}" cy="14" r="4" fill="${TEAL}"/><text x="${Lm + 10}" y="18" fill="${MUTED}" font-size="10.5">base rate</text>
-    <circle cx="${Lm + 92}" cy="14" r="4" fill="${LOSS}"/><text x="${Lm + 102}" y="18" fill="${MUTED}" font-size="10.5">alerted hectares</text>
-    <text x="${W - Rm + 14}" y="18" fill="${MUTED}" font-size="10.5">lift</text>
-    ${body}
-  </svg>`;
-}
-
-/* ── Figure 5 · the size floor ───────────────────────────────────────────────────── */
-function fig5() {
-  const rows = F.by_size as any[];
-  const W = 720, Lm = 96, Rm = 150, T = 66, rh = 34;
-  const Hh = T + rows.length * rh + 26;
-  const sx = (v: number) => Lm + v * (W - Lm - Rm);
-  const maxHa = Math.max(...rows.map((b) => b.ha));
-  const body = rows.map((b, i) => {
-    const y = T + i * rh;
-    const bh = 6 + Math.sqrt(b.ha / maxHa) * 20;
-    return `<g class="sz" data-b="${esc(b.band)}" data-e="${num(b.events)}" data-h="${num(b.ha)}" data-w="${pct(b.within_50km_ha_share, 1)}" data-m="${b.median_mill_km}">
-      <rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/>
-      <text x="${Lm - 12}" y="${(y + rh / 2 + 4).toFixed(1)}" fill="${INK}" font-size="11.5" text-anchor="end">${esc(b.band)} ha</text>
-      <rect x="${Lm}" y="${(y + rh / 2 - bh / 2).toFixed(1)}" width="${(sx(b.within_50km_ha_share) - Lm).toFixed(1)}"
-        height="${bh.toFixed(1)}" fill="${LOSS}" opacity="0.9" rx="2"/>
-      <text x="${(sx(b.within_50km_ha_share) - 9).toFixed(1)}" y="${(y + rh / 2 + 4).toFixed(1)}" fill="#170A04" font-size="11" text-anchor="end" font-family="var(--font-data)">${pct(b.within_50km_ha_share, 1)}</text>
-      <text x="${W - 6}" y="${(y + rh / 2 + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">median ${b.median_mill_km} km · ${num(b.ha)} ha</text></g>`;
-  }).join("");
-  const marks = [
-    { v: C.headline.domain_base as number, c: TEAL, lab: "base rate" },
-    { v: F.unfiltered_within_50 as number, c: EMBER, lab: "no size floor" },
-    { v: F.filtered_within_50 as number, c: INK, lab: "published" },
-  ].map((m, i) => `<line x1="${sx(m.v).toFixed(1)}" y1="${T - 12}" x2="${sx(m.v).toFixed(1)}" y2="${Hh - 22}"
-      stroke="${m.c}" stroke-dasharray="3 4" opacity="0.8"/>
-    <text x="${sx(m.v).toFixed(1)}" y="${18 + i * 15}" fill="${m.c}" font-size="10" text-anchor="middle" font-family="var(--font-data)">${m.lab} ${pct(m.v, 1)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Share of alerted hectares within 50 kilometres of a mill, by event size; small events sit further from mills than large ones">
-    ${marks}${body}
-    <text x="${Lm}" y="${Hh - 4}" fill="${MUTED}" font-size="10.5">bar height is the hectares in the band · bar length is the share inside a catchment</text>
-  </svg>`;
-}
-
-/* ── Figure 6 · how many mills claim the same hectare ────────────────────────────── */
-function fig6() {
-  const W = 720, Hh = 246;
-  const m = ID.mills as any;
-  const only1 = 1 - (m.share_of_catchment_ha_with_2plus_mills as number);
-  const sx = (v: number) => 22 + v * 250;
-  const bars = [
-    { k: "one mill only", v: only1 },
-    { k: "two or more mills", v: m.share_of_catchment_ha_with_2plus_mills },
-    { k: "five or more mills", v: m.share_of_catchment_ha_with_5plus_mills },
-  ].map((b, i) => {
-    const y = 92 + i * 44;
-    return `<text x="22" y="${y - 6}" fill="${INK}" font-size="11.5">${b.k}</text>
-      <rect x="22" y="${y}" width="${(sx(b.v) - 22).toFixed(1)}" height="15" rx="2" fill="${LOSS}" opacity="${0.55 + i * 0.18}"/>
-      <text x="${(sx(b.v) + 9).toFixed(1)}" y="${y + 12}" fill="${LOSS}" font-size="11" font-family="var(--font-data)">${pct(b.v, 1)}</text>`;
-  }).join("");
-  const x0 = 380, bwMax = W - x0 - 24;
-  const big = Math.max(ID.pressure_sum_ha as number, ID.in_catchment_12m_ha as number);
-  const b1 = ((ID.in_catchment_12m_ha as number) / big) * bwMax;
-  const b2 = ((ID.pressure_sum_ha as number) / big) * bwMax;
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Most alerted hectares inside a catchment fall inside several catchments at once, and the published per-mill pressure sums to seven times the hectares that exist">
-    <text x="22" y="24" fill="${MUTED}" font-size="10.5" font-family="var(--font-data)">IN-CATCHMENT ALERTED HECTARES, CLAIMED BY…</text>
-    <text x="22" y="48" fill="${INK}" font-size="12.5">mean ${m.mean_over_alert_ha_in_catchment.toFixed(2)} mills per hectare</text>
-    <text x="22" y="68" fill="${MUTED}" font-size="11">median ${m.median} · 90th percentile ${m.p90} · most ${m.max}</text>
-    ${bars}
-    <line x1="352" y1="14" x2="352" y2="${Hh - 14}" stroke="${GRID}"/>
-    <text x="${x0}" y="24" fill="${MUTED}" font-size="10.5" font-family="var(--font-data)">THE RANKING'S OWN ARITHMETIC</text>
-    <text x="${x0}" y="56" fill="${INK}" font-size="11">alerted ha inside any catchment, 12 months</text>
-    <rect x="${x0}" y="64" width="${b1.toFixed(1)}" height="16" rx="2" fill="${TEAL}"/>
-    <text x="${(x0 + b1 + 8).toFixed(1)}" y="${76}" fill="${TEAL}" font-size="11" font-family="var(--font-data)">${num(ID.in_catchment_12m_ha)}</text>
-    <text x="${x0}" y="112" fill="${INK}" font-size="11">the per-mill pressure the page publishes, summed</text>
-    <rect x="${x0}" y="120" width="${b2.toFixed(1)}" height="16" rx="2" fill="${LOSS}"/>
-    <text x="${(x0 + b2 - 8).toFixed(1)}" y="${132}" fill="#170A04" font-size="11" text-anchor="end" font-family="var(--font-data)">${num(ID.pressure_sum_ha)}</text>
-    <text x="${x0}" y="176" fill="${LOSS}" font-size="20" font-family="var(--font-display)">${ID.double_count}×</text>
-    <text x="${x0 + 62}" y="176" fill="${LOSS}" font-size="11.5">over-count in the ranked column</text>
-    <text x="${x0}" y="202" fill="${MUTED}" font-size="10.5">${ID.n_mills_with_pressure} of ${ID.n_mills} mills carry a</text>
-    <text x="${x0}" y="218" fill="${MUTED}" font-size="10.5">non-zero score.</text>
-  </svg>`;
-}
-
-/* ── Figure 7 · what the sensor is allowed to see ────────────────────────────────── */
-function fig7() {
-  const W = 720, Hh = 296, Lm = 208, Rm = 92, T = 52;
-  const rows = [
-    { k: "SDPT v2 · this case's layer", v: (D.sdpt_palm_ha as number) / 1e6, c: LOSS },
-    { k: "Gaveau 2022 · adjusted", v: D.gaveau_adjusted_mha as number, c: SLATE },
-    { k: "Gaveau 2022 · mapped", v: D.gaveau_mapped_mha as number, c: SLATE },
-    { k: "Descals 2021 · estimate", v: D.descals_estimate_mha as number, c: SLATE },
-    { k: "Descals 2021 · mapped", v: D.descals_mapped_mha as number, c: SLATE },
-    { k: "…of SDPT inside the domain", v: (D.palm_in_domain_ha as number) / 1e6, c: TEAL },
-  ];
-  const max = Math.max(...rows.map((r0) => r0.v));
-  const rh = 38;
-  const sx = (v: number) => Lm + (v / max) * (W - Lm - Rm);
-  const body = rows.map((r0, i) => {
-    const y = T + i * rh;
-    return `<text x="${Lm - 12}" y="${y + 17}" fill="${i === 5 ? TEAL : INK}" font-size="11.5" text-anchor="end">${r0.k}</text>
-      <rect x="${Lm}" y="${y + 5}" width="${(sx(r0.v) - Lm).toFixed(1)}" height="17" rx="2" fill="${r0.c}" opacity="${i === 0 || i === 5 ? 0.95 : 0.55}"/>
-      <text x="${(sx(r0.v) + 9).toFixed(1)}" y="${y + 18}" fill="${i === 5 ? TEAL : i === 0 ? LOSS : MUTED}" font-size="11" font-family="var(--font-data)">${r0.v.toFixed(2)} Mha</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Indonesian oil palm extent in the layer this case uses against two published remote-sensed maps, and the small fraction of it that lies inside the alert detection domain">
-    <text x="${Lm - 12}" y="24" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">MAPPED INDONESIAN OIL PALM</text>
-    <line x1="${Lm}" y1="${T - 10}" x2="${Lm}" y2="${T + rows.length * rh - 6}" stroke="${GRID}"/>
-    <line x1="${Lm}" y1="${T + 5 * rh - 4}" x2="${W - Rm}" y2="${T + 5 * rh - 4}" stroke="${GRID}" stroke-dasharray="3 3"/>
-    ${body}
-    <text x="${Lm}" y="${T + rows.length * rh + 20}" fill="${TEAL}" font-size="10.5">${pct(1 - (D.palm_in_domain_share as number), 1)} of the estate is invisible to this instrument.</text>
-  </svg>`;
-}
-
-/* ── Figure 8 · what two-sensor agreement measures ───────────────────────────────── */
-function fig8() {
-  const rows = S.by_size as any[];
-  const W = 720, Hh = 300, Lm = 56, Rm = 150, T = 30, B = 50;
-  const iw = (W - Lm - Rm) / rows.length;
-  const sy = (v: number) => Hh - B - v * (Hh - T - B);
-  const bars = rows.map((b, i) => {
-    const x = Lm + i * iw + iw * 0.2, w = iw * 0.6;
-    const inGate = ["5-20", "20-100", "100+"].includes(b.band);
-    return `<g class="ag" data-b="${esc(b.band)}" data-e="${num(b.events)}" data-a="${pct(b.agree, 1)}">
-      <rect x="${x.toFixed(1)}" y="${sy(b.agree).toFixed(1)}" width="${w.toFixed(1)}" height="${(sy(0) - sy(b.agree)).toFixed(1)}"
-        rx="2" fill="${inGate ? TEAL : "#3C5A42"}" opacity="0.9"/>
-      <text x="${(x + w / 2).toFixed(1)}" y="${(sy(b.agree) - 7).toFixed(1)}" fill="${inGate ? TEAL : MUTED}" font-size="10.5" text-anchor="middle" font-family="var(--font-data)">${pct(b.agree, 0)}</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${Hh - B + 17}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${esc(b.band)}</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${Hh - B + 31}" fill="${MUTED}" font-size="9.5" text-anchor="middle" opacity="0.75">${num(b.events)}</text></g>`;
-  }).join("");
-  const gl = [0, 0.25, 0.5, 0.75, 1].map((v) =>
-    `<line x1="${Lm}" y1="${sy(v).toFixed(1)}" x2="${W - Rm}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${Lm - 8}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join("");
-  const gate = sy(S.gate_share as number), all = sy(S.agree_all_events as number);
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Optical confirmation of radar alerts rises steadily with event size, from 43 percent for the smallest events to 87 percent for the largest">
-    ${gl}${bars}
-    <line x1="${Lm}" y1="${gate.toFixed(1)}" x2="${W - Rm}" y2="${gate.toFixed(1)}" stroke="${TEAL}" stroke-dasharray="4 4"/>
-    <line x1="${Lm}" y1="${all.toFixed(1)}" x2="${W - Rm}" y2="${all.toFixed(1)}" stroke="${MUTED}" stroke-dasharray="4 4"/>
-    <text x="${W - Rm + 10}" y="${(gate + 4).toFixed(1)}" fill="${TEAL}" font-size="10.5" font-family="var(--font-data)">${pct(S.gate_share, 1)} published</text>
-    <text x="${W - Rm + 10}" y="${(gate + 18).toFixed(1)}" fill="${MUTED}" font-size="9.5">${pct(S.gate_event_share, 1)} of events</text>
-    <text x="${W - Rm + 10}" y="${(all + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" font-family="var(--font-data)">${pct(S.agree_all_events, 1)} all events</text>
-    <text x="${((Lm + W - Rm) / 2).toFixed(1)}" y="${Hh - 6}" fill="${MUTED}" font-size="11" text-anchor="middle">event size band, hectares (event count beneath)</text>
-  </svg>`;
-}
-
-/* ── Figure 9 · how far radar leads optical ──────────────────────────────────────── */
-function fig9() {
-  const W = 720, Hh = 280, Lm = 54, Rm = 26, T = 44, B = 52;
-  const hist = S.lead_hist as number[], edges = S.lead_edges as number[];
-  const max = Math.max(...hist);
-  const iw = (W - Lm - Rm) / hist.length;
-  const sy = (v: number) => Hh - B - (v / max) * (Hh - T - B);
-  const bars = hist.map((v, i) => {
-    const x = Lm + i * iw + 1.5, w = iw - 3;
-    const first = edges[i] >= 0;
-    return `<g class="ld" data-a="${edges[i]}" data-b="${edges[i + 1]}" data-n="${num(v)}">
-      <rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(sy(0) - sy(v)).toFixed(1)}"
-        rx="1.5" fill="${first ? LOSS : SLATE}" opacity="0.88"/></g>`;
-  }).join("");
-  const zx = Lm + 6 * iw;
-  const medX = Lm + ((S.lead.median as number) + 60) / 120 * (W - Lm - Rm);
-  const xt = [-60, -40, -20, 0, 20, 40, 60].map((v) =>
-    `<text x="${(Lm + (v + 60) / 120 * (W - Lm - Rm)).toFixed(1)}" y="${Hh - B + 18}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${v > 0 ? "+" + v : v}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Distribution of the number of days by which the radar alert precedes the optical alert for the same clearing; the median lead is 20 days">
-    <text x="${Lm}" y="20" fill="${SLATE}" font-size="10.5" font-family="var(--font-data)">← optical first</text>
-    <text x="${W - Rm}" y="20" fill="${LOSS}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">radar first → ${pct(S.lead.share_radar_first, 0)} of pairs</text>
-    ${bars}
-    <line x1="${zx.toFixed(1)}" y1="${T - 8}" x2="${zx.toFixed(1)}" y2="${Hh - B}" stroke="${MUTED}" opacity="0.8"/>
-    <line x1="${medX.toFixed(1)}" y1="${T - 8}" x2="${medX.toFixed(1)}" y2="${Hh - B}" stroke="${INK}" stroke-dasharray="3 3"/>
-    <text x="${(medX - 7).toFixed(1)}" y="${T - 12}" fill="${INK}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">median +${S.lead.median} days</text>
-    <text x="${Lm - 6}" y="${(sy(max) + 4).toFixed(1)}" fill="${MUTED}" font-size="10" text-anchor="end" font-family="var(--font-data)">${num(max)}</text>
-    <text x="${Lm - 6}" y="${(sy(0) + 4).toFixed(1)}" fill="${MUTED}" font-size="10" text-anchor="end" font-family="var(--font-data)">0</text>
-    ${xt}
-    <text x="${((Lm + W - Rm) / 2).toFixed(1)}" y="${Hh - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">days between the radar detection and the optical one, ${num(S.lead.n_in_window)} matched events →</text>
-  </svg>`;
-}
-
-/* ── Figure 10 · what reconciles ─────────────────────────────────────────────────── */
-function fig10() {
-  const W = 720, Hh = 232, Lm = 190, Rm = 106, T = 44, rh = 44;
-  const pairs = [
-    { k: "Tree-cover loss 2023", ours: A.divergence.gfw_tree_cover_loss_ha["2023"], ref: A.divergence.gfw_published_ha["2023"] },
-    { k: "Tree-cover loss 2024", ours: A.divergence.gfw_tree_cover_loss_ha["2024"], ref: A.divergence.gfw_published_ha["2024"] },
-    { k: "Primary-forest loss 2023", ours: L.our_primary_loss["2023"], ref: L.gfw_published_primary_loss["2023"] },
-    { k: "Primary-forest loss 2024", ours: L.our_primary_loss["2024"], ref: L.gfw_published_primary_loss["2024"] },
-  ];
-  const max = Math.max(...pairs.map((p) => Math.max(p.ours, p.ref)));
-  const sx = (v: number) => Lm + (v / max) * (W - Lm - Rm);
-  const body = pairs.map((p, i) => {
-    const y = T + i * rh;
-    const d = 100 * (p.ours / p.ref - 1);
-    return `<text x="${Lm - 12}" y="${y + 16}" fill="${INK}" font-size="11.5" text-anchor="end">${p.k}</text>
-      <rect x="${Lm}" y="${y + 3}" width="${(sx(p.ours) - Lm).toFixed(1)}" height="11" rx="2" fill="${LOSS}" opacity="0.9"/>
-      <rect x="${Lm}" y="${y + 17}" width="${(sx(p.ref) - Lm).toFixed(1)}" height="11" rx="2" fill="${TEAL}" opacity="0.9"/>
-      <text x="${W - Rm + 10}" y="${y + 19}" fill="${MUTED}" font-size="11" font-family="var(--font-data)">${d >= 0 ? "+" : ""}${d.toFixed(2)}%</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Our independently recomputed hectares against Global Forest Watch's own published totals, agreeing to under one percent in all four comparisons">
-    <rect x="${Lm}" y="14" width="10" height="10" rx="2" fill="${LOSS}"/><text x="${Lm + 15}" y="23" fill="${MUTED}" font-size="10.5">this case, recomputed from the tiles</text>
-    <rect x="${Lm + 250}" y="14" width="10" height="10" rx="2" fill="${TEAL}"/><text x="${Lm + 265}" y="23" fill="${MUTED}" font-size="10.5">GFW published</text>
-    ${body}
-  </svg>`;
-}
-
-const F1 = fig1(), F2 = fig2(), F3 = figProv(), F4 = figLift(), F5 = fig5();
-const F6 = fig6(), F7 = fig7(), F8 = fig8(), F9 = fig9(), F10 = fig10();
-
-const BASE = "/forest";
-const lossYears = `${L.years[0]}–${L.years[L.years.length - 1]}`;
-const riau = (C.provinces as any[]).find((p) => p.province === "Riau");
-const nkal = (C.provinces as any[]).find((p) => p.province === "North Kalimantan");
-const jambi = (C.provinces as any[]).find((p) => p.province === "Jambi");
-const wpap = (C.provinces as any[]).find((p) => p.province === "West Papua");
-const g1 = A.gates["G-H1"], g2 = A.gates["G-H2"], g3 = A.gates["G-H3"], g4 = A.gates["G-H4"];
-const tclDiff24 = ((A.divergence.gfw_tree_cover_loss_ha["2024"] /
-  A.divergence.gfw_published_ha["2024"] - 1) * 100).toFixed(2);
-/* How the published radius ranks among the radii tested, worst-first — stated rather than
-   asserted, because "least informative" would be wrong (75 and 100 km are worse). */
-const liftRank = (C.radii as number[])
-  .map((k) => ({ km: k, lift: (C.national as any)[String(k)].lift_vs_domain as number }))
-  .sort((a, b) => a.lift - b.lift);
-const worseThan50 = liftRank.filter((r0) => r0.lift < (C.national as any)["50"].lift_vs_domain)
-  .sort((a, b) => a.km - b.km).map((r0) => `${r0.km} km`).join(" and ");
-// Only the terms this article actually uses, scanned from its own source at build
-// time so no per-article list has to be kept in step by hand. The frontmatter is
-// excluded: variable names are not prose, and scanning them defined 'F1' and
-// 'median' on pages where no reader ever meets those words.
-const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
-// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
-// before concatenation. Used by the view switcher at the foot of the page.
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const QUESTION = "Is Indonesia's forest still disappearing?";
+
+// ── the records ────────────────────────────────────────────────────────────────────────────────────────────────
+const N = CK.new ?? {}, MS = CK.measures ?? {}, COND = CK.conditional ?? {}, EAR = CK.earlier ?? null;
+const G = EAR?.gates ?? {};
+const EXP = MT.explanations ?? {}, SAY = MT.said ?? {}, W = MT.window ?? {}, SPEC = MT.spec ?? {};
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${W.from} to ${ym(W.to)}`;
+const RADDV = said(String(MT.radd_checks_version ?? "").replace(/^v(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
+// the 2026 map's one pull: the version its manifest names (meta.alerts2026.version)
+const A26V = MT.alerts2026?.version ? `the version of ${said(String(MT.alerts2026.version).replace(/^v(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"))}` : null;
+const YRS = SR.years ?? [], OG = SR.old_growth_ha ?? [], TCL = SR.tree_cover_ha ?? [];
+const at = (arr, y) => arr[YRS.indexOf(y)];
+const FIRST = YRS[0], LAST = YRS[YRS.length - 1];
+const og25 = at(OG, LAST);
+const peakI = OG.indexOf(Math.max(...OG)), PEAK = YRS[peakI], ogPeak = OG[peakI];
+const LOW = YRS.map((y, i) => ({ y, v: OG[i] })).filter((d) => d.y > PEAK).reduce((a, b) => (b.v < a.v ? b : a));
+const BELOW = 1 - og25 / ogPeak;
+const leap = (y) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+const secsPerPitch = (y) => ((leap(y) ? SAY.minutes_leap_year : SAY.minutes_year) * 60) / (at(OG, y) / SAY.pitch_ha);
+const JAK = V("jakarta_area", "jakarta_ha") ?? SAY.jakarta_ha;
+const L1 = MS["L-1"] ?? null, L2 = MS["L-2"] ?? null, C31 = MS["C3-1"] ?? null, KF1 = MS["KF-1"] ?? null;
+const L3 = N["L-3"] ?? null, C32 = N["C3-2"] ?? null, KF3A = N["KF-3a"] ?? null, KF3B = N["KF-3b"] ?? null, KF4 = N["KF-4"] ?? null;
+const P1 = N["P-1"] ?? null, C72 = N["C7-2"] ?? null, L4 = N["L-4"] ?? null, L5 = N["L-5"] ?? null;
+const F1 = N["F-1"] ?? {}, F3 = N["F-3"] ?? {};
+const F1U = ["merauke", "gunung-mas", "kapuas-pulang-pisau", "humbang-hasundutan"].filter((k) => F1[k]);
+const F3U = ["merauke", "kapuas-pulang-pisau"].filter((k) => F3[k]);
+const s1 = (id) => (F1._series ?? {})[id], s3 = (id) => (F3._series ?? {})[id];
+// F-1's units said together where they share an outcome of "no measurable change", in the claim table's words
+const F1_NONE = F1U.filter((id) => F1[id].status === "No measurable change");
+const F1_SAID = [...F1U.filter((id) => !F1_NONE.includes(id)).map((id) => CL.f1(F1[id], s1(id))),
+  F1_NONE.length ? `${F1_NONE.map((id) => F1[id].unit).join("; ")}: at regency scale, no change beyond the neighbours'.` : ""].filter(Boolean).join(" ");
+const GP = SR.gfw_published?.old_growth ?? {}, GT = SR.gfw_published?.tree_cover ?? {};
+const GFW_YEARS = Object.keys(GP).map(Number).filter((y) => at(OG, y) != null).sort();
+const FIRE_PEAK = KF1 ? YRS.reduce((a, y) => ((KF1.national[String(y)]?.fire_ha ?? 0) > (KF1.national[String(a)]?.fire_ha ?? 0) ? y : a), YRS[0]) : null;
+const kf1Since = KF1 ? YRS.filter((y) => y >= 2021).map((y) => KF1.national[String(y)]?.fire_share).filter((v) => v != null) : [];
+const kf1Range = kf1Since.length ? `${f(Math.min(...kf1Since) * 100, 0)}–${f(Math.max(...kf1Since) * 100, 0)}%` : "";
+// the tests set before they ran, counted by their ids (KF-3's two parts and F-1's and F-3's units are one test each)
+const TESTS = [L3 && "L-3", C32 && "C3-2", KF3A && "KF-3", KF4 && "KF-4", P1 && "P-1", F1U.length && "F-1", F3U.length && "F-3", C72 && "C7-2", L4 && "L-4", L5 && "L-5"].filter(Boolean);
+const AMD = SPEC.amendments ?? [];
+// each amendment as a reader needs it: what it changed, from the spec's own amendment text
+const AMD_SAID = {
+  1: "outcomes added for a result in the other direction, to the two fire comparisons and the food-estate clearing test; land with no data in the fire map was put in no group; and a regency was placed in the province that holds a point inside it, because the two boundary files are of different years",
+  2: "the yield trend for the B50 test starts in 2018, because BPS states that its oil palm series before 2018 cannot be compared with later years; the 2016–2024 line is reported beside it",
+  3: "timing only, with no change to any test, mark or input",
+  4: "the driver map's file has no legend, so its class codes were taken from its producer's catalog entry for the same version and checked on the file before any loss was summed",
+};
+const ISL = SR.by_island_ha ?? {}, EAST = SR.east_islands ?? [];
+const winSum = (isl, a, b) => YRS.filter((y) => y >= a && y <= b).reduce((s, y) => s + (ISL[isl]?.[YRS.indexOf(y)] ?? 0), 0);
+const BANDS = KF3A?.mark?.bands_km ?? [];
+const bandsSaid = BANDS.length ? `${BANDS.map((b, i) => `${i ? f(BANDS[i - 1], 0) : "0"}–${f(b, 0)}`).join(", ")} and over ${f(BANDS[BANDS.length - 1], 0)} km` : "";
+
+// ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
+const STANDFIRST = [
+  `We measured Indonesia's loss of old-growth forest from ${FIRST} to ${LAST} on the University of Maryland's satellite record and set ${word(TESTS.length)} tests down before computing them.`,
+  `In ${LAST} about ${kha(og25)} ha were lost, ${pc(BELOW, 0)} less than at the ${PEAK} peak, but rising again since ${LOW.y}${L1 ? ` (the 2023–2025 average ${pc(L1.value, 1)} above 2020–2022)` : ""}.`,
+  "The main caveat: every record of Indonesia's forest counts something different, and satellites show where land was cleared, never who cleared it.",
+].join(" ");
+const ANSWERS = [
+  L1 && { q: "How fast?", href: "#fast", a: `${kha(og25)} ha of old-growth forest in ${LAST}. ${CL.l1(L1)}` },
+  L3 && { q: "Where?", href: "#where", a: CL.l3(L3) },
+  C31 && C32 && { q: "What causes it?", href: "#causes", a: `${CL.c31(C31)} ${CL.c32(C32)}` },
+  KF3A && KF4 && { q: "Do fires clear the forest?", href: "#fire", a: `${CL.kf3(KF3A, KF3B)} ${CL.kf4(KF4)}` },
+  P1 && { q: "Will B50 need new land?", href: "#palm", a: CL.p1(P1) },
+  F1U.length && { q: "Did the food estates clear forest and grow food?", href: "#food", a: [F1_SAID, ...F3U.map((id) => CL.f3(F3[id], s3(id)))].join(" ") },
+  C72 && { q: "Did the promises work?", href: "#promises", a: CL.c72(C72) },
+  L4 && L5 && { q: "Do satellites catch clearing as it happens?", href: "#alerts", a: `${CL.l4(L4)} ${CL.l5(L5)}` },
+].filter(Boolean);
+const GL_WHAT = `The method and the evidence behind the main page's answers to eight questions about Indonesia's forest, with each test's rule, written down on ${said(SPEC.written)} before it ran, and its result.`;
+const GL_WHY = "The figures used in the arguments about palm oil, nickel, food estates and haze come from records that count different things. A reader who knows which is which can use them; one who does not will compare the wrong numbers.";
+
+// ── the inputs table ───────────────────────────────────────────────────────────────────────────────────────────
+const INPUTS = [
+  ["University of Maryland, Global Forest Change", `v1.13, ${FIRST}–${LAST}, 30 m; pixels with at least 30% canopy in 2000`, "Every loss figure", "CC BY 4.0"],
+  ["University of Maryland, primary humid tropical forest", `${FIRST} (Turubanova et al. 2018)`, "Defines old-growth forest", "No licence stated; credited as its makers ask; used for sums only, never shown"],
+  ["University of Maryland GLAD, forest loss due to fire", `${FIRST}–${LAST}, the South and Southeast Asia and Australia mosaic`, "Fire's share of loss; fire-killed forest", "CC BY 4.0"],
+  ["WRI and Google DeepMind, drivers of forest loss", `v1.3, ${FIRST}–${LAST}, 1 km`, "Mining and energy cells; each regency's main cause", "CC BY 4.0"],
+  ["Descals et al. 2024, oil palm extent", "2021, 10 m", "Oil palm after the 2015–16 fires", "CC BY 4.0"],
+  ["Gaveau, Descals and Salim 2026, burned area", "2019, from Sentinel-2", "Land burned in 2019", "CC BY 4.0"],
+  ["MapBiomas Indonesia", "Collection 5, 2018 and 2025", "Land cover before and after the 2019 fires", "CC BY-SA 4.0; statistics only"],
+  ["RADD alerts (Wageningen University), on Global Forest Watch", `the version of ${RADDV} for the tests; one pull of ${A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map`, "The two alert tests; the 2026 map", "CC BY 4.0"],
+  ["Global Forest Watch, peat", "composite of 15 March 2023", "Peat or not", "CC BY 4.0"],
+  ["geoBoundaries, provinces", "34 provinces, before Papua's 2022 split; from OpenStreetMap", "Provinces, islands, map outlines", "ODbL 1.0, © OpenStreetMap contributors"],
+  ["geoBoundaries, regencies", `${RG ? int(RG.units.length) : "—"} regencies of 2020; from BPS, WFP and OCHA ROAP`, "Your regency; the food-estate units", "CC BY 3.0 IGO"],
+  ["Trase, tables of TheTreeMap data", "clearing for industrial oil palm and pulpwood, and all clearing, by year", "Plantations' share; clearing and price", "CC BY 4.0 for what Trase displays"],
+  ["World Bank, the Pink Sheet", "palm oil price, yearly, real 2010 US$", "Clearing and price", "CC BY 4.0"],
+  ["BPS", "oil palm statistics, 2017–2025 editions; rice by regency from its area-sampling survey", "B50 arithmetic; rice output", "Free to use with citation, under BPS's terms"],
+  ["GAPKI", "annual statements, 2021–2025", "B50 arithmetic", "Figures quoted"],
+  ["The forestry ministry", `net deforestation, as published, ${L2?.pairs?.[0]?.from ?? ""}–${L2?.pairs?.[L2.pairs.length - 1]?.to ?? ""}`, "The official and satellite records", "Figures quoted"],
+];
+
+// ── the checks table: each test, its rule in short, its outcome and the sentence it allows ───────────────────
+const CHECKS = [
+  L3 && { id: "L-3", rule: `The east's share of old-growth loss, ${span(...L3.mark.before)} against ${span(...L3.mark.after)}: moved east if it rose ${f(L3.mark.min_rise_points, 0)} points or more and the east kept ${pc(L3.mark.min_east_kept, 0)} of its hectares`, c: L3, text: CL.l3(L3) },
+  C32 && { id: "C3-2", rule: `Mining and energy cells: nickel country's loss in ${span(...C32.mark.after)} over ${span(...C32.mark.before)} at least ${f(C32.mark.min_ratio, 1)} times, and above coal country's`, c: C32, text: `${CL.c32(C32)} ${CL.c32Numbers(C32)}` },
+  KF3A && { id: "KF-3a", rule: `Fire-killed forest planted with oil palm by 2021 at least ${f(KF3A.mark.opened_rr, 0)} times as often as similar forest that did not burn, the interval's lower end above ${f(KF3A.mark.opened_lower, 0)}`, c: KF3A, text: `${CL.kf3a(KF3A)} Ratio ${f(KF3A.value, 2)}, 95% interval ${ci(KF3A)}.` },
+  KF3B && { id: "KF-3b", rule: `… and at most ${f(KF3B.mark.direct_rr, 1)} times as often as forest cleared without fire, the interval's upper end below ${f(KF3B.mark.direct_upper, 2)}`, c: KF3B, text: `Fire-killed forest was planted ${CL.kf3b(KF3B).replace(/^but /, "")} Ratio ${f(KF3B.value, 2)}, 95% interval ${ci(KF3B)}.` },
+  KF4 && { id: "KF-4", rule: `Natural land burned in ${KF4.mark.burn_year}, plantation or farm by ${KF4.mark.after_year}: consistent with ${pc(KF4.mark.statement, 0)} if the interval includes it; well below if it stays under ${pc(KF4.mark.well_below_upper, 0)}`, c: KF4, text: CL.kf4(KF4) },
+  P1 && { id: "P-1", rule: `A full year of B50 in ${P1.year} on today's planted area: fits if the gap is zero or less on the yield trend; needs new land or lower exports if it is above zero at both yields. Not blind`, c: P1, text: CL.p1(P1) },
+  ...F1U.map((id) => ({ id: `F-1 · ${F1[id].unit}`, rule: `Tree cover loss after the start over before, at least ${f(F1._mark.rose_ratio, 0)} times the neighbours' change and ${int(F1._mark.rose_excess_ha)} ha beyond their trend`, c: F1[id], text: `${CL.f1(F1[id], s1(id))}${F1[id].status === "No measurable change" ? ` ${CL.f1Ratios(F1[id], s1(id))}` : ""}` })),
+  ...F3U.map((id) => ({ id: `F-3 · ${F3[id].unit}`, rule: `BPS rice output after over before, against the neighbours: rose if ${f(F3._mark.rose * 100, 0)} points or more above their change`, c: F3[id], text: CL.f3(F3[id], s3(id)) })),
+  C72 && { id: "C7-2", rule: `The price link of ${C72.chart?.fits.late.from}–${C72.chart?.fits.late.to} under ${f(C72.mark?.ratio, 1)} times that of ${C72.chart?.fits.early.from}–${C72.chart?.fits.early.to}, the gap with a one-sided p below ${f(C72.mark?.p, 2)}`, c: C72, text: `${CL.c72(C72)} Slopes ${f(C72.value.b1, 2)} and ${f(C72.value.b2, 2)}; one-sided p of the gap ${f(C72.value.p_diff_one_sided, 4)}.` },
+  L4 && { id: "L-4", rule: `${LAST}'s old-growth loss with a radar alert dated ${said(L4.mark.window[0])} to ${said(L4.mark.window[1])}: catches most if ${pc(L4.mark.mark, 0)} or more`, c: L4, text: CL.l4(L4) },
+  L5 && { id: "L-5", rule: `High-confidence alert area of ${said(L5.mark.window[0])} to ${said(L5.mark.window[1])} that shows as loss in ${orJoin(L5.mark.loss_years)}: mostly right if ${pc(L5.mark.mark, 0)} or more`, c: L5, text: CL.l5(L5) },
+].filter(Boolean);
+
+// ── the closing ────────────────────────────────────────────────────────────────────────────────────────────────
+const SILVER = `One hopeful fact: in ${LAST} Indonesia lost ${pc(BELOW, 0)} less old-growth forest than at the ${PEAK} peak.`;
+const SILVER_FIG = `Even with the rise since ${LOW.y}, ${LAST}'s loss was ${kha(og25)} ha against ${kha(ogPeak)} ha.`;
+const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), GL_WHAT, GL_WHY, ...INPUTS.flat(), ...CHECKS.map((c) => `${c.rule} ${c.text}`), SILVER,
+  ...Object.values(AMD_SAID), ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat()];
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
+const why = (id) => EXP[id] ?? [];
+const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1: LAST, y0: 0, xticks: o.narrow ? [2001, 2009, 2017, 2025] : [2001, 2005, 2009, 2013, 2017, 2021, 2025],
+  yfmt: (v) => `${f(v / 1e6, 1)}M`, r: o.narrow ? 16 : 118,
+  series: [{ cls: "k-4", pts: YRS.map((y, i) => ({ x: y, y: TCL[i] })), end: o.narrow ? "" : "tree cover loss" },
+    { cls: "k-2", dots: true, pts: YRS.map((y, i) => ({ x: y, y: OG[i] })), end: o.narrow ? "" : "old-growth" }],
+  tips: YRS.map((y, i) => ({ x: y, text: `${y}\nOld-growth forest: ${int(OG[i])} ha\nAll tree cover loss: ${int(TCL[i])} ha` })),
+  aria: `Old-growth forest lost each year in Indonesia, ${FIRST} to ${LAST}, beside all tree cover loss, which includes plantation harvests` }), null, {}, {});
 ---
 <html lang="en" data-case="forest" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
-         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
-         openstudy app serves the icon at the host root, so an absolute path reaches it
-         from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
-         WhatsApp: there was nothing to render. Each case already ships a screenshot named
-         for its slug, so the card shows the instrument itself. Absolute URL and a raster
-         file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
-    <meta name="twitter:description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta name="twitter:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:image:width" content="720" />
-    <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Does a Mill Catchment Tell You Anything?" />
-    <title>Does a Mill Catchment Tell You Anything?</title>
-    <meta name="description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <meta property="og:title" content={`${QUESTION} — technical article`} />
+    <title>{QUESTION} — technical article</title>
+    <meta name="description" content={STANDFIRST} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · <span class="nb">RADD ALERTS {ver(A.vintages.radd)}</span></span>
+      <span class="stamp dim">TECHNICAL ARTICLE · DATA TO <span class="nb">{ym(W.to).toUpperCase()}</span></span>
     </header>
 
     <main id="content">
-    <article>
+    <article class="ta">
       <div class="masthead">
-        <span class="eyebrow">METHODS &amp; VALIDATION · FOREST &amp; COMMODITY WATCH</span>
-        <h1>Does a mill catchment tell you anything?</h1>
-        <p class="standfirst">We tested whether a clearing alert inside a palm oil mill's
-        {R.mill_radius_km} km sourcing catchment says anything about palm oil. Nationally,
-        {pct(H.alert, 1)} of alerted hectares fall inside a catchment, but so does
-        {pct(H.domain_base, 1)} of the forest where an alert can be raised. That is {H.lift} times
-        what chance would give, and in Riau it is no better than chance. Catchments also overlap:
-        an alerted hectare inside one is inside {ID.mills.mean_over_alert_ha_in_catchment.toFixed(2)}
-        on average, so proximity cannot say which mill was involved.</p>
+        <span class="eyebrow">INDONESIA'S FOREST · METHODS AND RESULTS</span>
+        <h1>{QUESTION}</h1>
+        <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
-          <div><dt>What this is</dt><dd>A test of the palm oil link and other headline numbers on
-            this case's dashboard, against base rates, published studies and Global Forest Watch's
-            totals. It uses the dashboard's {num(R.events)} radar-detected clearings,
-            {R.first_date} to {R.last_date}.</dd></div>
-          <div><dt>Why it matters</dt><dd>Due-diligence teams and NGOs use the catchment flag to
-            link clearing to palm oil. It narrows the search on the Kalimantan and Papua frontier,
-            says nothing in the palm heartland, and cannot name a mill.</dd></div>
-          <div><dt>What you can use</dt><dd>A test for any "near a mill" claim: put the base rate
-            beside the share, report a {C.best_radius.km} km radius too, and count the mills sharing
-            each hectare. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows both
-            shares by province.</dd></div>
+          <div><dt>What this is</dt><dd>{GL_WHAT} The <a href={`${CASE_BASE}/`}>main page</a> tells it plainly, with the maps.</dd></div>
+          {ANSWERS.length > 0 && <div id="short"><dt>The short answers</dt><dd><ul class="qa">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}
+          <div><dt>Why it matters</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can use</dt><dd>Each test's rule and result, the definitions behind every hectare, and the sources with their licences. On the main page,
+            the <a href={`${CASE_BASE}/#regency`}>regency finder</a> gives the figures for your regency and the <a href={`${CASE_BASE}/#b50`}>B50 calculator</a> redoes the
+            arithmetic with your own yield. Terms are explained in the glossary below.</dd></div>
         </dl>
         <div class="byline">
-          <span>openstudy.id</span>
-          <span>RADD alerts {ver(A.vintages.radd)}</span>
-          <span>{num(R.events)} events · {num(R.ha)} ha</span>
+          <span>openstudy.id</span><span>Data to {ym(W.to)}</span>
+          <span>Eight questions · {word(TESTS.length)} tests set before they ran</span>
         </div>
       </div>
 
@@ -497,11 +217,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <span>Plain-language glossary</span>
           <span class="gcount">{__glossary.length} terms this article uses</span>
         </summary>
-        <p class="glossary-lede">
-          Written for someone who knows the subject and not this vocabulary. The instrument
-          and measurement terms come first, because those are the ones a specialist in the
-          subject has no reason to know; the statistics follow.
-        </p>
+        <p class="glossary-lede">Written for someone who knows the subject and not this vocabulary.</p>
         <dl>
           {__glossary.map((g) => (
             <div>
@@ -514,496 +230,316 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section class="abstract">
         <h2>Abstract</h2>
-        <p><b>Question.</b> Weekly radar alerts can say <i>where</i> forest was disturbed. The case
-        goes further and says <i>whose commodity system it was disturbed in</i>. We ask how much of
-        that second claim survives the base rate, the size filter, and the difference between
-        tree-cover loss and deforestation.</p>
-        <p><b>Method.</b> We re-derive every headline from the case's own published outputs, then add
-        three tests it never ran: a lattice sample of the alert instrument's entire detection domain
-        with the distance to the nearest of {num(R.n_mills)} mills at every point ({num(C.domain_ha)} ha
-        sampled at {C.lattice_m} m); a crossing of {lossYears} Hansen tree-cover loss with mapped
-        plantation extent and the 2001 primary-forest mask at native 30 m; and a recomputation of
-        the catchment share with the {R.min_cluster_ha} ha event floor removed.</p>
-        <p><b>Findings.</b> <b>{pct(H.domain_base, 1)}</b> of the land where an alert
-        can physically be raised is <i>already</i> within {R.mill_radius_km} km of a mill, and
-        {pct(H.land_base, 1)} of all Indonesian land is. The observed {pct(H.alert, 1)} is therefore a
-        lift of <b>{H.lift}×</b> over chance, not a finding of near-universal palm linkage — and on
-        unfiltered alert hectares it falls to {pct(H.unfiltered, 1)}, a lift of {H.unfiltered_lift}×.
-        The lift is <b>{C.best_radius.lift}×</b> at {C.best_radius.km} km — of the
-        {(C.radii as number[]).length} radii tested only {worseThan50} discriminate less than the
-        published {R.mill_radius_km} km. In Riau, where the case's own linkage check passes at
-        {pct(g4.riau_linked_share, 1)}, the base rate is {pct(riau.domain_base_50, 1)}: the check
-        cannot fail. Attribution is not identified either — a mean of
-        <b>{ID.mills.mean_over_alert_ha_in_catchment.toFixed(2)} mills</b> claim every in-catchment
-        hectare, and the per-mill pressure the page ranks sums to <b>{ID.double_count}×</b> the
-        hectares that exist. Separately, <b>{pct(L.grand_plantation_share, 1)}</b> of Indonesia's
-        {mha(L.grand_total_ha)} of {lossYears} tree-cover loss falls inside land already mapped as
-        plantation — the loss-is-not-deforestation gap, measured rather than asserted. The processing
-        itself reconciles: our recomputed primary-forest loss lands within
-        {L.primary_reconciliation_pct["2024"]}% of GFW's published Indonesian figure.</p>
-        <p><b>Conclusion.</b> This is a <i>triage</i> instrument, not an <i>attribution</i>
-        instrument. Read as "which weeks and which frontiers deserve a look", it is strong and
-        carefully built. Read as "three-quarters of this clearing belongs to the palm supply
-        chain", it says less than it appears to, and in the palm heartland it says nothing at all.</p>
+        <p><b>Question.</b> Is Indonesia's forest still disappearing: how fast, where, for what, and do the programs, the promises and the alerts change that?</p>
+        <p><b>Data.</b> The University of Maryland's yearly map of tree cover loss, {FIRST}–{LAST}, inside its map of humid tropical primary forest in {FIRST} ("old-growth forest");
+          its map of loss caused by fire; a 1 km map of the main driver of loss; oil palm, burned-area and land-cover maps; radar alerts; and published tables of plantation
+          clearing, prices, oil palm output and rice output by regency.</p>
+        <p><b>Design.</b> {Word(TESTS.length)} tests, each with its outcomes and marks, were written down on {said(SPEC.written)} before any was computed{AMD.length > 0 && `; ${word(AMD.length)} amendments the same day each came before any value it touches`}.
+          {" "}{Word(Object.keys(MS).length)} results that were visible beforehand are reported as measurements, not judged. {Word(Object.keys(COND).length)} more tests wait for data under a usable licence.</p>
+        <p><b>Findings.</b> {L1 && CL.l1(L1)} {L3 && CL.l3(L3)} {C31 && CL.c31(C31)} {C32 && CL.c32(C32)} {KF3A && CL.kf3(KF3A, KF3B)} {KF4 && CL.kf4(KF4)} {P1 && CL.p1(P1)}
+          {" "}{F1_SAID} {F3U.map((id) => CL.f3(F3[id], s3(id))).join(" ")} {C72 && CL.c72(C72)} {L4 && CL.l4(L4)} {L5 && CL.l5(L5)}</p>
+        <p><b>Conclusion.</b> Yes, still disappearing, and rising again since {LOW.y}; what is said about it depends on which record is read. {SILVER}</p>
       </section>
 
-      <nav class="toc">
-        <a href="#s1">1 · The claim under test</a><a href="#s2">2 · What the literature attributes</a>
-        <a href="#s3">3 · Data and instrument</a><a href="#s4">4 · Loss is not deforestation</a>
-        <a href="#s5">5 · The base rate</a><a href="#s6">6 · The wrong radius</a>
-        <a href="#s7">7 · The size floor</a><a href="#s8">8 · Eight mills per hectare</a>
-        <a href="#s9">9 · The sensor's domain</a><a href="#s10">10 · What agreement measures</a>
-        <a href="#s11">11 · What reconciles</a><a href="#s12">12 · What follows for decisions</a>
-        <a href="#s13">13 · Corrections</a><a href="#refs">References</a>
+      <nav class="toc" aria-label="Sections">
+        <a href="#data">1 · Data</a><a href="#method">2 · Method and rules</a><a href="#fast">3 · How fast</a><a href="#where">4 · Where</a>
+        <a href="#causes">5 · Causes</a><a href="#fire">6 · Fire</a><a href="#palm">7 · Oil palm</a><a href="#food">8 · Food estates</a>
+        <a href="#promises">9 · Promises</a><a href="#alerts">10 · Alerts</a><a href="#checks">11 · How sure we are</a><a href="#limits">12 · Limits</a>
+        <a href="#answer">13 · The answer</a><a href="#refs">Sources</a>
       </nav>
 
-      <section id="s1">
-        <h2><span class="num">1</span> The claim under test</h2>
-        <p>Global Forest Watch already publishes the pixels. This case's stated contribution is what
-        comes after them: every alert is clustered into a disturbance <i>event</i> and then tested
-        against mapped oil-palm extent, against the {R.mill_radius_km} km fresh-fruit-bunch catchment
-        of every mill on the Universal Mill List, and against peat and primary forest. The headline
-        that falls out — {pct(R.linked_share_ha, 1)} of alerted hectares linked to palm or a mill — is
-        the number a compliance desk would quote.</p>
-        <p>Three separate questions hide inside it, and the page answered only the first.
-        <b>Where</b> was forest disturbed? <b>How unusual</b> is it that the disturbance sits inside a
-        catchment? And <b>who</b>, if anyone, caused it? The first is measurement. The second needs a
-        denominator. The third needs a chain of custody that no proximity test can supply. This
-        review supplies the denominator and then asks what is left.</p>
-      </section>
-
-      <section id="s2">
-        <h2><span class="num">2</span> What the literature actually attributes to oil palm</h2>
-        <p><a href="#ref-austin">Austin et al. (2019)</a>, working from visually interpreted sample
-        plots, attribute <b>{pct(LIT.austin.palm, 0)}</b> (90% CI {pct(LIT.austin.lo, 0)}–{pct(LIT.austin.hi, 0)})
-        of Indonesian deforestation between 2001 and 2016 to oil palm, against {pct(LIT.austin.grass, 0)}
-        to grassland and shrubland, {pct(LIT.austin.smallAg, 0)} to small-scale agriculture and
-        {pct(LIT.austin.timber, 0)} to timber plantations. The palm share is not stable: it peaked near
-        {pct(LIT.austin.palmPeak, 0)} in 2008–09 and fell below {pct(LIT.austin.palmLate, 0)} by
-        2014–16.</p>
-        <p><a href="#ref-gaveau">Gaveau et al. (2022)</a>, mapping plantations directly, find
-        {LIT.gaveau.toPalmMha} Mha of old-growth forest converted to oil palm in 2001–2019 —
-        <b>{pct(LIT.gaveau.palmShareOfLoss, 0)}</b> of the {LIT.gaveau.lossMha} Mha lost. Globally,
-        <a href="#ref-curtis">Curtis et al. (2018)</a> attribute only {pct(LIT.curtis.commodity, 0)}
-        of forest loss to permanent commodity-driven deforestation, with {pct(LIT.curtis.forestry, 0)}
-        to forestry rotations that are not deforestation at all.</p>
-        <p class="pull">Every published estimate of palm's causal share of Indonesian forest loss sits
-        between {pct(LIT.austin.palm, 0)} and {pct(LIT.gaveau.palmShareOfLoss, 0)}. This page's
-        {pct(R.linked_share_ha, 0)} is two to three times higher — because it is not measuring the
-        same thing. It measures proximity, and proximity is cheap.</p>
-      </section>
-
-      <section id="s3">
-        <h2><span class="num">3</span> Data, and what the instrument actually is</h2>
-        <p><b>Alerts.</b> RADD alerts {ver(A.vintages.radd)} — Sentinel-1 C-band radar, {LIT.radd.revisitLo}–{LIT.radd.revisitHi}
-        day revisit, {LIT.radd.mmuHa} ha minimum mapping unit, unaffected by cloud
-        (<a href="#ref-reiche">Reiche et al. 2021</a>, who validate confirmed alerts at
-        {pct(LIT.radd.falsePos, 0)} false positives and {pct(LIT.radd.falseNeg, 0)} false negatives).
-        The record runs {R.first_date} → {R.last_date}; {pct(R.hi_conf_ha_share, 1)} of the hectares in
-        the event table are high-confidence, so the confidence flag is not where the risk lies.</p>
-        <p><b>Events.</b> Alert pixels are clustered 8-connected within a 28-day window and events
-        below {R.min_cluster_ha} ha are dropped, leaving {num(R.events)} events and {num(R.ha)} ha.
-        A further {num(R.dropped_outside_events)} events / {num(R.dropped_outside_ha)} ha are clipped
-        away as Malaysian, Bruneian, Papua New Guinean or Timorese — the 10-degree radar tiles are not
-        country-clipped, and without that clip a quarter of the "national" total belongs to somebody
-        else.</p>
-        <p><b>Linkage.</b> Mapped plantation is the Spatial Database of Planted Trees (SDPT v2,
-        version {ver(A.vintages.palm)}), peat is Global Forest Watch's peatland extent (version
-        {ver(A.vintages.peat)}), primary forest is the 2001 regional primary-forest map (version
-        {ver(A.vintages.primary)}). Mill catchments are computed from
-        {num(R.n_mills)} Universal Mill List points with a KD-tree on the unit sphere. The
-        {R.mill_radius_km} km radius is the industry convention: fresh fruit bunches must reach a mill
-        within roughly a day of cutting, which historically bounded sourcing at about that distance.</p>
-        <p class="caveat"><b>What this review adds.</b> Three tests: (a) a {C.lattice_m} m
-        lattice over the instrument's entire detection domain with the
-        mill distance at every sample; (b) {lossYears} Hansen loss crossed with plantation extent and
-        the primary-forest mask at native 30 m; (c) the catchment share recomputed on unfiltered alert
-        hectares. All three tests use only data the case already uses; nothing new was brought in.</p>
-      </section>
-
-      <section id="s4">
-        <h2><span class="num">4</span> Finding one — loss is not deforestation, and the gap is measurable</h2>
-        <p>The single most common misreading in this literature is that Hansen tree-cover loss is
-        deforestation. It is not: <a href="#ref-hansen">Hansen et al. (2013)</a> define it as
-        stand-replacement disturbance, and it counts an oil-palm block being replanted or an acacia
-        stand being harvested exactly as it counts primary forest being cleared. The case states that
-        caveat in prose and publishes the KLHK divergence panel. It had never measured it. We did.</p>
-        <figure>
-          <Fragment set:html={F1} />
-          <figcaption><b>Figure 1.</b> Indonesian tree-cover loss {lossYears} at ≥30% canopy,
-          {mha(L.grand_total_ha)} in total, split by whether the pixel sits inside land that
-          SDPT v2 maps as planted trees. Dashed line: that share, on the right axis. Hover a year.</figcaption>
-        </figure>
-        <p><b>{pct(L.grand_plantation_share, 1)}</b> of all Indonesian tree-cover loss since
-        {L.years[0]} — {mha(L.grand_plantation_ha)} of {mha(L.grand_total_ha)} — falls inside land
-        already mapped as plantation: {L.grand_by_class_mha.oil_palm} Mha oil palm,
-        {L.grand_by_class_mha.rubber} Mha rubber, {L.grand_by_class_mha.wood_fibre} Mha wood fibre.
-        The share is not constant. It rose to <b>{pct(L.share_peak, 0)}</b> in {L.share_peak_year},
-        during the palm expansion boom, and has fallen to <b>{pct(L.share_last, 0)}</b> by
-        {L.years[L.years.length - 1]}.</p>
-        <p>That fall is itself the most interesting number in the figure, and it agrees with
-        <a href="#ref-austin">Austin et al.</a>'s finding that palm's share of deforestation collapsed
-        after 2012 and with <a href="#ref-gaveau">Gaveau et al.</a>'s finding that expansion had
-        returned to pre-2004 levels by 2019. Three independent methods — Austin et al.'s, Gaveau et al.'s,
-        and this review's own map crossing — see the same turn.</p>
-        <p class="caveat"><b>What this measurement cannot do.</b> SDPT is a single 2023-vintage
-        extent, so loss inside today's plantation in 2004 is the <i>conversion</i> that created the
-        estate, while the same pixel class in 2024 is far more likely to be a rotation. The number
-        bounds the definitional gap; it does not partition it into conversion and harvest. Doing that
-        properly needs a plantation-establishment year, which no openly licensed Indonesian layer
-        supplies.</p>
-      </section>
-
-      <section id="s5">
-        <h2><span class="num">5</span> Finding two — half the country is already inside a catchment</h2>
-        <p>A {R.mill_radius_km} km circle drawn around each of {num(R.n_mills)} mills is a large object.
-        The question the page never asked is how much of Indonesia those circles already cover. We
-        answered it by sampling the instrument's own detection domain — the 2001 primary humid-tropical
-        forest mask, which is exactly where RADD is permitted to raise an alert — on a
-        {C.lattice_m} m lattice, and measuring the great-circle distance to the nearest mill at every
-        one of those samples.</p>
-        <figure>
-          <Fragment set:html={F2} />
-          <figcaption><b>Figure 2.</b> Cumulative share of area within a given distance of the nearest
-          mill. Blue-grey: all {mha(C.land_ha, 1)} of Indonesian land. Teal: the {mha(C.domain_ha, 1)}
-          where an alert is physically possible — the correct null. Amber and umber: alerted hectares,
-          with and without the event-size floor.</figcaption>
-        </figure>
-        <div class="stat-row">
-          <div class="stat"><span class="sv">{pct(H.land_base, 1)}</span><span class="sl">of all Indonesian land is within {R.mill_radius_km} km of a mill</span></div>
-          <div class="stat"><span class="sv teal">{pct(H.domain_base, 1)}</span><span class="sl">of the alert domain is — the base rate</span></div>
-          <div class="stat"><span class="sv loss">{pct(H.alert, 1)}</span><span class="sl">of alerted hectares are — the published number</span></div>
-          <div class="stat"><span class="sv">{H.lift}×</span><span class="sl">the lift, which is what the headline is worth</span></div>
+      <!-- ── 1 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="data">
+        <h2><span class="num">1</span> Data and licences</h2>
+        <p>Every measurement is computed on open data. The concession maps for Indonesia carry no open licence, so they are not used; the map of the state forest estate
+          has none either, so it is never drawn. No company is named.</p>
+        <div class="tablewrap">
+          <table class="inputs">
+            <caption>Inputs, with what each is used for and its licence.</caption>
+            <thead><tr><th scope="col">Data</th><th scope="col">Version and coverage</th><th scope="col">Used for</th><th scope="col">Licence</th></tr></thead>
+            <tbody>{INPUTS.map(([a, b, c, d]) => <tr><th scope="row">{a}</th><td data-l="Version">{b}</td><td data-l="Used for">{c}</td><td data-l="Licence">{d}</td></tr>)}</tbody>
+          </table>
         </div>
-        <p>So the headline is not empty — alerted hectares really are {H.lift} times more likely to sit
-        inside a catchment than a random hectare of alertable forest. But the informative statement is
-        the lift, not the share. Quoting {pct(H.alert, 1)} without {pct(H.domain_base, 1)} beside it
-        invites a reader to conclude that three-quarters of Indonesian forest disturbance is
-        palm-related, which is roughly three times what the literature attributes to palm (§2) and is
-        not what the number says.</p>
-        <figure>
-          <Fragment set:html={F3} />
-          <figcaption><b>Figure 3.</b> Base rate against observed share, by province, ordered by lift.
-          Teal is the base rate, umber the alerted share, the number at the right is the ratio.
-          Provinces with at least 5,000 alerted hectares. Hover a row.</figcaption>
-        </figure>
-        <p class="pull">The signal is strongest exactly where mills are scarce, and vanishes where
-        they are dense. In {nkal.province} the lift is {nkal.lift_50}×; in {wpap.province},
-        {wpap.lift_50}×. In {jambi.province} it is {jambi.lift_50}× and in Riau {riau.lift_50}× — which
-        is to say, none.</p>
-        <p>This inverts the product. A mill-catchment flag in Riau distinguishes nothing, because
-        {pct(riau.domain_base_50, 1)} of Riau's alertable forest is inside a catchment already. The
-        same flag on the Kalimantan and Papua frontier is genuinely discriminating. The case's own
-        linkage check — Riau's linked share must exceed {pct(g4.floor, 0)}, and it reaches
-        {pct(g4.riau_linked_share, 1)} — is therefore <b>a check that could not have failed</b>. It
-        also compares a proximity share against a floor drawn from Gaveau et al.'s <i>direct
-        conversion</i> figure, which is a different quantity. Both problems are ours to fix, and §13
-        records what we changed.</p>
       </section>
 
-      <section id="s6">
-        <h2><span class="num">6</span> Finding three — the published radius is near the bottom of the range</h2>
-        <p>If proximity to a mill carries information, it should carry more of it close in. The base
-        rate makes that testable at any radius, because both numerator and denominator are recomputed
-        together.</p>
-        <figure>
-          <Fragment set:html={F4} />
-          <figcaption><b>Figure 4.</b> Enrichment of alerted hectares over the base rate, by
-          catchment radius. Green marks the maximum, umber the radius the case publishes. Hover a bar
-          for the underlying shares.</figcaption>
-        </figure>
-        <p>The lift peaks at <b>{C.best_radius.lift}× at {C.best_radius.km} km</b> — where
-        {pct(C.best_radius.base, 1)} of the domain sits but {pct(C.best_radius.alert, 1)} of alerted
-        hectares do — and decays monotonically to {H.lift}× at {R.mill_radius_km} km and
-        {(C.national["100"] as any).lift_vs_domain}× at 100 km. Of the {(C.radii as number[]).length}
-        radii tested, only {worseThan50} discriminate less than the one the case publishes.</p>
-        <p>That is not an argument for abandoning {R.mill_radius_km} km, which is the industry's own
-        sourcing convention and the number a trader recognises. It is an argument for publishing the
-        {C.best_radius.km} km class alongside it. A hectare within {C.best_radius.km} km of a mill is
-        three times more surprising than chance; a hectare within {R.mill_radius_km} km is
-        {H.lift} times. Those are different signals and they should not share a colour.</p>
+      <!-- ── 2 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="method">
+        <h2><span class="num">2</span> Method and the rules</h2>
+        <h3 class="sub">One definition of forest</h3>
+        <p><b>Old-growth forest</b> is land on the University of Maryland's map of humid tropical primary forest in {FIRST}, minus tree cover loss since. Old-growth loss in a year
+          is the map's pixels with tree cover loss that year. <b>Tree cover loss</b> is every loss pixel with at least 30% canopy in 2000, plantation harvests included; it is
+          shown beside old-growth loss and never called forest loss. {F("primary_vs_natural")?.claim}</p>
+        <h3 class="sub">Grid, places and intervals</h3>
+        <p>Everything is computed on the loss map's grid of 0.00025° (about 28 m), with each pixel's exact area on the WGS84 ellipsoid. Other layers are read at each pixel's centre.
+          Provinces are the 34 of before Papua's 2022 split, and Indonesia is every pixel whose centre falls in one; regencies are those of 2020. "The east" is Sulawesi, Maluku and
+          Papua. Where a test has an interval, it comes from resampling quarter-degree squares, two thousand draws with a fixed seed, as a 95% percentile interval. Maps are drawn
+          from sums over squares of 0.05°, never from pixels.</p>
+        <h3 class="sub">The rules, and what was seen before</h3>
+        <p>The tests, the outcomes each could take and their marks were written down on {said(SPEC.written)}, before any was computed. A test's method, window and mark may not
+          change after its result is seen.</p>
+        <p>Some results could be seen while researching, so no test can claim to be blind to them: the national series of tree cover loss and old-growth loss, and the ministry's,
+          Auriga's, MapBiomas's and JRC's national figures; the east's share in other records; TheTreeMap's cause shares and its yearly plantation clearing, and published figures for
+          nickel concessions; the driver map's wildfire share by year, unpublished tables on MapBiomas of what forest burned in 2015 had become, and the published fire studies;
+          published clearing figures for the food estates and Central Kalimantan's province-wide rice output; the published evaluations of the promises; and the published
+          accuracy of the alerts. A rough version of the B50 arithmetic was made while writing its rule, so that test is marked as not blind.</p>
+        <p>So four results are reported as measurements, not judged: whether old-growth loss is rising again, whether the official and satellite records move together,
+          plantations' share of clearing, and fire's share of loss.</p>
+        {AMD.length > 0 && <><p>{Word(AMD.length)} amendments followed on {said(AMD[0].date)}, each written before any value it touches was computed:</p>
+          <ol class="amend">{AMD.map((a) => <li>{AMD_SAID[a.n] ? `${AMD_SAID[a.n].charAt(0).toUpperCase()}${AMD_SAID[a.n].slice(1)}.` : `${a.title}.`}</li>)}</ol></>}
       </section>
 
-      <section id="s7">
-        <h2><span class="num">7</span> Finding four — the headline is partly a product of the size floor</h2>
-        <p>The event table keeps only clusters of at least {R.min_cluster_ha} ha. The page stated the
-        consequence for the reconciliation provinces — the floor keeps
-        {pct(F.gate_keeps_focus_provinces, 0)} of alerted hectares there. Nationally it keeps
-        <b>{pct(F.keeps, 1)}</b>: {num(F.event_table_ha)} ha survive out of {num(F.unfiltered_ha)} ha
-        of alert. That is a large filter, and filters are only harmless if they are random.</p>
-        <figure>
-          <Fragment set:html={F5} />
-          <figcaption><b>Figure 5.</b> Share of alerted hectares inside a catchment, by event size.
-          Bar height is the hectares in the band. The three dashed rules are the base rate, the
-          unfiltered share and the published share. Hover a band.</figcaption>
+      <!-- ── 3 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="fast">
+        <h2><span class="num">3</span> How fast is the forest disappearing, and is it speeding up?</h2>
+        {L1 && <p class="pull">{kha(og25)} ha of old-growth forest were lost in {LAST}. {CL.l1(L1)}</p>}
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Old-growth forest lost each year, beside all tree cover loss</span><span class="pdeck">Hectares a year, {FIRST}–{LAST}. Tree cover loss includes plantation harvests.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>Old-growth forest</li><li><i class="k-ln k-4"></i>All tree cover loss</li></ul>
+          <div class="chartbox"><Fragment set:html={ogW} /></div>
+          <p class="psrc">Source: University of Maryland, Global Forest Change v1.13 (CC BY 4.0), inside the {FIRST} primary forest map. Our arithmetic.</p>
         </figure>
-        <p>It is not random. Mill distance falls steadily with event size: the median for
-        {(F.by_size as any[])[0].band} ha events is {(F.by_size as any[])[0].median_mill_km} km, for
-        20–100 ha events {(F.by_size as any[])[4].median_mill_km} km. Small clearings — smallholder
-        plots, roadside encroachment, staged clearing — sit further from mills than large ones, and
-        the floor removes them preferentially.</p>
-        <p>Recomputing the catchment share on the unfiltered alert grid, with no size floor at all,
-        gives <b>{pct(F.unfiltered_within_50, 1)}</b> against the published
-        {pct(F.filtered_within_50, 1)} — a gap of <b>{F.gap_pp} percentage points</b>, and a lift over
-        the base rate of {H.unfiltered_lift}× rather than {H.lift}×. Roughly a third of the headline's
-        distance above chance is the size floor, not the landscape.</p>
-        <p class="caveat">The unfiltered comparator is coarse: the unfiltered alert grid used by the
-        alert-reconciliation check is {F.grid_deg ?? 0.05}° (about 5.5 km), so each cell's
-        mill distance is its centre's. Against a {R.mill_radius_km} km radius that blurs the boundary
-        symmetrically rather than shifting it, so the direction of the finding is safe even though the
-        second decimal is not.</p>
+        <p>The peak was {PEAK}, {int(ogPeak)} ha; the lowest year since then was {LOW.y}, {int(LOW.v)} ha.{L1 && <> The 2020–2022 average was {int(L1.mean_2020_2022)} ha a year and the 2023–2025 average {int(L1.mean_2023_2025)}.
+          By the research's own reading band, a change of {pc(L1.reading_band, 0)} or more either way counts as rising or falling; the change is {pc(L1.value, 1)}, so the series reads as {L1.reading}.</>}{" "}{F("umd_versions")?.claim}</p>
+        {GFW_YEARS.length > 0 && <p>Against Global Forest Watch's published totals: old-growth loss {GFW_YEARS.map((y) => `${int(at(OG, y))} ha against ${int(GP[y])} in ${y}`).join(", and ")};
+          tree cover loss {Object.keys(GT).map(Number).sort().map((y) => `${int(at(TCL, y))} ha against ${int(GT[y])} in ${y}`).join(", and ")}.</p>}
+        <p>Said simply, with fixed comparisons (a football pitch of {SAY.pitch_m?.[0]} by {SAY.pitch_m?.[1]} m, {SAY.pitch_ha} ha; Jakarta, {int(JAK)} ha; a year of {int(SAY.minutes_year)} minutes,
+          or {int(SAY.minutes_leap_year)} in a leap year): {LAST}'s loss is one pitch every {f(secsPerPitch(LAST), 0)} seconds, or {f(at(OG, LAST) / JAK, 1)} times the area of Jakarta.</p>
+        <h3 class="sub">The other records</h3>
+        <FactList items={facts(["ministry_net_defined", "ministry_net_2024", "ministry_gross_2024", "auriga_2025", "auriga_method_2025", "wri_scope_2025", "wri_2025", "tcl_not_deforestation"])} />
+        <h3 class="sub">Do the official and satellite records move together? (measured)</h3>
+        {L2 && <p>{CL.l2(L2)} The official period ending in a year is paired with that year.</p>}
+        {L2 && <div class="tablewrap"><table><caption>Year-to-year changes, hectares</caption><thead><tr><th scope="col">Step</th><th scope="col">Ministry, net</th><th scope="col">Old-growth, satellite</th><th scope="col">Same way</th></tr></thead>
+          <tbody>{L2.pairs.map((p) => <tr><th scope="row">{p.from}–{p.to}</th><td>{int(p.official_change)}</td><td>{int(p.umd_change)}</td><td>{p.same_sign ? "yes" : "no"}</td></tr>)}</tbody></table></div>}
+        <FactList items={facts(["official_year", "basemap_2020"])} />
       </section>
 
-      <section id="s8">
-        <h2><span class="num">8</span> Finding five — eight mills claim every hectare</h2>
-        <p>The case is careful in prose: "a mill cannot be blamed for a clearing inside its catchment
-        — a {R.mill_radius_km} km radius is a sourcing hypothesis, not a chain of custody." The
-        arithmetic underneath that sentence deserves the same care.</p>
-        <figure>
-          <Fragment set:html={F6} />
-          <figcaption><b>Figure 6.</b> Left: how many mills' catchments the average alerted hectare
-          falls inside. Right: the per-mill alert pressure the case ranks, summed, against the
-          hectares that actually exist in the same twelve months.</figcaption>
-        </figure>
-        <p>An alerted hectare inside a catchment is inside a mean of
-        <b>{ID.mills.mean_over_alert_ha_in_catchment.toFixed(2)}</b> catchments (median
-        {ID.mills.median}, 90th percentile {ID.mills.p90}, maximum {ID.mills.max}).
-        {pct(ID.mills.share_of_catchment_ha_with_2plus_mills, 1)} of in-catchment hectares are claimed
-        by two or more mills and {pct(ID.mills.share_of_catchment_ha_with_5plus_mills, 1)} by five or
-        more. "Linked to a mill" therefore names, on average, eight or nine suspects.</p>
-        <p>This propagates into the ranking. Summed over all {num(ID.n_mills)} mills, the alert pressure
-        the page publishes comes to {num(ID.pressure_sum_ha)} ha for the trailing twelve months,
-        against {num(ID.in_catchment_12m_ha)} ha of alert actually inside any catchment in that window
-        — an inflation of <b>{ID.double_count}×</b>. Each mill's number is a defensible statement about
-        <i>that</i> mill's neighbourhood; the column is not additive, and a reader who sums it, or who
-        compares two overlapping mills as though the hectares were disjoint, will be wrong.</p>
+      <!-- ── 4 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="where">
+        <h2><span class="num">4</span> Where is it disappearing now?</h2>
+        <FactList items={facts(["fwi_east", "auriga_papua"])} />
+        {L3 && <p><b>The rule.</b> Old-growth loss summed over {span(...L3.mark.before)} and over {span(...L3.mark.after)}, for the east and for Indonesia; S is the east's share in each window.
+          "Moved east" if S rose by at least {f(L3.mark.min_rise_points, 0)} percentage points and the east's later hectares are at least {pc(L3.mark.min_east_kept, 0)} of its earlier ones.
+          "Its share rose because the west fell" if S rose by that much but the east's hectares fell by more than {pc(1 - L3.mark.min_east_kept, 0)}. Otherwise "no clear shift east".
+          Both windows lie inside the years the University of Maryland reprocessed consistently.</p>}
+        {why("L-3").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("L-3").map((t) => <li>{t}</li>)}</ul></div>}
+        {L3 && <p class={`result ${CL.pill(L3).cls}`}><b>{CL.pill(L3).word}.</b> {CL.l3(L3)} The share rose {f(L3.value.rise_points, 1)} points; the east's loss went from {int(L3.value.east_ha_2011_2015)} to {int(L3.value.east_ha_2021_2025)} ha,
+          {" "}{pc(L3.value.east_kept, 1)} of its earlier level, while Indonesia's went from {int(L3.value.indonesia_ha_2011_2015)} to {int(L3.value.indonesia_ha_2021_2025)} ha.</p>}
+        {L3?.reported?.tree_cover_loss_variant && <p>Reported beside the test, on tree cover loss instead: the east's share was {pc(L3.reported.tree_cover_loss_variant.share_2011_2015, 1)}, then {pc(L3.reported.tree_cover_loss_variant.share_2021_2025, 1)}.</p>}
+        {L3 && <div class="tablewrap"><table><caption>Old-growth forest lost in each window, hectares, by island group</caption><thead><tr><th scope="col">Island group</th><th scope="col">{span(...L3.mark.before)}</th><th scope="col">{span(...L3.mark.after)}</th></tr></thead>
+          <tbody>{(SR.islands ?? []).map((k) => <tr><th scope="row">{k}{EAST.includes(k) ? " (east)" : ""}</th><td>{int(winSum(k, ...L3.mark.before))}</td><td>{int(winSum(k, ...L3.mark.after))}</td></tr>)}</tbody></table></div>}
       </section>
 
-      <section id="s9">
-        <h2><span class="num">9</span> Finding six — the sensor's domain decides most of the answer</h2>
-        <p>The case already publishes the most important structural fact about RADD in Indonesia:
-        {pct(A.domain.primary_share_of_alert_ha, 0)} of alerted hectares are inside 2001 primary
-        forest, because that mask <i>is</i> the detection domain. What it does not quantify is how
-        much of the palm system that excludes.</p>
-        <figure>
-          <Fragment set:html={F7} />
-          <figcaption><b>Figure 7.</b> Indonesian oil-palm extent in the layer this case stores,
-          against two published remote-sensed maps, and the fraction of it that lies inside the
-          detection domain. Alerts can only be raised inside the 2001 primary-forest mask, which
-          covers {pct(D.domain_share_of_land, 1)} of the country.</figcaption>
-        </figure>
-        <p>Only <b>{pct(D.palm_in_domain_share, 1)}</b> of the oil palm this case maps —
-        {mha(D.palm_in_domain_ha)} of {mha(D.sdpt_palm_ha)} — sits inside the domain. An estate that
-        was already plantation in 2001 cannot raise a RADD alert at all, so the
-        "palm — internal" class ({pct(R.by_class_share["PALM-INTERNAL"], 1)} of hectares) is not a measure
-        of replanting; it is a measure of the small part of the estate that used to be primary forest
-        and still carries the mask.</p>
-        <p class="caveat"><b>An assumption the case relied on that its data contradicts.</b> The
-        case assumed that SDPT v2 "under-maps smallholder palm relative to Descals' 10 m
-        remote-sensed extent", and concluded that the published palm-linked share is therefore
-        conservative. Measured on the same lattice, SDPT maps <b>{mha(D.sdpt_palm_ha)}</b> of
-        Indonesian oil palm against <a href="#ref-descals">Descals et al. (2021)</a>'s
-        {D.descals_mapped_mha} Mha mapped / {D.descals_estimate_mha} Mha estimated and
-        <a href="#ref-gaveau">Gaveau et al. (2022)</a>'s {D.gaveau_mapped_mha} Mha mapped /
-        {D.gaveau_adjusted_mha} Mha adjusted. It is <b>{D.sdpt_vs_descals}× Descals</b>, not a
-        fraction of it. Whatever else is true, the conservatism argument does not hold, and that
-        assumption has been dropped.</p>
-        <p class="caveat"><b>A claim on the page itself that its data contradicts.</b> The page stated
-        that Java and Nusa Tenggara "return no alerts at all". They return
-        {num(DI.java_ha, 1)} ha and {num(DI.nusa_ha, 1)} ha respectively —
-        {pct(DI.java_share, 2)} and {pct(DI.nusa_share, 2)} of the national total, from
-        {DI.provinces_with_alerts} of {DI.provinces_total} provinces that produce any. Vanishingly
-        small, which is the point being made, but not zero. Corrected in §13.</p>
+      <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="causes">
+        <h2><span class="num">5</span> What's causing it?</h2>
+        {C31 && <p><b>Plantations' share (measured).</b> Clearing for industrial oil palm plus pulpwood over all clearing, each year, in Trase's tables of TheTreeMap data. {CL.c31(C31)}</p>}
+        <FactList items={facts(["ttm_shares_2024", "ttm_idle", "parker_idle", "sims_hard"])} />
+        {C32 && <p><b>The rule.</b> Old-growth loss in the 1 km cells whose main driver is mining and energy ("hard commodities") in the driver map v1.3; each pixel takes its cell's class.
+          Nickel country: {join(C32.mark.nickel)}. Coal country: {join(C32.mark.coal)}. For each, R is the mean yearly loss in {span(...C32.mark.after)} over that in {span(...C32.mark.before)}.
+          "The new mining frontier" if nickel country's R is at least {f(C32.mark.min_ratio, 1)} and above coal country's; "rising, but no faster" if it is at least {f(C32.mark.min_ratio, 1)} and not above;
+          otherwise "no clear rise".</p>}
+        {why("C3-2").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("C3-2").map((t) => <li>{t}</li>)}</ul></div>}
+        {C32 && <p class={`result ${CL.pill(C32).cls}`}><b>{CL.pill(C32).word}.</b> {CL.c32(C32)} {CL.c32Numbers(C32)}</p>}
+        {C32?.reported?.by_province && <div class="tablewrap"><table><caption>Reported beside the test: each province alone, old-growth loss a year in mining and energy cells, hectares</caption>
+          <thead><tr><th scope="col">Province</th><th scope="col">{span(...C32.mark.before)}</th><th scope="col">{span(...C32.mark.after)}</th><th scope="col">Ratio</th></tr></thead>
+          <tbody>{Object.entries(C32.reported.by_province).map(([p, v]) => <tr><th scope="row">{p}</th><td>{int(v.mean_2016_2020)}</td><td>{int(v.mean_2021_2025)}</td><td>{f(v.R, 2)}</td></tr>)}</tbody></table></div>}
+        {C32?.reported?.tree_cover_loss_variant && <p>On tree cover loss instead, the ratios were {f(C32.reported.tree_cover_loss_variant.nickel[2], 2)} for nickel country and {f(C32.reported.tree_cover_loss_variant.coal[2], 2)} for coal country.</p>}
+        <FactList items={facts(["ttm_nickel", "nickel_concessions", "nickel_caveat", "lo_villages", "auriga_estate_2025", "auriga_estate_2024", "ministry_estate_2024"])} />
+        <p>The coal power behind nickel is the subject of <a href="/energy/">the energy page</a>, and the nickel regencies' growth of <a href="/gdp/">the GDP page</a>.</p>
       </section>
 
-      <section id="s10">
-        <h2><span class="num">10</span> Finding seven — what "two-sensor agreement" is measuring</h2>
-        <p>The case's two-sensor check reports that {pct(g3.agreement_share, 1)} of high-confidence
-        events of at least 5 ha carry a GLAD-L optical alert within ±{S.window_days} days, and passes
-        against a {pct(g3.threshold, 0)} threshold. That subset is {num(g3.n_clusters)} events —
-        {pct(S.gate_event_share, 1)} of the record and {pct(S.gate_ha_share, 1)} of its hectares.</p>
-        <figure>
-          <Fragment set:html={F8} />
-          <figcaption><b>Figure 8.</b> Optical confirmation rate by event size. Teal bars are inside
-          the published check's ≥5 ha subset; the dashed rules are the published figure and the
-          all-events figure. Hover a bar.</figcaption>
-        </figure>
-        <p>Confirmation rises monotonically with size, from {pct((S.by_size as any[])[0].agree, 1)} for
-        {(S.by_size as any[])[0].band} ha events to {pct((S.by_size as any[])[5].agree, 1)} for the
-        largest. Across all {num(R.events)} events it is {pct(S.agree_all_events, 1)} by count and
-        {pct(S.agree_all_ha, 1)} by hectare. Two things are tangled here and the check does not
-        separate them: a bigger clearing genuinely is easier for a 30 m optical sensor to see, and a
-        bigger footprint contains more GLAD pixels spanning more dates, so the interval-overlap rule
-        the check uses becomes easier to satisfy. The published {pct(g3.agreement_share, 1)} is
-        therefore partly a property of the ≥5 ha filter.</p>
-        <p>The check is also one-directional. It asks how many radar alerts optical confirms; it
-        cannot ask how many optical alerts radar missed, because GLAD is only sampled inside RADD
-        footprints. A shortfall here is evidence about optical, never about radar.</p>
-        <figure>
-          <Fragment set:html={F9} />
-          <figcaption><b>Figure 9.</b> Days between the radar detection and the optical one, for the
-          {num(S.lead.n_in_window)} events where both fired inside the agreement window. Hover a
-          bar.</figcaption>
-        </figure>
-        <p>Where both sensors do fire, the radar-first case is what the case is built on and it holds:
-        radar is first for <b>{pct(S.lead.share_radar_first, 0)}</b> of matched events, with a median
-        lead of <b>{S.lead.median} days</b> (interquartile range {S.lead.p25} to {S.lead.p75}). In the
-        wet tropics that is the difference between acting this month and acting next quarter, and it
-        is the strongest single justification for a radar-first monitor. The remaining
-        {pct(S.lead.out_of_window_share, 0)} of matched pairs sit outside the ±{S.window_days} day
-        window entirely — usually because the same ground was disturbed in an earlier episode that
-        GLAD recorded — so they are co-location, not concurrence, and are excluded from the lead
-        statistic.</p>
+      <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="fire">
+        <h2><span class="num">6</span> Karhutla: do fires clear the forest, or follow the clearing?</h2>
+        {KF1 && FIRE_PEAK && <p><b>Fire's share (measured).</b> Old-growth loss whose pixel the GLAD fire map marks as caused by fire with medium or high certainty. In {FIRE_PEAK}, {pc(KF1.national[String(FIRE_PEAK)].fire_share, 1)}
+          ({pc(KF1.national[String(FIRE_PEAK)].fire_share_with_code2, 1)} counting low certainty too); since 2021, {kf1Range} a year. The yearly map often records a fire's damage the year after, so
+          seasons are also counted in pairs. Fire-caused old-growth loss in a fire year and the next together: {Object.entries(KF1.pairs).map(([k, v]) => `${k.replace("+", " and ")}, ${int(v)} ha`).join("; ")}.</p>}
+        <FactList items={facts(["glad_fire_def", "loss_lag_2016", "nikonovas_edge", "fire_2015_area", "fire_2019_2024", "fire_primary_share", "fires_2026"])} />
+        {KF3A && KF3B && <p><b>The rule for what fire-killed forest became.</b> Three groups of old-growth pixels standing at the end of {KF3A.mark.forest_end}, all of Indonesia: burned (loss in {orJoin(KF3A.mark.loss_years)}, caused by fire
+          with medium or high certainty); cleared without fire (loss in the same years, not fire); and standing (no loss through {KF3A.mark.standing_through}). Fire of low certainty, and land with no
+          data in the fire map, belong to no group. Strata: the quarter-degree square, peat or not, and distance to the nearest non-forest at the end of {KF3A.mark.forest_end}, in bands of {bandsSaid}.
+          The outcome is oil palm on Descals et al.'s 2021 map. Each group's planted share is standardised to the burned group's area across strata; strata without the comparison
+          group are dropped from that comparison. Against standing forest: "fire opened the way" if burned forest was planted at least {f(KF3A.mark.opened_rr, 0)} times as often, the
+          interval's lower end above {f(KF3A.mark.opened_lower, 0)}; "planted more often" if the lower end is above 1; "planted less often" if the upper end is below 1; otherwise "no clear
+          difference". Against forest cleared without fire: "most planting followed direct clearing" if at most {f(KF3B.mark.direct_rr, 1)} times as often, the upper end below {f(KF3B.mark.direct_upper, 2)};
+          "planted less often" if the upper end is below 1; "planted more often" if the lower end is above 1; otherwise "as often". Not run if the burned group were under {int(KF3A.mark.min_burned_ha)} ha.</p>}
+        {why("KF-3").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("KF-3").map((t) => <li>{t}</li>)}</ul></div>}
+        {KF3A && KF3B && <p class={`result ${CL.pill(KF3A).cls}`}><b>{CL.pill(KF3A).word}; {lc(CL.pill(KF3B).word)}.</b> {CL.kf3(KF3A, KF3B)} Against standing forest the ratio is {f(KF3A.value, 2)} (95% interval {ci(KF3A)}); against
+          forest cleared without fire, {f(KF3B.value, 2)} ({ci(KF3B)}). The burned group was {int(KF3A.burned_ha)} ha, and {pc(KF3A.burned_planted_share, 1)} of it was oil palm in 2021. Burned area dropped
+          for want of a comparison in its stratum: {f(KF3A.dropped_ha, 0)} ha against standing forest, {f(KF3B.dropped_ha, 0)} ha against forest cleared without fire.</p>}
+        {KF3A?.groups && <div class="tablewrap"><table><caption>The groups as measured, before standardising</caption><thead><tr><th scope="col">Group</th><th scope="col">Hectares</th><th scope="col">Oil palm in 2021</th></tr></thead>
+          <tbody>{[["standing", `Standing through ${KF3A.mark.standing_through}`], ["burned", `Killed by fire, ${span(KF3A.mark.loss_years[0], KF3A.mark.loss_years[KF3A.mark.loss_years.length - 1])}`], ["cleared", `Cleared without fire, ${span(KF3A.mark.loss_years[0], KF3A.mark.loss_years[KF3A.mark.loss_years.length - 1])}`], ["low_certainty", "Fire of low certainty (in no group)"]].filter(([k]) => KF3A.groups[k]).map(([k, l]) => <tr><th scope="row">{l}</th><td>{int(KF3A.groups[k].ha)}</td><td>{pc(KF3A.groups[k].planted_share, 2)}</td></tr>)}</tbody></table></div>}
+        <FactList items={facts(["vetrita_fate", "vetrita_fri"])} />
+        <p>That farmland includes small farms, which Descals's map of oil palm does not count.</p>
+        <FactList items={facts(["bnpb_80"])} lead="The statement." />
+        {KF4 && <p><b>The rule for the statement.</b> Land burned in {KF4.mark.burn_year} (on the Sentinel-2 burned-area map), all of Indonesia, whose MapBiomas class in {KF4.mark.before_year} was natural: forest, or shrub
+          and fern. Its broad share is the part whose {KF4.mark.after_year} class is oil palm, pulpwood or farm, computed on MapBiomas's own 30 m grid, so the statement has the benefit of the
+          doubt. "Consistent with the statement" if the 95% interval includes {pc(KF4.mark.statement, 0)}; "above it" if the lower end is above; "well below" if the upper end is under {pc(KF4.mark.well_below_upper, 0)};
+          otherwise "below, but not far".</p>}
+        {why("KF-4").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("KF-4").map((t) => <li>{t}</li>)}</ul></div>}
+        {KF4 && <p class={`result ${CL.pill(KF4).cls}`}><b>{CL.pill(KF4).word}.</b> {CL.kf4(KF4)} The burned natural land measured {int(KF4.reported.population_ha)} ha. Reported beside it: oil palm or pulpwood only,
+          {" "}{pc(KF4.reported.narrow_share.value, 1)} ({pc(KF4.reported.narrow_share.ci[0], 1)}–{pc(KF4.reported.narrow_share.ci[1], 1)}); all land burned in {KF4.mark.burn_year}, whatever it was before, {pc(KF4.reported.all_land_burned_2019, 1)};
+          land that was forest in {KF4.mark.before_year}, {pc(KF4.reported.forest_in_2018, 1)}; by island group, from {pc(Math.min(...Object.values(KF4.reported.by_island)), 1)} to {pc(Math.max(...Object.values(KF4.reported.by_island)), 1)}.</p>}
+        <p>Satellites show where land burned, not who lit the fire, and "planted after a fire" never means "burned in order to plant". This article makes no claim about how burned land recovers.</p>
       </section>
 
-      <section id="s11">
-        <h2><span class="num">11</span> Finding eight — what does reconcile, and what the checks are worth</h2>
-        <p>Adversarial review is only credible if it also reports what survives. The data processing
-        here does.</p>
-        <figure>
-          <Fragment set:html={F10} />
-          <figcaption><b>Figure 10.</b> Hectares recomputed by this case from the raw tiles, against
-          Global Forest Watch's own published Indonesian totals. The primary-forest rows are computed
-          here for the first time — the Hansen loss year crossed with the 2001 primary mask at 30 m —
-          so they are an independent test of the geometry, the masking and the pixel-area
-          weighting.</figcaption>
-        </figure>
-        <p>The case's tree-cover-loss reconciliation lands within {tclDiff24}% of GFW's published
-        2024 figure, and this review's independent crossing reproduces the case's
-        own published national loss series to within rounding. More usefully, the primary-forest loss computed
-        here for the first time — Hansen loss year crossed with the 2001 primary mask at 30 m — lands
-        within {L.primary_reconciliation_pct["2023"]}% and {L.primary_reconciliation_pct["2024"]}% of
-        GFW's published Indonesian primary-forest loss for 2023 and 2024. That is a genuinely
-        independent check on the geometry, the pixel-area weighting and the masking, and it passes.</p>
-        <p>The four published checks are a mixed set once the base rate is in hand. The alert
-        reconciliation (worst deviation {g2.max_abs_pct_diff.toFixed(2)}% against a ±{g2.tolerance_pct}%
-        tolerance) is a real test of the processing and it earned its keep: it caught a clustering
-        bug, since fixed, that had back-dated most of the archive into 2020. The tree-cover-loss reconciliation is reported <b>failed</b>, on a single province-year
-        of {g1.worst.ours_ha.toFixed(2)} ha against {g1.worst.gfw_ha.toFixed(2)} ha in Jakarta;
-        {pct(g1.within_tolerance_share, 1)} of {num(g1.n_comparisons)} comparisons pass and every one
-        of the {num(g1.n_material)} above {num(g1.materiality_floor_ha)} ha does. Publishing that as a
-        failure rather than re-cutting the tolerance is the right call and we would not change it.</p>
-        <p class="caveat">The two remaining checks are weaker than they look. The two-sensor check
-        measures a filtered subset whose pass rate is partly the filter (§10). The linkage check
-        cannot fail, for the reason in §5. Neither is wrong; both need their denominator printed
-        beside them, which is what §13 does.</p>
+      <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="palm">
+        <h2><span class="num">7</span> The oil palm program: will B40 and B50 need new forest? Is a plantation a forest?</h2>
+        <FactList items={facts(["b50_decree", "b50_start", "esdm_b50_land", "b50_land_satyabumi", "b50_land_ipb", "b50_land_lpem", "b50_land_squire", "new_palm_600k", "new_palm_no_forest", "agrinas_papua"])} />
+        {P1 && <><p><b>The rule, not blind.</b> For {P1.year}, the first full year of B50. Demand: biodiesel at the energy ministry's figure, {f(P1.detail.biodiesel_t / 1e6, 1)} Mt of palm oil; other domestic
+          use held at GAPKI's 2025 level, {f(P1.inputs.gapki_2025_domestic_t / 1e6, 3)} Mt of domestic use less {f(P1.inputs.gapki_2025_biodiesel_t / 1e6, 3)} Mt of biodiesel; exports at {pc(P1.inputs.export_share, 0)} of GAPKI's
+          {" "}{span(P1.detail.export_years[0], P1.detail.export_years[P1.detail.export_years.length - 1])} average of {f(P1.inputs.exports_mean_2021_2025_t / 1e6, 2)} Mt. Supply: GAPKI's {P1.inputs.trend_line.to} production,
+          {" "}{f(P1.inputs.gapki_2024_production_t / 1e6, 3)} Mt, scaled by BPS's mature plus immature area times the {P1.year} yield, over BPS's mature area times the {P1.inputs.trend_line.to} yield
+          ({f(P1.detail.bps_2024.yield_t_per_ha, 3)} t per mature hectare). Today's young palms are mature by {P1.year}, and nothing new is planted. One case holds the {P1.inputs.trend_line.to} yield; the other takes
+          the straight line through BPS's {P1.inputs.trend_line.from}–{P1.inputs.trend_line.to} yields, {f(P1.detail.trend.slope_t_per_ha_per_year, 3)} t a year. The gap is demand minus supply; the land behind it is
+          the gap over the {P1.year} yield, scaled from BPS's production to GAPKI's, in hectares of mature palms. "Fits" if the gap is zero or less on the trend; "needs new land or lower exports" if it is
+          above zero in both cases; otherwise "depends on yields".</p>
+          {why("P-1").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("P-1").map((t) => <li>{t}</li>)}</ul></div>}
+          <p class={`result ${CL.pill(P1).cls}`}><b>{CL.pill(P1).word}.</b> {CL.p1(P1)}</p>
+          <p>Reported beside it: with exports at their full average, the gap would be {f(P1.reported.exports_no_cut.a_flat / 1e6, 1)} to {f(P1.reported.exports_no_cut.b_trend / 1e6, 1)} Mt. On the straight line through
+            {" "}{P1.inputs.bps_yields[0].year}–{P1.inputs.trend_line.to} instead, across BPS's 2018 break, the {P1.year} yield would be {f(P1.reported.trend_2016_2024.yield_2027_t_per_ha, 2)} t and the gap {f(P1.reported.trend_2016_2024.gap_t / 1e6, 2)} Mt.</p></>}
+        <h3 class="sub">Is a plantation a forest?</h3>
+        <FactList items={facts(["president_tree", "fao_excludes_palm", "frel_estate_crop", "klhk_not_forest_plant", "ipcc_palm", "ipcc_forest", "ipcc_carbon_fraction"])} />
+        <p>The test that would measure carbon in mature plantations against old-growth forest has not run. {CL.WAITS["P-2"]} The IPCC values above are defaults, not measurements.</p>
       </section>
 
-      <section id="s12">
-        <h2><span class="num">12</span> What follows for decisions</h2>
-        <p>Evidence is only worth gathering if it changes an action. Read strictly, this instrument
-        supports four uses and forbids a fifth.</p>
-        <ol class="uses">
-          <li><b>Weekly triage on the frontier.</b> Where the lift is {nkal.lift_50}× or
-          {wpap.lift_50}× — North Kalimantan, West Papua, Papua — a catchment flag genuinely narrows
-          the search. For a provincial forestry office in Kalimantan or an NGO monitoring team, the
-          ranked weekly list is the product, and the {S.lead.median}-day radar lead over optical is
-          what makes it a weekly list rather than a quarterly one.</li>
-          <li><b>Peat exposure, which is the highest-consequence flag on the page.</b>
-          {pct(R.peat_share, 1)} of alerted hectares are on peat and {pct(R.peat_in_catchment, 1)} of
-          those are inside a catchment — a higher rate than alerts as a whole. Indonesia's peat
-          moratorium and the EUDR both make peat clearing categorically different from other
-          clearing, and this is the one flag where a spatial coincidence maps onto a legal boundary
-          rather than a commercial hypothesis.</li>
-          <li><b>Due-diligence triage, explicitly labelled as triage.</b> Regulation (EU) 2023/1115
-          requires plot-level geolocation — a polygon for any plot over 4 ha — and a cut-off of
-          31 December 2020, which is almost exactly where this alert record begins. A
-          {R.mill_radius_km} km circle is the pre-EUDR proxy the regulation was written to replace.
-          It cannot discharge due diligence; it can tell an operator which of its declared plots to
-          check first, and which weeks to check them in.</li>
-          <li><b>The definitional argument, which this case wins.</b> Chapter 01 already refuses to
-          publish one headline hectare figure. §4 now puts a number on why:
-          {pct(L.grand_plantation_share, 1)} of the loss is inside land already mapped as plantation.
-          For KLHK, for a ministry press office, and for anyone arguing about whether Indonesian
-          deforestation is {A.divergence.klhk_ha["2024"].net.toLocaleString("en-US")} ha or 1.1 Mha, that decomposition is more useful than either
-          number alone.</li>
-          <li class="no"><b>Not: attributing clearing to a named mill or group.</b> With
-          {ID.mills.mean_over_alert_ha_in_catchment.toFixed(2)} mills per hectare, a
-          {H.lift}× lift and a pressure column that sums to {ID.double_count}× the hectares that
-          exist, the ranking cannot support a statement about any individual mill's conduct. It is a
-          screening order. Naming groups next to it invites exactly the reading the page's own caveat
-          disclaims.</li>
-        </ol>
-        <p class="pull">The honest reframing is small and it makes the case stronger: this is not
-        "deforestation as a supply-chain question", it is <i>a weekly triage instrument whose value is
-        highest exactly where the supply chain is least mapped</i>. That is the gap between having
-        data and acting on it.</p>
+      <!-- ── 8 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="food">
+        <h2><span class="num">8</span> Food estates: did they clear forest, and did they grow food?</h2>
+        <p>The food estates are flagship government programs; this article measures them and does not judge them.</p>
+        <FactList items={facts(["kalteng_plan", "sumut_plan", "merauke_plan", "merauke_release", "merauke_swamp", "mentan_kalteng_2022", "jokowi_humbahas", "merauke_fields", "wanam_harvest", "kalteng_pantau"])} />
+        {F("merauke_cleared_low") && F("merauke_cleared_high") && <p>{F("merauke_cleared_low").claim}{" "}<a class="cite" href={F("merauke_cleared_low").url} title={F("merauke_cleared_low").source}>{F("merauke_cleared_low").short}</a>{" "}{F("merauke_cleared_high").claim}{" "}<a class="cite" href={F("merauke_cleared_high").url} title={F("merauke_cleared_high").source}>{F("merauke_cleared_high").short}</a>
+          {" "}Each counts different land: forest only, or forest with savanna and wetland.</p>}
+        {F1._mark && <p><b>The rule for clearing.</b> No openly licensed boundary of any program exists, so the units are the regencies officials named, each against neighbouring regencies. For each,
+          r is mean yearly tree cover loss after the start over before, and E is the hectares after minus what the neighbours' change predicts. "Clearing rose" if the unit's r is at least
+          {" "}{f(F1._mark.rose_ratio, 0)} times the neighbours' and E at least {int(F1._mark.rose_excess_ha)} ha; "clearing fell" in the mirror case, at most {f(1 / F1._mark.rose_ratio, 1)} times and {int(F1._mark.rose_excess_ha)} ha
+          or more below the trend; "no measurable change" if r is under {f(F1._mark.none_ratio, 2)} times the neighbours' or E under {int(F1._mark.none_excess_ha)} ha; otherwise "some rise, not clear". For the units
+          that started in 2020, that year is in neither window, and 2016 is left out of the before window because the yearly map recorded much of the 2015 fires' damage as 2016 loss.
+          Merauke's after window begins with its start year, 2024, when clearing began.</p>}
+        {why("F-1").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("F-1").map((t) => <li>{t}</li>)}</ul></div>}
+        {F1U.length > 0 && <div class="tablewrap"><table class="units"><caption>Clearing in each unit against its neighbours: the unit's ratio of after to before, then the neighbours'; old-growth loss and loss not caused by fire reported beside it</caption>
+          <thead><tr><th scope="col">Unit</th><th scope="col">Tree cover loss</th><th scope="col">Beyond the trend</th><th scope="col">Old-growth only</th><th scope="col">Not fire</th></tr></thead>
+          <tbody>{F1U.map((id) => { const u = F1[id], S = s1(id), R = u.reported ?? {}; return <tr><th scope="row">{u.unit}<br /><span class="cite">{span(...S.before)} to {span(...S.after)}, against {S.control.length > 4 ? `${int(S.control.length)} regencies` : join(S.control)}</span></th>
+            <td data-l="Tree cover loss">{f(u.value.r_unit, 2)}; {f(u.value.r_control, 2)}</td><td data-l="Beyond the trend">{int(u.value.excess_ha)} ha</td>
+            <td data-l="Old-growth only">{R.old_growth ? `${f(R.old_growth.r_unit, 2)}; ${f(R.old_growth.r_control, 2)}` : "—"}</td><td data-l="Not fire">{R.not_fire ? `${f(R.not_fire.r_unit, 2)}; ${f(R.not_fire.r_control, 2)}` : "—"}</td></tr>; })}</tbody></table></div>}
+        <ul class="clist">{F1U.map((id) => { const o = CL.pill(F1[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f1(F1[id], s1(id))}{F1[id].status === "No measurable change" ? ` ${CL.f1Ratios(F1[id], s1(id))}` : ""}</li>; })}</ul>
+        {F1.merauke?.reported?.merauke_against_pre2022_papua && <p>Reported beside Merauke's test: against all other regencies of the pre-2022 Papua province, the neighbours' ratio was {f(F1.merauke.reported.merauke_against_pre2022_papua.r_control, 2)}.</p>}
+        {F3._mark && <p><b>The rule for rice.</b> BPS's rice output by regency, from its area-sampling survey. r is mean yearly output after over before, for the unit and for its neighbours, and the test
+          compares the two. "Rose" if the unit's change is at least {f(F3._mark.rose * 100, 0)} percentage points above the neighbours'; "fell" if at least {f(-F3._mark.fell * 100, 0)} below; "no measurable change"
+          if within {f(F3._mark.none * 100, 0)} points either way; otherwise "a small change, not clear". A unit is not scored if its own figure is missing for a year the test needs; a neighbour with a missing year is left out.</p>}
+        {why("F-3").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("F-3").map((t) => <li>{t}</li>)}</ul></div>}
+        <ul class="clist">{F3U.map((id) => { const o = CL.pill(F3[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f3(F3[id], s3(id))} Neighbours: {join(F3[id].control)}{F3[id].dropped?.length > 0 && `; left out for a missing year: ${join(F3[id].dropped)}`}.</li>; })}</ul>
+        <FactList items={facts(["envoy_rice", "forestry_caution"])} />
       </section>
 
-      <section id="s13">
-        <h2><span class="num">13</span> Corrections applied to the case page</h2>
-        <p>Everything in this section has been changed on <a href={`${BASE}/`}>the instrument</a>
-        itself, not merely recommended.</p>
-        <ol class="next">
-          <li><b>The headline now carries its denominator.</b> The linkage tile reads
-          {pct(H.alert, 1)} against a base rate of {pct(H.domain_base, 1)} and a lift of {H.lift}×,
-          and the {C.best_radius.km} km class is published beside the {R.mill_radius_km} km one.</li>
-          <li><b>The linkage check is relabelled.</b> It was presented as a literature-floor test
-          against Gaveau et al.'s {pct(LIT.gaveau.palmShareOfLoss, 0)} direct-conversion figure. A
-          proximity share cannot be tested against a conversion share, and in Riau the check could not
-          fail at any threshold below {pct(riau.domain_base_50, 0)}. It is now stated as a lift test
-          with Riau's base rate printed beside it.</li>
-          <li><b>"Java and Nusa Tenggara return no alerts at all" is corrected</b> to the true figures
-          — {num(DI.java_ha, 1)} ha and {num(DI.nusa_ha, 1)} ha, together
-          {pct((DI.java_share as number) + (DI.nusa_share as number), 2)} of the national total.</li>
-          <li><b>The national event-floor share is published.</b> The page previously gave only the
-          three-province figure ({pct(F.gate_keeps_focus_provinces, 0)}); the national figure is
-          {pct(F.keeps, 1)}, and the unfiltered catchment share {pct(F.unfiltered_within_50, 1)} is
-          now stated next to the filtered one.</li>
-          <li><b>The mill ranking is relabelled a screening order</b> and carries the number of mills
-          sharing each hectare, so the column is not read as additive hectares.</li>
-          <li><b>The SDPT extent assumption is dropped:</b> SDPT maps
-          {D.sdpt_vs_descals}× Descals' Indonesian oil-palm extent, so the palm-linked share is not
-          conservative for the reason previously given.</li>
-        </ol>
-        <p>Two things we deliberately did <i>not</i> change. The failed tree-cover-loss reconciliation
-        stays failed and stays published. And the {R.mill_radius_km} km radius stays, because it is
-        the convention the industry and Trase use; it now simply travels with its base rate.</p>
+      <!-- ── 9 ──────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="promises">
+        <h2><span class="num">9</span> Did the promises work?</h2>
+        <FactList items={facts(["moratorium_2019", "moratorium_exception", "pledge_coverage", "gaveau_price"])} />
+        {C72 && <p><b>The rule.</b> Trase's yearly clearing for industrial oil palm against the World Bank's real palm oil price of the year before: ordinary least squares of log clearing on log
+          price, with separate intercepts and slopes for {C72.chart?.fits.early.from}–{C72.chart?.fits.early.to} (b1) and {C72.chart?.fits.late.from}–{C72.chart?.fits.late.to} (b2), and classical standard errors. "No clear link to lose" if
+          b1's one-sided p is {f(C72.mark?.p, 2)} or more. Otherwise "no longer follows the price" if b2 is under {f(C72.mark?.ratio, 1)} times b1 and b1 minus b2 has a one-sided p below {f(C72.mark?.p, 2)};
+          "weaker, but not clearly" if b2 is under {f(C72.mark?.ratio, 1)} times b1 without that; "still follows the price" if b2 is at least {f(C72.mark?.ratio, 1)} times b1.</p>}
+        {why("C7-2").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("C7-2").map((t) => <li>{t}</li>)}</ul></div>}
+        {C72 && <p class={`result ${CL.pill(C72).cls}`}><b>{CL.pill(C72).word}.</b> {CL.c72(C72)} b1 = {f(C72.value.b1, 2)} (standard error {f(C72.value.se_b1, 2)}, one-sided p {f(C72.value.p_b1_one_sided, 5)}); b2 = {f(C72.value.b2, 2)};
+          the one-sided p of b1 minus b2 is {f(C72.value.p_diff_one_sided, 4)}, over {int(C72.value.n)} years. Reported beside it: on nominal prices, b1 {f(C72.reported.nominal_price.b1, 2)} and b2 {f(C72.reported.nominal_price.b2, 2)};
+          on the same year's price, {f(C72.reported.same_year_price.b1, 2)} and {f(C72.reported.same_year_price.b2, 2)}. That is a change, not proof that the pledges worked.</p>}
+        <FactList items={facts(["groom_moratorium", "stigler_pledges", "carlson_rspo", "descals_price_view", "eudr_date", "eudr_cutoff"])} />
+        <p>Two more tests have not run. The moratorium to {LAST}: {lc(CL.WAITS["C7-1"])} Clearing by land status: {lc(CL.WAITS["C3-3"])}</p>
+      </section>
+
+      <!-- ── 10 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="alerts">
+        <h2><span class="num">10</span> Can satellites catch clearing as it happens?</h2>
+        <FactList items={facts(["radd_domain", "radd_high", "radd_swamp", "radd_no_totals", "radd_congo", "balling_sumatra", "umd_errors"])} />
+        {L4 && <p><b>The rule for catching it.</b> Old-growth loss in {LAST}, in hectares. A 30 m pixel had an alert if a RADD alert pixel (the version of {RADDV}, any confidence) whose centre lies in
+          it is dated {said(L4.mark.window[0])} to {said(L4.mark.window[1])}. "Catches most of it" if at least {pc(L4.mark.mark, 0)} of the hectares had an alert; otherwise "misses more than a quarter".</p>}
+        {why("L-4").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("L-4").map((t) => <li>{t}</li>)}</ul></div>}
+        {L4 && <p class={`result ${CL.pill(L4).cls}`}><b>{CL.pill(L4).word}.</b> {CL.l4(L4)} High-confidence alerts alone: {pc(L4.reported.high_confidence_only, 1)}. On peat {pc(L4.reported.peat["1"], 1)}, elsewhere {pc(L4.reported.peat["0"], 1)};
+          by island group, from {pc(Math.min(...Object.values(L4.reported.by_island)), 1)} to {pc(Math.max(...Object.values(L4.reported.by_island)), 1)}. {pc(L4.reported.earlier_alert_share, 1)} of the hectares carried an alert from before {said(L4.mark.window[0])}.
+          {L4.reported.mangroves?.startsWith("not computed") && " The share in mangroves was not computed, because the mangrove map was not obtained."}</p>}
+        {L5 && <p><b>The rule for being right.</b> RADD high-confidence alert pixels dated {said(L5.mark.window[0])} to {said(L5.mark.window[1])}. An alert pixel shows as loss if the 30 m pixel holding its centre has tree cover
+          loss in {orJoin(L5.mark.loss_years)}. "Mostly right" if at least {pc(L5.mark.mark, 0)} of the alert area does; otherwise "more than {pc(1 - L5.mark.mark, 0)} not confirmed by the yearly map".</p>}
+        {why("L-5").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("L-5").map((t) => <li>{t}</li>)}</ul></div>}
+        {L5 && <p class={`result ${CL.pill(L5).cls}`}><b>{CL.pill(L5).word}.</b> {CL.l5(L5)} On peat {pc(L5.reported.peat["1"], 1)}, elsewhere {pc(L5.reported.peat["0"], 1)}. Alerts dated {said(L5.mark.not_yet[0])} to {said(L5.mark.not_yet[1])}
+          wait for the next yearly map.</p>}
+        {EAR && <p>The alert study of August 2026, whose question this chapter keeps, found that an alert near a palm oil mill says little by itself: {pc(EAR.mill_base_national, 1)} of the forest radar alerts can
+          fire on lies within {EAR.mill_km} km of a mill, and in Riau {pc(EAR.mill_base_riau, 1)}. Where radar and optical alerts saw the same large clearing, radar came first in {pc(EAR.radar_first_share, 0)} of cases,
+          by a median of {f(EAR.radar_lead_median_days, 0)} days. The main page's 2026 map shows alerts month by month from one pull of {A26V ?? "the latest version"}; it is not refreshed, and alerts are never added up into a total.</p>}
+      </section>
+
+      <!-- ── 11 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="checks">
+        <h2><span class="num">11</span> How sure we are</h2>
+        <p>The tests set on {said(SPEC.written)}, each with its rule in short, its outcome and what it allows us to say.</p>
+        <ul class="tlist">{CHECKS.map((c) => { const o = CL.pill(c.c); const unit = c.id.includes("·") ? c.id.split("· ")[1] : ""; return <li>
+          <p class="t-h"><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[c.id.split(" ·")[0]]}</b>{unit && <span class="t-unit"> {unit}</span>}</p>
+          <p class="t-rule"><span class="t-lab">Rule</span> {c.rule}.</p>
+          <p class="t-res">{c.text}</p></li>; })}</ul>
+        <p>Measured, not judged, because their results could be seen before a mark was set: {[L1 && `whether loss is rising again (${lc(CL.l1(L1)).replace(/\.$/, "")})`, L2 && `whether the official and satellite records move together (${word(L2.agree)} of ${word(L2.steps)} steps the same way)`,
+          C31 && `plantations' share of clearing (about ${pc(C31.Indonesia.mean_2008_2012, 0)} in 2008–2012, ${pc(C31.Indonesia.mean_2020_2024, 0)} in 2020–2024)`, KF1 && FIRE_PEAK && `and fire's share of old-growth loss (${pc(KF1.national[String(FIRE_PEAK)].fire_share, 0)} in ${FIRE_PEAK}, ${kf1Range} a year since 2021)`].filter(Boolean).join("; ")}.</p>
+        <ul class="clist">{Object.keys(COND).map((id) => <li><span class={`pill ${CL.NOT_RUN.cls}`}><span class="ic" aria-hidden="true">{CL.NOT_RUN.icon}</span>{CL.NOT_RUN.word}</span> <b>{CL.NAME[id]}</b> {CL.WAITS[id]} It runs only if that data can be had by {said(COND[id].by)}.</li>)}</ul>
+        {EAR && G["G-H1"] && <p>The alert study's own checks keep their rules and results. Its tree cover loss matched Global Forest Watch's within {G["G-H1"].tolerance_pct}% in {pc(G["G-H1"].within_tolerance_share, 1)} of
+          {" "}{int(G["G-H1"].n_comparisons)} province-years, and the check failed narrowly on the worst, {G["G-H1"].worst?.province} in {G["G-H1"].worst?.year} ({f(G["G-H1"].worst?.ours_ha, 2)} against {f(G["G-H1"].worst?.gfw_ha, 2)} ha).
+          {G["G-H2"] && ` Its alert area matched within ${G["G-H2"].tolerance_pct}% in ${join(G["G-H2"].provinces ?? [])}.`}
+          {G["G-H3"] && ` Optical alerts agreed with ${pc(G["G-H3"].agreement_share, 1)} of ${int(G["G-H3"].n_clusters)} large high-confidence radar events (mark ${pc(G["G-H3"].threshold, 0)}).`}
+          {G["G-H4"] && ` Its alerts in Riau fell near mills and plantations, ${pc(G["G-H4"].riau_linked_share, 1)} of their area against a floor of ${pc(G["G-H4"].floor, 0)}, which says little, because most of Riau's forest already lies near a mill.`}</p>}
+      </section>
+
+      <!-- ── 12 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="limits">
+        <h2><span class="num">12</span> What this cannot tell you</h2>
+        <ul class="limits">
+          <li>Who cleared or burned any piece of land. Satellites show where and when; no company or person is named.</li>
+          <li>Anything about land outside the {FIRST} map of humid tropical forest, such as savanna, dry monsoon forest and much of Merauke, except where tree cover loss is shown.</li>
+          <li>How burned land recovers. No test of it ran.</li>
+          <li>Why clearing stopped following the price. The pledges, the moratorium, the permit pause, the shrinking supply of reachable forest and the biodiesel mandates all coincide.</li>
+          <li>What happened inside any food estate's boundary, which is not published; regencies are far bigger than the program blocks.</li>
+          <li>Carbon in plantations, the share of clearing inside the forest estate, and the moratorium's effect to {LAST}: those tests have not run.</li>
+          <li>Anything after the data window: the yearly map runs to {LAST}, the alerts to {ym(W.to)}.</li>
+        </ul>
+      </section>
+
+      <!-- ── 13 ─────────────────────────────────────────────────────────────────────────────────── -->
+      <section id="answer">
+        <h2><span class="num">13</span> {QUESTION}</h2>
+        <p class="pull">Yes. About {kha(og25)} ha of old-growth forest were lost in {LAST}{L1 ? `, and 2023–2025 averaged ${pc(L1.value, 1)} more a year than 2020–2022` : ""}. The other seven answers are at the top, under
+          <a href="#short">the short answers</a>, and each test is in section 11.</p>
+        <p class="pull hope">{SILVER} {SILVER_FIG}</p>
       </section>
 
       <section id="refs">
-        <h2><span class="num">14</span> References</h2>
-        <ol class="refs">
-          <li id="ref-hansen">Hansen, M.C. et al. (2013). High-Resolution Global Maps of 21st-Century
-          Forest Cover Change. <i>Science</i> 342(6160), 850–853. doi:10.1126/science.1244693</li>
-          <li id="ref-austin">Austin, K.G., Schwantes, A., Gu, Y. &amp; Kasibhatla, P.S. (2019). What
-          causes deforestation in Indonesia? <i>Environmental Research Letters</i> 14(2), 024007.
-          doi:10.1088/1748-9326/aaf6db</li>
-          <li id="ref-gaveau">Gaveau, D.L.A. et al. (2022). Slowing deforestation in Indonesia follows
-          declining oil palm expansion and lower oil prices. <i>PLOS ONE</i> 17(3), e0266178.
-          doi:10.1371/journal.pone.0266178</li>
-          <li id="ref-curtis">Curtis, P.G., Slay, C.M., Harris, N.L., Tyukavina, A. &amp; Hansen, M.C.
-          (2018). Classifying drivers of global forest loss. <i>Science</i> 361(6407), 1108–1111.
-          doi:10.1126/science.aau3445</li>
-          <li id="ref-reiche">Reiche, J. et al. (2021). Forest disturbance alerts for the Congo Basin
-          using Sentinel-1. <i>Environmental Research Letters</i> 16, 024005.
-          doi:10.1088/1748-9326/abd0a8</li>
-          <li id="ref-descals">Descals, A. et al. (2021). High-resolution global map of smallholder and
-          industrial closed-canopy oil palm plantations. <i>Earth System Science Data</i> 13,
-          1211–1231. doi:10.5194/essd-13-1211-2021</li>
-          <li id="ref-turubanova">Turubanova, S., Potapov, P.V., Tyukavina, A. &amp; Hansen, M.C.
-          (2018). Ongoing primary forest loss in Brazil, Democratic Republic of the Congo, and
-          Indonesia. <i>Environmental Research Letters</i> 13, 074028. doi:10.1088/1748-9326/aacd1c</li>
-          <li id="ref-richter">Richter, J. et al. (2024). Spatial Database of Planted Trees (SDPT)
-          version 2. World Resources Institute. doi:10.46830/writn.23.00073</li>
-          <li id="ref-eudr">Regulation (EU) 2023/1115 of the European Parliament and of the Council of
-          31 May 2023 on the making available on the Union market and the export from the Union of
-          certain commodities and products associated with deforestation and forest degradation.
-          <i>OJ L 150</i>, 9.6.2023, 206–247.</li>
-          <li id="ref-uml">World Resources Institute et al. Universal Mill List, {A.vintages.mills}.
-          Accessed through Global Nature Watch.</li>
-        </ol>
-        <p class="repro">Data vintages: alerts {A.vintages.radd}, optical {A.vintages.glad}, loss
-        {A.vintages.tcl30}, plantation {A.vintages.palm}, peat {A.vintages.peat}, primary forest
-        {A.vintages.primary}, mills {A.vintages.mills}. Every stored layer is CC BY 4.0; no
-        concession boundary is stored or redistributed anywhere in this case.</p>
+        <h2>Sources</h2>
+        <h3 class="sub">Data</h3>
+        <ul class="srclist">
+          <li><a href="https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html">Hansen et al., Global Forest Change v1.13</a><span class="st">University of Maryland. Tree cover loss, {FIRST}–{LAST}, 30 m. CC BY 4.0.</span></li>
+          <li><a href="https://glad.umd.edu/dataset/primary-forest-humid-tropics">Turubanova et al. 2018, primary humid tropical forest {FIRST}</a><span class="st">University of Maryland. No licence stated; credited as its makers ask; used for sums only, never shown.</span></li>
+          <li><a href="https://glad.umd.edu/dataset/Fire_GFL/">Tyukavina et al. 2022, forest loss due to fire</a><span class="st">University of Maryland, {FIRST}–{LAST} release. CC BY 4.0.</span></li>
+          <li><a href="https://zenodo.org/records/19485190">Sims et al. 2025, drivers of forest loss at 1 km, v1.3</a><span class="st">WRI and Google DeepMind. CC BY 4.0.</span></li>
+          <li><a href="https://zenodo.org/records/13379129">Descals et al. 2024, oil palm extent in 2021</a><span class="st">CC BY 4.0.</span></li>
+          <li><a href="https://zenodo.org/records/19104282">Gaveau, Descals and Salim 2026, burned area from Sentinel-2</a><span class="st">CC BY 4.0.</span></li>
+          <li><a href="https://mapbiomas.id">MapBiomas Indonesia, Collection 5</a><span class="st">Land cover in 2018 and 2025, used for statistics only. CC BY-SA 4.0.</span></li>
+          <li><a href="https://data-api.globalforestwatch.org/dataset/wur_radd_alerts">RADD forest disturbance alerts (Wageningen University), on Global Forest Watch</a><span class="st">The version of {RADDV} for the tests, and one pull of {A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map. CC BY 4.0.</span></li>
+          <li><a href="https://www.globalforestwatch.org/">Global Forest Watch, peat map</a><span class="st">Composite of 15 March 2023. CC BY 4.0.</span></li>
+          <li><a href="https://trase.earth/open-data/datasets/spatial-metrics-indonesia-palm-oil-palm-oil-deforestation-annual">Trase, tables of TheTreeMap data</a><span class="st">CC BY 4.0 for what Trase displays; attribution to the Trase platform.</span></li>
+          <li><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank Commodity Price Data (the Pink Sheet)</a><span class="st">Palm oil price, yearly, real 2010 US$. CC BY 4.0.</span></li>
+          <li><a href="https://www.bps.go.id/">BPS</a><span class="st">Oil palm statistics and rice by regency. Free to use with citation, under BPS's terms.</span></li>
+          <li><a href="https://gapki.id/">GAPKI</a><span class="st">Palm oil production, use and exports, as published in its annual statements.</span></li>
+          <li><a href="https://www.kehutanan.go.id/">The forestry ministry</a><span class="st">Net deforestation, as published and quoted.</span></li>
+          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Provinces (gbOpen, from OpenStreetMap: © OpenStreetMap contributors, ODbL 1.0) and regencies of 2020 (gbOpen, from BPS, WFP and OCHA ROAP: CC BY 3.0 IGO).</span></li>
+        </ul>
+        {(CX.facts ?? []).length > 0 && <h3 class="sub">Also cited</h3>}
+        {(CX.facts ?? []).length > 0 && <ul class="srclist">
+          {[...new Map((CX.facts ?? []).map((x) => [x.source, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a>{x.licence && <span class="st">{x.licence}</span>}</li>)}
+        </ul>}
+        <p class="repro">Data {W.from} to {ym(W.to)}. Every test's rule was fixed before the result it judges, and none has moved since. Figures are rounded for reading;
+          every outcome is decided on unrounded numbers.</p>
       </section>
 
-      <footer class="end">
-        <p>Built end-to-end on public data — acquisition, pipeline, linkage,
-        validation, and this review.</p>
-        <a class="cta" href={`${BASE}/`}>← Dashboard</a>
-      </footer>
+      <div class="end">
+        <a class="cta" href={`${CASE_BASE}/`}>THE MAIN PAGE, WITH THE MAPS →</a>
+      </div>
       <p class="fixme">
         <b>Found something wrong on this page?</b>
         <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
@@ -1011,269 +547,153 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
         a finding says so on the page.
       </p>
+    </article>
 
-  </article>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
 
-    <div id="tip" hidden></div>
-
-    <style is:global>
-      body { margin: 0; background: var(--ground); color: var(--ink);
-        font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; }
-      *, *::before, *::after { box-sizing: border-box; }
-      a { color: var(--accent); }
-
-      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
-        align-items: center; gap: 16px; padding: 12px 20px; background: color-mix(in srgb, var(--ground) 92%, transparent);
-        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
-      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
-        font-size: 0.9rem; letter-spacing: 0.02em;   /* matches .brand on the site pages */
-        margin-right: auto; padding-right: 1rem; }
-      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem;
-        /* `.bar a` colours every link in the bar with the accent, so without this the
-           whole wordmark came out magenta on haze, lime on rice, and the distinction
-           between the name and its domain vanished. The site header has always been ink
-           plus an accent tld; this makes the case pages agree. */
-        color: var(--ink, #E8EAED); }
-      .bar .home .mark { display: block; flex: 0 0 auto; }
-      /* WAS `.bar .home span { opacity: 0.6 }`, which dimmed the whole wordmark and gave
-         the domain no colour at all — the site header has always shown it in the accent.
-         That rule would now also match the wrapper the words sit in, so it is scoped to
-         the top-level domain, the only part that is ever the accent. */
-      .bar .home .tld { color: var(--accent); }
-      /* The words go, the mark stays. 700px matches the main site's header so the logo
-         behaves the same everywhere, rather than each file following its own breakpoint. */
-      @media (max-width: 700px) { .bar .home .words { display: none; } }
-      .bar .nb { white-space: nowrap; }
-      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } }
-
-  /* The bar is full-bleed so its background spans the window, but its CONTENTS
-     have to line up with the article column — otherwise the back-link floats in
-     the top-left corner while the prose starts 300px inboard. Padding derived
-     from the same 50rem centring the article uses, with max() so it collapses to
-     a plain 24px once the window is narrower than the column. */
-  .bar {
-    padding-left: max(24px, calc((100% - 50rem) / 2 + 24px));
-    padding-right: max(24px, calc((100% - 50rem) / 2 + 24px));
-  }
-      .back { text-decoration: none; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.06em; }
-      .stamp { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.1em; color: var(--accent); }
-      .stamp.dim { color: var(--ink-muted); text-align: right; }
-
-      article { max-width: 50rem; margin: 0 auto; padding: 0 24px 12vh; }
-      .masthead { padding: 9vh 0 4vh; border-bottom: 1px solid var(--hairline); }
-      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
-      h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.1;
-        letter-spacing: -0.02em; margin: 18px 0 20px; }
-      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
-
-      /* the first-minute summary: what this is, why it matters, what you can do here */
-      .glance { border: 1px solid var(--hairline, #243025); background: rgba(255,255,255,0.025);
-        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
-      .glance div { display: grid; gap: 0.2rem; }
-      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
-        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #57B26A); }
-      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
-      .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
-        font-size: 0.72rem; letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; }
-
-      .abstract { margin: 5vh 0; padding: 26px 28px; border: 1px solid var(--hairline);
-        border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
-      .abstract h2 { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em;
-        color: var(--accent); margin: 0 0 14px; text-transform: uppercase; }
-      .abstract p { margin: 0 0 12px; font-size: 0.96rem; }
-      .abstract p:last-child { margin-bottom: 0; }
-
-      .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 20px 0 8px; margin-bottom: 4vh;
-        border-bottom: 1px solid var(--hairline); font-family: var(--font-data); font-size: 0.73rem; }
-      .toc a { text-decoration: none; color: var(--ink-muted); }
-      .toc a:hover { color: var(--accent); }
-
-      section { margin: 6vh 0; }
-      h2 { font-family: var(--font-display); font-size: clamp(1.25rem, 3.4vw, 1.55rem); line-height: 1.25;
-        letter-spacing: -0.01em; margin: 0 0 20px; display: flex; gap: 14px; align-items: baseline; }
-      .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
-      p { margin: 0 0 18px; }
-      b { color: #F3F7F0; font-weight: 600; }
-
-      .caveat { border-left: 2px solid var(--loss); padding: 2px 0 2px 18px; color: var(--ink-muted); }
-      .caveat b { color: var(--loss); }
-      .pull { font-size: 1.08rem; line-height: 1.6; border-left: 3px solid var(--accent);
-        padding: 8px 0 8px 20px; color: #F3F7F0; }
-
-      figure { margin: 34px 0; padding: 20px 16px 14px; border: 1px solid var(--hairline);
-        border-radius: var(--radius); background: var(--surface); }
-      .fig { display: block; width: 100%; height: auto; overflow: visible; }
-      figcaption { font-size: 0.84rem; color: var(--ink-muted); margin-top: 14px; line-height: 1.55; }
-      figcaption b { color: var(--ink); }
-
-      .yr, .lf, .pv, .sz, .ag, .ld { cursor: crosshair; }
-      .yr:hover rect, .lf:hover rect, .sz:hover rect, .ag:hover rect, .ld:hover rect { opacity: 1; }
-      .pv:hover text { fill: #F3F7F0; }
-
-      .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); gap: 12px; margin: 26px 0; }
-      .stat { padding: 16px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
-      .sv { display: block; font-family: var(--font-display); font-size: 1.55rem; letter-spacing: -0.01em; }
-      .sv.teal { color: #4BB8A9; } .sv.loss { color: var(--loss); }
-      .sl { display: block; font-size: 0.8rem; color: var(--ink-muted); margin-top: 6px; line-height: 1.4; }
-
-      ol.uses, ol.next { padding-left: 22px; margin: 0 0 18px; }
-      ol.uses li, ol.next li { margin-bottom: 14px; }
-      ol.uses li.no { color: var(--ink-muted); }
-      ol.uses li.no b { color: var(--loss); }
-
-      ol.refs { padding-left: 22px; font-size: 0.88rem; color: var(--ink-muted); }
-      ol.refs li { margin-bottom: 12px; }
-      .repro { font-size: 0.85rem; color: var(--ink-muted); border-top: 1px solid var(--hairline); padding-top: 18px; }
-      code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent); word-break: break-word; }
-
-      .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); }
-      .end p { color: var(--ink-muted); font-size: 0.9rem; }
-      .cta { display: inline-block; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.08em;
-        color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 10px 18px; text-decoration: none; }
-      .cta:hover { background: var(--accent-ink); }
-
-      #tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface-raised);
-        border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 11px; font-family: var(--font-data);
-        font-size: 0.72rem; line-height: 1.55; color: var(--ink); box-shadow: 0 8px 26px rgba(0,0,0,0.55); max-width: 260px; }
-
-      @media (max-width: 680px) {
-        article { padding: 0 16px 10vh; }
-        .masthead { padding-top: 5vh; }
-        figure { padding: 12px 8px 10px; }
-        .abstract { padding: 18px 16px; }
-        .bar { padding: 10px 14px; }
-        .stamp.dim { font-size: 0.6rem; }
-      }
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    
-  .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
-    border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
-  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
-    flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
-    font-size: 0.95rem; font-weight: 600; color: var(--ink, #e8ede9); }
-  .glossary > summary:hover { color: var(--accent, #6fc7d6); }
-  /* display:flex on a <summary> removes the disclosure marker in every browser, so
-     the panel read as a static bar rather than a control. Put one back explicitly. */
-  .glossary > summary { list-style: none; }
-  .glossary > summary::-webkit-details-marker { display: none; }
-  .glossary > summary::before { content: "\25B8"; color: var(--accent, #6fc7d6);
-    font-size: 0.85em; line-height: 1.4; }
-  .glossary[open] > summary::before { content: "\25BE"; }
-  .glossary > summary:focus-visible { outline: 2px solid var(--accent, #6fc7d6);
-    outline-offset: 2px; }
-  .glossary .gcount { font-size: 0.78rem; font-weight: 400;
-    color: var(--ink-muted, #93a198); }
-  .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6;
-    color: var(--ink-muted, #93a198); }
-  .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
-  .glossary dt { font-weight: 600; font-size: 0.93rem; color: var(--ink, #e8ede9); }
-  .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6;
-    color: var(--ink-muted, #93a198); }
-</style>
-
-    <script>
-      /* Hover read-outs. Pure SVG + DOM, no GPU path anywhere on this page. */
-      const tip = document.getElementById("tip");
-      const show = (html, e) => {
-        tip.innerHTML = html; tip.hidden = false;
-        const r = tip.getBoundingClientRect();
-        let x = e.clientX + 14, y = e.clientY + 14;
-        if (x + r.width > innerWidth - 8) x = Math.max(8, e.clientX - r.width - 14);
-        if (y + r.height > innerHeight - 8) y = Math.max(8, e.clientY - r.height - 14);
-        tip.style.left = x + "px"; tip.style.top = y + "px";
-      };
-      const bind = (sel, fmt) => document.querySelectorAll(sel).forEach((el) => {
-        el.addEventListener("mousemove", (e) => show(fmt(el.dataset), e));
-        el.addEventListener("mouseleave", () => { tip.hidden = true; });
-      });
-      bind(".yr", (d) => `<b>${d.y}</b><br>total ${d.t} ha<br>oil palm ${d.p}<br>wood fibre ${d.w}` +
-        `<br>rubber ${d.r}<br>outside plantation ${d.o}<br>inside plantation ${d.s}`);
-      bind(".lf", (d) => `<b>${d.r} km catchment</b><br>base rate ${d.b}<br>alerted ${d.a}<br>lift ${d.l}×`);
-      bind(".pv", (d) => `<b>${d.n}</b><br>${d.h} alerted ha<br>base rate ${d.b}<br>alerted ${d.a}<br>lift ${d.l}×`);
-      bind(".sz", (d) => `<b>${d.b} ha events</b><br>${d.e} events · ${d.h} ha<br>inside a catchment ${d.w}<br>median mill ${d.m} km`);
-      bind(".ag", (d) => `<b>${d.b} ha events</b><br>${d.e} events<br>optical confirms ${d.a}`);
-      bind(".ld", (d) => `<b>${d.a} to ${d.b} days</b><br>${d.n} events`);
-    </script>
-  
     <section class="colophon">
-      <style>
-        .colophon { max-width: var(--content-width, 72rem); margin: 0 auto;
-          padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline, #2a2a2a);
-          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
-        .colophon h3 { font-family: var(--font-data, monospace); font-size: 0.7rem;
-          letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem;
-          color: var(--accent, #6fc7d6); }
-        .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55;
-          color: var(--ink-muted, #93a198); }
-        .colophon b { color: var(--ink, #e8ede9); font-weight: 600; }
-        .colophon .sm { font-size: 0.78rem; }
-      </style>
       <div>
-        <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-        <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
-        were fixed before any result was seen, and every gate is published with its outcome
-        including the failures.</p>
+        <h3>Analysis</h3>
+        <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+        <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including the ones that
+          fail or cannot tell. Implementation was AI-assisted (Claude), under the author's direction.</p>
       </div>
       <div>
-        <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows palm supply chains and Indonesian concession law. Three-quarters of alerted hectares fall inside a mill sourcing catchment — but the base-rate test asks what that share would be by chance. What is missing is whether catchment proximity means anything for sourcing responsibility, and what ISPO and RSPO compliance actually require.</p>
-        <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
+        <h3>Data</h3>
+        <p class="sm">Forest loss: the University of Maryland's yearly map, inside its {FIRST} primary forest map. Fire: its map of loss caused by fire. Causes: the 1 km driver
+          map and Trase's tables. Programs: BPS, GAPKI and the ministries' statements, quoted with their dates.</p>
       </div>
     </section>
     </main>
 
-    
-    <button type="button" class="totop" aria-label="Back to top">
-      <span aria-hidden="true">&uarr;</span> Top
-    </button>
-    <script>
+    <style is:global>
+      /* the technical article's own furniture; the charts, pills, legends and figure cards come from styles/main.css */
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+        padding: 12px max(24px, calc((100% - 50rem) / 2 + 24px)); background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto;
+        padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .bar .stamp { font-size: 0.72rem; }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } .bar .stamp { font-size: 0.64rem; } }
+      article.ta { max-width: 50rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px) 10vh; line-height: 1.7; }
+      article.ta .masthead { padding: 7vh 0 4vh; border-bottom: 1px solid var(--hairline); }
+      article.ta .eyebrow { display: block; font-family: var(--font-data); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; color: var(--accent); margin: 0; text-transform: none; }
+      article.ta h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4.8vw, 2.9rem); line-height: 1.1; letter-spacing: -0.02em; margin: 18px 0 20px; text-wrap: balance; }
+      article.ta .standfirst { font-size: 1.12rem; line-height: 1.6; color: var(--ink); margin: 0 0 18px; max-width: 42rem; }
+      article.ta .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: 0 0 1.2rem; }
+      article.ta .glance { max-width: 42rem; }
+      article.ta .glance ul.qa { margin: 0.15rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+      article.ta .glance ul.qa li { font-size: 1rem; line-height: 1.55; }
+      article.ta .glance ul.qa a { text-decoration: none; }
+      article.ta .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.08em;
+        color: var(--ink-muted); text-transform: uppercase; }
+      article.ta .abstract { margin: 5vh 0; padding: 24px 26px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent);
+        border-radius: var(--radius); background: var(--surface); }
+      article.ta .abstract h2 { display: block; font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em; color: var(--accent); margin: 0 0 14px; text-transform: uppercase; }
+      article.ta .abstract p { margin: 0 0 12px; font-size: 0.97rem; }
+      article.ta .abstract p:last-child { margin-bottom: 0; }
+      article.ta .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 18px; margin-bottom: 4vh; border-bottom: 1px solid var(--hairline);
+        font-family: var(--font-data); font-size: 0.74rem; }
+      article.ta .toc a { text-decoration: none; color: var(--ink-muted); }
+      article.ta .toc a:hover { color: var(--accent); }
+      article.ta section { margin: 6vh 0; }
+      article.ta h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 3.4vw, 1.55rem); line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 20px;
+        display: flex; gap: 14px; align-items: baseline; }
+      article.ta h3.sub { font-family: var(--font-display); font-size: 1.12rem; margin: 30px 0 10px; }
+      article.ta .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
+      article.ta p { margin: 0 0 18px; }
+      article.ta b { color: var(--ink); font-weight: 600; }
+      article.ta .pull { font-size: 1.08rem; line-height: 1.6; border-left: 3px solid var(--accent); padding: 8px 0 8px 20px; color: var(--ink); }
+      article.ta .pull.hope { border-left-color: var(--pass); }
+      article.ta .result { padding: 0.1rem 0 0.1rem 0.9rem; }
+      article.ta ul.facts { margin: 0.4rem 0 1.2rem; padding-left: 1.2rem; }
+      article.ta ul.facts li { margin: 0 0 0.5rem; font-size: 0.98rem !important; line-height: 1.6; }
+      article.ta .words { color: var(--ink-muted); font-size: 0.9rem; }
+      article.ta .words q, article.ta .words [lang] { font-style: italic; }
+      article.ta .words q { quotes: "“" "”"; }
+      article.ta ul.limits { padding-left: 1.2rem; }
+      article.ta ul.limits li { margin-bottom: 0.6rem; }
+      article.ta ol.amend { padding-left: 1.3rem; margin: 0 0 18px; }
+      article.ta ol.amend li { margin-bottom: 0.7rem; }
+      article.ta .clist { margin: 0.6rem 0 1.4rem; list-style: none; padding: 0; }
+      article.ta .clist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 0.45rem 0; border-top: 1px solid var(--hairline);
+        font-size: 0.95rem; line-height: 1.5; }
+      article.ta .clist li > .pill { flex: none; }
+      article.ta .tlist { list-style: none; padding: 0; margin: 0.6rem 0 1.6rem; }
+      article.ta .tlist li { padding: 0.85rem 0; border-top: 1px solid var(--hairline); }
+      article.ta .tlist p { margin: 0; }
+      article.ta .tlist .t-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 0.98rem; line-height: 1.45; }
+      article.ta .tlist .t-unit { color: var(--ink-muted); }
+      article.ta .tlist .t-rule { margin: 0.35rem 0 0.25rem; color: var(--ink-muted); font-size: 0.92rem; line-height: 1.55; }
+      article.ta .tlist .t-lab { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; }
+      article.ta .tlist .t-res { font-size: 0.96rem; line-height: 1.55; }
+      article.ta .why li { font-size: 0.95rem !important; }
+      article.ta .pfig { margin: 1.6rem 0 1.8rem; }
+      article.ta .tablewrap { overflow-x: auto; margin: 14px 0 22px; }
+      article.ta .tablewrap table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+      article.ta .tablewrap caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding-bottom: 6px; }
+      article.ta .tablewrap th, article.ta .tablewrap td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      article.ta .tablewrap thead th { color: var(--ink-muted); font-weight: 500; }
+      article.ta .tablewrap tbody th { font-weight: 500; }
+      article.ta table.checks td:first-child { min-width: 9rem; }
+      article.ta table.checks td:nth-child(2) { min-width: 14rem; color: var(--ink-muted); }
+      article.ta table.checks td:nth-child(3) { min-width: 8.5rem; }
+      article.ta .chart .row-label { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+      article.ta .repro { font-size: 0.86rem; color: var(--ink-muted); border-top: 1px solid var(--hairline); padding-top: 18px; }
+      article.ta .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); }
+      article.ta .cta { display: inline-block; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.08em; color: var(--accent);
+        border: 1px solid var(--accent); border-radius: 4px; padding: 10px 18px; text-decoration: none; }
+      article.ta .cta:hover { background: var(--accent-ink); }
+      .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6; color: var(--ink-muted); }
+      @media (max-width: 680px) {
+        article.ta table.checks thead, article.ta table.inputs thead, article.ta table.units thead { display: none; }
+        article.ta table.checks caption, article.ta table.inputs caption, article.ta table.units caption { display: block; }
+        article.ta table.checks, article.ta table.checks tbody, article.ta table.checks tr, article.ta table.checks td,
+        article.ta table.inputs, article.ta table.inputs tbody, article.ta table.inputs tr, article.ta table.inputs td,
+        article.ta table.inputs th, article.ta table.units, article.ta table.units tbody, article.ta table.units tr, article.ta table.units td,
+        article.ta table.units th { display: block; min-width: 0 !important; }
+        article.ta table.checks tr, article.ta table.inputs tr, article.ta table.units tr { padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+        article.ta table.checks td, article.ta table.inputs td, article.ta table.inputs th, article.ta table.units td, article.ta table.units th { border: 0; padding: 2px 0; }
+        article.ta table.checks td:first-child, article.ta table.inputs th, article.ta table.units th { font-weight: 600; color: var(--ink); }
+        article.ta table.checks td[data-l]::before, article.ta table.inputs td[data-l]::before, article.ta table.units td[data-l]::before { content: attr(data-l) ": "; font-family: var(--font-data);
+          font-size: 0.72rem; letter-spacing: 0.04em; color: var(--ink-muted); }
+        article.ta .masthead { padding-top: 4vh; }
+        article.ta .abstract { padding: 18px 16px; }
+        article.ta .pfig { padding: 12px 8px 10px; }
+        article.ta h2 { gap: 10px; }
+      }
+    </style>
 
-      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
-         Applied here in one place rather than as an attribute on each of the ~76
-         external anchors, because a hand-maintained list of them is wrong the moment
-         somebody adds a link — and 75 of the 76 were inconsistent already, with a
-         single lone `target="_blank"` on one GDELT link.
-         Leaving the site is the one case where a new tab is conventional and helps: the
-         reader keeps their place. Same-site navigation stays in the tab, so the back
-         button keeps working and a reader who wants a tab can still cmd/middle-click.
-         With no JavaScript nothing is marked and every link navigates normally, which
-         is the safe default rather than a broken one.
-         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
-         context be announced rather than sprung. */
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Story and data</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      import "../lib/tips.js";
       for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
-        if (!a.host || a.host === location.host) continue;
-        a.target = "_blank";
-        // add noopener without duplicating one the markup already carries
-        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
         rels.add("noopener");
-        a.rel = [...rels].join(" ");
-        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
-        if (label && !a.hasAttribute("aria-label")) {
-          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
-        }
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
       }
       const totop = document.querySelector(".totop");
       if (totop) {
-        const sync = () => {
-          if (window.scrollY > 600) totop.setAttribute("data-show", "");
-          else totop.removeAttribute("data-show");
-        };
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
         addEventListener("scroll", sync, { passive: true });
         sync();
-        totop.addEventListener("click", () => {
-          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-        });
+        totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
       }
     </script>
-    <nav class="viewnav" aria-label="Views of this case, and all cases">
-      <a class="home" href="/work/">All cases</a>
-      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
-      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
-    </nav>
     <script src="/assistant.js" defer></script>
   </body>
 </html>

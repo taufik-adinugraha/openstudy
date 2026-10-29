@@ -69,6 +69,17 @@ const airAnswer = () => {
     : `${capWord(numWord(c.reporting_reference))} reference-grade monitors around Jakarta publish open readings, and ${numWord(c.reporting_lowcost)} low-cost sensors.`;
 };
 const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+// Forest, as its October 2026 main page opens: last year's old-growth loss, the low it has risen from since the peak,
+// and how far below the peak it is (the 30 m pass's series, exported to web/src/data/revamp/series.json)
+import FORS from "../../../cases/forest-watch/web/src/data/revamp/series.json";
+const forestAnswer = () => {
+  const ys = FORS.years, v = FORS.old_growth_ha, last = v.length - 1;
+  const peak = v.indexOf(Math.max(...v));
+  const low = peak + v.slice(peak).indexOf(Math.min(...v.slice(peak)));
+  return `Yes: about ${n(Math.round(v[last] / 1000) * 1000)} hectares of old-growth forest in ${ys[last]}`
+    + `${low < last && v[last] > v[low] ? `, rising again since ${ys[low]}` : ""}, though `
+    + `${Math.round((1 - v[last] / v[peak]) * 100)}% less than at the ${ys[peak]} peak.`;
+};
 // Night lights, in its main page's own short-answer words
 const nightAnswer = () => `Almost everywhere, yes. Indonesia's light at night has grown by about `
   + `${NIGHT.change.national_pct.toFixed(0)}% a year since ${NIGHT.firstMonth.slice(0, 4)}, and it grew in `
@@ -186,20 +197,19 @@ export const CASES = [
   },
   {
     slug: "forest", dir: "forest-watch",
-    question: "A clearing alert fired near a palm oil mill. Does that mean anything?",
-    audience: "If you act on deforestation alerts",
-    answer: "A little, and much less than the headline — in the provinces everyone "
-      + "names, almost nothing. Nearly half that forest sits near a mill before a tree "
-      + "comes down.",
+    question: "Is Indonesia's forest still disappearing?",
+    audience: "If you care about Indonesia's forest",
+    answer: forestAnswer(),
     methods: "/forest/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
-      verdict: "deployable with limits",
-      scope: "the alert stream and the mill-pressure ranking",
-      blocker: "The reconciliation check failed on its single worst comparison, just outside a tight tolerance — while almost every comparison sits inside it, and every area above the minimum size that counts passes. The failure is on an area too small to matter, and it is published rather than waived.",
-      needs: "The least of any case here: RADD alerts already arrive weekly, so getting the data is nearly ready. What is missing is a way to send alerts and a person responsible for acting on them, not science.",
+      verdict: "feasibility only",
+      scope: "none — a study over a fixed window, not a live service",
+      blocker: "Both checks on the radar alerts failed: they missed more than a quarter of 2025's old-growth loss, and much of what they flagged does not show as loss in the yearly map.",
+      needs: "Alerts that catch most of the clearing and agree with the yearly map, and someone responsible for acting on them.",
     },
+    dash: "Explore the data",
   },
   {
     slug: "nightlights", dir: "nightlights-pulse",
@@ -357,13 +367,13 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality"];
+const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality", "forest"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
 // Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
 // "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
-const MERGED = new Set(["energy", "gdp", "elnino", "nightlights"]);
+const MERGED = new Set(["energy", "gdp", "elnino", "nightlights", "airquality", "forest"]);
 
 /** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
 export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);

@@ -759,6 +759,10 @@ def case_shape() -> list[str]:
         plain = d / "plain.astro"
         if plain.exists() and _forwards(plain):
             plain = d / "index.astro"
+        # A case folded into another (air-asean into air quality, 2026-10-28; transit into transport) forwards from its
+        # main page too: the glossary is on the case it now belongs to.
+        if plain.exists() and _forwards(plain):
+            continue
         if plain.exists() and 'class="glossary"' not in _markup(plain):
             problems.append(f"{case}: plain.astro renders no glossary, and it is the page "
                             f"written for the reader least likely to know the words")

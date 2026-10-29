@@ -1,0 +1,43 @@
+/* Forest case: the main page's data colours, beside the shared tokens.css (which keeps the case's chrome: canopy green
+ * on a dark forest floor, the accent never a data series).
+ *
+ * Validated with the dataviz palette validator against this case's surfaces (#141C15 dark, #EEF2EC light), 29 October
+ * 2026:
+ *   - series slots --s1..--s5 (the reference order: blue, orange, aqua, yellow, magenta): every check passes in the dark
+ *     theme (worst adjacent CVD ΔE 8.4, normal-vision 19.3, all >= 3:1); in the light theme four slots sit under 3:1, so
+ *     every chart carries direct labels and a "show the numbers" table;
+ *   - the map's ember ramp (old-growth loss) and its radar ramp (2026 alerts) are single-hue and lightness-monotone:
+ *     dim to bright on the dark map, light to dark on the light one;
+ *   - status colours travel with an icon and a word.
+ * The page is drawn dark; the light values serve a light theme.
+ */
+[data-case="forest"] {
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+  --map-sea: #0A100B; --map-land: #18221A; --map-line: #34443A; --map-scar: #4A3424;
+  --ember-0: #5A2410; --ember-1: #B8461C; --ember-2: #F07A34; --ember-3: #FFC48A; --ember-4: #FFF0DC;
+  --radar-0: #12305A; --radar-1: #2A6FC4; --radar-2: #63A4F0; --radar-3: #B9D9FF;
+  --pass: #54B884; --fail: #E4735F; --pending: #97A1AC; --disclosed: #D6B04E;
+}
+:root[data-theme="light"][data-case="forest"] {
+  --ground: #F6F8F4; --surface: #EEF2EC; --surface-raised: #FFFFFF;
+  --ink: #17211A; --ink-muted: #55635A; --hairline: #DAE1D8;
+  --accent: #2E7D45; --accent-ink: #E3F1E6;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+  --map-sea: #DCE6EE; --map-land: #F8FAF6; --map-line: #A9B6AC; --map-scar: #D9C3AE;
+  --ember-0: #F6C9A3; --ember-1: #EB8A4C; --ember-2: #C2501A; --ember-3: #8A2E0B; --ember-4: #4A1503;
+  --radar-0: #C9DEF7; --radar-1: #6FA6E8; --radar-2: #2A6FC4; --radar-3: #10386E;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-case="forest"]:not([data-theme="dark"]) {
+    --ground: #F6F8F4; --surface: #EEF2EC; --surface-raised: #FFFFFF;
+    --ink: #17211A; --ink-muted: #55635A; --hairline: #DAE1D8;
+    --accent: #2E7D45; --accent-ink: #E3F1E6;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+    --map-sea: #DCE6EE; --map-land: #F8FAF6; --map-line: #A9B6AC; --map-scar: #D9C3AE;
+    --ember-0: #F6C9A3; --ember-1: #EB8A4C; --ember-2: #C2501A; --ember-3: #8A2E0B; --ember-4: #4A1503;
+    --radar-0: #C9DEF7; --radar-1: #6FA6E8; --radar-2: #2A6FC4; --radar-3: #10386E;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+  }
+}
+html[data-case="forest"] { scroll-padding-top: 76px; }

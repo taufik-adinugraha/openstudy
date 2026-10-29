@@ -1,0 +1,64 @@
+---
+// The B50 arithmetic with the reader's own numbers. P-1's rule (spec P-1, rv_tables.p1) is redone in the browser: supply
+// in 2027 = GAPKI's 2024 production × (BPS's 2024 mature + immature area) × the 2027 yield ÷ (BPS's 2024 mature area ×
+// the 2024 yield); demand = ESDM's palm oil for a full year of B50 + other domestic use (GAPKI 2025) + exports as a share
+// of GAPKI's 2021-2025 mean; the gap is demand minus supply, and the land behind it is the gap ÷ (the 2027 yield × GAPKI
+// ÷ BPS production in 2024), in hectares of mature palms. Every input comes from data/revamp/checks.json (P-1's record
+// and the inputs it read). The reader's numbers are the reader's: the page's result is P-1's two cases, said above it.
+interface Props { P: any; idp: string }
+const { P, idp } = Astro.props;
+const d = P.detail, I = P.inputs, v = P.value;
+const CLIENT = {
+  prod24: I.gapki_2024_production_t, bps24: I.bps_2024_cpo_t, mature: d.bps_2024.mature_ha, immature: d.bps_2024.immature_ha,
+  y24: d.bps_2024.yield_t_per_ha, yTrend: v.b_trend.yield_2027_t_per_ha, biodiesel: d.biodiesel_t, other: d.other_domestic_t,
+  exportsMean: I.exports_mean_2021_2025_t, share: I.export_share,
+};
+const y0 = Math.floor((Math.min(CLIENT.yTrend, CLIENT.y24) - 0.5) * 10) / 10, y1 = Math.ceil((CLIENT.y24 + 0.8) * 10) / 10;
+---
+<div class="calc" id={idp} data-calc>
+  <div class="cc-in">
+    <label for={`${idp}-y`}>Palm oil per mature hectare in 2027 <b class="cc-yv"></b></label>
+    <input id={`${idp}-y`} class="cc-y" type="range" min={y0} max={y1} step="0.01" value={CLIENT.y24} />
+    <div class="cc-quick">
+      <button type="button" class="cc-flat">2024's yield</button>
+      <button type="button" class="cc-trend">The 2018–2024 trend</button>
+    </div>
+    <label for={`${idp}-e`}>Exports, as a share of their 2021–2025 average <b class="cc-ev"></b></label>
+    <input id={`${idp}-e`} class="cc-e" type="range" min="0.5" max="1.1" step="0.01" value={CLIENT.share} />
+  </div>
+  <div class="cc-out" aria-live="polite">
+    <div class="cc-card"><p class="cc-k">Demand, 2027</p><p class="cc-n"><b class="cc-dem"></b></p></div>
+    <div class="cc-card"><p class="cc-k">Supply, 2027</p><p class="cc-n"><b class="cc-sup"></b></p><p class="cc-land cc-sub">from today's planted area</p></div>
+    <div class="cc-card gap"><p class="cc-k">Gap</p><p class="cc-n"><b class="cc-gap"></b></p><p class="cc-land"></p></div>
+  </div>
+  <p class="cc-note">Your numbers, not a result: the page's answer rests on the two cases set before the arithmetic ran.
+    Million tonnes of palm oil; land in hectares of mature palms.</p>
+  <script type="application/json" class="cc-json" set:html={JSON.stringify(CLIENT)} />
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calc]")) {
+    const C = JSON.parse(root.querySelector(".cc-json")?.textContent || "{}");
+    const y = root.querySelector<HTMLInputElement>(".cc-y")!, e = root.querySelector<HTMLInputElement>(".cc-e")!;
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const mt = (t: number) => `${(t / 1e6).toFixed(1)} Mt`;
+    // the yield used, kept apart from the slider so the two case buttons give the record's exact yields
+    let Y = C.y24;
+    const run = () => {
+      const y27 = Y, share = Number(e.value);
+      const supply = C.prod24 * (C.mature + C.immature) * y27 / (C.mature * C.y24);
+      const demand = C.biodiesel + C.other + share * C.exportsMean;
+      const gap = demand - supply;
+      const land = gap > 0 ? gap / (y27 * C.prod24 / C.bps24) : 0;
+      $(".cc-yv").textContent = `${y27.toFixed(2)} t`; $(".cc-ev").textContent = `${Math.round(share * 100)}%`;
+      $(".cc-dem").textContent = mt(demand); $(".cc-sup").textContent = mt(supply);
+      $(".cc-gap").textContent = gap > 0 ? mt(gap) : "none";
+      $(".gap .cc-land").textContent = gap > 0 ? `about ${(land / 1e6).toFixed(2)} million ha of mature palms` : `${mt(-gap)} to spare`;
+      root.querySelector(".gap")?.classList.toggle("ok", gap <= 0);
+    };
+    y.addEventListener("input", () => { Y = Number(y.value); run(); }); e.addEventListener("input", run);
+    $(".cc-flat").addEventListener("click", () => { Y = C.y24; y.value = String(Y); e.value = String(C.share); run(); });
+    $(".cc-trend").addEventListener("click", () => { Y = C.yTrend; y.value = String(Y); e.value = String(C.share); run(); });
+    run();
+  }
+</script>

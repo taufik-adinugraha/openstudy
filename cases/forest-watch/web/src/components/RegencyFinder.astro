@@ -1,0 +1,73 @@
+---
+// "Your regency" (M-3): pick a province and a regency and read its old-growth forest in 2001, what was lost in 2001-2025
+// and in 2021-2025, what was left at the end of 2025, its tree cover loss in 2021-2025, the driver map's main cause of
+// its old-growth loss and the share caused by fire. Every figure comes from data/revamp/regencies.json (pipeline/
+// revamp_export.py), summed over the regency from the 30 m pass; the 2001 primary-forest map itself is never shown.
+// It starts on the regency that lost the most old-growth forest in 2021-2025, read from the same file.
+interface Props { R: any; idp: string; pitchHa: number }
+const { R, idp, pitchHa } = Astro.props;
+// the driver map's classes, named as a reader would
+const DRIVER = { 1: "permanent farming (plantations and farms)", 2: "mining and energy", 3: "shifting cultivation", 4: "logging",
+  5: "wildfire", 6: "settlements and infrastructure", 7: "other natural disturbance" };
+const units = R.units;
+const provinces = [...new Set(units.map((u: any) => u.province))].sort();
+const top = units.reduce((a: any, b: any) => (b.lost_2021_2025 > a.lost_2021_2025 ? b : a));
+const rows = units.map((u: any) => [u.regency, u.province, u.forest_2001, u.lost, u.lost_2021_2025, u.left_2025, u.tree_cover_2021_2025, u.driver, u.fire_share]);
+const CLIENT = { rows, driver: DRIVER, start: `${top.province}|${top.regency}`, pitch: pitchHa };
+---
+<div class="finder" id={idp} data-finder>
+  <div class="fd-pick">
+    <label for={`${idp}-prov`}>Province</label>
+    <select id={`${idp}-prov`} class="fd-prov">{provinces.map((p) => <option value={p} selected={p === top.province}>{p}</option>)}</select>
+    <label for={`${idp}-reg`}>Regency or city</label>
+    <select id={`${idp}-reg`} class="fd-reg">{units.filter((u: any) => u.province === top.province).sort((a: any, b: any) => a.regency.localeCompare(b.regency)).map((u: any) => <option value={u.regency} selected={u.regency === top.regency}>{u.regency}</option>)}</select>
+  </div>
+  <div class="fd-out" aria-live="polite">
+    <p class="fd-name"><b class="fd-n">{top.regency}</b>, <span class="fd-p">{top.province}</span></p>
+    <div class="fd-bar" aria-hidden="true"><i class="fd-lost"></i><i class="fd-recent"></i></div>
+    <dl class="fd-grid">
+      <div><dt>Old-growth forest in 2001</dt><dd class="fd-f0"></dd></div>
+      <div><dt>Lost, 2001–2025</dt><dd class="fd-lo"></dd></div>
+      <div><dt>Lost, 2021–2025</dt><dd class="fd-lr"></dd></div>
+      <div><dt>Left at the end of 2025</dt><dd class="fd-le"></dd></div>
+      <div><dt>Tree cover loss, 2021–2025</dt><dd class="fd-tc"></dd></div>
+      <div><dt>Main cause of its old-growth loss</dt><dd class="fd-dr"></dd></div>
+    </dl>
+    <p class="fd-note"></p>
+  </div>
+  <script type="application/json" class="fd-json" set:html={JSON.stringify(CLIENT)} />
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-finder]")) {
+    const C = JSON.parse(root.querySelector(".fd-json")?.textContent || "{}");
+    const prov = root.querySelector<HTMLSelectElement>(".fd-prov")!, reg = root.querySelector<HTMLSelectElement>(".fd-reg")!;
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const ha = (v: number) => `${Math.round(v).toLocaleString("en-US")} ha`;
+    const pc = (v: number) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
+    const byProv = (p: string) => C.rows.filter((r: any[]) => r[1] === p).sort((a: any[], b: any[]) => a[0].localeCompare(b[0]));
+    const fill = (p: string, keep?: string) => {
+      reg.replaceChildren(...byProv(p).map((r: any[]) => { const o = document.createElement("option"); o.value = r[0]; o.textContent = r[0]; if (r[0] === keep) o.selected = true; return o; }));
+    };
+    const show = () => {
+      const r = C.rows.find((x: any[]) => x[1] === prov.value && x[0] === reg.value);
+      if (!r) return;
+      const [name, p, f0, lost, recent, left, tcl, drv, fire] = r;
+      $(".fd-n").textContent = name; $(".fd-p").textContent = p;
+      $(".fd-f0").textContent = f0 > 0 ? ha(f0) : "none on the map";
+      $(".fd-lo").textContent = f0 > 0 ? `${ha(lost)} (${pc(lost / f0)} of it)` : "—";
+      $(".fd-lr").textContent = f0 > 0 ? `${ha(recent)}${recent >= C.pitch ? `, about ${Math.round(recent / C.pitch).toLocaleString("en-US")} football pitches` : ""}` : "—";
+      $(".fd-le").textContent = f0 > 0 ? ha(left) : "—";
+      $(".fd-tc").textContent = ha(tcl);
+      $(".fd-dr").textContent = drv ? `${C.driver[drv]}${fire != null ? `; fire caused ${pc(fire)}` : ""}` : "—";
+      const lostBar = root.querySelector<HTMLElement>(".fd-lost")!, recentBar = root.querySelector<HTMLElement>(".fd-recent")!;
+      lostBar.style.width = f0 > 0 ? `${(100 * (lost - recent)) / f0}%` : "0";
+      recentBar.style.width = f0 > 0 ? `${(100 * recent) / f0}%` : "0";
+      $(".fd-note").textContent = f0 > 0 ? "The bar is the regency's old-growth forest of 2001: lost by 2020 in grey, lost in 2021–2025 in orange, still standing at the end of 2025 left blank."
+        : "No humid tropical old-growth forest was on the 2001 map here. Tree cover loss counts every tree that fell, plantation harvests included.";
+    };
+    prov.addEventListener("change", () => { fill(prov.value); show(); });
+    reg.addEventListener("change", show);
+    show();
+  }
+</script>
