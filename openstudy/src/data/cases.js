@@ -69,6 +69,22 @@ const airAnswer = () => {
     : `${capWord(numWord(c.reporting_reference))} reference-grade monitors around Jakarta publish open readings, and ${numWord(c.reporting_lowcost)} low-cost sensors.`;
 };
 const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+// Fire and haze, as its October 2026 main page opens: 2026's season against the record (season.json) and peat at the
+// same dryness as in 2015 (PR-2 in results.json), both written by the case's pipeline
+import HZS from "../../../cases/fire-haze/web/src/data/season.json";
+import HZR from "../../../cases/fire-haze/web/src/data/results.json";
+const hazeAnswer = () => {
+  const by = HZS.season_by_year, ranked = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  const rank = ranked.indexOf("2026") + 1;
+  const most = rank === 1 ? "the most fire detections on record"
+    : rank === 2 && ranked[0] === "2015" ? "the most fire detections since 2015"
+    : `fewer fire detections than ${numWord(rank - 1)} earlier seasons since ${Object.keys(by)[0]}`;
+  const pr2 = Array.isArray(HZR.checks) ? HZR.checks.find((c) => c.id === "PR-2") : HZR.checks["PR-2"];
+  const peat = pr2?.status !== "pass" ? ""
+    : ` Yet at the same dryness, peat had ${Math.abs(pr2.value - 0.5) <= 0.05 ? "about half as many fire detections"
+      : `about ${Math.round(pr2.value * 100)} fire detections for every 100`} as in 2015.`;
+  return `${rank <= 2 ? "Not so far: " : ""}2026 had ${most}.${peat}`;
+};
 // Transport, in the fixed wordings its spec set for "winning" (riders, the share of trips, reach), with the latest
 // official share; the case's pipeline/w12.py and revamp_export.py write them to web/src/data/revamp/w.json
 import TRW from "../../../cases/transport/web/src/data/revamp/w.json";
@@ -155,10 +171,9 @@ export const CASES = [
   },
   {
     slug: "haze", dir: "fire-haze",
-    question: "When the haze arrives, can anyone tell you who caused it?",
-    audience: "If you decide where crews go",
-    answer: "Where fire is likely tomorrow, yes — better than the index in operational "
-      + "use today. Who lit it, no. The check that tried to answer that one failed.",
+    question: "The haze comes back almost every year. Can it be stopped?",
+    audience: "If the haze reaches you",
+    answer: hazeAnswer(),
     methods: "/haze/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
@@ -168,6 +183,7 @@ export const CASES = [
       blocker: "The attribution check failed: the modelled direction agrees with where the smoke actually came from on fewer days than the bar set in advance required. A second check, replaying past seasons for severity, also failed.",
       needs: "A data feed that updates every day. Today the data is loaded a whole season at a time, and a fault in that loading once lost three years of data before it was noticed.",
     },
+    dash: "Explore the data",
   },
   {
     slug: "poverty", dir: "poverty-map",
@@ -391,13 +407,13 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality", "forest", "transport"];
+const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality", "forest", "transport", "haze"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
 // Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
 // "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
-const MERGED = new Set(["energy", "gdp", "elnino", "nightlights", "airquality", "forest", "transport"]);
+const MERGED = new Set(["energy", "gdp", "elnino", "nightlights", "airquality", "forest", "transport", "haze"]);
 
 /** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
 export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);
