@@ -6,8 +6,17 @@ web/src/data/results.json for lib/claims.js.
 A check that has not run stays off the page, which then lists it as still to come. The checks' notes and inputs stay in
 data/checks too: they are written for us, not for readers. Each sentence in lib/claims.js prints certain numbers; a result
 without one stops here, rather than putting a blank or a zero on the page.
+
+Every check's pass mark, as its record states it, and the day it was computed go into `pass_marks` and `computed` beside
+the results (for the technical article, which prints each check with its pass mark), for every check with a record,
+whether or not it ran: a pass mark is a rule fixed before the result, never a result.
+
+A sentence that names a pass mark ("not within a kilometre", "at least a week better", "at least two weeks longer") reads
+it as a number from the check's `mark`, parsed here from the record's own pass mark (MARKS below), so that no mark is typed
+in lib/claims.js. A pass mark that no longer reads as its pattern expects stops results.json being written.
 """
 import json
+import re
 import math
 import sys
 from datetime import datetime, timezone
@@ -45,6 +54,47 @@ SIGNAL_NAMES = {
     "30-day rain < 120 mm": "the shortfall of rain",
     "risk model 7-day mean > its P90 (LOSO)": "the next-day fire-risk forecast",
 }
+# The numbers in a pass mark that a sentence of lib/claims.js names or tests against, read from the record's pass mark
+# (added 29 October 2026, with the plainer sentences the owner approved that day). A share in percent becomes a fraction.
+MARKS = {
+    # the rank correlation's mark, and "the 3 worst seasons all in the predictor's top 5"
+    "AN-1": r"rho >= (?P<rho>[\d.]+).*? the (?P<worst>\d+) worst seasons all in the predictor's top (?P<top>\d+)",
+    # "onset dated at least 7 days better than a calendar-only guess"
+    "AN-3": r"dated at least (?P<dating_days>\d+) days better than a calendar-only guess",
+    # "E(1 km) >= 1.5": the distance band and the enrichment it asks for
+    "PP-3": r"E\((?P<km>[\d.]+) km\) >= (?P<E>[\d.]+)",
+    # "median <= 1.0 km and at least 75% within 2 km"
+    "PP-4b": r"median <= (?P<median_km>[\d.]+) km and at least (?P<share_pct>\d+)% within (?P<within_km>[\d.]+) km",
+    # "Lag at least 14 days longer than in 2015 in at least 2 of the 3 later drought seasons"
+    "PR-4": r"at least (?P<lag_days>\d+) days longer than in (?P<base>\d{4}) in at least (?P<seasons>\d+) of the (?P<of_seasons>\d+) later",
+}
+
+
+def mark_numbers(cid: str, text) -> dict | None:
+    """The numbers MARKS reads from a check's pass mark, or None when the mark does not read as the pattern expects."""
+    m = re.search(MARKS[cid], text or "")
+    if not m:
+        return None
+    out = {}
+    for k, v in m.groupdict().items():
+        n = float(v) if "." in v else int(v)
+        if k.endswith("_pct"):
+            k, n = k[:-4], n / 100
+        out[k] = n
+    return out
+
+
+def expectations(notes) -> list[str]:
+    """A measurement's expectations, written down before it was computed (spec, 'Measurements'), as its record's notes
+    quote them: "Expected beforehand: 'permits hold under half of burned area'. ..." -> "permits hold under half of
+    burned area". The rest of the notes stays in data/measurements."""
+    out = []
+    for n in notes or []:
+        if not (isinstance(n, str) and n.startswith("Expected beforehand:")):
+            continue
+        m = re.match(r"Expected beforehand: '([^']+)'", n)
+        out.append(m.group(1) if m else n[len("Expected beforehand:"):].split(" Measured:")[0].strip().rstrip("."))
+    return out
 
 
 def number(v) -> bool:
@@ -85,18 +135,45 @@ def problems_with(cid: str, r: dict) -> list[str]:
     return out
 
 
+SPEC = CASE / "spec" / "revamp-2026-10.md"
+
+
+def spec_marks() -> dict:
+    """Pass marks as the spec's checks table writes them (| Id | What | Pass mark |), for a check with no record yet."""
+    out = {}
+    for line in SPEC.read_text().splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 3 and cells[0] in IDS:
+            out[cells[0]] = cells[2].replace("**", "")
+    return out
+
+
 def main() -> None:
     shown, held, waiting, problems = {}, [], [], []
+    marks, computed, unrun = {}, {}, []
+    from_spec = spec_marks()
     for cid in IDS:
         p = CHECKS / f"{cid}.json"
         if not p.exists():
             waiting.append(cid)
+            if cid in from_spec:
+                marks[cid] = from_spec[cid]
             continue
         r = json.loads(p.read_text())
+        if isinstance(r.get("pass_mark"), str):
+            marks[cid] = r["pass_mark"]
+        if isinstance(r.get("computed_utc"), str):
+            computed[cid] = r["computed_utc"][:10]
+        if r.get("status") == "not_run":
+            unrun.append(cid)
         if r.get("status") not in SHOWN:
             held.append(f"{cid} ({r.get('status')})")
             continue
         shown[cid] = derive(cid, public(r))
+        if cid in MARKS:
+            shown[cid]["mark"] = mark_numbers(cid, r.get("pass_mark"))
+            if shown[cid]["mark"] is None:
+                problems.append(f"{cid}: its pass mark no longer reads as MARKS expects: {r.get('pass_mark')!r}")
         problems += problems_with(cid, shown[cid])
     measures = {}
     for m in MEASURES:
@@ -104,12 +181,15 @@ def main() -> None:
         r = json.loads(p.read_text()) if p else None
         if r and r.get("status") != "not_run":
             measures[m] = public(r)
+            if expectations(r.get("notes")):
+                measures[m]["expected"] = expectations(r.get("notes"))
         elif r:
             held.append(f"{m} (not_run)")
     if problems:
         sys.exit("results.json not written:\n  " + "\n  ".join(problems))
     OUT.write_text(json.dumps({"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                               "checks": shown, "measurements": measures}, indent=1, ensure_ascii=False))
+                               "checks": shown, "measurements": measures, "pass_marks": marks, "computed": computed,
+                               "not_run": unrun, "waiting": waiting}, indent=1, ensure_ascii=False))
     tally = {s: sum(r["status"] == s for r in shown.values()) for s in SHOWN}
     print(f"results.json: {len(shown)} checks shown ({', '.join(f'{n} {s}' for s, n in tally.items())}); "
           f"{len(measures)} measurements; held back: {', '.join(held) or 'none'}; not yet run: {', '.join(waiting) or 'none'}")

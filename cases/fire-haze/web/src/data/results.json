@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-10-27T21:59:37Z",
+ "generated_utc": "2026-10-29T04:31:31Z",
  "checks": {
   "C-1": {
    "status": "pass",
@@ -1573,7 +1573,12 @@
    },
    "permutation_p_one_sided": 9.99990000099999e-06,
    "lo": 0.6508577376821653,
-   "hi": 0.9853747714808045
+   "hi": 0.9853747714808045,
+   "mark": {
+    "rho": 0.6,
+    "worst": 3,
+    "top": 5
+   }
   },
   "AN-2": {
    "status": "fail",
@@ -20717,6 +20722,9 @@
     "West Nusa Tenggara": 362.0,
     "West Sulawesi": 7.0,
     "West Sumatra": 167.19999999999982
+   },
+   "mark": {
+    "dating_days": 7
    }
   },
   "AN-4a": {
@@ -22790,6 +22798,12 @@
     },
     "detections_without_dc": 0,
     "cell_days_missing_dc_or_ffmc": 0
+   },
+   "mark": {
+    "lag_days": 14,
+    "base": 2015,
+    "seasons": 2,
+    "of_seasons": 3
    }
   },
   "PR-5": {
@@ -23278,6 +23292,10 @@
       1.2350768952490054
      ]
     }
+   },
+   "mark": {
+    "km": 1,
+    "E": 1.5
    }
   },
   "PP-4a": {
@@ -23380,6 +23398,11 @@
      "median_km": 1.2450057181028868,
      "share_within_2km": 0.7702818104184458
     }
+   },
+   "mark": {
+    "median_km": 1.0,
+    "share": 0.75,
+    "within_km": 2
    }
   },
   "RE-G1": {
@@ -72420,7 +72443,12 @@
     "2019_small_2021_large": 827760.0,
     "only_2019_map": 244242.0,
     "only_2016_2021_extent": 2386769.0
-   }
+   },
+   "expected": [
+    "permits hold under half of burned area",
+    "ratios above 1 for oil palm and pulpwood, below 1 for logging",
+    "the in-permit share falls after 2015"
+   ]
   },
   "TN-2": {
    "title": "Peat against mineral soil, three peat maps side by side",
@@ -164654,7 +164682,10 @@
       }
      }
     }
-   }
+   },
+   "expected": [
+    "about 50-60% of detections on peat in big years; 16-40% of burned area, depending on the map"
+   ]
   },
   "TN-3": {
    "title": "Edges and fire events",
@@ -219570,5 +219601,72 @@
     }
    }
   }
- }
+ },
+ "pass_marks": {
+  "C-1": "Differs by 0.01 or less",
+  "AN-1": "Spearman rho >= 0.60 (one-sided permutation p ~ 0.01) AND the 3 worst seasons all in the predictor's top 5",
+  "AN-2": "At least 4 of 5 bad seasons warned, with no more than 2 false alarms",
+  "AN-3": "Per signal: median lead >= 14 days, >= 75% of onsets preceded by a crossing, no more than a third of non-event seasons with a sustained crossing, and onset dated at least 7 days better than a calendar-only guess (mean absolute error, leave-one-season-out)",
+  "AN-4a": "rho >= 0.45 from the June start",
+  "AN-4b": "rho >= 0.60 (n = 15)",
+  "PR-1": "For DC >= 400 in 2019, 2023 and 2026 pooled: observed/expected <= 0.70, upper 95% bound < 0.90. Inconclusive if leave-one-year-out within 2012-2015 gives observed/expected outside 0.8-1.25",
+  "PR-2": "Ratio <= 0.70, upper 95% bound < 0.90",
+  "PR-3": "2019: treated/control <= 0.80 (p < 0.05). 2026: 'the effect persists' if <= 0.85 with upper bound < 1",
+  "PR-4": "Lag at least 14 days longer than in 2015 in at least 2 of the 3 later drought seasons (2019, 2023, 2026), in at least 2 of 3 province groups",
+  "PR-5": "At least 20% fewer detections after entry in the drought seasons 2019, 2023 and 2026, with no pre-trend",
+  "PP-1": "In each held-out season: ≥ 1.25× (A), lower bound > 1.0 (blocks 2° × 2° × 7 days); ≥ 1.10× the better of (B) and (C); summed back to 0.25°, AUC no lower than the current model's minus 0.005",
+  "PP-2": "≥ 25% of new fires seen first by Himawari by ≥ 1 h; median lead ≥ 2 h among those; Himawari false alarms ≤ 25%",
+  "PP-3": "E(1 km) >= 1.5 with the bootstrap interval (by season and peat unit) above 1, in both start-point sets",
+  "PP-4a": "80% or more of the 2019 Sentinel-2 burned area within 1 km of a 2019 VIIRS detection",
+  "PP-4b": "median <= 1.0 km and at least 75% within 2 km",
+  "RE-G1": "Within +-3% of Gaveau, Descals and Salim's 2019-2024 totals for Indonesia: 2.92 Mha burned once, 1.12 Mha more than once, 4.04 Mha in all (each of the three)",
+  "RE-G2": "Within +-30% of Vetrita and Cochrane's peat fire-return intervals 2001-2018: 28 years Kalimantan, 45 Sumatra (both)",
+  "RE-G3": "If MapBiomas Fire finds under 50% of the 2019 Sentinel-2 burned area, MapBiomas becomes a sensitivity check only",
+  "RE-P1": "At least 10 points lower on peat (lower bound above 0)",
+  "RE-P2": "At least 15 points less likely to be forest in 2025 (an association)",
+  "RE-P3": "Under 10% forest in 2025 (upper bound under 15%)",
+  "RE-P4": "At least 1.5 times higher on peat",
+  "RE-P5": "At least twice as likely to burn in 2026 (lower bound above 1.5)",
+  "RE-P6": "Lower in years 1-2",
+  "RE-P7": "At least 50% regain 80% of their 2014 burn index by 2024, and under 25% are classed as forest",
+  "RE-P8": "Recovery ratio at least 0.15 lower",
+  "RE-P9": "2015-only peat: median under 50% of matched unburned forest; burned twice or more: under 25%"
+ },
+ "computed": {
+  "C-1": "2026-10-22",
+  "AN-1": "2026-10-27",
+  "AN-2": "2026-10-27",
+  "AN-3": "2026-10-22",
+  "AN-4a": "2026-10-26",
+  "AN-4b": "2026-10-22",
+  "PR-1": "2026-10-22",
+  "PR-2": "2026-10-22",
+  "PR-3": "2026-10-22",
+  "PR-4": "2026-10-22",
+  "PR-5": "2026-10-22",
+  "PP-3": "2026-10-22",
+  "PP-4a": "2026-10-22",
+  "PP-4b": "2026-10-22",
+  "RE-G1": "2026-10-22",
+  "RE-G2": "2026-10-22",
+  "RE-G3": "2026-10-22",
+  "RE-P1": "2026-10-22",
+  "RE-P2": "2026-10-22",
+  "RE-P3": "2026-10-22",
+  "RE-P4": "2026-10-22",
+  "RE-P5": "2026-10-22",
+  "RE-P6": "2026-10-22",
+  "RE-P7": "2026-10-22",
+  "RE-P8": "2026-10-22",
+  "RE-P9": "2026-10-22"
+ },
+ "not_run": [
+  "RE-P7",
+  "RE-P8",
+  "RE-P9"
+ ],
+ "waiting": [
+  "PP-1",
+  "PP-2"
+ ]
 }

@@ -13,7 +13,9 @@ export const int = (v) => {
 export const spct = (v, d = 1) => (v == null || !isFinite(v) ? "—" : `${v > 0 ? "+" : ""}${f(v, d)}%`);
 // millions, said: 47.9 million
 export const mil = (v, d = 1) => (v == null || !isFinite(v) ? "—" : `${f(v / 1e6, d)} million`);
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+  "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five",
+  "twenty-six", "twenty-seven", "twenty-eight", "twenty-nine", "thirty"];
 export const word = (k) => WORDS[k] ?? int(k);
 export const Word = (k) => { const w = word(k); return w[0].toUpperCase() + w.slice(1); };
 export const join = (xs) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

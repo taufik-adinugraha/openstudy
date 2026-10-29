@@ -1,0 +1,231 @@
+---
+// The next-day fire-risk map, ported on 29 October 2026 from the case's August 2026 dashboard (git history of
+// pages/index.astro before 0716869), with what checked it. Its files are the ones that dashboard read: public/data/grid.json
+// (the forecast's squares), days.json (the days that have a map), risk/<day>.json (each square's chance of a fire 1, 3 and
+// 7 days after that day, quantised to 0-255, and that day's detections) and adm1.geo.json (outlines). Its checks are in
+// public/data/stats.json and its seasons in data/article.json. Nothing here is typed: every figure below is read from those.
+//
+// What a map on a given day is: the forecast as it was fitted in August 2026. Its skill was scored on seasons held out in
+// turn (G-J2); the two anchor seasons, 2015 and 2019, were never used to fit it, so their days are a blind replay (and
+// G-J5 tested how it ranks them); every other season on the map was used to fit or to calibrate it, so those days show
+// the forecast and test nothing ("shown, not tested").
+import ST from "../../public/data/stats.json";
+import AJ from "../data/article.json";
+import DAYS from "../../public/data/days.json";
+import GRID from "../../public/data/grid.json";
+import { int, f, pc, join, word } from "../lib/fmt.js";
+import { said } from "../lib/asof.js";
+
+const G2 = ST.gates["G-J2"], G5 = ST.gates["G-J5"];
+const P = AJ.published;
+const ANCHORS = P.anchors.map(Number), FOLDS = P.folds.map(Number);
+const CALIB = P.era5_years.filter((y) => !ANCHORS.includes(y)).at(-1);          // the last season of the pool calibrates
+const LEADS = Object.keys(G2.per_lead).sort((a, b) => a - b);
+const auc = (L) => G2.per_lead[L].forecast.auc;
+const fwi = (L) => G2.vs_fwi?.[L] ?? null;
+const RD = [...DAYS.risk_days].sort((a, b) => a.day.localeCompare(b.day));
+const nBlind = RD.filter((d) => ANCHORS.includes(d.year)).length;
+const SEEN_YEARS = [...new Set(RD.map((d) => d.year))].filter((y) => !ANCHORS.includes(y)).sort();
+const worst = RD.reduce((a, d) => (d.fires > a.fires ? d : a), RD[0]);
+// G-J5: where each anchor season ranked among the seasons the forecast covers
+const SER = G5.seasonal_series_modelled ?? {};
+const rankOf = (y) => Object.values(SER).filter((v) => v > SER[y]).length + 1;
+const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
+const nSeasons = Object.keys(SER).length;
+const G5_TXT = `2015 ranked ${ORD[rankOf("2015")] ?? rankOf("2015")} of the ${word(nSeasons)} seasons the forecast covers, but 2019 ranked ${ORD[rankOf("2019")] ?? rankOf("2019")}, below the top tenth the check required.`;
+const allBeatFwi = LEADS.every((L) => fwi(L)?.pass);
+const G2_TXT = `Scored on ${word(FOLDS.length)} seasons it had not seen (${join(FOLDS.map(String))}), the forecast one day ahead reached an AUC of ${f(auc("1"), 3)} on a 0–1 scale, where 1 is perfect and 0.5 is chance; the pass mark was ${f(G2.threshold.auc, 2)}.`
+  + ` It also beat the usual chance of fire for that place and time of year${allBeatFwi ? `, and the Fire Weather Index, at ${join(LEADS.map((L) => `${L}`))} days ahead` : ""}.`;
+const CELLS = P.n_cells;
+const NOT_IDN = GRID.country.filter((c) => c !== "IDN").length;
+const SUMMARY = `Next-day fire-risk map for ${int(RD.length)} days from ${said(RD[0].day)} to ${said(RD.at(-1).day)}. It opens on ${said(worst.day)}, the day with the most fire detections on the map (${int(worst.fires)}).`;
+---
+<div class="xtool" id="riskmap">
+  <h3 class="xh">The next-day fire-risk map</h3>
+  <p>This forecast, built in August 2026, gives each square of land the chance that satellites will detect a fire there a few days
+    later. It works from what is known on the day: how dry the ground and the air are, the fuel, the peat, the state of the oceans and
+    the fires of the days before. Pick a day and how far ahead to look; the dots are the fires detected on the day the forecast was for.</p>
+  <ul class="xchecks" aria-label="What checked this map">
+    <li><span class={`pill ${G2.pass ? "pass" : "fail"}`}><span class="ic" aria-hidden="true">{G2.pass ? "✓" : "✕"}</span>{G2.pass ? "Passed" : "Failed"}</span>
+      <span><b>How good is the forecast?</b> {G2_TXT}</span></li>
+    <li><span class={`pill ${G5.pass ? "pass" : "fail"}`}><span class="ic" aria-hidden="true">{G5.pass ? "✓" : "✕"}</span>{G5.pass ? "Passed" : "Failed"}</span>
+      <span><b>Does it rank the worst seasons blind?</b> {join(ANCHORS.map(String))} were never used to fit it. {G5_TXT}</span></li>
+    <li><span class="pill aside"><span class="ic" aria-hidden="true">–</span>Not tested</span>
+      <span><b>The maps of other seasons.</b> The skill check scored {join(FOLDS.map(String))} with forecasts fitted without them. The
+        map here is the final forecast, fitted or calibrated on the seasons of {join(SEEN_YEARS.map(String))}, so their days show the
+        forecast and test nothing.</span></li>
+  </ul>
+  <div class="xctl" role="group" aria-label="Fire-risk map controls">
+    <span class="xlab" id="rm-leadlab">Look ahead</span>
+    <div class="seg" role="group" aria-labelledby="rm-leadlab">
+      {LEADS.map((L, i) => <button type="button" data-lead={L} aria-pressed={i === 0 ? "true" : "false"}>{L === "1" ? "1 day" : `${L} days`}</button>)}
+    </div>
+    <span class="xgrow">
+      <span class="xlab" id="rm-daylab">Day</span>
+      <button type="button" class="step" id="rm-prev" aria-label="Previous day on the map">‹</button>
+      <input type="range" id="rm-day" min="0" max={RD.length - 1} value={RD.indexOf(worst)} aria-labelledby="rm-daylab" aria-describedby="rm-daytxt" />
+      <button type="button" class="step" id="rm-next" aria-label="Next day on the map">›</button>
+    </span>
+  </div>
+  <p class="xday" id="rm-daytxt" aria-live="polite">{said(worst.day)}</p>
+  <p class="xstatus" id="rm-status"></p>
+  <div class="xmap" id="rm-map" role="img" aria-label={`${SUMMARY} Each square's colour is its chance of a fire detection; dots are the fires detected. The numbers are in the table below the map.`}>
+    <canvas id="rm-canvas" aria-hidden="true"></canvas>
+    <p class="xwait" id="rm-wait">The map loads when you reach it.</p>
+  </div>
+  <div class="xlegend" aria-hidden="true">
+    <span class="ramp"><i class="r0"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="r4"></i></span>
+    <span>lower to higher chance of a fire</span><span><i class="dot"></i>fire detected</span>
+  </div>
+  <p class="xnote">{SUMMARY} {int(nBlind)} of the days are from {join(ANCHORS.map(String))}. The forecast covers the area it was built
+    for, {int(CELLS)} squares of land{NOT_IDN ? `, ${int(NOT_IDN)} of them in Malaysia and Brunei` : ""}, and it was not rebuilt for the
+    study above. A map gives a chance of fire, not a warning.</p>
+  <details class="xdata">
+    <summary>The check in numbers</summary>
+    <div class="tw"><table>
+      <caption>AUC on a 0–1 scale (1 is perfect, 0.5 is chance), on seasons the forecast had not seen</caption>
+      <thead><tr><th scope="col">Looking ahead</th><th scope="col">The forecast</th><th scope="col">The forecast, on the days the index was scored</th><th scope="col">The Fire Weather Index, same days</th></tr></thead>
+      <tbody>{LEADS.map((L) => <tr><th scope="row">{L === "1" ? "1 day" : `${L} days`}</th><td>{f(auc(L), 3)}</td><td>{fwi(L) ? f(fwi(L).auc_model, 3) : "—"}</td><td>{fwi(L) ? f(fwi(L).auc_fwi, 3) : "—"}</td></tr>)}</tbody>
+    </table></div>
+    <p class="xnote">Fire is rare: on {pc(G2.per_lead["1"].forecast.base_rate, 1)} of square-days a fire was detected the next day. The pass mark also
+      asked the forecast's probabilities to beat the usual chance for that place and time of year and the Fire Weather Index (a Brier skill score
+      above 0); they did at every lead.</p>
+  </details>
+  <script type="application/json" id="rm-days" set:html={JSON.stringify({ days: RD.map((d) => [d.day, d.fires]), anchors: ANCHORS, calib: CALIB, start: RD.indexOf(worst) })}></script>
+</div>
+
+<script>
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const said = (iso: string) => { const [y, m, d] = iso.split("-"); return `${Number(d)} ${MON[Number(m) - 1]} ${y}`; };
+  const cfg = JSON.parse(document.getElementById("rm-days")!.textContent || "{}");
+  const DAYS: [string, number][] = cfg.days, ANCH: number[] = cfg.anchors, CALIB: number = cfg.calib;
+  const have = new Set(DAYS.map((d) => d[0]));
+  const host = document.getElementById("rm-map")!, cv = document.getElementById("rm-canvas") as HTMLCanvasElement;
+  const slider = document.getElementById("rm-day") as HTMLInputElement, dayTxt = document.getElementById("rm-daytxt")!;
+  const statusEl = document.getElementById("rm-status")!, wait = document.getElementById("rm-wait")!;
+  const tip = document.getElementById("tip");
+  const css = (n: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+  const hex = (h: string) => { const n = parseInt(h.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const RAMP = ["--ramp-0", "--ramp-1", "--ramp-2", "--ramp-3", "--ramp-4"].map((k, i) => hex(css(k, ["#16232B", "#4E5A55", "#A88A4E", "#D9628A", "#F6C9DE"][i])));
+  const ramp = (t: number) => {                    // t in 0..1 across the five stops
+    const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), u = x - i;
+    const c = RAMP[i].map((v, k) => Math.round(v + (RAMP[i + 1][k] - v) * u));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  };
+  const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  let grid: any = null, geo: any = null, vals: number[] | null = null, fires: [number, number][] = [], firesDay = "";
+  let lead = "1", idx = Number(cfg.start) || 0, hover = -1, started = false;
+  const cache = new Map<string, any>();
+  const load = (f: string) => { if (!cache.has(f)) cache.set(f, fetch(`${base}/data/${f}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)); return cache.get(f); };
+
+  // projection: the forecast's box, longitude scaled by the cosine of its middle latitude
+  let W = 0, H = 0, k = 1, ox = 0, oy = 0, lonC = 1, B = { w: 95, s: -9, e: 119, n: 6 }, dpr = 1;
+  const X = (lon: number) => ox + (lon - B.w) * lonC * k, Y = (lat: number) => oy - (lat - B.s) * k;
+  function layout() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = host.clientWidth || 640; H = host.clientHeight || 400;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    lonC = Math.cos((((B.n + B.s) / 2) * Math.PI) / 180);
+    k = Math.min((W - 16) / ((B.e - B.w) * lonC), (H - 16) / (B.n - B.s));
+    ox = (W - k * (B.e - B.w) * lonC) / 2; oy = (H + k * (B.n - B.s)) / 2;
+  }
+  function draw() {
+    if (!grid) return;
+    const ctx = cv.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = css("--ground", "#12100F"); ctx.fillRect(0, 0, W, H);
+    if (geo) for (const ft of geo.features) {
+      const polys = ft.geometry.type === "Polygon" ? [ft.geometry.coordinates] : ft.geometry.coordinates;
+      ctx.beginPath();
+      for (const poly of polys) for (const ring of poly) ring.forEach(([lo, la]: number[], j: number) => (j ? ctx.lineTo(X(lo), Y(la)) : ctx.moveTo(X(lo), Y(la))));
+      ctx.fillStyle = css("--surface", "#1A1715"); ctx.fill("evenodd");
+      ctx.strokeStyle = css("--hairline", "#2C2724"); ctx.lineWidth = 0.7; ctx.stroke();
+    }
+    const half = grid.deg / 2, wpx = Math.max(2, grid.deg * k * lonC) + 0.6, hpx = Math.max(2, grid.deg * k) + 0.6;
+    if (vals) for (let i = 0; i < vals.length; i++) {
+      const v = vals[i] / 255;
+      if (v < 0.012) continue;
+      const t = Math.min(1, v * 3.2), [la, lo] = grid.cells[i];
+      ctx.globalAlpha = 0.42 + 0.58 * t; ctx.fillStyle = ramp(t);
+      ctx.fillRect(X(lo - half), Y(la + half), wpx, hpx);
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = css("--fire", "#FF7A45");
+    for (const [i, n] of fires) {
+      const [la, lo] = grid.cells[i];
+      ctx.beginPath(); ctx.arc(X(lo), Y(la), Math.max(1.4, Math.min(4.5, Math.sqrt(n) * 0.55)), 0, 6.284); ctx.fill();
+    }
+    if (hover >= 0) {
+      const [la, lo] = grid.cells[hover];
+      ctx.strokeStyle = css("--ink", "#EFEAE6"); ctx.lineWidth = 1.4; ctx.strokeRect(X(lo - half), Y(la + half), wpx, hpx);
+    }
+  }
+  function seasonNote(y: number) {
+    if (ANCH.includes(y)) return `${y}: a season the forecast never saw. This day is a blind replay.`;
+    if (y === CALIB) return `${y}: the season used to calibrate the forecast. Shown, not tested.`;
+    return `${y}: a season the forecast was fitted on. Shown, not tested.`;
+  }
+  async function show(i: number) {
+    idx = Math.max(0, Math.min(DAYS.length - 1, i)); slider.value = String(idx);
+    const [day] = DAYS[idx], L = Number(lead), target = addDays(day, L);
+    const j = await load(`risk/${day}.json`);
+    vals = j?.leads?.[lead] ?? null;
+    // the dots are the fires on the day the forecast is for, when that day is on the map; otherwise none are drawn
+    const t = have.has(target) ? await load(`risk/${target}.json`) : null;
+    fires = t?.fires ?? []; firesDay = t ? target : "";
+    const nF = fires.reduce((a, r) => a + r[1], 0);
+    dayTxt.textContent = `Worked out on ${said(day)}, for ${said(target)}: `
+      + (t ? `${nF.toLocaleString("en-US")} fire detections that day, drawn as dots.` : "that day has no map here, so no fires are drawn.");
+    statusEl.textContent = seasonNote(Number(day.slice(0, 4)));
+    statusEl.dataset.kind = ANCH.includes(Number(day.slice(0, 4))) ? "blind" : "shown";
+    draw();
+  }
+  function nearest(px: number, py: number) {
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < grid.cells.length; i++) {
+      const dx = X(grid.cells[i][1]) - px, dy = Y(grid.cells[i][0]) - py, dd = dx * dx + dy * dy;
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    return bd <= (grid.deg * k) ** 2 ? best : -1;
+  }
+  function tipAt(x: number, y: number, lines: string[]) {
+    if (!tip) return;
+    tip.replaceChildren();
+    lines.forEach((ln, i) => { if (i) tip.appendChild(document.createElement("br")); const n = i ? document.createTextNode(ln) : Object.assign(document.createElement("b"), { textContent: ln }); tip.appendChild(n); });
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = `${Math.max(6, x + 14 + r.width > innerWidth - 8 ? x - r.width - 14 : x + 14)}px`;
+    tip.style.top = `${Math.max(6, y + 14 + r.height > innerHeight - 8 ? y - r.height - 14 : y + 14)}px`;
+  }
+  async function start() {
+    if (started) return; started = true;
+    const [g, a] = await Promise.all([load("grid.json"), load("adm1.geo.json")]);
+    if (!g) { wait.textContent = "The map could not load. Please reload the page."; return; }
+    grid = g; geo = a; B = { w: g.bbox[0], s: g.bbox[1], e: g.bbox[2], n: g.bbox[3] };
+    wait.hidden = true; layout(); await show(idx);
+    addEventListener("resize", () => { layout(); draw(); }, { passive: true });
+    cv.addEventListener("pointermove", (e) => {
+      const r = cv.getBoundingClientRect(), i = nearest(e.clientX - r.left, e.clientY - r.top);
+      if (i !== hover) { hover = i; draw(); }
+      if (i < 0 || !vals) { if (tip) tip.hidden = true; return; }
+      const p = vals[i] / 255, fired = fires.find((x) => x[0] === i);
+      tipAt(e.clientX, e.clientY, [`${(p * 100).toFixed(1)}% chance of a fire`, `${grid.province[i] || "—"}${grid.peat_m[i] ? ", a square with peat" : ""}`,
+        firesDay ? (fired ? `${fired[1]} fire detection${fired[1] > 1 ? "s" : ""} on ${said(firesDay)}` : `no fire detected on ${said(firesDay)}`) : ""].filter(Boolean));
+    });
+    cv.addEventListener("pointerleave", () => { hover = -1; if (tip) tip.hidden = true; draw(); });
+  }
+  slider.addEventListener("input", () => show(Number(slider.value)));
+  document.getElementById("rm-prev")!.addEventListener("click", () => show(idx - 1));
+  document.getElementById("rm-next")!.addEventListener("click", () => show(idx + 1));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#riskmap [data-lead]")) {
+    b.addEventListener("click", () => {
+      lead = b.dataset.lead || "1";
+      for (const o of document.querySelectorAll("#riskmap [data-lead]")) o.setAttribute("aria-pressed", String(o === b));
+      if (started) show(idx);
+    });
+  }
+  // the map's files load only when the map comes near the screen
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: "400px 0px" });
+  io.observe(host);
+</script>

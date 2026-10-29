@@ -2,9 +2,23 @@
 // The opening picture: a fire season replayed day by day, every fire detection a spark on the map, 2026 beside 2015.
 // The detections are the case's own record (public/data/season_cells.json, pipeline/revamp_season.py): the number of
 // detections in each 0.25° square on each day of the season window. Under reduced motion the whole season shows at once
-// and nothing plays.
-interface Props { title: string; lead: string; credit: string }
-const { title, lead, credit } = Astro.props;
+// and nothing plays. A play/pause button and a day slider (arrow keys move a day) control it; below the picture, a
+// sentence and a week-by-week table from season.json give the same figures in words (29 October 2026).
+import S from "../data/season.json";
+import { int } from "../lib/fmt.js";
+import { said } from "../lib/asof.js";
+interface Props { title: string; lead: string; credit: string; totals?: { y26: number; y15: number; window: string } }
+const { title, lead, credit, totals } = Astro.props;
+// the season week by week, 2026 beside 2015, from the daily counts (the last week may be shorter)
+const D26 = S.daily?.["2026"] ?? [], D15 = S.daily?.["2015"] ?? [];
+const day0 = (y) => new Date(`${y}-${S.season_window.from}T00:00:00Z`);
+const dm = (y, i) => { const d = new Date(day0(y).getTime() + i * 86400000); return said(d.toISOString().slice(0, 10)).replace(` ${y}`, ""); };
+const WEEKS = Array.from({ length: Math.ceil(D26.length / 7) }, (_, w) => {
+  const a = w * 7, b = Math.min(D26.length, a + 7) - 1;
+  const sum = (xs) => xs.slice(a, b + 1).reduce((s, v) => s + (v ?? 0), 0);
+  return { from: dm("2026", a), to: dm("2026", b), v26: sum(D26), v15: sum(D15) };
+});
+const nDays = D26.length;
 ---
 <section class="fhero" aria-labelledby="page-title">
   <canvas id="fh-canvas" aria-hidden="true"></canvas>
@@ -17,13 +31,28 @@ const { title, lead, credit } = Astro.props;
     <span class="tot"><b id="fh-tot"></b> fire detections so far</span>
     <span class="other" id="fh-other"></span>
   </div>
-  <div class="fhero-bar" id="fh-bar" hidden aria-hidden="true"><b></b></div>
+  <div class="fhero-ctl" id="fh-ctl" hidden>
+    <button type="button" class="fh-play" id="fh-play" aria-pressed="false">Pause</button>
+    <input type="range" id="fh-scrub" min="0" max={Math.max(0, nDays - 1)} value="0" aria-label="Day of the season" />
+  </div>
   <div class="fhero-switch" id="fh-switch" hidden>
     <button type="button" data-y="2026" aria-pressed="true">2026</button>
     <button type="button" data-y="2015" aria-pressed="false">2015</button>
   </div>
   <p class="fhero-credit">{credit}</p>
 </section>
+{totals && WEEKS.length > 0 && <div class="fhero-under">
+  <p class="fhero-sum">The picture replays the season day by day, from {totals.window}: each spark is a square of land with fire detections that day.
+    In 2026 there were {int(totals.y26)} detections over those days; in 2015, {int(totals.y15)}.</p>
+  <details class="fhero-data">
+    <summary>The season week by week</summary>
+    <div class="tw"><table>
+      <caption>Fire detections each week, 2026 beside the same days of 2015</caption>
+      <thead><tr><th scope="col">Week</th><th scope="col">2026</th><th scope="col">2015</th></tr></thead>
+      <tbody>{WEEKS.map((w) => <tr><th scope="row">{w.from === w.to ? w.from : `${w.from} to ${w.to}`}</th><td>{int(w.v26)}</td><td>{int(w.v15)}</td></tr>)}</tbody>
+    </table></div>
+  </details>
+</div>}
 
 <script>
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -100,10 +129,12 @@ const { title, lead, credit } = Astro.props;
       }
       ctx.globalCompositeOperation = "source-over";
     }
-    const hud = document.getElementById("fh-hud")!, bar = document.getElementById("fh-bar")!, sw = document.getElementById("fh-switch")!;
+    const hud = document.getElementById("fh-hud")!, ctl = document.getElementById("fh-ctl")!, sw = document.getElementById("fh-switch")!;
     const yrEl = document.getElementById("fh-yr")!, dayEl = document.getElementById("fh-day")!, totEl = document.getElementById("fh-tot")!;
-    const otherEl = document.getElementById("fh-other")!, fill = bar.querySelector("b") as HTMLElement;
-    let year = "2026", day = 0, timer: any = null;
+    const otherEl = document.getElementById("fh-other")!;
+    const playBtn = document.getElementById("fh-play") as HTMLButtonElement, scrub = document.getElementById("fh-scrub") as HTMLInputElement;
+    scrub.max = String(nDays - 1);
+    let year = "2026", day = 0, timer: any = null, paused = false;
     function show(i: number) {
       for (let k = 0; k < heat.length; k++) heat[k] *= 0.72;
       for (const r of byDay[year][i]) heat[r[1]] += r[2];
@@ -111,7 +142,14 @@ const { title, lead, credit } = Astro.props;
       const other = year === "2026" ? "2015" : "2026";
       yrEl.textContent = year; dayEl.textContent = dayLabel(year, i); totEl.textContent = fmt(running[year][i]);
       otherEl.textContent = `${other} by the same day: ${fmt(running[other][i])}`;
-      fill.style.width = `${(i / (nDays - 1)) * 100}%`;
+      scrub.value = String(i);
+      scrub.setAttribute("aria-valuetext", `${dayLabel(year, i)} ${year}: ${fmt(running[year][i])} fire detections so far`);
+    }
+    // jump to a day: the glow of the days before it is rebuilt, so a scrubbed frame looks like a played one
+    function jump(i: number) {
+      heat.fill(0);
+      for (let k = Math.max(0, i - 14); k < i; k++) { for (let c = 0; c < heat.length; c++) heat[c] *= 0.72; for (const r of byDay[year][k]) heat[r[1]] += r[2]; }
+      show(i);
     }
     function whole() {                    // the whole season at once, for reduced motion and as the end frame
       heat.fill(0);
@@ -120,26 +158,39 @@ const { title, lead, credit } = Astro.props;
       const other = year === "2026" ? "2015" : "2026";
       yrEl.textContent = year; dayEl.textContent = `${dayLabel(year, 0)} to ${dayLabel(year, nDays - 1)}`;
       totEl.textContent = fmt(running[year][nDays - 1]); otherEl.textContent = `${other}, the same days: ${fmt(running[other][nDays - 1])}`;
-      fill.style.width = "100%";
+      scrub.value = String(nDays - 1);
     }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function play() {
       clearTimeout(timer);
+      if (paused) return;
       if (reduced) { whole(); return; }
       show(day);
       if (day < nDays - 1) { day += 1; timer = setTimeout(play, 170); }
       else { timer = setTimeout(() => { whole(); timer = setTimeout(() => { day = 0; heat.fill(0); play(); }, 4200); }, 900); }
     }
+    function setPaused(p: boolean) {
+      paused = p; playBtn.textContent = p ? "Play" : "Pause"; playBtn.setAttribute("aria-pressed", String(p));
+      if (!p) play(); else clearTimeout(timer);
+    }
+    playBtn.addEventListener("click", () => setPaused(!paused));
+    let scrubbed = false;
+    scrub.addEventListener("input", () => { clearTimeout(timer); paused = true; scrubbed = true; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", "true");
+      day = Number(scrub.value); jump(day); });
     for (const b of sw.querySelectorAll("button")) {
       b.addEventListener("click", () => {
         year = (b as HTMLElement).dataset.y!;
         for (const o of sw.querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
-        day = 0; heat.fill(0); play();
+        heat.fill(0);
+        if (reduced && !scrubbed) whole();
+        else if (paused) jump(Number(scrub.value));
+        else { day = 0; play(); }
       });
     }
     layout();
     addEventListener("resize", () => { layout(); draw(); }, { passive: true });
-    hud.hidden = false; bar.hidden = false; sw.hidden = false;
-    play();
+    hud.hidden = false; ctl.hidden = false; sw.hidden = false;
+    // under reduced motion nothing plays: the whole season shows, and the button and slider still step through it by hand
+    if (reduced) { paused = true; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", "true"); whole(); } else play();
   }
 </script>

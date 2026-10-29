@@ -18,21 +18,25 @@
 .fhero-copy h1 { margin: 0 0 0.6rem; font-family: var(--font-display, var(--font-body)); font-size: clamp(2rem, 4.4vw, 3.4rem);
   line-height: 1.08; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
 .fhero-copy .lead { margin: 0; font-size: clamp(1.02rem, 1.5vw, 1.2rem); color: var(--ink); max-width: 36rem; text-wrap: pretty; }
-.fhero-hud { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 54px;
+.fhero-hud { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 62px;
   display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .fhero-hud .yr { font-family: var(--font-mono, monospace); font-size: 1.6rem; font-weight: 600; color: var(--fire); }
 .fhero-hud .day { font-size: 1.05rem; color: var(--ink); min-width: 8.5rem; }
 .fhero-hud .tot { font-size: 0.98rem; color: var(--ink); }
 .fhero-hud .tot b { font-family: var(--font-mono, monospace); font-weight: 600; }
 .fhero-hud .other { font-size: 0.92rem; color: var(--ink-muted); }
-.fhero-bar { position: absolute; z-index: 2; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px));
-  right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 38px; height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
-.fhero-bar b { display: block; height: 100%; width: 0; background: var(--fire); border-radius: 2px; }
-.fhero-switch { position: absolute; z-index: 3; right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 54px; display: flex; gap: 6px; }
+/* play/pause and the day slider, under the counts (the slider takes the arrow keys: one day a step) */
+.fhero-ctl { position: absolute; z-index: 3; left: max(6vw, calc((100% - var(--content-width)) / 2 + 24px));
+  right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 22px; display: flex; align-items: center; gap: 12px; }
+.fhero-ctl .fh-play { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer; flex: 0 0 auto;
+  background: rgba(26, 23, 21, 0.85); color: var(--ink); border: 1px solid var(--fire); }
+.fhero-ctl input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--fire); height: 22px; }
+.fhero-ctl .fh-play:focus-visible, .fhero-ctl input:focus-visible, .fhero-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fhero-switch { position: absolute; z-index: 3; right: max(6vw, calc((100% - var(--content-width)) / 2 + 24px)); bottom: 62px; display: flex; gap: 6px; }
 .fhero-switch button { font: inherit; font-size: 0.9rem; padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer;
   background: rgba(26, 23, 21, 0.85); color: var(--ink-muted); border: 1px solid var(--hairline); }
 .fhero-switch button[aria-pressed="true"] { color: var(--ink); border-color: var(--fire); }
-.fhero-credit { position: absolute; z-index: 2; right: 12px; bottom: 8px; margin: 0; font-size: 0.72rem; color: var(--ink-muted); }
+.fhero-credit { position: absolute; z-index: 2; right: 12px; bottom: 2px; margin: 0; font-size: 0.72rem; color: var(--ink-muted); }
 .fhero [hidden] { display: none !important; }
 
 /* the province finder */
@@ -49,3 +53,71 @@
 /* a recovery check set aside because its gate failed: neither passed nor failed */
 .pill.aside { border-style: dashed; border-color: var(--pending); color: var(--ink-muted); }
 .cgroup .cnote { font-size: 0.88rem; color: var(--ink-muted); margin: 0.2rem 0 0.6rem; max-width: 60ch; }
+
+/* under the opening picture: the same figures in words, and week by week */
+.fhero-under { max-width: 46rem; margin: 0.8rem auto 0; padding: 0 1rem; font-family: "IBM Plex Sans", sans-serif; }
+.fhero-sum { font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); margin: 0 0 0.4rem; }
+.fhero-data > summary, .xdata > summary { cursor: pointer; font-size: 0.86rem; color: var(--accent); }
+.fhero-data .tw, .xdata .tw { overflow-x: auto; margin: 0.5rem 0 0; }
+.fhero-data table, .xdata table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.fhero-data caption, .xdata caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 0 0 0.4rem; }
+.fhero-data th, .fhero-data td, .xdata th, .xdata td { text-align: left; padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--hairline); }
+.fhero-data td, .xdata td { text-align: right; }
+.xdata td.t { text-align: left; }
+
+/* Explore: the province finder, the next-day fire-risk map and the smoke tracing, wider than the reading column */
+.xwrap { max-width: 62rem; margin: clamp(40px, 7vh, 72px) auto 0; padding: 0 1rem; font-family: "IBM Plex Sans", sans-serif; }
+.xwrap > h2 { margin-top: 0; }
+.xlede { font-size: 1rem; line-height: 1.6; color: var(--ink); max-width: 46rem; }
+.xtool { margin: 2rem 0 0; padding: 1.2rem 1.2rem 1rem; border: 1px solid var(--hairline); border-radius: 12px; background: color-mix(in srgb, var(--surface) 55%, var(--ground)); }
+.xtool > p { font-size: 0.98rem; line-height: 1.6; max-width: 48rem; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+.xtool .pfind { margin: 0.4rem 0 0; background: var(--surface); }
+.xh { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; color: var(--ink); }
+ul.xchecks { list-style: none; padding: 0; margin: 0.9rem 0 1rem; display: grid; gap: 0.55rem; }
+ul.xchecks li { display: flex; align-items: baseline; gap: 0.2rem; font-size: 0.92rem; line-height: 1.55; }
+ul.xchecks li > .pill { flex: 0 0 auto; }
+ul.xchecks b { color: var(--ink); font-weight: 600; }
+.xctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin: 0.6rem 0 0.4rem; }
+.xlab { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.xctl .seg { display: inline-flex; border: 1px solid var(--hairline); border-radius: 999px; overflow: hidden; }
+.xctl .seg button, .xctl .step { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.8rem; background: var(--surface); color: var(--ink-muted); border: 0; cursor: pointer; }
+.xctl .seg button + button { border-left: 1px solid var(--hairline); }
+.xctl .seg button[aria-pressed="true"] { color: var(--ground); background: var(--accent); }
+.xctl .step { border: 1px solid var(--hairline); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 1rem; }
+.xctl input[type="range"] { flex: 1 1 14rem; min-width: 10rem; accent-color: var(--accent); }
+.xctl select { font: inherit; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 8px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--hairline); max-width: 100%; }
+.xctl button:focus-visible, .xctl select:focus-visible, .xctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.xday { font-size: 0.92rem; color: var(--ink); margin: 0.3rem 0 0.1rem; }
+.xstatus { font-size: 0.86rem; color: var(--ink-muted); margin: 0 0 0.6rem; padding-left: 0.6rem; border-left: 3px dashed var(--pending); }
+.xstatus[data-kind="blind"] { border-left: 3px solid var(--pass); color: var(--ink); }
+.xmap { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 300px; border-radius: 10px; overflow: hidden; background: var(--ground); border: 1px solid var(--hairline); }
+.xmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.xwait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 0.9rem; color: var(--ink-muted); }
+.xwait[hidden] { display: none; }
+.xlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--ink-muted); }
+.xlegend .ramp { display: inline-flex; }
+.xlegend .ramp i { width: 18px; height: 10px; display: inline-block; }
+.xlegend .ramp .r0 { background: var(--ramp-0); } .xlegend .ramp .r1 { background: var(--ramp-1); } .xlegend .ramp .r2 { background: var(--ramp-2); }
+.xlegend .ramp .r3 { background: var(--ramp-3); } .xlegend .ramp .r4 { background: var(--ramp-4); }
+.xlegend i.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--fire); margin-right: 0.35rem; vertical-align: middle; }
+.xlegend i.dot.city { background: var(--clean); }
+.xlegend i.ln { display: inline-block; width: 18px; height: 2px; background: linear-gradient(90deg, var(--ramp-4), var(--accent)); margin-right: 0.35rem; vertical-align: middle; }
+.xnote { font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); margin: 0.7rem 0 0; max-width: 52rem; }
+.xdata { margin: 0.8rem 0 0; }
+.xpair { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
+@media (max-width: 52rem) { .xpair { grid-template-columns: minmax(0, 1fr); } }
+.xside { border: 1px solid var(--hairline); border-radius: 10px; padding: 0.8rem 0.9rem; background: var(--surface); min-height: 6rem; }
+.xside h4 { margin: 0 0 0.3rem; font-size: 0.95rem; color: var(--ink); }
+.xside .xnote { margin-top: 0; }
+ul.xbars { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.5rem; }
+ul.xbars li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.5rem; font-size: 0.82rem; }
+ul.xbars .xb-l { color: var(--ink); } ul.xbars .xb-v { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+ul.xbars .xb-t { grid-column: 1 / -1; height: 6px; background: var(--surface-raised); border-radius: 3px; overflow: hidden; }
+ul.xbars .xb-t b { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+ul.xbars .xb-n { grid-column: 1 / -1; font-size: 0.76rem; color: var(--ink-muted); }
+.xctl .xgrow { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 18rem; min-width: 0; }
+.xctl .xgrow input[type="range"] { flex: 1 1 auto; min-width: 6rem; }
+@media (max-width: 36rem) {
+  ul.xchecks li { flex-direction: column; gap: 0.25rem; }
+  .xctl .xgrow { flex-basis: 100%; }
+}

@@ -2,15 +2,18 @@
 // The haze comes back almost every year. Can it be stopped? The fire-and-haze case's one main page, rebuilt in October 2026
 // around six questions people ask: can it be prevented, what prevents it best, can a bad season be seen coming, can fires
 // be pinpointed before and after, does burned land recover before it burns again, and who is burning. The story comes
-// first, in the video's order, under the season replayed as sparks; then the province finder; last, once each: what this
-// does not show, how sure we are, sources, the words on the page and the colophon.
+// first, in the video's order, under the season replayed as sparks: the opening answers the title question and the glance
+// box gives the short answers; each chapter ties back to the one before, opens on its answer and then explains it; the
+// close gives the answer and the one hopeful fact, set up in the opening. Then Explore: the province finder, and the
+// next-day fire-risk map and the smoke tracing built in August 2026, each shown with what checked it. Last, once each:
+// what this does not show, how sure we are, sources, the words on the page and the colophon.
 //
 // Figures come from the study's records: season.json (the fire record, pipeline/revamp_season.py), prims.json (totals from
-// the peat agency's restoration records, pipeline/revamp_prims.py), results.json (the checks of spec/revamp-2026-10.md,
-// once run, and the land measurements TN-1 to TN-3; until then no result is said). Facts from outside the study come from
+// the peat agency's restoration records, pipeline/revamp_prims.py), results.json (the checks of spec/revamp-2026-10.md and
+// the land measurements TN-1 to TN-3, pipeline/revamp_results.py; a check that has not run says nothing). The tools in
+// Explore read the August 2026 records in public/data (stats.json for their checks). Facts from outside the study come from
 // context.json, each quoted from its source and checked against the source's own text by pipeline/context.py; a fact that
 // has not passed is not shown. What a result allows the page to say is fixed in lib/claims.js. Nothing here is typed.
-// Each question's results open with the direct answer; the story closes on what gives hope, from the same results.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import "../styles/haze.css";
@@ -20,13 +23,18 @@ import { glossaryFor } from "../data/glossary.js";
 import __src from "./index.astro?raw";
 import S from "../data/season.json";
 import PR from "../data/prims.json";
+import SUM from "../data/summary.json";
+import ST from "../../public/data/stats.json";
+import DAYS from "../../public/data/days.json";
 import SeasonHero from "../components/SeasonHero.astro";
 import ProvinceFinder from "../components/ProvinceFinder.astro";
+import RiskMap from "../components/RiskMap.astro";
+import SmokeTrace from "../components/SmokeTrace.astro";
 import { builtISO, said } from "../lib/asof.js";
 import { int, pc, join, inN, cap, word } from "../lib/fmt.js";
 import { hbars } from "../lib/charts.js";
-import { cite } from "../lib/cite.js";
-import { sameDrynessParts, whatWorksParts, seenAheadParts, pinpointParts, recovery, openingAnswer, hope } from "../lib/claims.js";
+import { sameDrynessParts, whatWorksParts, seenAheadParts, pinpointParts, recovery, openingAnswer, hope, aheadShort, startShort,
+  stopShort, afterShort, recoveryNums, CHECK_GROUPS, EARLIER_NAME } from "../lib/claims.js";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 const CX = read("src/data/context.json", { facts: [] });
@@ -143,7 +151,7 @@ const landW = LAND.length ? hbars(landRows, { W: 640, lw: 250, r: 64, rh: 22, bh
 const prod = landOf("production_forest"), cons = landOf("conservation_protection_forest");
 const palms = ["oil_palm_large_plantation_pattern", "oil_palm_small_farm_pattern"].map(landOf).filter(Boolean);
 const LAND_LINES = [];
-if (prod && prod.fire > prod.land) LAND_LINES.push(`Fire fell hardest on state production forest: it covers ${share(prod.land)} of the land in this study but held ${share(prod.fire)} of the fire detections from 2012 to 2026.`);
+if (prod && prod.fire > prod.land) LAND_LINES.push(`Of the kinds of land on the forestry and oil-palm maps, fire fell hardest on state production forest: it covers ${share(prod.land)} of the land in this study but held ${share(prod.fire)} of the fire detections from 2012 to 2026.`);
 const palmUnder = palms.length === 2 && palms.every((c) => c.fire < c.land), consUnder = !!cons && cons.fire < cons.land;
 const PALM = "Land that looks like oil palm, whether large plantations or small farms, had less fire than its share of the land";
 if (palmUnder || consUnder) LAND_LINES.push(palmUnder && consUnder ? `${PALM}, and so did conservation and protection forest.`
@@ -154,33 +162,62 @@ if (LAND.length) LAND_LINES.push("The public maps cannot separate state forest u
 // peat's share of the fire on three peat maps (TN-2): the range across the maps, never one map picked
 const PEAT_MAPS = TN2 ? Object.values(TN2).filter((m) => isFinite(m?.land_on_peat) && isFinite(m?.detections_on_peat_pooled)) : [];
 const span = (xs) => { const lo = Math.round(Math.min(...xs) * 100), hi = Math.round(Math.max(...xs) * 100); return lo === hi ? `${lo}%` : `${lo} to ${hi}%`; };
-const PEAT_LINE = PEAT_MAPS.length >= 2 ? `This study's own count, from 2012 to 2026, on ${word(PEAT_MAPS.length)} different peat maps: peat covers ${span(PEAT_MAPS.map((m) => m.land_on_peat))} of the land, yet it held ${span(PEAT_MAPS.map((m) => m.detections_on_peat_pooled))} of all fire detections.` : "";
+// "about half" only while every map's pooled share lies within five points of a half
+const PEAT_HALF = PEAT_MAPS.length >= 2 && PEAT_MAPS.every((m) => Math.abs(m.detections_on_peat_pooled - 0.5) <= 0.05);
+const PEAT_LINE = PEAT_MAPS.length >= 2 ? `Peat covers ${span(PEAT_MAPS.map((m) => m.land_on_peat))} of the land in this study, yet it held ${span(PEAT_MAPS.map((m) => m.detections_on_peat_pooled))} of all fire detections from 2012 to 2026, on ${word(PEAT_MAPS.length)} different peat maps.` : "";
+
+// ── 2026 against 2015 at the same dryness, by island (PR-2's units, reported beside its pass mark) ───────────────────
+const PU = R("PR-2")?.by_unit ?? {};
+const unit = (k) => PU[k] && isFinite(PU[k].ratio_2026_over_2015) ? PU[k] : null;
+const PR2_ROWS = [["all peat", "All the study's peat"], ["island: Sumatra (with Riau Islands and Bangka-Belitung)", "Sumatra"], ["island: Kalimantan", "Kalimantan"],
+  ["province: West Kalimantan", "West Kalimantan"]].filter(([k]) => unit(k)).map(([k, label]) => {
+  const u = unit(k), lo = u.ci?.[0], hi = u.ci?.[1];
+  return { label, v: u.ratio_2026_over_2015 * 100, cls: k === "all peat" ? "k-C" : "k-F", lab: int(u.ratio_2026_over_2015 * 100),
+    tip: `${label}\nabout ${int(u.ratio_2026_over_2015 * 100)} fire detections in 2026 for every 100 in 2015${lo != null && hi != null ? `\n95% range: ${int(lo * 100)} to ${int(hi * 100)}` : ""}` };
+});
+const pr2W = PR2_ROWS.length >= 3 ? hbars(PR2_ROWS, { W: 640, lw: 170, r: 56, rh: 30, bh: 14, cls: "k-F", fmt: (v) => int(v), ref: 100, refLabel: "2015",
+  aria: "Fire detections on peat at the same dryness in 2026, for every 100 in 2015: all the study's peat, Sumatra, Kalimantan and West Kalimantan" }) : "";
+const SUMATRA = unit("island: Sumatra (with Riau Islands and Bangka-Belitung)"), KALI = unit("island: Kalimantan"), WKAL = unit("province: West Kalimantan");
+// "larger on Sumatra" only while the two islands' ranges do not overlap; West Kalimantan's drop only if its range sits below 100
+const PR2_TITLE = SUMATRA && KALI && SUMATRA.ci?.[1] < KALI.ci?.[0] ? "At the same dryness, the drop was larger on Sumatra's peat than on Kalimantan's"
+  : "Fire on peat at the same dryness, 2026 against 2015";
+const WKAL_LINE = WKAL && WKAL.ci?.[0] <= 1 && WKAL.ci?.[1] >= 1 ? "West Kalimantan's peat showed no clear drop." : "";
+
+// ── the short answers and the chapters' answers ───────────────────────────────────────────────────────────────────
+const SEASON_HEAD = NOT_SO_FAR && rank26 === 2 && ranked[0] === "2015" ? "The worst season since 2015." : rank26 === 1 ? "The worst season on record." : "";
+const SEASON_ANS = `${SEASON_HEAD ? `${SEASON_HEAD.replace(/\.$/, "")}: ` : ""}${int(Y26)} fire detections from ${WIN} 2026, against ${int(Y15)} over the same days of 2015.`;
+const SEASON_BOLD = `From ${WIN} 2026, satellites made ${int(Y26)} fire detections over western Indonesia; over the same days of 2015 there were ${int(Y15)}.`;
+const AHEAD = aheadShort(R), START = startShort(R), STOP = stopShort(R, NOT_SO_FAR), AFTER = afterShort(R), NUMS5 = recoveryNums(R);
+const AFTER_TOPIC = afterShort(R, true);
+const REPEAT = `Fire keeps returning to the same places: in 2026, ${pc(RP.share_in_top_tenth_2015_2019_cells)} of the fire detections fell in the ${int(RP.top_cells)} squares that burned most in 2015 and 2019.`;
+const LAND_ANS = LAND_LINES.length ? `${LAND_LINES[0]}${palmUnder ? " Land that looks like oil palm had less fire than its share of the land." : ""} Satellites show where land burned, not who lit the fire.` : "";
+const ANSWERS = [
+    { q: "How bad was 2026?", href: "#season", a: SEASON_ANS },
+  PEAT_LINE && { q: "How much of the fire burns on peat?", href: "#peat", a: `${PEAT_HALF ? "About half. " : ""}${PEAT_LINE}` },
+  AHEAD && { q: "Can a bad season be seen coming?", href: "#ahead", a: AHEAD },
+  START && { q: "Can fires be pinpointed?", href: "#start", a: `Partly. ${START}` },
+  LAND_ANS && { q: "What kind of land burns?", href: "#land", a: LAND_ANS },
+  STOP && { q: "Can it be stopped?", href: "#stop", a: STOP },
+    AFTER && { q: "Does burned land recover before it burns again?", href: "#after", a: `${AFTER} ${REPEAT}` },
+].filter(Boolean);
+// the close: the answer, from the sentences above
+const PART = (xs, id) => xs.find((p) => p.id === id)?.text ?? "";
+const CLOSE_BODY = [`2026 had ${mostLine}.`, PART(Q3, "AN-1"), PART(Q1, "PR-3"), PART(Q1, "PR-5")].filter(Boolean).join(" ");
 
 // ── where fires start: what has run, and what is still to come ──────────────────────────────────────────────────
 const PP_TODO = [!R("PP-2") ? "which satellite sees new fires first" : null, !R("PP-1") ? "whether a finer map of tomorrow's risk catches more fires" : null].filter(Boolean);
+
+// ── explore ────────────────────────────────────────────────────────────────────────────────────────────────────
+const nCities = new Set(DAYS.episodes.map((e) => e.receptor)).size;
 const GL_WHAT = "Fifteen years of satellite fire records for western Indonesia, set beside the work done to rewet peat, the season forecasts and the kinds of land that burned.";
 const GL_WHY = `${IMPACT ? `${IMPACT.claim} ` : ""}Whether the fires can be prevented decides whether the smoke comes back.`;
-const GL_USE = "See your province's fire seasons since 2012, how 2026 compares with 2015, and the rewetting recorded there.";
+const GL_USE = `See your province's fire seasons since 2012 and the rewetting recorded there, replay a next-day fire-risk map of past seasons, and trace where the smoke over ${word(nCities)} cities came from.`;
 
 const FINDER = PROVS.filter((p) => p.name !== "Papua").map((p) => ({ name: p.name, seasons: p.seasons, works: W.by_province[p.name],
   villages: PR.villages.by_province[p.name] })).sort((a, b) => a.name.localeCompare(b.name));
 
 // ── how sure we are: the checks set down before any ran ────────────────────────────────────────────────────────
-const CHECKS = [
-  ["Seen months ahead?", [["AN-1", "Forecasts rank the coming season by 1 July"], ["AN-2", "A warning rule at 1 July catches the bad seasons"],
-    ["AN-3", "Signals rise weeks before a province's fires take off"], ["AN-4a", "Forecasts see the drought coming"], ["AN-4b", "How dry it gets matches how much burns"]]],
-  ["Can it be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Less fire in 2026 than in 2015 at the same dryness"],
-    ["PR-3", "Fewer fires near the dams and wells"], ["PR-4", "Fires take off later after the ground dries"], ["PR-5", "Fewer fires in peat-care villages"]]],
-  ["Where fires start", [["PP-1", "A finer risk map catches more of tomorrow's fires"], ["PP-2", "A ten-minute satellite sees new fires first"],
-    ["PP-3", "Fires on peat start near canals and roads more often than the land would suggest"], ["PP-4a", "Satellite detections find most of the burned land"],
-    ["PP-4b", "Two methods agree where fires started, to within a kilometre"]]],
-  ["After the fire", [["RE-G1", "The burned-area maps match published totals"], ["RE-G2", "The re-burn record matches a published study"],
-    ["RE-G3", "A second burned-area map is complete enough to use"], ["RE-P1", "Burned forest comes back less often on peat"],
-    ["RE-P2", "Land burned again is less often forest"], ["RE-P3", "Peat already cleared rarely becomes forest"], ["RE-P4", "Peat burns again sooner"],
-    ["RE-P5", "Land burned before is likelier to burn in 2026"], ["RE-P6", "Burning again waits for fuel to build up"], ["RE-P7", "Green again, but not forest"],
-    ["RE-P8", "A second fire slows recovery"], ["RE-P9", "Regrowth stays short"]]],
-  ["The record itself", [["C-1", "The record stays the same when the satellites change"]]],
-];
+const CHECKS = CHECK_GROUPS;
 const STATUS = { pass: ["pass", "Passed", "✓"], fail: ["fail", "Failed", "✕"], inconclusive: ["fail", "Inconclusive", "?"] };
 // the recovery checks rest on the maps their gates test (RE-G1, RE-G2): when a gate failed, their results are set aside,
 // never shown as passed or failed
@@ -188,22 +225,31 @@ const gateFailed = ["RE-G1", "RE-G2"].some((g) => R(g) && R(g).status !== "pass"
 // a recovery check is set aside while a gate has failed, whether or not it has run: run later, it still could not be used
 const pillOf = (id) => (gateFailed && id.startsWith("RE-P") ? ["aside", "Set aside", "–"] : R(id) ? STATUS[R(id).status] : null);
 const nRun = Object.keys(RS).length, nAll = CHECKS.reduce((a, [, xs]) => a + xs.length, 0);
+// the earlier checks, of the risk map and the smoke tracing (their records: public/data/stats.json)
+const EARLIER = Object.keys(EARLIER_NAME).filter((id) => ST.gates?.[id]).map((id) => [id, EARLIER_NAME[id], ST.gates[id].pass === true ? STATUS.pass : STATUS.fail]);
 
-const SECTIONS = [["season", "This season"], ["peat", "Why peat burns"], ["ahead", "Seen ahead?"], ["start", "Where fires start"],
-  ["land", "What land burns"], ["stop", "Can it be stopped?"], ["after", "After the fire"], ...(HOPE ? [["hope", "What gives hope"]] : []),
-  ["find", "Your province"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+const SECTIONS = [["season", "2026"], ["peat", "Peat"], ["ahead", "Seen coming?"], ["start", "Where fires start"],
+  ["land", "What land burns"], ["stop", "Has it come down?"], ["after", "After the fire"], ["answer", "The answer"],
+  ["explore", "Explore"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // ── the data behind each result on the page, credited as its licence asks (spec D-F13). A source is listed only while a
 // result that rests on it is shown (a set-aside recovery check shows none). [checks, link, name, what and licence]
+const LIC = SUM.licences ?? {};
 const DATA = [
   [["AN-1", "AN-2", "AN-4a"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal", "Copernicus Emergency Management Service: seasonal fire danger forecasts", "The dryness forecast (Drought Code), as it was issued. CC BY 4.0."],
-  [["AN-1", "AN-3", "AN-4a", "AN-4b", "PR-1", "PR-2", "PR-4", "PR-5"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-historical-v1", "Copernicus Emergency Management Service: fire danger indices, historical", "How dry the ground was (Drought Code), from ERA5. CC BY 4.0."],
-  [["AN-3", "C-1"], "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels", "Copernicus Climate Change Service: ERA5", "Weather for the next-day fire-risk model. Contains modified Copernicus Climate Change Service information."],
-  [["AN-3"], "https://www.chc.ucsb.edu/data/chirps3", "CHIRPS v3, Climate Hazards Center, UC Santa Barbara", "Daily rainfall."],
+  [["AN-1", "AN-3", "AN-4a", "AN-4b", "PR-1", "PR-2", "PR-4", "PR-5", "G-J2"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-historical-v1", "Copernicus Emergency Management Service: fire danger indices, historical", "How dry the ground was (Drought Code), and the Fire Weather Index the risk map is scored against. CC BY 4.0."],
+  [["AN-3", "C-1", "G-J2", "G-J3"], "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels", "Copernicus Climate Change Service: ERA5", "Weather for the next-day fire-risk forecast, and the winds the smoke is traced on. Contains modified Copernicus Climate Change Service information."],
+  [["AN-3", "G-J2"], "https://www.chc.ucsb.edu/data/chirps3", "CHIRPS v3, Climate Hazards Center, UC Santa Barbara", "Daily rainfall."],
+  [["G-J3"], "https://ads.atmosphere.copernicus.eu/datasets/cams-global-fire-emissions-gfas", "Copernicus Atmosphere Monitoring Service: GFAS", "How high fire smoke rises, where it was measured. CC BY 4.0."],
+  [["G-J4"], "https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4", "Copernicus Atmosphere Monitoring Service: EAC4 reanalysis", "Modelled fine dust for the cities with no open monitor. CC BY 4.0."],
+  [["G-J4"], "https://data.gov.sg/", "Singapore National Environment Agency, through data.gov.sg", `Fine dust measured in Singapore. ${LIC["Singapore NEA"] ? "Singapore Open Data Licence v1.0." : ""}`],
+  [["G-J4"], "https://openaq.org/", "OpenAQ", "Fine dust from open ground monitors in Sumatra. CC BY 4.0."],
+  [["G-J2"], "https://esa-worldcover.org/", "ESA WorldCover", "Land cover for the risk forecast. CC BY 4.0."],
+  [["G-J2"], "https://www.longpaddock.qld.gov.au/soi/", "Long Paddock, State of Queensland", "The Southern Oscillation Index. CC BY 4.0."],
   [["PP-3", "PP-4b"], "https://doi.org/10.5281/zenodo.17669692", "Global Fire Atlas (Andela et al.), version of 8 April 2026", "Fire outlines and start points. CC BY 4.0."],
   [["PP-3", "PR-3"], "https://purl.stanford.edu/yj761xk5815", "Dadap et al. 2021: drainage canals in Southeast Asian peatlands", "Canals and roads, mapped from 2017 imagery. CC BY 3.0."],
   [["PP-3"], "https://www.openstreetmap.org/copyright", "OpenStreetMap", "Roads. © OpenStreetMap contributors, ODbL 1.0."],
-  [["PP-3", "PP-4a", "PP-4b", "PR-3", "PR-5", "TN-2"], "https://doi.org/10.5281/zenodo.12559239", "PEATGRIDS (Widyastuti et al. 2025)", "Where peat lies, and how thick. CC BY 4.0."],
+  [["PP-3", "PP-4a", "PP-4b", "PR-3", "PR-5", "TN-2", "G-J2"], "https://doi.org/10.5281/zenodo.12559239", "PEATGRIDS (Widyastuti et al. 2025)", "Where peat lies, and how thick. CC BY 4.0."],
   [["PP-4a", "RE-G3"], "https://doi.org/10.5281/zenodo.4551243", "Gaveau et al. 2021: burned area of 2019 from Sentinel-2", "CC BY 4.0."],
   [["RE-G1", "TN-1"], "https://doi.org/10.5281/zenodo.19104282", "Gaveau, Descals and Salim 2026: burned area 2019 to 2024 from Sentinel-2", "CC BY 4.0."],
   [["RE-G2", "TN-1"], "https://doi.org/10.5067/MODIS/MCD64A1.061", "NASA MODIS burned area (MCD64A1, version 6.1)", "NASA open data."],
@@ -215,13 +261,13 @@ const DATA = [
   [["TN-1"], "https://doi.org/10.5281/zenodo.4473715", "Descals et al. 2021: oil palm in 2019, large plantations and small farms", "CC BY 4.0."],
   [["TN-1"], "https://doi.org/10.5281/zenodo.13379129", "Descals et al. 2024: oil-palm extent 2016 to 2021", "CC BY 4.0."],
 ];
-const onPage = new Set([...Object.keys(RS).filter((id) => !(gateFailed && id.startsWith("RE-P"))), ...Object.keys(MS)]);
+const onPage = new Set([...Object.keys(RS).filter((id) => !(gateFailed && id.startsWith("RE-P"))), ...Object.keys(MS), ...EARLIER.map(([id]) => id)]);
 const DATA_SHOWN = DATA.filter(([ids]) => ids.some((id) => onPage.has(id)));
 
 const factText = (x) => x.claim;
 const __text = __src.slice(__src.indexOf("\n---", 3));
-const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, textOf(Q1), textOf(Q3), textOf(Q4), A5, HOPE, PEAT_LINE,
-  ...LAND_LINES, (CX.facts ?? []).map(factText));
+const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, textOf(Q1), textOf(Q3), textOf(Q4), A5, HOPE?.lead, HOPE?.body, PEAT_LINE,
+  ...LAND_LINES, ...ANSWERS.map((x) => `${x.q} ${x.a}`), CLOSE_BODY, NUMS5, AFTER_TOPIC, REPEAT, SEASON_BOLD, PR2_TITLE, WKAL_LINE, ...EARLIER.map(([, n]) => n), (CX.facts ?? []).map(factText));
 ---
 <html lang="en" data-case="haze" data-theme="dark">
   <head>
@@ -242,25 +288,28 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
     <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
-      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <span class="stamp">FIRE AND HAZE IN INDONESIA, MEASURED</span>
       <span class="stamp dim">FIRES TO {said(S.as_of).toUpperCase()}<span class="hash"> · NASA FIRMS</span></span>
     </header>
 
     <main id="content">
-      <SeasonHero title={QUESTION} lead={LEAD} credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries" />
+      <SeasonHero title={QUESTION} lead={LEAD} credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries"
+        totals={{ y26: Y26, y15: Y15, window: WIN }} />
 
       <section class="hero">
         <p class="standfirst">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          {ANSWERS.length > 0 && <div><dt>The short answers</dt><dd><ul class="qa">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
             {" "}<a href="#glossary">word list</a> at the end of the page.
             <span class="gl-acts">
               <a class="go" href="#find">Find your province <span aria-hidden="true">&darr;</span></a>
-              <a href="#stop">Can it be stopped?</a>
+              <a href="#riskmap">The fire-risk map</a>
+              <a href="#smoke">Trace the smoke</a>
             </span></dd></div>
         </dl>
       </section>
@@ -270,19 +319,18 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       </nav>
 
       <article class="col">
-        <h2 id="season">The worst season since 2015</h2>
+        <h2 id="season">{SEASON_HEAD ? SEASON_HEAD.replace(/\.$/, "") : `2026: ${worstSince}`}</h2>
+        <p class="result"><b>{SEASON_BOLD}</b></p>
         <p>Satellites do not see flames. They see heat: twice a day, an instrument called VIIRS passes over Indonesia and marks every spot
           hotter than the ground around it. After volcanoes, gas flares and other fixed heat sources are taken out, what remains is the
           record of fire this study uses, from {said(S.record_from).split(" ").slice(-2).join(" ")}.</p>
-        <p>From {WIN} 2026, it holds {int(Y26)} fire detections over western Indonesia, {worstSince}. Over the same days of 2015 there were
-          {" "}{int(Y15)}.{above15.length ? ` Of the provinces that burned most, ${join(above15)} had more than in 2015.` : ""}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Fire detections from {WIN}, every year since 2012</span>
             <span class="pdeck">The same days each year, so the years compare. 2015 and 2026 in the fire colour.</span></figcaption>
           <div class="chartbox"><Fragment set:html={yearW} /></div>
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP, cleaned by the study.</p>
         </figure>
-        <p>The worst week came early: {range(wk("2026"))} 2026, {earlier > 0 ? `${word(earlier)} days earlier in the year than 2015's worst week, ${range(wk("2015"))}` : `against ${range(wk("2015"))} in 2015`}.</p>
+        <p>{above15.length ? `In 2026, of the provinces that burned most, ${join(above15)} had more fire detections than in 2015. ` : ""}The worst week came early: {range(wk("2026"))} 2026, {earlier > 0 ? `${word(earlier)} days earlier in the year than 2015's worst week, ${range(wk("2015"))}` : `against ${range(wk("2015"))} in 2015`}.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where 2026 burned, against 2015</span>
             <span class="pdeck">The six provinces with the most fire detections in 2026, each beside its own 2015.</span></figcaption>
@@ -290,13 +338,13 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP; province boundaries from geoBoundaries.</p>
         </figure>
         {/* El Niño's "record" holds only on the traditional weekly index, so it is said only beside NOAA's official one */}
-        <p>El Niño is measured by how much warmer than normal one stretch of the Pacific is.
+        <p>Behind the dry season was El Niño, measured by how much warmer than normal one stretch of the Pacific is.
           {RONI && RONI_OFFICIAL ? <Fragment>
             {" "}On the traditional weekly index, Niño 3.4, the Pacific stood +{N.peak_2026.anom.toFixed(1)}&nbsp;°C warmer than normal in the week centred
             on {said(N.peak_2026.week)}, past that index's previous high of +{N.record_before_2026.anom.toFixed(1)}&nbsp;°C (the week centred on
             {" "}{said(N.record_before_2026.week)}). NOAA's official index is now a relative one (RONI), which takes the warming of the whole tropical
             ocean out of the reading. <a class="cite" href={RONI_OFFICIAL.url} title={RONI_OFFICIAL.source}>NOAA notice</a>{" "}
-            On it, 2026 is {RONI_STRONG ? "a strong El Niño but " : ""}behind 1997 so far: {roni("roni_jas_2026_c")}&nbsp;°C for July to September,
+            On that index, 2026 is {RONI_STRONG ? "a strong El Niño but " : ""}behind 1997 so far: {roni("roni_jas_2026_c")}&nbsp;°C for July to September,
             against {roni("roni_jas_1997_c")}&nbsp;°C in 1997. <a class="cite" href={RONI.url} title={RONI.source}>NOAA index</a>
             {RONI_STRONG && <Fragment>{" "}<a class="cite" href={RONI_STRONG.url} title={RONI_STRONG.source}>NOAA, {said(RONI_STRONG.as_of)}</a></Fragment>}
           </Fragment> : <Fragment>
@@ -305,70 +353,91 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {factsFor("season").length > 0 && <ul class="facts">{factsFor("season").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
 
         <h2 id="peat">Why peat burns</h2>
-        <p>Much of that fire burns on peat. Peat is soil made of dead plants that never rotted, because they lay under water. Of the {int(S.study_area.land_cells)} squares of
+        <p>Much of the fire in this record burns on peat. Peat is soil made of dead plants that never rotted, because they lay under water. Of the {int(S.study_area.land_cells)} squares of
           land in this study, each about 28 kilometres across, {int(S.study_area.peat_cells)} contain peat.</p>
+        {PEAT_LINE && <p class="result"><b>{PEAT_LINE}</b></p>}
         <p>Wet peat does not burn. Canals dug to drain it for planting lower the water, and dry peat can burn underground, out of sight.</p>
         {factsFor("peat").length > 0 && <ul class="facts">{factsFor("peat").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
-        {PEAT_LINE && <p class="result"><span class="ans">{PEAT_LINE}</span></p>}
 
-        <h2 id="ahead">Seen months ahead?</h2>
-        <p>Fire seasons follow dry years, and dry years can be forecast. The study tested whether forecasts issued in June, July and August,
-          as they were issued, could tell a bad season from an ordinary one, and how early within a season a province's fires could be seen coming.</p>
-        {WARN.length > 0 && <div class="tl">{WARN.map(([y, xs]) => <div class="tl-y"><h3>{y}</h3><ul class="facts">{xs.map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul></div>)}</div>}
+        <h2 id="ahead">Can a bad season be seen coming?</h2>
+        <p>Peat dries out in dry years, and dry years can be forecast.</p>
         {Q3.length > 0 && <div class="result"><p class="ans">{Q3[0].text}</p>
           {Q3.length > 1 && <ul>{Q3.slice(1).map((p) => <li>{p.text}</li>)}</ul>}</div>}
+        <p>The study tested forecasts as they were issued, in June, July and August, to see whether they could tell a bad season from an
+          ordinary one, and how early within a season a province's fires could be seen coming. Warnings themselves came early in every bad year:</p>
+        {WARN.length > 0 && <div class="tl">{WARN.map(([y, xs]) => <div class="tl-y"><h3>{y}</h3><ul class="facts">{xs.map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul></div>)}</div>}
 
-        <h2 id="start">Where fires start</h2>
-        <p>Knowing a bad season is coming does not say where each fire will start. The satellites that mark fires pass only twice a day, in the
-          early afternoon and the early morning. A weather satellite looks every ten minutes, but sees less. The study tested how much of the burned land the twice-daily satellites find, whether two ways of placing a
-          fire's start agree, and whether fires on peat start near the canals and roads that open it up.{PP_TODO.length > 0 &&
-          ` ${PP_TODO.length > 1 ? "Two more tests are" : "One more test is"} still to come: ${join(PP_TODO)}.`}</p>
-        {factsFor("pinpoint").length > 0 && <ul class="facts">{factsFor("pinpoint").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
+        <h2 id="start">Can fires be pinpointed?</h2>
+        <p>Even a good season forecast would not say where each fire will start, so the study also asked how precisely fires can be placed.</p>
         {Q4.length > 0 && <div class="result"><p class="ans">{Q4[0].text}</p>
           {Q4.length > 1 && <ul>{Q4.slice(1).map((p) => <li>{p.text}</li>)}</ul>}</div>}
+        <p>The satellites that mark fires pass only twice a day, in the early afternoon and the early morning. A weather satellite looks every
+          ten minutes, but sees less.{PP_TODO.length > 0 && ` ${PP_TODO.length > 1 ? "Two tests are" : "One test is"} still to come: ${join(PP_TODO)}.`}
+          The study tested how much of the burned land the twice-daily satellites find, whether two ways of placing a fire's start agree, and
+          whether fires on peat start near the canals and roads that open it up.</p>
+        {factsFor("pinpoint").length > 0 && <ul class="facts">{factsFor("pinpoint").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
 
-        <h2 id="land">What kind of land burns</h2>
-        <p>People often ask who is burning. Satellites show where land burned, not who lit the fire, so the study asks what it can answer: on
-          what kind of land the fires fall. It counts the fire detections on each kind of land against how much land each kind covers: state
-          forest by what it is for, land that looks like oil palm (large plantations or small farms), and customary forest. The counts are for
-          the whole study area; none is given for a single permit or village.</p>
-        {factsFor("land").length > 0 && <ul class="facts">{factsFor("land").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
+        <h2 id="land">What kind of land burns?</h2>
+        <p>Knowing where a fire started still does not say who started it. People often ask who is burning, but satellites show where land
+          burned, not who lit the fire; the study asks what it can answer instead: on what kind of land the fires fall.</p>
+        {LAND_LINES.length > 0 && <div class="result"><p class="ans">{LAND_LINES[0]}</p>
+          {LAND_LINES.length > 1 && <ul>{LAND_LINES.slice(1).map((t) => <li>{t}</li>)}</ul>}</div>}
+        <p>The study counts the fire detections on each kind of land against how much land each kind covers: state forest by what it is for, land
+          that looks like oil palm (large plantations or small farms), and customary forest. The counts are for the whole study area; none is
+          given for a single permit or village.</p>
         {landW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Where the fire fell, by kind of land, 2012 to 2026</span>
             <span class="pdeck">Each kind of land: its share of the land in the study (grey), then its share of the fire detections.</span></figcaption>
           <div class="chartbox"><Fragment set:html={landW} /></div>
           <p class="psrc">Sources: NASA FIRMS; the Forestry Ministry's map service (SIGAP); oil-palm maps by Descals et al.</p>
         </figure>}
-        {LAND_LINES.length > 0 && <div class="result"><p class="ans">{LAND_LINES[0]}</p>
-          {LAND_LINES.length > 1 && <ul>{LAND_LINES.slice(1).map((t) => <li>{t}</li>)}</ul>}</div>}
+        {factsFor("land").length > 0 && <ul class="facts">{factsFor("land").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
 
-        <h2 id="stop">Can it be stopped?</h2>
-        <p>After 2015, Indonesia set out to keep peat wet. From {builtYears[0]} to {lastBuilt}, the peat agency's records hold {int(W.total)} works
-          built to rewet it: {int(K.deep_well)} deep wells, which bring water up to wet the peat and fight fires; {int(K.canal_block)} canal blocks,
-          which hold water back in the drainage canals; and {int(K.canal_infill)} canals filled in. Most were built in {join(peakYears)}.</p>
-        <p>Of the works whose condition was recorded, {inN((C.good ?? 0) / recorded)} were in good repair and {inN((C.heavily_damaged ?? 0) / recorded)} badly
-          damaged. The agency also set up {int(PR.villages.total)} peat-care villages, which plan their own land and keep watch for fire.</p>
-        {factsFor("prevention").length > 0 && <ul class="facts">{factsFor("prevention").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
-        <p>The study tested whether, at the same dryness, peat has burned less since 2016 than before, and whether places near the dams and
-          wells, and the peat-care villages, burned less than similar places without them.</p>
+        <h2 id="stop">Has the fire on peat come down, and did the rewetting do it?</h2>
+        <p>Since peat holds so much of the fire, Indonesia set out after 2015 to keep it wet.</p>
         {Q1.length > 0 && <div class="result"><p class="ans">{Q1[0].text}</p>
           {Q1.length > 1 && <ul>{Q1.slice(1).map((p) => <li>{p.text}</li>)}</ul>}</div>}
+        {pr2W && <figure class="pfig viz">
+          <figcaption><span class="ptitle">{PR2_TITLE}</span>
+            <span class="pdeck">Fire detections on peat in 2026, for every 100 on peat as dry in 2015, from {WIN}. Hover a bar for its 95% range. {WKAL_LINE}</span></figcaption>
+          <div class="chartbox"><Fragment set:html={pr2W} /></div>
+          <p class="psrc">Source: NASA FIRMS; dryness from Copernicus (ERA5). The study's own count.</p>
+        </figure>}
+        <p>From {builtYears[0]} to {lastBuilt}, the records of Indonesia's peat restoration agency hold {int(W.total)} works built to rewet peat: {int(K.deep_well)} deep
+          wells, which bring water up to wet the peat and fight fires; {int(K.canal_block)} canal blocks, which hold water back in the drainage
+          canals; and {int(K.canal_infill)} canals filled in. Most were built in {join(peakYears)}.</p>
+        <p>Of the works whose condition was recorded, {inN((C.good ?? 0) / recorded)} were in good repair and {inN((C.heavily_damaged ?? 0) / recorded)} badly
+          damaged. The agency also set up {int(PR.villages.total)} peat-care villages, which plan their own land and keep watch for fire.</p>
+        <p>The study tested whether, at the same dryness, peat has burned less since 2016 than before, and whether places near the dams and
+          wells, and the peat-care villages, burned less than similar places without them. Beside those tests: other
+          researchers' findings, the rules, and what became of the agency.</p>
+        {factsFor("prevention").length > 0 && <ul class="facts">{factsFor("prevention").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
 
-        <h2 id="after">After the fire</h2>
-        <p>Fire comes back to the same places. In 2026, {pc(RP.share_in_top_tenth_2015_2019_cells)} of the fire detections fell in the
-          {" "}{int(RP.top_cells)} squares that burned most in 2015 and 2019. From space, burned land soon looks green again. The study tested
-          what that green is, and how soon the same land burns again.</p>
+        <h2 id="after">Does burned land recover before it burns again?</h2>
+        <p>The fire that does come keeps returning to the same places. In 2026, {pc(RP.share_in_top_tenth_2015_2019_cells)} of the fire detections fell in the
+          {" "}{int(RP.top_cells)} squares that burned most in 2015 and 2019.</p>
+        {AFTER ? <div class="result"><p class="ans">{AFTER_TOPIC}</p>{NUMS5 && <ul><li>{NUMS5}</li></ul>}</div> : A5 && <p class="result">{A5}</p>}
+        <p>From space, burned land soon looks green again. Other researchers have measured what that green is, how long forest takes to come
+          back, and how soon the same land burns again:</p>
         {factsFor("recovery").length > 0 && <ul class="facts">{factsFor("recovery").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul>}
-        {A5 && <p class="result">{A5}</p>}
 
-        {HOPE && <Fragment>
-          <h2 id="hope">What gives hope</h2>
-          <p class="result hope">{HOPE}</p>
-        </Fragment>}
-
-        <h2 id="find">Your province</h2>
-        <ProvinceFinder provinces={FINDER} initial="Central Kalimantan" window={WIN} />
+        <h2 id="answer">Can the haze be stopped?</h2>
+        <p class="result">{NOT_SO_FAR && <b>Not so far.</b>} {CLOSE_BODY}</p>
+        {HOPE && <p class="result hope"><b>{HOPE.lead}</b> {HOPE.body}</p>}
       </article>
+
+      <section class="xwrap" aria-labelledby="explore">
+        <h2 id="explore">Explore</h2>
+        <p class="xlede">Three ways into the record: your own province's fire seasons, a next-day fire-risk map of past seasons, and where the
+          smoke over {word(nCities)} cities came from. The map and the tracing were built in August 2026, before the study above; each is
+          shown with what checked it.</p>
+        <div class="xtool">
+          <h3 class="xh" id="find">Your province</h3>
+          <ProvinceFinder provinces={FINDER} initial="Central Kalimantan" window={WIN} />
+        </div>
+        <RiskMap />
+        <SmokeTrace />
+      </section>
 
       <div class="col after">
         <h2 id="limits">What this does not show</h2>
@@ -379,6 +448,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <li>Papua is not in this study.</li>
           <li>Rain and policy work on the same seasons, and they cannot be fully pulled apart.</li>
           <li>The rewetting records are the peat agency's own; works built by companies on their land are not in them.</li>
+          <li>The fire-risk map and the smoke tracing were built in August 2026 for an area that includes Malaysia and Brunei, and were not
+            rebuilt for this study; the map's days from seasons it was fitted on are shown, not tested.</li>
         </ul>
 
         <h2 id="checks">How sure we are</h2>
@@ -395,14 +466,22 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
             </ul>
           </div>
         ))}
+        {EARLIER.length > 0 && <div class="cgroup">
+          <h3>The fire-risk map and the smoke tracing, checked in August 2026</h3>
+          <ul class="clist">
+            {EARLIER.map(([, name, st]) => <li><span class={`pill ${st[0]}`}><span class="ic" aria-hidden="true">{st[2]}</span>{st[1]}</span> {name}</li>)}
+          </ul>
+        </div>}
 
         <h2>If you want the detail</h2>
-        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method and checks of the next-day fire-risk model and the smoke tracing.</p>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> gives every check with its pass mark and result, the data and their
+          licences, and the method behind each answer.</p>
 
         <h2 id="sources">Sources</h2>
         <ul class="srclist">
           <li><a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a><span class="st">Fire detections: VIIRS on Suomi NPP at 375 m, standard and near-real-time. NASA open data.</span></li>
-          <li><a href="https://www.cpc.ncep.noaa.gov/data/indices/">NOAA Climate Prediction Center</a><span class="st">Weekly El Niño index (Niño 3.4, OISST). US public domain.</span></li>
+          <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="st">Volcano locations, used to take fixed heat sources out of the fire record. © OpenStreetMap contributors, ODbL 1.0.</span></li>
+          <li><a href="https://www.cpc.ncep.noaa.gov/data/indices/">NOAA Climate Prediction Center</a><span class="st">Weekly El Niño index (Niño 3.4, OISST), and the ocean indices of the risk forecast. US public domain.</span></li>
           <li><a href={PR.credit.url}>{PR.credit.name}</a><span class="st">Rewetting works and peat-care villages, read {said(PR.retrieved)}. Totals only; used under its <a href={PR.credit.terms}>data policy</a>.</span></li>
           <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Province boundaries (gbOpen ADM1). CC BY 4.0.</span></li>
         </ul>
@@ -444,8 +523,9 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <div>
           <h3>Data</h3>
           <p class="sm">Fire: NASA FIRMS (VIIRS on Suomi NPP). Restoration: the peat agency's PRIMS records, as totals. El Niño: NOAA's Climate
-            Prediction Center. Dryness and its forecasts: Copernicus. Land: the Forestry Ministry's map service and the open maps listed under
-            Sources. Facts from outside the study are quoted with their sources.</p>
+            Prediction Center. Dryness, weather and their forecasts: Copernicus. Land: the Forestry Ministry's map service and the open maps listed
+            under Sources. Smoke measured on the ground: Singapore's National Environment Agency and OpenAQ. Facts from outside the study are
+            quoted with their sources.</p>
         </div>
       </section>
       <p class="fixme">
@@ -537,18 +617,21 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       .col { max-width: 42rem; margin: 0 auto; padding: 0 1rem; }
       .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
       .hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 4.6vw, 2.9rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
-      .col h2 { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
+      .col h2, .xwrap h2 { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
       .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
       /* when this was built and what its data cover: small, but on the first screen */
       .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
 
-      /* the first-minute summary: what this is, why it matters, what you can do here */
+      /* the first-minute summary: what this is, the short answers, why it matters, what you can do here */
       .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
         padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
       .glance div { display: grid; gap: 0.2rem; }
       .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
       .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      .glance ul.qa { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+      .glance ul.qa li { font-size: 1rem; line-height: 1.55; }
+      .glance ul.qa a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
       /* the three things to do, as buttons: the data to explore first, filled */
       .gl-acts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.8rem; font-family: "IBM Plex Sans", sans-serif; }
       .gl-acts a { padding: 0.5rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--radius, 3px); color: var(--accent);
@@ -562,24 +645,14 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       :where(.hero, .col) p, :where(.hero, .col) li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
       :where(.hero, .col) p b, :where(.hero, .col) li b { color: var(--ink); font-weight: 600; }
       .col p.small { font-size: 0.9rem; color: var(--ink-muted); }
-      .col p.bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); margin-top: 0.4rem; }
-      .col p.note { padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
-      .col p.context { padding: 0.7rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); font-size: 1rem; }
-      .col p.context .src { display: block; margin-top: 0.4rem; font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); }
-      .srcin { font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); white-space: nowrap; }
 
       /* the pictures: a finding as the title, one line on how to read it, the chart, and its source */
       .pfig { margin: 1.4rem 0 1.6rem; padding: 16px 16px 12px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
-      .pfig.wide { margin-left: calc(-1 * min(8rem, (100vw - 40rem) / 2 - 1rem)); margin-right: calc(-1 * min(8rem, (100vw - 40rem) / 2 - 1rem)); }
-      @media (max-width: 44rem) { .pfig.wide { margin-left: 0; margin-right: 0; } }
       .pfig figcaption { display: grid; gap: 4px; margin: 0 0 10px; }
       .ptitle { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
       .pdeck { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.5; color: var(--ink-muted); }
       .pfig .chartbox { margin: 4px 0 0; }
       .pfig .chartbox .cw svg { max-width: 40rem; }
-      .pfig .chartbox svg.waffle { max-width: 30rem; }
-      .pfig .pmap { margin: 0; }
-      .pfig .pm-figure { padding: 0; border: 0; background: transparent; }
       .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
       .pfig .legend { margin: 0 0 6px; }
 
@@ -593,32 +666,9 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       .secnav a:hover { color: var(--ink); border-color: var(--ink-muted); }
       .secnav a[aria-current="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
-      /* the notes after the tools: limits, the checks, daily operations, sources and the words */
-      .col.after { margin-top: clamp(48px, 8vh, 84px); }
-      .col h3.q { font-family: var(--font-display); font-size: 1.18rem; line-height: 1.3; margin: 2rem 0 0.5rem; }
-      .col p.tw-hint { font-size: 0.72rem; }
-      .col ul.you li { margin: 0; }
+      /* the notes after the tools: limits, the checks, sources and the words */
+      .col.after { margin-top: clamp(40px, 7vh, 72px); }
       ul.limits li { margin-bottom: 0.4rem; }
-      .misuse { padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); }
-      .col .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
-      .kmarks { display: flex; flex-wrap: wrap; gap: 6px; margin: 1rem 0 0; }
-      .km { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-family: var(--font-data); font-size: 0.8rem; font-weight: 600;
-        text-decoration: none; color: var(--ground); }
-      .km.pass { background: var(--pass); } .km.fail { background: var(--fail); } .km.disclosed { background: var(--disclosed); } .km.pending { background: var(--pending); }
-      .km:hover, .km:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-      .after > .legend { margin: 1rem 0 0; }
-
-      /* the eight check cards, each result against its pass mark */
-      .ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: 12px; margin: 14px 0 0; }
-      .ccard { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
-      .ccard:target { border-color: var(--accent); }
-      .ccard-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-      .cid { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--ink-muted); }
-      .cname { font-family: var(--font-display); font-size: 1.04rem; font-weight: 600; margin: 0; }
-      .bul { margin: 2px 0; }
-      .ccard p.ckey { font-size: 0.98rem; line-height: 1.55; color: var(--ink); margin: 0; }
-      .ccard p.cres { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); margin: 0; }
-      .ccard .more { font-family: var(--font-data); font-size: 0.74rem; margin-top: 2px; }
 
       ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; }
       ul.srclist li { font-size: 0.9rem; line-height: 1.5; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); }
@@ -645,16 +695,15 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       .colophon .sm { font-size: 0.82rem; }
       @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
       /* this page */
-      .fact { color: var(--ink); }
-      .fact .cite { font-size: 0.86em; color: var(--ink-muted); white-space: nowrap; }
       .result { border-left: 3px solid var(--fire); padding-left: 0.9rem; }
+      p.result { margin: 0.9rem 0 1.2rem; }
       /* each question's results: the direct answer first, in bold, then the rest */
       div.result { margin: 1.1rem 0 1.5rem; }
       div.result p.ans { margin: 0 0 0.55rem; }
       .result .ans { font-weight: 600; color: var(--ink); }
       div.result ul { margin: 0; padding-left: 1.1rem; }
       div.result li { margin: 0 0 0.45rem; }
-      /* the closing hope: the same results, in the restoration colour rather than the fire colour */
+      /* the closing hope: in the restoration colour rather than the fire colour */
       .result.hope { border-left-color: var(--clean); }
       .col p a.cite { font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); white-space: nowrap; }
       ul.facts { margin: 0.6rem 0 1rem; padding-left: 1.1rem; }
@@ -667,10 +716,10 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
       .clist { list-style: none; padding: 0; margin: 0; }
       .clist li { padding: 0.32rem 0; border-top: 1px solid var(--hairline); display: flex; align-items: baseline; }
       .clist li > .pill { flex: 0 0 auto; }          /* a long name wraps beside its pill, not under it */
-      .clist .pill { display: inline-flex; gap: 0.3rem; align-items: center; min-width: 6.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem;
+      .clist .pill, .xchecks .pill { display: inline-flex; gap: 0.3rem; align-items: center; min-width: 6.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem;
         border-radius: 999px; border: 1px solid var(--hairline); color: var(--ink-muted); margin-right: 0.5rem; }
-      .clist .pill.pass { color: var(--ink); border-color: #6FBF8E; }
-      .clist .pill.fail { color: var(--ink); border-color: #E06C6C; }
+      .clist .pill.pass, .xchecks .pill.pass { color: var(--ink); border-color: #6FBF8E; }
+      .clist .pill.fail, .xchecks .pill.fail { color: var(--ink); border-color: #E06C6C; }
     </style>
   </body>
 </html>
