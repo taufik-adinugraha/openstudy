@@ -69,6 +69,14 @@ const airAnswer = () => {
     : `${capWord(numWord(c.reporting_reference))} reference-grade monitors around Jakarta publish open readings, and ${numWord(c.reporting_lowcost)} low-cost sensors.`;
 };
 const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+// Transport, in the fixed wordings its spec set for "winning" (riders, the share of trips, reach), with the latest
+// official share; the case's pipeline/w12.py and revamp_export.py write them to web/src/data/revamp/w.json
+import TRW from "../../../cases/transport/web/src/data/revamp/w.json";
+const transportAnswer = () => {
+  const H = TRW.headline_parts, s = TRW["W-2"];
+  return `${capWord(H.riders)}, but ${H.share}: ${s.latest_pct}% of trips in Jakarta in ${s.latest_year}. `
+    + `${capWord(H.reach_jakarta)} live near a frequent bus or train.`;
+};
 // Forest, as its October 2026 main page opens: last year's old-growth loss, the low it has risen from since the peak,
 // and how far below the peak it is (the 30 m pass's series, exported to web/src/data/revamp/series.json)
 import FORS from "../../../cases/forest-watch/web/src/data/revamp/series.json";
@@ -358,6 +366,22 @@ export const CASES = [
     },
     dash: "Explore the data",
   },
+  {
+    slug: "transport", dir: "transport",
+    question: "Is public transport winning in Greater Jakarta?",
+    audience: "If you commute in Greater Jakarta",
+    answer: transportAnswer(),
+    methods: "/transport/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "The yearly record of riders, of the official shares and of who lives near a frequent bus or train, read when the agencies publish. Not trip times or costs, and not a trip planner.",
+      blocker: "The time and cost models failed their checks against what commuters told BPS, so no comparison of a single trip by bus, train, motorbike or car can be offered. The official public-transport shares count different things and publish no method, and the train timetables are entered by hand.",
+      needs: "Trip times and costs that match the commuter survey, which takes real trip lengths and what commuters pay to park; official train timetables; and a published method and definition for the official shares.",
+    },
+    dash: "Explore the data",
+  },
 ];
 
 export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
@@ -367,13 +391,13 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality", "forest"];
+const SHOWN = ["nightlights", "gdp", "elnino", "energy", "airquality", "forest", "transport"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
 // Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
 // "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
-const MERGED = new Set(["energy", "gdp", "elnino", "nightlights", "airquality", "forest"]);
+const MERGED = new Set(["energy", "gdp", "elnino", "nightlights", "airquality", "forest", "transport"]);
 
 /** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
 export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);

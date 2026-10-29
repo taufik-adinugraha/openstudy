@@ -1,0 +1,219 @@
+---
+// "The morning race", in the chapter on time: a hundred commuter trips that cross a city line, as the time model weighs
+// them, set off together twice: once by motorbike, once by bus or train. The clock runs in multiples of the motorbike's
+// door-to-door time for the same trip, so every motorbike arrives at 1×. The bus or train trips arrive band by band
+// (each group drawn arriving at the top of its band: by 1.5×, by 2×, by 3×, later), and the trips with no bus or train
+// route within a walk never leave. Shares only, from the commuter-weighted bands of the time model (data/revamp/
+// timecost.json); no single trip, stop or route. The time model failed its check (T-5), and the figure says so above the
+// picture. Play/pause and a keyboard scrubber; with reduced motion, or without script, the still of the end state is
+// shown. The text summary and the table carry the same numbers.
+interface Band { key: string; label: string; edge: number | null; share: number; n: number }
+interface Props { bands: Band[]; title: string; deck: string; fail: string; credit: string; summary: string; tableRows: string[][]; ticks: { v: number; label: string }[]; within: number }
+const { bands, title, deck, fail, credit, summary, tableRows, ticks, within } = Astro.props;
+// the still: the end of the race, drawn as an SVG on the same layout the canvas uses
+const W = 960, H = 480, X0 = 104, X1 = 880, MOTO_Y0 = 76, MOTO_Y1 = 146, PT_Y0 = 186, PT_Y1 = 446;
+const dots: { band: string; edge: number | null }[] = [];
+for (const b of bands) for (let i = 0; i < b.n; i++) dots.push({ band: b.key, edge: b.edge });
+// place: 20 rows of 5, row by row, so each band's dots are spread over the field
+const place = (i: number, y0: number, y1: number, rows = 20) => {
+  const row = i % rows, col = Math.floor(i / rows);
+  return { y: y0 + (row + 0.5) * ((y1 - y0) / rows), dx: col * 9 };
+};
+// a fixed interleave so the bands are mixed through the field, not stacked (no randomness: the picture is the same every time)
+const order = dots.map((d, i) => ({ d, k: (i * 37) % dots.length })).sort((a, b) => a.k - b.k).map((x) => x.d);
+let still = `<rect x="0" y="0" width="${W}" height="${H}" class="rc-bg"/>`;
+still += `<line x1="${X1}" x2="${X1}" y1="${MOTO_Y0 - 14}" y2="${PT_Y1 + 12}" class="rc-finish"/>`;
+still += `<line x1="${X0}" x2="${X0}" y1="${MOTO_Y0 - 14}" y2="${PT_Y1 + 12}" class="rc-start"/>`;
+still += `<text x="${X0}" y="${H - 14}" class="rc-lab" text-anchor="middle">Home</text><text x="${X1}" y="${H - 14}" class="rc-lab" text-anchor="middle">Work</text>`;
+still += `<text x="${X0 - 10}" y="${(MOTO_Y0 + MOTO_Y1) / 2 + 4}" class="rc-lane" text-anchor="end">Motorbike</text>`;
+still += `<text x="${X0 - 10}" y="${(PT_Y0 + PT_Y1) / 2 - 6}" class="rc-lane" text-anchor="end">Bus or</text><text x="${X0 - 10}" y="${(PT_Y0 + PT_Y1) / 2 + 12}" class="rc-lane" text-anchor="end">train</text>`;
+for (let i = 0; i < 100; i++) {
+  const p = place(i, MOTO_Y0, MOTO_Y1, 5);
+  still += `<circle cx="${X1 - 6 - p.dx}" cy="${p.y.toFixed(1)}" r="3.4" class="rc-m"/>`;
+}
+order.forEach((d, i) => {
+  const p = place(i, PT_Y0, PT_Y1);
+  if (d.edge == null) still += `<circle cx="${X0 + 8 + p.dx}" cy="${p.y.toFixed(1)}" r="3.4" class="rc-none"/>`;
+  else still += `<circle cx="${X1 - 6 - p.dx}" cy="${p.y.toFixed(1)}" r="3.6" class="rc-p"/>`;
+});
+const DATA = JSON.stringify({ bands: bands.map((b) => ({ key: b.key, edge: b.edge, n: b.n })), within, ticks });
+const NONE = bands.filter((b) => b.edge == null).reduce((a, b) => a + b.n, 0);
+const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
+---
+<figure class="pfig wide race" aria-labelledby="race-t">
+  <figcaption>
+    <span class="rc-kicker">The morning race</span>
+    <span class="ptitle" id="race-t">{title}</span>
+    <span class="pdeck">{deck}</span>
+  </figcaption>
+  {fail && <p class="rc-fail">{fail}</p>}
+  <div class="rc-stage">
+    <div class="rc-canvas-box">
+      <svg class="rc-still" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}><Fragment set:html={still} /></svg>
+      <canvas class="rc-canvas" width={W} height={H} hidden role="img" aria-label={summary}></canvas>
+      <div class="rc-clock" aria-hidden="true"><span class="rc-x">end</span><small>× the motorbike's time</small></div>
+    </div>
+    <div class="rc-side">
+      <dl class="rc-count" aria-live="off">
+        <div class="k-moto"><dd data-c="moto">100</dd><dt>of 100 trips by motorbike have arrived</dt></div>
+        <div class="k-arrived"><dd data-c="within">{within}</dd><dt>by bus or train arrived within 1.5 times the motorbike's time</dt></div>
+        <div class="k-arrived"><dd data-c="pt">{ROUTED}</dd><dt>by bus or train have arrived at all</dt></div>
+        <div><dd data-c="none">{NONE}</dd><dt>have no bus or train route within a 1.5 km walk</dt></div>
+      </dl>
+    </div>
+  </div>
+  <div class="rc-controls" hidden>
+    <button type="button" class="rc-play" data-state="paused" aria-label="Play the race">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+    </button>
+    <div class="rc-track">
+      <input class="rc-scrub" type="range" min="0" max="400" step="1" value="0" aria-label="The clock, in multiples of the motorbike's door-to-door time" />
+      <div class="rc-ticks" aria-hidden="true">{ticks.map((t) => <span style={`left:${(t.v / 4) * 100}%`}>{t.label}</span>)}</div>
+    </div>
+  </div>
+  <ul class="rc-legend" aria-label="Key">
+    <li><i class="k-moto"></i>a trip by motorbike</li>
+    <li><i class="k-pt"></i>the same trip by bus or train</li>
+    <li><i class="k-none"></i>no bus or train route</li>
+  </ul>
+  <p class="psrc">{credit}</p>
+  <details class="data"><summary>Show the numbers</summary><div class="tw">
+    <table class="vals"><caption>{summary}</caption><thead><tr><th scope="col">Bus or train door to door, against the motorbike</th><th scope="col">Share of commuter trips</th><th scope="col">Of 100</th></tr></thead>
+      <tbody>{tableRows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td>{r[2]}</td></tr>)}</tbody></table>
+  </div></details>
+  <script type="application/json" class="rc-data" set:html={DATA}></script>
+</figure>
+
+<style>
+  .rc-still :global(.rc-bg) { fill: var(--night); }
+  .rc-still :global(.rc-finish) { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.7; }
+  .rc-still :global(.rc-start) { stroke: var(--track-line); stroke-width: 1.5; }
+  .rc-still :global(.rc-lab) { fill: var(--ink-muted); font-family: var(--font-data); font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .rc-still :global(.rc-lane) { fill: var(--ink); font-family: "IBM Plex Sans", sans-serif; font-size: 15px; font-weight: 600; }
+  .rc-still :global(.rc-m) { fill: var(--s2); }
+  .rc-still :global(.rc-p) { fill: var(--s1); }
+  .rc-still :global(.rc-none) { fill: none; stroke: var(--mute-line); stroke-width: 1.4; }
+</style>
+
+<script>
+  // The race on a canvas, drawn at the box's own width so its words stay readable on a phone. Positions follow the
+  // clock t (0..4, in multiples of the motorbike's time). A motorbike dot is at work at t = 1; a bus or train dot of a
+  // band whose top is e is at work at t = e (the open band, "3 times or more", at the end of the clock); a dot with no
+  // route stays home and fades to a ring. Under reduced motion nothing runs and the still stays.
+  for (const root of document.querySelectorAll<HTMLElement>(".race")) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const D = JSON.parse(root.querySelector(".rc-data")?.textContent || "{}");
+    const box = root.querySelector<HTMLElement>(".rc-canvas-box");
+    const canvas = root.querySelector<HTMLCanvasElement>(".rc-canvas");
+    const stillEl = root.querySelector<SVGElement>(".rc-still");
+    const ctrl = root.querySelector<HTMLElement>(".rc-controls");
+    const play = root.querySelector<HTMLButtonElement>(".rc-play");
+    const scrub = root.querySelector<HTMLInputElement>(".rc-scrub");
+    const clock = root.querySelector<HTMLElement>(".rc-x");
+    const cnt = (k: string) => root.querySelector<HTMLElement>(`[data-c="${k}"]`);
+    if (!canvas || !box || !D.bands) continue;
+    const END = 4;
+    const dots: { edge: number | null }[] = [];
+    for (const b of D.bands) for (let i = 0; i < b.n; i++) dots.push({ edge: b.edge });
+    const order = dots.map((d, i) => ({ d, k: (i * 37) % dots.length })).sort((a, b) => a.k - b.k).map((x) => x.d);
+    const none = dots.filter((d) => d.edge == null).length;
+    const routed = dots.length - none;
+    const css = getComputedStyle(root);
+    const C = (v: string, fb: string) => (css.getPropertyValue(v).trim() || fb);
+    const col = { night: C("--night", "#0B0D11"), moto: C("--s2", "#c98500"), motoG: C("--s2-glow", "#FFD27A"), pt: C("--s1", "#3987e5"),
+      ptG: C("--s1-glow", "#9CC6FF"), mute: C("--mute-line", "#555"), ink: C("--ink", "#eee"), muted: C("--ink-muted", "#999"), line: C("--track-line", "#2C323D") };
+    const g = canvas.getContext("2d");
+    if (!g) continue;
+    // the geometry, from the box's width in CSS pixels
+    let G = { W: 960, H: 480, X0: 104, X1: 880, MY0: 76, MY1: 146, PY0: 186, PY1: 446, mx: 9, px: 9 };
+    const layout = () => {
+      const W = Math.max(300, Math.round(box.clientWidth));
+      const small = W < 640;
+      const H = small ? 400 : 480;
+      G = { W, H, X0: small ? 84 : 104, X1: W - (small ? 26 : 70), MY0: small ? 64 : 76, MY1: small ? 124 : 146, PY0: small ? 160 : 186, PY1: small ? 368 : 446,
+            mx: small ? 6 : 9, px: small ? 8 : 9 };
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.height = `${H}px`;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const place = (i: number, y0: number, y1: number, rows: number, dx: number) => ({ y: y0 + ((i % rows) + 0.5) * ((y1 - y0) / rows), dx: Math.floor(i / rows) * dx });
+    let t = 0;
+    const draw = (tt: number) => {
+      t = tt;
+      const { W, H, X0, X1, MY0, MY1, PY0, PY1, mx, px } = G;
+      const r = W < 640 ? 2.8 : 3.4;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = col.night; g.fillRect(0, 0, W, H);
+      g.strokeStyle = col.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, MY0 - 14); g.lineTo(X0, PY1 + 12); g.stroke();
+      g.setLineDash([5, 5]); g.strokeStyle = col.ink; g.globalAlpha = 0.7; g.lineWidth = 2; g.beginPath(); g.moveTo(X1, MY0 - 14); g.lineTo(X1, PY1 + 12); g.stroke();
+      g.setLineDash([]); g.globalAlpha = 1;
+      g.font = `600 ${W < 640 ? 13 : 14}px "IBM Plex Sans", sans-serif`; g.fillStyle = col.ink; g.textAlign = "right";
+      g.fillText("Motorbike", X0 - 8, (MY0 + MY1) / 2 + 4); g.fillText("Bus or", X0 - 8, (PY0 + PY1) / 2 - 6); g.fillText("train", X0 - 8, (PY0 + PY1) / 2 + 12);
+      g.font = '13px "IBM Plex Mono", monospace'; g.fillStyle = col.muted; g.textAlign = "center"; g.fillText("HOME", X0, H - 12); g.fillText("WORK", X1, H - 12);
+      // motorbikes: all arrive at 1
+      const pm = Math.min(1, tt / 1);
+      for (let i = 0; i < 100; i++) {
+        const p = place(i, MY0, MY1, 5, mx);
+        const x0 = X0 + 8 + p.dx, x1 = X1 - 6 - p.dx;
+        g.shadowColor = col.motoG; g.shadowBlur = pm >= 1 ? 8 : 3; g.fillStyle = col.moto;
+        g.beginPath(); g.arc(x0 + pm * (x1 - x0), p.y, r, 0, Math.PI * 2); g.fill();
+      }
+      g.shadowBlur = 0;
+      order.forEach((d, i) => {
+        const p = place(i, PY0, PY1, 20, px);
+        const x0 = X0 + 8 + p.dx;
+        if (d.edge == null) {
+          const fade = Math.min(1, tt / 1);
+          if (fade < 1) { g.globalAlpha = 1 - fade; g.fillStyle = col.pt; g.beginPath(); g.arc(x0, p.y, r, 0, Math.PI * 2); g.fill(); }
+          g.globalAlpha = 0.55 + 0.45 * fade; g.strokeStyle = col.mute; g.lineWidth = 1.4; g.beginPath(); g.arc(x0, p.y, r, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+          return;
+        }
+        const e = Math.min(END, d.edge);
+        const pr = Math.min(1, tt / e);
+        const x1 = X1 - 6 - p.dx;
+        g.shadowColor = col.ptG; g.shadowBlur = pr >= 1 ? 9 : 3; g.fillStyle = col.pt;
+        g.beginPath(); g.arc(x0 + pr * (x1 - x0), p.y, r + 0.2, 0, Math.PI * 2); g.fill();
+      });
+      g.shadowBlur = 0;
+      const arrived = dots.filter((d) => d.edge != null && tt >= Math.min(END, d.edge)).length;
+      const within = dots.filter((d) => d.edge != null && d.edge <= 1.5 && tt >= d.edge).length;
+      const set = (k: string, v: number) => { const el = cnt(k); if (el) el.textContent = String(v); };
+      set("moto", tt >= 1 ? 100 : 0); set("pt", arrived); set("within", tt >= 1.5 ? D.within : within); set("none", tt >= 0.25 ? none : 0);
+      if (clock) clock.textContent = tt >= END ? "end" : `${tt.toFixed(1)}×`;
+    };
+    if (reduce) {
+      const set = (k: string, v: number) => { const el = cnt(k); if (el) el.textContent = String(v); };
+      set("moto", 100); set("pt", routed); set("within", D.within); set("none", none);
+      if (clock) clock.textContent = "end";
+      continue;
+    }
+    canvas.hidden = false; if (stillEl) stillEl.style.display = "none";
+    if (ctrl) ctrl.hidden = false;
+    layout(); draw(0);
+    let playing = false, last = 0, raf = 0;
+    const SPEED = END / 11000; // the whole clock in about eleven seconds
+    const setState = (p: boolean) => { playing = p; play?.setAttribute("data-state", p ? "playing" : "paused"); play?.setAttribute("aria-label", p ? "Pause the race" : "Play the race"); };
+    const step = (now: number) => {
+      if (!playing) return;
+      const dt = last ? now - last : 16; last = now;
+      const nt = Math.min(END, t + dt * SPEED);
+      if (scrub) scrub.value = String(Math.round(nt * 100));
+      draw(nt);
+      if (nt >= END) { setState(false); return; }
+      raf = requestAnimationFrame(step);
+    };
+    play?.addEventListener("click", () => {
+      if (playing) { setState(false); cancelAnimationFrame(raf); return; }
+      if (t >= END) t = 0;
+      setState(true); last = 0; raf = requestAnimationFrame(step);
+    });
+    scrub?.addEventListener("input", () => { setState(false); cancelAnimationFrame(raf); draw(Number(scrub.value) / 100); });
+    let rz = 0;
+    addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { layout(); draw(t); }); }, { passive: true });
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { io.disconnect(); setState(true); last = 0; raf = requestAnimationFrame(step); }
+    }, { threshold: 0.35 });
+    io.observe(canvas);
+  }
+</script>

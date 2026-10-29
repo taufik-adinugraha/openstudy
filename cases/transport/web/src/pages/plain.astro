@@ -1,0 +1,20 @@
+---
+// The transport case's plain-language page is its main page: the story and the tools are one page at /transport/. This
+// address forwards there, keeping any #fragment, so an old link to a section lands on the same name. Without script the
+// refresh still reaches the main page.
+const TO = "/transport/";
+---
+<html lang="en" data-case="transit">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>location.replace("/transport/" + location.hash);</script>
+    <meta http-equiv="refresh" content={`0; url=${TO}`} />
+    <link rel="canonical" href={`https://openstudy.id${TO}`} />
+    <meta name="robots" content="noindex" />
+    <title>Is public transport winning in Greater Jakarta?</title>
+  </head>
+  <body style="margin:0;padding:2rem;background:#101216;color:#E9EAED;font-family:system-ui,sans-serif;line-height:1.6">
+    <p>The plain-language story is <a href={TO} style="color:#FF8A65">the main page</a> now.</p>
+  </body>
+</html>

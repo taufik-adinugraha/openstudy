@@ -1,0 +1,342 @@
+---
+// The opening picture, "the commute across city lines": BPS's 2023 commuter survey drawn on a map of Greater Jakarta's
+// thirteen cities and regencies. A line runs from each city where commuters live to each city where they work or study,
+// as wide as the number who make that trip (Table 2); a circle at each city grows with the people who come in. Pressing
+// play runs the day through Table 19's six hours of leaving home: each city's dots leave in its own proportions, each
+// dot standing for the same number of people, and a city's dots share themselves over its lines as its row of Table 2
+// does. The side shows the hour, how many leave in it and how many have left so far, and how they travel (Table 27).
+// With reduced motion, or without script, the still of the whole day is shown, drawn here from the same records; a
+// text summary and the tables carry the numbers. Every count arrives in D (data/revamp/flows.json); the sentences
+// arrive from the page.
+import { ctrl, placeNames } from "../lib/commute-hero.js";
+interface Props { D: any; kicker: string; title: string; deck: string; deckMoving?: string; note: string; noteMoving?: string; credit: string; summary: string;
+  cityRows: string[][]; streamRows: string[][]; tableCaption: string; streamCaption: string;
+  staticCount: string; staticCountLabel: string; staticCum: string; modeRows: { key: string; label: string; share: number; cls: string }[]; dotLabel: string }
+const { D, kicker, title, deck, deckMoving, note, noteMoving, credit, summary, cityRows, streamRows, tableCaption, streamCaption, staticCount, staticCountLabel, staticCum, modeRows, dotLabel } = Astro.props;
+const FW = D.frame.w, FH = D.frame.h;
+const IN_MAX = Math.max(...D.units.map((u: any) => u.in));
+const N_MAX = Math.max(...D.pairs.map((p: number[]) => p[2]));
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// the still: the whole day, in the frame's own units; drawn twice, wide (every name) and narrow (larger type, the
+// cities around Jakarta named one by one and Jakarta's five as one), shown by width
+const R_MAX = 0.034 * FW, W_MAX = 11;
+const radius = (u: any) => Math.max(3, R_MAX * Math.sqrt(u.in / IN_MAX));
+const lineW = (n: number) => Math.max(0.7, (W_MAX * n) / N_MAX);
+// the bigger the stream, the brighter its line, so the main ones stand out of the web
+const lineA = (n: number) => 0.07 + 0.5 * (n / N_MAX) ** 0.7;
+const linesD = [...D.pairs].sort((a: number[], b: number[]) => a[2] - b[2]).map(([i, j, n]: number[]) => {
+  const a = D.units[i], b = D.units[j], c = ctrl(a.x, a.y, b.x, b.y);
+  return `<path class="cm-line" d="M${a.x} ${a.y}Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${b.x} ${b.y}" stroke-width="${lineW(n).toFixed(2)}" stroke-opacity="${lineA(n).toFixed(3)}"/>`;
+}).join("");
+const discs = D.units.map((u: any, k: number) => ({ id: k, x: u.x, y: u.y, r: radius(u) }));
+const names = (narrow: boolean) => {
+  const fs = narrow ? 24 : 16;
+  const items = narrow
+    ? [...D.units.map((u: any, k: number) => ({ u, k })).filter(({ u }: any) => !u.jakarta).map(({ u, k }: any) => ({ id: k, text: u.say, x: u.x, y: u.y, r: radius(u), dir: u.dir })),
+       (() => { const top = D.units.reduce((a: any, b: any) => (b.jakarta && b.y < a.y ? b : a), D.units[D.hub]); const k = D.units.indexOf(top); return { id: k, text: "Jakarta", x: top.x, y: top.y, r: radius(top), dir: [0, -1] }; })()]
+    : D.units.map((u: any, k: number) => ({ id: k, text: u.say, x: u.x, y: u.y, r: radius(u), dir: u.dir }));
+  const at = placeNames(items, discs, FW, FH, fs);
+  return `<g class="${narrow ? "nm-n" : "nm-w"}" style="font-size:${fs}px">` + items.map((it: any) => { const p = at.get(it.id); const jk = D.units[it.id].jakarta;
+    return `<text class="cm-name${jk ? " jk" : ""}" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="${p.align === "left" ? "start" : p.align === "right" ? "end" : "middle"}" dominant-baseline="central">${esc(it.text)}</text>`; }).join("") + "</g>";
+};
+// one still with both sets of names: the wide picture names every city, the narrow one (larger type) the cities around
+// Jakarta one by one and Jakarta's five as one; the canvas reads its land from these paths
+const STILL = `<rect class="cm-sea" x="0" y="0" width="${FW}" height="${FH}"/><path class="cm-beyond" d="${D.beyond}"/>`
+  + D.units.map((u: any, k: number) => `<path class="cm-unit${u.jakarta ? " jk" : ""}" data-u="${k}" d="${u.d}"/>`).join("")
+  + `<g class="cm-lines">${linesD}</g>`
+  + D.units.map((u: any) => `<circle class="cm-disc" cx="${u.x}" cy="${u.y}" r="${radius(u).toFixed(1)}"/>`).join("")
+  + names(false) + names(true);
+// the six hours of leaving home, as columns under the map (and the scrubber's track)
+const B = D.bands;
+const B_MAX = Math.max(...B.map((b: any) => b.total));
+// in the whole-day picture the columns up to seven in the morning are lit, as the title says
+const I7 = B.findIndex((b: any) => b.key.endsWith("06:59"));
+const TOT = D.totals.commuters;
+const pc0 = (v: number) => `${Math.round((100 * v) / TOT)}%`;
+// the browser gets the counts and points; the outlines it reads from the still
+const CLIENT = JSON.stringify({ ...D, beyond: undefined, credits: undefined, units: D.units.map(({ d, ...u }: any) => u) });
+const MODE_TOTAL = modeRows.reduce((a, m) => a + m.share, 0);
+---
+<section class="commute" aria-labelledby="cm-h" data-cm><div class="cm-in">
+  <p class="cm-kicker">{kicker}</p>
+  <h2 id="cm-h">{title}</h2>
+  <p class="cm-deck">{deck}{deckMoving && <span class="cm-anim"> {deckMoving}</span>}</p>
+  <div class="cm-stage">
+    <div class="cm-left">
+      <div class="cm-mapbox" style={`aspect-ratio:${FW} / ${FH}`}>
+        <svg class="cm-still" viewBox={`0 0 ${FW} ${FH}`} role="img" aria-label={summary}><Fragment set:html={STILL} /></svg>
+        <canvas class="cm-canvas" role="img" aria-label={summary} hidden></canvas>
+      </div>
+      <div class="cm-controls">
+        <button type="button" class="cm-play" data-state="paused" aria-label="Play the day" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+        </button>
+        <div class="cm-track">
+          <p class="cm-hk">Leaving home, share of all who cross a city line</p>
+          <div class="cm-hist" aria-hidden="true">
+            {B.map((b: any, i: number) => <div class={`cm-col${i <= I7 ? " now" : ""}`} data-b={i}><span class="cm-v">{pc0(b.total)}</span><span class="cm-bar"><i style={`height:${((100 * b.total) / B_MAX).toFixed(1)}%`}></i></span></div>)}
+            <div class="cm-col tail"></div>
+          </div>
+          <input class="cm-scrub" type="range" min="0" max="700" step="1" value="700" aria-label="Time of day, by the hours of leaving home in BPS's survey" hidden />
+          <div class="cm-labs" aria-hidden="true">{B.map((b: any) => <span>{b.short}</span>)}<span class="tail"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cm-side">
+      <p class="cm-k">Leaving home</p>
+      <p class="cm-band" aria-live="off">All day</p>
+      <p class="cm-n"><b data-c="n">{staticCount}</b> <span data-c="nl">{staticCountLabel}</span></p>
+      <p class="cm-cum" data-c="cum">{staticCum}</p>
+      <div class="cm-modes">
+        <p class="cm-k">How they travel</p>
+        <div class="cm-mbar" aria-hidden="true">{modeRows.map((m) => <i class={m.cls} style={`width:${((100 * m.share) / MODE_TOTAL).toFixed(2)}%`}></i>)}</div>
+        <ul class="cm-mlist">{modeRows.map((m) => <li><i class={m.cls}></i><span>{m.label}</span></li>)}</ul>
+      </div>
+      <ul class="cm-legend" aria-label="Key">
+        <li><i class="k-line"></i>a stream from home to work or school, as wide as the people on it</li>
+        <li class="cm-anim"><i class="k-dot"></i>{dotLabel}</li>
+        <li><i class="k-disc"></i>people who come in to work or study</li>
+      </ul>
+    </div>
+  </div>
+  <p class="cm-note">{noteMoving && <span class="cm-anim">{noteMoving} </span>}{note}</p>
+  <p class="cm-credit">{credit}</p>
+  <details class="data"><summary>Show the numbers</summary><div class="tw">
+    <table class="vals"><caption>{tableCaption}</caption>
+      <thead><tr><th scope="col">Where they live</th><th scope="col">Cross a city line</th><th scope="col">Leave before 7 am</th><th scope="col">Own motorbike or car</th><th scope="col">Public transport</th><th scope="col">Most go to</th></tr></thead>
+      <tbody>{cityRows.map((r) => <tr><th scope="row">{r[0]}</th>{r.slice(1).map((c) => <td>{c}</td>)}</tr>)}</tbody></table>
+    <table class="vals"><caption>{streamCaption}</caption>
+      <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">People</th></tr></thead>
+      <tbody>{streamRows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td>{r[2]}</td></tr>)}</tbody></table>
+  </div></details>
+  <script type="application/json" class="cm-data" set:html={CLIENT}></script>
+</div></section>
+
+<style>
+  .cm-still :global(.cm-sea) { fill: color-mix(in srgb, var(--night) 88%, var(--s1)); }
+  .cm-still :global(.cm-beyond) { fill: color-mix(in srgb, var(--night) 72%, var(--surface-raised)); stroke: none; }
+  .cm-still :global(.cm-unit) { fill: var(--surface-raised); stroke: color-mix(in srgb, var(--hairline) 55%, var(--ink-muted)); stroke-width: 1; }
+  .cm-still :global(.cm-unit.jk) { fill: color-mix(in srgb, var(--surface-raised) 92%, var(--ink)); }
+  .cm-still :global(.cm-line) { fill: none; stroke: var(--ink); stroke-linecap: round; }
+  .cm-still :global(.cm-disc) { fill: color-mix(in srgb, var(--ink) 16%, transparent); stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 1.4; }
+  .cm-still :global(.cm-name) { fill: var(--ink-muted); font-family: "IBM Plex Sans", sans-serif; font-weight: 600; paint-order: stroke; stroke: var(--night); stroke-width: 4px; stroke-linejoin: round; }
+  .cm-still :global(.cm-name.jk) { fill: var(--ink); }
+  /* the sentences about moving dots show only where the picture moves: with script, and without a wish for less motion */
+  .cm-anim { display: none; }
+  @media (prefers-reduced-motion: no-preference) { :global(.js) .cm-anim { display: inline; } :global(.js) li.cm-anim { display: flex; } }
+  .cm-still :global(.nm-n) { display: none; }
+  @media (max-width: 36rem) { .cm-still :global(.nm-w) { display: none; } .cm-still :global(.nm-n) { display: inline; } }
+</style>
+
+<script>
+  // The day on a canvas, drawn at the box's own width so names stay readable on a phone. Time t runs over Table 19's
+  // six hours of leaving home, one unit each (0 to 6), then the last dots arrive; a dot is drawn from the moment it
+  // leaves until it reaches its circle, and each circle grows with the dots that have reached it. The side panel reads
+  // the hour from t and shows Table 19's counts for it. Under reduced motion nothing runs and the still stays.
+  import { schedule, placeNames } from "../lib/commute-hero.js";
+  const root = document.querySelector<HTMLElement>("[data-cm]");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (root && !reduce) {
+    const D = JSON.parse(root.querySelector(".cm-data")?.textContent || "{}");
+    const box = root.querySelector<HTMLElement>(".cm-mapbox")!;
+    const canvas = root.querySelector<HTMLCanvasElement>(".cm-canvas")!;
+    const play = root.querySelector<HTMLButtonElement>(".cm-play")!;
+    const scrub = root.querySelector<HTMLInputElement>(".cm-scrub")!;
+    const cols = [...root.querySelectorAll<HTMLElement>(".cm-col[data-b]")];
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-c="${k}"]`);
+    const bandEl = root.querySelector<HTMLElement>(".cm-band");
+    const g = canvas.getContext("2d");
+    if (g && D.units) {
+      const S0 = schedule(D);
+      const END = S0.END;
+      const TOT = D.totals.commuters;
+      const IN_MAX = Math.max(...D.units.map((u: any) => u.in));
+      const N_MAX = Math.max(...D.pairs.map((p: number[]) => p[2]));
+      const cum = D.bands.map((_: any, i: number) => D.bands.slice(0, i + 1).reduce((a: number, b: any) => a + b.total, 0));
+      const I7 = D.bands.findIndex((b: any) => b.key.endsWith("06:59"));
+      const nf = (v: number) => Math.round(v).toLocaleString("en-US");
+      const p1 = (v: number) => `${((100 * v) / TOT).toFixed(1)}%`;
+      const staticN = q("n")?.textContent ?? "", staticNL = q("nl")?.textContent ?? "", staticCum = q("cum")?.textContent ?? "";
+      const dOf = (sel: string) => root.querySelector<SVGPathElement>(sel)?.getAttribute("d") ?? "";
+      const units = D.units.map((u: any, k: number) => ({ ...u, path: new Path2D(dOf(`.cm-still .cm-unit[data-u="${k}"]`)) }));
+      const beyond = new Path2D(dOf(".cm-still .cm-beyond"));
+      // colours from the page's tokens, mixed here because a canvas cannot read color-mix()
+      const hex = (s: string): number[] => {
+        const t = s.trim();
+        if (t.startsWith("#")) { const h = t.length === 4 ? t.slice(1).split("").map((c) => c + c).join("") : t.slice(1, 7); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+        const m = t.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128];
+      };
+      const mix = (a: number[], b: number[], w: number) => a.map((v, i) => Math.round(v * (1 - w) + b[i] * w));
+      const rgb = (c: number[], al = 1) => `rgba(${c[0]},${c[1]},${c[2]},${al})`;
+      let C: any = {};
+      const readColours = () => {
+        const cs = getComputedStyle(root);
+        const tok = (n: string, fb: string) => hex(cs.getPropertyValue(n) || fb);
+        const night = tok("--night", "#0B0D11"), raised = tok("--surface-raised", "#20242C"), ink = tok("--ink", "#E9EAED");
+        const muted = tok("--ink-muted", "#989DA8"), hair = tok("--hairline", "#272C36"), s1 = tok("--s1", "#3987e5");
+        const light = 0.2126 * night[0] + 0.7152 * night[1] + 0.0722 * night[2] > 140;
+        C = { light, night, ink, muted, sea: rgb(mix(night, s1, 0.12)), beyond: rgb(mix(night, raised, 0.28)), land: rgb(raised),
+          landJ: rgb(mix(raised, ink, 0.08)), border: rgb(mix(hair, muted, 0.45)),
+          dot: rgb(ink), tail: rgb(ink, light ? 0.45 : 0.4), discF: rgb(ink, light ? 0.12 : 0.15), discS: rgb(ink, 0.8),
+          name: rgb(muted), nameJ: rgb(ink), halo: rgb(night) };
+      };
+      readColours();
+      // the geometry at the box's width
+      let L: any = null;
+      const base = document.createElement("canvas");
+      const sprite = document.createElement("canvas");
+      const layout = () => {
+        const W = Math.max(280, Math.round(box.clientWidth));
+        const S = W / D.frame.w, H = Math.round(D.frame.h * S);
+        const narrow = W < 560;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+        const fs = narrow ? 11 : 12.5;
+        const R_MAX = 0.034 * W, W_MAX = narrow ? 7 : 9;
+        const rad = (n: number) => Math.max(2.5, R_MAX * Math.sqrt(n / IN_MAX));
+        const discs = D.units.map((u: any, k: number) => ({ id: k, x: u.x * S, y: u.y * S, r: rad(u.in) }));
+        const items = narrow
+          ? [...D.units.map((u: any, k: number) => ({ u, k })).filter(({ u }: any) => !u.jakarta).map(({ u, k }: any) => ({ id: k, text: u.say, x: u.x * S, y: u.y * S, r: rad(u.in), dir: u.dir })),
+             (() => { const top = D.units.reduce((a: any, b: any) => (b.jakarta && b.y < a.y ? b : a), D.units[D.hub]); const k = D.units.indexOf(top); return { id: k, text: "Jakarta", x: top.x * S, y: top.y * S, r: rad(top.in), dir: [0, -1] }; })()]
+          : D.units.map((u: any, k: number) => ({ id: k, text: u.say, x: u.x * S, y: u.y * S, r: rad(u.in), dir: u.dir }));
+        const names = placeNames(items, discs, W, H, fs);
+        L = { W, H, S, dpr, narrow, fs, rad, discs, items, names, lineW: (n: number) => Math.max(0.6, (W_MAX * n) / N_MAX) };
+        // the base: sea, land, the lines
+        base.width = W * dpr; base.height = H * dpr;
+        const b = base.getContext("2d")!;
+        b.setTransform(dpr, 0, 0, dpr, 0, 0);
+        b.fillStyle = C.sea; b.fillRect(0, 0, W, H);
+        b.save(); b.scale(S, S);
+        b.fillStyle = C.beyond; b.fill(beyond);
+        for (const u of units) { b.fillStyle = u.jakarta ? C.landJ : C.land; b.fill(u.path); }
+        b.strokeStyle = C.border; b.lineWidth = 1 / S; for (const u of units) b.stroke(u.path);
+        b.restore();
+        // each line fades in from home to destination, so its direction shows even when the picture stands still; the
+        // bigger the stream, the brighter it is
+        b.lineCap = "round";
+        for (const l of [...S0.lines].sort((x, y) => x.people - y.people)) {
+          const al = 0.07 + 0.5 * (l.people / N_MAX) ** 0.7;
+          const gr = b.createLinearGradient(l.x0 * S, l.y0 * S, l.x1 * S, l.y1 * S);
+          gr.addColorStop(0, rgb(C.ink, al * 0.25)); gr.addColorStop(1, rgb(C.ink, al));
+          b.strokeStyle = gr; b.lineWidth = L.lineW(l.people);
+          b.beginPath(); b.moveTo(l.x0 * S, l.y0 * S); b.quadraticCurveTo(l.cx * S, l.cy * S, l.x1 * S, l.y1 * S); b.stroke();
+        }
+        // a soft glow for the dots
+        const sz = 16; sprite.width = sz * dpr; sprite.height = sz * dpr;
+        const sp = sprite.getContext("2d")!;
+        const gr = sp.createRadialGradient(sz * dpr / 2, sz * dpr / 2, 0, sz * dpr / 2, sz * dpr / 2, sz * dpr / 2);
+        gr.addColorStop(0, rgb(C.ink, C.light ? 0.5 : 0.75)); gr.addColorStop(0.35, rgb(C.ink, C.light ? 0.18 : 0.28)); gr.addColorStop(1, rgb(C.ink, 0));
+        sp.fillStyle = gr; sp.fillRect(0, 0, sz * dpr, sz * dpr);
+      };
+      const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u));
+      let t = END, shownBand = -2;
+      const panel = (tt: number) => {
+        const done = tt >= END - 1e-6;
+        const b = done ? -1 : Math.min(D.bands.length - 1, Math.floor(tt));
+        if (b === shownBand) return;
+        shownBand = b;
+        if (b < 0) {
+          if (bandEl) bandEl.textContent = "All day";
+          const n = q("n"), nl = q("nl"), cu = q("cum");
+          if (n) n.textContent = staticN; if (nl) nl.textContent = staticNL; if (cu) cu.textContent = staticCum;
+          cols.forEach((c, i) => { c.classList.toggle("now", i <= I7); c.classList.remove("past"); });
+          scrub.setAttribute("aria-valuetext", "All day");
+          return;
+        }
+        const B = D.bands[b];
+        if (bandEl) bandEl.textContent = B.say[0].toUpperCase() + B.say.slice(1);
+        const n = q("n"), nl = q("nl"), cu = q("cum");
+        if (n) n.textContent = nf(B.total);
+        if (nl) nl.textContent = "people leave home in these hours";
+        if (cu) cu.textContent = `By ${B.until}, ${nf(cum[b])} have left home: ${p1(cum[b])} of the ${nf(TOT)} who cross a city or regency line.`;
+        cols.forEach((c, i) => { c.classList.toggle("now", i === b); c.classList.toggle("past", i < b); });
+        scrub.setAttribute("aria-valuetext", `${B.say}: ${nf(B.total)} leave home`);
+      };
+      const draw = (tt: number) => {
+        t = tt;
+        if (!L) return;
+        const { W, H, S, dpr, fs } = L;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, W, H);
+        g.drawImage(base, 0, 0, W, H);
+        const arrived = new Array(D.units.length).fill(0);
+        const done = tt >= END - 1e-6;
+        // dots in flight, with a short tail
+        g.globalCompositeOperation = C.light ? "source-over" : "lighter";
+        const r = L.narrow ? 1.5 : 1.8, gz = L.narrow ? 11 : 14;
+        g.strokeStyle = C.tail; g.lineWidth = L.narrow ? 1 : 1.2; g.beginPath();
+        const heads: number[][] = [];
+        for (const d of S0.dots) {
+          if (d.t0 > tt) break;
+          const l = d.l;
+          const u = (tt - d.t0) / l.fly;
+          if (u >= 1) { arrived[l.j] += 1; continue; }
+          const e = ease(u), e0 = ease(Math.max(0, u - 0.08));
+          const ax = (1 - e) * (1 - e) * l.x0 + 2 * (1 - e) * e * l.cx + e * e * l.x1, ay = (1 - e) * (1 - e) * l.y0 + 2 * (1 - e) * e * l.cy + e * e * l.y1;
+          const bx = (1 - e0) * (1 - e0) * l.x0 + 2 * (1 - e0) * e0 * l.cx + e0 * e0 * l.x1, by = (1 - e0) * (1 - e0) * l.y0 + 2 * (1 - e0) * e0 * l.cy + e0 * e0 * l.y1;
+          g.moveTo(bx * S, by * S); g.lineTo(ax * S, ay * S);
+          heads.push([ax * S, ay * S]);
+        }
+        g.stroke();
+        for (const [x, y] of heads) g.drawImage(sprite, x - gz / 2, y - gz / 2, gz, gz);
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = C.dot; g.beginPath();
+        for (const [x, y] of heads) { g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2); }
+        g.fill();
+        // the circles: people who have come in
+        D.units.forEach((u: any, k: number) => {
+          const people = done ? u.in : Math.min(u.in, arrived[k] * D.dot);
+          if (people <= 0) return;
+          const rr = L.rad(people);
+          g.beginPath(); g.arc(u.x * S, u.y * S, rr, 0, Math.PI * 2);
+          g.fillStyle = C.discF; g.fill(); g.strokeStyle = C.discS; g.lineWidth = 1.2; g.stroke();
+        });
+        // the names
+        g.font = `600 ${fs}px "IBM Plex Sans", sans-serif`; g.textBaseline = "middle"; g.lineJoin = "round";
+        for (const it of L.items) {
+          const p = L.names.get(it.id);
+          if (!p) continue;
+          g.textAlign = p.align as CanvasTextAlign;
+          g.strokeStyle = C.halo; g.lineWidth = 3.5; g.strokeText(it.text, p.x, p.y);
+          g.fillStyle = D.units[it.id].jakarta ? C.nameJ : C.name; g.fillText(it.text, p.x, p.y);
+        }
+        panel(tt);
+      };
+      // show the canvas in place of the still
+      root.classList.add("cm-live");
+      canvas.hidden = false;
+      play.hidden = false; scrub.hidden = false;
+      scrub.max = String(Math.round(END * 100));
+      layout(); draw(END); scrub.value = scrub.max;
+      let playing = false, last = 0, raf = 0;
+      const SPEED = END / 17000;                     // the whole day in about seventeen seconds
+      const setState = (p: boolean) => { playing = p; play.dataset.state = p ? "playing" : "paused"; play.setAttribute("aria-label", p ? "Pause" : "Play the day"); };
+      const step = (now: number) => {
+        if (!playing) return;
+        const dt = last ? Math.min(64, now - last) : 16; last = now;
+        const nt = Math.min(END, t + dt * SPEED);
+        scrub.value = String(Math.round(nt * 100));
+        draw(nt);
+        if (nt >= END) { setState(false); return; }
+        raf = requestAnimationFrame(step);
+      };
+      const start = (from: number) => { cancelAnimationFrame(raf); t = from; setState(true); last = 0; raf = requestAnimationFrame(step); };
+      play.addEventListener("click", () => {
+        if (playing) { setState(false); cancelAnimationFrame(raf); return; }
+        start(t >= END - 1e-6 ? 0 : t);
+      });
+      scrub.addEventListener("input", () => { setState(false); cancelAnimationFrame(raf); draw(Number(scrub.value) / 100); });
+      let rz = 0;
+      addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { layout(); draw(t); }); }, { passive: true });
+      new MutationObserver(() => { readColours(); layout(); draw(t); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((es) => {
+          if (!es.some((e) => e.isIntersecting && e.intersectionRatio >= 0.3)) return;
+          io.disconnect();
+          start(0);
+        }, { threshold: [0, 0.3, 0.6] });
+        io.observe(canvas);
+      }
+    }
+  }
+</script>

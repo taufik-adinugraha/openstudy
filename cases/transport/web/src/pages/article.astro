@@ -1,0 +1,395 @@
+---
+// The transport case's technical article, in the order of the main page's questions: what "winning" was defined as
+// before anything was measured, then each part's data, method and result, the jams, their cost and the air, every
+// check in full, the two dated amendments to the plan, the limits and the sources. Both runs of the time and cost models
+// are stated here, as the plan's second amendment requires; the main page shows the run that stands. Figures come from
+// the records through pipeline/revamp_export.py (data/revamp/*.json); outside facts from data/revamp/context.json, each
+// checked against a saved copy of its source. Nothing here is typed.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import "../styles/main.css";
+import { readFileSync } from "node:fs";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import { mainGlossaryFor } from "../data/glossary_main.js";
+import __src from "./article.astro?raw";
+import { builtISO, said } from "../lib/asof.js";
+import { f, int, pct, word, Word, cap } from "../lib/fmt-page.js";
+import * as CL from "../lib/claims.js";
+
+const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const WJ = read("src/data/revamp/w.json", {});
+const CM = read("src/data/revamp/commute.json", { tables: {} });
+const FL = read("src/data/revamp/flows.json", {});
+const RD = read("src/data/revamp/riders.json", {});
+const AC = read("src/data/revamp/access.json", {});
+const TC = read("src/data/revamp/timecost.json", {});
+const JM = read("src/data/revamp/jams.json", {});
+const JC = read("src/data/revamp/jamcost.json", {});
+const AR = read("src/data/revamp/air.json", {});
+const CK = read("src/data/revamp/checks.json", {});
+const RU = read("src/data/revamp/runs.json", {});
+const CX = read("src/data/revamp/context.json", { facts: [] });
+const MT = read("src/data/revamp/meta.json", { window: {} });
+const FX = Object.fromEntries((CX.facts ?? []).map((x) => [x.id, x]));
+const F = (id) => FX[id] ?? null;
+const V = (id, k) => FX[id]?.values?.[k] ?? null;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const table = (caption, head, rows, cls = "vals") => `<table class="${cls}"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
+  + `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
+const ym = (s) => (s ? said(String(s).slice(0, 7)) : "");
+const mil = (v, d = 1) => `${f(v / 1e6, d)} million`;
+const rpM = (v, d = 1) => `Rp ${f(v / 1e6, d)} million`;
+const rpT = (v, d = 1) => `Rp ${f(v / 1e12, d)} trillion`;
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const QUESTION = MT.question;
+const TITLE = `${QUESTION} The method and the checks`;
+const BUILT = builtISO();
+const W = MT.window ?? {};
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${ym(W.from)} to ${ym(W.to)}`;
+const W1 = WJ["W-1"] ?? {}, W2 = WJ["W-2"] ?? {}, W3 = WJ["W-3"] ?? {}, W4 = WJ["W-4"] ?? {}, W5 = WJ["W-5"] ?? {};
+const HP = WJ.headline_parts ?? {};
+const T5 = TC.t5 ?? {}, T6 = TC.t6 ?? {};
+const X = { access: AC, timecost: TC, jams: JM, air: AR };
+const IDS = Object.keys(CK).sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)));
+const CROWS = IDS.map((id) => ({ id, c: CK[id], o: CL.pill(CK[id].status), text: CL.sentence(id, CK, X) }));
+const ck = (id) => CROWS.find((r) => r.id === id);
+const NPASS = CROWS.filter((r) => r.c.status === "pass").length, NFAIL = CROWS.filter((r) => r.c.status === "fail").length;
+
+// the opening
+const STANDFIRST = [
+  "Whether public transport is winning was set down, before anything was measured, as five tests with fixed wordings: riders, share of trips, a frequent stop within a walk, and time and cost against a motorbike.",
+  HP.riders && HP.share ? `The answers: ${HP.riders}; ${HP.share}; ${W3.Jakarta?.wording} near a frequent stop in Jakarta and ${W3.Bodetabek?.wording} in Bodetabek; ${HP.time}; ${HP.cost}.` : "",
+  T5.status === "fail" && T6.status === "fail" ? "The key caveat: the time and cost models behind the last two failed their checks against BPS's commuter survey, so those two answers are the models', and no single trip is shown." : "",
+].filter(Boolean).join(" ");
+const GL_WHAT = `The method behind the main page: ${word(IDS.length)} checks set before they ran, the five parts of "winning", and the data, models and results for riders, shares, access, time, cost, the jams, their cost and the air.`;
+const GL_WHY = "Every official share of public transport counts something different; this article says what each figure counts, how it was made and how far it can be trusted.";
+const GL_USE = "Every input with its source, date and licence; every check with its pass mark and outcome; the two dated changes to the plan, and both runs of the time and cost models.";
+
+// W-1
+const SYS = [["krl", "KRL"], ["transjakarta", "TransJakarta"], ["mrt", "MRT"], ["lrt_jakarta", "LRT Jakarta"], ["lrt_jabodebek", "LRT Jabodebek"], ["airport_train", "Airport train"]];
+const C1 = W1.counts ?? {};
+const cnt = (s, y) => C1[s]?.[String(y)];
+const w1Table = table("W-1: boardings a year by system, 2019 and 2025", ["System", "2019", "Source", "2025", "Source"],
+  SYS.map(([k, lab]) => [lab, cnt(k, 2019) ? int(cnt(k, 2019).riders) : "—", [cnt(k, 2019)?.note, cnt(k, 2019)?.source].filter(Boolean).join("; "), cnt(k, 2025) ? int(cnt(k, 2025).riders) : "—", cnt(k, 2025)?.source ?? ""]), "vals wrap");
+const SENS1 = W1.sensitivity ?? {};
+const YB = RD.yearbook_checks ?? {};
+
+// W-2
+const SER = Object.entries(W2.series ?? {}).map(([y, s]) => ({ y: Number(y), pct: s.pct, where: s.where }));
+const TGT = W2.target ?? {};
+const w2Table = table("W-2: Jakarta's public-transport share of trips, and the straight line to the target", ["Year", "Share (%)", "Straight line (%)", "Where it is printed"],
+  Object.entries(W2.path ?? {}).map(([y, p]) => { const s = SER.find((x) => x.y === Number(y)); return [y, s ? f(s.pct, 2) : "", f(p, 2), s ? (s.where === "report" ? "the agency's 2025 performance report" : "the agency's chart") : ""]; }));
+const WC = W2.what_it_counts ?? {};
+const UB = W2.upper_bound_beside_it ?? {};
+const UBJ = UB.against?.jica_2018;
+// the plan's preferred count of trips a day could not be traced to a published source: named, never shown
+const MAIN = UB.main_figure_named?.who && UB.main_figure_named?.year ? { who: UB.main_figure_named.who, year: UB.main_figure_named.year } : null;
+const JICA_YEAR = F("trips_per_day_jutpi_88m")?.as_of ?? "";
+
+// W-3
+const AROW = Object.fromEntries((AC.rows ?? []).map((r) => [r.area, r]));
+const aTable = table("M-A: residents within a walk of a frequent stop (%)", ["Area", "500 m", "1 km", "Check map, 500 m", "Check map, 1 km", "Residents"],
+  (AC.rows ?? []).map((r) => [r.say, f(r.w500, 2), f(r.w1k, 2), f(r.check_w500, 2), f(r.check_w1k, 2), int(r.population)]));
+
+// W-4, W-5
+const RB = W4.ratio_distribution?.shares_pct ?? {};
+const Q = W4.ratio_distribution?.quantiles_routable ?? {};
+const MED = TC.mb?.door_to_door_min_weighted_median ?? {};
+const MC = TC.mc?.daily_cost_rp_weighted_median ?? {};
+const S4 = TC.mb?.sensitivity_W4_pct ?? {}, S5 = TC.mc?.sensitivity_W5_pct ?? {};
+const t5Table = T5.value ? table("T-5: one-way commute times (% of commuters)", ["Band (minutes)", "Model", "BPS 2023", "Gap (points)"],
+  Object.keys(T5.value).map((k) => [k, f(T5.value[k], 2), f(T5.bps_2023_table20_pct[k], 2), f(T5.difference_points[k], 2)])) : "";
+const t6Table = T6.bands_model_pct ? table("T-6: daily cost of the round trip (% of commuters)", ["Band (Rp)", "Model", "BPS 2023"],
+  Object.keys(T6.bands_model_pct).map((k) => [k, f(T6.bands_model_pct[k], 2), f(T6.bands_bps_pct[k], 2)])) : "";
+const PV = Object.entries(T6.parking_variants_not_judged ?? {});
+const FR = RU.first ?? null, SD = RU.second_draw ?? null;
+
+// jams, their cost, the air
+const TT = JM.tomtom ?? {};
+const CEN = TT.current?.center, MET = TT.current?.metro;
+const T9 = JC.t9 ?? {}, ME = JC.me ?? {};
+const PER = ME.per_commuter_who_rides_or_drives_rp_a_year ?? {};
+const FLOOR = ME.region_floor_rp_a_year ?? {};
+const A10 = AR.t10 ?? {}, A11 = AR.t11 ?? {}, A12 = AR.t12 ?? {}, A13 = AR.t13 ?? {};
+const ci = (c) => (Array.isArray(c) ? `${f(c[0], 3)} to ${f(c[1], 3)}` : "—");
+const airTable = table("M-F: measured level against the weather-predicted level (1 = as predicted), with 95% intervals", ["Test", "Ratio", "95% interval", "Days"], [
+  ["Sundays, NO2 over Jakarta (T-11)", f(A11.value, 3), ci(A11.ci), `${int(A11.n_sundays)} Sundays`],
+  ["Sundays, NO2 over the Suralaya–Cilegon box", f(A11.control?.ratio, 3), ci(A11.control?.ci), `${int(A11.control?.n_sundays)} Sundays`],
+  ["Sundays, PM2.5 at the US Embassy (T-12)", f(A12.sunday?.pm25?.ratio, 3), ci(A12.sunday?.pm25?.ci), `${int(A12.sunday?.pm25?.n_sundays)} Sundays`],
+  ["Lebaran, NO2 over Jakarta, pooled (T-10)", f(A10.pooled?.ratio, 3), ci(A10.pooled?.ci), `${int(A10.pooled?.n_event_days)} event days`],
+  ["Lebaran, NO2 over the Suralaya–Cilegon box", f(A10.control_pooled?.ratio, 3), ci(A10.control_pooled?.ci), `${int(A10.control_pooled?.n_event_days)} event days`],
+  ["2020 restrictions, NO2 over Jakarta (T-13)", f(A13.no2?.ratio, 3), ci(A13.no2?.ci), `${int(A13.no2?.n_days_2020)} days in 2020, ${int(A13.no2?.n_days_2019)} in 2019`],
+  ["2020 restrictions, PM2.5 at the US Embassy (T-13)", f(A13.pm25?.ratio, 3), ci(A13.pm25?.ci), `${int(A13.pm25?.n_days_2020)} days in 2020, ${int(A13.pm25?.n_days_2019)} in 2019`],
+  ["2020 restrictions, NO2 over the Suralaya–Cilegon box", f(A13.control?.ratio, 3), ci(A13.control?.ci), ""],
+]);
+const lebTable = table("T-10: Lebaran, year by year (NO2 against the weather-predicted level)", ["Year", "Idul Fitri", "Jakarta", "95% interval", "Valid event days", "Control box"],
+  Object.entries(A10.per_year ?? {}).map(([y, v]) => [y, said(v.H), f(v.ratio, 3), ci(v.ci), String(v.valid_event_days), f(A10.control_per_year?.[y]?.ratio, 3)]));
+
+// the checks table
+const checksTable = table("The checks, set before any was computed", ["Check", "What", "Pass mark", "Outcome", "Why this mark"],
+  CROWS.map((r) => [r.id, r.c.what ?? "", r.c.pass_mark ?? "", r.o.word, r.c.why ?? ""]), "vals wrap");
+
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ...CROWS.map((r) => r.text), ...(CX.facts ?? []).map((x) => x.claim)];
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
+---
+<html lang="en" data-case="transit" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:title" content={TITLE} />
+    <meta name="description" content={STANDFIRST} />
+    <title>{TITLE}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="stamp-bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">GREATER JAKARTA</span>
+      <span class="stamp dim">TECHNICAL ARTICLE<span class="hash"> · DATA TO {ym(W.to).toUpperCase()}</span></span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Technical article · Greater Jakarta, getting to work</p>
+        <h1>{TITLE}</h1>
+        <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          <div><dt>Why it matters</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can use</dt><dd>{GL_USE} The story is on the <a href={`${CASE_BASE}/`}>main page</a>.</dd></div>
+        </dl>
+      </section>
+
+      <article class="col">
+        <h2 id="five">1. "Winning", defined before it was measured</h2>
+        <p>The plan, written on 20 October 2026 before any data was fetched, split the question into five parts, each with a measure and a fixed wording. The headline
+          on the main page is assembled from the five wordings in this order and is not rewritten.</p>
+        <ul class="facts">
+          <li><b>Riders (W-1).</b> Boardings on KRL, TransJakarta, the MRT, both LRTs and the airport train, 2025 against 2019. Above 1.05: "more riders than before the pandemic"; 0.95 to 1.05: "as many"; below 0.95: "fewer".</li>
+          <li><b>Share of trips (W-2).</b> The latest official share in Jakarta's own series against the straight line from its 2019 value to the master plan's 60% in 2029: "on the path to 60%" at or above the line, otherwise "behind the path to 60%". Shown with what the share counts, and beside it boardings divided by trips a day, as an upper bound.</li>
+          <li><b>Reach (W-3).</b> Residents within a 500 m walk of a frequent stop, for Jakarta and for Bodetabek: 50% or more "most people", 25% to 50% "many people", below 25% "few people".</li>
+          <li><b>Time (W-4).</b> The share of modelled commuter trips on which public transport, door to door, takes at most 1.5 times as long as a motorbike: 50% or more "competitive on time", 20% to 50% "competitive on time for some trips", below 20% "not competitive on time".</li>
+          <li><b>Cost (W-5).</b> The share of the same trips on which public transport's daily cost is at most the motorbike's, in the same three bands. If the time or cost model fails its check, its part is still reported, with the failure beside it.</li>
+        </ul>
+        <div class="tw"><Fragment set:html={table("The five parts, as measured", ["Part", "Measured", "Wording"], [
+          ["Riders", W1.ratio != null ? `${f(W1.ratio, 4)} times (${int(W1.total_2025)} against ${int(W1.total_2019)} boardings)` : "—", HP.riders ?? ""],
+          ["Share of trips", W2.latest_pct != null ? `${f(W2.latest_pct, 2)}% in ${W2.latest_year}; the straight line ${f(W2.path_pct_at_latest_year, 3)}%` : "—", HP.share ?? ""],
+          ["Reach, Jakarta", `${f(W3.Jakarta?.within_500m_walk_of_frequent_stop_pct, 2)}% (check map ${f(W3.Jakarta?.check_grid_ghspop_pct, 2)}%)`, W3.Jakarta?.wording ?? ""],
+          ["Reach, Bodetabek", `${f(W3.Bodetabek?.within_500m_walk_of_frequent_stop_pct, 2)}% (check map ${f(W3.Bodetabek?.check_grid_ghspop_pct, 2)}%)`, W3.Bodetabek?.wording ?? ""],
+          ["Time", `${f(W4.share_pct, 2)}% of commuter-weighted trips`, `${HP.time ?? ""} (time model failed its check)`],
+          ["Cost", `${f(W5.share_pct, 2)}% of commuter-weighted trips`, `${HP.cost ?? ""} (cost model failed its check)`],
+        ], "vals wrap")} /></div>
+
+        <h2 id="commute">2. Who commutes, and how</h2>
+        <p>The commuter figures are BPS's: Statistik Komuter Jabodetabek 2023 (survey of {CM.survey}, released {CM.released}), with the 2019 and 2014 editions for change.
+          BPS counts residents aged 5 and over who cross a city or regency line every day for work or school. Its tables exist only as PDF; they were transcribed with their page
+          numbers, every row summed against its printed total, and the city-to-city table compared with a second transcription.</p>
+        {ck("T-1") && <p><span class={`pill ${ck("T-1").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-1").o.icon}</span>{ck("T-1").o.word}</span> <b>T-1.</b> {ck("T-1").text}</p>}
+        {FL.pairs && <p><b>The opening map.</b> The main page opens with the city-to-city table drawn on a map: a line from each of the {word(FL.units.length)} cities and regencies
+          where commuters live to each where they work or study, {word(FL.pairs.length)} lines in all, each as wide as the number of people on it. A line starts and ends at the
+          population-weighted centre of its city on GHS-POP 2025, summed to 1 km squares, inside OCHA's boundaries of the cities and regencies. Its moving dots, each
+          {" "}{int(FL.dot)} people, leave home in the proportions of each home city's row of BPS's table of leaving hours; BPS gives those hours by home city, not by
+          destination, so every line from one city keeps the same hours. The {int(FL.totals?.outside)} people who travel outside Greater Jakarta are counted but not drawn.</p>}
+
+        <h2 id="riders">3. Riders (W-1)</h2>
+        <p>KRL comes from BPS's national rail table (variable 72), whose yearly cell is empty before 2020, so 2019 is the sum of its twelve months. TransJakarta, the MRT and LRT
+          Jakarta in 2025 come from BPS Jakarta's monthly table; that table starts in 2023, so their 2019 counts come from BPS Jakarta's yearbook, Statistik Transportasi DKI
+          Jakarta (the 2019 edition for TransJakarta, the 2020 edition for the MRT and LRT Jakarta), read from the published PDFs, each table's rows summed against its printed
+          total. LRT Jabodebek's 2025 count and the airport train's two counts are operator statements, with their dates and speakers, as the plan allows; LRT Jabodebek opened
+          on 28 August 2023, so it carried no one in 2019. Boardings, not trips.</p>
+        <div class="tw"><Fragment set:html={w1Table} /></div>
+        {W1.status === "complete" && <p><b>Result.</b> {f(W1.ratio, 4)} times: "{HP.riders}". Leaving out the two systems counted from operator statements, the ratio is
+          {" "}{f(SENS1.without_the_two_operator_statements?.ratio, 4)}; with the yearbook's 2025 counts in place of the monthly table's for TransJakarta, the MRT and LRT Jakarta
+          ({int(YB.transjakarta_2025_yearbook?.riders)}, {int(YB.mrt_2025_yearbook?.riders)} and {int(YB.lrt_jakarta_2025_yearbook?.riders)}), it is {f(SENS1.yearbook_2025_counts?.ratio, 4)}. The wording
+          would change only if 2019's total were above {int(W1.wording_holds_unless_2019_total_were_above)}. KRL's 2019 count in the yearbook, {int(YB.krl_2019_yearbook?.riders)}, agrees with
+          variable 72.</p>}
+        {ck("T-2") && <p><span class={`pill ${ck("T-2").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-2").o.icon}</span>{ck("T-2").o.word}</span> <b>T-2.</b> {ck("T-2").text}</p>}
+
+        <h2 id="share">4. Share of trips (W-2)</h2>
+        <p>Jakarta's own series is its transport agency's main performance indicator: trips a day by twelve public modes divided by all trips a day in Jakarta. The values for
+          2020 to 2025 are quoted from the agency's 2025 performance report. The 2019 value is printed only on the agency's chart in its presentation to Busworld Southeast Asia 2026;
+          it is read from the chart's label, and used because the chart's labels for 2020 to 2024 all equal the report's text. The target is the master plan's: urban mass public
+          transport at 60% of person trips by the end of 2029.</p>
+        <div class="tw"><Fragment set:html={w2Table} /></div>
+        {W2.status === "complete" && <p><b>Result.</b> {f(W2.latest_pct, 2)}% in {W2.latest_year} against {f(W2.path_pct_at_latest_year, 3)}% on the straight line, {f(-W2.points_from_path, 3)} points
+          below: "{HP.share}". For any 2019 value from 0 to 60%, the line at {W2.latest_year} would be at least {f(W2.lowest_possible_path_pct_at_latest_year, 1)}%, so the wording does not depend
+          on the chart's label.</p>}
+        {WC.public_trips_per_day && <p><b>What it counts.</b> {int(WC.public_trips_per_day)} public trips a day out of {int(WC.all_trips_per_day)} in Jakarta in 2025; the six train and bus
+          systems are {f(WC.scheduled_systems_share_of_public_trips * 100, 1)}% of the public trips and online ojek, ride-hailing cars, taxis and bajaj {f(WC.ojek_ridehailing_taxi_share_of_public_trips * 100, 1)}%.</p>}
+        {UBJ && <p><b>Beside it, an upper bound.</b> The six systems' 2025 boardings, {int(W1.total_2025)}, as a calendar-day average of {int(UB.boardings_per_day)}, divided by trips a day:
+          {" "}{f(UBJ.upper_bound_pct, 3)}% of JICA's {f(UBJ.trips_per_day / 1e6, 1)} million (2018, as quoted second-hand).{MAIN && ` The plan's preferred count of trips a day, from ${MAIN.who}'s ${MAIN.year} study, could not be traced to a published source, so the bound uses JICA's count for ${JICA_YEAR}. ${MAIN.who}'s own published statement says only "more than ${V("trips_per_day_bptj_2024_statement", "trips_per_day_million_more_than")} million" trips, with no period.`}</p>}
+        {MAIN && <p><b>Not found.</b> {MAIN.who}'s count of trips a day for {MAIN.year} would come from its study of the master plan's indicators for that year, now held by the
+          transport ministry's directorate for transport integration.</p>}
+
+        <h2 id="access">5. A frequent stop within a walk (W-3)</h2>
+        <p>A frequent stop is a station or bus stop served at least every 10 minutes on one line or route and direction, in every minute from 7 to 9 in the morning, by the TransJakarta
+          timetable file (July 2026) and the train timetables entered by hand from the operators' schedules (September 2026); the minibus routes, whose timetable gives every route the same
+          placeholder frequency, never count. The walk runs from each 100 m population square's centre along OpenStreetMap's paths. Main population map: WorldPop 2025; check map: GHS-POP
+          2025. Service day: {said(AC.service_date)}. Frequent stops: {int(AC.frequent_stops?.transjakarta)} TransJakarta stops and {int(AC.frequent_stops?.rail_line_stations)} rail stations.</p>
+        <div class="tw"><Fragment set:html={aTable} /></div>
+        <p><b>Result.</b> Jakarta {f(W3.Jakarta?.within_500m_walk_of_frequent_stop_pct, 2)}%: "{W3.Jakarta?.wording}", on the 25% line; the check map gives {f(W3.Jakarta?.check_grid_ghspop_pct, 2)}%, which would
+          read "many". Bodetabek {f(W3.Bodetabek?.within_500m_walk_of_frequent_stop_pct, 2)}%: "{W3.Bodetabek?.wording}".</p>
+        {["T-3", "T-4"].map(ck).filter(Boolean).map((r) => <p><span class={`pill ${r.o.cls}`}><span class="ic" aria-hidden="true">{r.o.icon}</span>{r.o.word}</span> <b>{r.id}.</b> {r.text}</p>)}
+
+        <h2 id="time">6. Time and cost against a motorbike (W-4, W-5)</h2>
+        <p><b>The trips.</b> For each of the {int(SD?.pairs)} pairs of home and work cities with at least 1,000 commuters in BPS's 2023 city-to-city table, {int(SD?.trips / SD?.pairs)} trips, each
+          standing for its pair's commuters; together they cover {f(SD?.coverage_pct, 1)}% of commuters. Homes are drawn in proportion to population and workplaces in proportion to
+          non-residential floorspace, at road lengths drawn to each home city's distance bands in BPS's 2023 survey (a trip's road length taken as its straight line times {SD?.detour});
+          each trip leaves at an hour drawn from its home city's departure hours in the survey.</p>
+        <p><b>Times.</b> Public transport: the median door-to-door time over the one-minute departures of the hour, walking at 4.8 km/h up to 1.5 km to the first stop, transfers allowed.
+          Motorbike and car: the shortest time on OpenStreetMap's roads at TomTom's 2025 speeds for that hour and road class, the motorbike barred from toll roads and riding at 1.25 times
+          the car's speed elsewhere (1.0 to 1.5 as the range), with 5 minutes at each end for a motorbike and 10 for a car. A trip with no stop within the walk at either end, or over
+          four hours, counts as public transport not within 1.5 times and not cheaper.</p>
+        <p><b>Costs.</b> Fares by each operator's rules (TransJakarta, the MRT's station table, LRT Jakarta's flat fare, LRT Jabodebek's distance fare with its caps, the KRL's distance fare,
+          the city's cap on combined fares); fuel at Pertalite's price over published fuel use per km; parking at work at the top of the cap Jakarta sets for office parking, priced as a
+          monthly pass; tolls for cars from BPJT's tables; ojek at the two ends of the transport ministry's fare band. A day is two trips.</p>
+        <p><b>Results.</b> Within 1.5 times: {f(W4.share_pct, 2)}% of commuter-weighted trips ({f(W4.share_unweighted_pct, 2)}% unweighted); no route: {f(RB["no public-transport route"], 2)}%.
+          Among trips with a route, the ratio's median is {f(Q.p50, 2)} (middle half {f(Q.p25, 2)} to {f(Q.p75, 2)}). Typical door-to-door times: {f(MED.motorbike, 1)} minutes by motorbike, {f(MED.car, 1)}
+          by car, {f(MED.public_transport, 1)} by public transport where routable. Cheaper or equal by bus or train: {f(W5.share_pct, 2)}% ({f(W5.share_unweighted_pct, 2)}% unweighted). Typical daily cost:
+          Rp {int(MC.public_transport)} by public transport, Rp {int(MC.motorbike)} by motorbike, Rp {int(MC.car)} by car.</p>
+        <p><b>Ranges set in the plan.</b> Within 1.5 times, with the motorbike as fast as a car: {f(S4["k=1.0"], 2)}%; at 1.5 times a car's speed: {f(S4["k=1.5"], 2)}%; with the minibuses at
+          12 minutes: {f(S4.mikrotrans_12min, 2)}%. Cheaper or equal with low parking: {f(S5.parking_low, 2)}%; with high parking: {f(S5.parking_high, 2)}%; with free parking: {f(S5.parking_free, 2)}%.</p>
+        {["T-5", "T-6"].map(ck).filter(Boolean).map((r) => <p><span class={`pill ${r.o.cls}`}><span class="ic" aria-hidden="true">{r.o.icon}</span>{r.o.word}</span> <b>{r.id}.</b> {r.text}</p>)}
+        <div class="tw"><Fragment set:html={t5Table} /></div>
+        <div class="tw"><Fragment set:html={t6Table} /></div>
+        {PV.length > 0 && <p>Reported beside the check and not judged, as the plan set out: {PV.map(([k, v]) => `${k.split(":")[0].replace("parking_", "").replace("_", " ")} parking, Rp 25,000 or more ${f(v.share_ge_25000_pct, 2)}% and under Rp 10,000 ${f(v.share_lt_10000_pct, 2)}%`).join("; ")}.</p>}
+        {FR && <p><b>Two runs.</b> The models ran first on 22 October 2026, drawing homes and workplaces independently across both cities of each pair and timing every trip at 7 or 8 in
+          the morning. That run failed both checks: under 30 minutes it had {f(FR.t5.value["<30"], 2)}% of trips against BPS's {f(T5.bps_2023_table20_pct?.["<30"], 2)}%, and under Rp 10,000 a day
+          {" "}{f(FR.t6.value.share_lt_10000_pct, 2)}%; within 1.5 times was {f(FR.w4, 2)}% and cheaper or equal {f(FR.w5, 2)}%. On 28 October 2026, before running again, the plan was amended
+          to draw the trips to BPS's distance bands and departure hours, with the pass marks and every other input unchanged. The second run, shown here and on the main page, fits the
+          distance bands (under 10 km: {f(SD?.jabodetabek_fit?.drawn_pct?.["<10"], 2)}% drawn against BPS's {f(SD?.jabodetabek_fit?.bps_pct?.["<10"], 2)}%) and failed both checks again, more narrowly on time.
+          The jam cost per commuter was {rpM(FR.t9.value)} in the first run.</p>}
+        <p>Because both checks failed, the "your trip" finder planned for the main page is not offered: it was to be shown only if both passed.</p>
+
+        <h2 id="jams">7. The jams</h2>
+        {CEN && <p>TomTom's 2025 index (published 20 January 2026), as published and credited: the centre {f(CEN.all.base.c, 1)}% slower than on empty roads ({f(CEN.all.base.v, 1)} km/h against
+          {" "}{f(CEN.all.base.fv, 1)}), the metro area {f(MET.all.base.c, 1)}%. Road speeds for the time model come from these pages, by road class, area and hour.</p>}
+        {ck("T-7") && <p><span class={`pill ${ck("T-7").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-7").o.icon}</span>{ck("T-7").o.word}</span> <b>T-7.</b> {ck("T-7").text} The speeds are Dishub's, sampled from
+          Google Maps and Waze, from Satu Data Jakarta; zeros are treated as missing.</p>}
+        {ck("T-8") && <p><span class={`pill ${ck("T-8").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-8").o.icon}</span>{ck("T-8").o.word}</span> <b>T-8.</b> {ck("T-8").text}</p>}
+        {JM.carpool?.sudirman && <p><b>The 2016 carpool study, rerun.</b> From the authors' public data (CC0), following their code: on Jalan Sudirman the morning peak delay went from
+          {" "}{f(JM.carpool.sudirman.morning.before_min_per_km, 3)} to {f(JM.carpool.sudirman.morning.after_min_per_km, 3)} minutes per km and the evening from {f(JM.carpool.sudirman.evening.before_min_per_km, 3)}
+          {" "}to {f(JM.carpool.sudirman.evening.after_min_per_km, 3)}, as published. A replication done before the plan, not one of its checks.</p>}
+
+        <h2 id="jamcost">8. What the jams cost (M-E)</h2>
+        <p>Delay is each motorbike and car trip's time at its hour minus its time on empty roads; an hour is valued at the home city's 2026 minimum wage divided by 173, with the
+          income bands commuters report as a variant; the extra fuel burned in queues is added. A year is 250 working days of two trips.</p>
+        {T9.value != null && <p><b>Result.</b> {rpM(T9.value, 2)} a year per commuter who rides or drives (motorbike {rpM(T9.by_mode?.motorbike, 2)}, car {rpM(T9.by_mode?.car, 2)}; time alone
+          {" "}{rpM(T9.time_only, 2)}), {f(T9.delay_hours_a_year?.motorbike, 1)} hours of delay a year by motorbike and {f(T9.delay_hours_a_year?.car, 1)} by car. With the income-band variant:
+          {" "}{rpM(PER.income_band_variant, 2)}; counting only delay beyond 1.25 times the empty-road time: {rpM(PER.world_bank_style_beyond_1_25x, 2)}. Over the commuters whose main mode is their own
+          vehicle: {rpT(FLOOR.annual_min_wage, 2)} a year, a floor.</p>}
+        {ck("T-9") && <p><span class={`pill ${ck("T-9").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-9").o.icon}</span>{ck("T-9").o.word}</span> <b>T-9.</b> {ck("T-9").text}</p>}
+
+        <h2 id="air">9. The air when traffic stops (M-F)</h2>
+        <p>NO2: the Sentinel-5P TROPOMI tropospheric column (NASA GES DISC, version 2 of the collection), pixels with a quality value of at least 0.75 over Jakarta's land, a day counting
+          when at least half the area has valid pixels, {said(AR.window?.no2_first)} to {said(AR.window?.no2_last)}. Fine dust: the US Embassy's two monitors from OpenAQ's archive, to
+          {" "}{said(AR.window?.pm25_last)}. Each day's predicted level comes from a model of ERA5 weather at 06 UTC (wind speed and its sector, mixing depth, sunshine, the previous day's rain) and the
+          day of the week, fitted on the valid days within 120 days of the event, the event windows left out, with event and baseline days from the same processor version. The 95%
+          intervals come from a block bootstrap of the baseline days (7-day blocks, 2,000 draws). Lebaran's event days are the day before Idul Fitri to three days after, in 2019 and 2022
+          to 2026; 2020 and 2021 are reported apart. The control box lies over the Suralaya–Cilegon power plants and industry.</p>
+        <div class="tw"><Fragment set:html={airTable} /></div>
+        <div class="tw"><Fragment set:html={lebTable} /></div>
+        {["T-10", "T-11", "T-12", "T-13"].map(ck).filter(Boolean).map((r) => <p><span class={`pill ${r.o.cls}`}><span class="ic" aria-hidden="true">{r.o.icon}</span>{r.o.word}</span> <b>{r.id}.</b> {r.text}</p>)}
+        <p>The emergency measures of August 2023 are tested on the <a href="/airquality/#measures">air-quality page</a>, with the same weather model.</p>
+
+        <h2 id="checks">10. Every check</h2>
+        <p>{Word(NPASS)} passed and {word(NFAIL)} failed; one was retired before any result. Each pass mark was fixed before the check ran and was not changed after it.</p>
+        <div class="tw"><Fragment set:html={checksTable} /></div>
+
+        <h2 id="amend">11. Changes to the plan, each made before the results it affects</h2>
+        <ul class="facts">
+          <li><b>20 October 2026, before any cost, delay or air result.</b> The inputs the plan had left open were fixed from the regulations and the issuers' own pages: fuel use per km for
+            motorbikes and cars, fuel prices, parking (the cap for office parking, with low, high and free variants), tolls, fares, the 2026 minimum wages, the dates of Lebaran and the
+            points of eight job centres.</li>
+          <li><b>28 October 2026, after the first run of the time and cost models failed their checks and before the second.</b> Trip lengths drawn to BPS's distance bands and
+            departure hours to its survey; nothing else in the models, and no pass mark, changed. The first run stays on record and is stated above.</li>
+        </ul>
+
+        <h2 id="limits">12. Limits</h2>
+        <ul class="limits">
+          <li>Boardings are not trips. The airport train's 2019 count is its operator's round figure; the MRT and LRT Jakarta ran only part of 2019.</li>
+          <li>The official shares count different things, and none publishes a full method; Jakarta's covers trips inside Jakarta by twelve modes. Its 2019 value is read from a chart.</li>
+          <li>The rail timetables were entered by hand, the minibus timetable is a placeholder, and angkot outside Jakarta are missing.</li>
+          <li>The time and cost models failed their checks; their answers are reported with that failure beside them, and no single trip is shown.</li>
+          <li>Road speeds rest on TomTom's published averages by hour and road class.</li>
+          <li>The satellite passes around 1:30 in the afternoon and misses the rush hours; clouds remove many days; fine dust rests on two monitors that stopped in 2025.</li>
+          <li>BPS's survey covers only commuters who cross a city or regency line, and records the longest leg of each trip.</li>
+        </ul>
+
+        <h2 id="sources">13. Sources and licences</h2>
+        <ul class="srclist">
+          <li><a href={CM.url}>BPS, Statistik Komuter Jabodetabek 2023</a> (and 2019, 2014)<span class="st">Transcribed tables, with page numbers. Reuse with attribution.</span></li>
+          <li><a href={RD.bps_source?.url}>BPS, Jumlah Penumpang Kereta Api (variable 72)</a><span class="st">Rail boardings by month. Reuse with attribution.</span></li>
+          {Object.values(RD.yearbooks ?? {}).map((b) => <li><a href={b.url}>BPS Provinsi DKI Jakarta, {b.title}</a><span class="st">Released {b.released}. Reuse with attribution.</span></li>)}
+          <li><a href="https://jakarta.bps.go.id">BPS Provinsi DKI Jakarta, monthly transport table (web API)</a><span class="st">TransJakarta, the MRT and LRT Jakarta by month from 2023. Reuse with attribution.</span></li>
+          <li><a href="https://dishub.jakarta.go.id/">Dinas Perhubungan DKI Jakarta</a><span class="st">Performance report (LKIP) 2025; Busworld Southeast Asia 2026 presentation; peak speeds via Satu Data Jakarta (no licence stated; computed from and credited).</span></li>
+          <li><a href="https://gtfs.transjakarta.co.id/">TransJakarta timetable file</a><span class="st">July 2026. No licence stated: computed from and credited; never republished.</span></li>
+          <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a><span class="st">ODbL.</span></li>
+          <li><a href="https://www.worldpop.org/">WorldPop</a>; <a href="https://human-settlement.emergency.copernicus.eu/">GHSL</a><span class="st">CC BY 4.0.</span></li>
+          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a> (Jakarta's boundary, ODbL); <a href="https://data.humdata.org/">OCHA's administrative boundaries</a> (cities and regencies, CC BY 3.0 IGO)<span class="st">Where each population square and each satellite pixel lies.</span></li>
+          <li><a href={JM.tomtom?.url}>TomTom Traffic Index, TomTom International BV</a><span class="st">2025 edition; non-commercial reuse with credit.</span></li>
+          <li><a href="https://doi.org/10.7910/DVN/48U7GP">Hanna, Kreindler and Olken (2017), replication data</a><span class="st">CC0.</span></li>
+          <li><a href="https://disc.gsfc.nasa.gov/">NASA GES DISC, Sentinel-5P TROPOMI NO2</a>; <a href="https://cds.climate.copernicus.eu/">ERA5</a> (CC BY 4.0); <a href="https://openaq.org/">OpenAQ</a> (US Embassy data, US public domain)<span class="st">The air.</span></li>
+        </ul>
+        {(CX.facts ?? []).length > 0 && <h3 class="srch">Facts quoted from other sources</h3>}
+        {(CX.facts ?? []).length > 0 && <ul class="srclist">{[...new Map((CX.facts ?? []).map((x) => [x.source, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a></li>)}</ul>}
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
+
+        <details class="glossary" id="glossary">
+          <summary><span>Words in this article, in plain language</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g) => <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>)}</dl>
+        </details>
+        <p class="onward"><a href={`${CASE_BASE}/`}>The main page</a> · <a href="/work/">All questions</a></p>
+      </article>
+
+      <section class="colophon">
+        <div>
+          <h3>Analysis</h3>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+          <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome. Implementation was AI-assisted (Claude),
+            under the author's direction.</p>
+        </div>
+      </section>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Story and data</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script>
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+      }
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
+      }
+    </script>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>
