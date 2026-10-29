@@ -408,6 +408,7 @@ const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANS_REAL, ANS_FIVE, ANS_C
   ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat()];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 ---
 <html lang="en" data-case="gdp" data-theme="dark">
   <head>
@@ -866,6 +867,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {(CX.facts ?? []).length > 0 && <ul class="srclist">
           {[...new Map((CX.facts ?? []).map((x) => [x.url, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a></li>)}
         </ul>}
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
 
         <details class="glossary" id="glossary">
           <summary>

@@ -308,6 +308,7 @@ const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), SILVER, SI
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 const cites = (ids) => ids.map(F).filter(Boolean);
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 ---
 <html lang="en" data-case="elnino" data-theme="dark">
   <head>
@@ -736,6 +737,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         {(CX.facts ?? []).length > 0 && <ul class="srclist">
           {[...new Map((CX.facts ?? []).map((x) => [x.source, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a></li>)}
         </ul>}
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
 
         <details class="glossary" id="glossary">
           <summary>

@@ -217,6 +217,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const DESC = `${QUESTION} The method and every check: El Niño delays Java's rains; after the last two late seasons the rice came mostly later, `
   + `partly less; the harvest forecast failed its test, so ${SC.from_year + 1} is shown as scenarios, with checks scored in `
   + `${ymS(NEW["E-1a"].expected)} and ${ymS(NEW["E-1b"].expected)}.`;
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 ---
 
 <html lang="en" data-case="elnino" data-theme="dark">
@@ -800,6 +801,7 @@ const DESC = `${QUESTION} The method and every check: El Niño delays Java's rai
         {(CX.facts ?? []).length > 0 && <ul class="refs">
           {[...new Map((CX.facts ?? []).map((x: any) => [x.source, x])).values()].map((x: any) => <li><a href={x.url}>{x.source}</a></li>)}
         </ul>}
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
       </section>
 
       <footer class="end">
