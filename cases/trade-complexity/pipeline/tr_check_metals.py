@@ -107,13 +107,14 @@ def run_tr4b() -> dict:
                   f"{', '.join(map(str, r['missing']))} not found)"
     return tc.record(
         "TR-4b", "After paying for imported inputs, did processing beat exporting the ore?",
-        "Each year 2021-2025. X: BPS exports of the nickel chain. M: BPS imports (CIF) of the smelter inputs. O: nickel "
+        "Each year 2023-2025 (spec Amendment 2: ESDM's 2021 report is not published and its 2022 figure counts only "
+        "the smelters that report to ESDM). X: BPS exports of the nickel chain. M: BPS imports (CIF) of the smelter inputs. O: nickel "
         "ore processed at home, ESDM's LAKIN. p: BPS's nickel ore export value in 2017-2019 / its net weight, each "
         "year's value first put in constant dollars. R = (X - M) / (O x p), all in constant (MUV) dollars. Processing "
         "beat the ore by at least the ministry's smallest multiple: R >= 3.3 in every year. Above the ore's value, but "
         "not 3.3 times in every year: R >= 1 in every year and below 3.3 in at least one. Otherwise below the ore's "
-        "value in at least one year. If ESDM's 2025 figure is not published at the run, scored on 2021-2024 and says "
-        "so; not run if more than one year is missing.", status,
+        "value in at least one year. One missing year: scored on the rest, and says so; not run if more than one year "
+        "is missing.", status,
         inputs=tc.inputs_identity("bps_books", "bps_api_codes", "lakin", "muv"),
         value={"R": r["R"], "p_const_2010_usd_per_t": r["p_const_usd_per_t"], "missing": r["missing"],
                "scored_years": r["scored_years"], "X_usd": x, "M_usd": m, "O_mt": o, "muv": {y: muv[y] for y in years}},

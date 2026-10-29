@@ -109,7 +109,8 @@ USGS_NI_T = {2017: 355_000, 2018: 606_000, 2019: 853_000, 2023: 2_030_000, 2024:
 USGS_NI_T_OLD_BASE = {2013: (440_000, "USGS MCS 2015"), 2014: (240_000, "USGS MCS 2015, estimate"),
                       2015: (129_600, "USGS Minerals Yearbook 2019, Indonesia")}
 TR4A = dict(before=(2017, 2019), after=(2023, 2025), volume=2.0 / 3.0, price=1.0 / 3.0, old_base=(2013, 2015))
-TR4B = dict(years=(2021, 2022, 2023, 2024, 2025), ore_years=(2017, 2018, 2019), ore_2013=2013, mark=3.3, floor=1.0,
+# 2023-2025, the years ESDM's ore figure counts every smelter (spec Amendment 2; the frozen window was 2021-2025)
+TR4B = dict(years=(2023, 2024, 2025), ore_years=(2017, 2018, 2019), ore_2013=2013, mark=3.3, floor=1.0,
             lakin_2024_mt=176.080)
 TR4C = dict(years=(2022, 2023, 2024, 2025), share=0.20, series_from=2019)
 
