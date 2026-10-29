@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tr_common as tc  # noqa: E402
 
 BASE = "https://webapi.bps.go.id/v1/api/"
-UA = "Mozilla/5.0 (X11; Linux x86_64) openstudy-research"
+UA = "openstudy.id research (non-commercial; https://openstudy.id)"   # the WebAPI terms forbid hiding the app's identity
 RAWAPI = tc.RAW / "bps_api"
 PAUSE_S = 4.0
 WEBAPI_EDITION = "hs2022"           # BPS's master for the WebAPI years (2023 onward): BTKI 2022
