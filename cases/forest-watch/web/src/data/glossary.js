@@ -773,11 +773,11 @@ export const GLOSSARY = {
   },
   "Niño 3.4": {
     term: "Niño 3.4",
-    plain: "The standard gauge of El Niño: how much warmer or cooler than normal the sea surface is over one box of the central Pacific, in degrees. The bigger the positive number, the stronger the El Niño.",
+    plain: "The traditional gauge of El Niño: how much warmer or cooler than normal the sea surface is over one box of the central Pacific, in degrees; the bigger the positive number, the stronger the El Niño. Since February 2026 NOAA's official index has been the relative one (RONI), which takes out the warming of the whole tropical ocean, so a traditional reading can look stronger than the official one.",
   },
   ONI: {
     term: "ONI",
-    plain: "NOAA's Oceanic Niño Index: the Niño 3.4 reading averaged over three months, the figure agencies use to declare an El Niño or La Niña.",
+    plain: "NOAA's Oceanic Niño Index: the Niño 3.4 reading averaged over three months, which agencies used to declare an El Niño or La Niña until NOAA replaced it with the relative index (RONI) in February 2026.",
   },
   dasarian: {
     term: "dasarian",

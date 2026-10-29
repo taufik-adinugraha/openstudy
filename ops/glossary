@@ -70,7 +70,7 @@ SECTION = """
       </details>
 """
 
-STYLE = """
+STYLE = r"""
   .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
     border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
   .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
@@ -147,8 +147,10 @@ def inject(path: pathlib.Path) -> str:
         s = s[:m.start()] + "\n" + SECTION + s[m.start() + 1:]
         changed.append("section above the abstract")
 
-    # 4. styles, appended to the last style block
-    if ".glossary {" not in s:
+    # 4. styles, appended to the last style block. A page rebuilt in October 2026 styles its glossary in its own
+    # stylesheet (styles/main.css), and a second copy here would override it with another palette.
+    styled = any(".glossary" in c.read_text() for c in (path.parent.parent / "styles").glob("*.css"))
+    if ".glossary {" not in s and not styled:
         i = s.find("</style>")          # the page's own block, not a nested one
         if i > 0:
             s = s[:i] + STYLE + s[i:]
