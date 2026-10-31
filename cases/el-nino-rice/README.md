@@ -2,8 +2,8 @@
 
 **Question:** El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?
 
-Proposal: [`docs/proposal-el-nino-rice.md`](../../docs/proposal-el-nino-rice.md). Analysis:
-Taufik Adi Nugraha (openstudy.id).
+Analysis: Taufik Adi Nugraha (openstudy.id). The case measures; it takes no side on what should be
+done.
 
 ## The idea in one paragraph
 
