@@ -60,3 +60,11 @@ make nightlights M=2026-07   # run flagship A for one month (stubs for now)
 make trade RELEASE=202601    # rebuild flagship B (stubs for now)
 make site             # run the landing page dev server
 ```
+
+## Licences
+
+- **Code:** MIT, see [`LICENSE`](LICENSE). The exception is `platform/`, which holds
+  separate products and is not covered by it; see [`platform/LICENSE`](platform/LICENSE).
+- **Findings and text on openstudy.id:** CC BY 4.0.
+- **Data:** each source keeps its own terms, stated on every case page. Third-party files
+  in this repository keep their own licences, noted where they appear.
