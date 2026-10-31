@@ -73,6 +73,9 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const QUESTION = MT.question;
 const BUILT = builtISO();
+// the citation, APA style: the site as author and this version's date, since the page is updated in place
+const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
+const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
 const W = MT.window ?? {};
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${ym(W.from)} to ${ym(W.to)}`;
 
@@ -835,6 +838,14 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <h3>Data</h3>
           <p class="sm">Commuters: BPS's surveys of 2019 and 2023. Riders: BPS, BPS Jakarta and the operators. Shares: Jakarta's transport agency. Access, time and cost: TransJakarta's
             timetable, OpenStreetMap, WorldPop and TomTom's index. The air: Sentinel-5P, ERA5 and the US Embassy's monitors. Facts from outside the study are quoted with their sources.</p>
+        </div>
+        <div>
+          <h3>Cite this page</h3>
+          <p class="sm cite-as" style="color:var(--ink);user-select:all">openstudy.id. ({CITE_DATE}). <i>{QUESTION}</i> {CITE_URL}</p>
+          <p class="sm">Anyone may cite it. The page measures and says what the data cannot tell; it takes no side on what should be done,
+            so an argument built on these numbers belongs to whoever makes it. Please keep each number's label: an estimate stays an
+            estimate, and a range stays a range. The date is this version's, since the page is updated in place. The findings are
+            CC BY 4.0, as across the site; outside data keep their own terms, listed under Sources.</p>
         </div>
       </section>
       <p class="fixme">

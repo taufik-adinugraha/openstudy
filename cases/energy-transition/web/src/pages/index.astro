@@ -136,6 +136,9 @@ const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
 // the as-of line: when the case last changed, and the span its data cover (power plants from the base year; the
 // satellite NO2 to its last month)
 const BUILT = builtISO();
+// the citation, APA style: the site as author and this version's date, since the page is updated in place
+const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
+const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Math.min(Number(Y0), Number(String(H.first ?? Y0).slice(0, 4)))} to ${said(String(H.last ?? YC))}`;
 const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel industrial parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
 
@@ -774,6 +777,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             ({SRCS.osm?.terms}); flaring: NOAA, the Payne Institute and the World Bank; night lights: NASA Black Marble. Compared: CREA, CELIOS, ESDM's
             handbook and press release, Ember and IESR. A separate case on this site follows Indonesia's night lights month by month:
             {" "}<a href="/nightlights/">the night-lights case</a>.</p>
+        </div>
+        <div>
+          <h3>Cite this page</h3>
+          <p class="sm cite-as" style="color:var(--ink);user-select:all">openstudy.id. ({CITE_DATE}). <i>{QUESTION}</i> {CITE_URL}</p>
+          <p class="sm">Anyone may cite it. The page measures and says what the data cannot tell; it takes no side on what should be done,
+            so an argument built on these numbers belongs to whoever makes it. Please keep each number's label: an estimate stays an
+            estimate, and a range stays a range. The date is this version's, since the page is updated in place. The findings are
+            CC BY 4.0, as across the site; outside data keep their own terms, listed under Sources.</p>
         </div>
       </section>
       <p class="fixme">

@@ -170,7 +170,7 @@ export const ROLES = [
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
   { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
-  { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: `${Word(LISTED.length)} public-data cases · checks written before the analyses ran`,
+  { era: "bati", org: "openstudy.id", url: "/", what: "Independent public-data studies", span: [2026.2, 2026.75], note: `${Word(LISTED.length)} public-data cases · checks written before the analyses ran`,
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
     // written first, some of them failed, and every failure is published. On a
     // printed CV, read cold by somebody deciding whether to reply, "N failed" is a

@@ -126,6 +126,9 @@ const DSK = CX.darksky;
 const ANSWER = `Almost everywhere, yes: since ${Y0}, Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year, in ${int(CH.n_up)} of its ${int(P.n_regencies)} regencies and cities, the areas its provinces are divided into. Yet ${inN(D.share)} Indonesians still live where no light is seen from space, and ${mwThird} can no longer see the Milky Way from home.`;
 const STANDFIRST = `Satellites measure Indonesia's lights every night, and this page reads them for every regency and city. The light grows far faster than the number of people or the economy, and neither explains where it grew. Officially almost every home has electricity, yet about ${mil(D.people, 0)} people live where no light is seen at night. And as the lights spread, the stars fade.`;
 const BUILT = builtISO();
+// the citation, APA style: the site as author and this version's date, since the page is updated in place
+const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
+const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
 const D_FROM = Math.min(Number(Y0), SY0, NY.usable_years[0]);
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${D_FROM} to ${LAST}`;
 const GL_WHAT = `Indonesia's nights, measured from space: how much light each of its ${int(P.n_regencies)} regencies and cities sends up, where people live without light, how bright the night sky has become, what the light does, and what one night of silence on Bali looks like. After the story come the data, to explore.`;
@@ -625,6 +628,14 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <p class="sm">Night lights: NASA Black Marble (Román et al. 2018). People: BPS, placed with Google Open Buildings; GHS-POP and Meta's
             settlement map to compare. Sky: the study's model, calibrated on Falchi et al. (2016). Facts from outside the study are quoted with
             their sources. A separate case follows the coal behind Indonesia's nickel boom: <a href="/energy/">the energy case</a>.</p>
+        </div>
+        <div>
+          <h3>Cite this page</h3>
+          <p class="sm cite-as" style="color:var(--ink);user-select:all">openstudy.id. ({CITE_DATE}). <i>{QUESTION}</i> {CITE_URL}</p>
+          <p class="sm">Anyone may cite it. The page measures and says what the data cannot tell; it takes no side on what should be done,
+            so an argument built on these numbers belongs to whoever makes it. Please keep each number's label: an estimate stays an
+            estimate, and a range stays a range. The date is this version's, since the page is updated in place. The findings are
+            CC BY 4.0, as across the site; outside data keep their own terms, listed under Sources.</p>
         </div>
       </section>
       <p class="fixme">

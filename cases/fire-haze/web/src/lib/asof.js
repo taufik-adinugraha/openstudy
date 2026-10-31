@@ -14,6 +14,16 @@ export function builtISO() {
     return null;
   }
 }
+// the day a file was first committed, e.g. the spec that wrote the checks down; null when git can't say
+export function firstCommitISO(path) {
+  try {
+    const d = execSync(`git log --diff-filter=A --format=%cs -- ${path}`, { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] })
+      .toString().trim().split("\n").pop();
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
 // "2026-10-17" → "17 October 2026"; "2026-08" → "August 2026"; "2019" → "2019"
 export function said(iso) {
   const [y, m, d] = String(iso).split("-");
