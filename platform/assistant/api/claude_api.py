@@ -43,28 +43,36 @@ MAX_TOKENS = int(os.environ.get("CLAUDE_MAX_TOKENS") or 2048)
 
 # CLAUDE_MODEL currently reads "sonnet" because that is what the CLI takes. The API wants
 # a real model id and 404s on the alias, so the aliases already in use are mapped rather
-# than left to fail at the first real question.
+# than left to fail at the first real question. Each names the current model of its line,
+# which is what the same alias means to the CLI.
 ALIASES = {
-    "sonnet": "claude-sonnet-5",
-    "opus": "claude-opus-5",
-    "haiku": "claude-haiku-4-5-20251001",
-    "fable": "claude-fable-5",
+    "sonnet": "claude-sonnet-5-5",
+    "opus": "claude-opus-5-5",
+    "haiku": "claude-haiku-5-5",
+    "fable": "claude-fable-5-1",
 }
 
-# USD per million tokens, {model_prefix: (input, output)}.
+# USD per million tokens, {model_prefix: (input, output)}. Checked 2026-11-01.
 #
 # THESE ARE ESTIMATES AND THE CEILING DEPENDS ON THEM. The API returns token counts, not
 # money, so the Rp 500,000/month ceiling in spend.py is only as honest as this table.
 # Check it against anthropic.com/pricing before trusting a bill, and override per-machine
 # with CLAUDE_PRICE_IN / CLAUDE_PRICE_OUT if it has drifted.
 #
+# THE FIRST MATCHING PREFIX WINS, so a model's own row comes before its line's: listed the
+# other way round, "claude-opus" would price claude-opus-5-5 at the old Opus rate. A bare
+# line row carries the dearest rate that line has had, for any id not named above it.
+#
 # An unknown model bills at the DEAREST known rate, not the cheapest: a ceiling that
 # under-counts is worse than no ceiling, because it reports headroom that is not there.
 PRICES = {
+    "claude-fable": (10.0, 50.0),
+    "claude-opus-5-5": (4.0, 20.0),
     "claude-opus": (15.0, 75.0),
+    "claude-sonnet-5": (2.0, 10.0),       # claude-sonnet-5 and claude-sonnet-5-5
     "claude-sonnet": (3.0, 15.0),
+    "claude-haiku-5-5": (0.5, 2.5),       # its rate past 100K input tokens; a fifth below
     "claude-haiku": (1.0, 5.0),
-    "claude-fable": (3.0, 15.0),
 }
 DEAREST = max(PRICES.values(), key=lambda p: p[1])
 
