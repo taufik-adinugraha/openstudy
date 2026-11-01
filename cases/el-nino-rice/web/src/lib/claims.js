@@ -1,5 +1,5 @@
 // What the page may say about each result, written from the claim tables: the spec's "Claims the page may make"
-// (spec/revamp-2026-10.md, frozen in 6c152a0) for the new checks, and the case's earlier pages for G-K0 to G-K10.
+// (spec/revamp-2026-10.md, frozen in c69a6be) for the new checks, and the case's earlier pages for G-K0 to G-K10.
 // A result comes from data/revamp/checks.json; with no result a function returns "" and the page says nothing in its
 // place. Where a result could mislead, the page shows the spec's honest explanations first (meta.json).
 //

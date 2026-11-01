@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "revamp" / "raw" / "shadow"
 OUT = ROOT / "data" / "revamp"
-SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit fca7bb2)"
+SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit f022d48)"
 
 
 def _sha(paths) -> str:

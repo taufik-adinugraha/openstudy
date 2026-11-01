@@ -66,7 +66,7 @@ NULL_CLEAR_KM = 60.0       # a null point lies at least this far from every powe
 JAVA = ("31", "32", "33", "34", "35", "36")
 PAPUA = ("91", "94")       # Papua Barat and Papua as BPS's 34 provinces fold them
 # The commits that fixed the rules, in order (their times are read from git, never typed).
-COMMITS = [("24b225b", "plan"), ("e588bfb", "plan_correction"), ("9c7d17b", "rules_as_code"), ("ebf357f", "wording")]
+COMMITS = [("3c5748e", "plan"), ("87e2f0f", "plan_correction"), ("a84a8da", "rules_as_code"), ("d635893", "wording")]
 # The downloads whose order the decisions state ("read from the layer before any TZ-SAM polygon was loaded", "after the
 # BPS tables loaded"): their fetch times on the research VM, from the download manifest.
 FETCH_SHOWN = ("tzsam", "geoportal", "bps", "crea", "celios", "esdm", "climatetrace")

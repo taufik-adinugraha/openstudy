@@ -1,7 +1,7 @@
 """Energy Transition, Measured: configuration and the pre-registered checks.
 
 The plan is docs/proposal-energy-transition.md (draft 1.1). It fixed the checks and their pass marks on
-9 October 2026 (WIB), in commits 24b225b and e588bfb, before any data was loaded for analysis. This
+9 October 2026 (WIB), in commits 3c5748e and 87e2f0f, before any data was loaded for analysis. This
 file writes the same checks in the form the code reads, with the identifiers G-T1 to G-T8 (the plan's
 G-1 to G-8; the letter keeps them apart from other cases' checks). How the plan's words are computed,
 where it leaves a choice, is in definitions.py, each entry stamped with the time it was written.
@@ -20,7 +20,7 @@ RAW = DATA / "raw"
 CASE = "energy-transition"
 SLUG = "energy"
 PLAN = "docs/proposal-energy-transition.md"
-PREREG_COMMITS = ("24b225b", "e588bfb")   # the plan, with its pass marks, before any data was loaded
+PREREG_COMMITS = ("3c5748e", "87e2f0f")   # the plan, with its pass marks, before any data was loaded
 
 # ── years ──────────────────────────────────────────────────────────────────────────────────────────
 YEARS = (2015, 2025)        # the open record

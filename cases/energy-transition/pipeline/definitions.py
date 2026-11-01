@@ -7,7 +7,7 @@ appended to AMENDMENTS, never an edit of an entry here.
 
 from __future__ import annotations
 
-PREREG_COMMITS = ("24b225b", "e588bfb")
+PREREG_COMMITS = ("3c5748e", "87e2f0f")
 AUTHOR_LINE = "Analysis: Taufik Adi Nugraha (openstudy.id)"
 
 DECISIONS = [
@@ -134,7 +134,7 @@ AMENDMENTS: list[dict] = [
      "text": "A3's first implementation averaged the centres of every OpenStreetMap feature named Cirata: the floating "
              "solar plant, a separate 1 MW array and the 1,008 MW hydro dam. It was corrected to the floating plant's "
              "feature alone (the solar feature with the largest stated output), as A3 says, before the first freeze and "
-             "before any check ran (commit 39c4b15). Recorded here after an independent review noticed it was not."},
+             "before any check ran (commit ec7c8b0). Recorded here after an independent review noticed it was not."},
     {"id": "A9", "when": "2026-10-09T03:42Z", "replaces": "D-2's computation (descriptive.py), not its question", "affects": ["D-2"],
      "text": "The plan registered D-2 as the three published renewable shares, 'with what each counts and how much of the "
              "gap each difference explains'. The first implementation compared capacity shares by owner, which does not "

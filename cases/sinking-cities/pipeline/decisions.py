@@ -8,7 +8,7 @@ step it precedes, as a reader phrase), choice and why (reader sentences, fit for
 notes with file and code names; never exported to a page).
 
 Wording pass 2026-09-26: choice/why were rewritten as reader sentences and the operational detail moved to
-'internal', with no change of substance; the earlier wording is in git history (commits 8fd1940..2c6115d).
+'internal', with no change of substance; the earlier wording is in git history (commits a1d5c42..0abae3e).
 """
 
 DECISIONS = [

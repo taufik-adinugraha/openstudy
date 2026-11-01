@@ -1,5 +1,5 @@
 """The forest main page's data ("Is Indonesia's forest still disappearing?"), from the records of spec revamp-2026-10.md
-(frozen in a658a89, with its four dated amendments). Presentation only: nothing here decides a check.
+(frozen in 43bd4bd, with its four dated amendments). Presentation only: nothing here decides a check.
 
 Reads, each only if it is there:
   - the check records data/checks/*.json (L-3, C3-2, KF-3a/b, KF-4, P-1, F-1-*, F-3-*, C7-2, L-4, L-5) and the

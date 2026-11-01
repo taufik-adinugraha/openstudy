@@ -1,6 +1,6 @@
 # /learn/orbits/: findings for the next revision (from the 2026-10-02 reviews)
 
-Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, S2→forest, S2C→poverty); ESA "but only for".
+Live as of a3494ab. Already fixed: the five false case links (Terra, Aqua, S5P, S2→forest, S2C→poverty); ESA "but only for".
 
 ## Facts (facts reviewer + batch A helper)
 - HydroGNSS-1/2: data public since 31 Jul 2026 (ESA). Move to operating; access via hydrognss.org (institutional email, ESA terms, no sharing outside your organisation); operator SSTL for ESA.

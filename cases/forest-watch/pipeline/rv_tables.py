@@ -48,7 +48,7 @@ def read(name: str) -> pd.DataFrame:
 
 def record(cid: str, what: str, rule: str, status: str, **kw) -> dict:
     rec = {"id": cid, "what": what, "rule": rule, "status": status, **kw,
-           "spec": "cases/forest-watch/spec/revamp-2026-10.md (a658a89 with its dated amendments)",
+           "spec": "cases/forest-watch/spec/revamp-2026-10.md (43bd4bd with its dated amendments)",
            "code_md5": rc.code_hashes(), "computed_utc": rc.utc_now()}
     rc.write_json(rc.CHECKS / f"{cid}.json", rec)
     rc.log(f"{cid}: {status}")

@@ -1,6 +1,6 @@
 # GDP cross-check. Proposal: docs/proposal-gdp-crosscheck.md
 # Order matters: ingest and coverage first (no comparison with GDP is computed), then the
-# pass marks are fixed in pipeline/config.py and committed (the pre-registration, db2405c),
+# pass marks are fixed in pipeline/config.py and committed (the pre-registration, ec955aa),
 # then `freeze` fingerprints code and inputs, then `checks`, `validate`, `export`.
 # Runs on the research VM, never the laptop or the web server.
 

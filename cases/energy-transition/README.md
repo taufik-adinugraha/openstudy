@@ -6,7 +6,7 @@ depends on fossil revenue. Only free, republishable data: satellite measurements
 statistics.
 
 Plan: `docs/proposal-energy-transition.md` (checks G-T1 to G-T8 and their pass marks fixed before any
-data was loaded, commits 24b225b and e588bfb). Pages: `/energy/` (dashboard), `/energy/plain/`,
+data was loaded, commits 3c5748e and 87e2f0f). Pages: `/energy/` (dashboard), `/energy/plain/`,
 `/energy/article/`.
 
 The order is fixed:

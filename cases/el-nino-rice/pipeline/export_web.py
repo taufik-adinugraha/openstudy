@@ -59,7 +59,7 @@ BREAK_STEP = 15                          # map legend: days later than normal, i
 NOT_REGENCY = ("Waduk", "Wadung", "Hutan")
 
 # Citations: facts about sources, not findings
-PREREGISTRATION = {"commit": "66dde11", "when": "2026-09-25 13:03 WIB"}
+PREREGISTRATION = {"commit": "d2e9dfb", "when": "2026-09-25 13:03 WIB"}
 BOUNDARIES = {"name": "HDX COD-AB Indonesia administrative boundaries (OCHA; source BPS)", "licence": "CC BY-IGO",
               "dated": "2020-04-08", "url": "https://data.humdata.org/dataset/cod-ab-idn",
               "note": "simplified for the web"}

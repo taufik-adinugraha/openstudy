@@ -1,6 +1,6 @@
 # Is Indonesia's 5% growth real? The story (draft 1, for the owner's review)
 
-Written on 26 October 2026, after the checks of spec fca7bb2 ran.
+Written on 26 October 2026, after the checks of spec f022d48 ran.
 - **The page is built from this draft.** Every number shown here comes from the results in
   `cases/gdp-crosscheck/data/revamp/`. The page imports them; nothing is typed.
 - **Rules every line follows:**

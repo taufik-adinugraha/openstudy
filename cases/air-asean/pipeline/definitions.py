@@ -1,4 +1,4 @@
-"""Phase B · what the pre-registration (config.py, commit 1003fb1) leaves open, decided in code.
+"""Phase B · what the pre-registration (config.py, commit aea442f) leaves open, decided in code.
 
 Every entry below was written before the check it affects was run, and before any model was fitted
 on real data or scored on a held-out city. Each carries the UTC time it was written. Nothing here
@@ -9,8 +9,8 @@ to AMENDMENTS, never an edit of an entry.
 
 from __future__ import annotations
 
-PREREG_COMMIT = "1003fb1"
-PHASE_A_COMMIT = "4225e4d"
+PREREG_COMMIT = "aea442f"
+PHASE_A_COMMIT = "15c4485"
 AUTHOR_LINE = "Analysis: Taufik Adi Nugraha (openstudy.id)"
 
 # ── implementation constants (decisions D25, D13, D14) ───────────────────────────────────────

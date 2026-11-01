@@ -1,4 +1,4 @@
-"""Shared constants and helpers for the trade revamp (spec/revamp-2026-10.md, frozen in 4db1fc7).
+"""Shared constants and helpers for the trade revamp (spec/revamp-2026-10.md, frozen in 7c78621).
 
 Every number below that decides a result is copied from the spec; nothing here may change after a result is seen
 (changes go under the spec's Amendments first, dated, with a reason).
@@ -34,7 +34,7 @@ INPUTS = REV / "inputs"
 DERIVED = REV / "derived"
 CHECKS = DATA / "checks"
 RESEARCH = DATA / "research-2026-10-28"
-SPEC = "cases/trade-complexity/spec/revamp-2026-10.md (frozen in 4db1fc7, with its dated amendments)"
+SPEC = "cases/trade-complexity/spec/revamp-2026-10.md (frozen in 7c78621, with its dated amendments)"
 SEED = 360                                    # the old case's layout seed (Indonesia's ISO numeric)
 
 BUCKET = "raw-data-open-study"

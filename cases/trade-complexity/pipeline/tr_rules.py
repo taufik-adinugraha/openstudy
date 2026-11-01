@@ -1,4 +1,4 @@
-"""The arithmetic and outcome labels of every check, as spec/revamp-2026-10.md (4db1fc7) writes them.
+"""The arithmetic and outcome labels of every check, as spec/revamp-2026-10.md (7c78621) writes them.
 
 Pure functions, no I/O: the check modules (tr_check_*.py) feed them the records and write what they return; the tests
 (tests/test_tr_rules.py) feed them synthetic numbers. Shares and differences are in percentage points unless a name

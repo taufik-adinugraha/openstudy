@@ -861,8 +861,8 @@ def q7_3() -> dict:
                                         "published (help.md D08, D09)",
                                         "BPS names only categories such as 'kondisi perumahan'; no official DTSEN "
                                         "document found names roof material (help.md 1.5)",
-                                        "the letter to BPS is a draft for the owner (decision 11, commit "
-                                        "5956973: drafts only, nothing sent); no answer"],
+                                        "the letter to BPS is a draft for the owner (decision 11: drafted, "
+                                        "nothing sent); no answer"],
                            "draft_letter": [rc.rel(p) for p in letters]},
                     provisional="re-scored before the page is fixed")
     RESULTS["Q7-3"] = rec

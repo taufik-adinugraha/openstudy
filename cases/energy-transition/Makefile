@@ -1,6 +1,6 @@
 # Energy Transition, Measured. Plan: docs/proposal-energy-transition.md
 # Order matters: load and record coverage first (nothing is compared), then freeze, then layers, the index,
-# the checks, validate and export. The pass marks are in pipeline/config.py from the plan (24b225b, e588bfb).
+# the checks, validate and export. The pass marks are in pipeline/config.py from the plan (3c5748e, 87e2f0f).
 # Runs on the research VM, never the laptop or the web server.
 
 PY := uv run python pipeline

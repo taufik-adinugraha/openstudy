@@ -1,5 +1,5 @@
 """The air-quality main page's data ("Your air app says the air is fine. Who measured it?"), from the records of spec
-revamp-2026-10.md (frozen in f3be525). Presentation only: nothing here decides a check.
+revamp-2026-10.md (frozen in 66cf45b). Presentation only: nothing here decides a check.
 
 Reads, each only if it is there:
   - the monitor inventory the research saved from OpenAQ on 26 October 2026

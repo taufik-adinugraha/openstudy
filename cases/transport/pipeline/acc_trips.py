@@ -3,7 +3,7 @@
     python3 -I acc_trips.py      # writes data/acc/trips_a.parquet, data/acc/trips_b.parquet, data/acc/trips_meta.json
 
 (a) AMENDMENT A2 (28 Oct 2026, written after the first run failed T-5 and T-6; the first run's draw, below, is in commit
-    f5c5d30). Same pairs and weights. For each pair, 2,000 candidates are drawn as in the first run (seed 20261028);
+    f4c47f6). Same pairs and weights. For each pair, 2,000 candidates are drawn as in the first run (seed 20261028);
     each candidate's road length is its straight line x 1.25 (the first run's median route ratio); per home city, one
     weight per BPS 2023 Table 15 distance band is fitted (iterative proportional fitting, <= 100 rounds, stop within
     0.5 points) so that the city's commuter-weighted band shares match its Table 15 row; each pair's 50 trips are drawn

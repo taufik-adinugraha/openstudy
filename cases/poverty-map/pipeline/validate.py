@@ -101,14 +101,14 @@ def _rwi_outcome(value, agree: float, disagree: float) -> str | None:
 
 def rwi_gates() -> list[dict]:
     """G-F5 and G-F6 — the pre-registered independent comparison with Meta's Relative Wealth
-    Index (config.py amendment, commit 639646e). Measured by pipeline/rwi.py; this only turns
+    Index (config.py amendment, commit ea7b3fb). Measured by pipeline/rwi.py; this only turns
     the record into gate entries. Neither is hard: they compare, they do not block shipping.
 
     Each entry carries its decision statistic in `checks` (pass mark and fail mark both), the
     key numbers in `key`, and in `beside` the numbers the amendment shows next to it that
     decide nothing.
     """
-    pre = {"commit": "639646e", "committed_at": "2026-09-25T22:42:55Z",
+    pre = {"commit": "ea7b3fb", "committed_at": "2026-09-25T22:42:55Z",
            "file": "cases/poverty-map/pipeline/config.py"}
     base = {"hard": False, "added": "2026-09-26", "added_note": RWI_ADDED, "preregistered": pre}
     t5 = "Independent comparison — regency ranking against Meta's Relative Wealth Index"
@@ -122,7 +122,7 @@ def rwi_gates() -> list[dict]:
     rec = json.loads(RWI_CHECK.read_text())
     f5, f6 = rec["g_f5"], rec["g_f6"]
     # the record must have been measured against the thresholds in force, which are the
-    # committed ones (rwi.py checks them against 639646e and refuses to run otherwise)
+    # committed ones (rwi.py checks them against ea7b3fb and refuses to run otherwise)
     assert f5["thresholds"] == {"agree": config.GATE_RWI_DIFF_AGREE,
                                 "disagree": config.GATE_RWI_DIFF_DISAGREE}, f5["thresholds"]
     assert f6["thresholds"]["agree"] == config.GATE_RWI_KEC_AGREE

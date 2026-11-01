@@ -1,4 +1,4 @@
-"""The El Niño and rice main page's data, from the records of spec revamp-2026-10.md (frozen in 6c152a0). Presentation
+"""The El Niño and rice main page's data, from the records of spec revamp-2026-10.md (frozen in c69a6be). Presentation
 only: nothing here decides a check.
 
 Reads, each only if it is there:

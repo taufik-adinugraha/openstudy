@@ -1,6 +1,6 @@
 # air-asean · phase A: the station-day dataset. Run on the research VM, from this directory.
 # Every stage caches what it fetched and is safe to rerun; `make all` runs them in order.
-# Phase B (models, checks, pages) follows the pre-registration in config.py (commit 1003fb1) and the
+# Phase B (models, checks, pages) follows the pre-registration in config.py (commit aea442f) and the
 # decisions in definitions.py. Order matters: `points` builds the last input, `freeze` fingerprints the
 # analysis code and inputs, then `fit`, `checks`, `validate` and `export`. fit and checks refuse to run
 # unless the fingerprint equals the latest freeze. `dev` runs the same code on a synthetic table only.
