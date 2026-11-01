@@ -271,6 +271,20 @@ def _may_spend(author: bool) -> bool:
     return author or _public_claude()
 
 
+def _book(author: bool, out: dict) -> None:
+    """Write a delivered answer's cost to the monthly ledger, if it cost money.
+
+    ONLY THE API ROUTE SPENDS. The CLI reports what the same answer would have cost through
+    the API, but it ran on the author's subscription, and booking it let the author's own
+    testing close the readers' box for money nobody spent. BOTH ENDPOINTS CALL THIS: the
+    widget asks through /stream, which used to book nothing, so the ceiling never saw a
+    widget answer — harmless while readers were on the subscription, and an uncapped bill
+    from the day they moved to the key.
+    """
+    if brain.route_name(author) == "claude_api":
+        spend.add(out.get("cost_usd"))
+
+
 def _is_author(request: Request) -> bool:
     """Does this request carry the author's key? CONSUMES NOTHING.
 
@@ -486,7 +500,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
         _day["n"] += 1
         # The ledger is written here, beside the counter it belongs with, and only for an
         # answer a model actually produced — the same "charged on delivery" rule.
-        spend.add(out.get("cost_usd"))
+        _book(author, out)
         used, reset_in = _claude_used(ip)
         meter = {"metered": True, "remaining": max(0, CLAUDE_PER_DAY - used),
                  "limit": CLAUDE_PER_DAY, "reset_in": reset_in}
@@ -615,6 +629,7 @@ async def stream(body: Ask, request: Request):
             brain.answerer_ok_again(brain.route_name(author))
             _claude_hits[ip].append(time.time())
             _day["n"] += 1
+            _book(author, final)
             u, r = _claude_used(ip)
             meter.update({"metered": True, "remaining": max(0, CLAUDE_PER_DAY - u),
                           "limit": CLAUDE_PER_DAY, "reset_in": r})
