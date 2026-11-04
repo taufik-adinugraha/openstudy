@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Copy what only this laptop holds to the backup bucket, then prove it arrived.
+
+WHY. ops/backup-gcs runs on the web server and covers what the server holds. Three things never get there: the newest
+commits until they are pushed, the raw data fetched on this laptop (cases/*/data, git-ignored), and video/, most of which
+was never in git: the narration takes cost ElevenLabs credits, and the scenes and scripts exist nowhere else.
+
+WHAT GOES UP.
+  repo    a git bundle of every ref, to repo/demo-lab-laptop-<stamp>.bundle.
+  files   every file under video/, cases/*/data, docs/ and brand/ that git does not track, less the leave-outs below,
+          whose exact contents (MD5) are not in the bucket yet, to laptop-archive/<date>/<its path here>.
+  manifest  laptop-archive/<date>/manifest-<stamp>.tsv: for every one of those files, kept or uploaded, its path, size, MD5
+          and the object holding those bytes. A file already in the bucket, under whatever name, is not sent twice, so the
+          manifest, not the folder listing, is the complete record. Run it again later and only what changed goes up.
+
+LEFT OUT. .env files (keys, set per machine); anything holding one of our keys or a private key (reported by name, never
+uploaded); audio outside video/ (third-party voice notes stay local); what a build makes again (a video's film/ and qa/,
+and in out/ all but the finished video and its captions). Finished renders without their opening are left out when the
+version with the opening exists. platform/ and ops/ are not looked at.
+
+THE CHECK. A backup compared only with itself proves nothing (see ops/backup-gcs on the 23-commit bundle). After uploading,
+the bucket is listed again and every file's MD5 must be there. The bundle is read back from the bucket, rebuilt, and its refs
+compared with this repository's. --restore fetches from the bucket and checks each file's MD5 against the manifest.
+
+WRITE-ONCE BY CREDENTIAL. The backup key can create and read objects, not replace or delete them, so a changed file that
+keeps its path needs a new --date on the same day. Removing objects is a console action.
+
+  ops/backup-laptop --dry-run                    list what would go up; nothing is sent
+  ops/backup-laptop                              repo and files
+  ops/backup-laptop --only repo|files
+  ops/backup-laptop --restore <date> <path> <dest>   e.g. --restore 2026-11-05 video/cases/electric-car/voice /tmp/back
+"""
+import argparse
+import base64
+import datetime as dt
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUCKET = os.environ.get("GCS_BUCKET", "raw-data-open-study")
+GUARD_MAX = 20 * 1024 * 1024       # files up to this size are searched for keys
+
+LEFT_OUT = [
+    ("the system's markers", re.compile(r"(^|/)(\.DS_Store|\.metadata_never_index|\.gitkeep)$")),
+    ("installed packages and caches", re.compile(r"(^|/)(node_modules|__pycache__|\.venv|\.git)/")),
+    (".env files", re.compile(r"(^|/)\.env(?!\.example$)[^/]*$")),
+    ("audio outside video/", re.compile(r"^(?!video/).*\.(ogg|opus|m4a|aac|mp3|wav|flac)$", re.I)),
+    ("a video's film/ and qa/", re.compile(r"^video/cases/[^/]+/(film|qa)/|^video/(?!tools/)[^/]+/qa/")),
+]
+PRIVATE_KEY = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|\"private_key\"\s*:")
+
+
+def env_values(path):
+    """Lines of one .env file, as (name, value)."""
+    try:
+        lines = Path(path).expanduser().read_text(errors="replace").splitlines()
+    except OSError:
+        return []
+    pairs = (ln.split("=", 1) for ln in lines if "=" in ln and not ln.lstrip().startswith("#"))
+    return [(k.replace("export ", "").strip(), v.strip().strip("\"'")) for k, v in pairs]
+
+
+def our_keys():
+    """The values of our own keys, so a file holding one can be refused. Never printed."""
+    found = set()
+    for f in (ROOT / ".env", ROOT / "video/.env", "~/.config/explainer-video-kit/.env"):
+        for name, value in env_values(f):
+            if re.search(r"KEY|TOKEN|SECRET|PASS|PWD", name) and len(value) >= 12 and value[0] not in "/~":
+                found.add(value.encode())
+    return found
+
+
+KEYFILE = dict(env_values(ROOT / ".env")).get("GCS_SA_KEY_FILE", "")
+GS_ENV = {**os.environ, "CLOUDSDK_CORE_PASS_CREDENTIALS_TO_GSUTIL": "false"}   # gsutil refuses two kinds of credential at once
+GS = ["gsutil", "-o", f"Credentials:gs_service_key_file={KEYFILE}", "-o", "GSUtil:parallel_process_count=1",
+      "-o", "GSUtil:parallel_thread_count=8", "-o", "GSUtil:parallel_composite_upload_threshold=0"]    # composites carry no MD5
+
+
+def gs(*args, **kw):
+    return subprocess.run([*GS, *args], env=GS_ENV, **kw)
+
+
+def index(prefix="**"):
+    """Every object under the prefix, as {url: md5 hex}. A composite object has no MD5, so it never counts as a match."""
+    out, name = {}, None
+    p = subprocess.Popen([*GS, "ls", "-L", f"gs://{BUCKET}/{prefix}"], env=GS_ENV, stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, text=True, errors="surrogateescape")
+    for line in p.stdout:
+        if line.startswith("gs://") and line.rstrip().endswith(":"):
+            name = line.rstrip()[:-1]
+        elif "Hash (md5):" in line and name:
+            out[name] = base64.b64decode(line.split(":", 1)[1].strip()).hex()
+    p.wait()
+    return out
+
+
+def render_kept(path):
+    """In a video's out/, only the finished video and its captions."""
+    m = re.match(r"^(video/(?:cases/)?[^/]+)/out/(.+)$", path)
+    if not m:
+        return True
+    name = m[2]
+    if "/" in name:
+        return False
+    if name.endswith(".mp4"):
+        return not (ROOT / m[1] / "out" / (name[:-4] + "-opening.mp4")).exists()
+    return name.endswith((".srt", "-chapters.txt"))
+
+
+def candidates():
+    """Paths git does not track, with a count of what was left out and why."""
+    raw = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--others", "--", "video", "docs", "brand",
+                          ":(glob)cases/*/data/**"], capture_output=True, check=True).stdout
+    keep, dropped = [], {}
+    for p in raw.decode("utf-8", "surrogateescape").split("\0"):
+        if not p:
+            continue
+        reason = next((why for why, rx in LEFT_OUT if rx.search(p)), None)
+        if reason is None and not render_kept(p):
+            reason = "renders that are not the finished video"
+        full = ROOT / p
+        if reason is None and (p.endswith("/") or full.is_symlink() or not full.is_file()):
+            reason = "links and nested repositories"
+        if reason:
+            dropped[reason] = dropped.get(reason, 0) + 1
+        else:
+            keep.append(p)
+    return keep, dropped
+
+
+def scan(path, keys):
+    full, h = ROOT / path, hashlib.md5(usedforsecurity=False)
+    size, flagged = full.stat().st_size, False
+    with open(full, "rb") as f:
+        if size <= GUARD_MAX:
+            data = f.read()
+            h.update(data)
+            flagged = bool(PRIVATE_KEY.search(data)) or any(k in data for k in keys)
+        else:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return path, size, h.hexdigest(), flagged
+
+
+def mb(n):
+    return f"{n / 1048576:,.1f} MB"
+
+
+def area(path):
+    parts = path.split("/")
+    if parts[0] == "video":
+        return "/".join(parts[:3]) if parts[1] == "cases" and len(parts) > 3 else "/".join(parts[:2])
+    return "/".join(parts[:2])
+
+
+def run_files(date, stamp, dry):
+    paths, dropped = candidates()
+    print(f"  {len(paths):,} files git does not track; left out: " + "; ".join(f"{n:,} {w}" for w, n in sorted(dropped.items())))
+    keys = our_keys()
+    with ThreadPoolExecutor(4) as pool:
+        rows = list(pool.map(lambda p: scan(p, keys), paths))
+    refused = [r for r in rows if r[3]]
+    rows = [r for r in rows if not r[3]]
+    for r in refused:
+        print(f"  REFUSED, holds a key: {r[0]}")
+    print(f"  {len(refused)} refused for holding a key; reading the bucket ...", flush=True)
+    held = {}
+    for url, md5 in index().items():
+        held.setdefault(md5, url)
+    send = [r for r in rows if r[2] not in held]
+    by_area = {}
+    for r in send:
+        n, s = by_area.get(area(r[0]), (0, 0))
+        by_area[area(r[0])] = (n + 1, s + r[1])
+    print(f"  in the bucket already: {len(rows) - len(send):,} files, {mb(sum(r[1] for r in rows if r[2] in held))}")
+    print(f"  to send: {len(send):,} files, {mb(sum(r[1] for r in send))}")
+    for k, (n, s) in sorted(by_area.items(), key=lambda kv: -kv[1][1]):
+        print(f"    {mb(s):>12}  {n:6,} files  {k}")
+    if dry:
+        return True
+
+    dest = f"laptop-archive/{date}"
+    if send:
+        links = Path(tempfile.mkdtemp(prefix="backup-links-"))
+        try:
+            for r in send:
+                to = links / r[0]
+                to.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(ROOT / r[0], to)
+            done = gs("-m", "rsync", "-r", str(links), f"gs://{BUCKET}/{dest}")
+            print(f"  rsync finished, exit {done.returncode}", flush=True)
+        finally:
+            shutil.rmtree(links, ignore_errors=True)
+
+    # the check: list again, and compare every file's MD5 with the object named for it
+    now = index(f"{dest}/**")
+    lines, missing = ["path\tsize\tmd5\tobject"], []
+    for path, size, md5, _ in rows:
+        url = f"gs://{BUCKET}/{dest}/{path}" if md5 not in held else held[md5]
+        if md5 not in held and now.get(url) != md5:
+            missing.append(path)
+        lines.append(f"{path}\t{size}\t{md5}\t{url}")
+    for p in missing[:40]:
+        print(f"  NOT IN THE BUCKET: {p}")
+    print(f"  checked {len(rows):,} files against the bucket: {len(missing)} missing")
+    manifest = f"gs://{BUCKET}/{dest}/manifest-{stamp}.tsv"
+    wrote = gs("-q", "cp", "-", manifest, input="\n".join(lines).encode("utf-8", "surrogateescape") + b"\n")
+    print(f"  manifest: {manifest}" + ("" if wrote.returncode == 0 else "  COULD NOT BE WRITTEN"))
+    return not missing and wrote.returncode == 0
+
+
+def refs(repo):
+    out = subprocess.run(["git", "-C", str(repo), "for-each-ref", "--format=%(objectname) %(refname)"],
+                         capture_output=True, text=True, check=True).stdout
+    return set(out.splitlines())
+
+
+def run_repo(stamp, dry):
+    if dry:
+        print(f"  would bundle {len(refs(ROOT))} refs")
+        return True
+    tmp = Path(tempfile.mkdtemp(prefix="backup-bundle-"))
+    try:
+        name = f"demo-lab-laptop-{stamp}.bundle"
+        here = tmp / name
+        subprocess.run(["git", "-C", str(ROOT), "bundle", "create", "-q", str(here), "--all"], check=True)
+        url = f"gs://{BUCKET}/repo/{name}"
+        if gs("-q", "cp", str(here), url).returncode != 0:
+            print("  bundle upload FAILED")
+            return False
+        md5 = hashlib.md5(here.read_bytes(), usedforsecurity=False).hexdigest()
+        ok = index(f"repo/{name}").get(url) == md5
+        print(f"  bundle: {url}  {mb(here.stat().st_size)}  md5 {'matches' if ok else 'DIFFERS'}")
+        # read it back from the bucket, rebuild it, and compare with this repository, not with the file it was made from
+        back = tmp / "back.bundle"
+        gs("-q", "cp", url, str(back), check=True)
+        subprocess.run(["git", "clone", "-q", "--mirror", str(back), str(tmp / "back.git")], check=True)
+        a, b = refs(ROOT), refs(tmp / "back.git")
+        count = lambda r: subprocess.run(["git", "-C", str(r), "rev-list", "--all", "--count"], capture_output=True,
+                                         text=True, check=True).stdout.strip()
+        print(f"  rebuilt from the bucket: {len(b)} refs, {count(tmp / 'back.git')} commits; this repository: {len(a)} refs,"
+              f" {count(ROOT)} commits; refs differing: {len(a ^ b)}")
+        return ok and a == b
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def restore(date, under, dest):
+    names = gs("ls", f"gs://{BUCKET}/laptop-archive/{date}/manifest-*.tsv", capture_output=True, text=True).stdout.split()
+    if not names:
+        sys.exit(f"no manifest for {date}")
+    text = gs("cat", sorted(names)[-1], capture_output=True).stdout.decode("utf-8", "surrogateescape")
+    under = under.rstrip("/")
+    rows = [ln.split("\t") for ln in text.splitlines()[1:]]
+    rows = [r for r in rows if r[0] == under or r[0].startswith(under + "/")]
+    bad = []
+
+    def one(r):
+        to = Path(dest) / r[0]
+        to.parent.mkdir(parents=True, exist_ok=True)
+        gs("-q", "cp", r[3], str(to))
+        got = hashlib.md5(to.read_bytes(), usedforsecurity=False).hexdigest() if to.exists() else None
+        if got != r[2]:
+            bad.append(r[0])
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one, rows))
+    print(f"  restored {len(rows) - len(bad)} of {len(rows)} files under {under} to {dest}, each MD5 checked")
+    for p in bad[:40]:
+        print(f"  WRONG OR MISSING: {p}")
+    return not bad and bool(rows)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only", choices=["repo", "files"])
+    ap.add_argument("--date", default=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"))
+    ap.add_argument("--restore", nargs=3, metavar=("DATE", "PATH", "DEST"))
+    a = ap.parse_args()
+    if not Path(KEYFILE).is_file():
+        sys.exit("no key file (GCS_SA_KEY_FILE in .env)")
+    os.nice(10)
+    if a.restore:
+        sys.exit(0 if restore(*a.restore) else 1)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ok = True
+    if a.only != "repo":
+        print("files:", flush=True)
+        ok = run_files(a.date, stamp, a.dry_run) and ok
+    if a.only != "files":
+        print("repo:", flush=True)
+        ok = run_repo(stamp, a.dry_run) and ok
+    print("OK" if ok else "NOT COMPLETE")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()
