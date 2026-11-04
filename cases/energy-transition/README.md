@@ -6,8 +6,16 @@ depends on fossil revenue. Only free, republishable data: satellite measurements
 statistics.
 
 Plan: `docs/proposal-energy-transition.md` (checks G-T1 to G-T8 and their pass marks fixed before any
-data was loaded, commits 3c5748e and 87e2f0f). Pages: `/energy/` (dashboard), `/energy/plain/`,
-`/energy/article/`.
+data was loaded, commits 3c5748e and 87e2f0f; these IDs predate the 2026-11-01 history clean-up, see
+`github-mirror/commit-map-2026-11-01.txt`). Pages: `/electric-car/` (the story), `/electric-car/data/` (the
+study's other tools), `/electric-car/article/`. The old `/energy/` addresses forward.
+
+The story has two sources of its own, neither part of the order below, and both run on the laptop:
+`pipeline/car.py` (quoted facts about owning an electric car, each checked word for word against a saved
+copy in `data/raw/sources/`, plus our sums) writes `web/src/data/car.json`; `pipeline/efficiency.py` (the
+energy proof, plan and pass marks in `docs/energy-transition/efficiency-proof.md`, raw records in
+`data/raw/efficiency/`) reads it and writes `web/src/data/efficiency.json`. Run them in that order, with
+`python3 -I`.
 
 The order is fixed:
 

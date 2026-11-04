@@ -1,0 +1,82 @@
+---
+// The data page: the power-plant study the electric-car story draws on, tool by tool. The story (pages/index.astro) keeps
+// what bears on a car; everything else the study measured stays here, unchanged and open to explore: every province
+// measure by measure, who depends on mining, who built the coal, the extra NO2 over every site, the comparison with
+// CREA, the reported cut at Suralaya, solar farms from space, the published renewable shares and readiness.
+//
+// Every figure comes from the records in web/src/data/*.json, through components/Explore.astro. Nothing here is typed.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import "../styles/page.css";
+import S from "../data/summary.json";
+import H from "../data/hero.json";
+import PS from "../data/province_shapes.json";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import { caseGlossaryFor } from "../data/glossary_case.js";
+import __src from "./data.astro?raw";
+import __explore from "../components/Explore.astro?raw";
+import Explore from "../components/Explore.astro";
+import { builtISO, said } from "../lib/asof.js";
+
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const TITLE = "All the data behind the electric-car story";
+const Y0 = S.base_year, YC = S.capacity_year;
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}power plants ${Y0} to ${YC}, NO2 to ${said(String(H.last ?? YC))}`;
+const LEAD = `The story about electric cars rests on a bigger study of Indonesia's power plants and the air over them, province by province. Everything that study measured is here for you to explore, including the parts the story leaves out because they aren't about cars.`;
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __explore.slice(__explore.indexOf("\n---", 3));
+const __glossary = caseGlossaryFor(__text, glossaryFor(__text, LEAD), LEAD);
+---
+<html lang="en" data-case="energy" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="description" content={LEAD} />
+    <title>{TITLE}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="stamp-bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">THE DATA BEHIND THE STORY</span>
+    </header>
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow"><a href={`${CASE_BASE}/`}>How clean is your electric car, really?</a></p>
+        <h1>{TITLE}</h1>
+        <p class="standfirst">{LEAD}</p>
+        <p class="asof">{ASOF}</p>
+      </section>
+      <Explore />
+      <div class="col after">
+        <p class="small">{PS.source}.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+        <details class="glossary" id="glossary">
+          <summary><span>Words on this page, in plain language</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g) => <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>)}</dl>
+        </details>
+        <p class="onward"><a href={`${CASE_BASE}/`}>The story</a> · <a href={`${CASE_BASE}/article/`}>The technical article</a> · <a href="/work/">All questions</a></p>
+        <p class="small"><b>Found something wrong on this page?</b> <a href={REPORT}>Report a correction</a> or email <a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>.</p>
+      </div>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Story</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/data/`}>Data</a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+    <script>
+      import "../lib/tip.js";
+      const bar = document.querySelector<HTMLElement>(".stamp-bar");
+      if (bar) document.documentElement.style.setProperty("--hdr", `${bar.offsetHeight}px`);
+    </script>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

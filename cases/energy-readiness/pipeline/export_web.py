@@ -54,7 +54,7 @@ SOURCES = [
      "url": config.CELIOS["etri_2026_id"],
      "what": "Readiness scores built from BPS's village microdata; only their correlations with this study's "
              "scores are shown", "terms": "© CELIOS; cited, scores not reproduced"},
-    {"id": "energy", "name": "openstudy.id, Energy Transition, Measured", "url": "/energy/",
+    {"id": "energy", "name": "openstudy.id, Energy Transition, Measured", "url": "/electric-car/data/",
      "what": "Province outcomes (clean power built, coal and gas flaring, access to electricity), compared once",
      "terms": "This site's own records"},
     {"id": "kkpe", "name": "Widhiyanto, Nuryartono, Harianto and Siregar (2017), Kredit Ketahanan Pangan dan Energi: "

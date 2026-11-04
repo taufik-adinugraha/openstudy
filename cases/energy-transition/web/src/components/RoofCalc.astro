@@ -1,0 +1,86 @@
+---
+// "How many panels would your driving take?" The reader's driving, the ICCT's real-world consumption and the published yield
+// and price of rooftop solar, all from car.json. The answer is the daily energy in kilowatts of panels: it says nothing about
+// when the panels make it, which is the point of the picture beside it in the story. Works without JavaScript at the defaults;
+// the script redoes the same sums, and follows the driving chosen in the cost tool above it.
+import CAR from "../data/car.json";
+import { f, int, word } from "../lib/fmt.js";
+
+const SIZES = CAR.sizes, SOL = CAR.solar;
+const KM0 = Math.round(CAR.km_day), S0 = SIZES[0];
+const kwh0 = CAR.km_day * S0.kwh_100 / 100; // the slider shows it rounded; the opening sums use the record, as the story does
+const kwp0 = kwh0 / SOL.kwh_per_kwp_day;
+const panels0 = Math.ceil(kwp0 / SOL.panel_kw);
+const DATA = { sizes: SIZES.map((s) => ({ id: s.id, k: s.kwh_100 })), y: SOL.kwh_per_kwp_day, p: SOL.panel_kw, lo: SOL.rp_per_kwp_lo, hi: SOL.rp_per_kwp_hi };
+const HOME = [{ v: 1, label: "Every day" }, { v: 2 / 7, label: "Weekends only" }, { v: 0, label: "Hardly ever" }];
+const mil = (v) => `Rp ${int(Math.round(v / 1e6))} million`;
+const LO = 5, HI = 120;
+---
+<figure class="calc calc-roof" id="panels" data-calc-roof>
+  <figcaption class="calc-cap">
+    <span class="calc-kicker">Do your own sums</span>
+    <span class="calc-title">How many panels would your driving take?</span>
+  </figcaption>
+  <div class="calc-grid">
+    <div class="calc-in">
+      <div class="calc-row">
+        <label for="km-roof">How far do you drive on a normal day?</label>
+        <div class="calc-slide"><input id="km-roof" type="range" min={LO} max={HI} step="1" value={KM0} data-km /><output data-km-out>{KM0} km</output></div>
+      </div>
+      <fieldset class="calc-seg">
+        <legend>What size of car?</legend>
+        {SIZES.map((s, i) => <label><input type="radio" name="size-roof" value={s.id} checked={i === 0} data-size /><span>{s.label}</span></label>)}
+      </fieldset>
+      <fieldset class="calc-seg">
+        <legend>When is the car home in daylight?</legend>
+        {HOME.map((h, i) => <label><input type="radio" name="home-roof" value={h.v} checked={i === 1} data-home /><span>{h.label}</span></label>)}
+      </fieldset>
+    </div>
+    <div class="calc-out" aria-live="polite">
+      <dl class="roof-res">
+        <div><dt>Your driving needs</dt><dd><b data-kwh>{f(kwh0, 1)}</b> kWh a day</dd></div>
+        <div><dt>That takes about</dt><dd><b data-kwp>{f(kwp0, 1)}</b> kW of panels</dd></div>
+        <div><dt>On your roof</dt><dd><b data-panels>{panels0}</b> <span data-panels-w>{panels0 === 1 ? "panel" : "panels"}</span></dd></div>
+        <div><dt>Roughly</dt><dd><b data-cost>{mil(kwp0 * SOL.rp_per_kwp_lo)} to {mil(kwp0 * SOL.rp_per_kwp_hi)}</b></dd></div>
+      </dl>
+      <p class="calc-says"><span data-roof-says>Those panels could cover about <b>{Math.round((2 / 7) * 100)}%</b> of your driving. The rest comes from the grid at night.</span></p>
+      <p class="calc-sub">Our sums: each kW of panels makes about {f(SOL.kwh_per_kwp_day, 2)} kWh a day, a panel is taken as {int(SOL.panel_w)} W, and a small system as Rp {SOL.rp_1kwp_lo_m}–{SOL.rp_1kwp_hi_m} million per kW, without a battery. It assumes the car can take all the panels make on the days it's home.</p>
+    </div>
+  </div>
+  <script type="application/json" is:inline data-calc-json set:html={JSON.stringify(DATA).replace(/</g, "\\u003c")}></script>
+</figure>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calc-roof]")) {
+    const D = JSON.parse(root.querySelector("[data-calc-json]")?.textContent || "{}");
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s);
+    const km = q<HTMLInputElement>("[data-km]"), kmOut = q<HTMLElement>("[data-km-out]");
+    const sizes = [...root.querySelectorAll<HTMLInputElement>("[data-size]")];
+    const homes = [...root.querySelectorAll<HTMLInputElement>("[data-home]")];
+    const mil = (v: number) => "Rp " + Math.round(v / 1e6).toLocaleString("en-US") + " million";
+    const draw = (announce = true) => {
+      const s = D.sizes.find((x: { id: string }) => x.id === (sizes.find((r) => r.checked)?.value)) ?? D.sizes[0];
+      const k = Number(km?.value ?? 0);
+      const kwh = k * s.k / 100, kwp = kwh / D.y, n = Math.ceil(kwp / D.p);
+      const set = (sel: string, t: string) => { const el = q<HTMLElement>(sel); if (el) el.textContent = t; };
+      if (kmOut) kmOut.textContent = `${k} km`;
+      set("[data-kwh]", kwh.toFixed(1)); set("[data-kwp]", kwp.toFixed(1)); set("[data-panels]", String(n));
+      set("[data-panels-w]", n === 1 ? "panel" : "panels");
+      set("[data-cost]", `${mil(kwp * D.lo)} to ${mil(kwp * D.hi)}`);
+      const share = Number(homes.find((r) => r.checked)?.value ?? 0);
+      const says = q<HTMLElement>("[data-roof-says]");
+      if (says) says.innerHTML = share >= 1 ? "Those panels could cover about <b>all</b> of your driving, if the car is plugged in while the sun is up."
+        : share > 0 ? `Those panels could cover about <b>${Math.round(share * 100)}%</b> of your driving. The rest comes from the grid at night.`
+        : "Those panels would cover <b>almost none</b> of your driving without a battery. What they send to the grid earns nothing on your bill.";
+      if (announce) document.dispatchEvent(new CustomEvent("car-sums", { detail: { km: k, size: s.id, from: "roof" } }));
+    };
+    for (const el of [km, ...sizes, ...homes]) el?.addEventListener("input", () => draw());
+    document.addEventListener("car-sums", (e) => {
+      const d = (e as CustomEvent).detail;
+      if (d.from === "roof") return;
+      if (km) km.value = String(d.km);
+      for (const r of sizes) r.checked = r.value === d.size;
+      draw(false);
+    });
+  }
+</script>

@@ -1,0 +1,102 @@
+---
+// "At the pump or at the plug": the reader's own driving against the published prices. Every default and every price comes
+// from car.json, each quoted from its source by pipeline/car.py; the consumption figures are the ICCT's real-world ones for
+// comparable cars. The page works without JavaScript at the defaults, written here at build time; the script only redoes
+// the same sums when a control changes. Energy only: never the price of the car.
+import CAR from "../data/car.json";
+import { int, f, num } from "../lib/fmt.js";
+
+const SIZES = CAR.sizes, TAR = CAR.tariffs, PET = CAR.petrol;
+const KM0 = Math.round(CAR.km_day);
+const S0 = SIZES[0], T0 = TAR.find((t) => t.default) ?? TAR[0], P0 = PET.find((p) => p.default) ?? PET[0];
+const DAYS = 365 / 12;
+const rp = (v) => `Rp ${int(Math.round(v / 1000) * 1000)}`;
+const K0 = CAR.km_day; // the slider shows it rounded; the opening sums use the record, as the story does
+const pump0 = (K0 * DAYS * S0.l_100 / 100) * P0.rp_l, plug0 = (K0 * DAYS * S0.kwh_100 / 100) * T0.rp_kwh;
+const DATA = { sizes: SIZES.map((s) => ({ id: s.id, l: s.l_100, k: s.kwh_100, p: s.petrol, e: s.ev })), days: DAYS };
+const LO = 5, HI = 120;
+---
+<figure class="calc" id="sums" data-calc-cost>
+  <figcaption class="calc-cap">
+    <span class="calc-kicker">Do your own sums</span>
+    <span class="calc-title">At the pump or at the plug?</span>
+  </figcaption>
+  <div class="calc-grid">
+    <div class="calc-in">
+      <div class="calc-row">
+        <label for="km-cost">How far do you drive on a normal day?</label>
+        <div class="calc-slide"><input id="km-cost" type="range" min={LO} max={HI} step="1" value={KM0} data-km /><output data-km-out>{KM0} km</output></div>
+        <p class="calc-hint">The ICCT assumes about {int(CAR.km_year)} km a year: about {KM0} km a day.</p>
+      </div>
+      <fieldset class="calc-seg">
+        <legend>What size of car?</legend>
+        {SIZES.map((s, i) => <label><input type="radio" name="size-cost" value={s.id} checked={i === 0} data-size /><span>{s.label}</span></label>)}
+      </fieldset>
+      <div class="calc-row">
+        <label for="tar-cost">Where do you charge?</label>
+        <select id="tar-cost" data-tariff>{TAR.map((t) => <option value={t.rp_kwh} selected={t === T0}>{t.label}: Rp {num(t.rp_kwh, 2)} per kWh</option>)}</select>
+      </div>
+      <div class="calc-row">
+        <label for="pet-cost">Which petrol would you buy instead?</label>
+        <select id="pet-cost" data-petrol>{PET.map((p) => <option value={p.rp_l} selected={p === P0}>{p.label}: Rp {int(p.rp_l)} a litre</option>)}</select>
+      </div>
+    </div>
+    <div class="calc-out" aria-live="polite">
+      <div class="vs">
+        <div class="vs-col vs-pump">
+          <span class="vs-l">At the pump</span>
+          <b class="vs-n" data-pump>{rp(pump0)}</b>
+          <span class="vs-u">a month</span>
+          <i class="vs-bar"><i data-pump-bar style="width:100%"></i></i>
+        </div>
+        <div class="vs-col vs-plug">
+          <span class="vs-l">At the plug</span>
+          <b class="vs-n" data-plug>{rp(plug0)}</b>
+          <span class="vs-u">a month</span>
+          <i class="vs-bar"><i data-plug-bar style={`width:${(plug0 / pump0) * 100}%`}></i></i>
+        </div>
+      </div>
+      <p class="calc-says"><span data-says>That's about <b>{rp(pump0 - plug0)}</b> less a month, or <b>{rp((pump0 - plug0) * 12)}</b> a year.</span></p>
+      <p class="calc-sub">Uses the ICCT's real-world estimates for its paired cars, the electric one the smaller in the small-car pair: <span data-cars>the {S0.ev} at {f(S0.kwh_100, 1)} kWh and the {S0.petrol} at {f(S0.l_100, 1)} litres per hundred km</span>. Energy only: this leaves out the price of the car, insurance and resale value. Prices as of {CAR.prices_as_of}.</p>
+    </div>
+  </div>
+  <script type="application/json" is:inline data-calc-json set:html={JSON.stringify(DATA).replace(/</g, "\\u003c")}></script>
+</figure>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calc-cost]")) {
+    const D = JSON.parse(root.querySelector("[data-calc-json]")?.textContent || "{}");
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s);
+    const km = q<HTMLInputElement>("[data-km]"), kmOut = q<HTMLElement>("[data-km-out]");
+    const tar = q<HTMLSelectElement>("[data-tariff]"), pet = q<HTMLSelectElement>("[data-petrol]");
+    const sizes = [...root.querySelectorAll<HTMLInputElement>("[data-size]")];
+    const num = (v: number) => "Rp " + (Math.round(v / 1000) * 1000).toLocaleString("en-US");
+    const dec = (v: number) => v.toFixed(1);
+    const draw = (announce = true) => {
+      const s = D.sizes.find((x: { id: string }) => x.id === (sizes.find((r) => r.checked)?.value)) ?? D.sizes[0];
+      const k = Number(km?.value ?? 0);
+      const pump = (k * D.days * s.l / 100) * Number(pet?.value ?? 0), plug = (k * D.days * s.k / 100) * Number(tar?.value ?? 0);
+      const top = Math.max(pump, plug) || 1, diff = pump - plug;
+      if (kmOut) kmOut.textContent = `${k} km`;
+      const set = (sel: string, t: string) => { const el = q<HTMLElement>(sel); if (el) el.textContent = t; };
+      set("[data-pump]", num(pump)); set("[data-plug]", num(plug));
+      const pb = q<HTMLElement>("[data-pump-bar]"), lb = q<HTMLElement>("[data-plug-bar]");
+      if (pb) pb.style.width = `${(pump / top) * 100}%`;
+      if (lb) lb.style.width = `${(plug / top) * 100}%`;
+      const says = q<HTMLElement>("[data-says]");
+      if (says) says.innerHTML = diff >= 0
+        ? `That's about <b>${num(diff)}</b> less a month, or <b>${num(diff * 12)}</b> a year.`
+        : `That's about <b>${num(-diff)}</b> more a month, or <b>${num(-diff * 12)}</b> a year.`;
+      set("[data-cars]", `the ${s.e} at ${dec(s.k)} kWh and the ${s.p} at ${dec(s.l)} litres per hundred km`);
+      if (announce) document.dispatchEvent(new CustomEvent("car-sums", { detail: { km: k, size: s.id, from: "cost" } }));
+    };
+    for (const el of [km, tar, pet, ...sizes]) el?.addEventListener("input", () => draw());
+    document.addEventListener("car-sums", (e) => {
+      const d = (e as CustomEvent).detail;
+      if (d.from === "cost") return;
+      if (km) km.value = String(d.km);
+      for (const r of sizes) r.checked = r.value === d.size;
+      draw(false);
+    });
+  }
+</script>

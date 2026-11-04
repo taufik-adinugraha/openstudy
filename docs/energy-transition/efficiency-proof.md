@@ -115,3 +115,22 @@ it first. Leftovers are counted and reported. Rivian lists its displacement as 9
 **A4. The heat test (E-6).** Many electric SC03 rows have no result. They, too, can only be read where the same car's city
 row agrees with the EPA's lab figure within 5%, which shows that maker reports the lab value. If fewer than 10 configurations
 qualify, E-6 is recorded as not testable on these records: not passed, not failed.
+
+## After the results, 2026-11-04
+
+Results as first run: E-1, E-2, E-3, E-4, E-7a passed; E-5 failed (electric 79.9% against a mark of 80%); E-6 not testable (one
+electric configuration); E-7b failed (1.3% above the Brio). An independent audit of the story against the saved sources then
+found the following. None changed an outcome.
+
+- **Losses in the wires.** The plan's 8.3% is ESDM's figure for its 2025 review. Table 6.4.8 gives 8.58% for 2024, the year of
+  every other input here. Corrected: E-7b moved from 1.3% to 1.6% above the Brio.
+- **The coal table.** The story called the coal figure PLN's own plants only. A note on PLN's Table 24 says it covers PLN's,
+  leased, IPP and project plants, while the kWh are PLN's own. Stated on the page, with a reading on the Java rows alone (31.6%).
+- **ESDM's own figure.** Table 6.4.8 also gives PLN's plants an average thermal efficiency of 23.93% in 2024, method unstated,
+  below the 28.2% (coal) and 33.0% (gas and oil) used here. Reported as the other end of the range. Neither end is a check.
+- **The basis of the size-of-a-Brio car.** The plan's "the Brio's energy" doesn't say on whose factor. The code uses the EPA's
+  8.90 kWh a litre, the basis of the ratio. Now stated on the page, with the fuel count on ESDM's factors for both cars.
+
+Readings added after the results, each labelled as such and deciding nothing: typical versions against typical versions (ratio
+3.98); the Java and thermal-efficiency ends; ESDM's emission caps for coal plants; close names the rule leaves out (BMW i4 and
+4 Series, 2.83 times); making the car scaled with its energy.

@@ -1,0 +1,56 @@
+---
+// One province, read for someone with an electric car: how a small car's yearly charging compares with what PLN sells per
+// person there, then what the province's own plants run on and what it added. Values arrive formatted from the page, all from
+// the records; the card opens on the province the page names, written at build time so it reads without JavaScript, and the
+// script swaps the values when another province is chosen on this list or on the page's map.
+interface Row { code: string; name: string; flag: boolean; people: string; c2: string; share: string; coal: string; clean: string; c1: string; pln: string; chg: string }
+interface Props { id: string; rows: Row[]; kwh: string; flagNote: string; note: string; initial?: string; labels: Record<string, string> }
+const { id, rows, kwh, flagNote, note, labels, initial = "" } = Astro.props;
+const options = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+const R0 = rows.find((r) => r.code === initial) ?? rows[0];
+const v0 = (k: string) => String((R0 as unknown as Record<string, unknown>)[k] ?? "—");
+---
+<div class="cprov" data-cprov={id}>
+  <div class="cprov-pick">
+    <label for={`${id}-sel`}>Pick your province</label>
+    <select id={`${id}-sel`} data-cp-select>{options.map((r) => <option value={r.code} selected={r.code === R0.code}>{r.name}</option>)}</select>
+  </div>
+  <div class="cprov-body" aria-live="polite">
+    <p class="cprov-big">In <b data-cp="name">{v0("name")}</b>, one small electric car would use about as much electricity in a year as PLN sells for <b class="cprov-n"><span data-cp="people">{v0("people")}</span> people</b>.</p>
+    <p class="cprov-how">The car: about {kwh} kWh a year. PLN's sales there, to homes, shops and factories together: <span data-cp="c2">{v0("c2")}</span> a person.</p>
+    <dl class="cprov-stats">
+      <div><dt>{labels.chg}</dt><dd data-cp="chg">{v0("chg")}</dd></div>
+      <div><dt>{labels.share}</dt><dd data-cp="share">{v0("share")}</dd></div>
+      <div><dt>{labels.coal}</dt><dd data-cp="coal">{v0("coal")}</dd></div>
+      <div><dt>{labels.clean}</dt><dd data-cp="clean">{v0("clean")}</dd></div>
+      <div><dt>{labels.c1}</dt><dd data-cp="c1">{v0("c1")}</dd></div>
+      <div><dt>{labels.pln}</dt><dd data-cp="pln">{v0("pln")}</dd></div>
+    </dl>
+    <p class="cprov-note">{note}</p>
+    <p class="cprov-note" data-cp-flag hidden={!R0.flag}>† {flagNote}</p>
+  </div>
+  <script type="application/json" is:inline data-cp-json set:html={JSON.stringify(rows).replace(/</g, "\\u003c")}></script>
+</div>
+
+<script>
+  interface Row { [k: string]: string | boolean }
+  for (const root of document.querySelectorAll<HTMLElement>("[data-cprov]")) {
+    const sel = root.querySelector<HTMLSelectElement>("[data-cp-select]");
+    const flag = root.querySelector<HTMLElement>("[data-cp-flag]");
+    let rows: Row[] = [];
+    try { rows = JSON.parse(root.querySelector("[data-cp-json]")?.textContent || "[]"); } catch { rows = []; }
+    const by = new Map(rows.map((r) => [String(r.code), r]));
+    const fill = (code: string) => {
+      const r = by.get(code);
+      if (!r) return;
+      for (const el of root.querySelectorAll<HTMLElement>("[data-cp]")) el.textContent = String(r[el.dataset.cp ?? ""] ?? "—");
+      if (flag) flag.hidden = !r.flag;
+      for (const el of document.querySelectorAll<HTMLElement | SVGElement>(".pv, .pm-list li")) el.classList.toggle("sel", el.dataset.code === code);
+    };
+    sel?.addEventListener("change", () => { if (sel.value) document.dispatchEvent(new CustomEvent("province-select", { detail: sel.value })); });
+    document.addEventListener("province-select", (e) => {
+      const code = String((e as CustomEvent).detail ?? "");
+      if (sel && by.has(code)) { sel.value = code; fill(code); }
+    });
+  }
+</script>

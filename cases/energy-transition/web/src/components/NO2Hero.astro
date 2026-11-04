@@ -40,7 +40,7 @@ const surBiggest = !!(sur && biggest && biggest.short === sur.short);
 const topPark = risers.find((r) => r.class_last === TOP);
 const otherPark = risers.find((r) => r !== topPark);
 const sameTop = !!(topPark && sur && sur.class_last === TOP);
-const moved = (r) => `${r.short} (${r.province_name}) from ${int(r.value_base)} to ${int(r.value_last)}`;
+const moved = (r) => `${r.short} (${r.province_name})`;
 const topNote = sameTop ? ` ${topPark.short} now shows the same top colour as ${sur.short}${surBiggest ? ", the largest coal complex in the study's list" : ""}.` : "";
 const bright = H.neighbours_bright ?? [];
 const seaShare = H.sea?.share_under_first_break;
@@ -97,7 +97,7 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
     <figcaption id="no2-cap" class="caption">
       <b>Nitrogen dioxide (NO2) in the air over Indonesia, {mlabel(H.first)} to {mlabel(H.last)}.</b>
       {" "}It comes from burning fuel, in power plants, smelters and traffic, and it does not last long in the air, so it stays near where it is made.
-      {risers.length > 0 && <>{" "}Press play and watch {join(risers.map((r) => r.short))}: the {word(H.window)}-month average rose over {join(risers.map(moved))}, as the parks and their coal plants grew.{topNote}</>}
+      {risers.length > 0 && <>{" "}Press play and watch {join(risers.map(moved))}: the {word(H.window)}-month average rose over {risers.length > 1 ? "both" : "it"}.{topNote}</>}
       {" "}Each frame is the average of the {word(H.window)} months ending that month, so clouds and seasons do not flicker.
       The colours show how much nitrogen dioxide sits over each place, in {UNIT} (NO2 molecules above each square
       centimetre of ground); they do not show how much any plant emits. Over a park, its smelters add to its power

@@ -708,6 +708,8 @@ def stray_furniture() -> list[str]:
 # technical write-up. There is no fourth kind of page and no publication state — a case is
 # published or it is not in the register.
 CASE_PAGES = ("index.astro", "plain.astro", "article.astro")
+# A page beyond the three standard ones is allowed only by name, with its reason here.
+EXTRA_PAGES = {("energy-transition", "data.astro"): "the study's tools that don't bear on a car, moved out of the electric-car story on 4 November 2026"}
 
 
 def _forwards(f) -> bool:
@@ -737,7 +739,7 @@ def case_shape() -> list[str]:
             continue
         found = sorted(f.name for f in d.glob("*.astro"))
         missing = [w for w in CASE_PAGES if w not in found]
-        extra = [f for f in found if f not in CASE_PAGES]
+        extra = [f for f in found if f not in CASE_PAGES and (case, f) not in EXTRA_PAGES]
         if missing:
             problems.append(f"{case}: missing {', '.join(missing)}"
                             + (" — the plain-language page is the one a"

@@ -1,6 +1,6 @@
 ---
-// "Explore the data", on the energy case's main page after the story: the interactive tools, each under a one-line
-// caption, since the story above has already said what they show. Every province measure by measure (the map, its
+// The study's full set of tools, on the case's data page (pages/data.astro): the power-plant study the electric-car story
+// draws on, province by province, each under a one-line caption. Every province measure by measure (the map, its
 // list and a card for any one province; no single ranking, check 8 failed), who depends on mining, who built the coal,
 // the extra NO2 over every site, the comparison with CREA, the reported cut at Suralaya, solar farms seen from space,
 // the three published renewable shares rebuilt, who has electricity, and readiness against the scores here. A tool
@@ -49,7 +49,8 @@ const KONAWE = String(L.konawe ?? "").replace(/nickel parks?\b/g, (m) => m.repla
 const flag = (code) => (code === konaweProv ? "†" : "");
 // short credits under each chart, linked to the source; the full list is under Sources
 const cred = (ids) => credits(AR.sources, ids);
-const card = (c) => `#check-card-${c.number}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const card = (c) => `${CASE_BASE}/#check-card-${c.number}`;
 
 // ── every province: the map's measures and the card ────────────────────────────────────────────────────────────
 const CA = N.coal_added_by_province;
@@ -61,7 +62,7 @@ const mw = (v) => `${sint(v)} MW`;
 const TABS = [
   { id: "coal", label: "Coal added", title: `Coal power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: ADDED, ramp: "coal", zero: 0.5,
     fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded",
-    note: `A province shaded grey-blue lists less coal in the ${YC} book than in the ${Y0} book: a change in the records, not a plant closed. † Southeast Sulawesi: see its note in the coal part of the story above.` },
+    note: `A province shaded grey-blue lists less coal in the ${YC} book than in the ${Y0} book: a change in the records, not a plant closed. † Southeast Sulawesi: see its note under the map.` },
   { id: "clean", label: "Clean power added", title: `Clean power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: RADDED, ramp: "clean", zero: 0.5,
     fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded" },
   { id: "a", label: P.A.name, title: `${P.A.name}, score`, values: vals((p) => p.pillars.A), ramp: "clean", fixed: [0, 100], fmt: (v) => f(v, 0), bfmt: (v) => f(v, 0),
@@ -206,8 +207,8 @@ const ciName = CI ? `${CI}% interval` : "Interval";
 const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the energy transition from village records; each dot sets that score against ${lc(P.C.name)} here. ${D1.caution}`;
 ---
 <section class="wrap explore" id="explore" aria-labelledby="h-explore">
-  <h2 id="h-explore">Explore the data</h2>
-  <p class="deck">Every number behind the story, to look up yourself: hover over or tap a mark for its values, or open a table.</p>
+  <h2 id="h-explore">Every tool, every province</h2>
+  <p class="deck">Hover over or tap a mark for its values, or open a table.</p>
 
   <section class="tool" id="provinces" aria-labelledby="h-provinces">
     <h3 class="sub" id="h-provinces">Every province, measure by measure</h3>
@@ -241,7 +242,7 @@ const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the
         <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(p.code)}</th><td>{f(p.pillars.A, 1)}</td><td>{f(p.pillars.B, 1)}</td><td>{f(p.pillars.C, 1)}</td><td>{sint(ADDED[p.code])}</td><td>{sint(RADDED[p.code])}</td><td>{pc(p.exposure.X2, 1)}</td><td>{f(p.exposure.X3, 0)}</td></tr>))}</tbody>
       </table></div>
       <p class="tw-hint">Scroll the table sideways for more columns.</p>
-      <p class="small">† Southeast Sulawesi: ESDM's books and the plant register disagree on its coal; see <a href="#konawe">the note</a>.</p>
+      <p class="small">† Southeast Sulawesi: ESDM's books and the plant register disagree on its coal; see <a href={`${CASE_BASE}/#konawe`}>the note</a>.</p>
     </details>
     <p class="src">Sources: {cred(["bps", "gem"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
   </section>

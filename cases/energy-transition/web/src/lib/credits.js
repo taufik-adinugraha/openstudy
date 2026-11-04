@@ -17,6 +17,17 @@ export const SHORT = {
   "core-nickel": "CORE Indonesia, via Bisnis", "comtrade-mhp": "UN Comtrade (Indonesia's customs data)", "kontan-kni": "Kontan",
   "cnbc-mhp": "CNBC Indonesia", "katadata-hli": "KatadataOTO", "kumparan-hli": "kumparanOTO", "swarajya-hli": "Swarajya",
   "kompas-kona": "Kompas", "kompas-bahlil": "Kompas", "btechnoz-dragon": "Bloomberg Technoz",
+  // car.json's sources: what an owner meets
+  "heesi-2025": "ESDM's handbook", tariff: "Kompas TV", "tariff-pln": "Kontan, quoting PLN", night: "Liputan6", "hcs-use": "SitusEnergi", hcs3: "Pikiran Lampung", upgrade: "detikFinance",
+  "pln-ev": "PLN", fee: "ESDM", petrol: "Okezone", "va-split": "CNBC Indonesia", "va-7700": "CNBC Indonesia", "icct-charge": "ICCT", "installer-va": "Titantek", "wuling-2200": "Kompas",
+  "atto-wall": "detikOto", "atto-time": "detikOto", "public-use": "Periskop", "pln-stat": "PLN", chargers: "DataIndonesia, from ESDM", "charger-pln": "Akurat", "ratio-esdm": "Uzone, quoting ESDM",
+  "ratio-bkpm": "Republika", "cars-kemenperin": "Kompas", "charger-plan": "CNN Indonesia", "lebaran-day": "RRI", "lebaran-routes": "Pikiran Lampung", "sales-2025": "Jawa Pos, from Gaikindo",
+  "sales-2026": "Jawa Pos, from Gaikindo", "market-2026": "Gaikindo", "atto-price": "BYD", "aira-price": "Otosia", "incentive-end": "CNN Indonesia", "incentive-new": "Kompas.id", "odd-even": "Kompas",
+  "road-tax": "Kompas", target: "ESDM", "wb-pv": "World Bank", gsa: "Global Solar Atlas", "roof-price": "PT ICA", "roof-kit": "Suryaqua", "roof-rule": "ESDM Regulation 2/2024", "roof-quota": "Bloomberg Technoz",
+  "va-kompas": "Kompas", "charger-private": "Kompas", carvaganza: "Carvaganza", "viva-roof": "VIVA", "dpr-roof": "Indonesia's parliament, research note",
+  fe: "US EPA and Department of Energy, fueleconomy.gov", tcl: "US EPA test records", cycles: "US EPA", thomas: "Thomas, Oak Ridge National Laboratory", "doe-gas": "US Department of Energy", "doe-ev": "US Department of Energy",
+  "doe-hot": "US Department of Energy", "doe-tests": "US Department of Energy", "epa-range": "US EPA", aaa: "AAA", tomtom: "TomTom", "pln-stat-2024": "PLN, Statistics 2024", "emission-cap": "Kontan, quoting ESDM",
+  "roof-count": "Bloomberg Technoz", "roof-car": "Masko Electrical", "iesr-night": "Kontan, quoting IESR", "batt-price": "Builder.id",
 };
 const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu", "owid-ember"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code

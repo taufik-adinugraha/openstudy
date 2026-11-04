@@ -28,11 +28,26 @@ import { KIND, FUEL, byCode } from "../lib/defs.js";
 import { needed, found, context, altName } from "../lib/checks.js";
 import { credits } from "../lib/credits.js";
 import CX from "../data/context.json";
+import CR from "../data/car.json";
+import EF from "../data/efficiency.json";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+// the energy proof: its own plan and checks, written up after the power-plant study's
+const CHN = EF.chain, CAP_YEARS = "2023 to 2024";
+const EFF_ROWS = [["Plain petrol, city", "petrol", "city"], ["Plain petrol, highway", "petrol", "highway"], ["Hybrid, city", "hybrid", "city"], ["Hybrid, highway", "hybrid", "highway"], ["Electric, city", "electric", "city"], ["Electric, highway", "electric", "highway"]].map(([label, g, k]) => ({ label, x: EF.wheels[g][k] }));
+const E_RESULT = {
+  "E-1": `Median ${f(EF.twin_summary.median, 2)} times, lowest ${f(EF.twin_summary.min, 2)}, highest ${f(EF.twin_summary.max, 2)}, across ${EF.twin_summary.n} twins`,
+  "E-2": `${EF.extremes.hungriest_ev}, ${f(EF.extremes.hungriest_ev_kwh, 1)} kWh; ${EF.extremes.thriftiest_petrol}, ${f(EF.extremes.thriftiest_petrol_kwh, 1)} kWh, per hundred km`,
+  "E-3": `${pc(EF.checks[2].got.under_half)} of ${int(EF.checks[2].got.n)} under half; median ${pc(EF.checks[2].got.city, 1)} city, ${pc(EF.checks[2].got.highway, 1)} highway`,
+  "E-4": `Median ${pc(EF.checks[3].got.city, 1)} city, ${pc(EF.checks[3].got.highway, 1)} highway`,
+  "E-5": `Petrol ${pc(EF.checks[4].got.petrol_city_worse, 1)}; electric ${pc(EF.checks[4].got.electric_city_better, 1)}`,
+  "E-6": `${cap(word(EF.hot.n_electric))} electric configuration qualified`,
+  "E-7a": `${pc(CHN.wuling.coal_less, 1)} below the Brio`,
+  "E-7b": `${pc(-CHN.same_size.coal_less, 1)} above the Brio`,
+};
 const L = S.lead;
 const N = L.numbers;
 const P = AR.pillars;
@@ -699,6 +714,56 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             </table></div>
           </div>
         ))}
+
+        <h2 id="efficiency">The energy proof: does an electric car use less energy, and why?</h2>
+        <p>A separate study behind part two of the story. Its plan and pass marks were fixed on {EF.fetched} before any check ran, four dated changes followed when the first run of the code checks missed, before any check result was seen, and one input was corrected after the results. It uses US government test records, the only open, car-by-car lab records we found, then traces the result back through Indonesia's own fuel and power statistics.</p>
+        <h3 id="eff-data">Data</h3>
+        <p>The fueleconomy.gov vehicle file ({int(EF.per_gallon.n)} electric records carry both MPGe and kWh, and their median product gives the {f(EF.per_gallon.median, 3)} kWh a gallon used here). The EPA's test car lists for model years {EF.years[0]} to {EF.years[1]}, {int(EF.tests_seen.rows)} rows. The same lists for {EF.gates.old_petrol.years}, to check the code. The EPA's second-by-second speed traces for the city (UDDS), highway (HWFET) and hot (SC03) tests. ESDM's conversion table and PLN's statistics for fuel burned and electricity made in {CR.coal.year}.</p>
+        <h3 id="eff-method">Method</h3>
+        <p><b>Twins.</b> A twin is a make and base model the EPA lists in one model year, from 2012 on, as both battery-electric and plain petrol, in the latest year both exist. The match is the EPA's own base-model field, exact, plus two pairs whose names differ only by the electric suffix: Fiat 500 and 500e, Ford F150 and F-150 Lightning. Within each twin the thirstiest electric version is set against the thriftiest petrol version, on the EPA's combined label figures, converted to kWh per hundred km.</p>
+        <p><b>Energy at the wheels.</b> The method of Thomas (Oak Ridge National Laboratory, 2014). From each test's equivalent test weight M and target coefficients A, B, C, drag is Fd = A + BV + CV². Over the speed trace the force at the wheels is Fd + Ma; tractive energy is its integral over distance where it is positive; braking energy is the rest. Tractive energy equals drag energy plus braking energy for any trace that starts and ends at rest. The share reaching the wheels is tractive energy over energy put in. The story's chart uses drag energy over energy put in, which can't count recovered energy twice. Only measured tests are used: analytically derived results, police vehicles and cold tests are out. A configuration is make, model, weight and A, B, C; several tests of one configuration count once, at their median.</p>
+        <p><b>Electric energy.</b> The EPA's unadjusted lab figures in the vehicle file, measured at the wall. The test list gives only each electric car's weight and coefficients, because its result column mixes units and adjustments between makers ({EF.tests_seen["electric city rows against the lab figure"]} of the rows with a matching lab figure).</p>
+        <p><b>Fuel burned in Indonesia.</b> Coal plants: PLN's fuel table against the electricity from PLN's own coal plants gives {f(CR.kg_coal_per_kwh, 3)} kg per kWh, and with ESDM's average coal factor, {pc(CHN.eta_coal, 1)}. A note on that table says it covers PLN's, leased, IPP and project plants. Gas and oil plants: PLN's gas and oil burned against the electricity from its gas, combined-cycle, gas-engine and diesel plants give {pc(CHN.eta_gas_oil, 1)}. Wires: ESDM's {f(CR.coal.loss_pct, 1)}%. Clean power counts as no fuel. Fuel burned per kWh at the socket is {f(CHN.per_socket_grid, 2)} kWh on the {CR.grid.year} grid and {f(CHN.per_socket_coal, 2)} on an all-coal grid. Petrol is {f(CHN.petrol_kwh_l, 2)} kWh a litre on ESDM's factors, so that coal and petrol sit on one basis. The car the size of a Brio takes the Brio's energy, on the EPA's {f(EF.kwh_l, 2)} kWh a litre, the basis of the twins' ratio, divided by the twins' median. Its fuel burned is then counted on ESDM's factors, against the Brio's fuel on ESDM's factors.</p>
+        <h3 id="eff-gates">Checks on the code</h3>
+        <p>Before any result counted, the code had to match the paper. The {EF.gates.leaf.car}'s energy at the wheels on the city test: {f(EF.gates.leaf.wheels_kwh, 2)} kWh per hundred km against {f(EF.gates.leaf.want_kwh, 2)} from the paper's {int(CR.proof.thomas_kj)} kJ over {f(EF.cycles.city.km, 2)} km ({f(100 * EF.gates.leaf.off, 1)}%; the limit was 2%). The median plain petrol configuration on the {EF.gates.old_petrol.years} lists: {pc(EF.gates.old_petrol.city, 1)} city ({int(EF.gates.old_petrol.n_city)} configurations) and {pc(EF.gates.old_petrol.highway, 1)} highway ({int(EF.gates.old_petrol.n_highway)}), inside the paper's model-year 2013 ranges of {pc(EF.gates.old_petrol.want_city[0], 1)}–{pc(EF.gates.old_petrol.want_city[1], 1)} and {pc(EF.gates.old_petrol.want_highway[0], 1)}–{pc(EF.gates.old_petrol.want_highway[1], 1)}.</p>
+        <h3 id="eff-changes">What changed after the plan, before any result</h3>
+        <ul>
+          <li><b>The Leaf check.</b> The plan said the code must reproduce the paper's Leaf values, {pc(EF.first_run.leaf_paper_city)} city and {pc(EF.first_run.leaf_paper_highway)} highway, from the {EF.first_run.leaf_list} list. It gave {pc(EF.first_run.leaf_city, 1)} and {pc(EF.first_run.leaf_highway, 1)}. The paper's values use Argonne's measured energy, not the list's, so the plan had named the wrong record. The check became the two above, on what the code itself computes.</li>
+          <li><b>Electric results.</b> The plan's reading of the list's electric column agreed with the EPA's lab figures in {EF.first_run.units_agree} of {EF.first_run.units_compared} cases, short of the {pc(EF.first_run.units_mark)} required. As the plan said, those rows weren't used. Electric energy comes from the lab figures instead.</li>
+          <li><b>Name matching.</b> Exact names lost about a third of city tests, and nearly every Mercedes, Nissan, Mazda, Genesis and Infiniti. A test now also matches on make, model family and engine size; if both a plain and a hybrid version fit, it's left out.</li>
+          <li><b>The heat test.</b> Electric rows on the hot test count only where the same car's city row agrees with the lab figure within 5%. If fewer than ten qualify, the check is recorded as not run. {cap(word(EF.hot.n_electric))} qualified.</li>
+        </ul>
+        <p><b>After the results.</b> The plan named {f(EF.first_run.loss_planned, 1)}% lost in the wires, which is ESDM's figure for the 2025 review. Its table for {CR.coal.year} says {f(CR.coal.loss_pct, 2)}%, so that row is used. It moved E-7b from {pc(EF.first_run.e7b_with_planned_loss, 1)} to {pc(-CHN.same_size.coal_less, 1)} above the Brio; no outcome changed.</p>
+        <h3 id="eff-results">Results</h3>
+        <div class="tw"><table class="vals fit">
+          <thead><tr><th scope="col">Check</th><th scope="col">Question</th><th scope="col">Pass mark</th><th scope="col">Result</th><th scope="col">Outcome</th></tr></thead>
+          <tbody>{EF.checks.map((c) => <tr><th scope="row" class="l">{c.id}</th><td class="l">{c.q}</td><td class="l">{c.mark}</td><td class="l">{E_RESULT[c.id]}</td><td class="l"><b>{c.pass === true ? "Passed" : c.pass === false ? "Failed" : "Not run"}</b></td></tr>)}</tbody>
+        </table></div>
+        <div class="tw"><table class="vals fit">
+          <thead><tr><th scope="col">Group, test</th><th scope="col">Configurations</th><th scope="col">Used, kWh per hundred km (median)</th><th scope="col">At the wheels: median</th><th scope="col">5th percentile</th><th scope="col">95th percentile</th><th scope="col">Against air and tyres: median</th><th scope="col">Braking, of energy at the wheels</th></tr></thead>
+          <tbody>{EFF_ROWS.map((r) => <tr><th scope="row" class="l">{r.label}</th><td>{int(r.x.wheels_share.n)}</td><td>{f(r.x.used_kwh.median, 1)}</td><td>{pc(r.x.wheels_share.median, 1)}</td><td>{pc(r.x.wheels_share.p5, 1)}</td><td>{pc(r.x.wheels_share.p95, 1)}</td><td>{pc(r.x.drag_share.median, 1)}</td><td>{pc(r.x.brake_of_wheels, 1)}</td></tr>)}</tbody>
+        </table></div>
+        <p>Against the official statements: the US government puts a petrol car at {CR.proof.doe_lo}–{CR.proof.doe_hi}% and an electric car at over {CR.proof.doe_ev}%. Shares above 100% come from energy recovered in braking reaching the wheels a second time, as the paper explains for the Leaf.</p>
+        <h3 id="eff-sens">Other readings, worked out after the results</h3>
+        <ul>
+          <li>How firm the fuel count is. On the Java rows of PLN's tables, coal plants reach {pc(CHN.ends.java.eta, 1)}; ESDM's handbook gives PLN's plants an average thermal efficiency of {f(CR.chain.thermal_2024, 2)}% in {CR.coal.year}, method unstated. At those ends, the car the size of a Brio burns from {pc(CHN.ends.java.same_grid_less, 1)} below the Brio to {pc(-CHN.ends.official.same_grid_less, 1)} above on the {CR.grid.year} grid, and from {pc(CHN.ends.java.same_coal_less, 1)} below to {pc(-CHN.ends.official.same_coal_less, 1)} above on all coal. The Wuling runs from {pc(CHN.ends.java.wuling_grid_less, 1)} to {pc(CHN.ends.official.wuling_grid_less, 1)} below on the grid, and {pc(CHN.ends.java.wuling_coal_less, 1)} to {pc(CHN.ends.official.wuling_coal_less, 1)} below on all coal.</li>
+          <li>The two energy bases. ESDM counts a litre of petrol as {f(CHN.petrol_kwh_l, 2)} kWh and the EPA as {f(EF.kwh_l, 2)}. Mixing them, setting the all-coal car on ESDM's coal factor against the Brio on the EPA's petrol figure, gives {pc(-CHN.coal_vs_epa_brio, 1)} above the Brio.</li>
+          <li>Making the car. The climate rows for the car the size of a Brio keep the Wuling's {f(CHN.rest_g_km, 1)} g per km for making the car and battery. Scaled up with its energy, they are {f(CHN.scaled_making.frozen, 1)}% and {f(CHN.scaled_making.all_coal, 1)}%.</li>
+          <li>Close names the rule leaves out: {EF.near_twins.map((t) => `${t.make} ${t.ev} and ${t.petrol}, ${f(t.ratio, 2)} times`).join("; ")}.</li>
+          <li>With each twin's median versions in place of the hardest match, the median ratio is {f(EF.twin_summary.typical, 2)}, and the all-coal car the size of a Brio burns {pc(CHN.typical.coal_less, 1)} less fuel than the Brio. E-7b would still miss its mark.</li>
+          <li>The Brio and the Wuling, on the same energy basis, are {f(EF.twin_summary.wuling_ratio, 2)} times apart, above all {EF.twin_summary.n} twins. The ICCT's table gives the Wuling {f(CR.proof.air_m2, 1)} square metres of footprint and {CR.proof.air_kw} kW against the Brio's {f(CR.proof.brio_m2, 1)} and {CR.proof.brio_kw}.</li>
+          <li>Climate-warming gas for the car the size of a Brio, on the ICCT's other figures: {f(CHN.stress_same_size.frozen.pct_less, 1)}% below the Brio on the {CR.grid.year} grid and {f(CHN.stress_same_size.all_coal.pct_less, 1)}% on all coal. The ICCT's coal factor is the IPCC's global median. At ESDM's emission caps for coal plants in {CAP_YEARS}, {int(CR.proof_caps.lo)} to {int(CR.proof_caps.hi)} g per kWh, the all-coal figure runs from {f(CHN.stress_same_size.cap_lo.pct_less, 1)}% below to {f(-CHN.stress_same_size.cap_hi.pct_less, 1)}% above. Caps are limits, not measurements.</li>
+          <li>{cap(word(EF.petrol_above_35.n))} plain petrol configurations look like hybrids under a plain name ({join(EF.petrol_above_35.names)}). Without them the city median is {pc(EF.petrol_above_35.city_median_without, 2)}, against {pc(EF.wheels.petrol.city.wheels_share.median, 2)}.</li>
+          <li>{EF.electric_worse_in_city.bmw} of the {EF.traffic.electric.city_worse} electric configurations that used more in the city than on the highway are BMWs, so the count in E-5 is sensitive to how many versions one maker lists.</li>
+        </ul>
+        <h3 id="eff-limits">Limits</h3>
+        <ul>
+          <li>US cars, US test fuel, US speed traces. We found no Indonesian lab data. The city test averages {f(EF.cycles.city.kmh, 1)} km/h.</li>
+          <li>Twins share a model name, not necessarily a body or a platform. The list's own rows are what's compared, and battery weight counts against the electric twin.</li>
+          <li>{int(EF.tests_seen["name not matched or ambiguous"])} test rows couldn't be matched to a plain or hybrid car and {int(EF.tests_seen["electric with no clear lab figure"])} electric configurations had no clear lab figure. All were left out.</li>
+          <li>Fuel burned covers the car and the plant, not drilling, refining, mining or shipping. ESDM's average heat value may differ from the coal PLN burns, and the coal table and the electricity it's set against may not cover the same plants.</li>
+          <li>The EPA's records can't separate an electric car's brake losses from its other losses, or test its air conditioning here.</li>
+        </ul>
 
         <h2 id="limits">Limits</h2>
         <ul>

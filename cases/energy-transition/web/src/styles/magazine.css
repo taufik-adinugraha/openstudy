@@ -1,0 +1,251 @@
+/* The electric-car story, set as a magazine feature: a big opening, a roomy serif column, part openers, one highlighted
+   answer per part, numbers given room of their own, side notes, and figures that step out of the column. Colours come from
+   the case's tokens, so both themes follow. */
+
+.progress { position: fixed; top: 0; left: 0; z-index: 40; height: 3px; width: 100%; transform-origin: left center; transform: scaleX(var(--read, 0)); background: var(--accent); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .progress { display: none; } }
+
+/* ── the cover ─────────────────────────────────────────────────────────────────────────────────────── */
+.cover { max-width: 62rem; margin: 0 auto; padding: clamp(32px, 7vh, 80px) clamp(16px, 4vw, 32px) 0; }
+.cover .eyebrow { margin-bottom: 1.1rem; }
+.cover h1 { font-family: var(--font-display); font-size: clamp(2.5rem, 7.4vw, 5rem); line-height: 1.02; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 1.2rem; max-width: 15ch; text-wrap: balance; }
+.cover .standfirst { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.25rem, 2.2vw, 1.55rem); line-height: 1.42; margin: 0 0 1rem; max-width: 40em; color: var(--ink); }
+.cover .asof { margin: 0 0 clamp(22px, 4vh, 36px); }
+.cover .charge { margin-bottom: clamp(22px, 4vh, 36px); }
+.cover .glance { max-width: none; font-family: "Newsreader", Georgia, serif; }
+@media (min-width: 58rem) {
+  .cover .glance { display: block; columns: 2; column-gap: 2.4rem; padding: 1.2rem 1.5rem; }
+  .cover .glance > div { break-inside: avoid; margin-bottom: 0.95rem; }
+  .cover .glance > div:last-child { margin-bottom: 0; }
+}
+
+/* ── the reading column ────────────────────────────────────────────────────────────────────────────── */
+.mag { max-width: 41rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 20px); font-family: "Newsreader", Georgia, serif; }
+:where(.mag) p, :where(.mag) li { font-size: clamp(1.14rem, 1.05rem + 0.3vw, 1.26rem); line-height: 1.68; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+:where(.mag) p { margin: 0 0 1.05em; }
+.mag p b, .mag li b { color: var(--ink); font-weight: 600; }
+.mag .lede { margin-top: clamp(30px, 6vh, 60px); }
+.mag .lede::first-letter { font-family: var(--font-display); font-weight: 700; font-size: 3.9em; line-height: 0.82; float: left; padding: 0.08em 0.1em 0 0; color: var(--accent); }
+.mag a { text-underline-offset: 0.15em; }
+
+/* a part: its number, then its headline */
+.part { margin: clamp(60px, 11vh, 108px) 0 1.1rem; padding-top: 1.2rem; border-top: 3px solid var(--accent); }
+.part-n { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.55rem; }
+.part h2 { font-family: var(--font-display); font-size: clamp(1.85rem, 4.4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; font-weight: 700; margin: 0; text-wrap: balance; color: var(--ink); }
+.anchor { display: block; position: relative; top: calc(-1 * var(--hdr, 45px)); visibility: hidden; height: 0; }
+
+/* the answer the part gives, in one sentence: readable on its own by someone skimming */
+.mag p.pull { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.32rem, 1.1rem + 0.9vw, 1.62rem); line-height: 1.34; font-weight: 600; color: var(--ink); border-left: 4px solid var(--accent); padding: 0.1rem 0 0.1rem 1.05rem; margin: 1.05rem 0 1.35rem; }
+.mag p.pull .srcin { display: block; margin-top: 0.4rem; font-weight: 400; white-space: normal; }
+.srcin { font-size: 0.72rem; }
+
+.mag h3.mh { font-family: var(--font-display); font-size: 1.28rem; line-height: 1.25; font-weight: 700; margin: 2rem 0 0.55rem; color: var(--ink); }
+
+/* numbers given room of their own */
+.bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; margin: 1.5rem 0 1.6rem; }
+.bignum { padding: 16px 18px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); display: grid; gap: 0.2rem; align-content: start; }
+.bignum .k { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem; color: var(--ink-muted); line-height: 1.35; }
+.bignum .v { font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+.bignum .u { font-family: "IBM Plex Sans", sans-serif; font-size: 0.9rem; line-height: 1.4; color: var(--ink); }
+.bignum.pet .v { color: color-mix(in srgb, var(--ink-muted) 60%, var(--ink)); }
+.bignum.coalv .v { color: var(--coal); }
+.bignum.ev .v { color: var(--access); }
+.bignums-note { font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; line-height: 1.5; color: var(--ink-muted); margin: -0.9rem 0 1.5rem !important; }
+
+/* a side note: in the margin on wide screens, in the flow on narrow ones */
+.side { border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); padding: 14px 16px; margin: 1.4rem 0 1.6rem; font-family: "IBM Plex Sans", sans-serif; }
+.side .side-k { display: block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; }
+.side .side-h { display: block; font-family: var(--font-display); font-size: 1.08rem; font-weight: 700; line-height: 1.25; margin-bottom: 0.45rem; color: var(--ink); }
+.mag .side p { font-family: "IBM Plex Sans", sans-serif; font-size: 0.93rem; line-height: 1.55; margin: 0 0 0.6rem; }
+.mag .side p:last-child { margin-bottom: 0; }
+@media (min-width: 82rem) {
+  .side.margin { float: right; clear: right; width: 16rem; margin: 0.3rem -18.5rem 1rem 1.5rem; }
+}
+
+/* figures */
+.mag .pfig { margin: 1.6rem 0 1.8rem; }
+.mag .pfig.step { margin-left: calc(-1 * min(9rem, max(0px, (100vw - 41rem) / 2 - 1rem))); margin-right: calc(-1 * min(9rem, max(0px, (100vw - 41rem) / 2 - 1rem))); }
+.mag .pfig .chartbox .cw svg { max-width: 100%; }
+.mag .flowfig .node { font-family: "IBM Plex Sans", sans-serif; }
+.mag figure p, .mag .pfig p { font-size: inherit; }
+.mag .psrc { font-size: 0.72rem; line-height: 1.5; margin: 8px 0 0; color: var(--ink-muted); }
+.bleed { max-width: 72rem; margin: 2rem auto; padding: 0 clamp(16px, 4vw, 32px); }
+
+/* grams per km: petrol against electric, three sizes of car */
+.gkm { display: grid; gap: 1rem; margin: 0.4rem 0 0.2rem; font-family: "IBM Plex Sans", sans-serif; }
+.gkm-h { font-size: 0.86rem; font-weight: 600; color: var(--ink); margin-bottom: 0.25rem; }
+.gkm-r { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.6rem; align-items: center; font-size: 0.8rem; color: var(--ink-muted); margin-bottom: 3px; }
+.gkm-t { position: relative; height: 18px; background: color-mix(in srgb, var(--ink-muted) 9%, transparent); border-radius: 0 3px 3px 0; }
+.gkm-b { position: absolute; inset: 0 auto 0 0; border-radius: 0 3px 3px 0; }
+.gkm-b.p { background: color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); }
+.gkm-b.e { background: var(--access); }
+.gkm-b.e2 { background: color-mix(in srgb, var(--access) 42%, var(--surface)); }
+.gkm-v { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 6px; font-size: 0.78rem; color: var(--ink); white-space: nowrap; }
+
+/* the ladder: how much less than petrol, as the grid changes */
+.ladder { display: grid; gap: 0.75rem; font-family: "IBM Plex Sans", sans-serif; margin: 0.5rem 0 0.2rem; }
+.lad-l { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: 0.88rem; line-height: 1.35; color: var(--ink); margin-bottom: 4px; }
+.lad-l b { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+.lad-w { display: block; font-size: 0.76rem; color: var(--ink-muted); font-weight: 400; }
+.lad-t { position: relative; height: 16px; background: color-mix(in srgb, var(--ink-muted) 9%, transparent); border-radius: 0 3px 3px 0; overflow: hidden; }
+.lad-b { position: absolute; inset: 0 auto 0 0; background: var(--clean); }
+.lad-b.b2 { background: color-mix(in srgb, var(--clean) 45%, var(--surface)); }
+.lad-b.ours { background: color-mix(in srgb, var(--clean) 62%, var(--coal)); }
+
+/* the day: when the sun makes power, and where the car is */
+.day { font-family: "IBM Plex Sans", sans-serif; }
+.day svg { display: block; width: 100%; height: auto; }
+.day .sun { fill: color-mix(in srgb, #E8B23A 72%, var(--surface)); }
+.day .away { fill: color-mix(in srgb, var(--ink-muted) 28%, var(--surface)); }
+.day .home { fill: color-mix(in srgb, var(--access) 55%, var(--surface)); }
+.day .ax { stroke: var(--hairline); stroke-width: 1; }
+.day text { font-family: "IBM Plex Sans", sans-serif; font-size: 12px; fill: var(--ink-muted); }
+.day text.b { fill: var(--ink); font-weight: 600; }
+
+/* ── the tools ─────────────────────────────────────────────────────────────────────────────────────── */
+.calc { margin: 1.8rem 0 2rem; padding: clamp(14px, 2.4vw, 22px); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline)); border-radius: 12px; background: var(--surface); font-family: "IBM Plex Sans", sans-serif; }
+.calc-cap { display: grid; gap: 2px; margin-bottom: 14px; }
+.calc-kicker { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.calc-title { font-family: var(--font-display); font-size: clamp(1.25rem, 2.6vw, 1.55rem); font-weight: 700; line-height: 1.2; color: var(--ink); }
+.calc-grid { display: grid; gap: 18px; }
+.mag .calc { margin-left: calc(-1 * min(9rem, max(0px, (100vw - 41rem) / 2 - 1rem))); margin-right: calc(-1 * min(9rem, max(0px, (100vw - 41rem) / 2 - 1rem))); }
+@media (min-width: 58rem) { .calc .calc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; } }
+.calc-row { display: grid; gap: 5px; margin-bottom: 12px; }
+.calc label, .calc legend { font-size: 0.88rem; font-weight: 500; color: var(--ink); line-height: 1.35; }
+.calc-hint { font-size: 0.78rem !important; line-height: 1.45 !important; color: var(--ink-muted) !important; margin: 0 !important; }
+.calc-slide { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem; gap: 10px; align-items: center; }
+.calc output { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; text-align: right; color: var(--ink); }
+.calc input[type="range"] { width: 100%; accent-color: var(--accent); }
+.calc select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 0.88rem; }
+.calc-seg { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.calc-seg legend { padding: 0; margin-bottom: 5px; float: left; width: 100%; }
+.calc-seg label { position: relative; cursor: pointer; }
+.calc-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.calc-seg span { display: inline-block; padding: 0.4rem 0.85rem; border: 1px solid var(--hairline); border-radius: 999px; font-size: 0.85rem; color: var(--ink-muted); background: var(--surface-raised); }
+.calc-seg input:checked + span { color: var(--ground); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.calc-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vs-col { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface-raised); align-content: start; }
+.vs-l { font-size: 0.8rem; color: var(--ink-muted); }
+.vs-n { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.25rem, 3.2vw, 1.75rem); line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); }
+.vs-u { font-size: 0.8rem; color: var(--ink-muted); }
+.vs-bar { display: block; height: 7px; margin-top: 7px; border-radius: 4px; background: color-mix(in srgb, var(--ink-muted) 12%, transparent); overflow: hidden; }
+.vs-bar i { display: block; height: 100%; border-radius: 4px; transition: width .25s ease; }
+.vs-pump .vs-bar i { background: color-mix(in srgb, var(--ink-muted) 75%, var(--surface)); }
+.vs-plug .vs-bar i { background: var(--access); }
+.calc-says { font-family: "Newsreader", Georgia, serif !important; font-size: 1.18rem !important; line-height: 1.4 !important; color: var(--ink) !important; margin: 12px 0 8px !important; }
+.calc-says b { font-weight: 600; }
+.calc-sub { font-size: 0.78rem !important; line-height: 1.5 !important; color: var(--ink-muted) !important; margin: 0 !important; }
+.roof-res { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
+.roof-res div { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface-raised); }
+.roof-res dt { font-size: 0.78rem; color: var(--ink-muted); }
+.roof-res dd { margin: 2px 0 0; font-size: 0.9rem; color: var(--ink); }
+.roof-res dd b { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.01em; }
+.roof-res div:last-child dd b { font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .vs-bar i { transition: none; } }
+
+/* a province, read for an electric car */
+.cprov { margin: 1.4rem 0 1.8rem; padding: clamp(14px, 2.4vw, 20px); border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); font-family: "IBM Plex Sans", sans-serif; }
+.cprov-pick { display: grid; gap: 5px; margin-bottom: 12px; }
+.cprov-pick label { font-size: 0.88rem; font-weight: 500; color: var(--ink); }
+.cprov-pick select { max-width: 22rem; padding: 0.5rem 0.6rem; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 0.92rem; }
+.mag .cprov p, .cprov p { font-family: "IBM Plex Sans", sans-serif; }
+.cprov p.cprov-big { font-family: "Newsreader", Georgia, serif !important; font-size: 1.3rem; line-height: 1.36; color: var(--ink); margin: 0 0 0.5rem; }
+.cprov-n { color: var(--access) !important; white-space: nowrap; }
+.cprov p.cprov-how { font-size: 0.86rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 12px; }
+.cprov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 8px; margin: 0 0 10px; }
+.cprov-stats div { padding: 9px 11px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-raised); display: grid; gap: 2px; align-content: start; }
+.cprov-stats dt { font-size: 0.74rem; line-height: 1.3; color: var(--ink-muted); }
+.cprov-stats dd { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; color: var(--ink); }
+.cprov p.cprov-note { font-size: 0.78rem; line-height: 1.5; color: var(--ink-muted); margin: 0 0 6px; }
+
+/* the top of the end matter */
+.endmatter { margin-top: clamp(64px, 11vh, 110px); padding-top: 1.2rem; border-top: 1px solid var(--hairline); }
+.explore-car { margin-top: clamp(64px, 11vh, 110px); padding-top: clamp(28px, 4vh, 44px); border-top: 3px solid var(--accent); }
+.car-table td.bt-no { color: var(--access); font-weight: 600; }
+.secnav { margin-top: clamp(26px, 5vh, 44px); }
+
+.bignums.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.2rem), 1fr)); }
+.bignums.four .bignum .v { font-size: clamp(1.3rem, 3.4vw, 1.7rem); }
+.mag .side p .srcin { white-space: normal; }
+.mag .srcin { white-space: normal; }
+.day .disc { fill: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.day text.b2 { fill: var(--ink); font-size: 11.5px; }
+.why-gas > summary { cursor: pointer; font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--accent); }
+.why-gas p { font-size: 1rem; line-height: 1.6; margin-top: 0.6rem; }
+.why-gas { margin: 1rem 0 1.4rem; padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: 10px; }
+
+/* Explore, on the story page */
+.explore-car h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 10px; }
+.explore-car .deck { font-size: clamp(1.02rem, 1.5vw, 1.12rem); line-height: 1.5; color: var(--ink); max-width: 46rem; margin: 0; }
+.explore-car .tool { margin-top: clamp(36px, 5vh, 56px); }
+.explore-car h3.sub { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; margin: 0 0 8px; }
+.explore-car .cap { max-width: 46rem; margin: 0 0 12px; color: var(--ink-muted); }
+.explore-car .small, .explore-car p.small { font-size: 0.88rem; color: var(--ink-muted); max-width: 46rem; }
+.explore-car .src { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 6px 0 0; }
+.explore-car .bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
+.explore-car .cprov { margin: 12px 0 0; }
+
+/* The twins: one row a model, petrol and electric on one scale; every row links to the EPA's own comparison */
+.k-tw-e, .k-tw-p, .k-u-job, .k-u-brake, .k-u-lost, .k-f-p, .k-f-c, .k-f-g { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+.k-tw-e, .k-tw-p { border-radius: 50%; }
+.k-tw-e, .k-u-job, .k-f-g { background: var(--access); }
+.k-tw-p, .k-f-p { background: var(--ink-muted); }
+.k-u-brake, .k-f-c { background: var(--coal); }
+.k-u-lost { background: color-mix(in srgb, var(--ink-muted) 50%, var(--surface)); }
+.twins { display: grid; gap: 1px; margin-top: 0.5rem; font-family: "IBM Plex Sans", sans-serif; }
+.twr { display: grid; grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr) 4.2rem; gap: 0.6rem; align-items: center; min-height: 26px; padding: 2px 4px; border-radius: 4px; color: var(--ink); text-decoration: none; font-size: 0.82rem; }
+.twr:hover, .twr:focus-visible { background: color-mix(in srgb, var(--ink-muted) 12%, transparent); }
+.twr-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.twr-n small { color: var(--ink-muted); font-size: 0.72rem; }
+.twr-t { position: relative; height: 14px; display: block; }
+.twr-l { position: absolute; top: 6px; height: 2px; background: color-mix(in srgb, var(--ink-muted) 45%, var(--surface)); }
+.twr-d { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+.twr-d.e { background: var(--access); }
+.twr-d.p { background: var(--ink-muted); }
+.twr-x { text-align: right; font-size: 0.78rem; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.twr-axis { display: grid; grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr) 4.2rem; gap: 0.6rem; padding: 0 4px; margin-top: 0.3rem; font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; color: var(--ink-muted); }
+.twr-ticks { position: relative; height: 1.1rem; border-top: 1px solid var(--hairline); }
+.twr-ticks i { position: absolute; top: 2px; transform: translateX(-50%); font-style: normal; }
+.twr-ticks i:first-child { transform: none; }
+.twin-table { margin-top: 0.9rem; font-family: "IBM Plex Sans", sans-serif; }
+.twin-table > summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--accent); }
+.twin-table table { font-size: 0.78rem; margin-top: 0.5rem; }
+@media (max-width: 34rem) {
+  .twr { grid-template-columns: minmax(0, 1fr) 3.8rem; grid-template-areas: "n x" "t t"; row-gap: 1px; padding: 4px; }
+  .twr-n { grid-area: n; } .twr-x { grid-area: x; } .twr-t { grid-area: t; }
+  .twr-axis { grid-template-columns: minmax(0, 1fr); } .twr-axis > span:first-child, .twr-axis > span:last-child { display: none; }
+}
+
+/* Out of every hundred units */
+.units { display: grid; gap: 0.85rem; margin-top: 0.55rem; font-family: "IBM Plex Sans", sans-serif; }
+.u-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1rem; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.25rem; }
+.u-say { font-weight: 400; font-size: 0.78rem; color: var(--ink-muted); }
+.u-b { display: flex; gap: 2px; height: 24px; }
+.u-b i { display: flex; align-items: center; justify-content: center; min-width: 3px; font-style: normal; font-size: 0.76rem; }
+.u-b i:first-child { border-radius: 4px 0 0 4px; } .u-b i:last-child { border-radius: 0 4px 4px 0; }
+.u-b b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.u-job { background: var(--access); color: #fff; }
+.u-brake { background: var(--coal); color: #fff; }
+.u-lost { background: color-mix(in srgb, var(--ink-muted) 50%, var(--surface)); color: var(--ink); }
+
+/* City against highway: more bar kinds on the same grid as the size chart */
+.gkm-b.p2 { background: color-mix(in srgb, var(--ink-muted) 34%, var(--surface)); }
+.gkm-b.h { background: var(--clean); }
+.gkm-b.h2 { background: color-mix(in srgb, var(--clean) 42%, var(--surface)); }
+
+/* Fuel burned */
+.fuel { display: grid; gap: 0.5rem; margin-top: 0.55rem; font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; }
+.fuel-r { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0.7rem; align-items: center; }
+.fuel-t { position: relative; height: 20px; display: block; }
+.fuel-b { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; }
+.fuel-b.p { background: var(--ink-muted); } .fuel-b.c { background: var(--coal); } .fuel-b.g { background: var(--access); }
+.fuel-t b { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 34rem) { .fuel-r { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; } }
+.bignums.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+
+/* The energy proof's checks */
+.e-checks { font-size: 0.82rem; }
+.e-checks td, .e-checks th { vertical-align: top; }
+.eo-pass { color: var(--pass); font-weight: 600; } .eo-fail { color: var(--fail); font-weight: 600; } .eo-none { color: var(--ink-muted); font-weight: 600; }
+.day .sun { fill: var(--coal); }
