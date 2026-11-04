@@ -494,7 +494,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <!-- ───────────────── the proof ───────────────── -->
         <header class="part" id="proof"><span class="part-n">Part two</span><h2>Does it really take less energy? The proof</h2></header>
         <span id="twins" class="anchor"></span>
-        <p class="pull">A fairer test is one model built both ways, and the US government lists those. In all {TWS.n} pairs the petrol version used more energy: about {f(TWS.median, 1)} times as much in the typical pair, and never less than {f(TWS.min, 1)} times.
+        <p class="pull">A fairer test is one model built both ways, and the US government lists those. In all {TWS.n} pairs the petrol version used more energy: about {f(TWS.median, 1)} times as much in the typical pair, and about {f(TWS.min, 1)} times at the lowest.
           <span class="srcin" set:html={RC("fe")}></span></p>
         <p>A Brio and a Wuling aren't the same car. The ICCT's own table gives the Wuling a smaller footprint, {f(PF.air_m2, 1)} square metres against {f(PF.brio_m2, 1)}, and less than half the power, {PF.air_kw} kW against {PF.brio_kw}, at about the same weight: {PF.air_kg} kg and {PF.brio_kg} kg. <span class="srcin" set:html={RC("icct")}></span></p>
         <p>So we went to the US Environmental Protection Agency's list, which gives official figures for the cars sold in America, petrol and electric, in the same units. A gallon of petrol, it says, holds the energy of {f(PF.kwh_gal, 1)} kWh, which makes about {f(EF.kwh_l, 1)} kWh in a litre. From model year 2012 on, {TWS.n} models appear in the same year as both a petrol-only and a battery-electric car: {TWS.n - 2} under one make and name, and two we matched by hand, the Fiat 500e and the Ford F-150 Lightning. Call them twins. We set the rule against the electric car: from each model, its thirstiest electric version against its thriftiest petrol one.
@@ -520,7 +520,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p class="psrc">Source: <span set:html={RCB("fe")}></span>, downloaded {EF.fetched}. Converted at the EPA's {f(EF.per_gallon.median, 3)} kWh a gallon; the multiples are ours.</p>
         </figure>
         <p>The gap runs from {f(SM_T.ratio, 1)} times, the {SM_T.make} {SM_T.model}, to {f(LG_T.ratio, 1)}, the {LG_T.make} {LG_T.model}, whose only petrol version that year is the {LG_T.petrol_name}. A shared name doesn't prove a shared body. On the same energy basis, the Brio and the Wuling are also {f(TWS.wuling_ratio, 1)} times apart, level with the widest pair.</p>
-        <p>The two ends of the EPA's {XT.year} list point the same way. The hungriest of its {XT.n_ev} electric versions is the {XT.hungriest_ev}, at {f(XT.hungriest_ev_kwh, 1)} kWh for every hundred km. The thriftiest of its {XT.n_petrol} petrol-only versions is the {XT.thriftiest_petrol}, at {f(XT.thriftiest_petrol_kwh, 1)}. <a href={sbs(XT.hungriest_ev_id, XT.thriftiest_petrol_id)}>The EPA's page shows the two side by side.</a></p>
+        <p>The two ends of the EPA's {XT.year} list point the same way. The hungriest of its {XT.n_ev} electric versions is the {XT.hungriest_ev}, at {f(XT.hungriest_ev_kwh, 1)} kWh for every hundred km. The thriftiest of its {XT.n_petrol} petrol-only versions is the {XT.thriftiest_petrol}, at {f(XT.thriftiest_petrol_kwh, 1)}. <a href={sbs(XT.hungriest_ev_id, XT.thriftiest_petrol_id)}>The EPA's page shows the two side by side.</a> That's at the plug; part three takes it back to the power station.</p>
 
         <h3 class="mh" id="where">So where does the petrol's energy go?</h3>
         <p class="pull">In the typical petrol car, about {pc(WHP.city.wheels_share.median)} of the fuel's energy reached the wheels on the EPA's city test, and {pc(WHP.highway.wheels_share.median)} on its highway test. The US government's own range is {PF.doe_lo}–{PF.doe_hi}%.
@@ -574,7 +574,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p>Others have measured it. AAA reported in {AAA_YEAR} on {word(PF.aaa_cars)} electric cars it put in a lab. At {PF.hot_f}°F with the AC on, their efficiency fell {PF.aaa_hvac_pct}% from its level at {PF.cool_f}°F ({COOL_C}°C), which means about a fifth more energy for each km. With the AC off it fell {PF.aaa_no_hvac_pct}%. The US government's guide says that under very hot conditions AC use can cut a petrol car's fuel economy "by more than {PF.ac_petrol_pct}%", particularly on short trips, and that the effect on electric cars "can be even larger on a percentage basis".
             <span class="srcin" set:html={RC("aaa", "doe-hot")}></span></p>
         </aside>
-        <p>So at the socket, an electric car takes {fracWord(1 / TWS.median)} of the energy of its petrol twin. But the socket isn't where the energy starts.</p>
+        <p>So at the socket, an electric car takes about {pc(1 / TWS.median)} of the energy of its petrol twin. But the socket isn't where the energy starts.</p>
 
         <!-- ───────────────── the power station ───────────────── -->
         <header class="part" id="fuel"><span class="part-n">Part three</span><h2>Back at the power station</h2></header>
@@ -605,6 +605,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </figure>
         <p>Those figures lean on a few inputs. On the Java rows of PLN's tables alone, coal plants turned {pc(CHN.ends.java.eta)} of their heat into electricity. ESDM's handbook gives PLN's plants an average thermal efficiency of {f(CR.chain.thermal_2024, 2)}% in {CR.coal.year}, without saying how it's worked out. At those two ends, the car the Brio's size on the {GRID.year} grid runs from about {pc(CHN.ends.java.same_grid_less)} below the Brio to about {pc(-CHN.ends.official.same_grid_less)} above it, and on coal alone from about {pc(CHN.ends.java.same_coal_less)} below to about {pc(-CHN.ends.official.same_coal_less)} above. The Wuling stays below the Brio at both ends.
           <span class="srcin" set:html={RC("pln-stat-2024", "heesi-2025")}></span></p>
+        <p>And the Bugatti from part two? On the {GRID.year} grid it would burn about {f(CHN.bugatti_grid_kwh, 0)} kWh of fuel for a hundred km, over twice the Honda Civic's {f(CHN.civic_kwh, 0)}, on the same factors. At the plug it used less; at the plant it doesn't.</p>
         <p>What separates the two on energy is the third of the grid that isn't coal, and the size of the car. Fuel burned isn't the climate sum, though. That also has to count what each fuel gives off, and the extracting, refining and shipping left out here. The ICCT's count does.</p>
 
         <!-- ───────────────── cleaner? ───────────────── -->
@@ -628,7 +629,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <aside class="side margin">
           <span class="side-k">Side note</span>
           <span class="side-h">What about the battery?</span>
-          <p>Making it is a small part of the total: {SMALL.g_battery} grams per km in a small car. Even if you had to replace the battery once, an electric car
+          <p>Making it is a small part of the total: {SMALL.g_battery} grams per km in a small car. Even if you had to replace the battery once, on its improving grids, an electric car
             would still come out {IC.replace_base_lo}–{IC.replace_net_hi}% below petrol. The ICCT's working assumption is that the battery outlasts the car. <span class="srcin" set:html={RC("icct")}></span></p>
         </aside>
         <p>That "about half" assumes the grid gets cleaner over the {IC.life_years} years a car stays on the road.

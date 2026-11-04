@@ -560,6 +560,9 @@ def main() -> None:
     r_med = med(rat)
     r_typ = med([t["typical_ratio"] for t in tw])
     ch = chain(car, r_med, r_typ)
+    # the list's two ends, carried back to the fuel burned: "uses less" holds at the plug, not at the plant
+    ch["bugatti_grid_kwh"] = ex["hungriest_ev_kwh"] * ch["per_socket_grid"]
+    ch["civic_kwh"] = ex["thriftiest_petrol_kwh"] * ch["petrol_kwh_l"] / (KWH_GAL / L_GAL)
     # how the EPA's own columns tie MPGe to kWh: the constant behind every electric figure here
     per_gal = [num(v["comb08U"]) * num(v["combE"]) / 100 for v in fe if v["atvType"] == "EV" and num(v["comb08U"]) and num(v["combE"])]
     # a few hybrids sit under plain names in the list (RAV4 AWD, Accord): the medians with anything above 35% in the city left out
