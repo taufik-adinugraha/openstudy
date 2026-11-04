@@ -351,6 +351,7 @@ const FUEL = [
 const FUEL_MAX = Math.max(...FUEL.map((r) => r.v)) * 1.1;
 const R_ALL = HM.r1_2025 + HM.r2_2025 + HM.r3_2025, PT_SMALL = "25–100", BLADE_YEAR = 2021;
 const NEAR_SAY = EF.near_twins.map((t) => `${t.make} ${t.ev} and ${t.petrol}, ${f(t.ratio, 1)} times`).join("; ");
+const CAP_PLANT = (k) => Math.round((EF.chain.stress_same_size[k].g_km / (CR.sizes[0].g_petrol - CR.brio_wtt_g) - 1) * 100);
 const CAP_YEARS = "2023 to 2024", PT = CR.proof_caps, PT_LESS = Math.round(EF.chain.stress_same_size.cap_lo.pct_less), PT_MORE = Math.round(-EF.chain.stress_same_size.cap_hi.pct_less);
 const SS = CHN.stress_same_size, SS_GRID = Math.round(SS.frozen.pct_less), SS_COAL = Math.round(SS.all_coal.pct_less);
 const E_RESULT = {
@@ -646,7 +647,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Source: <span set:html={RCB("icct")}></span>; the rows marked as our sums keep its petrol car and swap the electricity, using its factors of {int(IC.coal_g)} g per kWh for coal, {IC.gas_g} for gas, {IC.oil_g} for oil and {IC.clean_g} for clean sources, and its {f(IC.loss_pct, 1)}% lost in the wires. The first two also swap the car's electricity use, using the median in <a href="#twins">the twins</a>, and keep making the car and battery at the Wuling's {f(CHN.rest_g_km, 1)} g per km. Scaled up with its energy, those two rows would be about {f(CHN.scaled_making.all_coal, 0)}% and {f(CHN.scaled_making.frozen, 0)}%.</p>
         </figure>
-        <p>Why does a level fuel count give less gas? The two sums count different things. The ICCT's count adds the chain behind the petrol: extracting, processing and transporting it comes to {f(PF.wtt_g, 1)} g for each megajoule, on top of the {f(PF.ttw_g, 1)} g from burning it. That's about {int(round(CR.brio_wtt_g, 1))} of the Brio's {SMALL.g_petrol} g per km. And its {int(IC.coal_g)} g per kWh for coal is the IPCC's global median, not a figure for PLN's plants. Indonesia's own emission caps for coal plants, set by ESDM for {CAP_YEARS}, run from {int(PT.lo)} g for the biggest plants to {int(PT.hi)} g for those of {PT_SMALL} MW. Caps are limits, not measurements, but at those two ends the all-coal figure for that car would run from about {PT_LESS}% below the Brio to about {PT_MORE}% above it.
+        <p>Why does a level fuel count give less gas? The two sums count different things. The ICCT's count adds the chain behind the petrol: extracting, processing and transporting it comes to {f(PF.wtt_g, 1)} g for each megajoule, on top of the {f(PF.ttw_g, 1)} g from burning it. That's about {int(round(CR.brio_wtt_g, 1))} of the Brio's {SMALL.g_petrol} g per km. And its {int(IC.coal_g)} g per kWh for coal is the IPCC's global median, not a figure for PLN's plants. Indonesia's own emission caps for coal plants, set by ESDM for {CAP_YEARS}, run from {int(PT.lo)} g for the biggest plants to {int(PT.hi)} g for those of {PT_SMALL} MW. Caps are limits, not measurements, but at those two ends the all-coal figure for that car would run from about {PT_LESS}% below the Brio to about {PT_MORE}% above it. Those caps cover the plant, not mining or shipping the coal, while the Brio's figure counts its petrol's chain. Take that chain out of the Brio and the two ends become about {CAP_PLANT("cap_lo")}% and {CAP_PLANT("cap_hi")}% above it.
           <span class="srcin" set:html={RC("icct", "emission-cap")}></span></p>
         <p>So on the ICCT's factors it comes out below petrol in every row of that chart, by {SS_COAL}% to {IC.renew_hi}%. Next: what it costs to run.</p>
 
@@ -676,10 +677,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <aside class="side">
           <span class="side-k">What these sums leave out</span>
           <span class="side-h">The car itself</span>
-          <p>All of this is energy only. The Wuling Air ev in these sums is listed from about Rp {AR_M.air_lo_m} million, the cheaper Aira ev, a different model, from Rp {AR_M.rp_lo_m} million, and the BYD Atto 1 at Rp {AT.rp_lo_m}–{AT.rp_hi_m} million. The VAT relief for electric cars ended with {INC_YEAR}, and the rule for a promised replacement hadn't come out by mid-October {MK_YEAR}.
+          <p>All of this is energy only. The Wuling Air ev in these sums is listed from about Rp {AR_M.air_lo_m} million, the cheaper Aira ev, a different model, from Rp {AR_M.rp_lo_m} million, and the BYD Atto 1 at Rp {AT.rp_lo_m}–{AT.rp_hi_m} million. The cheapest Honda Brio is about Rp {Math.round(AR_M.brio_lo_m)} million, on the road in Jakarta. The VAT relief for electric cars ended with {INC_YEAR}, and the rule for a promised replacement hadn't come out by mid-October {MK_YEAR}.
             Insurance and resale value aren't counted either.</p>
           <p>Jakarta adds two exemptions: electric cars stay outside its odd-even rule, and pay no annual vehicle tax or transfer tax there. Electric cars are no longer automatically free of regional taxes across the country.
-            <span class="srcin" set:html={RC("aira-price", "atto-price", "incentive-end", "incentive-new", "odd-even", "road-tax")}></span></p>
+            <span class="srcin" set:html={RC("aira-price", "atto-price", "incentive-end", "incentive-new", "odd-even", "road-tax", "brio-price")}></span></p>
         </aside>
         <p>All of these sums assume you can plug in at home.</p>
 

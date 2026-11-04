@@ -133,6 +133,8 @@ SOURCES = [
      "what": "All new cars sold in the first nine months of 2026", "terms": "Cited"},
     {"id": "atto-price", "name": "BYD Indonesia, price list, June 2026, read 4 November 2026", "url": "https://www.byd.com/id/pricelist",
      "what": "The Atto 1's price and battery", "terms": "Cited"},
+    {"id": "brio-price", "name": "Honda Indonesia, Brio variants, read 4 November 2026", "url": "https://www.honda-indonesia.com/Brio/variant",
+     "what": "The Honda Brio's recommended on-the-road Jakarta price, cheapest version", "terms": "Cited"},
     {"id": "aira-price", "name": "Otosia, Harga mobil Wuling Aira EV, 15 October 2026", "url": "https://otosia.liputan6.com/otosia/read/8313554/harga-mobil-wuling-aira-ev",
      "what": "The Wuling Aira ev's price", "terms": "Cited"},
     {"id": "incentive-end", "name": "CNN Indonesia, Daftar insentif mobil listrik yang disetop, 6 January 2026", "url": "https://www.cnnindonesia.com/otomotif/20260106152925-603-1314149/daftar-insentif-mobil-listrik-yang-disetop-tak-berlaku-tahun-ini",
@@ -240,6 +242,8 @@ QUOTES = [
     q("port-range", "installer-va", EV + "titantek-berapa-watt-charging-2026-08-12.html", "membutuhkan sekitar 2.200 sampai 3.500 watt"),
     q("wall-7kw", "installer-va", EV + "titantek-berapa-watt-charging-2026-08-12.html", "Wall charger 7kW 7.000 watt 7.700 VA"),
     q("air-price", "aira-price", EV + "otosia-wuling-aira-harga-2026-10-15.html", "Air EV Lite 200 km Rp 214 jutaan"),
+    q("brio-lo", "brio-price", EV + "honda-brio-variant-2026-11-04.html", "170.400.000"),
+    q("brio-otr", "brio-price", EV + "honda-brio-variant-2026-11-04.html", "Harga yang tertera adalah harga rekomendasi untuk OTR Jakarta"),
     q("aira-diff", "aira-price", EV + "otosia-wuling-aira-harga-2026-10-15.html", "Keduanya model berbeda yang dijual bersamaan."),
     q("chg-private", "charger-private", EV + "kompas-rasio-spklu-merenggang-2026-09-08.html", "hanya milik PLN, belum termasuk yang dibangun oleh pihak swasta."),
     q("wall-fit", "carvaganza", EV + "carvaganza-atto1-charger-2025-08-18.html", "instalasi, penanaman kabel, dan penambahan daya listrik yang biasanya Rp7–8 juta."),
@@ -401,7 +405,7 @@ CHARGERS_BY = {"31": 1766, "32": 1331, "35": 641, "33": 612, "36": 608, "12": 30
 LEBARAN = {"sessions": 18088, "kwh": 427980, "sessions_before": 4360, "kwh_before": 103010, "route_units": 1681, "quotes": ["leb-day", "leb-before", "leb-routes"]}
 MARKET = {"y2025": 103931, "all_2025": 803687, "share_2025_pct": 12.93, "jan_sep_2026": 117218, "all_jan_sep_2026": 679020, "quotes": ["mkt-2025", "mkt-2026", "mkt-all"]}
 ATTO = {"rp_lo_m": 199, "rp_hi_m": 245, "kwh": 30.08, "quotes": ["atto-std", "atto-pre"]}
-AIRA = {"air_lo_m": 214, "rp_lo_m": 155, "rp_hi_m": 175, "quotes": ["aira", "air-price"]}
+AIRA = {"air_lo_m": 214, "rp_lo_m": 155, "rp_hi_m": 175, "brio_lo_m": 170.4, "quotes": ["aira", "air-price", "brio-lo", "brio-otr"]}
 TARGET = {"cars_m": 2, "bikes_m": 13, "year": 2030, "quotes": ["tgt"]}
 SOLAR = {"quota_more_lo": 400, "quota_more_hi": 500, "quota_left": 130, "viva_lo_m": 60, "viva_hi_m": 90, "viva_kw_lo": 1.5, "viva_kw_hi": 2, "kwh_per_kwp_day": 3.77, "jakarta_year": 1327.5938720703125, "surabaya_year": 1569.559326171875, "panel_w": 370, "rp_1kwp_lo_m": 15, "rp_1kwp_hi_m": 20, "rp_3kwp_lo_m": 40, "rp_3kwp_hi_m": 55,
          "customers": 11840, "mwp": 861, "quota_mw": 485, "wait_mw": 200, "batt_lo_m": 2, "batt_hi_m": 4, "hours_from": "09.00", "hours_to": "15.00", "quotes": ["pv-national", "pv-jkt", "pv-sby", "roof-panel", "roof-cost", "roof-n", "roof-full", "batt", "roof-hours", "roof-more", "roof-left", "viva-kw", "viva-rp"]}
