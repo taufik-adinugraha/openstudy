@@ -87,3 +87,31 @@ Ioniq 5, BMW models). The UDDS averages about 31 km/h, faster than a Jakarta jam
 the stop-and-go effect, but no Indonesian lab data exists to check that. The twin rule compares names, not identical
 bodies: an Equinox EV and a petrol Equinox are different platforms. Electric twins carry a heavy battery, which counts
 against them.
+
+## Amendments, 2026-11-04, before any check result was seen
+
+The run stopped at the two gates, so no check from E-1 to E-7 had been computed when these were written.
+
+**A1. The Leaf gate named the wrong record.** The plan said the code must reproduce Thomas's 94% and 74% "from the 2012
+list". Reading the paper properly: those two values use Argonne's own measured energy, paired with the EPA's coefficients,
+not the EPA list's result. On the EPA list the same car gives 97% and 82%, because the list's figures for that car are
+lower than Argonne's. What the code can be held to is the part that is its own work, the energy at the wheels. New gate:
+(a) the 2012 Leaf's wheel energy on the city test within 2% of the paper's 5,762 kJ over the 11.99 km test; (b) on the 2012
+and 2013 lists, the median plain petrol share within Thomas's published ranges for model year 2013, 15.4–20.4% city and
+23.8–30.8% highway.
+
+**A2. Electric results come from the EPA's lab figures, not the test list's result column.** The unit gate failed: 307 of
+365 within 5%, against the 90% required. The list's electric results are not only in two units. For GM's cars they sit about
+1.43 times the lab figure, which is one over the 0.7 the EPA uses to adjust labels, and other makers differ in other ways. As
+the plan says, those rows are not used. Instead, an electric car's energy is the `UCity` and `UHighway` figures in `fe`, which
+the EPA publishes unadjusted for every model in MPGe, and the test list supplies only its weight and A, B, C. Where several
+`fe` versions fit one test name their lab figures must agree within 10%, or the test is left out.
+
+**A3. Wider name matching for petrol.** Exact names lost 35% of city tests and nearly every Mercedes, Nissan, Mazda,
+Genesis and Infiniti. A test now also matches on make, model family and engine size. If `fe` shows both a plain and a hybrid
+version at that engine size, the test is left out as ambiguous. Words in the test's own name (hybrid, HEV, MHEV, PHEV) settle
+it first. Leftovers are counted and reported. Rivian lists its displacement as 99.999, so that value also counts as electric.
+
+**A4. The heat test (E-6).** Many electric SC03 rows have no result. They, too, can only be read where the same car's city
+row agrees with the EPA's lab figure within 5%, which shows that maker reports the lab value. If fewer than 10 configurations
+qualify, E-6 is recorded as not testable on these records: not passed, not failed.
