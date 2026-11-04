@@ -50,7 +50,7 @@ SITE = "https://openstudy.id"
 # openstudy/src/data/cases.js is what the site itself publishes, so it cannot fall behind.
 def _register() -> list[tuple[str, str]]:
     src = (ROOT / "openstudy" / "src" / "data" / "cases.js").read_text()
-    return re.findall(r'slug:\s*"([a-z0-9]+)",\s*dir:\s*"([a-z0-9-]+)"', src)
+    return re.findall(r'slug:\s*"([a-z0-9-]+)",\s*dir:\s*"([a-z0-9-]+)"', src)
 
 
 REGISTER = dict(_register())
