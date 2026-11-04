@@ -49,7 +49,7 @@ const elninoAnswer = () => {
 const carAnswer = () => {
   const coal = Math.round(CAR.grid.coal_share * 100), ratio = CAR_EFF.twin_summary.median.toFixed(1);
   const ss = Math.round(CAR_EFF.chain.stress_same_size.frozen.pct_less), wul = Math.round(CAR.stress.frozen.pct_less);
-  return `In US government tests, a petrol car used about ${ratio} times the energy of the same model built electric. At Indonesia's power plants, where ${coal}% of the electricity came from coal in ${CAR.grid.year}, most of that lead goes. `
+  return `On the US government's official figures, a petrol car used about ${ratio} times the energy of the same model built electric. At Indonesia's power plants, where ${coal}% of the electricity came from coal in ${CAR.grid.year}, most of that lead goes. `
     + `Over its life: about half the climate-warming gas if the grid improves, ${ss}–${wul}% less if it stays as it was.`;
 };
 // Air quality, as its October 2026 main page opens: whether anyone can check the app's number against an open
