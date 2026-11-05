@@ -11,6 +11,11 @@
 // A1 to A8). Each is said only while its record still carries the outcome it was written for; otherwise the sentence of
 // 22 October stands. Their figures are the records', and a pass mark they name is the check's `mark`, which
 // pipeline/revamp_results.py reads from the record's own pass mark: none is typed here.
+//
+// On 5 November 2026 the main page was rewritten on the same rules as the electric-car page, and it now says eight of these
+// results in plainer steps. Those are the functions at the end of this file, under "The plain forms". They change nothing
+// above, so the technical article keeps its sentences; each returns nothing unless its record carries the outcome it was
+// written for, and the page then says the sentence above instead.
 import { pc, int, f, word, join } from "./fmt.js";
 
 // only an outcome the spec defines is said; a check that could not run says nothing (pipeline/revamp_results.py leaves it out)
@@ -325,4 +330,94 @@ export function recovery(R) {
   if (has(p("RE-P7"))) out.push(p("RE-P7").status === "pass" ? "Most peat that burned only in 2015 looked green again from space by 2024, yet few of those places had become forest." : "");
   if (has(p("RE-P9"))) out.push(p("RE-P9").status === "pass" ? `Where it grew back, the canopy on peat burned in 2015 stood at about ${pc(p("RE-P9").ratio_once)} of the height of unburned forest.` : "");
   return out.filter(Boolean).join(" ");
+}
+
+// ── The plain forms (5 November 2026). A result said in steps a reader can follow, each step no more than the sentence above
+// it allows. Each is said only while its record still carries the outcome it was written for; otherwise it returns null (or
+// "") and the page falls back to the sentence above. The word "percent" is for the running story; the sentences above keep "%".
+const pcWord = (s) => String(s).replace(/%/g, " percent");
+
+// Question 3, the plain answer first. "The dry year" stands on AN-4a alone (issued in June, the forecasts told the drier
+// seasons from the wetter ones), so it is said only while AN-4a passed and the checks on the fires themselves did not. Never
+// "months ahead": the claim table keeps those words for AN-1 and AN-2, and both failed.
+export function seenPlain(R) {
+  const a = R("AN-4a"), r1 = R("AN-1"), r2 = R("AN-2"), r3 = R("AN-3");
+  if (!(has(a) && has(r1) && has(r2) && has(r3) && a.status === "pass" && r3.status !== "pass" && (r1.status !== "pass" || r2.status !== "pass"))) return null;
+  return {
+    lead: "The dry year, yes. The fires themselves, not well enough.",
+    inShort: "A dry year can be seen coming. When a province's fires will take off, not yet.",
+  };
+}
+// AN-1 with AN-2 in three steps, for the outcome seasonsRanked was written for; the rank correlation stays in that sentence.
+export function seasonsSteps(R) {
+  const r1 = R("AN-1"), r2 = R("AN-2");
+  if (!(has(r1) && has(r2)) || !seasonsRanked(r1, r2)) return null;
+  const m = r1.mark, ps = r1.per_season, ps2 = r2.per_season;
+  const x = ps.find((s) => s.rank_outcome <= m.worst && s.rank_predictor > m.top), worst = ps.find((s) => s.rank_outcome === 1), nBad = ps2.filter((s) => s.bad).length;
+  return {
+    order: `Those issued on 1 July put the ${word(ps.length)} seasons in nearly the right order.`,
+    miss: `But they ranked ${x.season} ${NTH[x.rank_predictor]}, though by how much land had fire each day, it was the ${WORST[x.rank_outcome]} season.`,
+    missWhy: `The test asked that the ${word(m.worst)} worst seasons all land in the forecast's top ${word(m.top)}, so that one miss failed it.`,
+    rule: `The warning level set in advance was never reached, not even in ${worst.season}. So a fixed rule would have warned of none of the ${word(nBad)} worst seasons.`,
+    never: "A warning rule set in advance never fired.",
+    missedSeason: x.season,
+    worstSeason: worst.season,
+  };
+}
+// AN-3's sentence says no signal met the mark; this adds how near the best came, in days better than the calendar. Written
+// for a failed check with no signal passing, and said only while the best of them did beat the calendar, by less than the mark.
+export function withinPlain(R) {
+  const r3 = R("AN-3"), mark = r3?.mark?.dating_days;
+  if (!(has(r3) && r3.status === "fail" && num(mark) && (r3.signals ?? []).every((s) => s.status !== "pass"))) return "";
+  const rows = Object.values(r3.value ?? {}).map((v, i) => ({ name: r3.signals?.[i]?.name, days: v?.mae_improvement_days })).filter((x) => x.name && num(x.days));
+  const best = rows.sort((a, b) => b.days - a.days)[0];
+  if (!(best && best.days > 0 && best.days < mark)) return "";
+  return `The best of them, ${best.name}, dated the start about ${f(best.days, 1)} days better than the calendar. The study looked for ${daysSaid(mark)}.`;
+}
+// PP-4a with what it means, while the check passed: the share, then the same share of ten hectares
+export function foundPlain(R) {
+  const a = R("PP-4a");
+  if (!(has(a) && a.status === "pass" && num(a.value))) return null;
+  const tens = Math.round(a.value * 10);
+  return { share: a.value, tens, line: `${pcWord(pc(a.value))} of the land that burned in 2019 lay within a kilometre of a fire detection.`,
+    meaning: `So of every ten hectares that burned, about ${word(tens)} had a fire mark close by.` };
+}
+// PP-3 in three steps, for the outcome startsNearCanals was written for
+export function canalsSteps(R) {
+  const p3 = R("PP-3");
+  if (!(has(p3) && startsNearCanals(p3))) return null;
+  const m = p3.mark, E = [p3.value.E_1km_gfa, p3.value.E_1km_viirs], S = [p3.headline_share_S_1km.gfa, p3.headline_share_S_1km.viirs], A = p3.peat_land.A["1km"];
+  return {
+    most: `Most burned peat, ${pcWord(spanPc(S))}, burned in fires that started within ${kmSaid(m.km)} of a canal or road.`,
+    close: `But ${pcWord(pc(A))} of all peat lies that close to one anyway.`,
+    so: `So fires started near canals and roads only about ${spanF(E)} times as often as the land alone would suggest. The study looked for ${f(m.E, 1)} times.`,
+    near: A, burned: [Math.min(...S), Math.max(...S)],
+  };
+}
+// PP-4b plainly, for the outcome startsApart was written for
+export function apartPlain(R) {
+  const p = R("PP-4b");
+  if (!(has(p) && startsApart(p))) return "";
+  return `And two independent ways of placing a fire's start usually put it about ${f(p.value.median_km, 1)} kilometres apart. So where a fire began is known only roughly.`;
+}
+// PR-2 in steps, while the check passed with the ratio close to a half. `line` is the result; `day` the same ratio said as what
+// a square of peat had on such a day; `longer` says why a drop at the same dryness did not halve the season: peat stayed that
+// dry on more square-days, written for an outcome where those nearly doubled and the totals on that peat came out about level.
+export function sameDrynessSteps(R) {
+  const b = R("PR-2");
+  if (!(has(b) && b.status === "pass" && num(b.value) && Math.abs(b.value - 0.5) <= 0.05)) return null;
+  const u = b.by_unit?.["all peat"], unproven = unprovenOf(R);
+  const rated = u && num(u.rate_2015) && num(u.rate_2026);
+  const days = u && num(u.cell_days_2015) && num(u.cell_days_2026) ? u.cell_days_2026 / u.cell_days_2015 : null;
+  const level = u && num(u.detections_2015) && num(u.detections_2026) ? u.detections_2026 / u.detections_2015 : null;
+  return {
+    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 in 2015: about half as many.`,
+    day: rated ? `On each day a square of peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in 2015, and about ${int(u.rate_2026)} in 2026.` : "",
+    longer: days >= 1.6 && days < 2 && level > 0.9 && level < 1.1
+      ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square of peat on each day it was that dry: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
+        + ` About half the fire detections each time, nearly twice as many times: on that peat the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
+      : "",
+    inShort: `At the same dryness, peat had about half the fire detections.${unproven.length ? " What did it is still an open question." : ""}`,
+    per100: per100(b.value),
+  };
 }

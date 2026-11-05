@@ -5,7 +5,8 @@ None of these facts is a check of the study, and none is in its spec's freeze.
 Every fact carries its source's URL (and, for a PDF, the page) and either a verbatim quote or a table reference.
 `--fetch` saves a text copy of each source in data/raw/sources/ (git-ignored): a web page as text, a PDF's cited page
 (with its neighbours) as text. A source the research of 18 October 2026 already saved (data/research-2026-10-18/, a
-URL.txt or source.url beside the copy) is read from that copy, not fetched again. Pages of antaranews.com are never fetched: its terms forbid it.
+URL.txt or source.url beside the copy), or the haze-health case's research saved (its sources folder, a meta.txt beside
+the text), is read from that copy, not fetched again. Pages of antaranews.com are never fetched: its terms forbid it.
 `--check` confirms that each quote is in its saved text word for word (whitespace collapsed, case kept, non-breaking
 spaces read as spaces), and that every figure typed in a fact's values appears in its quote or, for a table
 reference, on its cited page. A fact that fails, or whose source could not be fetched, is marked unverified and is
@@ -32,6 +33,7 @@ FACTS = CASE / "pipeline" / "context_facts.json"
 TEXTS = CASE / "data" / "raw" / "sources"
 OUT = CASE / "web" / "src" / "data" / "context.json"
 RESEARCH = CASE / "data" / "research-2026-10-18"
+SIBLING = CASE.parent / "haze-health" / "data" / "research-2026-10-29" / "protection" / "sources"   # that case's saved pages
 STATUS = CASE / "data" / "checks" / "context_check.json"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 NEVER = ("antaranews.com",)
@@ -103,6 +105,11 @@ def saved_copies() -> dict[str, Path]:
             cands = [x for ext in ("pdf", "html", "xml", "txt") for x in d.glob(f"{stem}.{ext}")]
         if cands:
             out.setdefault(url, cands[0])
+    for meta in SIBLING.glob("*/meta.txt"):                    # "url: <address>" on its first line, the page's text beside it
+        first = meta.read_text(errors="replace").splitlines()[:1]
+        url = first[0].removeprefix("url:").strip() if first else ""
+        if url.startswith("http") and (meta.parent / "text.txt").exists():
+            out.setdefault(url, meta.parent / "text.txt")
     return out
 
 

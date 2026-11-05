@@ -1,0 +1,172 @@
+/* The haze story, set as a magazine feature on the electric-car page's pattern: a roomy serif column, part openers, one
+   highlighted answer per part, a plain "In short" at each part's end, and small pictures that build a ratio in steps. Colours
+   are the case's tokens only (tokens.css, [data-case="haze"]): --fire for fire detections only, --clean for peat and restoration
+   references, --accent for the page's furniture, the ink tones for context. No colour is defined here. */
+
+.progress { position: fixed; top: 0; left: 0; z-index: 40; height: 3px; width: 100%; transform-origin: left center; transform: scaleX(var(--read, 0)); background: var(--accent); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .progress { display: none; } }
+
+/* the reading column */
+.col.mag { max-width: 41rem; padding: 0 clamp(16px, 4vw, 20px); }
+:where(.mag) p, :where(.mag) li { font-size: clamp(1.14rem, 1.05rem + 0.3vw, 1.26rem); line-height: 1.68; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+:where(.mag) p { margin: 0 0 1.05em; }
+.mag p b, .mag li b { color: var(--ink); font-weight: 600; }
+.mag .lede { margin-top: clamp(30px, 6vh, 60px); font-size: clamp(1.26rem, 1.1rem + 0.5vw, 1.42rem); line-height: 1.5; color: var(--ink); }
+.mag a { text-underline-offset: 0.15em; }
+
+/* a part: its number, then its headline */
+.mag .part { margin: clamp(60px, 11vh, 108px) 0 1.1rem; padding-top: 1.2rem; border-top: 3px solid var(--accent); }
+.mag .part-n { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.55rem; }
+.mag .part h2 { font-family: var(--font-display); font-size: clamp(1.85rem, 4.4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; font-weight: 700; margin: 0; text-wrap: balance; color: var(--ink); }
+.anchor { display: block; position: relative; top: calc(-1 * var(--hdr, 45px)); visibility: hidden; height: 0; }
+.mag h3.mh { font-family: var(--font-display); font-size: 1.28rem; line-height: 1.25; font-weight: 700; margin: 2rem 0 0.55rem; color: var(--ink); }
+
+/* the answer the part gives, readable on its own by someone skimming */
+.mag p.pull { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.32rem, 1.1rem + 0.9vw, 1.62rem); line-height: 1.34; font-weight: 600; color: var(--ink); border-left: 4px solid var(--accent); padding: 0.1rem 0 0.1rem 1.05rem; margin: 0.4rem 0 1.4rem; }
+.mag p.pull .srcin { display: block; margin-top: 0.4rem; font-weight: 400; white-space: normal; }
+.mag p.pull.hope { border-left-color: var(--clean); }
+.mag p.pull.hope .hope-b { display: block; margin-top: 0.5rem; font-weight: 400; font-size: 0.82em; line-height: 1.45; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+
+/* the plain conclusion each part ends on */
+.mag p.inshort { font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 0.75rem 1rem; margin: 1.7rem 0 0; }
+.mag p.inshort b { font-family: "IBM Plex Sans", sans-serif; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-right: 0.35rem; }
+
+/* citations in the running story */
+.srcin { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+.srcin a, .mag a.cite { color: var(--ink-muted); text-decoration-color: color-mix(in srgb, var(--ink-muted) 55%, transparent); }
+.mag .srcin a:hover, .mag a.cite:hover { color: var(--accent); }
+
+/* numbers given room of their own */
+.bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 12px; margin: 1.5rem 0 1.6rem; }
+.bignum { padding: 16px 18px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); display: grid; gap: 0.2rem; align-content: start; }
+.bignum .k { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem; color: var(--ink-muted); line-height: 1.35; }
+.bignum .v { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 4.6vw, 2.4rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+.bignum .u { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.4; color: var(--ink); }
+
+/* figures in the column */
+.mag .pfig { margin: 1.6rem 0 1.8rem; }
+.mag .pfig .chartbox .cw svg { max-width: 100%; }
+.mag .pfig p.psrc { font-size: 0.72rem; line-height: 1.5; margin: 8px 0 0; color: var(--ink-muted); }
+.mag .pfig .legend { font-family: var(--font-data); }
+.legend i.k-land { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+.legend i.k-fire { width: 11px; height: 11px; border-radius: 2px; background: var(--fire); }
+.legend i.k-worst { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.legend i.k-level { width: 0; height: 13px; border-left: 2px dashed var(--ink); }
+.legend i.k-good { width: 11px; height: 11px; border-radius: 2px; background: var(--clean); }
+.legend i.k-light { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 58%, var(--surface)); }
+.legend i.k-heavy { width: 11px; height: 11px; border-radius: 2px; background: var(--ramp-3); }
+.chart .bar.k-I { fill: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.chart .bar.k-I.dim { fill: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+
+/* a fold-out with the evidence: quoted facts, and the results as the checks state them */
+details.ev { margin: 1.2rem 0 0; padding: 0.7rem 1rem; border: 1px solid var(--hairline); border-radius: 10px; }
+details.ev > summary { cursor: pointer; font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; font-weight: 600; color: var(--accent); }
+details.ev[open] > summary { margin-bottom: 0.7rem; }
+.mag details.ev p, .mag details.ev li { font-size: 1rem; line-height: 1.6; }
+.mag details.ev h4 { font-family: var(--font-display); font-size: 1rem; margin: 1rem 0 0.3rem; color: var(--ink); }
+.mag details.ev h4:first-of-type { margin-top: 0; }
+.mag details.ev ul { margin: 0.3rem 0 0.8rem; padding-left: 1.1rem; }
+.mag details.ev .tl { margin: 0.4rem 0 0.8rem; }
+
+/* the close: the answers on one board */
+.mag .board { display: grid; gap: 0.75rem; margin: 0 0 1.5rem; }
+.mag .board div { padding: 0.75rem 1rem; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); }
+.mag .board dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; font-weight: 600; color: var(--accent); margin-bottom: 0.2rem; }
+.mag .board dd { margin: 0; font-size: clamp(1.08rem, 1rem + 0.25vw, 1.18rem); line-height: 1.5; color: var(--ink); }
+
+/* the short answers at the top: the question, then its plain answer in bold */
+.glance .sa { font-weight: 600; color: var(--ink); }
+.glance ul.qa a { text-decoration: none; }
+.glance ul.qa a b { color: var(--accent); }
+.glance ul.qa a:hover b, .glance ul.qa a:focus-visible b { text-decoration: underline; }
+
+/* what a reader must not conclude */
+.misuse { padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); }
+
+/* ── the pictures that build a ratio ──────────────────────────────────────────────────────────────────── */
+.chart .drop { fill: var(--fire); stroke: var(--surface); stroke-width: 1; }
+/* a dot starts above the picture and lands once, when the picture comes into view */
+.anim-ready .viz:not(.in) .drop { opacity: 0; }
+.anim-ready .viz.in .drop { animation: dot-falls 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes dot-falls { from { transform: translateY(var(--from, -60px)); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .anim-ready .viz .drop { animation: none; opacity: 1; } }
+
+/* seven equal pieces */
+.chart .pc-first { fill: var(--clean); }
+.chart .pc-land { fill: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+.pc-labs { display: grid; margin: 6px 0 0; font-family: "IBM Plex Sans", sans-serif; }
+.pc-labs b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; color: var(--ink); }
+.pc-labs span { display: block; font-size: 0.8rem; line-height: 1.3; color: var(--ink-muted); }
+
+/* a grid of squares */
+.chart .gs-cell { fill: color-mix(in srgb, var(--ink-muted) 24%, var(--surface)); }
+.chart .gs-lit { fill: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.gs-labs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.5rem 1.2rem; margin: 8px 0 0; font-family: "IBM Plex Sans", sans-serif; }
+.gs-labs b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; color: var(--ink); }
+.gs-labs span { display: block; font-size: 0.82rem; line-height: 1.35; color: var(--ink-muted); }
+
+/* ten embers */
+.em { display: grid; gap: 0.5rem; font-family: "IBM Plex Sans", sans-serif; }
+.em-r { display: grid; grid-template-columns: 2.8rem minmax(0, 22rem) 1.6rem; gap: 0.5rem; align-items: center; }
+.em-r svg { display: block; width: 100%; height: auto; }
+.em-l { font-size: 0.86rem; color: var(--ink); }
+.em-n { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; color: var(--ink); text-align: right; }
+.em .em-on { fill: var(--fire); }
+.em .em-off { fill: none; stroke: color-mix(in srgb, var(--ink-muted) 60%, var(--surface)); stroke-width: 1.6; }
+
+/* hectares, heaps and tiles */
+.ha-svg { max-width: 30rem; }
+.chart .ha-on { fill: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+.chart .ha-off { fill: none; stroke: color-mix(in srgb, var(--ink-muted) 60%, var(--surface)); stroke-width: 1.6; }
+.hp-svg { max-width: 24rem; margin: 0 auto; }
+.hp-labs { display: grid; grid-template-columns: 1fr 1fr; gap: 12%; max-width: 24rem; margin: 6px auto 0; font-family: "IBM Plex Sans", sans-serif; }
+.hp-labs div { text-align: center; }
+.hp-labs b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; color: var(--ink); }
+.hp-labs span { display: block; font-size: 0.82rem; line-height: 1.35; color: var(--ink-muted); }
+.tb-svg { max-width: 30rem; }
+.chart .tb.good { fill: var(--clean); }
+.chart .tb.light { fill: color-mix(in srgb, var(--ink-muted) 58%, var(--surface)); }
+.chart .tb.heavy { fill: var(--ramp-3); }
+.chart .tb.on { fill: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.chart .tb.off { fill: color-mix(in srgb, var(--ink-muted) 24%, var(--surface)); }
+
+/* two shares on one scale */
+.mts { display: grid; gap: 0.7rem; font-family: "IBM Plex Sans", sans-serif; margin: 0.3rem 0 0.2rem; }
+.mt-l { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: 0.88rem; line-height: 1.35; color: var(--ink); margin-bottom: 4px; }
+.mt-l b { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+.mt-t { position: relative; height: 16px; background: color-mix(in srgb, var(--ink-muted) 12%, transparent); border-radius: 0 3px 3px 0; overflow: hidden; }
+.mt-t i { position: absolute; inset: 0 auto 0 0; border-radius: 0 3px 3px 0; }
+.mt-t i.land { background: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); }
+.mt-t i.fire { background: var(--fire); }
+.mt-t i.ink { background: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.mt-t i.rng { opacity: 0.45; }
+
+/* a calendar ribbon with numbered pins */
+.rib { font-family: "IBM Plex Sans", sans-serif; margin: 0.3rem 0 0; padding: 0 2px; }
+.rib-t { position: relative; height: 66px; }
+.rib-base { position: absolute; left: 0; right: 0; top: 44px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink-muted) 24%, var(--surface)); }
+.rib-tick { position: absolute; top: 40px; width: 1px; height: 14px; background: var(--hairline); }
+.rib-week { position: absolute; top: 38px; height: 18px; min-width: 6px; border-radius: 2px; background: var(--fire); }
+.rib-pin { position: absolute; top: 18px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 600; color: var(--ground); background: var(--ink); }
+.rib-pin::after { content: ""; position: absolute; left: 50%; top: 20px; height: 8px; border-left: 1px solid var(--ink); }
+.rib-arrow { position: absolute; top: 6px; height: 0; border-top: 1px dashed var(--ink-muted); }
+.rib-arrow span { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); padding: 0 6px; background: var(--surface); font-size: 0.74rem; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.rib-m { position: relative; height: 1.2rem; font-size: 0.72rem; color: var(--ink-muted); }
+.rib-m span { position: absolute; top: 0; }
+ol.rib-key { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; font-family: "IBM Plex Sans", sans-serif; }
+.mag ol.rib-key li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.84rem; line-height: 1.4; color: var(--ink); }
+ol.rib-key b { flex: 0 0 auto; min-width: 1.1rem; font-weight: 600; text-align: center; color: var(--ground); background: var(--ink); border-radius: 50%; font-size: 0.72rem; line-height: 1.1rem; }
+ol.rib-key b.wk { background: var(--fire); }
+
+/* two ranked columns */
+.rl-svg { max-width: 24rem; margin: 0 auto; }
+.chart .rl-l { stroke: color-mix(in srgb, var(--ink-muted) 42%, var(--surface)); stroke-width: 1.3; }
+.chart .rl-l.on { stroke: var(--ink); stroke-width: 2.4; }
+.chart .rl-d { fill: color-mix(in srgb, var(--ink-muted) 60%, var(--surface)); }
+.chart .rl-d.on { fill: var(--ink); }
+.chart .rl-y { fill: var(--ink-muted); font-size: 12.5px; }
+.chart .rl-y.on { fill: var(--ink); font-weight: 600; }
+.chart .rl-h { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+
+/* on a phone the figures give their padding back to the picture */
+@media (max-width: 48rem) { .mag .pfig { padding: 12px 12px 10px; } }
