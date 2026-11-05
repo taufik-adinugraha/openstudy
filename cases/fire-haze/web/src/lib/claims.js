@@ -80,8 +80,8 @@ export function whatWorksParts(R) {
   if (has(v)) {
     if (v.status === "pass") out.push({ id: "PR-5", text: `Peat-care villages had about ${pc(1 - v.value)} fewer fire detections after they joined, in the dry years, than similar villages.` });
     // A5: says what the villages joined; written for a failed check
-    else out.push({ id: "PR-5", text: v.status === "fail" ? "Villages did not clearly have fewer fires after they joined the peat-care programme than similar villages."
-      : "Peat-care villages did not clearly have fewer fires after they joined than similar villages." });
+    else out.push({ id: "PR-5", text: v.status === "fail" ? "In the drought seasons, villages did not clearly have fewer fires after they joined the peat-care programme than similar villages."
+      : "In the drought seasons, peat-care villages did not clearly have fewer fires after they joined than similar villages." });
   }
   if (has(o)) {
     if (o.status === "pass") out.push({ id: "PR-4", text: laterTakeOff(o) || "Fires now take longer to take off after the ground dries out than they did in 2015." });
@@ -226,18 +226,18 @@ export function seenAheadParts(R) {
   const r1 = R("AN-1"), r2 = R("AN-2"), r3 = R("AN-3"), a = R("AN-4a"), b = R("AN-4b");
   const out = [];
   if (has(r1) && has(r2)) {
-    if (r1.status === "pass" && r2.status === "pass") out.push({ id: "AN-1", text: `Forecasts issued by 1 July ranked the coming seasons well, and a fixed rule warned of ${r2.caught} of the ${r2.bad} worst seasons with ${r2.false_alarms === 0 ? "no false alarm" : `${r2.false_alarms} false alarm${r2.false_alarms > 1 ? "s" : ""}`}.` });
+    if (r1.status === "pass" && r2.status === "pass") out.push({ id: "AN-1", text: `Forecasts that start by 1 July ranked the coming seasons well, and a fixed rule warned of ${r2.caught} of the ${r2.bad} worst seasons with ${r2.false_alarms === 0 ? "no false alarm" : `${r2.false_alarms} false alarm${r2.false_alarms > 1 ? "s" : ""}`}.` });
     else {
       out.push({ id: "AN-1", text: r1.status === "pass"
-        ? "Forecasts issued by 1 July ranked the coming seasons well, but the warning rule set in advance missed bad seasons or raised false alarms too often to act on."
-        : seasonsRanked(r1, r2) || "Forecasts issued months ahead could not reliably tell a bad season from an ordinary one." });
+        ? "Forecasts that start by 1 July ranked the coming seasons well, but the warning rule set in advance missed bad seasons or raised false alarms too often to act on."
+        : seasonsRanked(r1, r2) || "Forecasts that start months ahead could not reliably tell a bad season from an ordinary one." });
       // name the link that failed; "saw the drought coming" only when AN-4a passed
       const fa = has(a) && a.status === "fail", fb = has(b) && b.status === "fail";
       if (fa && fb) out.push({ id: "AN-4", text: "The forecasts missed how dry the ground would get, and how dry it got did not reliably match how much burned." });
       else if (fa) out.push({ id: "AN-4", text: "The forecasts missed how dry the ground would get." });
       else if (fb) out.push({ id: "AN-4", text: `${has(a) && a.status === "pass" ? "The forecasts saw the drought coming, but how" : "How"} dry it got did not reliably match how much burned.` });
       // added 28 October 2026: neither link failed, so the page says that both held
-      else if (has(a) && has(b)) out.push({ id: "AN-4", text: "Yet each step held up on its own: issued in June, the forecasts told the drier seasons from the wetter ones, and how dry the ground got matched how much burned, season by season." });
+      else if (has(a) && has(b)) out.push({ id: "AN-4", text: "Yet each step held up on its own: starting in June, the forecasts told the drier seasons from the wetter ones, and how dry the ground got matched how much burned, season by season." });
     }
   }
   if (has(r3)) {
@@ -264,7 +264,7 @@ function seasonsRanked(r1, r2) {
   const neverWarned = ps2.length > 0 && ps2.every((s) => s.warned === false) && r2.value?.bad_seasons_warned === 0 && r2.value?.false_alarms === 0;
   if (!(missed.length === 1 && NTH[x.rank_predictor] && WORST[x.rank_outcome] && worst && ps2.some((s) => s.season === worst.season)
     && nBad > 0 && neverWarned)) return "";
-  return `Forecasts issued on 1 July put the ${int(ps.length)} seasons in nearly the right order (a rank correlation of ${f(rho, 2)}, where 1 is`
+  return `Forecasts that start on 1 July put the ${int(ps.length)} seasons in nearly the right order (a rank correlation of ${f(rho, 2)}, where 1 is`
     + ` the exact order), but they ranked ${x.season} ${NTH[x.rank_predictor]}, though by the number of squares with fire each day it was the`
     + ` ${WORST[x.rank_outcome]} season. And the warning level set in advance was never reached, not even in ${worst.season}, so a fixed rule`
     + ` would have warned of none of the ${word(nBad)} worst seasons.`;
@@ -296,8 +296,8 @@ function startsNearCanals(p3) {
   // the record's shares and enrichments are for the 1 km band, so the band the mark names must be that one
   if (!(p3.status === "fail" && m.km === 1 && num(m.E) && E.every((e) => num(e) && e > 1 && e < m.E) && S.every((s) => num(s) && s > 0.5) && num(A))) return "";
   return `Most burned peat, ${spanPc(S)}, burned in fires that started within ${kmSaid(m.km)} of a canal or road. But ${pc(A)} of all peat lies`
-    + ` that close to one, so fires started near canals and roads only about ${spanF(E)} times as often as the land alone would suggest,`
-    + " short of the clear pull the study looked for.";
+    + ` that close to one, so fires started near canals and roads about ${spanF(E)} times as often as the land alone would suggest.`
+    + ` The mark set in advance, ${f(m.E, 1)} times, could not have been met: with so much peat that close, the most possible was about ${f(1 / A, 1)}.`;
 }
 // PP-4b, said plainly (A3): two methods placed a fire's start close together, but not within the mark's distance. Written
 // for this outcome: the check failed on its median alone, while the share within the wider distance met its mark.
@@ -355,11 +355,12 @@ export function seasonsSteps(R) {
   const m = r1.mark, ps = r1.per_season, ps2 = r2.per_season;
   const x = ps.find((s) => s.rank_outcome <= m.worst && s.rank_predictor > m.top), worst = ps.find((s) => s.rank_outcome === 1), nBad = ps2.filter((s) => s.bad).length;
   return {
-    order: `Those issued on 1 July put the ${word(ps.length)} seasons in nearly the right order.`,
+    order: `They put the ${word(ps.length)} seasons in nearly the right order.`,
     miss: `But they ranked ${x.season} ${NTH[x.rank_predictor]}, though by how much land had fire each day, it was the ${WORST[x.rank_outcome]} season.`,
     missWhy: `The test asked that the ${word(m.worst)} worst seasons all land in the forecast's top ${word(m.top)}, so that one miss failed it.`,
-    rule: `The warning level set in advance was never reached, not even in ${worst.season}. So a fixed rule would have warned of none of the ${word(nBad)} worst seasons.`,
-    never: "A warning rule set in advance never fired.",
+    rule: `That level was never reached, not even in ${worst.season}. So the rule would have warned of none of the ${word(nBad)} worst seasons.`,
+    ruleNever: `the warning level this study set in advance was never reached, not even in ${worst.season}.`,
+    never: "The warning rule this study set in advance never fired.",
     missedSeason: x.season,
     worstSeason: worst.season,
   };
@@ -387,11 +388,14 @@ export function canalsSteps(R) {
   const p3 = R("PP-3");
   if (!(has(p3) && startsNearCanals(p3))) return null;
   const m = p3.mark, E = [p3.value.E_1km_gfa, p3.value.E_1km_viirs], S = [p3.headline_share_S_1km.gfa, p3.headline_share_S_1km.viirs], A = p3.peat_land.A["1km"];
+  const perSq = (s) => (s / A) / ((1 - s) / (1 - A)), lo = perSq(Math.min(...S)), hi = perSq(Math.max(...S));   // burning started per km², near against further away
   return {
     most: `Most burned peat, ${pcWord(spanPc(S))}, burned in fires that started within ${kmSaid(m.km)} of a canal or road.`,
     close: `But ${pcWord(pc(A))} of all peat lies that close to one anyway.`,
-    so: `So fires started near canals and roads only about ${spanF(E)} times as often as the land alone would suggest. The study looked for ${f(m.E, 1)} times.`,
-    near: A, burned: [Math.min(...S), Math.max(...S)],
+    so: `So fires started near canals and roads about ${spanF(E)} times as often as the land alone would suggest.`,
+    ceiling: `With so much peat that close, the most it could have been is about ${f(1 / A, 1)}, if every fire had started near one. The study's mark, set before its test, was ${f(m.E, 1)} times, so the check failed, and it could not have passed.`,
+    perKm: num(lo) && Math.floor(lo) >= 1 ? `Put another way, a square kilometre near them started about ${word(Math.floor(lo))} to ${word(Math.ceil(hi))} times as much burning as one further away. That's a sum on the same numbers, worked out afterwards, not a test set in advance.` : "",
+    near: A, burned: [Math.min(...S), Math.max(...S)], top: 1 / A, e: E, perFrom: Math.floor(lo), perTo: Math.ceil(hi),
   };
 }
 // PP-4b plainly, for the outcome startsApart was written for

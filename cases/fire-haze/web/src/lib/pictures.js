@@ -131,6 +131,29 @@ export function meters(rows) {
     + `<i class="${esc(r.cls)}" style="width:${w(r.v)}"></i></div></div>`).join("")}</div>`;
 }
 
+// The peat as 100 equal squares, `near` of them close to a canal or road, with 100 marks: one on each square, then `moved` of the
+// far squares' marks moved onto near squares. The same seed in each panel, so a mark that has moved stays moved in the next one.
+export function peatSquares({ near, moved, aria, seed = 20261106 }) {
+  const c = 11, s0 = 10, W = 10 * c - (c - s0), rand = seeded(seed), at = (i) => ({ x: Math.floor(i / 10) * c, y: (i % 10) * c });
+  const nearI = shuffled(Array.from({ length: near }, (_, i) => i), rand), farI = shuffled(Array.from({ length: 100 - near }, (_, i) => near + i), rand);
+  const gone = new Set(farI.slice(0, moved)), twice = new Set(nearI.slice(0, moved));
+  let s = "", k = 0;
+  for (let i = 0; i < 100; i++) { const { x, y } = at(i); s += `<rect class="${i < near ? "ps-near" : "ps-far"}" x="${x}" y="${y}" width="${s0}" height="${s0}" rx="1.4"/>`; }
+  for (let i = 0; i < 100; i++) { const { x, y } = at(i), cx = x + s0 / 2, cy = y + s0 / 2;
+    if (gone.has(i)) { s += `<circle class="ps-hole" cx="${cx}" cy="${cy}" r="2.3"/>`; continue; }
+    if (twice.has(i)) { s += dot(x + 3.1, y + 6.9, 2.2, k++, 7) + dot(x + 6.9, y + 3.1, 2.2, k++, 7); } else s += dot(cx, cy, 2.5, k++, 7); }
+  return svg("ps-svg", W, W, aria, s, false);
+}
+
+// One square of each kind side by side: `from` to `to` marks on the near one (the last of them hollow, for the top of the range), one on the far one.
+export function oneSquareEach({ from, to, aria }) {
+  const B = 120, gap = 72, W = 2 * B + gap, y = B / 2, xs = Array.from({ length: to }, (_, i) => (B * (i + 1)) / (to + 1));
+  let s = `<rect class="ps-near" x="0" y="0" width="${B}" height="${B}" rx="6"/><rect class="ps-far" x="${B + gap}" y="0" width="${B}" height="${B}" rx="6"/>`;
+  xs.forEach((x, i) => { s += i < from ? dot(x, y, 13, i, 90) : `<circle class="ps-maybe" cx="${r1(x)}" cy="${y}" r="13"/>`; });
+  s += dot(B + gap + B / 2, y, 13, to, 90);
+  return svg("ps-svg ps-two", W, B, aria, s, false);
+}
+
 // A calendar ribbon, month by month, with numbered pins and the worst week marked. Dates are ISO days; `span` is the first and the
 // last month shown. Everything is placed in percent, so it fits any width.
 export function ribbon({ from, to, months, pins, block, arrow, aria }) {

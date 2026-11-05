@@ -167,7 +167,7 @@ export const CASES = [
   },
   {
     slug: "haze", dir: "fire-haze",
-    question: "The haze comes back almost every year. Can it be stopped?",
+    question: "The haze keeps coming back. Can it be stopped?",
     audience: "If the haze reaches you",
     answer: hazeAnswer(),
     methods: "/haze/article/",

@@ -1,5 +1,5 @@
 ---
-// The haze comes back almost every year. Can it be stopped? The fire-and-haze case's one main page, rewritten on 5 November
+// The haze keeps coming back. Can it be stopped? The fire-and-haze case's one main page, rewritten on 5 November
 // 2026 on the same rules as the electric-car page, as a magazine feature in the new video's order: the season, peat, can it be
 // seen coming, who is burning, didn't they fix this, after the fire, and the close with the answers and the one hopeful fact.
 // A question gets its plain answer first (p.pull), then the reason; a number is followed by what it means for people; a ratio is
@@ -35,7 +35,7 @@ import SmokeTrace from "../components/SmokeTrace.astro";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
 import { int, pc, f, join, inN, cap, word, MONTHS } from "../lib/fmt.js";
 import { hbars } from "../lib/charts.js";
-import { piecesOfLand, squaresGrid, emberRows, hectares, heaps, tileBlock, meters, ribbon, rankLines } from "../lib/pictures.js";
+import { piecesOfLand, squaresGrid, emberRows, hectares, heaps, tileBlock, meters, ribbon, rankLines, peatSquares, oneSquareEach } from "../lib/pictures.js";
 import { sameDrynessParts, whatWorksParts, seenAheadParts, pinpointParts, recovery, openingAnswer, hope, aheadShort,
   stopShort, afterShort, recoveryNums, seenPlain, seasonsSteps, withinPlain, foundPlain, canalsSteps, apartPlain, sameDrynessSteps,
   CHECK_GROUPS, EARLIER_NAME } from "../lib/claims.js";
@@ -74,7 +74,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const ART = (id) => `${CASE_BASE}/article/#${id}`;
-const QUESTION = "The haze comes back almost every year. Can it be stopped?";
+const QUESTION = "The haze keeps coming back. Can it be stopped?";
 const TITLE = `${QUESTION} — fire and haze in Indonesia, measured`;
 // "59 percent": the word the running story uses; charts and quoted facts keep "%"
 const pcw = (v) => `${Math.round(v * 100)} percent`;
@@ -296,7 +296,7 @@ const WKAL_LINE = WKAL && WKAL.ci?.[0] <= 1 && WKAL.ci?.[1] >= 1 ? "West Kaliman
 const ISLAND_LINE = SUM_LARGER ? `The drop was larger on Sumatra's peat, about ${int(SUMATRA.ratio_2026_over_2015 * 100)} for every 100, than on Kalimantan's, about ${int(KALI.ratio_2026_over_2015 * 100)}.` : "";
 const SAME = sameDrynessSteps(R);
 const heapPic = SAME ? heaps(100, Number(SAME.per100), `Two heaps of dots: 100 fire detections on peat in 2015, and ${SAME.per100} on peat as dry in 2026`) : "";
-const SALM = fact("restoration_cut_2019_fires_22pct"), BRGM = fact("brgm_dissolved_2025"), BPGMN = fact("bpgmn_head_sworn_in_2026");
+const SALM = fact("restoration_cut_2019_fires_22pct"), BRGM = fact("brgm_dissolved_2025"), TOO_WET = fact("peat_too_wet_underground"), LIVE_FROM = 2017, BPGMN = fact("bpgmn_head_sworn_in_2026");
 const PP57 = fact("pp57_2016_peat_bans"), INP5 = fact("inpres_5_2019_permit_halt");
 
 // ── can it be seen coming: the warnings of 2026 on a calendar, and the two pictures of the 1 July forecast ───────────
@@ -338,6 +338,11 @@ const foundPic = FOUND ? hectares({ of: 10, on: FOUND.tens, aria: `Ten squares s
 const canalsPic = CANALS ? meters([
   { label: "All peat within a kilometre of a canal or road", say: pcw(CANALS.near), v: CANALS.near, cls: "land" },
   { label: "Burned peat from fires that started that close", say: spanW(CANALS.burned), v: CANALS.burned[0], hi: CANALS.burned[1], cls: "ink" }]) : "";
+const NEAR_N = CANALS ? pc(CANALS.near) : 0, FIRES_N = CANALS ? Math.round(((CANALS.burned[0] + CANALS.burned[1]) / 2) * 100) : 0, FAR_N = 100 - NEAR_N;
+const canalsLand = CANALS ? peatSquares({ near: NEAR_N, moved: 0, aria: `One hundred squares of peat, ${NEAR_N} shaded as near a canal or road. Every square has one mark: ${NEAR_N} near, ${FAR_N} further away.` }) : "";
+const canalsFires = CANALS ? peatSquares({ near: NEAR_N, moved: FIRES_N - NEAR_N, aria: `The same squares with ${FIRES_N} marks on the near ones and ${100 - FIRES_N} further away.` }) : "";
+const canalsTop = CANALS ? peatSquares({ near: NEAR_N, moved: FAR_N, aria: `The same squares with all 100 marks on the near ones and none further away.` }) : "";
+const canalsPair = CANALS?.perKm ? oneSquareEach({ from: CANALS.perFrom, to: CANALS.perTo, aria: `One square kilometre near a canal or road with ${CANALS.perFrom} to ${CANALS.perTo} marks, and one further away with one mark.` }) : "";
 const CANAL_SRC = "Sources: Global Fire Atlas; NASA FIRMS; Dadap et al. 2021; OpenStreetMap; PEATGRIDS.";   // a name, kept out of the word list's reach
 const PP_TODO = [!R("PP-2") ? "which satellite sees new fires first" : null, !R("PP-1") ? "whether a finer map of tomorrow's risk catches more fires" : null].filter(Boolean);
 
@@ -348,7 +353,7 @@ const WHY_REST = `For every ten fire detections in 2015${WORST_YEAR ? ", the wor
 const WHO_LAND = prod && prod.fire > prod.land ? `They can say on what kind of land. State production forest covers ${pcw(prod.land)} of the land in this study. ${EVEN_LINE}${palmUnder ? " Land that looks like oil palm had less fire than its share of the land." : ""}` : "";
 const FIX_LEAD = NOT_SO_FAR ? "Not fixed." : "";
 const FIX_REST = `2026 had ${mostLine}. About ${ABOUT_WORKS} dams and wells were built to keep peat wet. ${PART(Q1, "PR-3")}`.trim();
-const SEE_REST = STEPS && SEEN ? `In 2026 the first warning came ${LEAD_SAID} before the worst week. But ${STEPS.rule.split(" So a fixed rule")[0].replace(/^The/, "the")} ${PART(Q3, "AN-3")}`.trim() : "";
+const SEE_REST = STEPS && SEEN ? `In 2026 the first warning came ${LEAD_SAID} before the worst week. But ${STEPS.ruleNever} ${PART(Q3, "AN-3")}`.trim() : "";
 const ANSWERS = [
   WHY_LEAD && { q: "Why is the air smoky again?", href: "#season", lead: WHY_LEAD, a: WHY_REST },
   { q: "Didn't they fix this after 2015?", href: "#stop", lead: FIX_LEAD, a: FIX_REST },
@@ -360,7 +365,7 @@ const ANSWERS = [
 const BOARD = [
   WHY_LEAD && ["Why is the air smoky again?", WHY_LEAD],
   NOT_SO_FAR && ["Didn't they fix this after 2015?", `Not fixed: 2026 had ${mostLine}.`],
-  SEEN && STEPS && ["Can't anyone see it coming?", `The dry year, yes. But ${STEPS.never.replace(/^A/, "a")}`],
+  SEEN && STEPS && ["Can't anyone see it coming?", `The dry year, yes. But ${STEPS.never.replace(/^The/, "the")}`],
   ["Who is burning?", "Satellites cannot say. They show where, not who."],
 ].filter(Boolean);
 
@@ -401,7 +406,7 @@ const SECTIONS = [["season", "2026"], ["peat", "Peat"], ["ahead", "Seen coming?"
 // result that rests on it is shown (a set-aside recovery check shows none). [checks, link, name, what and licence]
 const LIC = SUM.licences ?? {};
 const DATA = [
-  [["AN-1", "AN-2", "AN-4a"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal", "Copernicus Emergency Management Service: seasonal fire danger forecasts", "The dryness forecast (Drought Code), as it was issued. CC BY 4.0."],
+  [["AN-1", "AN-2", "AN-4a"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal", "Copernicus Emergency Management Service: seasonal fire danger forecasts", "The dryness forecast (Drought Code): re-forecasts to 2016, live forecasts after. CC BY 4.0."],
   [["AN-1", "AN-3", "AN-4a", "AN-4b", "PR-1", "PR-2", "PR-4", "PR-5", "G-J2"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-historical-v1", "Copernicus Emergency Management Service: fire danger indices, historical", "How dry the ground was (Drought Code), and the Fire Weather Index the risk map is scored against. CC BY 4.0."],
   [["AN-3", "C-1", "G-J2", "G-J3"], "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels", "Copernicus Climate Change Service: ERA5", "Weather for the next-day fire-risk forecast, and the winds the smoke is traced on. Contains modified Copernicus Climate Change Service information."],
   [["AN-3", "G-J2"], "https://www.chc.ucsb.edu/data/chirps3", "CHIRPS v3, Climate Hazards Center, UC Santa Barbara", "Daily rainfall."],
@@ -433,7 +438,7 @@ const factText = (x) => x.claim;
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, textOf(Q1), textOf(Q3), textOf(Q4), A5, HOPE?.lead, HOPE?.body, PEAT_LINE, PEAT_P1, PEAT_P2,
   GRID_P1, GRID_P2, EVEN_LINE, LAND_LINES, LAND_UNDER, LAND_EXPECTED, LAND_PERMITS, ANSWERS.map((x) => `${x.q} ${x.lead} ${x.a}`), BOARD.flat(), SEEN ? [SEEN.lead, SEEN.inShort] : "",
-  STEPS ? [STEPS.order, STEPS.miss, STEPS.missWhy, STEPS.rule] : "", WITHIN, FOUND ? [FOUND.line, FOUND.meaning] : "", CANALS ? [CANALS.most, CANALS.close, CANALS.so] : "", APART,
+  STEPS ? [STEPS.order, STEPS.miss, STEPS.missWhy, STEPS.rule] : "", WITHIN, FOUND ? [FOUND.line, FOUND.meaning] : "", CANALS ? [CANALS.most, CANALS.close, CANALS.so, CANALS.ceiling, CANALS.perKm] : "", APART,
   SAME ? [SAME.line, SAME.day, SAME.longer, SAME.inShort] : "", NUMS5, AFTER_TOPIC, PR2_TITLE, WKAL_LINE, ISLAND_LINE, PROV_LINE, WEEK_LINE, SEASON_SHORT, ...EARLIER.map(([, n]) => n), (CX.facts ?? []).map(factText));
 ---
 <html lang="en" data-case="haze" data-theme="dark">
@@ -559,7 +564,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p class="psrc">Sources: NASA FIRMS; {word(PEAT_MAPS.length)} peat maps: the Forestry Ministry's peat units, Global Forest Watch and PEATGRIDS. The study's own count.</p>
         </figure>}
         {PEAT_MAPS.length >= 2 && <p>The ranges come from {word(PEAT_MAPS.length)} different peat maps, so no single map decides the answer.</p>}
-        <p>Wet peat does not burn. But canals dug to drain it for planting lower the water, and once it's dry it can burn out of sight. {(DRAINED || BPGMN) && <span class="srcin" set:html={CITE(BPGMN, DRAINED)}></span>}{SMOULDER ? ` And the smoke follows: one study found that peatlands, ${SMOULDER.values.peatland_share_of_area_pct} percent of the region, produce most of the smoke in extreme fire episodes.` : ""} {SMOULDER && <span class="srcin" set:html={CITE(SMOULDER)}></span>}</p>
+        <p>Normally, peat is too wet for fire to spread underground. {TOO_WET && <span class="srcin" set:html={CITE(TOO_WET)}></span>} But canals dug to drain it for planting lower the water, and once it's dry it can burn out of sight. {(DRAINED || BPGMN) && <span class="srcin" set:html={CITE(BPGMN, DRAINED)}></span>}{SMOULDER ? ` And the smoke follows: one study found that peatlands, ${SMOULDER.values.peatland_share_of_area_pct} percent of the region, produce most of the smoke in extreme fire episodes.` : ""} {SMOULDER && <span class="srcin" set:html={CITE(SMOULDER)}></span>}</p>
         {WT && <p>How far does the water have to drop? Since {String(WT.as_of).slice(0, 4)}, Indonesian law has counted planted peat as damaged once its water lies more than {WT.values.water_table_limit_m} metres below the surface: about knee deep. <span class="srcin" set:html={CITE(WT)}></span></p>}
         <details class="ev"><summary>More on peat, from the study and from outside it</summary>
           <ul class="facts">
@@ -567,12 +572,12 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
             <li>Of the {int(S.study_area.land_cells)} squares of land in this study, each about {CELL_KM} kilometres across, {int(S.study_area.peat_cells)} contain peat.</li>
             {factsFor("peat").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}
           </ul></details>
-        {PEAT_HALF && <p class="inshort"><b>In short:</b> peat is a small part of the land and about half the fire detections. Keep it wet, and it does not burn.</p>}
+        {PEAT_HALF && <p class="inshort"><b>In short:</b> peat is a small part of the land and about half the fire detections. Kept wet, it's normally too wet for fire to spread.</p>}
 
         <!-- ───────────────── can it be seen coming ───────────────── -->
         <header class="part" id="ahead"><span class="part-n">Part three</span><h2>Can a bad season be seen coming?</h2></header>
         <p class="pull">{SEEN ? SEEN.lead : AHEAD}</p>
-        {CPC && BM26 && BMS && AS26 && <p>Peat dries out in dry years, and dry years can be forecast. Warnings came early in every bad year. In 2026, the first came on {noYear(CPC.as_of)}, when the US Climate Prediction Center gave El Niño a {CPC.values.el_nino_chance_jja_2026_pct} percent chance of emerging in June to August.
+        {CPC && BM26 && BMS && AS26 && <p>Peat dries out in dry years, and dry years can be forecast. In 2026, warnings came early. The first came on {noYear(CPC.as_of)}, when the US Climate Prediction Center gave El Niño a {CPC.values.el_nino_chance_jja_2026_pct} percent chance of emerging in June to August.
           On {noYear(BM26.as_of)}, BMKG, Indonesia's weather agency, expected a weak to moderate El Niño. By {noYear(BMS.as_of)}, it said El Niño was already strong, and on {noYear(TOP_ALERT)} the region's haze centre, ASMC, raised its alert to the top level, {word(AS26.values.highest_alert_level)}.
           {" "}<span class="srcin" set:html={CITE(CPC, BM26, BMS, AS26)}></span></p>}
         {warnRibbon && <figure class="pfig viz">
@@ -586,21 +591,21 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         </figure>}
         {LEAD_SAID && <p>That means the first warning came {LEAD_SAID} before the worst week.</p>}
         {STEPS ? <Fragment>
-          <p>So a warning can come early. What can it actually tell you? The study tested the forecasts as they were issued. {STEPS.order} That means if you line up the {word(AN1.per_season.length)} seasons from worst to mildest, then line them up again by what the 1 July forecast said, the two lines nearly match.</p>
+          <p>So a warning can come early. What can it actually tell you? The study tested forecasts that start on 1 July: live ones since {LIVE_FROM}, and before that, re-forecasts run later. {STEPS.order} That means if you line up the {word(AN1.per_season.length)} seasons from worst to mildest, then line them up again by what the 1 July forecast said, the two lines nearly match.</p>
           <figure class="pfig viz">
             <figcaption><span class="ptitle">Two orders for the same {word(AN1.per_season.length)} seasons</span>
               <span class="pdeck">Left, the order the 1 July forecast put them in, by how dry it said September would be. Right, the order by how much land had fire each day. Worst at the top; hover or tap a line for its season.</span></figcaption>
             <Fragment set:html={rankPic} />
-            <p class="psrc">Sources: Copernicus seasonal fire danger forecasts, as issued; NASA FIRMS. A rank correlation of {f(AN1.value.spearman_rho, 2)}, where 1 is the exact order.</p>
+            <p class="psrc">Sources: Copernicus seasonal fire danger forecasts (re-forecasts to {LIVE_FROM - 1}, live forecasts after); NASA FIRMS. A rank correlation of {f(AN1.value.spearman_rho, 2)}, where 1 is the exact order.</p>
           </figure>
           <p>{STEPS.miss} {STEPS.missWhy}</p>
-          <p>The study also wrote down a simple rule: warn if the 1 July forecast puts September's dryness above a fixed level. {STEPS.rule} Think of a smoke alarm set too high to ring.</p>
+          <p>This study also wrote down its own simple rule, in advance: warn if the 1 July forecast puts September's dryness above a fixed level. {STEPS.rule} Think of a smoke alarm set too high to ring.</p>
           {warnW && <figure class="pfig viz">
             <figcaption><span class="ptitle">Not one season reached the warning level</span>
               <span class="pdeck">What the 1 July forecast said about September's dryness on the peat, each season. It's on the Drought Code, a standard gauge of how deep the dryness has reached: higher is drier.</span></figcaption>
             <ul class="legend" aria-label="Key"><li><i class="k-worst"></i>the {word(AN2.per_season.filter((s) => s.bad).length)} worst seasons</li><li><i class="k-land"></i>the others</li><li><i class="k-level"></i>the level set in advance</li></ul>
             <div class="chartbox"><div class="cw"><Fragment set:html={warnW} /></div><div class="cn"><Fragment set:html={warnN} /></div></div>
-            <p class="psrc">Source: Copernicus seasonal fire danger forecasts, as issued.</p>
+            <p class="psrc">Source: Copernicus seasonal fire danger forecasts (re-forecasts to {LIVE_FROM - 1}, live forecasts after).</p>
           </figure>}
         </Fragment> : Q3[0] && <p>{Q3[0].text}</p>}
         {PART(Q3, "AN-4") && <p>{PART(Q3, "AN-4")} {R("AN-4a")?.status === "pass" && R("AN-4b")?.status === "pass" ? "That means a forecast can tell a dry year from a wet one, and a dry year tends to burn more." : ""}</p>}
@@ -609,7 +614,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <div class="tl">{WARN.map(([y, xs]) => <div class="tl-y"><h3>{y}</h3><ul class="facts">{xs.map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}</ul></div>)}</div></details>}
         {Q3.length > 0 && <details class="ev"><summary>The results, as the checks state them</summary>
           <ul class="facts">{Q3.map((p) => <li>{p.text}</li>)}</ul>
-          <p>The study tested forecasts as they were issued, in June, July and August. <a href={ART("ahead")}>The method and every result are in the technical article.</a></p></details>}
+          <p>The study tested forecasts that start in June, July and August: live ones since {LIVE_FROM}, re-forecasts before that. <a href={ART("ahead")}>The method and every result are in the technical article.</a></p></details>}
         {SEEN && <p class="inshort"><b>In short:</b> {SEEN.inShort.charAt(0).toLowerCase() + SEEN.inShort.slice(1)}</p>}
 
         <!-- ───────────────── who is burning ───────────────── -->
@@ -635,7 +640,26 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
             <Fragment set:html={canalsPic} />
             <p class="psrc">{CANAL_SRC}</p>
           </figure>
-          <p>{CANALS.so} Most of that closeness comes from where the peat lies.</p>
+          <p>{CANALS.so} {CANALS.ceiling}</p>
+          <figure class="pfig viz">
+            <figcaption><span class="ptitle">Moving the marks: from what the land alone suggests, to what the fires did, to the most possible</span>
+              <span class="pdeck">The peat as 100 equal squares; the shaded {NEAR_N} lie within a kilometre of a canal or road. One mark is 1 part in 100 of the burned peat, on a square where its fire started. A ring is a square whose mark has moved.</span></figcaption>
+            <div class="ps3">
+              <div><span class="hd">The land alone</span><Fragment set:html={canalsLand} /><b>{NEAR_N} near</b><span class="nt">{100 - NEAR_N} further away</span></div>
+              <div><span class="hd">The fires</span><Fragment set:html={canalsFires} /><b>About {FIRES_N} near</b><span class="nt">{FIRES_N} ÷ {NEAR_N} = about {f(CANALS.e[0], 1)} times</span></div>
+              <div><span class="hd">Every fire near one</span><Fragment set:html={canalsTop} /><b>100 near</b><span class="nt">100 ÷ {NEAR_N} = about {f(CANALS.top, 1)} times</span></div>
+            </div>
+            <p class="psrc">Drawn at {FIRES_N}, the middle of the two ways of placing a fire's start, {pc(CANALS.burned[0])} and {pc(CANALS.burned[1])}. {CANAL_SRC}</p>
+          </figure>
+          {CANALS.perKm && <Fragment>
+            <p>{CANALS.perKm}</p>
+            <figure class="pfig viz">
+              <figcaption><span class="ptitle">One square kilometre of each</span>
+                <span class="pdeck">{FIRES_N} marks on {NEAR_N} squares against {100 - FIRES_N} on {100 - NEAR_N}. The dashed ring is the top of the range.</span></figcaption>
+              <Fragment set:html={canalsPair} />
+              <div class="hp-labs"><div><b>{CANALS.perFrom} to {CANALS.perTo}</b><span>a square kilometre near them</span></div><div><b>1</b><span>a square kilometre further away</span></div></div>
+              <p class="psrc">{CANAL_SRC}</p>
+            </figure></Fragment>}
         </Fragment> : PART(Q4, "PP-3") && <p>{PART(Q4, "PP-3")}</p>}
         <p>{APART || PART(Q4, "PP-4b")}</p>
         <p>The satellites that mark fires pass only twice a day, in the early afternoon and the early morning. A weather satellite looks every ten minutes, but sees less.{PP_TODO.length > 0 && ` ${PP_TODO.length > 1 ? "Two tests are" : "One test is"} still to come: ${join(PP_TODO)}.`}</p>
@@ -696,7 +720,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {PART(Q1, "PR-5") && <p>{PART(Q1, "PR-5")}</p>}
         {PART(Q1, "PR-1") && <p>That drop is one year against one year. {PART(Q1, "PR-1")}</p>}
         <p>Of the works whose condition was recorded, {inN((C.good ?? 0) / recorded)} were in good repair, and {inN((C.heavily_damaged ?? 0) / recorded)} badly damaged.
-          {BRGM && BPGMN ? ` The agency that built them was dissolved in ${said(String(BRGM.as_of).slice(0, 7))}. On ${said(BPGMN.as_of)}, a new national peat and mangrove agency, BPGMN, got its head.` : ""}
+          {BRGM && BPGMN ? ` The agency that built them ended its term in ${BRGM.values.term_ended_year}. On ${said(BPGMN.as_of)}, a new national peat and mangrove agency, BPGMN, got its head.` : ""}
           {" "}<span class="srcin" set:html={CITE(PRIMS, BRGM, BPGMN)}></span></p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">The works' condition, where it was recorded</span>
@@ -729,7 +753,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP, cleaned by the study.</p>
         </figure>
         <p>That means the fire of 2026 mostly came back to the places that burned worst before.</p>
-        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood: {WOOD_SAID[0]} to {WOOD_SAID[1]}. Recovery takes at least {HOSC.values.years_to_recover_min} years, and centuries after repeated fire.
+        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood: {WOOD_SAID[0]} to {WOOD_SAID[1]}. It put recovery at {HOSC.values.years_to_recover_min} years or more, and centuries after repeated fire.
           That means a forest that burned the year you were born would not be back before you turned {HOSC.values.years_to_recover_min}. <span class="srcin" set:html={CITE(HOSC)}></span></p>}
         {REB && <p>And burned land does burn again. Of the land that burned in Indonesia from 2019 to 2024, about {pcw(REB_SHARE)} burned more than once. So of every four hectares that burned, more than one burned again. <span class="srcin" set:html={CITE(REB)}></span></p>}
         {reburnPic && <figure class="pfig viz">

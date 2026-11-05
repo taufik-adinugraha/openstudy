@@ -1,5 +1,5 @@
 ---
-/* The haze comes back almost every year. Can it be stopped? The technical article, retold on 29 October 2026 for the
+/* The haze keeps coming back. Can it be stopped? The technical article, retold on 29 October 2026 for the
  * October 2026 revamp: the same story as the main page, in the same order, with the method behind each answer and every
  * check in full. Sections: the data and their licences; the method and the rules, with the one amendment; this season;
  * the questions (seen coming, pinpointed, what land burns, can it be stopped, does burned land recover); the record
@@ -42,7 +42,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const QUESTION = "The haze comes back almost every year. Can it be stopped?";
+const QUESTION = "The haze keeps coming back. Can it be stopped?";
 
 // ── formatting ─────────────────────────────────────────────────────────────────────────────────────────────────
 // a pass mark as its record writes it, set in the article's type: ">=" as "≥", "+-" as "±", "rho" as "ρ"
@@ -143,7 +143,7 @@ const RESULT = {
   "PR-5": (c) => `${f2(c.value)}${ci(c.lo, c.hi)} in the drought seasons pooled`
     + (c.effect_by_drought_season ? ` (${join(Object.entries(c.effect_by_drought_season).map(([y, v]) => `${y}: ${f2(v.ratio)}`))})` : "")
     + `${c.pre_trend?.no_pre_trend ? "; no trend before entry" : ""}.`,
-  "PP-3": (c) => `E(1 km) ${f2(c.value.E_1km_gfa)} with the Atlas's start points and ${f2(c.value.E_1km_viirs)} with the earliest detections: ${pc(c.headline_share_S_1km?.gfa)} and ${pc(c.headline_share_S_1km?.viirs)} of the burned peat came from fires that started within 1 km of a canal or road, where ${pc(c.peat_land?.A?.["1km"])} of the peat lies.`,
+  "PP-3": (c) => `E(1 km) ${f2(c.value.E_1km_gfa)} with the Atlas's start points and ${f2(c.value.E_1km_viirs)} with the earliest detections: ${pc(c.headline_share_S_1km?.gfa)} and ${pc(c.headline_share_S_1km?.viirs)} of the burned peat came from fires that started within 1 km of a canal or road, where ${pc(c.peat_land?.A?.["1km"])} of the peat lies. With that much peat so close, E could be at most ${f2(1 / c.peat_land?.A?.["1km"])} even if every fire started near one, so the mark of ${f2(c.mark?.E)}, written before the test, could not have been met. The check stays failed as written. Per square kilometre, near against further away, the same numbers give ${f2((c.headline_share_S_1km?.gfa / c.peat_land?.A?.["1km"]) / ((1 - c.headline_share_S_1km?.gfa) / (1 - c.peat_land?.A?.["1km"])))} to ${f2((c.headline_share_S_1km?.viirs / c.peat_land?.A?.["1km"]) / ((1 - c.headline_share_S_1km?.viirs) / (1 - c.peat_land?.A?.["1km"])))}: a sum worked out afterwards, not a test set in advance.`,
   "PP-4a": (c) => `${pc(c.value, 1)}${ci(c.lo, c.hi, (v) => pc(v, 1))}; on peat ${pc(c.peat?.share_within_1km)}, elsewhere ${pc(c.non_peat?.share_within_1km)}.`,
   "PP-4b": (c) => `Median ${f(c.value.median_km, 2)} km${ci(c.ci?.median_km?.[0], c.ci?.median_km?.[1])}; ${pc(c.value.share_within_2km)} within 2 km. ${int(c.fires_matched)} of the ${int(c.fires)} fires had a detection to compare.`,
   "RE-G1": (c) => `${f(c.value.burned_once_mha, 2)}, ${f(c.value.burned_more_than_once_mha, 2)} and ${f(c.value.burned_in_all_mha, 2)} million hectares: off by ${pc(c.deviation.once, 1)}, ${pc(c.deviation.multi, 1)} and ${pc(c.deviation.all, 1)}.`,
@@ -188,7 +188,7 @@ const DL1 = DLG.gates?.find((g) => g.id === "G-F1");
 // ── the close, as on the main page ─────────────────────────────────────────────────────────────────────────────
 const CLOSE_BODY = [`2026 had ${mostLine}.`, PART(Q3, "AN-1"), PART(Q1, "PR-3"), PART(Q1, "PR-5")].filter(Boolean).join(" ");
 const STANDFIRST = [
-  `This article sets fifteen years of satellite fire records for Sumatra, Java, Bali and Kalimantan beside the season forecasts as they were issued, the peat agency's rewetting works and maps of the land, and tests, against pass marks written down on ${said(WRITTEN)}, what can be seen coming, what has changed and what has worked.`,
+  `This article sets fifteen years of satellite fire records for Sumatra, Java, Bali and Kalimantan beside the season forecasts (re-forecasts to 2016, live forecasts after), the peat agency's rewetting works and maps of the land, and tests, against pass marks written down on ${said(WRITTEN)}, what can be seen coming, what has changed and what has worked.`,
   NOT_SO_FAR ? `The haze has not been stopped: 2026 had ${mostLine}.` : "",
   OPEN.sentences.join(" "),
   "Satellites show where land burned, not who lit the fire.",
@@ -278,10 +278,10 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
 
       <section class="abstract">
         <h2>Abstract</h2>
-        <p><b>Question.</b> Haze from Indonesia's fires returns almost every year. Can a bad season be seen coming, can fires be pinpointed,
+        <p><b>Question.</b> Haze from Indonesia's fires keeps coming back. Can a bad season be seen coming, can fires be pinpointed,
           on what kind of land do they fall, has anything brought them down since 2015, and does burned land recover before it burns again?</p>
         <p><b>Data.</b> VIIRS fire detections on Suomi NPP through NASA FIRMS, {said(S.record_from)} to {said(S.as_of)}, cleaned of fixed heat
-          sources; the Copernicus Drought Code from ERA5 and its seasonal forecasts as they were issued{DRY_FROM ? `, from ${DRY_FROM}` : ""}; the peat
+          sources; the Copernicus Drought Code from ERA5 and its seasonal forecasts (re-forecasts to 2016, live forecasts after){DRY_FROM ? `, from ${DRY_FROM}` : ""}; the peat
           agency's {int(PR.works.total)} recorded rewetting works and {int(PR.villages.total)} peat-care villages; the Forestry Ministry's public maps of state
           forest; open maps of oil palm, peat, canals and burned area.</p>
         <p><b>Design.</b> {Word(nAll)} checks and their pass marks were written down on {said(WRITTEN)}, before any was computed; one amendment
@@ -310,7 +310,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
             <tr><th scope="row">Fire detections</th><td>VIIRS on Suomi NPP at 375 m, NASA FIRMS, standard processing and near-real-time; NOAA-20 for the switch check</td><td>NASA open data</td><td>Every check</td></tr>
             <tr><th scope="row">Fixed heat sources</th><td>Volcano locations from OpenStreetMap, with a mask of persistent hot spots</td><td>ODbL 1.0</td><td>Cleaning the fire record</td></tr>
             <tr><th scope="row">Dryness</th><td>Copernicus fire danger indices, historical (the Drought Code, from ERA5)</td><td>CC BY 4.0</td><td>Seen coming; can it be stopped</td></tr>
-            <tr><th scope="row">Dryness forecasts</th><td>Copernicus seasonal fire danger forecasts, as issued (re-forecasts to 2016, live forecasts after)</td><td>CC BY 4.0</td><td>Seen coming</td></tr>
+            <tr><th scope="row">Dryness forecasts</th><td>Copernicus seasonal fire danger forecasts (re-forecasts to 2016, live forecasts after)</td><td>CC BY 4.0</td><td>Seen coming</td></tr>
             <tr><th scope="row">Rain</th><td>CHIRPS v3, Climate Hazards Center</td><td>Public domain</td><td>Signals within a season</td></tr>
             <tr><th scope="row">El Niño and the Indian Ocean</th><td>NOAA CPC weekly Niño 3.4; the Australian Bureau of Meteorology's weekly Indian Ocean Dipole</td><td>US public domain; cited</td><td>Seen coming (reported, not decisive)</td></tr>
             <tr><th scope="row">Rewetting works and villages</th><td>{PR.credit.name}, read {said(PR.retrieved)}</td><td>Its data policy: use with credit, no changes, no files handed out</td><td>Can it be stopped (totals only)</td></tr>
@@ -335,7 +335,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
           burned area and not ignitions. Seasons are compared over the same days each year, {WIN}.</p>
         <h3 class="sub">Dryness and forecasts</h3>
         <p>Dryness is the Drought Code, which tracks how deep the drying has reached into the ground, from the Copernicus fire danger record built on
-          ERA5. Forecasts are used as they were issued: re-forecasts made for past years up to 2016 and live forecasts after, never a forecast
+          ERA5. Forecasts are used as they stand: re-forecasts made for past years up to 2016 and live forecasts after, never a forecast
           made again with hindsight.</p>
         <h3 class="sub">The rules, and what was seen before them</h3>
         <p>The checks, their pass marks and what each result allows the pages to say were written down on {said(WRITTEN)}, before any check was
@@ -510,7 +510,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
         <ul class="srclist">
           <li><a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a><span class="st">VIIRS fire detections, Suomi NPP and NOAA-20, 375 m. NASA open data.</span></li>
           <li><a href="https://ewds.climate.copernicus.eu/datasets/cems-fire-historical-v1">Copernicus Emergency Management Service: fire danger indices, historical</a><span class="st">The Drought Code, from ERA5. CC BY 4.0.</span></li>
-          <li><a href="https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal">Copernicus Emergency Management Service: seasonal fire danger forecasts</a><span class="st">As issued. CC BY 4.0.</span></li>
+          <li><a href="https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal">Copernicus Emergency Management Service: seasonal fire danger forecasts</a><span class="st">Re-forecasts to 2016, live forecasts after. CC BY 4.0.</span></li>
           <li><a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels">Copernicus Climate Change Service: ERA5</a><span class="st">Weather and winds. Contains modified Copernicus Climate Change Service information.</span></li>
           <li><a href="https://www.chc.ucsb.edu/data/chirps3">CHIRPS v3, Climate Hazards Center, UC Santa Barbara</a><span class="st">Daily rainfall. Public domain.</span></li>
           <li><a href="https://www.cpc.ncep.noaa.gov/data/indices/">NOAA Climate Prediction Center</a><span class="st">Weekly Niño 3.4. US public domain.</span></li>
