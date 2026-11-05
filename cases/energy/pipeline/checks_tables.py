@@ -486,4 +486,4 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest()
     else:
-        run(INP, OUT, LITERAL)
+        run(INP, OUT, DECISIONS)
