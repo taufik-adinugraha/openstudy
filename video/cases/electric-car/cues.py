@@ -25,8 +25,11 @@ def cues(cue, series):
             cue("tick", at, plus + min(i + 0.6, n) / n * d, TICK)
 
     # the openers sweep in
-    for ch in ("cable", "twins", "heat", "plant", "cleaner", "bill", "house", "roof", "battery", "parks", "street", "close"):
+    for ch in ("cable", "twins", "heat", "plant", "cleaner", "street", "battery", "bill", "house", "roof", "close"):
         cue("whoosh", "@" + ch, -0.1, 0.26)
+    # each section's conclusion comes in on one quiet note
+    for ln in ("cable.5", "twins.7", "heat.7", "plant.6", "cleaner.6", "street.3", "bill.5", "house.5", "roof.5", "battery.4"):
+        cue("chime", ln, -0.1, 0.09)
     # 1 the question: the search box, the cars lighting, the blocks, the row of models
     for ln in ("hook.2", "hook.3", "hook.4"):
         cue("blip", ln, -0.12, 0.22)
@@ -40,7 +43,7 @@ def cues(cue, series):
     for i in range(4):
         cue("blip", "hook.10", i * 0.55, 0.2)            # the four models, one by one
     # 2 the cable: the bands draw, the phones come in, the number, the cubes land
-    cue("laser-draw", "cable.1:came", -0.5, 0.18)
+    cue("laser-draw", "cable.1:66", -0.3, 0.18)
     ticks("cable.1:That", 3, 0.14, plus=0.0)
     cue("laser-draw", "cable.2", -0.1, 0.16)
     ticks("cable.2:about", 8, 0.08, plus=-0.1, gain=0.26)
@@ -48,38 +51,36 @@ def cues(cue, series):
     rattle("cable.4:power", -0.3, 3.2)
     rattle("cable.4:Honda", 0.0, 3.2)
     # 3 the twins: a tick for each pair as it comes in
-    cue("thud", "twins.1:Brio", -0.3, 0.24)
-    cue("rise", "twins.2", 0.1, 0.12)
+    cue("thud", "twins.2:Brio", -0.3, 0.24)
+    cue("rise", "twins.3", 0.1, 0.12)
     n = int(FIG["twins"])
-    ticks("twins.3", n, min(0.2, 4.6 / n), plus=0.2)
-    cue("chime", "twins.4:typical", -0.3, 0.16)
-    cue("laser-zap", "twins.4:That", 0.2, 0.16)
-    cue("laser-zap", "twins.4:That", 0.8, 0.16)
-    cue("chime", "twins.5:plug", 0.0, 0.16)
-    cue("laser-zap", "twins.5:about", -0.2, 0.2)
-    cue("laser-zap", "twins.5:against", -0.2, 0.2)
+    ticks("twins.4", n, min(0.2, 4.6 / n), plus=0.2)
+    cue("chime", "twins.5:typical", -0.3, 0.16)
+    cue("laser-zap", "twins.5:That", 0.2, 0.16)
+    cue("laser-zap", "twins.5:That", 0.8, 0.16)
+    cue("chime", "twins.6:plug", -0.2, 0.16)
+    cue("laser-zap", "twins.6:about", -0.2, 0.2)
+    cue("laser-zap", "twins.6:kilometres", -0.2, 0.2)
     # 4 the heat
     rattle("heat.1", 0.1, 2.0)
     cue("rise", "heat.1:percent", -0.5, 0.12, ln=0.9, fout=0.25)
     ticks("heat.1:pay", 5, 0.14, plus=-0.1)
     cue("rumble", "heat.2", -0.1, 0.14, ln=2.4, fin=0.3, fout=0.9)
     cue("thud", "heat.3:half", -0.3, 0.2)
-    cue("laser-zap", "heat.4:petrol", -0.2, 0.18)
-    cue("laser-zap", "heat.4:electric", -0.2, 0.18)
-    cue("laser-zap", "heat.5:Brio", -0.1, 0.18)
-    cue("blip", "heat.6:electric", -0.4, 0.18)
-    cue("blip", "heat.6:petrol", -0.3, 0.18)
+    cue("laser-zap", "heat.5:petrol", -0.2, 0.18)
+    cue("laser-zap", "heat.5:electric", -0.2, 0.18)
+    cue("laser-zap", "heat.6:Brio", -0.1, 0.18)
+    cue("blip", "heat.4:electric", -0.4, 0.18)
+    cue("blip", "heat.4:petrol", -0.3, 0.18)
     # 5 the power station
     cue("rise", "plant.2", -0.1, 0.12)
     cue("count", "plant.2:reach", -0.5, 0.16, ln=0.6, fout=0.3)
-    ticks("plant.2:Burn", 4, 0.14, plus=-0.1)
+    ticks("plant.2:four", 4, 0.14, plus=-0.45)            # "Burn" would match "burns" earlier in the line
     cue("laser-zap", "plant.3:Brio's", -0.1, 0.18)
     cue("laser-zap", "plant.3:Wuling", -0.1, 0.18)
     cue("laser-zap", "plant.4:size", -0.7, 0.18)
     cue("laser-zap", "plant.5", 0.0, 0.18)
     cue("blip", "plant.5:Bugatti", -0.3, 0.16)
-    cue("thud", "plant.6:Mostly", -0.2, 0.2)
-    cue("chime", "plant.7:third", -0.2, 0.16)
     # 6 cleaner
     cue("blip", "cleaner.1:gives", -0.5, 0.18)
     cue("blip", "cleaner.1:car", -0.68, 0.18)            # the scene cues on "making"; these are that word's times
@@ -122,15 +123,10 @@ def cues(cue, series):
     cue("rise", "battery.2:Their", -0.3, 0.12)
     cue("laser-zap", "battery.3:stainless", -0.2, 0.14)
     cue("laser-zap", "battery.3:electric", -0.2, 0.14)
-    # 11 the parks
-    cue("laser-beam", "parks.2:smelted", -0.8, 0.14, ln=2.4, fin=0.2, fout=0.8)
-    cue("sat", "parks.3:satellite", -0.4, 0.14, ln=2.8, fin=1.0, fout=1.2)
-    cue("sonar", "parks.4:Sulawesi", -0.2, 0.12)         # each park's marker pops
-    cue("sonar", "parks.4:Halmahera", -0.2, 0.12)
-    cue("rise", "parks.5:three", -0.4, 0.12)
     # 12 the street
     cue("blip", "street.1:Sundays", -0.3, 0.18)
-    cue("rise", "street.2:nitrogen", -0.2, 0.12, ln=1.1, fout=0.3)
+    cue("sat", "street.2", -0.2, 0.12, ln=3.6, fin=0.7, fout=1.1)      # the satellite's pass
+    cue("rise", "street.2:about", -0.2, 0.12, ln=1.1, fout=0.3)
     cue("rise", "street.2:Fine", 0.0, 0.12, ln=1.1, fout=0.3)
     # 13 the close: each answer as it lands
     cue("chime", "close.1:Cleaner", -0.2, 0.14)
@@ -138,5 +134,4 @@ def cues(cue, series):
     cue("chime", "close.4:To", -0.2, 0.14)
     cue("thud", "close.5:In", -0.2, 0.16)
     cue("chime", "close.6:renewable", -0.5, 0.14)
-    cue("laser-draw", "close.7:went", -0.2, 0.14)
-    cue("end", "close.9", -0.2, 0.28)
+    cue("end", "close.8", -0.2, 0.28)

@@ -135,6 +135,7 @@ FIG = [
     ("s_big_pct", CH["bill"]["big_ratio"], "Against Pertalite, higher rate", "efficiency.json chain.bill"),
     ("public_100", BL["rounded"]["public_100"], "Wuling at a public charger before any fee, Rp per 100 km", "PLN; ICCT; car.json bill"),
     ("air_price", C["aira"]["air_lo_m"], "Wuling Air EV listed from, Rp million", "Otosia"),
+    ("aira_lo_m", C["aira"]["rp_lo_m"], "Wuling Aira EV, a different model, listed from, Rp million", "Otosia"),
     ("vat_end", 2025, "VAT relief ended with", "CNN Indonesia"),
     # the house
     ("va_as_of", C["home"]["as_of"], "When the connection split was reported", "CNBC Indonesia"),
