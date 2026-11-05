@@ -210,5 +210,15 @@ FIG = [
     ("vnm_first", vnm["sun_wind_first"], "Vietnam's sun and wind, first year (percent)", "Ember via Our World in Data"),
     ("vnm_last", vnm["sun_wind_latest"], "Vietnam's sun and wind, latest year (percent)", "Ember via Our World in Data"),
 ]
+FIG0 = FIG
+FIG = FIG0 + [
+    # what the numbers mean, in daily terms: our divisions on the figures above
+    ("atto_lo_m", C["atto"]["rp_lo_m"], "BYD Atto 1 listed from, Rp million", "car.json atto"),
+    ("big_100", C["bill"]["rounded"]["big_100"], "The Wuling to go 100 km at the higher rate of the connection PLN recommends, Rp", "car.json bill"),
+    ("twin_km", round(dict((x[0], x[1]) for x in FIG0)["twin_median"] * 100, -1), "On the energy that takes a petrol twin 100 km, its electric twin goes, km", "Our sum: the twins' typical ratio"),
+    ("same_money_km", round(dict((x[0], x[1]) for x in FIG0)["pertalite_100"] / dict((x[0], x[1]) for x in FIG0)["home_100"] * 100, -1), "On the money that takes the Brio 100 km on Pertalite, the Wuling goes, km", "Our sum: the bill's two figures"),
+    ("saved_day", round(dict((x[0], x[1]) for x in FIG0)["saved_year"] * 1e6 / 365, -3), "That year's saving, per day, Rp", "Our sum: divided by 365"),
+    ("price_gap", round(dict((x[0], x[1]) for x in FIG0)["air_price"] - dict((x[0], x[1]) for x in FIG0)["brio_price"]), "The Wuling's list price above the cheapest Brio's, Rp million", "Our sum: Otosia; Honda Indonesia"),
+]
 (HERE / "figures.json").write_text(json.dumps({"figures": [{"id": i, "value": v, "label": l, "source": s} for i, v, l, s in FIG]}, indent=1, ensure_ascii=False) + "\n")
 print(len(FIG), "figures")

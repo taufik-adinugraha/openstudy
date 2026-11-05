@@ -48,13 +48,13 @@
 #fx .range-bar { fill: rgba(53, 198, 224, 0.28); stroke: var(--accent); stroke-width: 2; }
 #fx .range-bar.amber { fill: rgba(255, 181, 71, 0.26); stroke: var(--hot); }
 #fx .range-bar.coral { fill: rgba(242, 109, 91, 0.26); stroke: var(--bad); }
-#fx .whisk { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; }
+#fx .whisk { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 2px #04232B); }
 #fx .zero { stroke: rgba(228, 235, 242, 0.55); stroke-width: 2; stroke-dasharray: 5 6; }
 #fx .gridl { stroke: rgba(228, 235, 242, 0.10); stroke-width: 1.5; }
 #fx .dumb { stroke: rgba(228, 235, 242, 0.26); stroke-width: 3; }
 #fx .dumb.lit { stroke: var(--ink); }
 #fx .dot-ev { fill: var(--accent); } #fx .dot-pet { fill: var(--hot); }
-#fx text.row { font-size: 19px; fill: var(--soft); font-variant-numeric: tabular-nums; }
+#fx text.row { font-size: 22px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 #fx text.row.lit { fill: var(--ink); font-weight: 700; }
 #fx text.head { font-size: 22px; font-weight: 600; fill: var(--muted); }
 #fx text.head.cy { fill: var(--accent); } #fx text.head.amber { fill: var(--hot); }
@@ -89,8 +89,8 @@
 .lab3d .s-amber { color: var(--hot); }
 .small-tag { font-size: 24px; font-weight: 500; color: var(--soft); }
 .lab3d.amberword { color: var(--hot); font-size: 44px; } .lab3d.cyword { color: var(--accent); font-size: 44px; }
-.ghost-car { filter: brightness(0) invert(0.42) sepia(1) saturate(2.4) hue-rotate(150deg) drop-shadow(0 18px 18px rgba(0,0,0,0.5)); opacity: 0.9; }
-.ghost-car.coal { filter: brightness(0) invert(0.5) drop-shadow(0 18px 18px rgba(0,0,0,0.5)); }
+.ghost-car { filter: grayscale(1) sepia(1) saturate(3) hue-rotate(150deg) brightness(0.85) drop-shadow(0 18px 18px rgba(0,0,0,0.5)); opacity: 0.95; }
+.ghost-car.coal { filter: grayscale(1) brightness(0.62) drop-shadow(0 18px 18px rgba(0,0,0,0.5)); }
 .big-pc { font-size: 44px; color: var(--accent); }
 .lab3d.chem { font-size: 24px; font-weight: 600; }
 .lab3d.lab34 { font-size: 32px; } .lab3d.lab34 em { font-size: 22px; }
@@ -108,5 +108,32 @@
 .sub { text-shadow: 0 0 3px rgba(2, 5, 10, 0.98), 0 0 10px rgba(2, 5, 10, 0.95), 0 2px 22px rgba(2, 5, 10, 0.9); }
 :root.on3d .sub { padding: 0; width: auto; margin: 0; }
 /* a marked phrase: one even band under its words, not bands overlapping at each space */
-.hl .w.mk.join .band { right: calc(6px - 0.24em); }
+.hl .band { opacity: 1; background: color-mix(in srgb, currentColor 24%, #10141C); border-radius: 0; }
+.hl .w.mk.join .band { right: -0.24em; }
 .no2-key em { display: block; margin-top: 8px; font-style: normal; font-size: 20px; line-height: 1.25; color: var(--soft); }
+
+/* bars as solid blocks (scenes.js block): the laser stays while a bar grows, without a halo or a stripe that flatten it */
+#fx .block.lz-bar { filter: none; }
+#fx .lz-core { display: none; }
+#fx .b-floor { fill: #000; opacity: 0.42; }
+#fx .b-edge { fill: #FFF; opacity: 0.4; }
+#fx .block.track .b-front { fill: rgba(255, 255, 255, 0.05); } #fx .block.track .b-top { fill: rgba(255, 255, 255, 0.09); } #fx .block.track .b-side { fill: rgba(255, 255, 255, 0.03); }
+#fx .block.range .b-front { fill: rgba(53, 198, 224, 0.24); stroke: var(--accent); stroke-width: 1.5; } #fx .block.range .b-top { fill: rgba(53, 198, 224, 0.38); stroke: var(--accent); stroke-width: 1; } #fx .block.range .b-side { fill: rgba(53, 198, 224, 0.14); stroke: var(--accent); stroke-width: 1; }
+#fx .block.range.amber .b-front { fill: rgba(255, 181, 71, 0.24); stroke: var(--hot); } #fx .block.range.amber .b-top { fill: rgba(255, 181, 71, 0.38); stroke: var(--hot); } #fx .block.range.amber .b-side { fill: rgba(255, 181, 71, 0.14); stroke: var(--hot); }
+#fx .block.range.coral .b-front { fill: rgba(242, 109, 91, 0.24); stroke: var(--bad); } #fx .block.range.coral .b-top { fill: rgba(242, 109, 91, 0.38); stroke: var(--bad); } #fx .block.range.coral .b-side { fill: rgba(242, 109, 91, 0.14); stroke: var(--bad); }
+
+/* a question comes back in the opening's search bar, and gets a plain answer */
+.ask-q { display: flex; align-items: center; gap: 16px; width: fit-content; height: 68px; padding: 0 34px 0 26px; border-radius: 34px; border: 1.5px solid rgba(255, 255, 255, 0.24); background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(95, 212, 232, 0.1); font-size: 30px; font-weight: 500; color: #EEF3F8; white-space: nowrap; }
+.ask-q svg { width: 28px; height: 28px; flex: none; }
+.ask-q.small { height: 48px; padding: 0 24px 0 18px; border-radius: 24px; font-size: 23px; gap: 12px; }
+.ask-q.small svg { width: 21px; height: 21px; }
+.ask-a { font-family: var(--serif); font-size: 72px; line-height: 1.1; text-shadow: 0 2px 22px rgba(4, 8, 14, 0.95); }
+.ask-a.small { font-size: 48px; line-height: 1.15; white-space: nowrap; }
+.ask-a em { display: block; margin-top: 8px; font-family: var(--sans); font-style: normal; font-size: 32px; font-weight: 600; color: var(--ink); }
+.ask-a.good { color: var(--good); } .ask-a.hot { color: var(--hot); } .ask-a.bad { color: var(--bad); } .ask-a.soft { color: var(--soft); }
+.ask-why { font-size: 25px; line-height: 1.26; font-weight: 500; color: var(--ink); text-shadow: 0 2px 16px rgba(4, 8, 14, 0.95); }
+/* what a number means */
+.pic-tag.means small { color: var(--gold); }
+.pic-tag.means { color: var(--ink); }
+/* the end card's credits, readable */
+#end .credits { color: #A3B2C4; }

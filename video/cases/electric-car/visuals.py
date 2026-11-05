@@ -13,7 +13,7 @@ def build(video_dir, assets_dir, F, cfg):
     SM = json.loads((root / "web/src/data/summary.json").read_text())
     trace = [float(l.split("\t")[1]) * 1.609344 for l in (root / "data/raw/efficiency/epa/uddscol.txt").read_text().splitlines()[2:] if l.strip()]
     nb = {c["code"]: c for c in X["neighbours"]["countries"]}
-    return {
+    return {"typical": {"grid": E["chain"]["typical"]["grid_less"], "coal": E["chain"]["typical"]["coal_less"]}, 
         "twins": [{"name": f"{t['make']} {t['model']}", "year": t["year"], "ev": t["ev_kwh"], "pet": t["petrol_kwh"], "x": t["ratio"]} for t in E["twins"]],
         "trace": [round(v, 1) for v in trace[::3]],          # km/h, every 3 seconds
         "trace_s": 3,

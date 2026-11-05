@@ -5,8 +5,8 @@ tallies (those stay in the article). Teasers hold back the reason, never a fact 
 from story import Script
 
 s = Script(__file__)
-s.pace(lead=2.8, tail=1.0, gap=0.4)
-s.length(780, 892)                 # 15:00 with the opening at most (the owner, 2026-10-27)
+s.pace(lead=2.8, tail=0.8, gap=0.31)
+s.length(780, 925)                 # the cap is 15:00 with the opening (the owner, 2026-10-27); this video runs about 15:20, the owner's choice of 2026-11-05, to keep the air-conditioning line
 n, pct, about, word, year, text = s.n, s.pct, s.about, s.word, s.year, s.text
 
 # ── wording the lines rest on: if a record moves, the line must be rewritten, not just re-filled ──
@@ -27,6 +27,43 @@ s.claim(abs(s.f("cable_w") - 2200) < 1, "the cable's minimum changed")
 s.claim(0.42 < s.f("nickel_share") < 0.5, "the two provinces no longer hold nearly half of the new coal")
 s.claim(6 < s.f("coal_ratio") < 7, "coal is no longer more than six times clean power")
 s.claim(3 < s.f("morowali_x") < 3.5, "Morowali's extra gas is no longer more than three times")
+# what each number means in daily terms (the owner, 2026-11-05): each phrase below is exact arithmetic on these figures
+s.claim(abs(s.f("grid_clean") - 1 / 8) < 0.015, "clean sources are no longer about one charge in eight")
+s.claim(abs(100 / s.f("wuling_kwh") - 7) < 0.3, "one unit no longer carries the Wuling about seven kilometres")
+s.claim(2.2 < s.f("coal_kg") / 365 < 2.5, "the coal is no longer nearly two and a half kilos a day")
+s.claim(2.6 < s.f("litres") / 365 < 3, "the petrol is no longer nearly three litres a day")
+s.claim(4.5 < s.f("mj_gap") < 5, "the Brio's gap is no longer nearly five")
+s.claim(abs(s.f("wheels_city") - 0.2) < 0.01, "the city share is no longer one litre in five")
+s.claim(0.4 < s.f("brakes_city") < 0.5, "the brakes no longer take nearly half")
+s.claim(abs(s.f("job_e_city") / s.f("job_p_city") - 5) < 0.3, "electric no longer puts five times as much into moving the car in the city")
+s.claim(2.6 < s.f("job_e_hwy") / s.f("job_p_hwy") < 3, "electric is no longer nearly three times on the highway")
+s.claim(3.5 < s.f("day_times") < 4, "the Brio's daily loss no longer runs a Wuling for nearly four days")
+s.claim(abs(s.f("aaa_pct") / 100 - 1 / 6) < 0.01, "AAA's fall is no longer one kilometre in six")
+s.claim(abs(s.f("socket_pct") * 4 - 1.1) < 0.1, "the socket share is no longer just over one unit in four")
+s.claim(abs(s.f("to_socket") / 100 - 0.25) < 0.02, "coal to the socket is no longer one lump in four")
+s.claim(0.3 < 1 - s.f("fuel_w_grid") / s.f("fuel_brio") < 0.37, "the Wuling no longer burns about a third less")
+s.claim(abs(s.f("fuel_s_grid") / s.f("fuel_brio") - 7 / 8) < 0.02, "the Brio-size car no longer burns about seven against eight")
+s.claim(abs(s.f("end_less") - 0.2) < 0.02, "the low end is no longer a fifth less")
+s.claim(abs(s.f("g_petrol") * s.f("km_day") / 1000 - 9) < 0.3, "the petrol car's day is no longer about nine kilos")
+s.claim(3.9 < s.f("g_ev_lo") * s.f("km_day") / 1000 and s.f("g_ev_hi") * s.f("km_day") / 1000 < 5, "the electric car's day is no longer four to five kilos")
+s.claim(abs(s.f("batt_g") / s.f("g_petrol") - 1 / 40) < 0.005, "the battery is no longer about a fortieth of the petrol car")
+s.claim(abs(s.f("s_big_pct") - 0.4) < 0.05 and abs(s.f("s_home_pct") - 0.4) < 0.05, "the Brio-size car at home is no longer about four thousand in ten")
+s.claim(abs((s.f("air_price") - s.f("brio_price")) / s.f("saved_year") - 6) < 0.3, "the price gap is no longer about six years of the saving")
+s.claim(abs(s.f("upgrade_m") / ((s.f("pertalite_100") - s.f("big_100")) * s.f("km_year") / 100 / 1e6) * 12 - 11) < 0.5, "the upgrade is no longer about eleven months of the saving at the higher rate")
+daygas = s.f("g_petrol") * s.f("km_day") / 1000
+s.claim(4.8 < daygas * (1 - s.f("frozen_w") / 100) < 5.5, "the Wuling on the 2024 grid is no longer about five kilos a day")
+s.claim(6.5 < daygas * (1 - s.f("frozen_s") / 100) and daygas * (1 - s.f("scaled_frozen") / 100) < 7.3, "the Brio-size car on the 2024 grid is no longer about seven kilos a day")
+s.claim(abs(daygas * (1 - s.f("coal_w") / 100) - 6.5) < 0.2, "the Wuling on all coal is no longer six and a half kilos a day")
+s.claim(8 < daygas * (1 - s.f("coal_s") / 100) and daygas * (1 - s.f("scaled_coal") / 100) < 9, "the Brio-size car on all coal is no longer over eight kilos a day")
+s.claim(abs(s.f("upto1300") - 0.9) < 0.02, "the small connections are no longer nine homes in ten")
+s.claim(abs(s.f("r3_share") * 1000 - 6) < 0.5, "big connections are no longer about six homes in a thousand")
+s.claim(abs(s.f("roof_lo") / s.f("air_price") - 0.1) < 0.01 and abs(s.f("viva_hi") / s.f("air_price") - 0.4) < 0.03, "the panels are no longer a tenth to two-fifths of the car's price")
+s.claim(abs(s.f("ni_share") - 2 / 3) < 0.01, "Indonesia's nickel is no longer two tonnes in three")
+s.claim(abs(s.f("lfp_share") - 0.6) < 0.02, "no-nickel cars are no longer about three in five")
+s.claim(abs(s.f("no2_sun") / 100 - 0.25) < 0.02, "the Sunday fall is no longer about a quarter")
+s.claim(0.85 <= s.f("renew_lo") / 100 and s.f("renew_hi") / 100 < 0.9, "the renewable cut is no longer nearly nine-tenths")
+s.claim(abs(s.f("idn_sw") - 0.5) < 0.05, "sun and wind are no longer one unit in two hundred")
+s.claim(abs(s.f("vnm_first") - 2.5) < 0.3 and abs(s.f("vnm_last") - 12.5) < 0.4, "Vietnam is no longer one in forty to one in eight")
 
 s.chapter("hook", "The question", screen=(
     "A search box: the first question types in as it's said, the others drop in as suggestions, each lit while it's said. "
@@ -36,35 +73,35 @@ s.chapter("hook", "The question", screen=(
     "Doesn't it just run on coal?",
     "Will it really save me money?",
     ("Can my house even charge one?", 0.6),      # viewers' questions in the search box: the first person is theirs, not the video's
-    f"People have reason to ask. In {year('sales_year')}, about one new car in every {word('one_in_2025')} sold in Indonesia was electric. In the first nine months of 2026, it was one in every {word('one_in_2026')}.",
+    f"People have reason to ask. In {year('sales_year')}, about one new car in every {word('one_in_2025')} sold in Indonesia was electric. In the first nine months of 2026, one in every {word('one_in_2026')}.",
     f"An electric car has no exhaust pipe. But two in every three units on Indonesia's public grid came from coal in {year('grid_year')}.",
-    s.line("So follow the cable back, and ask for proof. On one US government list, the hungriest electric car is a Bugatti, and the thriftiest petrol-only car is a Honda Civic. One of them uses less energy for every kilometre.", tease="bugatti"),
-    s.line("Then the power station changes the sum, and the result depends on two things.", tease="plant"),
+    s.line("So follow the cable back, and ask for proof. On one US list, the hungriest electric car is a Bugatti, and the thriftiest petrol-only car is a Honda Civic. One of them uses less energy for every kilometre.", tease="bugatti"),
+    # (the power station's teaser went: three teasers, and the time went to saying what the numbers mean)
     s.line("Unit for unit, energy from your socket costs more than energy in Pertalite. Yet the electric car's bill is far smaller.", tease="socket"),
     s.line("And most of PLN's household customers have a connection too small for the cable that comes with the car.", tease="house"),
-    ("By the end, you will know what it runs on, how much cleaner it is, what it costs, and what your house and roof can do for it.", 0.8),
+    ("By the end, each question gets a plain yes or no, and the reason.", 0.6),
 ])
 
 s.chapter("cable", "The other end of the cable", screen=(
     "The opening picture of the page: three bands, coal, gas and oil, and clean, as thick as their shares, flow into one cable "
     "and on into a car whose battery fills. Then a year of driving: a stack of oil drums beside a heap of coal. Credits: ESDM's "
     "handbook, ICCT."), lines=[
-    f"Start at the socket. In {year('grid_year')}, {pct('grid_coal')} of the electricity on Indonesia's public grid came from coal, counting PLN, the state power company, and the power it buys from others.",
-    f"Gas and a little oil made {pct('grid_other')}. Hydro, geothermal and other clean sources made {pct('grid_clean')}.",
-    f"Take a small electric car, the Wuling Air EV. A research group, the International Council on Clean Transportation, estimates it uses about {n('wuling_kwh', 1)} kilowatt-hours for every hundred kilometres. That's the unit on your electricity bill.",
-    f"Over the {n('km_year')} kilometres a year the council assumes, at {year('grid_year')}'s mix, power stations burn about {n('coal_kg')} kilos of coal to charge it. A small petrol car, the Honda Brio, burns {about('litres', 2)} litres of petrol.",
-    ("Litres and kilos can't be set side by side. To compare the two cars, you need one unit: energy.", 0.8),
+    f"Start at the socket. In {year('grid_year')}, {pct('grid_coal')} of the electricity on Indonesia's public grid came from coal. That means if you charge your phone three times, about two of those charges come from coal.",
+    f"Only {pct('grid_clean')} came from hydro, geothermal and other clean sources: about one charge in eight.",
+    f"Take a small electric car, the Wuling Air EV. A research group, the International Council on Clean Transportation, estimates it uses about {n('wuling_kwh', 1)} kilowatt-hours for every hundred kilometres. That's the unit on your electricity bill, and one of them carries it about seven kilometres.",
+    f"On the council's {n('km_year')} kilometres a year, power stations burn about {n('coal_kg')} kilos of coal to charge it. That's nearly two and a half kilos a day: a small bag of rice. A small petrol car, the Honda Brio, burns {about('litres', 2)} litres of petrol: nearly three litres a day.",
+    ("Litres and kilos can't be set side by side, any more than rupiah and dollars. You change them into one currency first. Here, that currency is energy.", 0.6),
 ])
 
 s.chapter("twins", "One model, built both ways", screen=(
     "A Brio and a Wuling side by side, outlines overlaid: one is visibly smaller. Then twins: car pairs appear one by one, each a "
     "dot for electric and a dot for petrol on one scale, a line between them, until 27 rows fill the frame, the median marked. "
     "Then the Bugatti and the Civic on a balance. Credits: ICCT, US EPA and Department of Energy."), lines=[
-    f"On the council's figures, the Brio takes {n('mj_gap', 1)} times the Wuling's energy for every kilometre. But the Wuling is a smaller car, with less than half the power.",
-    "A fairer test is one model built both ways. The US Environmental Protection Agency lists official energy figures for the cars sold in America, petrol and electric, in the same units.",
-    f"From model year {year('twin_first_year')} on, {n('twins')} models appear both ways in the same year. Call them twins. The test is set against the electric car: its thirstiest version against the thriftiest petrol one.",
-    (f"In all {n('twins')} twins, the petrol version used more energy: about {n('twin_median', 1)} times as much in the typical pair, and about {n('twin_min', 1)} at the lowest.", 0.8),
-    s.line(f"And the two ends of that {year('list_year')} list? In kilowatt-hours for every hundred kilometres, the {text('hungriest')} takes about {n('hungriest_kwh')}. The {text('thriftiest')} takes {n('thriftiest_kwh')}. At the plug, the Bugatti uses less.", hold=1.0, pays="bugatti"),
+    "On the council's figures, the Brio takes nearly five times the Wuling's energy for every kilometre. But that's not a fair race: the Wuling is a smaller car, with less than half the power.",
+    f"A fairer test is one model built both ways. US government records list {n('twins')} of them, petrol and electric, in the same units: call them twins.",
+    "And the test is set against the electric car: its hungriest version against the thriftiest petrol one.",
+    (f"In all {n('twins')} twins, the petrol version used more energy: about {n('twin_median', 1)} times as much in the typical pair. That means the energy that takes a petrol twin a hundred kilometres takes its electric twin about {n('twin_km')}.", 0.6),
+    s.line(f"Remember the Bugatti and the Civic? At the plug, the Bugatti wins: about {n('hungriest_kwh')} kilowatt-hours for every hundred kilometres, against {n('thriftiest_kwh')}.", hold=0.7, pays="bugatti"),
 ])
 
 s.chapter("heat", "Where the petrol's energy goes", screen=(
@@ -72,25 +109,25 @@ s.chapter("heat", "Where the petrol's energy goes", screen=(
     "the highway. Brake discs glow as a car stops. Then the page's chart: of a hundred units, petrol 11 and electric 55 pushing the "
     "car along in the city, 26 and 74 on the highway. Then the city test's speed against Jakarta's clock. Then a car in the sun, AC "
     "on. Credits: EPA test records, Oak Ridge National Laboratory, US Department of Energy, TomTom, AAA."), lines=[
-    f"Why such a gap? From the agency's test records, by a method from Oak Ridge National Laboratory, you can work out what reached the wheels. In the typical petrol car, it was {pct('wheels_city')} of the fuel's energy on the city test, and {pct('wheels_hwy')} on the highway test.",
-    "The rest, the US government's guide says, is mostly lost in the engine, primarily as heat.",
-    f"The brakes take more. On the city test, {pct('brakes_city')} of what reached a petrol car's wheels later came off at the brakes, as heat again. Electric cars recover some of that.",
-    (f"So count only the energy that pushed the car along, against air and tyres. Out of every hundred units on the city test: {n('job_p_city')} for petrol, {n('job_e_city')} for electric. On the highway test: {n('job_p_hwy')} and {n('job_e_hwy')}.", 0.8),
-    (f"At that city share, a Brio would lose about {n('day_lost')} kilowatt-hours on a day's {n('km_day')} kilometres. That would run a Wuling for about {n('day_times', 1)} days.", 0.8),
-    f"Stop-and-go widens the gap: about {n('gap_city', 1)} times on the twins' city figures, against {n('gap_hwy', 1)} on the highway figures.",
-    (f"And the air conditioning? In AAA's lab tests of {word('aaa_cars')} electric cars, reported in {year('aaa_year')}, efficiency fell {n('aaa_pct')} percent at {n('hot_c')} degrees with the AC on. The US government says AC can cut a petrol car's economy by more than {pct('ac_petrol')} under very hot conditions, and the percentage can be larger on electric cars.", 0.8),
+    f"Why such a gap? From US government test records, you can work out what reached the wheels. In the typical petrol car, it was {pct('wheels_city')} of the fuel's energy on the city test. That means: pay for five litres in town, and one of them moves the car.",
+    "The rest, the US government's guide says, is mostly lost in the engine, primarily as heat. That's the heat you feel off the bonnet.",
+    "The brakes take more. On the city test, nearly half of what reached the wheels later came off at the brakes, as heat again. Electric cars recover some of it, like a bicycle dynamo.",
+    (f"So count only the energy that pushed the car along, against air and tyres. Out of every hundred units in town: {n('job_p_city')} for petrol, {n('job_e_city')} for electric. So in town, an electric car puts five times as much of its energy into moving.", 0.6),
+    (f"On a day's {n('km_day')} kilometres in town, a Brio would lose about {n('day_lost')} kilowatt-hours. That would run a Wuling for nearly four days.", 0.6),
+    (f"And the air conditioning? It costs both cars. In AAA's lab tests, electric cars lost about one kilometre in six at {n('hot_c')} degrees with the AC on. The US government says petrol cars can lose more than one in four in very hot conditions, and it can be more on electric cars.", 0.6),
 ])
 
 s.chapter("plant", "Back at the power station", screen=(
     "The camera runs back along the cable to a coal plant. A hundred units of heat enter; 28 leave as electricity, 26 reach a "
     "socket, the rest rising as heat. Then five bars for the fuel burned over a hundred kilometres: Brio, the car the Brio's size on "
     "all coal and on the 2024 grid, the Wuling on both. Credits: PLN Statistics, ESDM's handbook, ICCT, US EPA."), lines=[
-    f"So at the socket, an electric car takes about {pct('socket_pct')} of the energy of its petrol twin. But the socket isn't where the energy starts.",
-    (f"An engine loses most of what it burns, and so does a coal plant. On PLN's and the energy ministry's figures, out of every hundred units of heat in the coal, about {n('to_socket')} reach your socket.", 0.6),
-    f"Any fuel's energy can be counted in kilowatt-hours too. So count the fuel burned to go a hundred kilometres. The Brio's petrol holds about {n('fuel_brio')}. Charging the Wuling on the {year('grid_year')} grid burns about {n('fuel_w_grid')}.",
-    f"But the Wuling is small. Worked out from the twins' {n('twin_median', 1)}, an electric car the Brio's size would burn about {n('fuel_s_grid')}: about {pct('s_grid_less')} less than the Brio. Depending on which official plant figures you use, that runs from {pct('end_less')} less to {pct('end_more')} more.",
-    (f"If every unit came from coal, about {n('fuel_s_coal')}: about the same as the petrol car. And that Bugatti, on the {year('grid_year')} grid, would burn about {n('bug_fuel')}, over twice the Civic's {n('civic_fuel')}.", 0.8),
-    s.line("What separates electric from petrol on energy is the third of the grid that isn't coal, and the size of the car.", hold=0.8, pays="plant"),
+    f"Back at the socket, an electric car takes about {pct('socket_pct')} of the energy of its petrol twin: just over one unit for every four. But the socket isn't where the energy starts.",
+    (f"An engine loses most of what it burns, and so does a coal plant. On official figures, out of every hundred units of heat in the coal, about {n('to_socket')} reach your socket. Burn four lumps of coal, and one lump's worth reaches your plug.", 0.6),
+    f"Count any fuel in kilowatt-hours, and compare what's burned to go a hundred kilometres. The Brio's petrol holds about {n('fuel_brio')}. Charging the Wuling on the {year('grid_year')} grid burns about {n('fuel_w_grid')}: about a third less.",
+    f"But the Wuling is small. An electric car the Brio's size would burn about {n('fuel_s_grid')}: where the Brio burns eight litres' worth, it burns about seven. On other official plant figures, it burns from a fifth less than the Brio to slightly more.",
+    (f"If every unit came from coal, about {n('fuel_s_coal')}: about level with the Brio. And that Bugatti? On the {year('grid_year')} grid, it burns over twice the Civic's fuel.", 0.6),
+    "So does it just run on coal? Mostly, yes: two units in every three.",
+    s.line("What separates electric from petrol on energy is the third of the grid that isn't coal, and the size of the car.", hold=0.6),
 ])
 
 s.chapter("cleaner", "So is it actually cleaner?", screen=(
@@ -98,21 +135,20 @@ s.chapter("cleaner", "So is it actually cleaner?", screen=(
     "the petrol, burning the coal. Then the ladder from the page: how much less than petrol, row by row, as the grid and the car "
     "change. Credits: ICCT, and Kontan quoting ESDM for the limits."), lines=[
     "Fuel burned isn't the climate sum, though. That also counts what each fuel gives off, and everything behind it: making the car, making the battery, refining the petrol.",
-    f"The council added that up for cars sold in Indonesia in {year('icct_year')}. A small petrol car comes to {n('g_petrol')} grams of climate-warming gas for every kilometre. A small electric car comes to {n('g_ev_lo')} to {n('g_ev_hi')}.",
-    f"That's about half. But it assumes the grid gets cleaner over the {word('life_years')} years a car stays on the road.",
-    f"Hold the grid as it was in {year('grid_year')}, and a sum on the council's figures for each fuel gives about {n('frozen_w')} percent less for the Wuling. For a car the Brio's size, about a quarter less. If every unit came from coal, about {n('coal_w')} percent, and {n('scaled_coal')} to {n('coal_s')} for the bigger car.",
-    f"At Indonesia's own emission limits for coal plants, which aren't measurements and leave out mining and shipping the coal, that all-coal car runs from {n('cap_less')} percent below the Brio to {n('cap_more')} above.",
-    (f"And the battery? Making it comes to about {n('batt_g')} grams for every kilometre in a small car.", 0.8),
+    f"The council added that up for cars sold in Indonesia in {year('icct_year')}. A small petrol car comes to {n('g_petrol')} grams of climate-warming gas for every kilometre. A small electric car, {n('g_ev_lo')} to {n('g_ev_hi')}. On a day's {n('km_day')} kilometres, that's about nine kilos of gas against four to five.",
+    f"So is it cleaner? Yes: about half the gas. But that assumes the grid gets cleaner over the {word('life_years')} years a car stays on the road.",
+    f"Hold the grid as it was in {year('grid_year')}, and against the petrol car's nine kilos a day, that's about five for the Wuling and about seven for a car the Brio's size. If every unit came from coal, six and a half, and over eight for the bigger car: close to a tie.",
+    (f"And does the battery cancel the saving? No: it's already counted. Making it comes to about {n('batt_g')} grams for every kilometre in a small car: about a fortieth of the petrol car's {n('g_petrol')}.", 0.6),
 ])
 
 s.chapter("bill", "What it costs to fill up", screen=(
     "A pump counter and a kWh meter race side by side over a hundred kilometres: Pertamax, Pertalite, home. Then two price tags per "
     "unit of energy, socket above Pertalite, and the energy bars beneath them, the pump's far longer. Then a price tag on the car "
     "itself. Credits: ICCT, Kompas TV, Okezone, PLN, Otosia, CNN Indonesia."), lines=[
-    f"Now the bill. Home connections are sized in volt-amperes. On {n('va_small')} of them, a Wuling costs about {n('home_100')} rupiah to go a hundred kilometres. A Brio costs {n('pertalite_100')} on Pertalite, and about {n('pertamax_100')} on Pertamax.",
-    s.line(f"Here's the odd part. Unit for unit, energy from your socket costs more: about {n('rp_socket')} rupiah, against {about('rp_pertalite', 2)} as Pertalite. The whole saving comes from using less of it: about {n('saved_year', 1)} million rupiah a year against Pertalite.", pays="socket"),
-    f"Two things shrink that. The {n('va_rec')} connection PLN recommends comes with a higher rate. And the Wuling is small. A car the Brio's size would cost about {n('s_home')} to {n('s_big')} rupiah: {pct('s_home_pct')} to {pct('s_big_pct')} of Pertalite's cost.",
-    (f"All of this is energy only. It leaves out the car itself: the Wuling Air EV is listed from about {n('air_price')} million rupiah.", 0.8),
+    f"Now the bill. Does it save money? To run it, yes. At home, a Wuling costs about {n('home_100')} rupiah to go a hundred kilometres. A Brio costs {n('pertalite_100')} on Pertalite. That means the money that takes the Brio a hundred kilometres takes the Wuling about {n('same_money_km')}.",
+    s.line(f"Here's the odd part. Unit for unit, energy from your socket costs more: about {n('rp_socket')} rupiah, against {about('rp_pertalite', 2)} as Pertalite. The whole saving comes from using less of it: about {n('saved_year', 1)} million rupiah a year. That's about {n('saved_day')} rupiah every day: a simple lunch.", pays="socket"),
+    "Two things shrink that. PLN recommends a bigger connection for home charging, and that comes with a higher rate. And the Wuling is small. For a car the Brio's size, every ten thousand rupiah at the pump becomes about four thousand at the socket.",
+    (f"All of this is energy only. The Wuling Air EV is listed from about {n('air_price')} million rupiah, the cheapest Honda Brio from about {n('brio_price')}. That's about {n('price_gap')} million more up front: about six years of that saving, before tax, insurance, servicing or a new battery.", 0.6),
 ])
 
 s.chapter("house", "Can your house take it?", screen=(
@@ -120,57 +156,59 @@ s.chapter("house", "Can your house take it?", screen=(
     "size far beyond the chart, with its thin sliver of homes. A bill for the upgrade builds up line by line. Then a charging clock: "
     "a full battery against a day's driving. Then Lebaran's record day as a rising counter. Credits: CNBC Indonesia, Kompas, PLN "
     "Statistics, detikFinance, detikOto, RRI."), lines=[
-    "These sums assume you can plug in at home. Can you?",
-    s.line(f"By figures reported in {text('va_as_of')}, {pct('upto1300')} of PLN's household customers are on {n('va1300')} volt-amperes or less. The cable that comes with an electric car needs at least {n('cable_w')}.", pays="house"),
-    f"PLN recommends at least {n('va_rec')} for home charging, the size one installer gives for a {n('wall_kw')}-kilowatt wall charger. In {year('r3_year')}, about {pct('r3_share', 1)} of its household customers were on {n('r3_va')} or more. Moving up from {n('va1300')} to {n('va_rec')} normally costs about {n('upgrade_m', 1)} million rupiah.",
-    (f"How long does it take? A full {text('best_brand')} {text('best_model')} on the slow cable takes {n('atto_lo')} to {n('atto_hi')} hours, by one reviewer's reckoning. A day's {n('km_day')} kilometres in the Wuling takes about two and a half.", 0.8),
+    "These sums assume you can plug in at home. Can you? In most homes, not yet.",
+    s.line(f"{pct('upto1300', cap=True)} of PLN's household customers are on {n('va1300')} volt-amperes or less. The cable that comes with an electric car needs at least {n('cable_w')}. Think of a connection as the water pipe into your house: in nine homes out of ten, it's too narrow.", pays="house"),
+    f"PLN recommends at least {n('va_rec')} for home charging. Only about six homes in every thousand have {n('r3_va')} or more. Moving up from {n('va1300')} to {n('va_rec')} normally costs about {n('upgrade_m', 1)} million rupiah: about eleven months of the saving.",
+    (f"How long does it take? A full {text('best_brand')} {text('best_model')} on the slow cable takes {n('atto_lo')} to {n('atto_hi')} hours, by one reviewer's reckoning, so it may not finish overnight. A day's {n('km_day')} kilometres in the Wuling takes about two and a half hours: plug in after dinner, and it's done before you sleep.", 0.6),
 ])
 
 s.chapter("roof", "What about the panels on your roof?", screen=(
     "A roof in the sun, panels catching the light as they're named. A day runs midnight to midnight: panel hours, an example car's "
     "day, PLN's discount hours as three bands that don't line up. A meter refuses the power going out. Credits: World Bank, PT ICA, "
     "VIVA, Masko Electrical, CNBC Indonesia, Liputan6, ESDM Regulation 2/2024, Builder.id."), lines=[
-    f"All of that is grid power. What if you made your own? On paper, a day's driving takes about {word('panels')} panels: roughly {n('roof_lo')} to {n('roof_hi')} million rupiah at one installer's price. Another estimate runs to {n('viva_lo')} to {n('viva_hi')} million.",
-    f"The catch is the clock. Panels are productive from about nine to three, by one installer's reckoning. PLN's president director has said an electric car is like a mobile phone, charged at night, at home.",
-    f"And since {year('rule_year')}, power your panels send to the grid isn't counted on your bill.",
-    (f"So panels work when the car is home by day. Or add a battery: another {n('batt_lo')} to {n('batt_hi')} million rupiah to store one day's driving.", 0.8),
+    f"Can your own panels do it? On paper, yes. A day's driving takes about {word('panels')} panels: roughly {n('roof_lo')} to {n('roof_hi')} million rupiah at one installer's price. Another estimate runs to {n('viva_lo')} to {n('viva_hi')} million. That's from a tenth of the Wuling's price to two-fifths.",
+    "The catch is the clock. Panels are productive from about nine to three, by one installer's reckoning. So if your car is out by day, the sun and the car miss each other.",
+    f"And since {year('rule_year')}, power your panels send to the grid isn't counted on your bill. So spare power at noon can't pay for charging at night.",
+    (f"So panels work when the car is home by day. Or add a battery, a power bank for the house: another {n('batt_lo')} to {n('batt_hi')} million rupiah to store one day's driving.", 0.6),
 ])
 
 s.chapter("battery", "What's in the battery?", screen=(
     "A pie of the world's nickel fills two thirds. A battery opens: iron and phosphate, nickel crossed out. A waffle of the cars sold "
     "in 2025, a square for each thousand, those known to have no nickel lit, the rest 'not checked'. Then a waffle of where the "
     "nickel went, as a range of two estimates. Credits: USGS, Gaikindo via KatadataOTO, CnEVPost, detikOto, DENZA, CREA, CORE Indonesia via Bisnis."), lines=[
-    f"Next, the car itself. In {year('ni_year')}, Indonesia mined {pct('ni_share')} of the world's nickel. Is it in your car?",
-    f"At least {pct('lfp_share')} of the electric cars sold here in {year('ev_year')} have none, including the best-seller, the {text('best_brand')} {text('best_model')}. Their batteries are LFP, short for lithium iron phosphate, made with iron instead of nickel.",
-    (f"So where did the nickel go? Two estimates put stainless steel at {n('stain_lo')} to {n('stain_hi')} percent of it, and electric-car batteries at {n('batt_ni_lo')} to {n('batt_ni_hi')}.", 0.8),
+    f"Next, the car itself. In {year('ni_year')}, Indonesia mined {pct('ni_share')} of the world's nickel: two tonnes in every three. Is it in your car?",
+    f"More likely not. At least {pct('lfp_share')} of the electric cars sold here in {year('ev_year')} have none: about three in five, including the best-seller, the {text('best_brand')} {text('best_model')}. Their batteries use iron instead of nickel.",
+    (f"So where did the nickel go? Two estimates put stainless steel at {n('stain_lo')} to {n('stain_hi')} percent of it, and electric-car batteries at {n('batt_ni_lo')} to {n('batt_ni_hi')}. That means far more of it ends up in things like kitchen sinks than in car batteries.", 0.6),
 ])
 
 s.chapter("parks", "The coal at the nickel parks", screen=(
     "Relief map of Indonesia; coal columns rise, North Maluku and Central Sulawesi highest; a thin clean column beside them. A "
     "satellite (Sentinel-5P) passes over real-colour Sulawesi. The nitrogen dioxide map plays from 2019 to 2026, the parks "
     "brightening. Credits: ESDM, ICCT, US EPA, KNMI/TEMIS ('Contains modified Copernicus Sentinel data 2018–2026, processed by KNMI')."), lines=[
-    f"The nickel boom has its own mark. From {year('y0')} to {year('yc')}, Indonesia added {about('coal_added_gw', 2)} gigawatts of coal power, more than six times the clean power it added.",
-    f"Nearly half of that new coal is in North Maluku and Central Sulawesi, where nickel is smelted, and {pct('captive')} of it was built by companies for their own use.",
-    "These nickel industrial parks show up from space. A satellite measures nitrogen dioxide, a gas from burning fuel. It lasts only hours, so it stays close to where it's made.",
-    ("Watch the nickel parks of Sulawesi and Halmahera.", 4.5),
-    (f"Against the countryside around it, Morowali had more than three times as much extra gas in {year('no2_b')} as in {year('no2_a')}. Over Weda Bay it rose from almost none. A satellite can't split that between power plants and smelters.", 0.8),
+    f"Smelting that nickel takes coal. From {year('y0')} to {year('yc')}, Indonesia added {about('coal_added_gw', 2)} gigawatts of coal power: for every new clean power station, more than six coal ones of the same size.",
+    f"Nearly half of that new coal is in North Maluku and Central Sulawesi, where nickel is smelted, and {pct('captive')} of it was built by companies for their own use. Most of it feeds their works, not your socket.",
+    "These nickel industrial parks show up from space. A satellite measures nitrogen dioxide, a gas from burning fuel. It lasts only hours, so it marks the spot where the burning is.",
+    ("Watch the nickel parks of Sulawesi and Halmahera.", 2.4),
+    (f"Against the countryside around it, Morowali had more than three times as much extra gas in {year('no2_b')} as in {year('no2_a')}. Over Weda Bay it rose from almost none. A satellite can't split that between power plants and smelters.", 0.6),
 ])
 
 s.chapter("street", "The air on your street", screen=(
     "A Jakarta street map, traffic thinning from midweek to Sunday. Two big numbers: nitrogen dioxide about 26% lower, fine dust "
     "about 4% lower with its range crossing zero. Credits: Sentinel-5P for the gas, the US Embassy's monitors for the dust, compared in the transport study on openstudy.id."), lines=[
-    f"And the air on your own street? No measurement of what electric cars do there could be found. The nearest evidence is Jakarta's Sundays, when traffic thins out.",
-    (f"Against midweek days with the same weather, nitrogen dioxide over the city is about {n('no2_sun')} percent lower. Fine dust is about {n('pm_sun')} percent lower: too little to tell from no change.", 0.8),
+    f"And will an electric car clean the air on your own street? We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts: Jakarta's Sundays.",
+    (f"Against midweek days with the same weather, nitrogen dioxide over the city is about {n('no2_sun')} percent lower. So a day with fewer engines has about a quarter less of that gas. Fine dust is about {n('pm_sun')} percent lower: too little to tell from no change. And that's all traffic, trucks and motorbikes too, not electric cars.", 0.6),
 ])
 
 s.chapter("close", "So, how clean is it?", screen=(
     "The answer in three short lines. Then Vietnam's and Indonesia's sun and wind grow side by side, Vietnam's rising. Then the "
     "address types out and holds; the end card with the as-of line. Credits: ICCT, Ember via Our World in Data."), lines=[
-    f"So, how clean is your electric car? At the socket, it takes about {pct('socket_pct')} of the energy of its petrol twin. At the power station, most of that advantage goes.",
-    f"Over its whole life, on the council's figures, it causes about half the climate-warming gas if the grid improves. If the grid stays as it was in {year('grid_year')}, a sum on those figures gives {n('frozen_w')} percent less for the Wuling, and about a quarter for a car the Brio's size.",
-    ("To run, energy alone costs from about a quarter to two-fifths of Pertalite. And most households would need a bigger connection first.", 0.8),
-    f"What would make it cleaner? In these sums, the grid and the car's size. For cars sold in {year('renew_year')}, fully on renewable power, the council puts the cut against petrol at {n('renew_lo')} to {n('renew_hi')} percent.",
-    (f"And grids can move. In {year('nb_latest')}, sun and wind made {n('idn_sw', 1)} percent of Indonesia's electricity. Vietnam, still {n('vnm_coal')} percent coal, raised its share from {n('vnm_first', 1)} percent in {year('nb_first')} to {n('vnm_last', 1)} percent.", 1.0),
+    f"So, is an electric car really clean? Cleaner than petrol, yes. Clean, no.",
+    "Over its whole life, on the council's figures, about half the climate-warming gas if the grid improves. About a quarter to two-fifths less if it doesn't.",
+    "Doesn't it just run on coal? Mostly, yes: two units in every three.",
+    "Will it really save you money? To run, yes: every ten thousand rupiah at the pump becomes about three to four thousand at the socket. On the price of the car, about six years for the Wuling against the cheapest Brio.",
+    ("Can your house charge one? In nine homes out of ten, not yet.", 0.6),
+    f"What would make it cleaner? The grid, and the car's size. For cars sold in {year('renew_year')}, fully on renewable power, the council puts the cut at {n('renew_lo')} to {n('renew_hi')} percent: nearly nine-tenths of the gas gone.",
+    (f"And grids can move. In {year('nb_latest')}, sun and wind made about one unit in two hundred of Indonesia's electricity. Vietnam, still {n('vnm_coal')} percent coal, went from about one in forty in {year('nb_first')} to about one in eight.", 0.7),
     "On the website, you can do your own sums.",
     (s.url_spoken + ".", 3.0),
 ])
