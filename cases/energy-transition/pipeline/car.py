@@ -356,7 +356,7 @@ QUOTES = [
     q("roof-mix", "roof-car", EV + "masko-plts-mobil-listrik-2026-07-15.html", "kombinasi realistis biasanya: charging parsial di akhir pekan siang hari + charging malam dari grid seperti biasa"),
     q("roof-hours", "roof-car", EV + "masko-plts-mobil-listrik-2026-07-15.html", "mobil di-charge saat panel surya sedang produktif (biasanya pukul 09.00–15.00)."),
     q("iesr", "iesr-night", EV + "kontan-iesr-plts-rumah-tangga-2024-02-23.html", "permintaan puncak listrik mereka terjadi di malam hari, sedangkan PLTS menghasilkan puncak energi di siang hari."),
-    q("batt", "batt-price", EV + "builder-baterai-plts-2026-06-02.html", "Harga per kWh (kapasitas total) Rp 2–4 juta/kWh"),
+    q("batt", "batt-price", EV + "builder-baterai-plts-2026-06-02.html", "Harga per kWh utilisasi Rp 2–5 juta/kWh"),
 ]
 
 # The figures the sums use, each of which must appear in the quotes named beside it (see check()).
@@ -408,7 +408,7 @@ ATTO = {"rp_lo_m": 199, "rp_hi_m": 245, "kwh": 30.08, "quotes": ["atto-std", "at
 AIRA = {"air_lo_m": 214, "rp_lo_m": 155, "rp_hi_m": 175, "brio_lo_m": 170.4, "quotes": ["aira", "air-price", "brio-lo", "brio-otr"]}
 TARGET = {"cars_m": 2, "bikes_m": 13, "year": 2030, "quotes": ["tgt"]}
 SOLAR = {"quota_more_lo": 400, "quota_more_hi": 500, "quota_left": 130, "viva_lo_m": 60, "viva_hi_m": 90, "viva_kw_lo": 1.5, "viva_kw_hi": 2, "kwh_per_kwp_day": 3.77, "jakarta_year": 1327.5938720703125, "surabaya_year": 1569.559326171875, "panel_w": 370, "rp_1kwp_lo_m": 15, "rp_1kwp_hi_m": 20, "rp_3kwp_lo_m": 40, "rp_3kwp_hi_m": 55,
-         "customers": 11840, "mwp": 861, "quota_mw": 485, "wait_mw": 200, "batt_lo_m": 2, "batt_hi_m": 4, "hours_from": "09.00", "hours_to": "15.00", "quotes": ["pv-national", "pv-jkt", "pv-sby", "roof-panel", "roof-cost", "roof-n", "roof-full", "batt", "roof-hours", "roof-more", "roof-left", "viva-kw", "viva-rp"]}
+         "customers": 11840, "mwp": 861, "quota_mw": 485, "wait_mw": 200, "batt_lo_m": 2, "batt_hi_m": 5, "hours_from": "09.00", "hours_to": "15.00", "quotes": ["pv-national", "pv-jkt", "pv-sby", "roof-panel", "roof-cost", "roof-n", "roof-full", "batt", "roof-hours", "roof-more", "roof-left", "viva-kw", "viva-rp"]}
 
 
 def _flat(s: str) -> str:
