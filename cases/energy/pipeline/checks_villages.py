@@ -32,7 +32,7 @@ def hours() -> pd.DataFrame:
     rows = []
     with tarfile.open(RES / "kemendesa_id2025/q167_q133_pages.tar.gz") as t:
         for m in t.getmembers():
-            if m.name.startswith("q167/") and m.name.endswith(".json"):
+            if m.name.startswith("q167/") and m.name.endswith(".json") and not Path(m.name).name.startswith("._"):
                 rows += [{k: r[k] for k in ("idrumusan", "kodedesa", "hasil")} for r in json.load(t.extractfile(m))["data"]]
     df = pd.DataFrame(rows).sort_values("idrumusan").drop_duplicates("kodedesa", keep="last")
     df["kode_desa"] = df.kodedesa.astype(str)
