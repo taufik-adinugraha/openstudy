@@ -18,7 +18,7 @@ CASE = ROOT / "cases/energy"
 RES = CASE / "data/research-2026-11/villages"
 OUT = CASE / "data/checks"
 BRIDGE = "https://sig.bps.go.id/rest-bridging/getwilayah"
-PERIOD = "2024_1.2024"
+PERIOD = "2025_2.2025"   # Kemendagri 2025 codes, as Indeks Desa 2025 uses them
 UNDER6, ABOVE12 = "Tersedia <6 Jam Layanan Listrik di Desa", "Tersedia >12 Jam Layanan Listrik di Desa"
 NOT_ANSWERED = "Tidak Teridentifikasi"
 
