@@ -338,7 +338,7 @@ const foundPic = FOUND ? hectares({ of: 10, on: FOUND.tens, aria: `Ten squares s
 const canalsPic = CANALS ? meters([
   { label: "All peat within a kilometre of a canal or road", say: pcw(CANALS.near), v: CANALS.near, cls: "land" },
   { label: "Burned peat from fires that started that close", say: spanW(CANALS.burned), v: CANALS.burned[0], hi: CANALS.burned[1], cls: "ink" }]) : "";
-const NEAR_N = CANALS ? pc(CANALS.near) : 0, FIRES_N = CANALS ? Math.round(((CANALS.burned[0] + CANALS.burned[1]) / 2) * 100) : 0, FAR_N = 100 - NEAR_N;
+const NEAR_N = CANALS ? Math.round(CANALS.near * 100) : 0, FIRES_N = CANALS ? Math.round(((CANALS.burned[0] + CANALS.burned[1]) / 2) * 100) : 0, FAR_N = 100 - NEAR_N;
 const canalsLand = CANALS ? peatSquares({ near: NEAR_N, moved: 0, aria: `One hundred squares of peat, ${NEAR_N} shaded as near a canal or road. Every square has one mark: ${NEAR_N} near, ${FAR_N} further away.` }) : "";
 const canalsFires = CANALS ? peatSquares({ near: NEAR_N, moved: FIRES_N - NEAR_N, aria: `The same squares with ${FIRES_N} marks on the near ones and ${100 - FIRES_N} further away.` }) : "";
 const canalsTop = CANALS ? peatSquares({ near: NEAR_N, moved: FAR_N, aria: `The same squares with all 100 marks on the near ones and none further away.` }) : "";
