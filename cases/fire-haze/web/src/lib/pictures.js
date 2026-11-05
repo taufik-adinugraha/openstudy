@@ -145,12 +145,13 @@ export function peatSquares({ near, moved, aria, seed = 20261106 }) {
   return svg("ps-svg", W, W, aria, s, false);
 }
 
-// One square of each kind side by side: `from` to `to` marks on the near one (the last of them hollow, for the top of the range), one on the far one.
-export function oneSquareEach({ from, to, aria }) {
-  const B = 120, gap = 72, W = 2 * B + gap, y = B / 2, xs = Array.from({ length: to }, (_, i) => (B * (i + 1)) / (to + 1));
+// One square of each kind side by side, with how many marks each holds on average: a whole mark is a disc, part of one a slice of
+// its disc (so the area is the share) inside a dashed ring the size of a whole one.
+export function oneSquareEach({ near, far, aria }) {
+  const B = 120, gap = 72, W = 2 * B + gap, y = B / 2, R = 15;
+  const slice = (cx, fr) => { const a = fr * 2 * Math.PI; return `<circle class="ps-maybe" cx="${r1(cx)}" cy="${y}" r="${R + 3}"/><path class="ps-slice" d="M${r1(cx)} ${y}L${r1(cx)} ${y - R}A${R} ${R} 0 ${fr > 0.5 ? 1 : 0} 1 ${r1(cx + R * Math.sin(a))} ${r1(y - R * Math.cos(a))}Z"/>`; };
   let s = `<rect class="ps-near" x="0" y="0" width="${B}" height="${B}" rx="6"/><rect class="ps-far" x="${B + gap}" y="0" width="${B}" height="${B}" rx="6"/>`;
-  xs.forEach((x, i) => { s += i < from ? dot(x, y, 13, i, 90) : `<circle class="ps-maybe" cx="${r1(x)}" cy="${y}" r="13"/>`; });
-  s += dot(B + gap + B / 2, y, 13, to, 90);
+  s += dot(B * 0.3, y, R, 0, 90) + slice(B * 0.7, near - Math.floor(near)) + slice(B + gap + B / 2, far);
   return svg("ps-svg ps-two", W, B, aria, s, false);
 }
 

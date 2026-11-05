@@ -80,8 +80,8 @@ export function whatWorksParts(R) {
   if (has(v)) {
     if (v.status === "pass") out.push({ id: "PR-5", text: `Peat-care villages had about ${pc(1 - v.value)} fewer fire detections after they joined, in the dry years, than similar villages.` });
     // A5: says what the villages joined; written for a failed check
-    else out.push({ id: "PR-5", text: v.status === "fail" ? "In the drought seasons, villages did not clearly have fewer fires after they joined the peat-care programme than similar villages."
-      : "In the drought seasons, peat-care villages did not clearly have fewer fires after they joined than similar villages." });
+    else out.push({ id: "PR-5", text: v.status === "fail" ? "In the drought seasons, villages did not clearly have fewer fire detections after they joined the peat-care programme than similar villages."
+      : "In the drought seasons, peat-care villages did not clearly have fewer fire detections after they joined than similar villages." });
   }
   if (has(o)) {
     if (o.status === "pass") out.push({ id: "PR-4", text: laterTakeOff(o) || "Fires now take longer to take off after the ground dries out than they did in 2015." });
@@ -199,7 +199,7 @@ export const CHECK_GROUPS = [
   ["Can it be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Less fire in 2026 than in 2015 at the same dryness"],
     ["PR-3", "Fewer fires near the dams and wells"], ["PR-4", "Fires take off later after the ground dries"], ["PR-5", "Fewer fires in peat-care villages"]]],
   ["Where fires start", [["PP-1", "A finer risk map catches more of tomorrow's fires"], ["PP-2", "A ten-minute satellite sees new fires first"],
-    ["PP-3", "Fires on peat start near canals and roads more often than the land would suggest"], ["PP-4a", "Satellite detections find most of the burned land"],
+    ["PP-3", "Fires that start near canals and roads burn more peat than the land would suggest"], ["PP-4a", "Satellite detections find most of the burned land"],
     ["PP-4b", "Two methods agree where fires started, to within a kilometre"]]],
   ["After the fire", [["RE-G1", "The burned-area maps match published totals"], ["RE-G2", "The re-burn record matches a published study"],
     ["RE-G3", "A second burned-area map is complete enough to use"], ["RE-P1", "Burned forest comes back less often on peat"],
@@ -296,7 +296,7 @@ function startsNearCanals(p3) {
   // the record's shares and enrichments are for the 1 km band, so the band the mark names must be that one
   if (!(p3.status === "fail" && m.km === 1 && num(m.E) && E.every((e) => num(e) && e > 1 && e < m.E) && S.every((s) => num(s) && s > 0.5) && num(A))) return "";
   return `Most burned peat, ${spanPc(S)}, burned in fires that started within ${kmSaid(m.km)} of a canal or road. But ${pc(A)} of all peat lies`
-    + ` that close to one, so fires started near canals and roads about ${spanF(E)} times as often as the land alone would suggest.`
+    + ` that close to one, so fires that started near canals and roads burned about ${spanF(E)} times as much peat as the land alone would suggest.`
     + ` The mark set in advance, ${f(m.E, 1)} times, could not have been met: with so much peat that close, the most possible was about ${f(1 / A, 1)}.`;
 }
 // PP-4b, said plainly (A3): two methods placed a fire's start close together, but not within the mark's distance. Written
@@ -389,12 +389,15 @@ export function canalsSteps(R) {
   if (!(has(p3) && startsNearCanals(p3))) return null;
   const m = p3.mark, E = [p3.value.E_1km_gfa, p3.value.E_1km_viirs], S = [p3.headline_share_S_1km.gfa, p3.headline_share_S_1km.viirs], A = p3.peat_land.A["1km"];
   const perSq = (s) => (s / A) / ((1 - s) / (1 - A)), lo = perSq(Math.min(...S)), hi = perSq(Math.max(...S));   // burning started per km², near against further away
+  const rs = p3.results ?? {}, AA = p3.peat_land?.A ?? {}, at = (b) => ["gfa", "viirs"].map((k) => rs[k]?.S?.[b]).filter(num).map((s) => (s / AA[b]) / ((1 - s) / (1 - AA[b])));
+  const y15 = ["gfa", "viirs"].map((k) => rs[k]?.by_season?.find((x) => x.season === 2015)?.S_1km).filter(num).map(perSq), half = at("0.5km"), two = at("2km");
+  const others = half.length === 2 && two.length === 2 ? ` At half a kilometre the same sum gives about ${f(Math.min(...half), 1)} to ${f(Math.max(...half), 1)}, at two kilometres about ${f((two[0] + two[1]) / 2, 0)}.` : "";
   return {
     most: `Most burned peat, ${pcWord(spanPc(S))}, burned in fires that started within ${kmSaid(m.km)} of a canal or road.`,
     close: `But ${pcWord(pc(A))} of all peat lies that close to one anyway.`,
-    so: `So fires started near canals and roads about ${spanF(E)} times as often as the land alone would suggest.`,
-    ceiling: `With so much peat that close, the most it could have been is about ${f(1 / A, 1)}, if every fire had started near one. The study's mark, set before its test, was ${f(m.E, 1)} times, so the check failed, and it could not have passed.`,
-    perKm: num(lo) && Math.floor(lo) >= 1 ? `Put another way, a square kilometre near them started about ${word(Math.floor(lo))} to ${word(Math.ceil(hi))} times as much burning as one further away. That's a sum on the same numbers, worked out afterwards, not a test set in advance.` : "",
+    so: `So fires that started near canals and roads burned about ${spanF(E)} times as much peat as the land alone would suggest.`,
+    ceiling: `With so much peat that close, the most it could have been is about ${f(1 / A, 1)}, if every fire had started near one.${S.every((s) => Math.abs((s - A) / (1 - A) - 0.5) < 0.1) ? " So the fires went about half way there." : ""} The study's target, set before its test, was ${f(m.E, 1)} times, so the check failed, and it could not have passed.`,
+    perKm: num(lo) && Math.floor(lo) >= 1 ? `Put another way, a square kilometre near them started more burning than one further away: about ${word(Math.floor(lo))} to ${word(Math.ceil(hi))} times over all the years${y15.length === 2 && Math.max(...y15) < 2 ? ", but less than twice in 2015, the worst season" : ""}.${others} That's a sum worked out afterwards from the same numbers, not a test set in advance. Being near a canal or road is not proof of cause, and a fire's start here is the first time it was seen, not when it was lit.` : "",
     near: A, burned: [Math.min(...S), Math.max(...S)], top: 1 / A, e: E, perFrom: Math.floor(lo), perTo: Math.ceil(hi),
   };
 }
@@ -414,12 +417,14 @@ export function sameDrynessSteps(R) {
   const rated = u && num(u.rate_2015) && num(u.rate_2026);
   const days = u && num(u.cell_days_2015) && num(u.cell_days_2026) ? u.cell_days_2026 / u.cell_days_2015 : null;
   const level = u && num(u.detections_2015) && num(u.detections_2026) ? u.detections_2026 / u.detections_2015 : null;
+  const py = R("PR-1")?.peat?.per_year ?? [], w15 = py.find((r) => r.year === 2015)?.observed, w26 = py.find((r) => r.year === 2026)?.observed, whole = num(w15) && num(w26) ? [w15, w26] : null;
   return {
-    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 in 2015: about half as many.`,
-    day: rated ? `On each day a square of peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in 2015, and about ${int(u.rate_2026)} in 2026.` : "",
+    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 in 2015: about half as many, counted in the squares that hold peat.`,
+    day: rated ? `On each day a square with peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in 2015, and about ${int(u.rate_2026)} in 2026.` : "",
     longer: days >= 1.6 && days < 2 && level > 0.9 && level < 1.1
-      ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square of peat on each day it was that dry: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
-        + ` About half the fire detections each time, nearly twice as many times: on that peat the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
+      ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square with peat on each day it was that dry, from 1 August to 16 October: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
+        + ` About half the fire detections each time, nearly twice as many times: in those squares, over those days, the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
+        + (whole ? ` Over each whole record so far, 2015 went on to ${int(whole[0])}, against ${int(whole[1])} in 2026.` : "")
       : "",
     inShort: `At the same dryness, peat had about half the fire detections.${unproven.length ? " What did it is still an open question." : ""}`,
     per100: per100(b.value),
