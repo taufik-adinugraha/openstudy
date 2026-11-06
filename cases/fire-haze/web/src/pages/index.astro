@@ -187,13 +187,11 @@ const gridPic = squaresGrid({ n: LAND_SQ, marked: RP.top_cells, on: RP_DOTS, tot
   aria: `A grid of ${int(LAND_SQ)} squares stands for the land in this study, with ${int(RP.top_cells)} of them marked. A hundred dots stand for 2026's fire detections: ${RP_DOTS} land in the marked squares and ${100 - RP_DOTS} in the rest.`,
   tipAll: `${int(RP.top_cells)} of ${int(LAND_SQ)} squares marked\n${pc(RP_SHARE)} of 2026's fire detections fell in them` });
 const HOSC = fact("woody_biomass_slow_recovery"), REB = fact("reburned_2019_2024_28pct");
-const FRAC = { 10: "a tenth", 7: "a seventh" };
-const WOOD_SAID = HOSC ? [HOSC.values.share_of_primary_pct_low, HOSC.values.share_of_primary_pct_high].map((p) => FRAC[Math.round(100 / p)]) : [];
 const REB_SHARE = REB ? REB.values.burned_more_than_once_mha / REB.values.total_burned_extent_mha : null;
 const reburnPic = REB ? tileBlock([
   { n: Math.round(REB_SHARE * 100), cls: "on", tip: `Burned more than once\n${REB.values.burned_more_than_once_mha} million hectares` },
   { n: 100 - Math.round(REB_SHARE * 100), cls: "off", tip: `Burned once\n${REB.values.burned_once_mha} million hectares` },
-], { cols: 20, size: 16, aria: `Of every hundred hectares that burned in Indonesia from 2019 to 2024, ${Math.round(REB_SHARE * 100)} burned more than once` }) : "";
+], { cols: 20, size: 16, aria: `About ${Math.round(REB_SHARE * 100)} percent of the land that burned in Indonesia from 2019 to 2024 burned more than once; each square is 1 percent` }) : "";
 
 // ── the answers, once the checks have run: each question's sentences with the direct answer first ────────────────
 const order = (parts, ids) => [...parts].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
@@ -649,7 +647,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p>{CANALS.so} {CANALS.ceiling}</p>
           <figure class="pfig viz">
             <figcaption><span class="ptitle">Moving the marks: from what the land alone suggests, to what the fires did, to the most possible</span>
-              <span class="pdeck">The peat as 100 equal squares; the shaded {NEAR_N} lie within a kilometre of a canal or road. One mark is 1 part in 100 of the burned peat, on a square where its fire started. A ring is a square whose mark has moved.</span></figcaption>
+              <span class="pdeck">The peat as 100 equal squares; the shaded {NEAR_N} lie within a kilometre of a canal or road. One mark is 1 percent of the burned peat, on a square where its fire started. A ring is a square whose mark has moved.</span></figcaption>
             <div class="ps3">
               <div><span class="hd">The land alone</span><Fragment set:html={canalsLand} /><b>{NEAR_N} near</b><span class="nt">{100 - NEAR_N} further away</span></div>
               <div><span class="hd">The fires</span><Fragment set:html={canalsFires} /><b>About {FIRES_N} near</b><span class="nt">{FIRES_N} ÷ {NEAR_N} = about {f(CANALS.e[0], 1)} times</span></div>

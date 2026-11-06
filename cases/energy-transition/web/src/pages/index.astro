@@ -232,7 +232,7 @@ const wafN = waffle([
 const FLOW_STEEL = `${NI.stainless_lo > 50 ? "Most" : "Much"} of the nickel (${NI.stainless_lo}–${NI.stainless_hi}% by two estimates). Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
 const FLOW_BATT = `A small part of the nickel (${NI.battery_lo}–${NI.battery_hi}% by two estimates)`;
 const FLOW_GRID = `${pc(GRID.coal_share)} of its electricity came from coal in ${GRID.year}`;
-const FLOW_CAR = `At least ${EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
+const FLOW_CAR = `At least ${pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
 
 // ── part: what's next ──────────────────────────────────────────────────────────────────────────────────────────────
 const share0 = NAT[`all_${Y0}`].renewable_mw / NAT[`all_${Y0}`].total_mw, share1 = NAT[`all_${YC}`].renewable_mw / NAT[`all_${YC}`].total_mw;
@@ -360,7 +360,7 @@ const SS = CHN.stress_same_size, SS_GRID = Math.round(SS.frozen.pct_less), SS_CO
 const E_RESULT = {
   "E-1": `Median ${f(TWS.median, 1)} times, lowest ${f(TWS.min, 1)}, across ${TWS.n} twins`,
   "E-2": `Hungriest electric ${f(XT.hungriest_ev_kwh, 1)} kWh, thriftiest petrol-only ${f(XT.thriftiest_petrol_kwh, 1)} kWh, for each hundred km`,
-  "E-3": `All ${ECHK[2].got.n} under half; typical car ${pc(ECHK[2].got.city, 1)} city, ${pc(ECHK[2].got.highway, 1)} highway`,
+  "E-3": `All ${ECHK[2].got.n} under 50%; typical car ${pc(ECHK[2].got.city, 1)} city, ${pc(ECHK[2].got.highway, 1)} highway`,
   "E-4": `Typical car ${pc(ECHK[3].got.city)} city, ${pc(ECHK[3].got.highway)} highway. Above 100% because recovered energy reaches the wheels twice`,
   "E-5": `Petrol ${pc(ECHK[4].got.petrol_city_worse, 1)}; electric ${pc(ECHK[4].got.electric_city_better, 1)}, just short of the mark`,
   "E-6": `Only ${word(EHOT.n_electric)} electric version had a usable record`,
@@ -552,7 +552,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>Where does the rest go? In a petrol car, the US Department of Energy's guide says, "most of the fuel's energy is lost in the engine, primarily as heat". On the city test, {pc(WHP.city.brake_of_wheels)} of what reached a petrol car's wheels later came off at the brakes, where the same guide says it "is lost as heat through friction". Electric cars and hybrids "use regenerative braking to recover some" of it.
           <span class="srcin" set:html={RC("doe-gas")}></span></p>
         <p>Here's that at the scale of one day. On {KM} km, the ICCT's figure puts a Brio at about {f(EDAY.kwh_petrol, 1)} kWh of petrol. At the city figure above, about {f(EDAY.waste_kwh, 1)} kWh of that never reaches the wheels. The Wuling's whole day takes about {f(US.day_kwh, 1)} kWh. So what a Brio loses in a day would run a Wuling for about {f(EDAY.days_of_wuling, 1)} days. Those are our sums: neither car is in the EPA's list.</p>
-        <p>Hybrids sit in between. The typical hybrid got {pc(WHH.city.wheels_share.median)} to the wheels on the city test and {pc(WHH.highway.wheels_share.median)} on the highway test, and the top twentieth reached about {pc(WHH.city.wheels_share.p95)} in the city.
+        <p>Hybrids sit in between. The typical hybrid got {pc(WHH.city.wheels_share.median)} to the wheels on the city test and {pc(WHH.highway.wheels_share.median)} on the highway test, and the top 5% of them reached about {pc(WHH.city.wheels_share.p95)} in the city.
           <span class="srcin" set:html={RC("tcl")}></span></p>
 
         <h3 class="mh" id="traffic">And in traffic?</h3>
@@ -612,7 +612,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>Those figures lean on a few inputs. On the Java rows of PLN's tables alone, coal plants turned {pc(CHN.ends.java.eta)} of their heat into electricity. ESDM's handbook gives PLN's plants an average thermal efficiency of {f(CR.chain.thermal_2024, 2)}% in {CR.coal.year}, without saying how it's worked out. At those two ends, the car the Brio's size on the {GRID.year} grid runs from about {pc(CHN.ends.java.same_grid_less)} below the Brio to about {pc(-CHN.ends.official.same_grid_less)} above it, and on coal alone from about {pc(CHN.ends.java.same_coal_less)} below to about {pc(-CHN.ends.official.same_coal_less)} above. The Wuling stays below the Brio at both ends.
           <span class="srcin" set:html={RC("pln-stat-2024", "heesi-2025")}></span></p>
         <p>And the Bugatti from part two? On the {GRID.year} grid it would burn about {f(CHN.bugatti_grid_kwh, 0)} kWh of fuel for a hundred km, over twice the Honda Civic's {f(CHN.civic_kwh, 0)}, on the same factors. At the plug it used less; at the plant it doesn't.</p>
-        <p>What separates the two on energy is the third of the grid that isn't coal, and the size of the car. Fuel burned isn't the climate sum, though. That also has to count what each fuel gives off, and the extracting, refining and shipping left out here. The ICCT's count does.</p>
+        <p>What separates the two on energy is the {pc(1 - GRID.coal_share)} of the grid that isn't coal, and the size of the car. Fuel burned isn't the climate sum, though. That also has to count what each fuel gives off, and the extracting, refining and shipping left out here. The ICCT's count does.</p>
 
         <!-- ───────────────── cleaner? ───────────────── -->
         <header class="part" id="cleaner"><span class="part-n">Part four</span><h2>So is it actually cleaner?</h2></header>
@@ -705,7 +705,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>The ICCT takes the cable that comes with a car, a portable charger, as {f(CH.portable_kw, 1)} kW. One installer puts such cables at {int(CH.kw_lo)} to {int(CH.kw_hi)} W, and its table calls a {VA2200} VA house "pas-pasan", just enough: switch off other big appliances while it charges. Wuling said {int(CH.min_w)} W was the minimum for the Air ev. PLN recommends at least {int(CH.wall_va)} VA, the size that installer gives for a 7 kW wall charger. In {PLN_YEAR}, {int(HM.r3_2025)} of PLN's {f(R_ALL / 1e6, 1)} million household customers, {pc(HM.r3_2025 / R_ALL, 1)}, were on 6,600 VA or more.
           <span class="srcin" set:html={RC("icct-charge", "installer-va", "wuling-2200", "va-kompas", "pln-stat")}></span></p>
         <p>So there are two minimums: about {VA2200} for the slow cable, {int(CH.wall_va)} from PLN. Here's what {int(CH.wall_va)} costs. Moving from {VA1300} VA to {int(CH.wall_va)} VA normally costs about Rp {f(CH.upgrade_rp / 1e6, 1)} million. A {CH.promo_pct}% promo made that about Rp {f(CH.upgrade_promo_rp / 1e6, 1)} million until {CH.promo_until}, and PLN's home-charging programme takes {CH.promo_pct}% off the connection fee until {NT.until}, before the SLO and NIDI fees, first token and VAT. A wall charger for the Atto 1 is about Rp {f(CH.wall_rp_m, 1)} million for the device alone, and one report puts fitting and the bigger connection at about Rp {CH.fit_lo_m}–{CH.fit_hi_m} million more. PLN's home-charging package starts from Rp {f(NT.package_from_rp_m, 1)} million.
-          The bigger connection moves your house to a higher rate: Rp {num(TF.rp_6600, 2)} for each kWh, against Rp {num(TF.rp_2200, 2)}. On PLN's HCS Ultima package there's {NT.pct}% off for charging from {NT.from} to {NT.to}, also until {NT.until}.
+          The bigger connection moves your house to a higher rate: Rp {num(TF.rp_6600, 2)} for each kWh, against Rp {num(TF.rp_2200, 2)}: about {pc(TF.rp_6600 / TF.rp_2200 - 1)} more. On PLN's HCS Ultima package there's {NT.pct}% off for charging from {NT.from} to {NT.to}, also until {NT.until}.
           <span class="srcin" set:html={RC("upgrade", "hcs3", "atto-wall", "carvaganza", "hcs-use", "tariff", "night")}></span></p>
         <p>How long does charging take? A full Atto 1, on the slow portable charger, takes {CH.atto_hours_lo} to {CH.atto_hours_hi} hours by one reviewer's reckoning. A day's {KM} km in the Wuling takes about {f(US.day_kwh, 1)} kWh, which is about {hoursWord(US.portable_hours)} at {f(CH.portable_kw, 1)} kW, by our sums.
           In the first half of {MK_YEAR}, the {int(UR.hcs_k * 1000)} or so customers on PLN's home-charging service used {f(UR.home_gwh, 1)} GWh, against {f(UR.public_kwh_m, 1)} GWh at public chargers. <span class="srcin" set:html={RC("atto-time", "hcs-use", "public-use")}></span></p>
@@ -763,7 +763,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <!-- ───────────────── the battery ───────────────── -->
         <header class="part" id="battery"><span class="part-n">Part eight</span><h2>What's in the battery?</h2></header>
         <span id="nickel" class="anchor"></span>
-        <p class="pull">Indonesia mined {f(100 * CX.usgs.indonesia_t / CX.usgs.world_t, 0)}% of the world's nickel in {CX.usgs.year}. At least {EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} of the electric cars sold here in {EV.year} have none in their batteries. <span class="srcin" set:html={CC("usgs-nickel", "ev-sales", "byd-blade", "denza-blade", "wuling-lfp")}></span></p>
+        <p class="pull">Indonesia mined {f(100 * CX.usgs.indonesia_t / CX.usgs.world_t, 0)}% of the world's nickel in {CX.usgs.year}. At least {pc(EV.lfp_known.share)} of the electric cars sold here in {EV.year} have none in their batteries. <span class="srcin" set:html={CC("usgs-nickel", "ev-sales", "byd-blade", "denza-blade", "wuling-lfp")}></span></p>
         <p>{BAN ? `Since ${BAN}, nickel ore hasn't been allowed to leave the country unprocessed` : "Nickel ore can't leave the country unprocessed"}: it must be smelted at home. The government has also said it plans incentives that favour electric cars with nickel batteries, with no final decision yet. So is that nickel in your car?
           <span class="srcin" set:html={MIX((S.policy_context.sources ?? []).slice(0, 1).map((id) => ({ href: SRCS[id]?.url, text: regName(SRCS[id]) })), ccred(["kompas-bahlil"]))}></span></p>
         <p>Start with what's sold. The best-selling electric car in Indonesia in {EV.year} was the {EV.best.brand} {EV.best.model}, with {int(EV.best.units)} sold. CnEVPost reported in {BLADE_YEAR} that all of BYD's electric models use its Blade battery, an LFP battery, short for lithium iron phosphate, made with iron instead of nickel, and BYD's Indonesian page names Blade for the Atto 1. Wuling's {join(EV.wuling_lfp.models)} and the Denza {join(EV.denza.models)} have LFP too. That's at least {pc(EV.lfp_known.share)} of all the

@@ -65,7 +65,7 @@ SOURCES = [
      "UN Comtrade's record of BPS's data", "terms": "Cited"},
     {"id": "lfp", "name": "Climate Home News (Joe Lo), Cobalt and nickel-free electric car batteries boom in “good news” "
      "for rainforests, 29 May 2025, citing the IEA", "url": "https://www.climatechangenews.com/2025/05/29/cobalt-and-nickel-free-evs-car-batteries-boom-in-good-news-for-rainforests/",
-     "what": "LFP batteries hold no nickel or cobalt; nearly half of the world's electric cars had them in 2024", "terms": "Cited"},
+     "what": "LFP batteries hold no nickel or cobalt; nearly 50% of the world's electric cars had them in 2024", "terms": "Cited"},
     {"id": "icct", "name": "ICCT (Mera and Bieker), Comparison of the life-cycle greenhouse gas emissions of combustion engine "
      "and electric passenger cars and two-wheelers in Indonesia, September 2023",
      "url": "https://theicct.org/publication/comparison-life-cycle-ghg-emissions-combustion-engine-and-electric-pv-and-2w-indonesia-sept23/",
@@ -386,7 +386,7 @@ LFP_BRANDS = {"BYD": "byd-blade", "Denza": "denza-blade"}
 LFP_MODELS = {("Wuling", "BinguoEV"): "wuling-lfp", ("Wuling", "Air ev"): "wuling-lfp"}
 
 # LFP batteries in the world's electric cars, as the article reports the IEA's figures.
-LFP_WORLD = {"year": 2024, "words": "nearly half", "source": "lfp",
+LFP_WORLD = {"year": 2024, "words": "nearly 50%", "source": "lfp",
              "quote": "Lithium iron phosphate batteries do not contain cobalt and nickel"}
 
 # Electric cars and petrol cars over their whole life on Indonesia's grid, in the ICCT's words: cars sold in 2023, the

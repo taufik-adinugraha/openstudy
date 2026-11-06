@@ -32,7 +32,7 @@ const SER = G5.seasonal_series_modelled ?? {};
 const rankOf = (y) => Object.values(SER).filter((v) => v > SER[y]).length + 1;
 const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
 const nSeasons = Object.keys(SER).length;
-const G5_TXT = `2015 ranked ${ORD[rankOf("2015")] ?? rankOf("2015")} of the ${word(nSeasons)} seasons the forecast covers, but 2019 ranked ${ORD[rankOf("2019")] ?? rankOf("2019")}, below the top tenth the check required.`;
+const G5_TXT = `2015 ranked ${ORD[rankOf("2015")] ?? rankOf("2015")} of the ${word(nSeasons)} seasons the forecast covers, but 2019 ranked ${ORD[rankOf("2019")] ?? rankOf("2019")}, below the top 10 percent the check required.`;
 const allBeatFwi = LEADS.every((L) => fwi(L)?.pass);
 const G2_TXT = `Scored on ${word(FOLDS.length)} seasons it had not seen (${join(FOLDS.map(String))}), the forecast one day ahead reached an AUC of ${f(auc("1"), 3)} on a 0–1 scale, where 1 is perfect and 0.5 is chance; the pass mark was ${f(G2.threshold.auc, 2)}.`
   + ` It also beat the usual chance of fire for that place and time of year${allBeatFwi ? `, and the Fire Weather Index, at ${join(LEADS.map((L) => `${L}`))} days ahead` : ""}.`;

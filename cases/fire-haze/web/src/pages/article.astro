@@ -174,7 +174,7 @@ const ERES = {
   "G-J2": (g) => `AUC ${f3(g.per_lead["1"].forecast.auc)}, ${f3(g.per_lead["3"].forecast.auc)} and ${f3(g.per_lead["7"].forecast.auc)} at 1, 3 and 7 days; on the days the index could be scored, ${f3(g.vs_fwi?.["1"]?.auc_model)} against the Fire Weather Index's ${f3(g.vs_fwi?.["1"]?.auc_fwi)} at one day.`,
   "G-J3": (g) => `${pc(g.share_within, 1)} of ${int(g.episode_days)} bad-air days.`,
   "G-J4": (g) => `ρ ${f2(g.singapore_rho)} over ${int(g.per_receptor?.singapore?.n)} days.`,
-  "G-J5": () => `2015 ranked ${nth(rankOf("2015"))} and 2019 ${nth(rankOf("2019"))} of ${word(Object.keys(SER).length)} seasons, below the top tenth.`,
+  "G-J5": () => `2015 ranked ${nth(rankOf("2015"))} and 2019 ${nth(rankOf("2019"))} of ${word(Object.keys(SER).length)} seasons, below the top 10 percent.`,
 };
 const EROWS = Object.keys(CL.EARLIER_NAME).filter((id) => SG[id]).map((id) => ({ id, name: CL.EARLIER_NAME[id], mark: EMARK[id](SG[id]), result: ERES[id](SG[id]),
   out: SG[id].pass === true ? OUT.pass : OUT.fail }));
@@ -194,7 +194,7 @@ const STANDFIRST = [
   "Satellites show where land burned, not who lit the fire.",
 ].filter(Boolean).join(" ");
 const ANSWERS = [
-  { q: "How bad was 2026?", href: "#season", a: `${int(Y26)} fire detections from ${WIN} 2026, against ${int(Y15)} over the same days of 2015: ${mostLine.replace(/^the /, "the ")}.` },
+  { q: "How bad was 2026?", href: "#season", a: `${int(Y26)} fire detections from ${WIN} 2026, against ${int(Y15)} over the same days of 2015, about ${Math.round((100 * Y26) / Y15)} percent as many: ${mostLine.replace(/^the /, "the ")}.` },
   AHEAD && { q: "Can a bad season be seen coming?", href: "#ahead", a: AHEAD },
   START && { q: "Can fires be pinpointed?", href: "#start", a: START },
   LAND_ANS && { q: "What kind of land burns?", href: "#land", a: `${LAND_ANS} Satellites show where land burned, not who lit the fire.` },

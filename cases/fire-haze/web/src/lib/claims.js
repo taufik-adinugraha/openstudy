@@ -21,6 +21,10 @@ import { pc, int, f, word, join } from "./fmt.js";
 // only an outcome the spec defines is said; a check that could not run says nothing (pipeline/revamp_results.py leaves it out)
 const has = (r) => r && ["pass", "fail", "inconclusive"].includes(r.status);
 const per100 = (v) => int(v * 100);
+// two amounts compared, said as a percentage (the owner, 2026-11-06)
+const asMany = (n, of) => (n <= of ? `about ${per100(n / of)} percent as many` : `about ${per100(n / of - 1)} percent more`);
+// from the years as shown (whole years), so the sum can be redone from the page
+const longerBy = (u) => { const p = Math.round((Math.round(u.fri_years) / Math.round(u.published_fri_years) - 1) * 100); return p === 0 ? "about the same" : p > 0 ? `about ${p} percent longer` : `about ${-p} percent shorter`; };
 const joined = (parts) => parts.map((p) => p.text).join(" ");
 const num = (v) => typeof v === "number" && isFinite(v);
 const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth",
@@ -185,7 +189,7 @@ export function afterShort(R, topic = false) {
 export function recoveryNums(R) {
   const g2 = R("RE-G2"), k = g2?.islands?.Kalimantan, s = g2?.islands?.Sumatra;
   if (!(has(g2) && g2.status !== "pass" && k && s)) return "";
-  return `On Kalimantan's peat the maps put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)}; on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)}.`;
+  return `On Kalimantan's peat the maps put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)}, ${longerBy(k)}; on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)}, ${longerBy(s)}.`;
 }
 
 // The checks, by the question each one serves, with a plain name for each (no codes on a page). Written on 22 October
@@ -315,7 +319,7 @@ export function recovery(R) {
   if (has(g1) && g1.status !== "pass") return `Before measuring recovery, the study checked whether its maps reproduce a published count of burned land. They did not match closely enough. ${none}`;
   if (has(g2) && g2.status !== "pass") {
     const k = g2.islands?.Kalimantan, s = g2.islands?.Sumatra;
-    const nums = k && s ? `: on Kalimantan's peat they put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)} (on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)})` : "";
+    const nums = k && s ? `: on Kalimantan's peat they put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)}, ${longerBy(k)} (on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)}, ${longerBy(s)})` : "";
     return `Before measuring recovery, the study checked whether its maps reproduce a published count of how often peat burns. They did not match closely enough${nums}. ${none}`;
   }
   if (!(has(g1) && has(g2))) return "";
@@ -421,7 +425,7 @@ export function sameDrynessSteps(R) {
     longer: days >= 1.6 && days < 2 && level > 0.9 && level < 1.1
       ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square with peat on each day it was that dry, from 1 August to 16 October: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
         + ` About ${per100(b.value)} percent of the fire detections each time, nearly twice as many times: in those squares, over those days, the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
-        + (whole ? ` Over each whole record so far, 2015 went on to ${int(whole[0])}, against ${int(whole[1])} in 2026.` : "")
+        + (whole ? ` Over each whole record so far, 2015 went on to ${int(whole[0])}, against ${int(whole[1])} in 2026, ${asMany(whole[1], whole[0])}.` : "")
       : "",
     inShort: `At the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015.${unproven.length ? " What did it is still an open question." : ""}`,
     per100: per100(b.value),
