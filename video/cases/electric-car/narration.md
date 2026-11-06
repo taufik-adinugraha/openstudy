@@ -12,14 +12,14 @@ Numbers are written the way the voice should say them. **Nothing is recorded unt
 | hook.2 | 0:05.7 | Doesn't it just run on coal? |
 | hook.3 | 0:08.0 | Will it really save me money? |
 | hook.4 | 0:10.0 | Can my house even charge one? |
-| hook.5 | 0:12.8 | People have reason to ask. In 2025, about one new car in every eight sold in Indonesia was electric. In the first nine months of 2026, one in every six. |
-| hook.6 | 0:25.8 | An electric car has no exhaust pipe. But two in every three units on Indonesia's public grid came from coal in 2024. |
-| hook.7 | 0:35.0 | So follow the cable back, and ask for proof. On one US list, the hungriest electric car is a Bugatti, and the thriftiest petrol-only car is a Honda Civic. One of them uses less energy for every kilometre. *(teaser: bugatti)* |
-| hook.8 | 0:52.8 | Unit for unit, energy from your socket costs more than energy in Pertalite. Yet the electric car's bill is far smaller. *(teaser: socket)* |
-| hook.9 | 1:01.9 | And most of PLN's household customers have a connection too small for the cable that comes with the car. *(teaser: house)* |
-| hook.10 | 1:08.9 | By the end, each question gets a plain yes or no, and the reason. |
+| hook.5 | 0:12.8 | People have reason to ask. In 2025, about 13 percent of new cars sold in Indonesia were electric. In the first nine months of 2026, about 17 percent. |
+| hook.6 | 0:25.9 | An electric car has no exhaust pipe. But 66 percent of the units on Indonesia's public grid came from coal in 2024. |
+| hook.7 | 0:35.4 | So follow the cable back, and ask for proof. On one US list, the hungriest electric car is a Bugatti, and the thriftiest petrol-only car is a Honda Civic. One of them uses less energy for every kilometre. *(teaser: bugatti)* |
+| hook.8 | 0:53.2 | Unit for unit, energy from your socket costs more than energy in Pertalite. Yet the electric car's bill is far smaller. *(teaser: socket)* |
+| hook.9 | 1:02.3 | And most of PLN's household customers have a connection too small for the cable that comes with the car. *(teaser: house)* |
+| hook.10 | 1:09.3 | By the end, each question gets a plain yes or no, and the reason. |
 
-Chapter runs 0:00.0 to 1:15.7.
+Chapter runs 0:00.0 to 1:16.1.
 
 ## 2. The other end of the cable
 
@@ -27,13 +27,13 @@ Chapter runs 0:00.0 to 1:15.7.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| cable.1 | 1:18.5 | Start at the socket. In 2024, 66 percent of the electricity on Indonesia's public grid came from coal. That means if you charge your phone three times, about two of those charges come from coal. |
-| cable.2 | 1:33.2 | Only 12 percent came from hydro, geothermal and other clean sources: about one charge in eight. |
-| cable.3 | 1:42.2 | Take a small electric car, the Wuling Air EV. A research group, the International Council on Clean Transportation, estimates it uses about 13.9 kilowatt-hours for every hundred kilometres. That's the unit on your electricity bill, and one of them carries it about seven kilometres. |
-| cable.4 | 2:02.1 | Say you drive the council's 13,600 kilometres a year: about 37 a day. Power stations burn about 860 kilos of coal to charge it. That's nearly two and a half kilos a day: a small bag of rice. A small petrol car, the Honda Brio, burns about 1,000 litres of petrol: nearly three litres a day. |
-| cable.5 | 2:27.1 | In short: does it just run on coal? Mostly, yes. So does it still beat petrol? |
+| cable.1 | 1:18.9 | Start at the socket. In 2024, 66 percent of the electricity on Indonesia's public grid came from coal. |
+| cable.2 | 1:27.5 | Only 12 percent came from hydro, geothermal and other clean sources. |
+| cable.3 | 1:33.2 | Take a small electric car, the Wuling Air EV. A research group, the International Council on Clean Transportation, estimates it uses about 13.9 kilowatt-hours for every hundred kilometres. That's the unit on your electricity bill, and one of them carries it about seven kilometres. |
+| cable.4 | 1:53.0 | Say you drive the council's 13,600 kilometres a year: about 37 a day. Power stations burn about 860 kilos of coal to charge it. That's nearly two and a half kilos a day: a small bag of rice. A small petrol car, the Honda Brio, burns about 1,000 litres of petrol: nearly three litres a day. |
+| cable.5 | 2:18.0 | In short: does it just run on coal? Mostly, yes. So does it still beat petrol? |
 
-Chapter runs 1:15.7 to 2:35.8.
+Chapter runs 1:16.1 to 2:26.8.
 
 ## 3. One model, built both ways
 
@@ -41,15 +41,15 @@ Chapter runs 1:15.7 to 2:35.8.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| twins.1 | 2:38.6 | Litres and kilos can't be set side by side, any more than rupiah and dollars. You change them into one currency first. Here, that currency is energy, counted in kilowatt-hours. |
-| twins.2 | 2:53.2 | On the council's figures, the Brio takes nearly five times the Wuling's energy for every kilometre. But that's not a fair race: the Wuling is a smaller car, with less than half the power. |
-| twins.3 | 3:06.0 | A fairer test is one model built both ways. US government records list 27 of them, petrol and electric, in the same units: call them twins. |
-| twins.4 | 3:17.7 | And the test is stacked against the electric car: for each model, its hungriest electric version against its thriftiest petrol one. |
-| twins.5 | 3:27.6 | In all 27 twins, the petrol version used more energy: about 3.6 times as much in the typical pair. That means the energy that takes a petrol twin a hundred kilometres takes its electric twin about 360. |
-| twins.6 | 3:45.1 | Remember the Bugatti and the Civic? Count what goes into the car, at the plug or the pump, and the Bugatti wins: about 41 kilowatt-hours for every hundred kilometres, against 58. *(pays off: bugatti)* |
-| twins.7 | 3:58.5 | In short: at the plug, electric uses far less energy, even with the test stacked against it. |
+| twins.1 | 2:29.6 | Litres and kilos can't be set side by side, any more than rupiah and dollars. You change them into one currency first. Here, that currency is energy, counted in kilowatt-hours. |
+| twins.2 | 2:44.1 | On the council's figures, the Brio takes nearly five times the Wuling's energy for every kilometre. But that's not a fair race: the Wuling is a smaller car, with 46 percent of the Brio's power. |
+| twins.3 | 2:57.5 | A fairer test is one model built both ways. US government records list 27 of them, petrol and electric, in the same units: call them twins. |
+| twins.4 | 3:09.3 | And the test is stacked against the electric car: for each model, its hungriest electric version against its thriftiest petrol one. |
+| twins.5 | 3:19.2 | In all 27 twins, the petrol version used more energy: about 3.6 times as much in the typical pair. That means the energy that takes a petrol twin a hundred kilometres takes its electric twin about 360. |
+| twins.6 | 3:36.7 | Remember the Bugatti and the Civic? Count what goes into the car, at the plug or the pump, and the Bugatti wins: about 41 kilowatt-hours for every hundred kilometres, against 58. *(pays off: bugatti)* |
+| twins.7 | 3:50.0 | In short: at the plug, electric uses far less energy, even with the test stacked against it. |
 
-Chapter runs 2:35.8 to 4:06.9.
+Chapter runs 2:26.8 to 3:58.5.
 
 ## 4. Where the petrol's energy goes
 
@@ -57,15 +57,15 @@ Chapter runs 2:35.8 to 4:06.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| heat.1 | 4:09.7 | Why such a gap? From US government test records, you can work out what reached the wheels. In the typical petrol car, it was 20 percent of the fuel's energy on the city test. That means: pay for five litres in town, and only one of them reaches the wheels. |
-| heat.2 | 4:28.8 | The rest, the US government's guide says, is mostly lost in the engine, primarily as heat. That's the heat you feel off the bonnet. |
-| heat.3 | 4:38.8 | The brakes take more. On the city test, nearly half of what reached the wheels later came off at the brakes, as heat again. Electric cars recover some of it, like a bicycle dynamo. |
-| heat.4 | 4:52.2 | And the air conditioning? It costs both cars, and these figures can't say which loses more. In lab tests by AAA, the American motoring club, electric cars lost about one kilometre in six at 35 degrees with the AC on. The US government says petrol cars can lose more than one in four in very hot conditions, and the share can be larger on electric cars. |
-| heat.5 | 5:18.9 | So count only the energy that pushed the car along, against air and tyres. Out of every hundred units in town: 11 for petrol, 55 for electric. So in town, an electric car puts five times as much of its energy into moving. |
-| heat.6 | 5:35.8 | On a day's 37 kilometres in town, a Brio would lose about 20 kilowatt-hours. That would run a Wuling for nearly four days. |
-| heat.7 | 5:46.4 | In short: petrol mostly makes heat. Electricity mostly moves the car. |
+| heat.1 | 4:01.3 | Why such a gap? From US government test records, you can work out what reached the wheels. In the typical petrol car, it was 20 percent of the fuel's energy on the city test. |
+| heat.2 | 4:14.8 | The rest, the US government's guide says, is mostly lost in the engine, primarily as heat. That's the heat you feel off the bonnet. |
+| heat.3 | 4:24.8 | The brakes take more. On the city test, about 44 percent of what reached the wheels later came off at the brakes, as heat again. Electric cars recover some of it, like a bicycle dynamo. |
+| heat.4 | 4:39.5 | And the air conditioning? It costs both cars, and these figures can't say which loses more. In lab tests by AAA, the American motoring club, electric cars lost about 17 percent of their efficiency at 35 degrees with the AC on. The US government says petrol cars can lose more than 25 percent in very hot conditions, and the share can be larger on electric cars. |
+| heat.5 | 5:06.0 | So count only the energy that pushed the car along, against air and tyres. In town, that's 11 percent of the energy for petrol, and 55 percent for electric. So an electric car puts five times as much of its energy into moving. |
+| heat.6 | 5:23.4 | On a day's 37 kilometres in town, a Brio would lose about 20 kilowatt-hours. That would run a Wuling for nearly four days. |
+| heat.7 | 5:33.9 | In short: petrol mostly makes heat. Electricity mostly moves the car. |
 
-Chapter runs 4:06.9 to 5:54.0.
+Chapter runs 3:58.5 to 5:41.6.
 
 ## 5. Back at the power station
 
@@ -73,14 +73,14 @@ Chapter runs 4:06.9 to 5:54.0.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| plant.1 | 5:56.8 | Back at the socket, an electric car takes about 28 percent of the energy of its petrol twin: just over one unit for every four. But the socket isn't where the energy starts. |
-| plant.2 | 6:08.5 | An engine loses most of what it burns, and so does a coal plant. On official figures, out of every hundred units of heat in the coal, about 26 reach your socket. Burn four lumps of coal, and one lump's worth reaches your plug. |
-| plant.3 | 6:25.3 | So count what's burned at the very start, in that same currency: petrol in the tank, fuel at the power station, all in kilowatt-hours. To go a hundred kilometres, the Brio's petrol holds about 70. Charging the Wuling on the 2024 grid burns about 46: about a third less. |
-| plant.4 | 6:46.0 | But the Wuling is small. So estimate an electric car the Brio's size, from the gap between the twins: it would burn about 61. Where the Brio burns eight litres' worth, this car burns about seven. Official figures for power plants differ, though, so that could be anywhere from a fifth less than the Brio to slightly more. |
-| plant.5 | 7:07.7 | If every unit came from coal, about 71: about level with the Brio. Why level? At the socket it takes about one unit for every four, but only about one lump in four gets there. The two cancel out. And that Bugatti? On the 2024 grid, it burns over twice the Civic's fuel. |
-| plant.6 | 7:30.7 | In short: does it still beat petrol? On the 2024 grid, yes, but the power station takes back most of that lead. What's left comes from the third of the grid that isn't coal, and from the car being small. |
+| plant.1 | 5:44.4 | Back at the socket, an electric car takes about 28 percent of the energy of its petrol twin. But the socket isn't where the energy starts. |
+| plant.2 | 5:54.4 | An engine loses most of what it burns, and so does a coal plant. On official figures, about 26 percent of the heat in the coal reaches your socket. |
+| plant.3 | 6:05.0 | So count what's burned at the very start, in that same currency: petrol in the tank, fuel at the power station, all in kilowatt-hours. To go a hundred kilometres, the Brio's petrol holds about 70. Charging the Wuling on the 2024 grid burns about 46: about 65 percent of the Brio's. |
+| plant.4 | 6:27.2 | But the Wuling is small. So estimate an electric car the Brio's size, from the gap between the twins: it would burn about 61, about 87 percent of the Brio's. Official figures for power plants differ, though, so that could be anywhere from about 79 percent of the Brio's to slightly more. |
+| plant.5 | 6:47.1 | If every unit came from coal, about 71: about level with the Brio. Why level? At the socket it takes about 28 percent of the petrol twin's energy, but only about 26 percent of the coal's energy gets there. The two cancel out. And that Bugatti? On the 2024 grid, it burns over twice the Civic's fuel. |
+| plant.6 | 7:11.8 | In short: does it still beat petrol? On the 2024 grid, yes, but the power station takes back most of that lead. What's left comes from the 34 percent of the grid that isn't coal, and from the car being small. |
 
-Chapter runs 5:54.0 to 7:46.8.
+Chapter runs 5:41.6 to 7:27.9.
 
 ## 6. So is it actually cleaner?
 
@@ -88,14 +88,14 @@ Chapter runs 5:54.0 to 7:46.8.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| cleaner.1 | 7:49.6 | Fuel burned isn't the climate sum, though. That also counts what each fuel gives off, and everything behind it: making the car, making the battery, refining the petrol. |
-| cleaner.2 | 8:01.7 | The council added that up for cars sold in Indonesia in 2023. A small petrol car comes to 246 grams of climate-warming gas for every kilometre. A small electric car, 108 to 127. On a day's 37 kilometres, that's about nine kilos of gas against four to five. |
-| cleaner.3 | 8:23.2 | So is it cleaner? Yes: about half the gas. But that assumes the grid gets cleaner over the eighteen years a car stays on the road. |
-| cleaner.4 | 8:32.4 | Hold the grid as it was in 2024, and against the petrol car's nine kilos a day, that's about five for the Wuling and about seven for a car the Brio's size. If every unit came from coal, six and a half, and over eight for the bigger car: close to a tie. |
-| cleaner.5 | 8:52.9 | And does the battery cancel the saving? No: it's already counted. Making it comes to about 6 grams for every kilometre in a small car: about a fortieth of the petrol car's 246. |
-| cleaner.6 | 9:06.9 | In short: on the council's figures, cleaner than petrol. The dirtier the grid, the smaller the lead. And part of the Wuling's lead is just its smaller size. |
+| cleaner.1 | 7:30.7 | Fuel burned isn't the climate sum, though. That also counts what each fuel gives off, and everything behind it: making the car, making the battery, refining the petrol. |
+| cleaner.2 | 7:42.8 | The council added that up for cars sold in Indonesia in 2023. A small petrol car comes to 246 grams of climate-warming gas for every kilometre. A small electric car, 108 to 127: about 44 to 52 percent of the petrol car's. |
+| cleaner.3 | 8:02.0 | So is it cleaner? Yes. But that assumes the grid gets cleaner over the eighteen years a car stays on the road. |
+| cleaner.4 | 8:10.1 | Hold the grid as it was in 2024, and the Wuling comes to about 58 percent of the petrol car's gas, and a car the Brio's size about 74 percent. If every unit came from coal, about 72 percent, and 92 percent for the bigger car: close to a tie. |
+| cleaner.5 | 8:30.5 | And does the battery cancel the saving? No: it's already counted. Making it comes to about 6 grams for every kilometre in a small car: about 2 percent of the petrol car's 246. |
+| cleaner.6 | 8:45.1 | In short: on the council's figures, cleaner than petrol. The dirtier the grid, the smaller the lead. And part of the Wuling's lead is just its smaller size. |
 
-Chapter runs 7:46.8 to 9:20.2.
+Chapter runs 7:27.9 to 8:58.4.
 
 ## 7. The air on your street
 
@@ -103,11 +103,11 @@ Chapter runs 7:46.8 to 9:20.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| street.1 | 9:23.0 | And will an electric car clean the air on your own street? We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts: Jakarta's Sundays. |
-| street.2 | 9:39.6 | A satellite measures nitrogen dioxide, a gas from burning fuel. Against midweek days with the same weather, it's about 26 percent lower over Jakarta on Sundays. So a day with fewer engines has about a quarter less of that gas. Fine dust is about 4 percent lower: too little to tell from no change. And that's all traffic, trucks and motorbikes too, not electric cars. |
-| street.3 | 10:07.7 | In short: fewer engines, less of that gas. What electric cars alone do, we can't say yet. |
+| street.1 | 9:01.2 | And will an electric car clean the air on your own street? We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts: Jakarta's Sundays. |
+| street.2 | 9:17.8 | A satellite measures nitrogen dioxide, a gas from burning fuel. Against midweek days with the same weather, it's about 26 percent lower over Jakarta on Sundays. Fine dust is about 4 percent lower: too little to tell from no change. And that's all traffic, trucks and motorbikes too, not electric cars. |
+| street.3 | 9:39.5 | In short: fewer engines, less of that gas. What electric cars alone do, we can't say yet. |
 
-Chapter runs 9:20.2 to 10:16.9.
+Chapter runs 8:58.4 to 9:48.7.
 
 ## 8. What's in the battery?
 
@@ -115,12 +115,12 @@ Chapter runs 9:20.2 to 10:16.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| battery.1 | 10:19.7 | Next, the car itself. Some electric-car batteries use nickel. In 2025, Indonesia mined 67 percent of the world's nickel: two tonnes in every three. Is it in your car? |
-| battery.2 | 10:33.5 | More likely not. At least 59 percent of the electric cars sold here in 2025 have none: about three in five, including the best-seller, the BYD Atto 1. Their batteries use iron instead of nickel. |
-| battery.3 | 10:50.4 | So where did the nickel go? Two estimates put stainless steel at 71 to 83 percent of it, and electric-car batteries at 3 to 17. That means far more of it ends up in things like kitchen sinks than in car batteries. |
-| battery.4 | 11:07.0 | In short: Indonesia mines most of the world's nickel, but most electric cars sold here in 2025 have none. |
+| battery.1 | 9:51.5 | Next, the car itself. Some electric-car batteries use nickel. In 2025, Indonesia mined 67 percent of the world's nickel. Is it in your car? |
+| battery.2 | 10:03.7 | More likely not. At least 59 percent of the electric cars sold here in 2025 have none, including the best-seller, the BYD Atto 1. Their batteries use iron instead of nickel. |
+| battery.3 | 10:18.8 | So where did the nickel go? Two estimates put stainless steel at 71 to 83 percent of it, and electric-car batteries at 3 to 17. That means far more of it ends up in things like kitchen sinks than in car batteries. |
+| battery.4 | 10:35.4 | In short: Indonesia mines most of the world's nickel, but most electric cars sold here in 2025 have none. |
 
-Chapter runs 10:16.9 to 11:17.1.
+Chapter runs 9:48.7 to 10:45.5.
 
 ## 9. What it costs to fill up
 
@@ -128,13 +128,13 @@ Chapter runs 10:16.9 to 11:17.1.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| bill.1 | 11:19.9 | Now the bill. Does it save money? To run it, yes. At home, a Wuling costs about 20,000 rupiah to go a hundred kilometres. A Brio costs 74,000 on Pertalite. That means the money that takes the Brio a hundred kilometres takes the Wuling about 370. |
-| bill.2 | 11:38.1 | Here's the odd part. Unit for unit, energy from your socket costs more: about 1,445 rupiah, against about 1,100 as Pertalite. The whole saving comes from using less of it: about 7.3 million rupiah a year. That's about 20,000 rupiah every day: a simple lunch. *(pays off: socket)* |
-| bill.3 | 12:00.6 | Two things shrink that. PLN recommends a bigger connection for home charging, and that comes with a higher rate. And the Wuling is small. For a car the Brio's size, every ten thousand rupiah at the pump becomes about four thousand at the socket. |
-| bill.4 | 12:17.1 | All of this is energy only. The Wuling Air EV is listed from about 214 million rupiah, the cheapest Honda Brio from about 170. That's about 44 million more up front: about six years of that saving, before tax, insurance, servicing or a new battery. |
-| bill.5 | 12:37.0 | In short: cheaper to run, dearer to buy, for this pair. Wuling's Aira, a different model, lists below the Brio. |
+| bill.1 | 10:48.3 | Now the bill. Does it save money? To run it, yes. At home, a Wuling costs about 20,000 rupiah to go a hundred kilometres. A Brio costs 74,000 on Pertalite. That means the money that takes the Brio a hundred kilometres takes the Wuling about 370. |
+| bill.2 | 11:06.5 | Here's the odd part. Unit for unit, energy from your socket costs more: about 1,445 rupiah, against about 1,100 as Pertalite. The whole saving comes from using less of it: about 7.3 million rupiah a year. That's about 20,000 rupiah every day: a simple lunch. *(pays off: socket)* |
+| bill.3 | 11:28.9 | Two things shrink that. PLN recommends a bigger connection for home charging, and that comes with a higher rate. And the Wuling is small. For a car the Brio's size, the bill at the socket comes to about 42 percent of the bill at the pump. |
+| bill.4 | 11:45.1 | All of this is energy only. The Wuling Air EV is listed from about 214 million rupiah, the cheapest Honda Brio from about 170. That's about 44 million more up front: about six years of that saving, before tax, insurance, servicing or a new battery. |
+| bill.5 | 12:05.0 | In short: cheaper to run, dearer to buy, for this pair. Wuling's Aira, a different model, lists below the Brio. |
 
-Chapter runs 11:17.1 to 12:47.9.
+Chapter runs 10:45.5 to 12:15.8.
 
 ## 10. Can your house take it?
 
@@ -142,13 +142,13 @@ Chapter runs 11:17.1 to 12:47.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| house.1 | 12:50.7 | These sums assume you can plug in at home. Can you? In most homes, not yet. |
-| house.2 | 12:57.2 | 91 percent of PLN's household customers are on 1,300 volt-amperes or less. The cable that comes with an electric car needs at least 2,200. Think of a connection as the water pipe into your house: in nine homes out of ten, it's too narrow. *(pays off: house)* |
-| house.3 | 13:14.3 | PLN recommends at least 7,700 for home charging. Only about six homes in every thousand have 6,600 or more. Moving up from 1,300 to 7,700 normally costs about 6.2 million rupiah: about eleven months of the saving. |
-| house.4 | 13:34.6 | How long does it take? A full BYD Atto 1 on the slow cable takes 14 to 20 hours, by one reviewer's reckoning, so it may not finish overnight. A day's 37 kilometres in the Wuling takes about two and a half hours: plug in after dinner, and it's done before you sleep. |
-| house.5 | 13:54.4 | In short: nine homes in ten need a bigger connection first, and that's a bill of its own. |
+| house.1 | 12:18.6 | These sums assume you can plug in at home. Can you? In most homes, not yet. |
+| house.2 | 12:25.2 | 91 percent of PLN's household customers are on 1,300 volt-amperes or less. The cable that comes with an electric car needs at least 2,200. Think of a connection as the water pipe into your house: for those homes, it's too narrow. *(pays off: house)* |
+| house.3 | 12:42.7 | PLN recommends at least 7,700 for home charging. Only about 0.6 percent of homes have 6,600 or more. Moving up from 1,300 to 7,700 normally costs about 6.2 million rupiah: about eleven months of the saving. |
+| house.4 | 13:02.2 | How long does it take? A full BYD Atto 1 on the slow cable takes 14 to 20 hours, by one reviewer's reckoning, so it may not finish overnight. A day's 37 kilometres in the Wuling takes about two and a half hours: plug in after dinner, and it's done before you sleep. |
+| house.5 | 13:22.0 | In short: 91 percent of homes need a bigger connection first, and that's a bill of its own. |
 
-Chapter runs 12:47.9 to 14:02.6.
+Chapter runs 12:15.8 to 13:31.0.
 
 ## 11. What about the panels on your roof?
 
@@ -156,13 +156,13 @@ Chapter runs 12:47.9 to 14:02.6.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| roof.1 | 14:05.4 | Can your own panels do it? On paper, yes. A day's driving takes about four panels: roughly 21 to 27 million rupiah at one installer's price. Another estimate runs to 60 to 90 million. That's from a tenth of the Wuling's price to two-fifths. |
-| roof.2 | 14:24.3 | The catch is the clock. Panels are productive from about nine to three, by one installer's reckoning. So if your car is out by day, the sun and the car miss each other. |
-| roof.3 | 14:36.4 | And since 2024, power your panels send to the grid isn't counted on your bill. So spare power at noon can't pay for charging at night. |
-| roof.4 | 14:46.2 | To charge at night, add a battery, a power bank for the house: another 10 to 26 million rupiah to store one day's driving. |
-| roof.5 | 14:55.4 | In short: on paper, panels work if the car is home in daylight. If not, it takes a battery, or you charge from the grid at night as usual. |
+| roof.1 | 13:33.8 | Can your own panels do it? On paper, yes. A day's driving takes about four panels: roughly 21 to 27 million rupiah at one installer's price. Another estimate runs to 60 to 90 million. That's about 10 to 42 percent of the Wuling's price. |
+| roof.2 | 13:52.5 | The catch is the clock. Panels are productive from about nine to three, by one installer's reckoning. So if your car is out by day, the sun and the car miss each other. |
+| roof.3 | 14:04.6 | And since 2024, power your panels send to the grid isn't counted on your bill. So spare power at noon can't pay for charging at night. |
+| roof.4 | 14:14.4 | To charge at night, add a battery, a power bank for the house: another 10 to 26 million rupiah to store one day's driving. |
+| roof.5 | 14:23.6 | In short: on paper, panels work if the car is home in daylight. If not, it takes a battery, or you charge from the grid at night as usual. |
 
-Chapter runs 14:02.6 to 15:07.1.
+Chapter runs 13:31.0 to 14:35.2.
 
 ## 12. So, how clean is it?
 
@@ -170,24 +170,25 @@ Chapter runs 14:02.6 to 15:07.1.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 15:09.9 | So, is an electric car really clean? Cleaner than petrol, yes. Clean, no. |
-| close.2 | 15:16.6 | Over its whole life, on the council's figures, the petrol car's nine kilos of climate-warming gas a day become four to five if the grid improves, and five to seven if it doesn't. |
-| close.3 | 15:30.1 | Doesn't it just run on coal? Mostly, yes: two units in every three. |
-| close.4 | 15:36.2 | Will it really save you money? To run, yes: every ten thousand rupiah at the pump becomes about three to four thousand at the socket. To buy, this Wuling takes about six years of that saving to catch up with the cheapest Brio. |
-| close.5 | 15:51.0 | Can your house charge one? In nine homes out of ten, not yet. |
-| close.6 | 15:58.0 | What would make it cleaner? A cleaner grid, and a smaller car. If cars sold in 2030 ran fully on renewable power, the council puts the cut at 85 to 89 percent: nearly nine-tenths of the gas gone. |
-| close.7 | 16:14.1 | On the website, you can do your own sums. |
-| close.8 | 16:17.9 | openstudy.id/electric-car. |
+| close.1 | 14:38.0 | So, is an electric car really clean? Cleaner than petrol, yes. Clean, no. |
+| close.2 | 14:44.7 | Over its whole life, on the council's figures, an electric car comes to about 44 to 52 percent of a petrol car's climate-warming gas if the grid improves, and about 58 to 74 percent if it doesn't. |
+| close.3 | 15:00.8 | Doesn't it just run on coal? Mostly, yes: 66 percent. |
+| close.4 | 15:06.1 | Will it really save you money? To run, yes: for a car the Brio's size, the bill at the socket comes to about 36 to 42 percent of the bill at the pump. To buy, this Wuling takes about six years of that saving to catch up with the cheapest Brio. |
+| close.5 | 15:22.7 | Can your house charge one? In 91 percent of homes, not yet. |
+| close.6 | 15:30.0 | What would make it cleaner? A cleaner grid, and a smaller car. If cars sold in 2030 ran fully on renewable power, the council puts the cut at 85 to 89 percent. |
+| close.7 | 15:44.9 | On the website, you can do your own sums. |
+| close.8 | 15:48.7 | openstudy.id/electric-car. |
 
-Chapter runs 15:07.1 to 16:25.2.
+Chapter runs 14:35.2 to 15:56.0.
 
-**71 lines, 2220 words, 11,889 characters, 16:25 (timed from the recorded voice).**
+**71 lines, 2125 words, 11,385 characters, 15:55 (timed from the recorded voice).**
 
 ## Where the figures come from
 
 | Figure | What | Value | Source |
 | --- | --- | ---: | --- |
 | aaa_pct | Their efficiency fell by, percent | 17 | AAA 2019 |
+| ac_petrol | AC's effect on a petrol car in very hot conditions, more than this percent | 25 | US DOE, Fuel Economy in Hot Weather |
 | air_kw | Wuling Air EV's power, kW | 30 | ICCT 2023, Table 3 |
 | air_price | Wuling Air EV listed from, Rp million | 214 | Otosia |
 | aira_lo_m | Wuling Aira EV, a different model, listed from, Rp million | 155 | Otosia |
@@ -198,6 +199,7 @@ Chapter runs 15:07.1 to 16:25.2.
 | batt_lo | A battery for a day's driving, Rp million, low | 10.35835616438356 | Builder.id; our sum |
 | batt_ni_hi | Batteries' share, high | 17 | CREA; CORE Indonesia via Bisnis |
 | batt_ni_lo | Batteries' share, low | 3 | CREA; CORE Indonesia via Bisnis |
+| batt_of | Making the battery, percent of the small petrol car's whole-life gas | 2.4390243902439024 | ICCT 2023; our division |
 | best_brand | Best-selling brand | BYD | Gaikindo via KatadataOTO |
 | best_model | Best-selling model | Atto 1 | Gaikindo via KatadataOTO |
 | big_100 | The Wuling to go 100 km at the higher rate of the connection PLN recommends, Rp | 24000 | car.json bill |
@@ -214,6 +216,8 @@ Chapter runs 15:07.1 to 16:25.2.
 | day_times | Days of Wuling driving in a Brio's daily loss | 3.80103059565142 | Our sum |
 | end_less | Same, on PLN's Java rows | 0.20578368379444312 | PLN Statistics 2024; efficiency.json |
 | end_more | Same, at ESDM's average thermal efficiency, more fuel | 0.061302232909587806 | ESDM's Handbook table 6.4.8; efficiency.json |
+| ev_hi_of | Same, high, percent | 51.6260162601626 | ICCT 2023; our division |
+| ev_lo_of | Small electric car's whole-life gas, low, percent of the small petrol car's | 43.90243902439025 | ICCT 2023; our division |
 | ev_year | Year | 2025 | Gaikindo via KatadataOTO |
 | frozen_s | Car the Brio's size, grid as in 2024 | 26 | Our sum; efficiency.json |
 | frozen_w | Wuling, grid as in 2024, percent below the Brio | 42 | Our sum on the ICCT's factors; car.json |
@@ -226,6 +230,7 @@ Chapter runs 15:07.1 to 16:25.2.
 | g_petrol | Small petrol car, grams per km, whole life | 246 | ICCT 2023 |
 | grid_clean | Clean sources' share of the public grid | 0.11505389789206463 | ESDM's Handbook; car.json grid |
 | grid_coal | Coal's share of the public grid | 0.6642628042024944 | ESDM's Handbook; car.json grid |
+| grid_not_coal | The public grid's share that isn't coal | 0.3357371957975056 | ESDM's Handbook; car.json grid |
 | grid_year | Year of the grid mix | 2024 | ESDM's Handbook, on-grid generation |
 | home_100 | Wuling at home, Rp per 100 km | 20000 | ICCT; Kompas TV; car.json bill |
 | hot_c | The hot test's temperature, Celsius | 35 | AAA 2019, 95 F |
@@ -237,6 +242,7 @@ Chapter runs 15:07.1 to 16:25.2.
 | job_p_hwy | Units against air and tyres, petrol, highway | 26 | EPA test records; efficiency.json |
 | km_day | That, per day | 37 | ICCT 2023; our division |
 | km_year | Kilometres a year the ICCT assumes | 13600 | ICCT 2023 |
+| kw_share | Wuling Air EV's power against the Brio's, percent | 46.15384615384615 | ICCT 2023, Table 3; our division |
 | lfp_share | Electric cars sold known to have no nickel | 0.5911851032093538 | Gaikindo via KatadataOTO; CnEVPost; detikOto; DENZA |
 | life_years | Years a car stays on the road | 18 | ICCT 2023 |
 | litres | Honda Brio's petrol in the same year, litres | 1006.4 | ICCT 2023; car.json year.small |
@@ -244,8 +250,6 @@ Chapter runs 15:07.1 to 16:25.2.
 | ni_share | Indonesia's share of the world's nickel mined | 0.6666666666666666 | USGS |
 | ni_year | Year | 2025 | USGS |
 | no2_sun | NO2 over Jakarta on Sundays, percent lower | 26 | The transport study on this site; car.json street |
-| one_in_2025 | One new car in this many was electric, 2025 | 8 | Jawa Pos, from Gaikindo; car.json market |
-| one_in_2026 | One new car in this many was electric, Jan to Sep 2026 | 6 | Jawa Pos and Gaikindo; car.json market |
 | panels | Panels for a day's driving | 4.0 | World Bank; Suryaqua; our sum |
 | pertalite_100 | Brio on Pertalite, Rp per 100 km | 74000.0 | ICCT; Okezone; car.json bill |
 | pm_hi | Fine dust on Sundays, upper end, percent higher | 11 | The transport study; car.json street |
@@ -259,18 +263,23 @@ Chapter runs 15:07.1 to 16:25.2.
 | renew_year | Cars sold in | 2030 | ICCT 2023 |
 | roof_hi | Their cost, Rp million, high | 27.475745794120847 | PT ICA; our sum |
 | roof_lo | Their cost, Rp million, low | 20.606809345590634 | PT ICA; our sum |
+| roof_lo_of | The panels at one installer's low price, percent of the Wuling's list price | 9.62935016149095 | PT ICA; Otosia; our division |
 | rp_pertalite | Rp per kWh of energy as Pertalite | 1120.0 | Okezone; US EPA; our sum |
 | rp_socket | Rp per kWh at home | 1445 | Kompas TV, tariff list |
 | rule_year | The rooftop rule | 2024 | ESDM Regulation 2/2024 |
-| s_big_pct | Against Pertalite, higher rate | 0.42389355711789106 | efficiency.json chain.bill |
+| s_big_of | Same, at the higher rate, percent of the bill at the pump | 42.38935571178911 | efficiency.json chain.bill |
+| s_coal_of | Car the Brio's size, all coal, percent of the Brio's gas | 92.152366677522 | Our sum; efficiency.json |
+| s_end_of | Same, on PLN's Java rows, percent of the Brio's fuel | 79.42163162055569 | PLN Statistics 2024; efficiency.json |
+| s_frozen_of | Car the Brio's size, grid as in 2024, percent of the Brio's gas | 74.11443037482535 | Our sum; efficiency.json |
 | s_grid_less | Its fuel against the Brio's, 2024 grid | 0.1331465784259287 | Our sum; efficiency.json |
-| s_home_pct | Against Pertalite, lower rate | 0.36033434065195513 | efficiency.json chain.bill |
+| s_grid_of | Car the Brio's size, 2024 grid, percent of the Brio's fuel | 86.68534215740713 | Our sum; efficiency.json |
+| s_home_of | Car the Brio's size at home, lower rate, percent of the bill at the pump | 36.033434065195515 | efficiency.json chain.bill |
 | sales_year | Year of the sales share | 2025 | Jawa Pos, from Gaikindo |
 | same_money_km | On the money that takes the Brio 100 km on Pertalite, the Wuling goes, km | 370.0 | Our sum: the bill's two figures |
 | saved_day | That year's saving, per day, Rp | 20000.0 | Our sum: divided by 365 |
 | saved_year | Saved a year against Pertalite, Rp million | 7.332939119999999 | car.json bill |
-| scaled_coal | Same car, all coal, its making scaled with its energy, percent below the Brio | 5 | Our sum; efficiency.json |
-| scaled_frozen | Car the Brio's size, grid as in 2024, its making scaled with its energy, percent below the Brio | 23 | Our sum; efficiency.json |
+| share_2025 | New cars sold that were electric, 2025, percent | 12.93 | Jawa Pos, from Gaikindo; car.json market |
+| share_2026 | New cars sold that were electric, Jan to Sep 2026, percent | 17.262819946393332 | Jawa Pos and Gaikindo; car.json market |
 | socket_pct | An electric car's energy at the socket, against its petrol twin | 0.2801217164307966 | fueleconomy.gov; efficiency.json |
 | stain_hi | Stainless steel's share, high | 83 | CREA; CORE Indonesia via Bisnis |
 | stain_lo | Stainless steel's share, low | 71 | CREA; CORE Indonesia via Bisnis |
@@ -284,7 +293,11 @@ Chapter runs 15:07.1 to 16:25.2.
 | va1300 | That connection size | 1300 | CNBC Indonesia |
 | va_rec | PLN's recommended connection, VA | 7700 | Kompas, 10 Sep 2025 |
 | viva_hi | VIVA's estimate, Rp million, high | 90 | VIVA |
+| viva_hi_of | VIVA's high estimate, percent of the Wuling's list price | 42.05607476635514 | VIVA; Otosia; our division |
 | viva_lo | VIVA's estimate, Rp million, low | 60 | VIVA |
+| w_coal_of | Wuling, all coal, percent of the Brio's gas | 71.86498105353046 | Our sum on the ICCT's factors; car.json |
+| w_frozen_of | Wuling, grid as in 2024, percent of the Brio's gas | 58.28053451476441 | Our sum on the ICCT's factors; car.json |
+| w_grid_of | Wuling's fuel burned for 100 km on the 2024 grid, percent of the Brio's | 65.2830998220064 | Our sum; efficiency.json |
 | wheels_city | Petrol energy reaching the wheels, city test | 0.1981313322150628 | EPA test records, Oak Ridge's method; efficiency.json |
 | wuling_kwh | Wuling Air EV, real-world kWh per 100 km | 13.9 | ICCT 2023, Table; car.json sizes |
 
@@ -292,5 +305,5 @@ Chapter runs 15:07.1 to 16:25.2.
 
 - street.1: warning: first person (the video speaks of the work, not of a team): We
 - street.3: warning: first person (the video speaks of the work, not of a team): we
-- close.2: warning: a sentence of 33 words (keep them straight and short)
-- video: warning: estimated 16:25, past the aim of 13:00
+- close.2: warning: a sentence of 37 words (keep them straight and short)
+- video: warning: estimated 15:55, past the aim of 13:00

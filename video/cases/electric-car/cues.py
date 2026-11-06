@@ -33,9 +33,9 @@ def cues(cue, series):
     # 1 the question: the search box, the cars lighting, the blocks, the row of models
     for ln in ("hook.2", "hook.3", "hook.4"):
         cue("blip", ln, -0.12, 0.22)
-    cue("blip", "hook.5:eight", -0.7, 0.22)
-    cue("blip", "hook.5:six", -0.6, 0.22)
-    cue("thud", "hook.6:two", -0.3, 0.26)
+    cue("blip", "hook.5:13", -0.7, 0.22)
+    cue("blip", "hook.5:17", -0.6, 0.22)
+    cue("thud", "hook.6:66", -0.3, 0.26)
     cue("sonar", "hook.7:them", -0.18, 0.14)             # the question mark pops
     cue("rise", "hook.8", 0.2, 0.12, ln=1.3, fout=0.3)
     cue("rise", "hook.8:Yet", 0.2, 0.12, ln=1.3, fout=0.3)
@@ -44,9 +44,7 @@ def cues(cue, series):
         cue("blip", "hook.10", i * 0.55, 0.2)            # the four models, one by one
     # 2 the cable: the bands draw, the phones come in, the number, the cubes land
     cue("laser-draw", "cable.1:66", -0.3, 0.18)
-    ticks("cable.1:That", 3, 0.14, plus=0.0)
     cue("laser-draw", "cable.2", -0.1, 0.16)
-    ticks("cable.2:about", 8, 0.08, plus=-0.1, gain=0.26)
     cue("count", "cable.3:estimates", -0.1, 0.16, ln=0.6, fout=0.3)
     rattle("cable.4:power", -0.3, 3.2)
     rattle("cable.4:Honda", 0.0, 3.2)
@@ -64,9 +62,8 @@ def cues(cue, series):
     # 4 the heat
     rattle("heat.1", 0.1, 2.0)
     cue("rise", "heat.1:percent", -0.5, 0.12, ln=0.9, fout=0.25)
-    ticks("heat.1:pay", 5, 0.14, plus=-0.1)
-    cue("rumble", "heat.2", -0.1, 0.14, ln=2.4, fin=0.3, fout=0.9)
-    cue("thud", "heat.3:half", -0.3, 0.2)
+    cue("rumble", "heat.2", -0.1, 0.14, ln=1.5, fin=0.3, fout=0.6)
+    cue("thud", "heat.3:44", -0.3, 0.2)
     cue("laser-zap", "heat.5:petrol", -0.2, 0.18)
     cue("laser-zap", "heat.5:electric", -0.2, 0.18)
     cue("laser-zap", "heat.6:Brio", -0.1, 0.18)
@@ -75,7 +72,7 @@ def cues(cue, series):
     # 5 the power station
     cue("rise", "plant.2", -0.1, 0.12)
     cue("count", "plant.2:reach", -0.5, 0.16, ln=0.6, fout=0.3)
-    ticks("plant.2:four", 4, 0.14, plus=-0.45)            # "Burn" would match "burns" earlier in the line
+    cue("laser-draw", "plant.2:reach", 0.3, 0.14, ln=1.2, fout=0.3)   # the bar of the coal's heat fills to the socket's share
     cue("laser-zap", "plant.3:Brio's", -0.1, 0.18)
     cue("laser-zap", "plant.3:Wuling", -0.1, 0.18)
     cue("laser-zap", "plant.4:size", -0.7, 0.18)
@@ -88,7 +85,7 @@ def cues(cue, series):
     cue("blip", "cleaner.1:refining", -0.2, 0.18)
     cue("rise", "cleaner.2:petrol", -0.3, 0.14)
     cue("rise", "cleaner.2:electric", -0.3, 0.12)
-    cue("chime", "cleaner.3:Yes", -0.2, 0.14)
+    cue("chime", "cleaner.3:Yes", -0.35, 0.14)
     cue("laser-zap", "cleaner.4:Wuling", -0.2, 0.16)
     cue("laser-zap", "cleaner.4:Brio's", -0.2, 0.16)
     cue("laser-zap", "cleaner.4:coal", -0.2, 0.16)

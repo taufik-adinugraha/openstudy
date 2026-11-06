@@ -212,6 +212,7 @@ FIG = [
     ("vnm_last", vnm["sun_wind_latest"], "Vietnam's sun and wind, latest year (percent)", "Ember via Our World in Data"),
 ]
 FIG0 = FIG
+D0 = dict((x[0], x[1]) for x in FIG0)
 FIG = FIG0 + [
     # what the numbers mean, in daily terms: our divisions on the figures above
     ("atto_lo_m", C["atto"]["rp_lo_m"], "BYD Atto 1 listed from, Rp million", "car.json atto"),
@@ -220,6 +221,27 @@ FIG = FIG0 + [
     ("same_money_km", round(dict((x[0], x[1]) for x in FIG0)["pertalite_100"] / dict((x[0], x[1]) for x in FIG0)["home_100"] * 100, -1), "On the money that takes the Brio 100 km on Pertalite, the Wuling goes, km", "Our sum: the bill's two figures"),
     ("saved_day", round(dict((x[0], x[1]) for x in FIG0)["saved_year"] * 1e6 / 365, -3), "That year's saving, per day, Rp", "Our sum: divided by 365"),
     ("price_gap", round(dict((x[0], x[1]) for x in FIG0)["air_price"] - dict((x[0], x[1]) for x in FIG0)["brio_price"]), "The Wuling's list price above the cheapest Brio's, Rp million", "Our sum: Otosia; Honda Indonesia"),
+    # shares said as percentages (the owner, 2026-11-06): our divisions on the records above, in percent
+    ("share_2025", C["market"]["share_2025_pct"], "New cars sold that were electric, 2025, percent", "Jawa Pos, from Gaikindo; car.json market"),
+    ("share_2026", 100 * C["market"]["share_jan_sep_2026"], "New cars sold that were electric, Jan to Sep 2026, percent", "Jawa Pos and Gaikindo; car.json market"),
+    ("grid_not_coal", 1 - g["coal_share"], "The public grid's share that isn't coal", "ESDM's Handbook; car.json grid"),
+    ("kw_share", 100 * PF["air_kw"] / PF["brio_kw"], "Wuling Air EV's power against the Brio's, percent", "ICCT 2023, Table 3; our division"),
+    ("w_grid_of", 100 * CH["wuling"]["grid_kwh"] / CH["brio_kwh"], "Wuling's fuel burned for 100 km on the 2024 grid, percent of the Brio's", "Our sum; efficiency.json"),
+    ("s_grid_of", 100 * CH["same_size"]["grid_kwh"] / CH["brio_kwh"], "Car the Brio's size, 2024 grid, percent of the Brio's fuel", "Our sum; efficiency.json"),
+    ("s_end_of", 100 * (1 - CH["ends"]["java"]["same_grid_less"]), "Same, on PLN's Java rows, percent of the Brio's fuel", "PLN Statistics 2024; efficiency.json"),
+    ("ev_lo_of", 100 * small["g_ev_lo"] / small["g_petrol"], "Small electric car's whole-life gas, low, percent of the small petrol car's", "ICCT 2023; our division"),
+    ("ev_hi_of", 100 * small["g_ev_hi"] / small["g_petrol"], "Same, high, percent", "ICCT 2023; our division"),
+    ("w_frozen_of", 100 - C["stress"]["frozen"]["pct_less"], "Wuling, grid as in 2024, percent of the Brio's gas", "Our sum on the ICCT's factors; car.json"),
+    ("s_frozen_of", 100 - CH["stress_same_size"]["frozen"]["pct_less"], "Car the Brio's size, grid as in 2024, percent of the Brio's gas", "Our sum; efficiency.json"),
+    ("s_frozen_hi", 100 - CH["scaled_making"]["frozen"], "Same car, its making scaled with its energy, percent of the Brio's gas", "Our sum; efficiency.json"),
+    ("w_coal_of", 100 - C["stress"]["all_coal"]["pct_less"], "Wuling, all coal, percent of the Brio's gas", "Our sum on the ICCT's factors; car.json"),
+    ("s_coal_of", 100 - CH["stress_same_size"]["all_coal"]["pct_less"], "Car the Brio's size, all coal, percent of the Brio's gas", "Our sum; efficiency.json"),
+    ("s_coal_hi", 100 - CH["scaled_making"]["all_coal"], "Same car, all coal, its making scaled with its energy, percent of the Brio's gas", "Our sum; efficiency.json"),
+    ("batt_of", 100 * small["g_battery"] / small["g_petrol"], "Making the battery, percent of the small petrol car's whole-life gas", "ICCT 2023; our division"),
+    ("s_home_of", 100 * CH["bill"]["home_ratio"], "Car the Brio's size at home, lower rate, percent of the bill at the pump", "efficiency.json chain.bill"),
+    ("s_big_of", 100 * CH["bill"]["big_ratio"], "Same, at the higher rate, percent of the bill at the pump", "efficiency.json chain.bill"),
+    ("roof_lo_of", 100 * D0["roof_lo"] / D0["air_price"], "The panels at one installer's low price, percent of the Wuling's list price", "PT ICA; Otosia; our division"),
+    ("viva_hi_of", 100 * D0["viva_hi"] / D0["air_price"], "VIVA's high estimate, percent of the Wuling's list price", "VIVA; Otosia; our division"),
 ]
 (HERE / "figures.json").write_text(json.dumps({"figures": [{"id": i, "value": v, "label": l, "source": s} for i, v, l, s in FIG]}, indent=1, ensure_ascii=False) + "\n")
 print(len(FIG), "figures")
