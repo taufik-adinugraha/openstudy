@@ -28,7 +28,7 @@ def cues(cue, series):
     for ch in ("cable", "twins", "heat", "plant", "cleaner", "street", "battery", "bill", "house", "roof", "close"):
         cue("whoosh", "@" + ch, -0.1, 0.26)
     # each section's conclusion comes in on one quiet note
-    for ln in ("cable.5", "twins.7", "heat.7", "plant.6", "cleaner.6", "street.3", "bill.5", "house.5", "roof.5", "battery.4"):
+    for ln in ("cable.5", "twins.7", "heat.7", "plant.6", "cleaner.6", "street.7", "bill.5", "house.5", "roof.5", "battery.4"):
         cue("chime", ln, -0.1, 0.09)
     # 1 the question: the search box, the cars lighting, the blocks, the row of models
     for ln in ("hook.2", "hook.3", "hook.4"):
@@ -64,6 +64,7 @@ def cues(cue, series):
     cue("rise", "heat.1:percent", -0.5, 0.12, ln=0.9, fout=0.25)
     cue("rumble", "heat.2", -0.1, 0.14, ln=1.5, fin=0.3, fout=0.6)
     cue("thud", "heat.3:44", -0.3, 0.2)
+    cue("rise", "heat.3:recover", -0.8, 0.1, ln=1.3, fout=0.3)    # the electric car slows, its battery filling (1.9 s)
     cue("laser-zap", "heat.5:petrol", -0.2, 0.18)
     cue("laser-zap", "heat.5:electric", -0.2, 0.18)
     cue("laser-zap", "heat.6:Brio", -0.1, 0.18)
@@ -109,6 +110,7 @@ def cues(cue, series):
     cue("blip", "house.3:homes", 0.4, 0.16)              # the lit dots come in
     cue("laser-zap", "house.4:slow", -0.7, 0.16)
     cue("laser-zap", "house.4:Wuling", -0.7, 0.16)
+    cue("rise", "house.4:plug", -0.25, 0.1, ln=1.5, fout=0.3)      # the battery sign fills, "plug" to "done" (1.7 s)
     # 9 the roof
     cue("chime", "roof.1:paper", -0.3, 0.14)
     series("blip", "roof.1:four", 4, 0.2, plus=-0.3)
@@ -125,6 +127,14 @@ def cues(cue, series):
     cue("sat", "street.2", -0.2, 0.12, ln=3.6, fin=0.7, fout=1.1)      # the satellite's pass
     cue("rise", "street.2:about", -0.2, 0.12, ln=1.1, fout=0.3)
     cue("rise", "street.2:Fine", 0.0, 0.12, ln=1.1, fout=0.3)
+    rattle("street.3", -0.2, 1.6)                          # the cars land
+    cue("rise", "street.3:16", -0.5, 0.12, ln=1.0, fout=0.3)   # at most 16 light up
+    cue("laser-zap", "street.4:cars", -0.3, 0.16)
+    cue("laser-zap", "street.4:Trucks", -0.3, 0.16)
+    cue("rise", "street.5:fall", -0.3, 0.12, ln=0.8, fout=0.3)
+    cue("laser-draw", "street.5:satellite", -0.1, 0.12, ln=1.4, fout=0.3)
+    cue("blip", "street.6:brakes", -0.3, 0.16)
+    cue("rise", "street.6:OECD", -0.2, 0.12, ln=0.8, fout=0.3)
     # 13 the close: each answer as it lands
     cue("chime", "close.1:Cleaner", -0.2, 0.14)
     cue("blip", "close.3:Mostly", -0.2, 0.18)

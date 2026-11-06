@@ -243,5 +243,26 @@ FIG = FIG0 + [
     ("roof_lo_of", 100 * D0["roof_lo"] / D0["air_price"], "The panels at one installer's low price, percent of the Wuling's list price", "PT ICA; Otosia; our division"),
     ("viva_hi_of", 100 * D0["viva_hi"] / D0["air_price"], "VIVA's high estimate, percent of the Wuling's list price", "VIVA; Otosia; our division"),
 ]
+# the air study (docs/energy-transition/ev-air-plan.md, frozen 0cbef0b5; results e0086f7d): read from its results and inputs
+EA = json.loads((HERE.parents[2] / "docs/energy-transition/ev-air-results.json").read_text())
+EI = json.loads((HERE.parents[2] / "cases/energy-transition/pipeline/ev_air_inputs.json").read_text())
+FIG += [
+    ("ev_first_year", 2019, "First year of the sales record", "Gaikindo, via Jawa Pos; ev_air_inputs.json"),
+    ("ev_sold_first", EI["bev_wholesale"]["values"]["2019"], "Battery-electric cars sold that year", "Gaikindo, via Jawa Pos and Databoks; ev_air_inputs.json"),
+    ("ev_jk_year", 2026, "Year of Jakarta's electric share", "The air study, A-2"),
+    ("ev_jk_upper", EA["A2_jakarta_2026"]["upper_doubled"], "Electric cars' share of the cars registered in Jakarta, 2026, upper bound (doubled for cars off the road)", "Bapenda DKI; Korlantas; BPS DKI; the air study, A-2"),
+    ("inv_year", EI["inventory"]["base_year"], "Year of Jakarta's emission inventory", "DLH DKI Jakarta with Vital Strategies (2020)"),
+    ("cars_road", EA["B1"]["cars_share_of_road_base"], "Passenger cars' share of road traffic's NOx in Jakarta, by subtraction", "DLH DKI Jakarta with Vital Strategies (2020); our subtraction"),
+    ("trucks_road", EI["inventory"]["trucks_pct_of_road"], "Trucks' share of road traffic's NOx in Jakarta, percent", "DLH DKI Jakarta with Vital Strategies (2020), p. 37"),
+    ("moto_road", EI["inventory"]["moto_pct_of_road"], "Motorbikes' share, percent", "DLH DKI Jakarta with Vital Strategies (2020), p. 39"),
+    ("bus_road", EI["inventory"]["bus_pct_of_road"], "Buses' share, percent", "DLH DKI Jakarta with Vital Strategies (2020), p. 39"),
+    ("allcars_inv", EA["every_car_electric_pct_of_nox"]["inventory"], "Every car in Jakarta electric: the fall in its NOx, percent, on the inventory's shares", "The air study, B-1"),
+    ("allcars_gen", EA["every_car_electric_pct_of_nox"]["generous"], "The same on the most generous reading, percent", "The air study, B-1 and Amendment 1"),
+    ("c2_lo", EA["C2_sensitivity"]["without_2020_pct"], "Smallest change the satellite could tell apart from year-to-year swings, low reading (without 2020), percent", "The air study, C-2 (sensitivity)"),
+    ("c2_hi", EA["C2"]["pct"], "The same, the plan's reading, percent", "The air study, C-2"),
+    ("ea1_pass", EA["EA1"]["pass"], "EA-1: electric vehicles enough to show in Jakarta's air", "The air study"),
+    ("nonex_lo", EI["oecd_nonexhaust"]["pm10_less_lo"], "Electric vehicles' brake, tyre and road dust (PM10), percent less than petrol and diesel, low", "OECD (2020), p. 9"),
+    ("nonex_hi", EI["oecd_nonexhaust"]["pm10_less_hi"], "The same, high", "OECD (2020), p. 9"),
+]
 (HERE / "figures.json").write_text(json.dumps({"figures": [{"id": i, "value": v, "label": l, "source": s} for i, v, l, s in FIG]}, indent=1, ensure_ascii=False) + "\n")
 print(len(FIG), "figures")

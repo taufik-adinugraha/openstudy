@@ -6,7 +6,7 @@ from story import Script
 
 s = Script(__file__)
 s.pace(lead=2.8, tail=1.0, gap=0.5)
-s.length(780, 1000)                 # the cap is 15:00 with the opening (the owner, 2026-10-27); this video runs about 16:30, the owner's choice of 2026-11-05: pace, a plain conclusion at the end of each section, and the review panel's corrections
+s.length(780, 1030)                 # the owner approved the air chapter's ~35 s more (2026-11-06: "approve the rewritten air lines"); before that, about 16:30 was the owner's choice of 2026-11-05, past the 15:00 cap of 2026-10-27
 n, pct, about, word, year, text = s.n, s.pct, s.about, s.word, s.year, s.text
 
 # ── wording the lines rest on: if a record moves, the line must be rewritten, not just re-filled ──
@@ -42,6 +42,11 @@ s.claim(s.f("frozen_w") > s.f("frozen_s") and s.f("coal_w") > s.f("coal_s"), "pa
 s.claim(s.f("s_coal_of") > 85, "the Brio-size car on all coal is no longer close to a tie")
 s.claim(s.f("ni_share") > 0.5, "Indonesia no longer mines most of the world's nickel")
 s.claim(s.f("lfp_share") > 0.5, "no-nickel electric cars are no longer the more likely")
+# the air chapter rests on the air study's results (docs/energy-transition/ev-air-results.md): if they move, rewrite it
+s.claim(not s.f("ea1_pass"), "electric vehicles are now enough to show in Jakarta's air (EA-1 passed): the air chapter is wrong")
+s.claim(s.f("allcars_gen") < s.f("c2_lo"), "every car electric is no longer below what the satellite can tell apart")
+s.claim(s.f("trucks_road") > 50, "trucks no longer put out most of road traffic's nitrogen oxides")
+s.claim(s.f("ev_sold_first") == 0, "electric cars were no longer none sold in the first year")
 
 s.chapter("hook", "The question", screen=(
     "A search box: the first question types in as it's said, the others drop in as suggestions, each lit while it's said. "
@@ -123,11 +128,17 @@ s.chapter("cleaner", "So is it actually cleaner?", screen=(
 ])
 
 s.chapter("street", "The air on your street", screen=(
-    "A Jakarta street map, traffic thinning from midweek to Sunday. Two big numbers: nitrogen dioxide about 26% lower, fine dust "
-    "about 4% lower with its range crossing zero. Credits: Sentinel-5P for the gas, the US Embassy's monitors for the dust, compared in the transport study on openstudy.id."), lines=[
-    (f"And will an electric car clean the air on your own street? We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts: Jakarta's Sundays.", 0.6),
+    "A week of days with Sunday lit. The satellite over Jakarta; Sunday against midweek. Then 100 of Jakarta's cars, at most 16 "
+    "lit; one bar of road traffic's nitrogen oxides split by vehicle; the gas over the city as a bar of 100, losing 4 to 17 if every "
+    "car were electric, against the 27 to 72 the satellite could tell apart; brake, tyre and road dust. Credits: Sentinel-5P, the "
+    "transport and air studies on openstudy.id, DLH DKI Jakarta with Vital Strategies, OECD."), lines=[
+    ("And will an electric car clean the air on your own street? It has no exhaust, so start with a day with fewer exhausts: Jakarta's Sundays.", 0.6),
     (f"A satellite measures nitrogen dioxide, a gas from burning fuel. Against midweek days with the same weather, it's about {n('no2_sun')} percent lower over Jakarta on Sundays. Fine dust is about {n('pm_sun')} percent lower: too little to tell from no change. And that's all traffic, trucks and motorbikes too, not electric cars.", 0.6),
-    ("In short: fewer engines, less of that gas. What electric cars alone do, we can't say yet.", 1.0),
+    (f"Then follow the sales. Electric cars went from none sold in {year('ev_first_year')} to, at most, {pct('ev_jk_upper', about=True)} of the cars registered in Jakarta in {year('ev_jk_year')}. That's counted generously, because no official count exists.", 0.6),
+    (f"But in Jakarta's own count of where this gas comes from, made for {year('inv_year')}, cars put out only {pct('cars_road', about=True)} of road traffic's share. Trucks put out {pct('trucks_road')}.", 0.6),
+    (f"So even if every car in Jakarta were electric, the gas over the city would fall by {pct('allcars_inv', about=True)}, {n('allcars_gen')} at the very most: less than the satellite can tell apart from the usual swings from one year to the next.", 0.6),
+    (f"And an electric car still raises dust from its brakes, its tyres and the road: by an OECD review, only {n('nonex_lo')} to {n('nonex_hi')} percent less than a petrol car.", 0.6),
+    ("In short: fewer exhausts, less of that gas. But electric cars are still too few to show in the air, and in Jakarta, trucks put out most of it.", 1.0),
 ])
 
 s.chapter("battery", "What's in the battery?", screen=(
