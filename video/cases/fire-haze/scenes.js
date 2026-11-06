@@ -347,7 +347,7 @@
     heap(g, 1090, 640, 100, word("hook.10", "dry", -0.2)); heap(g, 1590, 640, Math.round(F("pr2") * 100), word("hook.10", "same", -0.1), 190 * Math.sqrt(F("pr2")));
     svgEl("line", { x1: 850, x2: 1830, y1: 652, y2: 652, class: "ax" }, g);
     T(g, 1090, 700, "2015", "heap-lab", "middle"); T(g, 1590, 700, "2026", "heap-lab hot", "middle");
-    T(g, 1340, 754, "the same dryness", "heap-sub", "middle");
+    T(g, 1340, 754, "the same dryness mark", "heap-sub", "middle");
     const q = T(g, 1590, 420, "?", "dial-q", "middle"); on(q, word("hook.10", "measured", -0.2), null, { in: 0.35 });
   }
   {
@@ -1032,13 +1032,13 @@
     [XA, XB].forEach((x, i) => { on(block(g, x, base - H, W, H, "peat", { depth: 16 }), tD + i * 0.15, null, { y: 16, in: 0.4 });
       const dry = svgEl("rect", { x, y: base - H, width: W, height: dH, fill: "#B08A52" }, g); V.origin(dry, x + " " + (base - H)); tl.fromTo(dry, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power2.out" }, tDry);
       T(g, x + W / 2, base - H + dH / 2 + 8, "dried this deep", "small-c", "middle").style.setProperty("fill", "#1F1408"); say(g, x + W / 2, base - 26, i ? "2026" : "2015", "heap-lab", "middle", tD + i * 0.15); });
-    tag(m, "Did it make a difference?", "The fair test: squares with peat, on days just as dry", LX, 130, t0 + 0.2, null, { w: 760, cls: "amber" });
+    tag(m, "Did it make a difference?", "The fair test: squares with peat, on days past the same dryness mark", LX, 130, t0 + 0.2, null, { w: 760, cls: "amber" });
     tag(m, "", "<em>Dryness here: how deep the drying has reached into the ground, worked out from the weather (the Drought Code), not measured in the peat</em>", LX, 270, tM, null, { w: 720 });
     hundredEmbers(g, XA + 15, 300, 30, 100, "pale", word("stop.5", "2015", -0.4));
     hundredEmbers(g, XB + 15, 300, 30, per, "", word("stop.5", "52", -0.5), 0.02);
     say(g, XA + W / 2, emberTop(300, 30, 100) - 26, "2015: 100", "heap-lab", "middle", word("stop.5", "2015", 0.2)); say(g, XB + W / 2, emberTop(300, 30, per) - 26, "2026: about " + per, "heap-lab hot", "middle", word("stop.5", "52", -0.2), tTo);
     say(g, (XA + XB + W) / 2, 222, "per square with peat, per day that dry", "heap-sub", "middle", word("stop.5", "each", -0.2), tTo); say(g, (XA + XB + W) / 2, 222, "in total, those squares, 1 August to 16 October", "heap-sub", "middle", tTo + 0.1);
-    hero(m, LX, 400, "about " + per + "%", { pre: "Fire detections, 2026 as a share of 2015's", sub: "at the same dryness, for each square with peat, each day", size: 110, color: "hot", w: 720 }, word("stop.5", "52", -0.1), tB2);
+    hero(m, LX, 400, "about " + per + "%", { pre: "Fire detections, 2026 as a share of 2015's", sub: "past the same dryness mark, for each square with peat, each day", size: 110, color: "hot", w: 720 }, word("stop.5", "52", -0.1), tB2);
     tag(m, "", "<em>" + ONEYEAR + "</em>", LX, 716, word("stop.5", "detections", 0.3), tB2, { w: 720 });
     // but that dry nearly twice as often: the squares-times-days, to scale; and the 2026 embers fill up to its total
     tag(m, "But", "Peat was that dry nearly twice as often in 2026", LX, 384, tB2 + 0.05, null, { w: 720, cls: "amber" });
@@ -1061,8 +1061,8 @@
       hb(g, x0, y + 8, K * v, 44, flat ? "land" : "fire", t + 0.05, 0.8, { sparks: 2 });
       { const ci = svgEl("path", { d: "M" + (x0 + K * lo) + " " + (y + 30) + "H" + (x0 + K * hi) + "M" + (x0 + K * lo) + " " + (y + 18) + "V" + (y + 42) + "M" + (x0 + K * hi) + " " + (y + 18) + "V" + (y + 42), class: "ci" }, g); on(ci, t + 0.8, null, { in: 0.3 }); }
       const ref = svgEl("line", { x1: x0 + K, x2: x0 + K, y1: y - 4, y2: y + 66, class: "dashline" }, g); on(ref, t0 + 0.3 + i * 0.1, null, { in: 0.3 }); });
-    headline(m, "The drop was *larger on southern Sumatra's* peat", LX, 150, { w: 660, size: 54, accent: "#FF9A4A", step: 0.05 }, t0 + 0.1, null);
-    tag(m, "", "<em>Fire detections in squares with peat, 2026, as a percentage of 2015's at the same dryness. The thin lines: how far each figure could plausibly be off (the 95% range). West Kalimantan's line runs past 2015's level on both sides</em>", LX, 340, t0 + 0.8, null, { w: 640 });
+    headline(m, "The difference was *larger on southern Sumatra's* peat", LX, 150, { w: 660, size: 54, accent: "#FF9A4A", step: 0.05 }, t0 + 0.1, null);
+    tag(m, "", "<em>Fire detections in squares with peat, 2026, as a percentage of 2015's, past the same dryness mark. The thin lines: how far each figure could plausibly be off (the 95% range). West Kalimantan's line runs past 2015's level on both sides</em>", LX, 340, t0 + 0.8, null, { w: 640 });
     src(t0, t1, "The study's own count: fire from NASA FIRMS; dryness from Copernicus (ERA5), CC BY 4.0");
   }
   {
