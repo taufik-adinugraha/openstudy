@@ -16,17 +16,51 @@
 // results in plainer steps. Those are the functions at the end of this file, under "The plain forms". They change nothing
 // above, so the technical article keeps its sentences; each returns nothing unless its record carries the outcome it was
 // written for, and the page then says the sentence above instead.
-import { pc, int, f, word, join } from "./fmt.js";
+//
+// On 6 November 2026 the review of that day (docs/review-2026-11-06/decisions.md, items 22, 26, 28 and 33) reworded what
+// follows from it, and nothing else: the hopeful fact and the opening say what differed from 2015 (PR-2's own counts: the
+// peat was past the dryness mark nearly twice as often, with about the same number of fire detections) and set 2015 beside
+// the other dry seasons (PR-1's yearly counts, `dry_seasons`), and "the drop" became "the difference"; PR-4 says when the
+// fires took off against when the peat reached the mark, as its record has it, not that fires started later; RE-G2's
+// percentage is worked out from the unrounded years; and three plain forms of question 3 were made plainer. Every figure
+// and the window come from results.json.
+import { pc, int, f, word, join, MONTHS } from "./fmt.js";
 
 // only an outcome the spec defines is said; a check that could not run says nothing (pipeline/revamp_results.py leaves it out)
 const has = (r) => r && ["pass", "fail", "inconclusive"].includes(r.status);
 const per100 = (v) => int(v * 100);
-// two amounts compared, said as a percentage (the owner, 2026-11-06)
-const asMany = (n, of) => (n <= of ? `about ${per100(n / of)} percent as many` : `about ${per100(n / of - 1)} percent more`);
-// from the years as shown (whole years), so the sum can be redone from the page
-const longerBy = (u) => { const p = Math.round((Math.round(u.fri_years) / Math.round(u.published_fri_years) - 1) * 100); return p === 0 ? "about the same" : p > 0 ? `about ${p} percent longer` : `about ${-p} percent shorter`; };
+// from the unrounded years (37.6 against 28 is 34 percent; the whole years, 38 against 28, would say 36), and the years are
+// printed to the same precision (yearsSaid), so the sum can be redone from the page
+const longerBy = (u) => { const p = Math.round((u.fri_years / u.published_fri_years - 1) * 100); return p === 0 ? "about the same" : p > 0 ? `about ${p} percent longer` : `about ${-p} percent shorter`; };
+const yearsSaid = (v) => f(v, Number.isInteger(v) ? 0 : 1);
 const joined = (parts) => parts.map((p) => p.text).join(" ");
 const num = (v) => typeof v === "number" && isFinite(v);
+// PR-2's window and years, as pipeline/revamp_results.py reads them from the record's own statement of its metric
+// (`metric`): "1 August to 16 October", 2026 against 2015. The window is empty when the record does not carry it.
+const mdSaid = (md) => { const [m, d] = String(md ?? "").split("-").map(Number); return MONTHS[m - 1] && d ? `${d} ${MONTHS[m - 1]}` : ""; };
+const windowOf = (b) => { const w = b?.metric?.window, a = mdSaid(w?.from), z = mdSaid(w?.to); return a && z ? `${a} to ${z}` : ""; };
+const yearsOf = (b) => ({ yr: b?.metric?.year ?? 2026, base: b?.metric?.base ?? 2015 });
+// two counts said in words only while their ratio sits in the band the words cover
+const nearlyTwice = (a, b) => num(a) && num(b) && b > 0 && a / b >= 1.6 && a / b < 2;
+const aboutLevel = (a, b) => num(a) && num(b) && b > 0 && Math.abs(a / b - 1) < 0.1;
+// What differed from 2015, from PR-2's count over all the study's peat (the review of 6 November 2026, FI-1): the squares that
+// hold peat were past the dryness mark nearly twice as often, and had about the same number of fire detections. Said only
+// while PR-2 passed and its counts still read that way; otherwise null, and the sentences give the percentage instead.
+function differed(R) {
+  const b = R("PR-2"), u = b?.by_unit?.["all peat"];
+  return has(b) && b.status === "pass" && u && nearlyTwice(u.cell_days_2026, u.cell_days_2015) && aboutLevel(u.detections_2026, u.detections_2015) ? u : null;
+}
+// PR-1's yearly counts divided out (`dry_seasons`, whole years: counts from the record, not a check): the listed season just
+// before the base year and the first after it (never the year PR-2 compares), said only while the base year stands apart,
+// every other listed season under 75 percent of its rate on the squares that hold peat
+function apartPair(R, yr) {
+  const ds = R("PR-1")?.dry_seasons, rows = ds?.peat?.seasons ?? [], base = ds?.base;
+  if (!(num(base) && rows.some((r) => r.year === base))) return null;
+  const others = rows.filter((r) => r.year !== base);
+  if (!(others.length && others.every((r) => num(r.share_of_base) && r.share_of_base < 0.75))) return null;
+  const pre = others.filter((r) => r.year < base).at(-1), post = others.find((r) => r.year > base && r.year !== yr);
+  return pre && post ? { pre, post, base } : null;
+}
 const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth",
   "thirteenth", "fourteenth", "fifteenth"];
 const WORST = ["", "worst", "second-worst", "third-worst", "fourth-worst", "fifth-worst"];
@@ -48,8 +82,13 @@ export function sameDrynessParts(R) {
     else out.push({ id: "PR-1", text: `At the same dryness, there is no clear drop: for every 100 fire detections the earlier years would lead you to expect, there were about ${per100(a.value)} percent of that.` });
   }
   if (has(b)) {
-    if (b.status === "pass") out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} percent as many detections as in 2015: clearly fewer.` });
-    else out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} percent as many detections as in 2015, not a clear drop.` });
+    // 6 November 2026: the window and the mark named, "clearly fewer" gone, and "one year against one year" said with it
+    const { yr, base } = yearsOf(b), w = windowOf(b), m = b.mark ?? {};
+    const said = `${w ? `From ${w} ${yr}` : `In ${yr}`}, the squares that hold peat had about ${per100(b.value)} percent as many fire detections as in ${base} for each day past the dryness mark`;
+    const met = num(m.ratio) && num(m.upper) && b.value <= m.ratio && num(b.hi) && b.hi < m.upper
+      ? ` That met the mark set in advance: ${per100(m.ratio)} percent or fewer, and under ${per100(m.upper)} percent even at the top of its 95% range.` : "";
+    if (b.status === "pass") out.push({ id: "PR-2", text: `${said}.${met} It is one year against one year.` });
+    else out.push({ id: "PR-2", text: `${said}: not a clear difference.` });
   }
   return out;
 }
@@ -88,62 +127,110 @@ export function whatWorksParts(R) {
       : "In the drought seasons, peat-care villages did not clearly have fewer fire detections after they joined than similar villages." });
   }
   if (has(o)) {
-    if (o.status === "pass") out.push({ id: "PR-4", text: laterTakeOff(o) || "Fires now take longer to take off after the ground dries out than they did in 2015." });
-    else out.push({ id: "PR-4", text: "Fires take off about as quickly after the ground dries out as they did in 2015." });
+    if (o.status === "pass") {
+      const t = takeOff(o), m = o.mark ?? {};
+      out.push({ id: "PR-4", text: t ? [t.before, t.after, t.moved, t.never, t.met].filter(Boolean).join(" ")
+        : `The time from the peat reaching the dryness mark to the fires taking off grew${num(m.lag_days) && num(m.base) ? ` by at least ${daysSaid(m.lag_days)} against ${m.base}` : ""}, in enough of the later drought seasons to meet the mark set in advance.` });
+    } else out.push({ id: "PR-4", text: "Fires take off about as quickly after the ground dries out as they did in 2015." });
   }
   return out;
 }
 export const whatWorks = (R) => joined(whatWorksParts(R));
-// PR-4, said as the check found it (A7): where, and in how many of the later drought seasons, fires took off at least the
-// mark's span later than in its base year. Written for this outcome: the check passed, every passing province group in the
-// same number of the later seasons, and every other group's peat never dried to the onset level, so it had no lag to measure.
-function laterTakeOff(o) {
-  const m = o.mark ?? {}, lag = m.lag_days;
-  if (!(o.status === "pass" && num(lag) && num(m.base))) return "";
-  const gs = Object.entries(o.groups ?? {}).map(([k, g]) => ({ name: k.split(": ")[1] ?? k, g }));
-  const passed = gs.filter((x) => x.g.group_passes === true), rest = gs.filter((x) => x.g.group_passes !== true);
-  const later = passed.map((x) => Object.values(x.g[`lag_longer_than_${m.base}_days`] ?? {}));
+// PR-4 as its record has it (the review of 6 November 2026, FI-10; until then the sentence said fires took longer to take off
+// after the ground dried out, which a reader hears as "started later"): when the fires took off against when the peat reached
+// the dryness mark, in the base year and in the latest season, for each province group whose peat reached the mark in both,
+// largest first. Written for this outcome: in the base year each such group's fires took off before its peat reached the mark,
+// and in the latest season after it; every other group's peat never reached the mark. `moved` is said only for the largest
+// group, while its take-off moved by three days or fewer and its dryness came at least a week earlier; `met` only while every
+// passing group met the mark in the same number of the later seasons. Null for any other outcome.
+const doy = (iso) => { const [, m, d] = String(iso).split("-").map(Number); return Math.round((Date.UTC(2001, m - 1, d) - Date.UTC(2001, 0, 1)) / 86400000); };
+const dayMonth = (a, b) => { const [ma, da] = [Number(a.slice(5, 7)), Number(a.slice(8, 10))], [mb, db] = [Number(b.slice(5, 7)), Number(b.slice(8, 10))];
+  return ma === mb ? `${da} and ${db} ${MONTHS[ma - 1]}` : `${da} ${MONTHS[ma - 1]} and ${db} ${MONTHS[mb - 1]}`; };
+function takeOff(o) {
+  const m = o?.mark ?? {}, base = m.base, lag = m.lag_days;
+  if (!(o && o.status === "pass" && num(base) && num(lag))) return null;
+  const gs = Object.entries(o.groups ?? {}).map(([k, g]) => ({ name: k.split(": ")[1] ?? k, g })).sort((a, b) => (b.g.peat_cells ?? 0) - (a.g.peat_cells ?? 0));
+  const yr = Math.max(...gs.flatMap((x) => Object.keys(x.g.seasons ?? {}).map(Number)));
+  const s = (x, y) => x.g.seasons?.[y], ok = (v) => v && v.dryness_onset && v.fire_onset && num(v.lag_days);
+  const both = gs.filter((x) => ok(s(x, base)) && ok(s(x, yr)));
+  const never = gs.filter((x) => Object.values(x.g.seasons ?? {}).every((v) => v.dryness_onset == null));
+  if (!(both.length && both.length + never.length === gs.length && both.every((x) => s(x, base).lag_days < 0 && s(x, yr).lag_days > 0))) return null;
+  const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+  const lags = (y, side) => both.map((x) => `${days(Math.abs(s(x, y).lag_days))} ${side} in ${x.name}`);
+  const first = both[0], f0 = s(first, base), f1 = s(first, yr);
+  const fireMoved = Math.abs(doy(f1.fire_onset) - doy(f0.fire_onset)), dryEarlier = doy(f0.dryness_onset) - doy(f1.dryness_onset);
+  const passed = gs.filter((x) => x.g.group_passes === true);
+  const later = passed.map((x) => Object.values(x.g[`lag_longer_than_${base}_days`] ?? {}));
   const hits = later.map((ds) => ds.filter((d) => num(d) && d >= lag).length);
-  const neverDried = rest.every((x) => Object.values(x.g.seasons ?? {}).every((s) => s.dryness_onset == null));
-  if (!(passed.length && new Set(hits).size === 1 && hits[0] > 0 && new Set(later.map((ds) => ds.length)).size === 1 && neverDried)) return "";
-  return `In ${join(passed.map((x, i) => `${i ? "in " : ""}${x.name}`))}, fires took at least ${daysSaid(lag)} longer than in ${m.base} to take off`
-    + ` after the ground dried out, in ${word(hits[0])} of the ${word(later[0].length)} later drought seasons`
-    + `${rest.length ? `; in ${join(rest.map((x) => x.name))} the peat never dried that far` : ""}.`;
+  const same = passed.length && new Set(hits).size === 1 && hits[0] > 0 && new Set(later.map((ds) => ds.length)).size === 1;
+  const reached = `took off before the peat reached the dryness mark: ${lags(base, "before").join(", ")}.`;
+  return {
+    start: "The fires also took off later against the dryness.",
+    beforePlain: `In ${base} they ${reached}`,
+    before: `In ${base} the fires ${reached}`,
+    after: `In ${yr} they took off ${join(lags(yr, "after it"))}.`,
+    moved: fireMoved <= 3 && dryEarlier >= 7 ? `In ${first.name} the date of take-off barely moved (${dayMonth(f0.fire_onset, f1.fire_onset)}); the dryness came ${dryEarlier} days earlier.` : "",
+    never: never.length ? `In ${join(never.map((x) => x.name))} the peat never reached the mark in these seasons.` : "",
+    met: same ? `In ${join(passed.map((x) => x.name))}, the time from dryness to take-off was at least ${daysSaid(lag)} longer than in ${base} in ${word(hits[0])} of the ${word(later[0].length)} later drought seasons, which met the mark set in advance.`
+      : "That met the mark set in advance.",
+  };
+}
+// PR-4 for the page's story: the take-off against the dryness, in four sentences (the review's FI-10 wording)
+export function takeOffPlain(R) {
+  const t = takeOff(R("PR-4"));
+  return t ? [t.start, t.beforePlain, t.after, t.moved].filter(Boolean).join(" ") : "";
 }
 
-// The opening's answer to "can it be stopped?", from questions 1 and 2, as they read above: 2026 against 2015 at the same
-// dryness (PR-2), a slower start once the ground dries (PR-4), and whether the rewetting works or the peat-care villages
-// can be credited (PR-3, PR-5). `short` is the same answer in a few words, for the picture at the top.
+// The opening's answer to "can it be stopped?", from questions 1 and 2, as they read above: what differed in 2026 from 2015 on
+// the peat (PR-2), and whether the rewetting works or the peat-care villages can be credited (PR-3, PR-5). `short` is the
+// first sentence alone, for the picture at the top. Since 6 November 2026 it says what differed rather than "peat as dry as in
+// 2015" (the review's FI-1: PR-2 counts every square-day past a mark, not equal dryness), and it no longer carries PR-4's
+// "fires took longer to take off" (FI-10).
 export function openingAnswer(R) {
-  const b = R("PR-2"), o = R("PR-4"), w = R("PR-3"), v = R("PR-5");
+  const b = R("PR-2"), w = R("PR-3"), v = R("PR-5");
   const sentences = [];
   let short = "";
   if (has(b)) {
-    const slower = has(o) && o.status === "pass" ? ", and fires took longer to take off once the ground dried out" : "";
+    const { yr, base } = yearsOf(b);
+    const asPct = `On each day the land that holds peat was past the dryness mark, ${yr} had about ${per100(b.value)} percent as many fire detections as ${base}`;
     if (b.status === "pass") {
-      sentences.push(`In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections as then${slower}.`);
-      short = `Yet at the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015.`;
+      short = differed(R) ? `One thing differed from ${base}: the land that holds peat was past the dryness mark nearly twice as often, and had about the same number of fire detections.` : `${asPct}.`;
+      sentences.push(short);
       const unproven = [has(w) && w.status !== "pass" ? "the dams and wells built to keep peat wet" : null,
         has(v) && v.status !== "pass" ? "the peat-care villages set up to watch for fire" : null].filter(Boolean);
-      if (unproven.length) sentences.push(`This study could not show that ${unproven.join(", or ")}${unproven.length > 1 ? "," : ""} were the reason for the drop.`);
-    } else sentences.push(`At the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015, not a clear drop${slower}.`);
+      if (unproven.length) sentences.push(`This study could not show that ${unproven.join(", or ")}${unproven.length > 1 ? "," : ""} were the reason for the difference.`);
+    } else sentences.push(`${asPct}: not a clear difference.`);
   }
   return { short, sentences };
 }
 
 // The one hopeful fact the story ends on (29 October 2026, the owner's rule of 27 October: one true hopeful fact from the
 // case's own records, set up in the opening and landed in the close, never softening a result). It is PR-2 as the claim
-// table allows it for 2026 alone, and nothing more: no cause is given for the drop, because PR-3 and PR-5 could not show
-// one. Until 29 October this also carried PR-4 and AN-4a ("drought can be seen coming months ahead"); the table reserves
+// table allows it for 2026 alone, and nothing more: no cause is given for the difference, because PR-3 and PR-5 could not
+// show one. Until 29 October this also carried PR-4 and AN-4a ("drought can be seen coming months ahead"); the table reserves
 // "months ahead" for AN-1 and AN-2, which failed, so that line went (docs/fire-haze/decisions-pending.md).
-// Returns { lead, body }: the fact in a few words, then its figure and what it does not show.
+// Since 6 November 2026 (the review's FI-1, approved that day) it says what differed, with PR-2's counts, and sets 2015 beside
+// the seasons before and after it from PR-1's yearly counts, because 2015 stands apart.
+// Returns { lead, body, short }: the fact with its counts, then what it means and what it does not show; `short` is the same
+// fact in two sentences, for the page's short answers.
 export function hope(R) {
-  const b = R("PR-2"), w = R("PR-3"), v = R("PR-5");
+  const b = R("PR-2");
   if (!(has(b) && b.status === "pass")) return null;
-  const lead = `One hopeful fact: in 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections.`;
-  const unproven = [has(w) && w.status !== "pass" ? "the dams and wells" : null, has(v) && v.status !== "pass" ? "the peat-care villages" : null].filter(Boolean);
-  const body = (unproven.length ? `What made the difference is still open: this study could not show that ${unproven.join(" or ")} were the reason.` : "");
-  return { lead, body };
+  const u = differed(R), { yr, base } = yearsOf(b), w = windowOf(b), unproven = unprovenOf(R);
+  if (!u) {
+    const lead = `One hopeful fact: on each day the land that holds peat was past the dryness mark, ${yr} had about ${per100(b.value)} percent as many fire detections as ${base}.`;
+    return { lead, body: unproven.length ? `What made the difference is still open: this study could not show that ${unproven.join(" or ")} were the reason.` : "", short: lead };
+  }
+  const pair = apartPair(R, yr);
+  const lead = `One hopeful fact: ${w ? `from ${w} ${yr}` : `in ${yr}`} the squares that hold peat were past the dryness mark nearly twice as often as in ${base}`
+    + ` (${int(u.cell_days_2026)} square-days against ${int(u.cell_days_2015)}) and had about the same number of fire detections (${int(u.detections_2026)} against ${int(u.detections_2015)}).`;
+  const body = [`That is about ${per100(b.value)} percent as many for each dry day.`,
+    pair ? `It is one year against one year, and ${base} stands apart: counted the same way over each whole year, ${pair.pre.year} had ${per100(pair.pre.share_of_base)} percent of ${base}'s and ${pair.post.year} had ${per100(pair.post.share_of_base)} percent.`
+      : "It is one year against one year.",
+    `What made ${yr}'s difference is still open.`].join(" ");
+  const short = `One hopeful fact: in ${yr} the land that holds peat was past the dryness mark nearly twice as often as in ${base}, and had about the same number of fire detections.`
+    + " One year against one year, so what made the difference is still open.";
+  return { lead, body, short };
 }
 
 // The short answers: for the glance box and the highlighted answer that opens each chapter (29 October 2026, after the
@@ -164,16 +251,17 @@ export function startShort(R) {
   // the plain PP-4b sentence carries its own "but", so the join says "Yet" rather than a second one
   return `${a.text} ${R("PP-4b").status === "pass" ? "And" : /\bbut\b/.test(b.text) ? "Yet" : "But"} ${lc(b.text)}`;
 }
-// Questions 1 and 2: 2026 against 2015 at the same dryness (PR-2), and whether the rewetting or the villages can be
+// Questions 1 and 2: what differed in 2026 from 2015 on the peat (PR-2), and whether the rewetting or the villages can be
 // credited (PR-3, PR-5). `notSoFar` while 2026 is one of the record's two biggest seasons, as the opening says.
 export function stopShort(R, notSoFar) {
   const b = R("PR-2");
   if (!has(b)) return "";
-  const half = Math.abs(b.value - 0.5) <= 0.05, unproven = unprovenOf(R);
-  const s = b.status === "pass"
-    ? `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections`
-      + `${unproven.length ? `, but this study could not show that ${unproven.join(" or ")} were the reason for the drop` : ""}.`
-    : `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections, not a clear drop.`;
+  const { yr, base } = yearsOf(b), unproven = unprovenOf(R);
+  const why = unproven.length ? `, but this study could not show that ${unproven.join(" or ")} were the reason for the difference` : "";
+  const asPct = `On each day the land that holds peat was past the dryness mark, ${yr} had about ${per100(b.value)} percent as many fire detections as ${base}`;
+  const s = b.status !== "pass" ? `${asPct}: not a clear difference.`
+    : differed(R) ? `In ${yr} the land that holds peat was past the dryness mark nearly twice as often as in ${base}, and had about the same number of fire detections${why}.`
+    : `${asPct}${why}.`;
   return `${notSoFar ? "Not so far. " : ""}${s}`;
 }
 // Question 5: a failed gate (RE-G1, RE-G2) is said, and then nothing is claimed. With `topic`, the sentence names its
@@ -189,16 +277,19 @@ export function afterShort(R, topic = false) {
 export function recoveryNums(R) {
   const g2 = R("RE-G2"), k = g2?.islands?.Kalimantan, s = g2?.islands?.Sumatra;
   if (!(has(g2) && g2.status !== "pass" && k && s)) return "";
-  return `On Kalimantan's peat the maps put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)}, ${longerBy(k)}; on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)}, ${longerBy(s)}.`;
+  return `On Kalimantan's peat the maps put about ${yearsSaid(k.fri_years)} years between fires, against the published ${yearsSaid(k.published_fri_years)}, ${longerBy(k)}; on Sumatra's, ${yearsSaid(s.fri_years)} against ${yearsSaid(s.published_fri_years)}, ${longerBy(s)}.`;
 }
 
 // The checks, by the question each one serves, with a plain name for each (no codes on a page). Written on 22 October
-// 2026; three names were made plainer on 28 October so that a "Failed" beside them reads true (AN-4b, PP-3, PP-4b).
+// 2026; three names were made plainer on 28 October so that a "Failed" beside them reads true (AN-4b, PP-3, PP-4b). On
+// 6 November PR-2's and PR-4's were reworded to say what they count, as their result sentences do (the review of that
+// day, FI-1 and FI-10): PR-2 counts fire detections for each day the land that holds peat was past the dryness mark, not
+// at the same dryness; PR-4 compares how long fires took to take off once the dryness mark was passed.
 export const CHECK_GROUPS = [
   ["Seen months ahead?", [["AN-1", "Forecasts rank the coming season by 1 July"], ["AN-2", "A warning rule at 1 July catches the bad seasons"],
     ["AN-3", "Signals rise weeks before a province's fires take off"], ["AN-4a", "Forecasts see the drought coming"], ["AN-4b", "How dry it gets matches how much burns"]]],
-  ["Can they be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Less fire in 2026 than in 2015 at the same dryness"],
-    ["PR-3", "Fewer fires near the dams and wells"], ["PR-4", "Fires take off later after the ground dries"], ["PR-5", "Fewer fires in peat-care villages"]]],
+  ["Can they be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Fewer fire detections on peat in 2026 than in 2015 for each day past the dryness mark"],
+    ["PR-3", "Fewer fires near the dams and wells"], ["PR-4", "Fires take longer than in 2015 to take off after the dryness mark is passed"], ["PR-5", "Fewer fires in peat-care villages"]]],
   ["Where fires start", [["PP-1", "A finer risk map catches more of tomorrow's fires"], ["PP-2", "A ten-minute satellite sees new fires first"],
     ["PP-3", "Fires that start near canals and roads burn more peat than the land would suggest"], ["PP-4a", "Satellite detections find most of the burned land"],
     ["PP-4b", "Two methods agree where fires started, to within a kilometre"]]],
@@ -319,7 +410,7 @@ export function recovery(R) {
   if (has(g1) && g1.status !== "pass") return `Before measuring recovery, the study checked whether its maps reproduce a published count of burned land. They did not match closely enough. ${none}`;
   if (has(g2) && g2.status !== "pass") {
     const k = g2.islands?.Kalimantan, s = g2.islands?.Sumatra;
-    const nums = k && s ? `: on Kalimantan's peat they put about ${int(k.fri_years)} years between fires, against the published ${int(k.published_fri_years)}, ${longerBy(k)} (on Sumatra's, ${int(s.fri_years)} against ${int(s.published_fri_years)}, ${longerBy(s)})` : "";
+    const nums = k && s ? `: on Kalimantan's peat they put about ${yearsSaid(k.fri_years)} years between fires, against the published ${yearsSaid(k.published_fri_years)}, ${longerBy(k)} (on Sumatra's, ${yearsSaid(s.fri_years)} against ${yearsSaid(s.published_fri_years)}, ${longerBy(s)})` : "";
     return `Before measuring recovery, the study checked whether its maps reproduce a published count of how often peat burns. They did not match closely enough${nums}. ${none}`;
   }
   if (!(has(g1) && has(g2))) return "";
@@ -347,6 +438,11 @@ export function seenPlain(R) {
   return {
     lead: "The dry year, yes. The fires themselves, not well enough.",
     inShort: "A dry year can be seen coming. When a province's fires will take off, not yet.",
+    // the close and the short answers say it as the In short does (6 November 2026, the review's FI-7 and FI-14), not by the
+    // warning rule that never fired
+    board: "The dry year, yes. When a province's fires will take off, not yet.",
+    yes: "The dry year, yes.",
+    week: "Which week a province's fires will take off, not yet.",
   };
 }
 // AN-1 with AN-2 in three steps, for the outcome seasonsRanked was written for; the rank correlation stays in that sentence.
@@ -357,7 +453,8 @@ export function seasonsSteps(R) {
   const x = ps.find((s) => s.rank_outcome <= m.worst && s.rank_predictor > m.top), worst = ps.find((s) => s.rank_outcome === 1), nBad = ps2.filter((s) => s.bad).length;
   return {
     order: `They put the ${word(ps.length)} seasons in nearly the right order.`,
-    miss: `But they ranked ${x.season} ${NTH[x.rank_predictor]}, though by how much land had fire each day, it was the ${WORST[x.rank_outcome]} season.`,
+    // the yardstick named (6 November 2026, the review's FI-15): AN-1 ranks the seasons by fire square-days, not by detections
+    miss: `The test used a second yardstick, fixed in advance: on how many squares of land fire was seen, day by day. By that one, ${x.season} was the ${WORST[x.rank_outcome]} season, and the forecast had put it ${NTH[x.rank_predictor]}.`,
     missWhy: `The test asked that the ${word(m.worst)} worst seasons all land in the forecast's top ${word(m.top)}, so that one miss failed it.`,
     rule: `That level was never reached, not even in ${worst.season}. So the rule would have warned of none of the ${word(nBad)} worst seasons.`,
     ruleNever: `the warning level this study set in advance was never reached, not even in ${worst.season}.`,
@@ -366,15 +463,23 @@ export function seasonsSteps(R) {
     worstSeason: worst.season,
   };
 }
-// AN-3's sentence says no signal met the mark; this adds how near the best came, in days better than the calendar. Written
-// for a failed check with no signal passing, and said only while the best of them did beat the calendar, by less than the mark.
+// AN-3 said plainly (6 November 2026, the review's FI-15, in place of "no signal both rose reliably ahead of a province's fires
+// and dated their start at least a week better than the calendar alone"): how many signals were tried, that none beat the
+// calendar by the mark, and by how much the best did. Written for a failed check with no signal passing, and said only while
+// every signal has its figure and the best of them did beat the calendar, by less than the mark.
+const daysSpoken = (d) => { const n = Math.round(d), h = Math.floor(d);
+  if (Math.abs(d - n) <= 0.25) return n === 1 ? "a day" : `${word(n)} days`;
+  if (Math.abs(d - h - 0.5) <= 0.25) return h === 0 ? "half a day" : h === 1 ? "a day and a half" : `${word(h)} and a half days`;
+  return `${f(d, 1)} days`; };
 export function withinPlain(R) {
-  const r3 = R("AN-3"), mark = r3?.mark?.dating_days;
-  if (!(has(r3) && r3.status === "fail" && num(mark) && (r3.signals ?? []).every((s) => s.status !== "pass"))) return "";
-  const rows = Object.values(r3.value ?? {}).map((v, i) => ({ name: r3.signals?.[i]?.name, days: v?.mae_improvement_days })).filter((x) => x.name && num(x.days));
-  const best = rows.sort((a, b) => b.days - a.days)[0];
+  const r3 = R("AN-3"), mark = r3?.mark?.dating_days, sig = r3?.signals ?? [];
+  if (!(has(r3) && r3.status === "fail" && num(mark) && sig.length && sig.every((s) => s.status !== "pass"))) return "";
+  const rows = Object.values(r3.value ?? {}).map((v, i) => ({ name: sig[i]?.name, days: v?.mae_improvement_days })).filter((x) => x.name && num(x.days));
+  if (rows.length !== sig.length) return "";
+  const best = [...rows].sort((a, b) => b.days - a.days)[0];
   if (!(best && best.days > 0 && best.days < mark)) return "";
-  return `The best of them, ${best.name}, dated the start about ${f(best.days, 1)} days better than the calendar. The study looked for ${daysSaid(mark)}.`;
+  return `Within a season, the study tried ${word(rows.length)} signals to tell a province its fires were about to take off.`
+    + ` None beat a simple guess from the calendar (the usual date for that province) by ${daysSaid(mark)}. The best beat it by about ${daysSpoken(best.days)}.`;
 }
 // PP-4a with what it means, while the check passed: the share, then the same share of ten hectares
 export function foundPlain(R) {
@@ -408,26 +513,42 @@ export function apartPlain(R) {
   if (!(has(p) && startsApart(p))) return "";
   return `And two independent ways of placing a fire's start usually put it about ${f(p.value.median_km, 1)} kilometres apart. So where a fire began is known only roughly.`;
 }
-// PR-2 in steps, while the check passed with the ratio close to a half. `line` is the result; `day` the same ratio said as what
-// a square of peat had on such a day; `longer` says why a drop at the same dryness did not halve the season: peat stayed that
-// dry on more square-days, written for an outcome where those nearly doubled and the totals on that peat came out about level.
-export function sameDrynessSteps(R) {
+// PR-2 in steps, while the check passed with the ratio close to a half. Rewritten on 6 November 2026 (the review's FI-1 and
+// FI-12): a dry day is a square-day past the dryness mark, never "peat as dry as in 2015"; whole-year counts are always said to
+// be whole years, apart from PR-2's window. `line` is the result; `day` the same ratio said as what a square that holds peat had
+// on such a day; `noPeat` and `wholeYears` the squares without peat beside them (PR-1's yearly counts, said only while the two
+// years' rates there round alike); `longer` why 2026 still came so close to 2015, written for an outcome where the dry
+// square-days nearly doubled and the totals came out about level; `apart` the seasons either side of 2015. `firstWorks` is the
+// first year of the rewetting records and `to` the fire record's last day, both from the page's records.
+export function sameDrynessSteps(R, { firstWorks = null, to = null } = {}) {
   const b = R("PR-2");
   if (!(has(b) && b.status === "pass" && num(b.value) && Math.abs(b.value - 0.5) <= 0.05)) return null;
-  const u = b.by_unit?.["all peat"], unproven = unprovenOf(R);
+  const u = b.by_unit?.["all peat"], { yr, base } = yearsOf(b), w = windowOf(b), unproven = unprovenOf(R);
   const rated = u && num(u.rate_2015) && num(u.rate_2026);
-  const days = u && num(u.cell_days_2015) && num(u.cell_days_2026) ? u.cell_days_2026 / u.cell_days_2015 : null;
-  const level = u && num(u.detections_2015) && num(u.detections_2026) ? u.detections_2026 / u.detections_2015 : null;
-  const py = R("PR-1")?.peat?.per_year ?? [], w15 = py.find((r) => r.year === 2015)?.observed, w26 = py.find((r) => r.year === 2026)?.observed, whole = num(w15) && num(w26) ? [w15, w26] : null;
+  const ds = R("PR-1")?.dry_seasons, rowsOf = (k) => Object.fromEntries((ds?.[k]?.seasons ?? []).map((r) => [r.year, r]));
+  const P = rowsOf("peat"), N = rowsOf("non_peat");
+  const endSaid = mdSaid(String(to ?? b.data_notes?.snpp?.end ?? "").slice(5)), fromSaid = mdSaid(b.metric?.window?.from), toWin = mdSaid(b.metric?.window?.to);
+  const r1 = (v) => f(v, 1), noGap = N[yr] && N[base] && r1(N[yr].rate) === r1(N[base].rate);
+  const pair = apartPair(R, yr), before = pair && num(firstWorks) && pair.pre.year < firstWorks ? ", before the dams and wells in these records were built," : "";
+  const whole15 = P[base]?.detections;
   return {
-    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections as in 2015, counted in the squares that hold peat.`,
-    day: rated ? `On each day a square with peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in 2015, and about ${int(u.rate_2026)} in 2026.` : "",
-    longer: days >= 1.6 && days < 2 && level > 0.9 && level < 1.1
-      ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square with peat on each day it was that dry, from 1 August to 16 October: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
-        + ` About ${per100(b.value)} percent of the fire detections each time, nearly twice as many times: in those squares, over those days, the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
-        + (whole ? ` Over each whole record so far, 2015 went on to ${int(whole[0])}, against ${int(whole[1])} in 2026, ${asMany(whole[1], whole[0])}.` : "")
+    // "for each day", not "on the days": the totals on those days came out about level (`longer`); the ratio is per dry day
+    line: `${w ? `From ${w}, for` : "For"} each day a square that holds peat was past that mark, ${yr} had about ${per100(b.value)} percent as many fire detections as ${base}.`,
+    day: rated ? `On each day a square that holds peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in ${base}, and about ${int(u.rate_2026)} in ${yr}.` : "",
+    noPeat: noGap ? `On the squares without peat there was no such gap: about ${r1(N[base].rate)} fire detections a dry day in both years.` : "",
+    wholeYears: noGap && P[base] && P[yr] && endSaid && fromSaid
+      ? `Those two are counted over each whole year (${yr} to ${endSaid}), not only from ${fromSaid}. Counted that way, the squares that hold peat had about ${int(P[base].rate)} a dry day in ${base} and about ${int(P[yr].rate)} in ${yr}. These are counts from the record, not a test set in advance.` : "",
+    longer: differed(R)
+      ? `So why did ${yr} still come so close to ${base}? Because the peat was that dry far more often: nearly twice as many dry days across the squares that hold peat.`
+        + ` Fewer fire detections on each dry day, nearly twice as many dry days: the two totals came out about level, ${int(u.detections_2015)} in ${base} and ${int(u.detections_2026)} in ${yr}.`
+        + (num(whole15) && whole15 > u.detections_2015 && toWin ? ` And ${base} did not stop on ${toWin}: by the end of that year its count had reached ${int(whole15)}.` : "")
       : "",
-    inShort: `At the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015.${unproven.length ? " What did it is still an open question." : ""}`,
+    apart: pair && endSaid
+      ? `It is one year against one year, and ${base} stands apart. Counted the same way over each whole year (${yr} to ${endSaid}), ${pair.pre.year}${before} had ${per100(pair.pre.share_of_base)} percent of ${base}'s fire detections for each dry day, and ${pair.post.year} had ${per100(pair.post.share_of_base)} percent.`
+      : "",
+    inShort: `Land that holds peat had about ${per100(b.value)} percent as many fire detections in ${yr} as in ${base} for each day it was past the dryness mark.`
+      + ` It is one year against one year${unproven.length ? ", and what made the difference is still open" : ""}.`,
     per100: per100(b.value),
+    yr, base, window: w, endSaid,
   };
 }

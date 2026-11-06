@@ -1,0 +1,123 @@
+// The technical article's reference list (web/src/pages/article.astro), one entry per source its text cites by author
+// and year. Each was opened on 6 November 2026 and read at least to its abstract; a dataset's record page was read for
+// its title, authors, version and licence. The article renders only the entries its text cites (it reads its own
+// source for the keys it uses), so an entry here that no sentence leans on does not reach the page.
+//
+// Fields: `cite` is the in-text label ("Salmayenti et al. 2026"); `who`, `year`, `title`, `where` make the entry;
+// `doi` or `url` is the address a reader follows; `data` marks a dataset and `terms` gives its licence as its record
+// states it. A quoted fact's figures never come from here: they are read from context.json or article_record.json. Nor
+// are the days this study read a source (the fire record, the peat agency's records, the roads, NOAA's tables): the
+// article adds those to the entry from the records that hold them.
+export const REFS = {
+  // ── fire detections ──────────────────────────────────────────────────────────────────────────────────────────
+  firms: { cite: "NASA FIRMS", who: "NASA FIRMS", year: "2026", title: "Fire Information for Resource Management System (FIRMS): VIIRS 375 m active fire detections, Suomi NPP and NOAA-20, standard and near-real-time products",
+    where: "", url: "https://firms.modaps.eosdis.nasa.gov/", data: true, terms: "NASA open data" },
+  schroeder2014: { cite: "Schroeder et al. 2014", who: "Schroeder, W., Oliva, P., Giglio, L. & Csiszar, I. A.", year: "2014",
+    title: "The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment", where: "Remote Sensing of Environment 143, 85–96",
+    doi: "10.1016/j.rse.2013.12.008" },
+  firms_snpp_end: { cite: "NASA FIRMS team 2026", who: "NASA FIRMS team", year: "2026", title: "Transitioning from Suomi NPP VIIRS & OMPS: What FIRMS Users Need to Know",
+    where: "NASA Earthdata blog, 27 October 2026", url: "https://www.earthdata.nasa.gov/news/blog/transitioning-from-suomi-npp-viirs-omps-what-firms-users-need-know" },
+  osm: { cite: "OpenStreetMap contributors", who: "OpenStreetMap contributors", year: "2026", title: "OpenStreetMap: roads (Geofabrik extracts) and volcano locations",
+    where: "", url: "https://www.openstreetmap.org/copyright", data: true, terms: "ODbL 1.0" },
+  // ── dryness, forecasts, weather, rain, ocean ─────────────────────────────────────────────────────────────────
+  cems_historical: { cite: "Copernicus Emergency Management Service 2019", who: "Copernicus Emergency Management Service", year: "2019",
+    title: "Fire danger indices historical data from the Copernicus Emergency Management Service (system version 4.1)", where: "ECMWF", doi: "10.24381/cds.0e89c522", data: true, terms: "CC BY 4.0" },
+  vitolo2020: { cite: "Vitolo et al. 2020", who: "Vitolo, C., Di Giuseppe, F., Barnard, C., Coughlan, R., San-Miguel-Ayanz, J., Libertá, G. & Krzeminski, B.", year: "2020",
+    title: "ERA5-based global meteorological wildfire danger maps", where: "Scientific Data 7, 216", doi: "10.1038/s41597-020-0554-z" },
+  field2015: { cite: "Field et al. 2015", who: "Field, R. D., Spessa, A. C., Aziz, N. A., Camia, A., Cantin, A., Carr, R., de Groot, W. J., Dowdy, A. J., Flannigan, M. D., Manomaiphiboon, K., Pappenberger, F., Tanpipat, V. & Wang, X.", year: "2015",
+    title: "Development of a Global Fire Weather Database", where: "Natural Hazards and Earth System Sciences 15, 1407–1423", doi: "10.5194/nhess-15-1407-2015" },
+  cems_seasonal: { cite: "Di Giuseppe 2023", who: "Di Giuseppe, F.", year: "2023", title: "Seasonal forecast of fire danger indices from the Copernicus Emergency Management Service (release 5, on ECMWF SEAS5)",
+    where: "ECMWF", doi: "10.24381/cds.b9c753f1", data: true, terms: "CC BY 4.0" },
+  era5: { cite: "Hersbach et al. 2020", who: "Hersbach, H., Bell, B., Berrisford, P. and 44 others", year: "2020", title: "The ERA5 global reanalysis",
+    where: "Quarterly Journal of the Royal Meteorological Society 146(730), 1999–2049", doi: "10.1002/qj.3803", data: true,
+    terms: "Contains modified Copernicus Climate Change Service information; the data at cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels" },
+  chirps3: { cite: "Climate Hazards Center 2025", who: "Climate Hazards Center, University of California, Santa Barbara", year: "2025",
+    title: "Climate Hazards Center Infrared Precipitation with Stations, version 3 (CHIRPS3), data repository", where: "", doi: "10.15780/G2JQ0P", data: true, terms: "Public domain" },
+  noaa_weekly: { cite: "NOAA Climate Prediction Center 2026a", who: "NOAA Climate Prediction Center", year: "2026a", title: "Weekly sea-surface temperature indices on the 1991–2020 base (wksst9120.for): Niño 3.4",
+    where: "", url: "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for", data: true, terms: "US public domain" },
+  noaa_roni: { cite: "NOAA Climate Prediction Center 2026b", who: "NOAA Climate Prediction Center", year: "2026b", title: "Relative Oceanic Niño Index (RONI), ERSST v6, 1991–2020 base",
+    where: "", url: "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt", data: true, terms: "US public domain" },
+  noaa_pns2605: { cite: "NOAA National Weather Service 2026", who: "NOAA National Weather Service", year: "2026",
+    title: "Public Information Statement 26-05: Implementing a Relative Oceanic Niño Index effective February 1, 2026", where: "13 January 2026",
+    url: "https://www.weather.gov/media/notification/pdf_2026/pns26-05_Relative_ONI.pdf" },
+  noaa_disc: { cite: "NOAA Climate Prediction Center 2026c", who: "NOAA Climate Prediction Center", year: "2026c", title: "ENSO Diagnostic Discussion, 8 October 2026",
+    where: "", url: "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_disc_oct2026/ensodisc.shtml" },
+  // ── peat, canals, land ───────────────────────────────────────────────────────────────────────────────────────
+  peatgrids: { cite: "Widyastuti et al. 2024", who: "Widyastuti, M. T., Minasny, B., Padarian, J. & Maggi, F.", year: "2024",
+    title: "PEATGRIDS: Mapping global peat thickness and carbon stock via digital soil mapping approach, dataset (version 1.0, 1 km)", where: "Zenodo", doi: "10.5281/zenodo.12559239", data: true, terms: "CC BY 4.0" },
+  gfw_peat: { cite: "Global Forest Watch 2023", who: "Global Forest Watch", year: "2023", title: "Global peatlands (gfw_peatlands), version of 15 March 2023",
+    where: "", url: "https://data-api.globalforestwatch.org/dataset/gfw_peatlands/v20230315", data: true, terms: "CC BY 4.0" },
+  dadap2021: { cite: "Dadap et al. 2021", who: "Dadap, N. C., Hoyt, A. M., Cobb, A. R., Oner, D., Kozinski, M., Fua, P. V., Rao, K., Harvey, C. F. & Konings, A. G.", year: "2021",
+    title: "Drainage Canals in Southeast Asian Peatlands Increase Carbon Emissions", where: "AGU Advances 2(1), e2020AV000321", doi: "10.1029/2020AV000321", data: true,
+    terms: "The canal-and-road map (Dadap, N., Drainage Canals in Southeast Asian Peatlands, Stanford Digital Repository, purl.stanford.edu/yj761xk5815): CC BY 3.0" },
+  sigap: { cite: "Kementerian Kehutanan 2026", who: "Kementerian Kehutanan (the Forestry Ministry)", year: "2026",
+    title: "SIGAP map service: state forest by function (June 2026), customary forest (September 2025), peat hydrological units and the 2026-I moratorium map, read as map images",
+    where: "", url: "https://sigap.kehutanan.go.id", data: true, terms: "Map images; analysis results may be published with the source cited (Permenhut 2/2026); use reported to the ministry; totals only" },
+  descals2021: { cite: "Descals et al. 2021", who: "Descals, A., Wich, S., Meijaard, E., Gaveau, D. L. A., Peedell, S. & Szantoi, Z.", year: "2021",
+    title: "High-resolution global map of smallholder and industrial closed-canopy oil palm plantations", where: "Earth System Science Data 13(3), 1211–1231", doi: "10.5194/essd-13-1211-2021", data: true,
+    terms: "The map of 2019: Zenodo, doi:10.5281/zenodo.4473715, CC BY 4.0" },
+  descals2024: { cite: "Descals et al. 2024", who: "Descals, A., Gaveau, D. L. A., Wich, S., Szantoi, Z. & Meijaard, E.", year: "2024",
+    title: "Global mapping of oil palm planting year from 1990 to 2021", where: "Earth System Science Data 16(11), 5111–5129", doi: "10.5194/essd-16-5111-2024", data: true,
+    terms: "The extent of 2016 to 2021: Zenodo, doi:10.5281/zenodo.13379129 (version 1.2), CC BY 4.0" },
+  codab: { cite: "BPS and OCHA 2026", who: "BPS (Badan Pusat Statistik) and OCHA's Humanitarian Data Exchange", year: "2026", title: "Indonesia: subnational administrative boundaries (COD-AB), villages",
+    where: "", url: "https://data.humdata.org/dataset/cod-ab-idn", data: true, terms: "CC BY-IGO" },
+  geoboundaries: { cite: "Runfola et al. 2020", who: "Runfola, D., Anderson, A., Baier, H. and 16 others", year: "2020", title: "geoBoundaries: A global database of political administrative boundaries",
+    where: "PLOS ONE 15(4), e0231866", doi: "10.1371/journal.pone.0231866", data: true, terms: "Province boundaries (gbOpen ADM1), at www.geoboundaries.org: CC BY 4.0" },
+  // ── burned area ──────────────────────────────────────────────────────────────────────────────────────────────
+  gaveau2021: { cite: "Gaveau et al. 2021", who: "Gaveau, D. L. A., Descals, A., Salim, M. A., Sheil, D. & Sloan, S.", year: "2021",
+    title: "Refined burned-area mapping protocol using Sentinel-2 data increases estimate of 2019 Indonesian burning", where: "Earth System Science Data 13(11), 5353–5368", doi: "10.5194/essd-13-5353-2021", data: true,
+    terms: "The 2019 map: Zenodo, doi:10.5281/zenodo.4551243, CC BY 4.0" },
+  gaveau2026: { cite: "Gaveau, Descals & Salim 2026", who: "Gaveau, D. L. A., Descals, A. & Salim, M. A.", year: "2026",
+    title: "Nationwide monthly burned area monitoring in Indonesia using Sentinel-2", where: "PLOS One 21(4), e0331831", doi: "10.1371/journal.pone.0331831", data: true,
+    terms: "The maps of 2019 to 2024: Zenodo, doi:10.5281/zenodo.19104282, CC BY 4.0" },
+  mcd64a1: { cite: "Giglio et al. 2018", who: "Giglio, L., Boschetti, L., Roy, D. P., Humber, M. L. & Justice, C. O.", year: "2018",
+    title: "The Collection 6 MODIS burned area mapping algorithm and product", where: "Remote Sensing of Environment 217, 72–85", doi: "10.1016/j.rse.2018.08.005", data: true,
+    terms: "The data: NASA MCD64A1 version 6.1, doi:10.5067/MODIS/MCD64A1.061; NASA open data" },
+  mcd12q1: { cite: "NASA MCD12Q1", who: "NASA Land Processes DAAC", year: "",
+    title: "MODIS land cover type, yearly (MCD12Q1), version 6.1", where: "", doi: "10.5067/MODIS/MCD12Q1.061", data: true, terms: "NASA open data" },
+  mapbiomas: { cite: "MapBiomas Indonesia 2026", who: "MapBiomas Indonesia", year: "2026", title: "MapBiomas Fire, collection 2", where: "",
+    url: "https://landy.mapbiomas.id/en/about", data: true, terms: "CC BY-SA 4.0; only figures from it are shown" },
+  gfa: { cite: "Andela & Jones 2026", who: "Andela, N. & Jones, M. W.", year: "2026",
+    title: "Update of: The Global Fire Atlas of individual fire size, duration, speed and direction (version v20260408, 2002 to February 2026)", where: "Zenodo", doi: "10.5281/zenodo.17669692", data: true, terms: "CC BY 4.0" },
+  andela2019: { cite: "Andela et al. 2019", who: "Andela, N., Morton, D. C., Giglio, L., Paugam, R., Chen, Y., Hantson, S., van der Werf, G. R. & Randerson, J. T.", year: "2019",
+    title: "The Global Fire Atlas of individual fire size, duration, speed and direction", where: "Earth System Science Data 11(2), 529–552", doi: "10.5194/essd-11-529-2019" },
+  // ── the peat agency's records ────────────────────────────────────────────────────────────────────────────────
+  prims: { cite: "PRIMS 2026", who: "PRIMS, Badan Restorasi Gambut dan Mangrove (now BPGMN)", year: "2026",
+    title: "Pranata Informasi Restorasi Ekosistem Gambut dan Rehabilitasi Mangrove: rewetting works, planned works and peat-care villages", where: "",
+    url: "https://prims.brgm.go.id", data: true, terms: "Its data policy (prims.brgm.go.id/kebijakan-data): use with a link to the data's custodian, no changes to the data, non-commercial use only, no data files handed out; this study publishes totals only" },
+  // ── the August 2026 tools ────────────────────────────────────────────────────────────────────────────────────
+  cams: { cite: "Copernicus Atmosphere Monitoring Service 2026", who: "Copernicus Atmosphere Monitoring Service", year: "2026", title: "GFAS fire emissions and injection heights; EAC4 reanalysis",
+    where: "", url: "https://ads.atmosphere.copernicus.eu/", data: true, terms: "CC BY 4.0" },
+  nea: { cite: "Singapore NEA 2026", who: "Singapore National Environment Agency (NEA), through data.gov.sg", year: "2026", title: "Fine dust (PM2.5) measured on the ground", where: "",
+    url: "https://data.gov.sg/", data: true, terms: "Singapore Open Data Licence v1.0" },
+  openaq: { cite: "OpenAQ 2026", who: "OpenAQ", year: "2026", title: "Fine dust from open ground monitors", where: "", url: "https://openaq.org/", data: true, terms: "CC BY 4.0" },
+  worldcover: { cite: "ESA WorldCover 2021", who: "ESA (European Space Agency)", year: "2021", title: "WorldCover: global land cover at 10 m", where: "", url: "https://esa-worldcover.org/", data: true, terms: "CC BY 4.0" },
+  // ── methods ──────────────────────────────────────────────────────────────────────────────────────────────────
+  ke2017: { cite: "Ke et al. 2017", who: "Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q. & Liu, T.-Y.", year: "2017",
+    title: "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", where: "Advances in Neural Information Processing Systems 30",
+    url: "https://papers.nips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html" },
+  holm1979: { cite: "Holm 1979", who: "Holm, S.", year: "1979", title: "A Simple Sequentially Rejective Multiple Test Procedure", where: "Scandinavian Journal of Statistics 6, 65–70", doi: "10.2307/4615733" },
+  hausman1984: { cite: "Hausman, Hall & Griliches 1984", who: "Hausman, J., Hall, B. H. & Griliches, Z.", year: "1984",
+    title: "Econometric Models for Count Data with an Application to the Patents-R&D Relationship", where: "Econometrica 52(4), 909–938", doi: "10.2307/1911191" },
+  stuart2010: { cite: "Stuart 2010", who: "Stuart, E. A.", year: "2010", title: "Matching Methods for Causal Inference: A Review and a Look Forward",
+    where: "Statistical Science 25(1), 1–21", doi: "10.1214/09-STS313" },
+  // ── studies the text sets its results beside ─────────────────────────────────────────────────────────────────
+  nasa2026: { cite: "NASA Earth Observatory 2026", who: "NASA Earth Observatory (story by Adam Voiland)", year: "2026", title: "Peatland Fires Darken Skies in Indonesia", where: "Image of the Day, 3 September 2026",
+    url: "https://science.nasa.gov/missions/aqua/peatland-fires-darken-skies-in-indonesia/" },
+  salmayenti2026: { cite: "Salmayenti et al. 2026", who: "Salmayenti, R., Holden, J., Baird, A. J., Rigby, R. & Spracklen, D. V.", year: "2026",
+    title: "Tropical Peatland Restoration Reduces Fire Occurrence", where: "Geophysical Research Letters 53(11), e2025GL121564", doi: "10.1029/2025GL121564" },
+  castro2026: { cite: "Castro et al. 2026", who: "Castro, M., Ritonga, R., Masuda, Y., Asyhari, A., Novita, N., Gangga, A., Erbaugh, J., Cheptoo, G., Yeo, S. & Leavitt, S.", year: "2026",
+    title: "Effective restoration can avoid peatland fires: Large scale counterfactual assessment in Kalimantan, Indonesia", where: "iScience 29(6), 116041", doi: "10.1016/j.isci.2026.116041" },
+  sloan2021: { cite: "Sloan, Tacconi & Cattau 2021", who: "Sloan, S., Tacconi, L. & Cattau, M. E.", year: "2021",
+    title: "Fire prevention in managed landscapes: Recent success and challenges in Indonesia", where: "Mitigation and Adaptation Strategies for Global Change 26(7), 32", doi: "10.1007/s11027-021-09965-2" },
+  vetrita2020: { cite: "Vetrita & Cochrane 2020", who: "Vetrita, Y. & Cochrane, M. A.", year: "2020",
+    title: "Fire Frequency and Related Land-Use and Land-Cover Changes in Indonesia's Peatlands", where: "Remote Sensing 12(1), 5", doi: "10.3390/rs12010005" },
+  cattau2016: { cite: "Cattau, Marlier & DeFries 2016", who: "Cattau, M. E., Marlier, M. E. & DeFries, R.", year: "2016",
+    title: "Effectiveness of Roundtable on Sustainable Palm Oil (RSPO) for reducing fires on oil palm concessions in Indonesia from 2012 to 2015", where: "Environmental Research Letters 11(10), 105007",
+    doi: "10.1088/1748-9326/11/10/105007" },
+  balboni2025: { cite: "Balboni, Burgess & Olken 2025", who: "Balboni, C., Burgess, R. & Olken, B. A.", year: "2025",
+    title: "The Origins and Control of Forest Fires in the Tropics", where: "Review of Economic Studies 93(4), 2348–2389", doi: "10.1093/restud/rdaf088" },
+};
+
+// the address a reader follows: the DOI where there is one
+export const refURL = (r) => (r.doi ? `https://doi.org/${r.doi}` : r.url);
