@@ -166,11 +166,13 @@ export const CASES = [
     },
   },
   {
-    slug: "haze", dir: "fire-haze",
-    question: "The haze keeps coming back. Can it be stopped?",
+    // The fire case: the fire-and-haze case until 6 November 2026, when the owner split it (it measures the fires, not the haze
+    // itself) and moved it from /haze to /fire; /haze forwards here until the haze case takes that address.
+    slug: "fire", dir: "fire-haze",
+    question: "The fires keep coming back. Can they be stopped?",
     audience: "If the haze reaches you",
     answer: hazeAnswer(),
-    methods: "/haze/article/",
+    methods: "/fire/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
@@ -403,13 +405,13 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "electric-car", "airquality", "forest", "transport", "haze"];
+const SHOWN = ["nightlights", "gdp", "elnino", "electric-car", "airquality", "forest", "transport", "fire"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
 // Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
 // "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
-const MERGED = new Set(["electric-car", "gdp", "elnino", "nightlights", "airquality", "forest", "transport", "haze"]);
+const MERGED = new Set(["electric-car", "gdp", "elnino", "nightlights", "airquality", "forest", "transport", "fire"]);
 
 /** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
 export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);

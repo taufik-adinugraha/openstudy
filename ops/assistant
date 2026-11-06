@@ -54,7 +54,7 @@ def _register() -> list[tuple[str, str]]:
 
 
 REGISTER = dict(_register())
-CASES = list(REGISTER) or ["jakarta", "transit", "haze", "poverty", "rice", "forest",
+CASES = list(REGISTER) or ["jakarta", "transit", "fire", "poverty", "rice", "forest",
                            "nightlights", "airquality", "trade", "narrative"]
 
 
@@ -512,7 +512,7 @@ def main() -> int:
     ct.add_argument("--idr", type=float, default=16500.0)
     cl = sub.add_parser("claude")
     cl.add_argument("question")
-    cl.add_argument("--path", default="", help="page the question is asked from, e.g. /haze/")
+    cl.add_argument("--path", default="", help="page the question is asked from, e.g. /fire/")
     cl.add_argument("--models", default="", help="comma-separated: haiku,sonnet,opus")
     cl.add_argument("--idr", type=float, default=16500.0)
     lg = sub.add_parser("log")
@@ -1235,7 +1235,7 @@ def main() -> int:
     if args.cmd == "claude":
         # The same question through the local CLI, priced from what it reports rather than
         # modelled from token counts. --path is what makes it read a technical article
-        # instead of the site map, so `--path /haze/article/` is the interesting case.
+        # instead of the site map, so `--path /fire/article/` is the interesting case.
         import claude_cli
         if not claude_cli.available():
             print("  claude CLI not found. Set CLAUDE_BIN, or add ~/.npm-global/bin "

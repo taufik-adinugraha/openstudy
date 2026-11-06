@@ -7,7 +7,7 @@ names the receptors downwind — Sumatra, Kalimantan, and across the Strait, Sin
 and 2019 crises are the anchors and are **held out of training entirely**.
 
 Spec (governing document): `docs/spec-fire-haze.html`.
-Dashboard: port **4334**, base **`/haze`** (`demo-haze.service`, not yet deployed).
+Dashboard: port **4334**, base **`/fire`** since 6 November 2026 (it was `/haze`, which forwards to `/fire` until the haze case takes it).
 
 Status: **BUILT (2026-08-30).** Every stage is implemented and has run against live sources.
 The ERA5 backfill is **queue-bound, not code-bound** — see "The one thing that is slow" below —

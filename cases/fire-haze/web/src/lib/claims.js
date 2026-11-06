@@ -197,7 +197,7 @@ export function recoveryNums(R) {
 export const CHECK_GROUPS = [
   ["Seen months ahead?", [["AN-1", "Forecasts rank the coming season by 1 July"], ["AN-2", "A warning rule at 1 July catches the bad seasons"],
     ["AN-3", "Signals rise weeks before a province's fires take off"], ["AN-4a", "Forecasts see the drought coming"], ["AN-4b", "How dry it gets matches how much burns"]]],
-  ["Can it be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Less fire in 2026 than in 2015 at the same dryness"],
+  ["Can they be stopped?", [["PR-1", "Fewer fires at the same dryness since 2016"], ["PR-2", "Less fire in 2026 than in 2015 at the same dryness"],
     ["PR-3", "Fewer fires near the dams and wells"], ["PR-4", "Fires take off later after the ground dries"], ["PR-5", "Fewer fires in peat-care villages"]]],
   ["Where fires start", [["PP-1", "A finer risk map catches more of tomorrow's fires"], ["PP-2", "A ten-minute satellite sees new fires first"],
     ["PP-3", "Fires that start near canals and roads burn more peat than the land would suggest"], ["PP-4a", "Satellite detections find most of the burned land"],

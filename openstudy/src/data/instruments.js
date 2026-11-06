@@ -39,7 +39,7 @@ export const INSTRUMENTS = [
     status: "seeking-author",
   },
   {
-    slug: "haze",
+    slug: "fire",
     title: "Fire & Haze Early Warning",
     line: "Can an ignition model beat the Fire Weather Index over Indonesian peat?",
     found: "It clears both climatology and the FWI at every lead. Two gates fail: transport direction, and the 2015/2019 anchor replay.",

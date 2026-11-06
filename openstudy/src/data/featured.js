@@ -14,7 +14,7 @@
 // the page that can least afford it — second-page click-through on a landing page is
 // close to nil, which makes paginating the same as hiding. It also suits a reader who
 // knows what they want, and this reader is browsing.
-export const FEATURED = ["jakarta", "transit", "haze", "poverty"];
+export const FEATURED = ["jakarta", "transit", "fire", "poverty"];
 
 // Rice was in this set and is now in the list below. It and poverty make the same
 // rhetorical move — "the satellite can do X but not Y" — so keeping both spent half the

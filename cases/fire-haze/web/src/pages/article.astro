@@ -1,5 +1,6 @@
 ---
-/* The haze keeps coming back. Can it be stopped? The technical article, retold on 29 October 2026 for the
+/* The fires keep coming back. Can they be stopped? (the fire case; the fire-and-haze case until 6 November 2026) The
+ * technical article, retold on 29 October 2026 for the
  * October 2026 revamp: the same story as the main page, in the same order, with the method behind each answer and every
  * check in full. Sections: the data and their licences; the method and the rules, with the one amendment; this season;
  * the questions (seen coming, pinpointed, what land burns, can it be stopped, does burned land recover); the record
@@ -42,7 +43,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const QUESTION = "The haze keeps coming back. Can it be stopped?";
+const QUESTION = "The fires keep coming back. Can they be stopped?";
 
 // ── formatting ─────────────────────────────────────────────────────────────────────────────────────────────────
 // a pass mark as its record writes it, set in the article's type: ">=" as "≥", "+-" as "±", "rho" as "ρ"
@@ -189,7 +190,7 @@ const DL1 = DLG.gates?.find((g) => g.id === "G-F1");
 const CLOSE_BODY = [`2026 had ${mostLine}.`, PART(Q3, "AN-1"), PART(Q1, "PR-3"), PART(Q1, "PR-5")].filter(Boolean).join(" ");
 const STANDFIRST = [
   `This article sets fifteen years of satellite fire records for Sumatra, Java, Bali and Kalimantan beside the season forecasts (re-forecasts to 2016, live forecasts after), the peat agency's rewetting works and maps of the land, and tests, against pass marks written down on ${said(WRITTEN)}, what can be seen coming, what has changed and what has worked.`,
-  NOT_SO_FAR ? `The haze has not been stopped: 2026 had ${mostLine}.` : "",
+  NOT_SO_FAR ? `The fires have not been stopped: 2026 had ${mostLine}.` : "",
   OPEN.sentences.join(" "),
   "Satellites show where land burned, not who lit the fire.",
 ].filter(Boolean).join(" ");
@@ -198,7 +199,7 @@ const ANSWERS = [
   AHEAD && { q: "Can a bad season be seen coming?", href: "#ahead", a: AHEAD },
   START && { q: "Can fires be pinpointed?", href: "#start", a: START },
   LAND_ANS && { q: "What kind of land burns?", href: "#land", a: `${LAND_ANS} Satellites show where land burned, not who lit the fire.` },
-  STOP && { q: "Can it be stopped?", href: "#stop", a: STOP },
+  STOP && { q: "Can they be stopped?", href: "#stop", a: STOP },
   AFTER && { q: "Does burned land recover before it burns again?", href: "#after", a: AFTER },
 ].filter(Boolean);
 const GL_WHAT = "The method and the full record behind the main page: the data and their licences, the rules written down before any check ran, the evidence for each question, and every check with its pass mark and result.";
@@ -246,7 +247,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
     <main id="content">
     <article class="ta">
       <div class="masthead">
-        <span class="eyebrow">FIRE AND HAZE IN INDONESIA · METHODS AND RESULTS</span>
+        <span class="eyebrow">INDONESIA'S FIRES · METHODS AND RESULTS</span>
         <h1>{QUESTION}</h1>
         <p class="standfirst">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
@@ -278,7 +279,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
 
       <section class="abstract">
         <h2>Abstract</h2>
-        <p><b>Question.</b> Haze from Indonesia's fires keeps coming back. Can a bad season be seen coming, can fires be pinpointed,
+        <p><b>Question.</b> Indonesia's fires keep coming back. Haze is the smoke from these fires, so this study follows the fires: when, where and why they burn. Can a bad season be seen coming, can fires be pinpointed,
           on what kind of land do they fall, has anything brought them down since 2015, and does burned land recover before it burns again?</p>
         <p><b>Data.</b> VIIRS fire detections on Suomi NPP through NASA FIRMS, {said(S.record_from)} to {said(S.as_of)}, cleaned of fixed heat
           sources; the Copernicus Drought Code from ERA5 and its seasonal forecasts (re-forecasts to 2016, live forecasts after){DRY_FROM ? `, from ${DRY_FROM}` : ""}; the peat
@@ -294,7 +295,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
       <nav class="toc" aria-label="Sections">
         <a href="#data">1 · Data</a><a href="#method">2 · Method and rules</a><a href="#season">3 · This season</a>
         <a href="#ahead">4 · Seen coming?</a><a href="#start">5 · Pinpointed?</a><a href="#land">6 · What land burns</a>
-        <a href="#stop">7 · Can it be stopped?</a><a href="#after">8 · After the fire</a><a href="#record">9 · The record</a>
+        <a href="#stop">7 · Can they be stopped?</a><a href="#after">8 · After the fire</a><a href="#record">9 · The record</a>
         <a href="#earlier">10 · Risk map and smoke</a><a href="#checks">11 · How sure we are</a><a href="#limits">12 · Limits</a>
         <a href="#answer">13 · The answer</a><a href="#refs">Sources</a>
       </nav>
@@ -313,7 +314,7 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
             <tr><th scope="row">Dryness forecasts</th><td>Copernicus seasonal fire danger forecasts (re-forecasts to 2016, live forecasts after)</td><td>CC BY 4.0</td><td>Seen coming</td></tr>
             <tr><th scope="row">Rain</th><td>CHIRPS v3, Climate Hazards Center</td><td>Public domain</td><td>Signals within a season</td></tr>
             <tr><th scope="row">El Niño and the Indian Ocean</th><td>NOAA CPC weekly Niño 3.4; the Australian Bureau of Meteorology's weekly Indian Ocean Dipole</td><td>US public domain; cited</td><td>Seen coming (reported, not decisive)</td></tr>
-            <tr><th scope="row">Rewetting works and villages</th><td>{PR.credit.name}, read {said(PR.retrieved)}</td><td>Its data policy: use with credit, no changes, no files handed out</td><td>Can it be stopped (totals only)</td></tr>
+            <tr><th scope="row">Rewetting works and villages</th><td>{PR.credit.name}, read {said(PR.retrieved)}</td><td>Its data policy: use with credit, no changes, no files handed out</td><td>Can they be stopped (totals only)</td></tr>
             <tr><th scope="row">Peat</th><td>PEATGRIDS (Widyastuti et al. 2025); the Global Forest Watch peat map; the ministry's peat units</td><td>CC BY 4.0; ministry map images</td><td>Every peat check</td></tr>
             <tr><th scope="row">Canals and roads</th><td>Dadap et al. 2021 canal map; OpenStreetMap roads</td><td>CC BY 3.0; ODbL 1.0</td><td>Pinpointed; can it be stopped</td></tr>
             <tr><th scope="row">Burned area</th><td>Gaveau et al. 2021 and Gaveau, Descals and Salim 2026 (Sentinel-2); NASA MCD64A1; MapBiomas Fire; the Global Fire Atlas</td><td>CC BY 4.0; open; CC BY-SA (figures only)</td><td>Pinpointed; after the fire</td></tr>
@@ -418,13 +419,13 @@ const __glossary = glossaryFor(__text, ...RENDERED.filter(Boolean));
       </section>
 
       <section id="stop">
-        <h2><span class="num">7</span> Can it be stopped, and what prevents it best?</h2>
+        <h2><span class="num">7</span> Can they be stopped, and what prevents them best?</h2>
         {Q1.length > 0 && <p class="pull"><b>{Q1[0].text}</b>{Q1.length > 1 && ` ${Q1.slice(1).map((p) => p.text).join(" ")}`}</p>}
         <p>From {Object.keys(PR.works.by_year).sort()[0]} to {Object.keys(PR.works.by_year).sort().at(-1)} the peat agency recorded {int(PR.works.total)} works built to rewet peat
           ({int(PR.works.by_kind.deep_well)} deep wells, {int(PR.works.by_kind.canal_block)} canal blocks, {int(PR.works.by_kind.canal_infill)} canals filled in) and
           {" "}{int(PR.villages.total)} peat-care villages. Two checks compare 2016 to 2026 with earlier years at the same dryness; two compare places with the works, or
           villages in the programme, against matched places without; one asks whether fires now take off later once the ground has dried.</p>
-        <dl class="chk">{ROWS(GROUP["Can it be stopped?"]).map((r) => <div><dt><span class={`pill ${r.out[0]}`}><span class="ic" aria-hidden="true">{r.out[2]}</span>{r.out[1]}</span> {r.name}</dt>
+        <dl class="chk">{ROWS(GROUP["Can they be stopped?"]).map((r) => <div><dt><span class={`pill ${r.out[0]}`}><span class="ic" aria-hidden="true">{r.out[2]}</span>{r.out[1]}</span> {r.name}</dt>
           <dd><span class="k">Pass mark</span> {r.mark}</dd><dd><span class="k">Result</span> {r.result}</dd></div>)}</dl>
         <p>Published evidence, cited beside it and not tested here:</p>
         <ul class="fx">{["restoration_cut_2019_fires_22pct", "canal_blocks_avoided_2_8pct", "fire_activity_23pct_of_expected"].map(FX).filter(Boolean).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>source</a></li>)}</ul>

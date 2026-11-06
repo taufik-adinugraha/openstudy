@@ -831,7 +831,8 @@ _ARTICLES_MTIME = 0.0
 # Which case a path belongs to. The widget sends the reader's own location, so the
 # assistant can be handed the ONE article in front of them rather than all ten.
 SLUG_TO_CASE = {
-    "haze": "haze", "rice": "rice", "poverty": "poverty", "trade": "trade",
+    # the fire case lives at /fire since 6 November 2026; /haze forwards there until the haze case takes it
+    "fire": "fire", "haze": "fire", "rice": "rice", "poverty": "poverty", "trade": "trade",
     "jakarta": "jakarta", "forest": "forest", "transit": "transit",
     "airquality": "airquality", "narrative": "narrative", "nightlights": "nightlights",
 }
@@ -1220,8 +1221,8 @@ STOP = {
 # A reader's word for a case is rarely the case's own name.
 ALIAS = {
     "rice": "rice", "padi": "rice", "harvest": "rice", "panen": "rice", "beras": "rice",
-    "haze": "haze", "smoke": "haze", "fire": "haze", "asap": "haze", "kebakaran": "haze",
-    "api": "haze", "peat": "haze", "peatland": "haze",
+    "haze": "fire", "smoke": "fire", "fire": "fire", "asap": "fire", "kebakaran": "fire",
+    "api": "fire", "peat": "fire", "peatland": "fire",
     "poverty": "poverty", "poor": "poverty", "kemiskinan": "poverty", "miskin": "poverty",
     "trade": "trade", "export": "trade", "nickel": "trade", "perdagangan": "trade",
     "jakarta": "jakarta", "sinking": "jakarta", "subsidence": "jakarta",
@@ -1298,8 +1299,8 @@ def route(q: str) -> dict:
     # case; matching the two words separately gave kebakaran->haze and hutan->forest, a
     # tie broken arbitrarily, and a reader asking about fire was handed deforestation.
     ql = " " + " ".join(toks) + " "
-    for phrase, slug in (("kebakaran hutan", "haze"), ("forest fire", "haze"),
-                         ("asap kebakaran", "haze"), ("air quality", "airquality"),
+    for phrase, slug in (("kebakaran hutan", "fire"), ("forest fire", "fire"),
+                         ("asap kebakaran", "fire"), ("air quality", "airquality"),
                          ("kualitas udara", "airquality"), ("night lights", "nightlights"),
                          ("public transport", "transit"), ("transportasi umum", "transit")):
         if f" {phrase} " in ql:
@@ -3392,7 +3393,7 @@ SITE_ALIASES = {
 # not "Jakarta", which on the orbits lesson is the default pin, not the sinking city.
 CASE_NAMES = {
     "rice": r"\b(rice|padi|beras)\b",
-    "haze": r"\b(haze|asap|kabut\s+asap)\b",
+    "fire": r"\b(haze|asap|kabut\s+asap)\b",
     "poverty": r"\b(poverty|kemiskinan)\b",
     "forest": r"\b(forest|hutan|deforestation|deforestasi)\b",
     "nightlights": r"\b(night[\s-]*lights?|nightlights|cahaya\s+malam)\b",
@@ -3474,7 +3475,7 @@ def learned_digest() -> str:
             # though they were the neural network's results. They are a different model's.
             # The digest had said "RUN and recorded" and nothing else, so the only numbers
             # in reach were the page's, and it reached for them.
-            key = {"rice-security": "rice", "fire-haze": "haze"}.get(r.get("case"), r.get("case"))
+            key = {"rice-security": "rice", "fire-haze": "fire"}.get(r.get("case"), r.get("case"))
             prose = (arts.get(key) or {}).get("article") or ""
             described = any(w in prose.lower() for w in
                             ("neural", "cnn", "deep learning", "dilated convolution"))
@@ -4727,7 +4728,7 @@ SUITE = [
     # author is a statement, pointing at /about/ is navigation — so the expectation
     # was wrong to insist on one. Relaxing the TEST, not the behaviour.
     ("Who built this site?", ("state", "navigate"), ""),
-    ("Show me the technical article for the haze case", "navigate", "/haze/article/"),
+    ("Show me the technical article for the haze case", "navigate", "/fire/article/"),
     ("What licence is the code under?", "state", ""),
     # A number must be POINTED AT, never repeated: the map is a snapshot.
     ("How many neighbourhoods in Jakarta are below the line?", "navigate", "/jakarta"),
@@ -4757,7 +4758,7 @@ SUITE = [
     ("bagaimana cara kerjanya", ("navigate", "refer"), "", "id"),
     ("boleh tanya soal studi padi?", "navigate", "/rice", "id"),
     ("menurutmu studi ini bagus?", "refer", "", "id"),
-    ("dimana studi kebakaran hutan?", "navigate", "/haze", "id"),
+    ("dimana studi kebakaran hutan?", "navigate", "/fire", "id"),
     # and the English side, so a fix in one direction cannot silently break the other
     ("I'm looking for a restaurant", "refer", "", "en"),
     ("where is the rice study?", "navigate", "/rice", "en"),
@@ -4767,9 +4768,9 @@ SUITE = [
     # outside the site's scope — while the haze article's abstract calls it one of its
     # three methods. These assert that a documented-method question is pointed AT the page
     # rather than dismissed, by requiring the answer or a link to name the case.
-    ("what is a kinematic trajectory model?", ("refer", "navigate"), "haze"),
+    ("what is a kinematic trajectory model?", ("refer", "navigate"), "fire"),
     ("why did the harvest model fail?", ("refer", "navigate"), "rice"),
-    ("how was the attribution validated?", ("refer", "navigate"), "haze"),
+    ("how was the attribution validated?", ("refer", "navigate"), "fire"),
 ]
 
 

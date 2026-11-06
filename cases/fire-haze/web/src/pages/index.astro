@@ -1,5 +1,6 @@
 ---
-// The haze keeps coming back. Can it be stopped? The fire-and-haze case's one main page, rewritten on 5 November
+// The fires keep coming back. Can they be stopped? The fire case's one main page (the fire-and-haze case until 6 November
+// 2026, when the owner split it: it measures the fires, not the haze itself), rewritten on 5 November
 // 2026 on the same rules as the electric-car page, as a magazine feature in the new video's order: the season, peat, can it be
 // seen coming, who is burning, didn't they fix this, after the fire, and the close with the answers and the one hopeful fact.
 // A question gets its plain answer first (p.pull), then the reason; a number is followed by what it means for people; a ratio is
@@ -74,8 +75,8 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const ART = (id) => `${CASE_BASE}/article/#${id}`;
-const QUESTION = "The haze keeps coming back. Can it be stopped?";
-const TITLE = `${QUESTION} — fire and haze in Indonesia, measured`;
+const QUESTION = "The fires keep coming back. Can they be stopped?";
+const TITLE = `${QUESTION} — Indonesia's fires, measured`;
 // "59 percent": the word the running story uses; charts and quoted facts keep "%"
 const pcw = (v) => `${Math.round(v * 100)} percent`;
 
@@ -363,7 +364,7 @@ const ANSWERS = [
   { q: "Didn't they fix this after 2015?", href: "#stop", lead: FIX_LEAD, a: FIX_REST },
   (SEEN || AHEAD) && { q: "Can't anyone see it coming?", href: "#ahead", lead: SEEN?.lead ?? "", a: SEEN && SEE_REST ? SEE_REST : AHEAD },
   { q: "Who is burning?", href: "#who", lead: "Satellites cannot say.", a: `They show where land burned, not who lit the fire. ${WHO_LAND}`.trim() },
-  { q: "Can it be stopped?", href: "#answer", lead: NOT_SO_FAR ? "Not so far." : "", a: HOPE ? `${HOPE.lead} ${HOPE.body}` : STOP },
+  { q: "Can they be stopped?", href: "#answer", lead: NOT_SO_FAR ? "Not so far." : "", a: HOPE ? `${HOPE.lead} ${HOPE.body}` : STOP },
 ].filter(Boolean);
 // the close: the four answers on one board, as the video's close gives them
 const BOARD = [
@@ -375,7 +376,8 @@ const BOARD = [
 
 // ── explore ────────────────────────────────────────────────────────────────────────────────────────────────────
 const nCities = new Set(DAYS.episodes.map((e) => e.receptor)).size;
-const GL_WHAT = `A long read that sets ${word(YEARS.length)} years of satellite fire records for western Indonesia beside the warnings, the work done to keep peat wet, and the kinds of land that burned. Each fact is linked where it's used.`;
+// the owner's sentence (6 November 2026): what the study follows, now that the haze itself is left to its own study
+const GL_WHAT = `Haze is the smoke from these fires, so this study follows the fires: when, where and why they burn. This long read sets ${word(YEARS.length)} years of satellite fire records for western Indonesia beside the warnings, the work done to keep peat wet, and the kinds of land that burned. Each fact is linked where it's used.`;
 const GL_WHY = [IMPACT?.claim, SCHOOLS_LINE, COST_LINE, "Whether the fires can be prevented decides whether the smoke comes back."].filter(Boolean).join(" ");
 const GL_USE = `See your province's fire seasons since 2012 and the rewetting recorded there, replay a next-day fire-risk map of past seasons, and trace where the smoke over ${word(nCities)} cities came from.`;
 
@@ -466,7 +468,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
 
     <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp">FIRE AND HAZE IN INDONESIA, MEASURED</span>
+      <span class="stamp">INDONESIA'S FIRES, MEASURED</span>
       <span class="stamp dim">FIRES TO {said(S.as_of).toUpperCase()}<span class="hash"> · NASA FIRMS</span></span>
     </header>
 
@@ -772,7 +774,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <p class="inshort"><b>In short:</b> fire keeps coming back to the same places{HOSC ? ", and, by other researchers' measures, recovery takes decades" : ""}.</p>
 
         <!-- ───────────────── the answer ───────────────── -->
-        <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, can the haze be stopped?</h2></header>
+        <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, can the fires be stopped?</h2></header>
         {NOT_SO_FAR && <p class="pull">Not so far.</p>}
         <dl class="board">{BOARD.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
         {HOPE && <p class="pull hope">{HOPE.lead}<span class="hope-b">{HOPE.body}</span></p>}
@@ -803,7 +805,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <li>The rewetting records are the peat agency's own; works built by companies on their land are not in them.</li>
           <li>The fire-risk map and the smoke tracing were built in August 2026 for an area that includes Malaysia and Brunei, and were not
             rebuilt for this study; the map's days from seasons it was fitted on are shown, not tested.</li>
-          <li>What the smoke did to anyone's health. This page does not measure it.</li>
+          <li>What the smoke did to anyone's health. This page does not measure it: the haze itself, and what it does to health, is a separate study still to come.</li>
           <li>The school counts and dates, and the cost of the 2015 fires, come from outside this study: they are the education ministry's and city governments' figures as reported, and the World Bank's estimate.</li>
           <li>The {PIECES ? `${word(PIECES)} pieces` : "pieces"} of land and the grid of squares are pictures of a proportion, not maps.</li>
         </ul>

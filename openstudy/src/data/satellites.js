@@ -130,10 +130,10 @@ const CASE = {
     "title": "Can you see poverty from space?",
     "short": "Poverty"
   },
-  "haze": {
-    "href": "/haze/plain/",
-    "title": "Who caused the haze?",
-    "short": "Haze"
+  "fire": {
+    "href": "/fire/",
+    "title": "The fires keep coming back. Can they be stopped?",
+    "short": "Fires"
   },
   "airquality": {
     "href": "/airquality/plain/",
@@ -985,7 +985,7 @@ export const SATELLITES = {
     "incDeg": 98.8,
     "periodMin": 101.44,
     "cases": [
-      "haze",
+      "fire",
       "airquality",
       "nightlights",
       "poverty",
@@ -993,7 +993,7 @@ export const SATELLITES = {
       "elnino"
     ],
     "cases_via": {
-      "haze": "through NASA's FIRMS fire detections, made from VIIRS",
+      "fire": "through NASA's FIRMS fire detections, made from VIIRS",
       "airquality": "through NASA's FIRMS fire detections, made from VIIRS",
       "nightlights": "through NASA's Black Marble night-lights maps, made from VIIRS",
       "poverty": "through NASA's Black Marble night-lights maps, made from VIIRS",
