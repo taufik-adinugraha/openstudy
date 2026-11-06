@@ -33,7 +33,7 @@ FIG = [
     ("coal_kg", round(C["year"]["small"]["coal_kg"], -1), "Coal in a year of the Wuling's charging, kg", "Our sum from ICCT, ESDM's Handbook; car.json year.small"),
     ("litres", C["year"]["small"]["litres"], "Honda Brio's petrol in the same year, litres", "ICCT 2023; car.json year.small"),
     # the twins
-    ("mj_gap", small["mj_petrol"] / small["mj_ev"], "Brio against Wuling, energy per km, times", "ICCT 2023, 2.4 and 0.5 MJ per km"),
+    ("wuling_gap", TW["wuling_ratio"], "Brio against Wuling, energy per km at the pump and the plug, times", "ICCT 2023 (7.4 litres, 13.9 kWh per 100 km); US EPA's energy per litre; efficiency.json twin_summary"),
     ("air_kw", PF["air_kw"], "Wuling Air EV's power, kW", "ICCT 2023, Table 3"),
     ("brio_kw", PF["brio_kw"], "Honda Brio's power, kW", "ICCT 2023, Table 3"),
     ("kwh_gal", PF["kwh_gal"], "kWh in a gallon of petrol", "US EPA, Fuel Economy and EV Range Testing"),
@@ -68,12 +68,6 @@ FIG = [
     ("test_kmh", E["cycles"]["city"]["kmh"], "City test's average speed, km/h", "US EPA drive schedule; our sum"),
     ("jakarta_kmh", 10 / ((PF["tomtom_min"] + PF["tomtom_s"] / 60) / 60), "Central Jakarta, average km/h, 2025", "TomTom Traffic Index: 26 min 19 s for 10 km"),
     ("jakarta_year", 2025, "Year of TomTom's figure", "TomTom Traffic Index"),
-    ("hot_c", round((PF["hot_f"] - 32) * 5 / 9), "The hot test's temperature, Celsius", "AAA 2019, 95 F"),
-    ("cool_c", round((PF["cool_f"] - 32) * 5 / 9), "AAA's comparison temperature, Celsius", "AAA 2019, 75 F"),
-    ("aaa_cars", PF["aaa_cars"], "Electric cars AAA tested", "AAA 2019"),
-    ("aaa_pct", PF["aaa_hvac_pct"], "Their efficiency fell by, percent", "AAA 2019"),
-    ("aaa_year", 2019, "Year of AAA's report", "AAA 2019"),
-    ("ac_petrol", PF["ac_petrol_pct"], "AC's effect on a petrol car in very hot conditions, more than this percent", "US DOE, Fuel Economy in Hot Weather"),
     # the plant
     ("eta_coal", round(CH["eta_coal"] * 100), "Units of coal heat leaving the plant as electricity", "PLN Statistics 2024, ESDM's Handbook; efficiency.json"),
     ("to_socket", round(CH["coal_to_socket"] * 100), "Units reaching the socket", "PLN Statistics 2024, ESDM's Handbook; efficiency.json"),
@@ -99,8 +93,8 @@ FIG = [
     ("coal_w", round(C["stress"]["all_coal"]["pct_less"]), "Wuling, all coal", "Our sum on the ICCT's factors; car.json"),
     ("coal_s", round(CH["stress_same_size"]["all_coal"]["pct_less"]), "Car the Brio's size, all coal", "Our sum; efficiency.json"),
     ("wtt_g", C["brio_wtt_g"], "Grams per km of the Brio's total from extracting, processing and transporting petrol", "ICCT 2023 Table 8: 19.9 g per MJ; 2.4 MJ per km"),
-    ("cap_nowtt_lo", round((CH["stress_same_size"]["cap_lo"]["g_km"] / (small["g_petrol"] - C["brio_wtt_g"]) - 1) * 100), "All-coal car at ESDM's lowest cap, percent above the Brio without its petrol's supply", "Kontan, quoting ESDM; ICCT 2023; our sum"),
-    ("cap_nowtt_hi", round((CH["stress_same_size"]["cap_hi"]["g_km"] / (small["g_petrol"] - C["brio_wtt_g"]) - 1) * 100), "All-coal car at ESDM's highest cap, percent above the Brio without its petrol's supply", "Kontan, quoting ESDM; ICCT 2023; our sum"),
+    ("cap_nowtt_lo", round((CH["stress_same_size"]["cap_lo"]["g_km"] / (small["g_petrol"] - C["brio_wtt_g"]) - 1) * 100), "All-coal car at ESDM's lowest cap, percent above the Brio without its petrol's supply", "ESDM's decision 14.K/TL.04/MEM.L/2023 of 13 January 2023, with Kontan's report of it; ICCT 2023; our sum"),
+    ("cap_nowtt_hi", round((CH["stress_same_size"]["cap_hi"]["g_km"] / (small["g_petrol"] - C["brio_wtt_g"]) - 1) * 100), "All-coal car at ESDM's highest cap, percent above the Brio without its petrol's supply", "ESDM's decision 14.K/TL.04/MEM.L/2023 of 13 January 2023, with Kontan's report of it; ICCT 2023; our sum"),
     ("scaled_frozen", round(CH["scaled_making"]["frozen"]), "Car the Brio's size, grid as in 2024, its making scaled with its energy, percent below the Brio", "Our sum; efficiency.json"),
     ("kwh_l_esdm", CH["petrol_kwh_l"], "Petrol's energy on ESDM's factor, kWh a litre", "ESDM's Handbook; efficiency.json"),
     ("s_grid_less_epa", 1 - CH["same_size"]["grid_kwh"] / CH["brio_epa_kwh"] if "grid_kwh" in CH["same_size"] else None, "Car the Brio's size on the 2024 grid, against the Brio's fuel on the EPA's factor", "US EPA; ICCT; efficiency.json"),
@@ -114,8 +108,8 @@ FIG = [
     ("fee_fast", C["public"]["fee_fast"], "Service fee at a fast public charger, Rp", "ESDM"),
     ("fee_ultra", C["public"]["fee_ultra"], "Service fee at an ultra-fast public charger, Rp", "ESDM"),
     ("brio_price", C["aira"]["brio_lo_m"], "Honda Brio Satya S M/T, on the road Jakarta, Rp million", "Honda Indonesia, read 4 November 2026"),
-    ("cap_more", round(-CH["stress_same_size"]["cap_hi"]["pct_less"]), "All-coal car the Brio's size at ESDM's highest cap, percent above the Brio", "Kontan, quoting ESDM; our sum"),
-    ("cap_less", round(CH["stress_same_size"]["cap_lo"]["pct_less"]), "All-coal car the Brio's size at ESDM's lowest cap, percent below the Brio", "Kontan, quoting ESDM; our sum"),
+    ("cap_more", round(-CH["stress_same_size"]["cap_hi"]["pct_less"]), "All-coal car the Brio's size at ESDM's highest cap, percent above the Brio", "ESDM's decision 14.K/TL.04/MEM.L/2023 of 13 January 2023, with Kontan's report of it; our sum"),
+    ("cap_less", round(CH["stress_same_size"]["cap_lo"]["pct_less"]), "All-coal car the Brio's size at ESDM's lowest cap, percent below the Brio", "ESDM's decision 14.K/TL.04/MEM.L/2023 of 13 January 2023, with Kontan's report of it; our sum"),
     ("scaled_coal", round(CH["scaled_making"]["all_coal"]), "Same car, all coal, its making scaled with its energy, percent below the Brio", "Our sum; efficiency.json"),
     ("batt_g", small["g_battery"], "Making the battery, grams per km, small car", "ICCT 2023"),
     ("replace_lo", C["icct"]["replace_base_lo"], "With one battery replacement, percent below petrol, low", "ICCT 2023"),
@@ -127,6 +121,8 @@ FIG = [
     ("pertamax_100", BL["rounded"]["pertamax_100"], "Brio on Pertamax, Rp per 100 km", "ICCT; Okezone; car.json bill"),
     ("rp_socket", round(C["tariff"]["rp_2200"]), "Rp per kWh at home", "Kompas TV, tariff list"),
     ("rp_pertalite", round(C["pump"]["pertalite"] / E["kwh_l"], -1), "Rp per kWh of energy as Pertalite", "Okezone; US EPA; our sum"),
+    ("rp_pertamax", round(C["pump"]["pertamax"] / E["kwh_l"], -1), "Rp per kWh of energy as Pertamax", "Okezone; US EPA; our sum"),
+    ("pump_pertamax", C["pump"]["pertamax"], "Pertamax, Rp a litre", "Okezone"),
     ("saved_year", BL["saved_year_pertalite"] / 1e6, "Saved a year against Pertalite, Rp million", "car.json bill"),
     ("saved_month", BL["rounded"]["saved_month_pertalite"], "Saved a month, Rp", "car.json bill"),
     ("s_home", CH["bill"]["home_100_r"], "Car the Brio's size at the lower rate, Rp per 100 km", "efficiency.json chain.bill"),
@@ -175,7 +171,7 @@ FIG = [
     # nickel and the parks
     ("ni_share", X["usgs"]["indonesia_t"] / X["usgs"]["world_t"], "Indonesia's share of the world's nickel mined", "USGS"),
     ("ni_year", X["usgs"]["year"], "Year", "USGS"),
-    ("lfp_share", X["ev"]["lfp_known"]["share"], "Electric cars sold known to have no nickel", "Gaikindo via KatadataOTO; CnEVPost; detikOto; DENZA"),
+    ("lfp_share", X["ev"]["lfp_known"]["share"], "Electric cars sold known to have no nickel", "Gaikindo via KatadataOTO; BYD Indonesia's model pages and BYD's Blade battery page; detikOto; DENZA"),
     ("ev_year", X["ev"]["year"], "Year", "Gaikindo via KatadataOTO"),
     ("best_brand", X["ev"]["best"]["brand"], "Best-selling brand", "Gaikindo via KatadataOTO"),
     ("best_model", X["ev"]["best"]["model"], "Best-selling model", "Gaikindo via KatadataOTO"),
@@ -221,6 +217,14 @@ FIG = FIG0 + [
     ("same_money_km", round(dict((x[0], x[1]) for x in FIG0)["pertalite_100"] / dict((x[0], x[1]) for x in FIG0)["home_100"] * 100, -1), "On the money that takes the Brio 100 km on Pertalite, the Wuling goes, km", "Our sum: the bill's two figures"),
     ("saved_day", round(dict((x[0], x[1]) for x in FIG0)["saved_year"] * 1e6 / 365, -3), "That year's saving, per day, Rp", "Our sum: divided by 365"),
     ("price_gap", round(dict((x[0], x[1]) for x in FIG0)["air_price"] - dict((x[0], x[1]) for x in FIG0)["brio_price"]), "The Wuling's list price above the cheapest Brio's, Rp million", "Our sum: Otosia; Honda Indonesia"),
+    # the Atto 1's extra price over the cheapest Brio, in years of a Brio-size car's saving at each rate (the Brio's pump bill
+    # per 100 km is the home bill over its ratio; the ICCT's kilometres a year)
+    ("atto_years_lo", (C["atto"]["rp_lo_m"] - D0["brio_price"]) * 1e6 / ((CH["bill"]["home_100"] / CH["bill"]["home_ratio"] - CH["bill"]["home_100"]) * D0["km_year"] / 100),
+     "BYD Atto 1 above the cheapest Brio, years of a Brio-size car's saving, lower rate", "Our sum: car.json atto; Honda Indonesia; efficiency.json chain.bill; ICCT 2023"),
+    ("atto_years_hi", (C["atto"]["rp_lo_m"] - D0["brio_price"]) * 1e6 / ((CH["bill"]["big_100"] / CH["bill"]["big_ratio"] - CH["bill"]["big_100"]) * D0["km_year"] / 100),
+     "Same, at the higher rate", "Our sum: car.json atto; Honda Indonesia; efficiency.json chain.bill; ICCT 2023"),
+    ("catch_up_years", (D0["air_price"] - D0["brio_price"]) / D0["saved_year"],
+     "The Wuling's extra price over the cheapest Brio, in years of its saving", "Our sum: Otosia; Honda Indonesia; car.json bill"),
     # shares said as percentages (the owner, 2026-11-06): our divisions on the records above, in percent
     ("share_2025", C["market"]["share_2025_pct"], "New cars sold that were electric, 2025, percent", "Jawa Pos, from Gaikindo; car.json market"),
     ("share_2026", 100 * C["market"]["share_jan_sep_2026"], "New cars sold that were electric, Jan to Sep 2026, percent", "Jawa Pos and Gaikindo; car.json market"),
@@ -247,10 +251,6 @@ FIG = FIG0 + [
 EA = json.loads((HERE.parents[2] / "docs/energy-transition/ev-air-results.json").read_text())
 EI = json.loads((HERE.parents[2] / "cases/energy-transition/pipeline/ev_air_inputs.json").read_text())
 FIG += [
-    ("ev_first_year", 2019, "First year of the sales record", "Gaikindo, via Jawa Pos; ev_air_inputs.json"),
-    ("ev_sold_first", EI["bev_wholesale"]["values"]["2019"], "Battery-electric cars sold that year", "Gaikindo, via Jawa Pos and Databoks; ev_air_inputs.json"),
-    ("ev_jk_year", 2026, "Year of Jakarta's electric share", "The air study, A-2"),
-    ("ev_jk_upper", EA["A2_jakarta_2026"]["upper_doubled"], "Electric cars' share of the cars registered in Jakarta, 2026, upper bound (doubled for cars off the road)", "Bapenda DKI; Korlantas; BPS DKI; the air study, A-2"),
     ("inv_year", EI["inventory"]["base_year"], "Year of Jakarta's emission inventory", "DLH DKI Jakarta with Vital Strategies (2020)"),
     ("cars_road", EA["B1"]["cars_share_of_road_base"], "Passenger cars' share of road traffic's NOx in Jakarta, by subtraction", "DLH DKI Jakarta with Vital Strategies (2020); our subtraction"),
     ("trucks_road", EI["inventory"]["trucks_pct_of_road"], "Trucks' share of road traffic's NOx in Jakarta, percent", "DLH DKI Jakarta with Vital Strategies (2020), p. 37"),
@@ -261,8 +261,8 @@ FIG += [
     ("c2_lo", EA["C2_sensitivity"]["without_2020_pct"], "Smallest change the satellite could tell apart from year-to-year swings, low reading (without 2020), percent", "The air study, C-2 (sensitivity)"),
     ("c2_hi", EA["C2"]["pct"], "The same, the plan's reading, percent", "The air study, C-2"),
     ("ea1_pass", EA["EA1"]["pass"], "EA-1: electric vehicles enough to show in Jakarta's air", "The air study"),
-    ("nonex_lo", EI["oecd_nonexhaust"]["pm10_less_lo"], "Electric vehicles' brake, tyre and road dust (PM10), percent less than petrol and diesel, low", "OECD (2020), p. 9"),
-    ("nonex_hi", EI["oecd_nonexhaust"]["pm10_less_hi"], "The same, high", "OECD (2020), p. 9"),
+    ("c3_gen", EA["C3"]["cars_generous"], "Share of Jakarta's cars that would have to be electric before the satellite could tell, most generous reading (above 1: more than all of them)", "The air study, C-3"),
+    ("road_share", EA["B1"]["road_share_of_all_nox"], "Road traffic's share of all of Jakarta's nitrogen oxides", "DLH DKI Jakarta with Vital Strategies (2020), p. 4: 68,694 of 106,068 tonnes"),
 ]
 (HERE / "figures.json").write_text(json.dumps({"figures": [{"id": i, "value": v, "label": l, "source": s} for i, v, l, s in FIG]}, indent=1, ensure_ascii=False) + "\n")
 print(len(FIG), "figures")

@@ -1,8 +1,11 @@
 /* How clean is your electric car, really? The pictures, cued to the narration: every scene starts and ends on a line (V.at,
+
  * V.end) or a spoken word (V.word), so the screen follows the voice; every figure comes from figures.json (V.F).
  * Deterministic only: no clock, no Math.random, no callbacks while seeking. Pictures stay between y 100 and 820; the left
  * margin is x 110. On-screen source lines say where each figure comes from.
  */
+// a number to the nearest half, written as people say it: 4.5 -> "4½", 5 -> "5"
+const halves = (x) => { const h = Math.round(x * 2) / 2; return Number.isInteger(h) ? String(h) : `${Math.floor(h)}½`; };
 (function () {
   const V = window.V, S = V.S, tl = V.tl, D = V.D, $ = V.$;
   const { at, end, word, F, nf, dec, scene, layer, box, T, svgEl, el, on, off, win, fade, pop, grow, draw, headline, hero, callout, label, image, kinetic, addU, label3d, laserBar, COL, rgba, mix, gmod } = V;
@@ -127,6 +130,106 @@
   const things = (g, kind, x, y, s, n, a, toneA, toneB, t0, t1, o) => { o = o || {}; const gap = o.gap == null ? s * 0.16 : o.gap, step = o.step || 0.14; let px = x;
     for (let i = 0; i < n; i++) { const gi = svgEl("g", {}, g); px += THING[kind](gi, px, y, s, TONE[i < a ? toneA : toneB], i) + gap; on(gi, t0 + i * step, t1, { y: 10, in: 0.25 }); } };
   const blink = (e, t0, t1) => { for (let t = t0, v = 1; t < t1 - 0.05; t += 0.53, v = 1 - v) tl.set(e, { opacity: v }, t); };
+  // <<part:helpers>>
+  // ── pictures that act: a figure is shown happening as it is said, not left as a still chart (the review of 6 November 2026) ──
+  // a bar whose end can slide along its scale: the front face is true to the scale at every moment and the depth stays the
+  // same (scaling a whole block would squash its side face). S.to(w, t, d) moves the end to w
+  let nSlider = 0;
+  const slider = (g, x, y, wMax, h, cls, o) => { o = o || {};
+    const Dp = o.depth == null ? Math.max(6, Math.min(16, Math.round(h * 0.26))) : o.depth, tone = FACE[cls], b = svgEl("g", { class: "block " + cls }, g), w0 = o.w0 || 0, id = "sl-" + ++nSlider;
+    const floor = tone ? svgEl("rect", { x: x + 4, y: y + h - 3, width: w0 + Dp, height: Math.min(22, Math.max(8, h * 0.3)), rx: 4, class: "b-floor", filter: "url(#f-floor)" }, b) : null;
+    const topD = "M" + x + " " + y + "L" + (x + Dp) + " " + (y - Dp) + "H" + (x + wMax + Dp) + "L" + (x + wMax) + " " + y + "Z";
+    svgEl("path", { d: topD }, svgEl("clipPath", { id }, $("#fx defs")));
+    const top = svgEl("path", { d: topD, class: "b-top" }, svgEl("g", { "clip-path": "url(#" + id + ")" }, b));
+    const side = svgEl("path", { d: "M" + (x + wMax) + " " + y + "L" + (x + wMax + Dp) + " " + (y - Dp) + "V" + (y + h - Dp) + "L" + (x + wMax) + " " + (y + h) + "Z", class: "b-side" }, b);
+    const front = svgEl("rect", { x, y, width: w0, height: h, class: "b-front" }, b), edge = tone ? svgEl("rect", { x, y, width: w0, height: Math.max(1.5, h * 0.03), class: "b-edge" }, b) : null;
+    if (tone) { front.setAttribute("fill", "url(#face-" + cls + ")"); top.setAttribute("fill", tone[3]); side.setAttribute("fill", tone[4]); }
+    gsap.set([top, side], { x: w0 - wMax });
+    if (o.t != null) { gsap.set(b, { autoAlpha: 0 }); tl.to(b, { autoAlpha: 1, duration: 0.2 }, o.t); }     // hidden until it is first used
+    const S = { g: b, x, y, h, w: w0,
+      to(w, t, d, ease) { ease = ease || "power2.out";
+        tl.to([top, side], { x: w - wMax, duration: d, ease }, t); tl.to(edge ? [front, edge] : front, { attr: { width: w }, duration: d, ease }, t);
+        if (floor) tl.to(floor, { attr: { width: w + Dp }, duration: d, ease }, t);
+        S.w = w; return S; } };
+    return S; };
+  // a number that counts where it stands (drawn by CSS, so a frame needs no script): C.to(v, t, d) counts on to v, and
+  // C.ride(x, t, d) carries it along with a bar's end. o.pre, o.post: its fixed words; o.kind "small" (whole numbers under a
+  // thousand), "" (thousands with their comma) or "tenth" (one decimal: the value is given in tenths)
+  const counter = (parent, x, y, v0, o) => { o = o || {};
+    const b = box(parent, "cnt " + (o.cls || ""), (o.pre || "") + "<span class='n" + (o.kind == null ? " small" : o.kind ? " " + o.kind : "") + "'></span>" + (o.post || ""), x, y), n = b.querySelector(".n");
+    gsap.set(n, { "--v": v0 });
+    const C = { box: b, v: v0, x,
+      to(v, t, d, ease) { tl.fromTo(n, { "--v": C.v }, { "--v": v, duration: d, ease: ease || "power2.out", immediateRender: false }, t); C.v = v; return C; },
+      ride(x1, t, d, ease) { tl.to(b, { x: x1 - x, duration: d, ease: ease || "power2.out" }, t); return C; } };
+    return C; };
+  // a unit of energy, the same whatever fuel it came from: a small glowing square. fly: it goes from a to b in a low arc,
+  // from t for d seconds, and stays there (o.gone: it goes out as it lands)
+  const unit = (g, s, fill) => { s = s || 26; const u = svgEl("g", {}, g);
+    svgEl("rect", { x: -s / 2, y: -s / 2, width: s, height: s, rx: s * 0.24, fill: fill || "#8FEFFF", filter: "url(#f-glow)" }, u);
+    svgEl("rect", { x: -s / 2 + 3, y: -s / 2 + 3, width: s - 6, height: s - 6, rx: s * 0.18, fill: "#E9FBFF", opacity: 0.9 }, u);
+    gsap.set(u, { autoAlpha: 0 }); return u; };
+  const fly = (u, a, b, t, d, o) => { o = o || {}; const top = Math.min(a[1], b[1]) - (o.lift == null ? 50 : o.lift);
+    tl.set(u, { x: a[0], y: a[1] }, t); tl.to(u, { autoAlpha: 1, duration: 0.12 }, t);
+    tl.to(u, { x: b[0], duration: d, ease: "none" }, t);
+    tl.to(u, { y: top, duration: d * 0.45, ease: "power1.out" }, t); tl.to(u, { y: b[1], duration: d * 0.55, ease: "power1.in" }, t + d * 0.45);
+    if (o.gone) tl.to(u, { autoAlpha: 0, duration: 0.15 }, t + d - 0.05);
+    return u; };
+  // a solid box lit from the upper left, like the bars: its front at (x, y), w by h, its depth running back and up to the right
+  const box3 = (g, x, y, w, h, d, c) => {
+    poly(g, [[x, y], [x + d, y - d], [x + w + d, y - d], [x + w, y]], c[0]);
+    poly(g, [[x + w, y], [x + w + d, y - d], [x + w + d, y + h - d], [x + w, y + h]], c[2]);
+    svgEl("rect", { x, y, width: w, height: h, fill: c[1] }, g); };
+  // a coal power station, standing on y: a boiler house with lit windows, a turbine hall with the mouth its coal goes in by,
+  // a banded chimney. It returns where the coal goes in and where the smoke leaves
+  const plant2d = (g, x, y, s) => { const c = ["#A9B4C3", "#6F7B8C", "#3B4452"], d = s * 0.09;
+    svgEl("ellipse", { cx: x + s * 0.8, cy: y + 4, rx: s * 0.86, ry: s * 0.07, fill: "#000", opacity: 0.4, filter: "url(#f-floor)" }, g);
+    const cw = s * 0.11, cx = x + s * 0.06, ch = s * 1.16;                                    // the chimney
+    box3(g, cx, y - ch, cw, ch, d * 0.5, ["#D5DCE6", "#AEB8C6", "#5C6675"]);
+    [0.1, 0.24].forEach((k) => svgEl("rect", { x: cx, y: y - ch + ch * k, width: cw, height: ch * 0.07, fill: "#C8463A" }, g));
+    box3(g, x + s * 0.3, y - s * 0.78, s * 0.5, s * 0.78, d, c);                              // the boiler house
+    for (let i = 0; i < 4; i++) svgEl("rect", { x: x + s * 0.36, y: y - s * 0.66 + i * s * 0.15, width: s * 0.3, height: s * 0.035, rx: 2, fill: "#FFC766" }, g);
+    box3(g, x + s * 0.8, y - s * 0.42, s * 0.62, s * 0.42, d, ["#8E99A9", "#5B6676", "#2F3743"]);   // the turbine hall
+    const mx = x + s * 0.9, my = y - s * 0.2;
+    svgEl("rect", { x: mx, y: my, width: s * 0.2, height: s * 0.2, rx: 3, fill: "#120C08" }, g);
+    const glow = svgEl("rect", { x: mx + 3, y: my + 3, width: s * 0.2 - 6, height: s * 0.2 - 3, rx: 3, fill: "#FF8A2A", opacity: 0.25, filter: "url(#f-glow)" }, g);
+    return { mouth: [mx + s * 0.1, my + s * 0.1], top: [cx + cw / 2, y - ch - 6], glow }; };
+  // what a petrol car has and an electric car has in its place: an engine, a battery (drawn round their own middle)
+  const engine2d = (g, s) => { const e = svgEl("g", {}, g), c = TONE.gas;
+    box3(e, -s * 0.5, -s * 0.2, s, s * 0.5, s * 0.1, c);
+    for (let i = 0; i < 3; i++) box3(e, -s * 0.42 + i * s * 0.3, -s * 0.42, s * 0.22, s * 0.22, s * 0.06, ["#FFE8BF", "#D99A3A", "#7A4C14"]);
+    svgEl("circle", { cx: -s * 0.3, cy: s * 0.08, r: s * 0.13, fill: "#7A4C14", stroke: "#FFE8BF", "stroke-width": 2 }, e);
+    gsap.set(e, { autoAlpha: 0 }); return e; };
+  const battery2d = (g, s) => { const e = svgEl("g", {}, g), w = s, h = s * 0.46, k = h / 40;
+    svgEl("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: h * 0.2, fill: "#0B141D", stroke: "#9FDBE8", "stroke-width": 3 }, e);
+    svgEl("rect", { x: w / 2 + 2, y: -h * 0.22, width: h * 0.16, height: h * 0.44, rx: 2, fill: "#9FDBE8" }, e);
+    svgEl("rect", { x: -w / 2 + 6, y: -h / 2 + 6, width: w - 12, height: h - 12, rx: h * 0.12, fill: "url(#face-cy)" }, e);
+    svgEl("polygon", { points: [[5, -14], [-9, 3], [0, 3], [-5, 14], [10, -4], [1, -4]].map(([px, py]) => (px * k).toFixed(1) + "," + (py * k).toFixed(1)).join(" "), fill: "#FFFFFF", stroke: "#0B141D", "stroke-width": 1.5 }, e);
+    gsap.set(e, { autoAlpha: 0 }); return e; };
+  // a home electricity meter: a counter of five wheels, the last of which can turn on by one (roll), and the disc whose mark
+  // runs past as power is used (spin: n times from t, each taking d)
+  let nMeter = 0;
+  const meter2d = (g, x, y, w) => { const m = svgEl("g", {}, g), h = w * 1.06, cw = w * 0.115, chh = w * 0.19, wx = x + w * 0.1, wy = y + h * 0.24, id = "mt-" + ++nMeter;
+    svgEl("rect", { x: x + 6, y: y + h - 6, width: w, height: 18, rx: 8, fill: "#000", opacity: 0.45, filter: "url(#f-floor)" }, m);
+    svgEl("rect", { x, y, width: w, height: h, rx: w * 0.08, fill: "#1A2330", stroke: "#8C9BB0", "stroke-width": 3 }, m);
+    svgEl("rect", { x: x + w * 0.06, y: y + h * 0.06, width: w * 0.88, height: h * 0.1, rx: 4, fill: "#263243" }, m);
+    svgEl("rect", { x: wx - 8, y: wy - 8, width: cw * 5 + 16 + w * 0.2, height: chh + 16, rx: 8, fill: "#0B1118", stroke: "#3A4A5E", "stroke-width": 2 }, m);
+    svgEl("rect", { x: wx, y: wy, width: cw * 5, height: chh, fill: "#EEF3F8" }, svgEl("clipPath", { id }, $("#fx defs")));
+    const wheels = svgEl("g", { "clip-path": "url(#" + id + ")" }, m), digit = (i, txt, dy) => { const t = svgEl("text", { x: wx + cw * (i + 0.5), y: wy + chh * 0.76 + dy, "text-anchor": "middle", class: "meter-digit" }, i === 4 ? last : wheels); t.textContent = txt; t.style.fontSize = (chh * 0.78).toFixed(1) + "px"; return t; };
+    for (let i = 0; i < 5; i++) svgEl("rect", { x: wx + cw * i + 1.5, y: wy, width: cw - 3, height: chh, fill: i === 4 ? "#FFD9D2" : "#EEF3F8" }, wheels);
+    const last = svgEl("g", {}, wheels);
+    for (let i = 0; i < 4; i++) digit(i, "0", 0);
+    digit(4, "0", 0); digit(4, "1", chh);
+    const unitT = svgEl("text", { x: wx + cw * 5 + 14, y: wy + chh * 0.72, class: "meter-unit" }, m); unitT.textContent = "kWh";
+    const sx = x + w * 0.14, sw = w * 0.72, sy = y + h * 0.66, id2 = "mt-" + ++nMeter;
+    svgEl("rect", { x: sx, y: sy, width: sw, height: h * 0.11, rx: 4, fill: "#0B1118", stroke: "#3A4A5E", "stroke-width": 2 }, m);
+    svgEl("rect", { x: sx + 3, y: sy + 3, width: sw - 6, height: h * 0.11 - 6 }, svgEl("clipPath", { id: id2 }, $("#fx defs")));
+    const slot = svgEl("g", { "clip-path": "url(#" + id2 + ")" }, m);
+    svgEl("rect", { x: sx + 3, y: sy + h * 0.035, width: sw - 6, height: h * 0.04, fill: "#C9D1DC" }, slot);
+    const mark = svgEl("rect", { x: sx - 30, y: sy + h * 0.035, width: 26, height: h * 0.04, fill: "#C8463A" }, slot);
+    return { g: m, w, h,
+      roll(t, d) { tl.to(last, { y: -chh, duration: d || 0.5, ease: "power2.inOut" }, t); },
+      spin(t, n, d) { for (let i = 0; i < n; i++) tl.fromTo(mark, { x: 0 }, { x: sw + 34, duration: d, ease: "none", immediateRender: false }, t + i * d); } }; };
+  // <</part:helpers>>
   function searchAsk(parent, ids, o) {
     const k = (o.size || 42) / 42, u = (n) => n * k, tOut = o.out;
     ids.forEach((id) => V.nosub(id));
@@ -306,7 +409,7 @@
       tl.fromTo(f, { strokeDashoffset: 0 }, { strokeDashoffset: -216 * Math.ceil((t1 - t - d) / 1.4), duration: t1 - t - d, ease: "none" }, t + d);
     };
     lay("coal", "band-coal", tC, 1.6); lay("gas", "band-gas", tG, 1.3); lay("clean", "band-clean", tH, 1.1);
-    tag(m, "", "Indonesia's public grid, " + F("grid_year"), LX, 120, t0 + 0.2, null, {});
+    tag(m, "", "Indonesia's public grid, " + F("grid_year") + " · a national average over the year", LX, 120, t0 + 0.2, null, { w: 900 });
     logo(m, "pln", LX, 172, 40, 54, tC + 1.0, null);
     tag(m, "", "PLN, the state power company, and the power it buys", LX + 54, 178, tC + 1.0, null, { w: 900, cls: "small-tag" });
     // the labels stand on the bands' straight first stretch
@@ -327,17 +430,44 @@
     car(m, "wuling", 1240, 370, 570, tS0, null);
     src(t0, t1, "ESDM, Handbook of Energy and Economic Statistics of Indonesia · Photo, background removed: Andra Febrian, CC BY-SA 4.0");
   }
+  // <<part:cable3>>
   {
-    // the car and its use: the number the rest of the chapter rests on
-    const t0 = at("cable.3", -0.3), t1 = at("cable.4", -0.3), m = scene(t0, t1, "push");
-    car(m, "wuling", 900, 230, 880, t0 + 0.1, null);
+    // [cable-unit] the car and its use, the number the rest of the chapter rests on: 13.9 kWh landing as 14 units; one unit
+    // ticks on a home meter while the car's battery sign fills with it; then the car drives about 7 km on it and the sign
+    // empties (the review of 6 November 2026, EC-8: "one unit ticks on a home meter and the Wuling drives 7 km on it")
+    const t0 = at("cable.3", -0.3), t1 = at("cable.4", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
+    const tR = word("cable.3", "research", -0.3), tN = word("cable.3", "estimates", -0.1), tK = word("cable.3", "kilowatt", -0.2), tKm = word("cable.3", "kilometres.", -0.1);
+    const tTh = word("cable.3", "That's", -0.3), tU = word("cable.3", "unit", -0.2), tBl = word("cable.3", "bill", -0.3), tOne = word("cable.3", "one", -0.2), tCr = word("cable.3", "carries", -0.2), tEnd = word("cable.3", "kilometres.", 0.3, 2);
+    const KW = F("wuling_kwh"), KM = Math.round(100 / KW);
+    // the car, named, while it is introduced (drifting slowly), then it makes way for the meter and the drive
+    const ph = car(m, "wuling", 900, 230, 880, t0 + 0.1, tTh + 0.6); V.drift(ph, t0 + 0.8, tTh + 0.6, 440, 300);      // (an html picture: the origin is its own centre)
     logo(m, "wuling", LX, 200, 90, 80, t0 + 0.3, null);
     tag(m, "A small electric car", "Wuling Air EV", LX + 110, 206, t0 + 0.3, null, {});
-    const tN = word("cable.3", "estimates", -0.1);
-    hero(m, LX, 330, F("wuling_kwh").toFixed(1), { unit: "kWh", sub: "for every 100 km, on the estimate of the International Council on Clean Transportation (ICCT)", color: "accent", size: 170, w: 740 }, tN, null);
-    tag(m, "kWh: the unit on your electricity bill", "One of them carries this car about 7 km", LX, 690, word("cable.3", "unit", -0.3), null, { w: 760, cls: "means" });
-    src(t0, t1, "ICCT, 2023");
+    tag(m, "A research group", "International Council on Clean Transportation", LX, 318, tR, null, { w: 760 });
+    hero(m, LX, 420, KW.toFixed(1), { unit: "kWh", sub: "for every 100 km, on its estimate", color: "accent", size: 150, w: 740 }, tN, null);
+    // the 13.9 as units: fourteen squares land one by one, the last one 90% full
+    const nU = Math.ceil(KW), UX = (i) => LX + 22 + i * 50, UY = 690, us = [];
+    for (let i = 0; i < nU; i++) { const u = unit(g, 40); if (i === nU - 1) gsap.set(u, { scaleX: KW - (nU - 1) }); us.push(u);
+      fly(u, [UX(i), UY - 44], [UX(i), UY], tK + (i * (tKm + 0.3 - tK)) / nU, 0.35, { lift: 0 }); }
+    say(g, LX, UY + 66, "each square: 1 kWh", "row", "start", tKm + 0.3);
+    // that's the unit on your bill: a home meter comes in, one square flies into it, its disc runs and its last wheel turns
+    const MX = 1500, MY = 136, M = meter2d(g, MX, MY, 250); on(M.g, tTh + 0.3, null, { y: 12, in: 0.5 });
+    fly(us[0], [UX(0), UY], [MX + 125, MY + 150], tU, 0.7, { lift: 140, gone: true });
+    M.spin(tU + 0.6, 2, 0.45); M.roll(tBl, 0.5);
+    say(g, MX + 125, MY + 304, "1 kWh on your meter", "lbl2 ink", "middle", tBl + 0.2);
+    // one of them carries it about 7 km: the car's battery sign fills with that unit, then it drives and the sign empties
+    { const RD = model("road", { x: 0, z: 0, len: 15, w: 3.2, on: 1, drop: 0, roll: 0 }, tTh, t1), V2 = 5.0, dD = tEnd - tCr;
+      const CR = model("drive", { x: 0.4, z: 0, scale: 1, on: 1, drop: 0, paint: 0xeef3f8, t: 0, roll: 0, gauge: 1, charge: 0 }, tTh, t1);
+      shot(tTh, t1, { tx: 0.4, ty: 0.9, tz: 0, dist: 21, az: 8, el: 10, fov: 30, shiftX: 0.34, shiftY: 0.15 }, { az: 14 }, { fin: 0.7, fout: 0.5 });
+      tl.to(CR, { charge: 1, duration: tBl + 0.4 - (tU + 0.6), ease: "none" }, tU + 0.6);
+      tl.fromTo([RD, CR], { roll: 0 }, { roll: V2 * dD, duration: dD, ease: "power1.inOut", immediateRender: false }, tCr);
+      tl.fromTo(CR, { t: 0 }, { t: t1 - tTh, duration: t1 - tTh, ease: "none", immediateRender: false }, tTh);
+      tl.to(CR, { charge: 0, duration: dD, ease: "power1.inOut" }, tCr); }
+    say(g, 1040, 578, "On that one unit", "lbl2 ink", "start", tOne);
+    const ck = counter(m, 1040, 596, 0, { post: "<small>km</small>", cls: "cy big" }); on(ck.box, tOne + 0.1, null, { in: 0.3 }); ck.to(KM, tCr, tEnd - tCr, "power1.inOut");
+    src(t0, t1, "ICCT, 2023 · Photo, background removed: Andra Febrian, CC BY-SA 4.0");
   }
+  // <</part:cable3>>
   {
     // a year of driving: a heap of coal and a heap of petrol, each cube ten of its own unit
     const t0 = at("cable.4", -0.3), t1 = at("cable.5", -0.3);
@@ -374,10 +504,10 @@
     V.kinetic(mC, "twins.1", { x: LX, y: 230, w: 1560, size: 76, em: ["rupiah", "dollars.", "energy,", "kilowatt-hours."] });
   }
   {
-    // the Brio takes 4.8 times the Wuling's energy; but it is the bigger car
+    // the Brio takes 4.7 times the Wuling's energy (the record's ratio, EC-16); but it is the bigger car
     const t0 = at("twins.2", -0.3), t1 = at("twins.3", -0.3), m = scene(t0, t1), g = layer(t0, t1);
     const tN = word("twins.2", "Brio", -0.3), tS = word("twins.2", "smaller", -0.4), tP = word("twins.2", "power", -0.3);
-    hero(m, LX, 110, F("mj_gap").toFixed(1) + "×", { color: "hot", size: 130, w: 310 }, tN, null);
+    hero(m, LX, 110, F("wuling_gap").toFixed(1) + "×", { color: "hot", size: 130, w: 310 }, tN, null);
     tag(m, "The Brio's energy for every kilometre", "against the Wuling's, on the council's figures", 440, 136, tN + 0.2, null, { w: 900, cls: "amber" });
     tag(m, "", "But that's not a fair race", 440, 232, word("twins.2", "fair", -0.4), null, { w: 900, cls: "means" });
     const ground = 690, wB = 680, wW = 490;
@@ -391,7 +521,7 @@
     hb(g, 1170, yB, F("air_kw") * K, 44, "cy", tS + 0.15, 0.8, { sparks: 3 });
     say(g, LX + F("brio_kw") * K + 28, yB + 32, "Power: " + F("brio_kw") + " kW", "val", "start", tS + 0.6);
     say(g, 1170 + F("air_kw") * K + 28, yB + 32, "Power: " + F("air_kw") + " kW", "val", "start", tS + 0.7);
-    src(t0, t1, "ICCT, 2023 · Photos, background removed: Wilzz99, Andra Febrian, CC BY-SA 4.0");
+    src(t0, t1, "ICCT, 2023; US EPA's energy per litre · Photos, background removed: Wilzz99, Andra Febrian, CC BY-SA 4.0");
   }
   {
     // a fairer test: the same car, in two paints
@@ -437,9 +567,11 @@
     hero(m, HX + 262, 284, r1(F("twin_min")) + "×", { sub: "at the lowest", color: "accent", size: 62, w: 190 }, tL, null);
     // what 3.6 times means: the same energy, how far each twin goes
     tag(m, "That means", "On the same energy", HX, 468, tT, null, { w: 450, cls: "means" });
-    const KM = 1.14, kmP = 100 * KM, kmE = F("twin_km") * KM;
-    hb(g, HX, 586, kmP, 44, "gas", tT + 0.3, 0.6, { sparks: 2 }); say(g, HX + kmP + 28, 618, "petrol twin: 100 km", "lbl2 ink", "start", tT + 0.7);
-    hb(g, HX, 668, kmE, 44, "cy", tT + 0.9, 0.9, { sparks: 3 }); say(g, HX, 752, "electric twin: about " + F("twin_km") + " km", "lbl2 ink", "start", tT + 1.5);
+    // each bar runs out as its distance is said, its kilometres counting with it (the review of 6 November 2026: no still
+    // chart under the figures)
+    const KM = 1.14, kmP = 100 * KM, kmE = F("twin_km") * KM, tH = word("twins.5", "hundred", -0.2), tEl = word("twins.5", "electric", -0.2), dE = Math.max(1.0, word("twins.5", String(F("twin_km")), 0.1) - tEl);
+    hb(g, HX, 586, kmP, 44, "gas", tH, 1.0, { sparks: 2 }); const cP = counter(m, HX + kmP + 28, 596, 0, { pre: "<i>petrol twin:</i>", post: "<small>km</small>", cls: "lbl" }); on(cP.box, tH, null, { in: 0.3 }); cP.to(100, tH, 1.0);
+    hb(g, HX, 668, kmE, 44, "cy", tEl, dE, { sparks: 3 }); const cE = counter(m, HX, 730, 0, { pre: "<i>electric twin: about</i>", post: "<small>km</small>", cls: "lbl" }); on(cE.box, tEl, null, { in: 0.3 }); cE.to(F("twin_km"), tEl, dE);
     src(t0, t1, "fueleconomy.gov, model years " + F("twin_first_year") + " on, each model's latest shared year · two name pairs matched by hand");
   }
   {
@@ -472,7 +604,7 @@
   // ═════════════ 4 · where the petrol's energy goes ═════════════
   {
     // a hundred cubes of a petrol car's fuel energy: what reaches the wheels lifts out; the rest turns to heat
-    const t0 = at("heat.1", -0.5), t1 = at("heat.4", -0.4);
+    const t0 = at("heat.1", -0.5), t1 = at("heat.4", -0.3);
     const nC = Math.round(F("wheels_city") * 100), nB = Math.round(F("wheels_city") * F("brakes_city") * 100);
     const LS = [{ from: 0, to: nC, style: "cyan", k: 0, lift: 0.5 }, { from: nC, to: 100, style: "coral", k: 0 }, { from: 0, to: nB, style: "amber", k: 0, lift: 0.5 }];
     const W = addU({ kind: "waffle", n: 100, cols: 10, size: 0.86, gap: 0.12, x: 0, z: 0, show: 0, style: "slate", paint: LS }, t0, t1);
@@ -557,8 +689,8 @@
   }
   {
     // what pushed the car along: four bars, each out of a hundred
-    const t0 = at("heat.5", -0.3), t1 = at("heat.6", -0.4), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 460, K = 12.2, H = 62;
-    const tC = word("heat.5", "town", -0.3), tP = word("heat.5", "petrol", -0.2), tE = word("heat.5", "electric", -0.2), tH = word("heat.5", "So", -0.2, 2);
+    const t0 = at("heat.4", -0.3), t1 = at("heat.5", -0.4), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 460, K = 12.2, H = 62;
+    const tC = word("heat.4", "town", -0.3), tP = word("heat.4", "petrol", -0.2), tE = word("heat.4", "electric", -0.2), tH = word("heat.4", "So", -0.2, 2);
     headline(m, "Only the energy that *pushed the car along*, against air and tyres", LX, 106, { size: 50, w: 1560, accent: COL.accent, step: 0.04 }, t0 + 0.1, null);
     say(g, X0, 214, "Percent of its energy", "head", "start", t0 + 0.8);
     const row = (y, name, v, cls, nc, t) => { on(block(g, X0, y, 100 * K, H, "track"), t - 0.2, null, { in: 0.3 }); say(g, 420, y + 42, name, "lbl2 ink", "end", t); hb(g, X0, y, v * K, H, cls, t, 0.8); say(g, X0 + v * K + 30, y + 48, v + "%", "mid " + nc, "start", t + 0.7); };
@@ -573,8 +705,8 @@
   }
   {
     // a day's driving: the Brio's loss against the Wuling's whole day, on one scale
-    const t0 = at("heat.6", -0.4), t1 = at("heat.7", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 520, K = 46;
-    const L = F("day_lost"), Wd = F("day_wuling"), tB = word("heat.6", "Brio", -0.3), tW = word("heat.6", "That", -0.2), tD = word("heat.6", "Wuling", 0);
+    const t0 = at("heat.5", -0.4), t1 = at("heat.6", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 520, K = 46;
+    const L = F("day_lost"), Wd = F("day_wuling"), tB = word("heat.5", "Brio", -0.3), tW = word("heat.5", "That", -0.2), tD = word("heat.5", "Wuling", 0);
     tag(m, "A day's driving", F("km_day") + " km: ICCT's " + nf(F("km_year")) + " km a year, by the day", LX, 118, t0 + 0.2, null, { w: 900 });
     car(m, "brio", 110, 200, 370, t0 + 0.3, null, { from: -60 });
     car(m, "wuling", 150, 470, 290, tW - 0.5, null, { from: -60 });
@@ -596,31 +728,8 @@
     src(t0, t1, "ICCT; US EPA; our sum · Photos, background removed: Wilzz99, Andra Febrian, CC BY-SA 4.0");
   }
   {
-    // in the heat, with the AC on: two sources, not one test, so no shared scale
-    const t0 = at("heat.4", -0.4), t1 = at("heat.5", -0.3), m = scene(t0, t1, "push");
-    const tA = word("heat.4", "costs", -0.2), tE = word("heat.4", "electric", -0.4), tP = word("heat.4", "petrol", -0.3), tL = word("heat.4", "electric", -0.3, 2);
-    // until the figures come in: two cars on a hot day, the electric one where its figure will be and the petrol one where
-    // its figure will be; the sun on them, heat shimmering over their roofs, and cool air circling in both cabins once the
-    // air conditioning is named (the owner, 2026-11-06)
-    { const tOff = tE + 0.1, tAC = word("heat.4", "air", -0.1), CS = 1.1;
-      const SUNa = model("sun", { x: 2.6, y: 6.3, z: -7, scale: 1.0, on: 1, drop: 0, t: 0 }, t0, tOff);
-      const CARS = [[-3.7, 0xeef3f8, { batt: 1, charge: 0.8 }], [4.0, 0x9aa5b4, {}]].map(([x, paint, o]) => model("drive", Object.assign({ x, z: 0, rot: -12, scale: CS, on: 1, drop: 0, paint, t: 0, xray: 0.6, cool: 0 }, o), t0, tOff));
-      const HZ = CARS.map((c) => model("shimmer", { x: c.x - 0.3, y: 1.62 * CS, z: 0, n: 5, w: 3.0, h: 1.9, cw: 0.55, color: 0xffb080, on: 1, drop: 0, k: 0.75, t: 0 }, t0, tOff));
-      tl.fromTo([SUNa, ...CARS, ...HZ], { t: 0 }, { t: tOff - t0, duration: tOff - t0, ease: "none", immediateRender: false }, t0);
-      tl.to(CARS, { cool: 1, duration: 0.8 }, tAC);
-      shot(t0, tOff, { tx: 0.3, ty: 1.9, tz: 0, dist: 21, az: -3, el: 11, fov: 30, shiftX: 0.04, shiftY: 0.07 }, { az: 4 }, { fin: 0.6, fout: 0.5 });
-      lab("<small>Electric car</small>", -3.7, 3.75 * CS, 0, tAC, tOff - 0.4, "", { w: 240, dy: -40 });
-      lab("<small>Petrol car</small>", 4.0, 3.75 * CS, 0, tAC + 0.2, tOff - 0.4, "amber", { w: 240, dy: -40 }); }
-    headline(m, "And the *air conditioning?*", LX, 112, { size: 72, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
-    tag(m, "It costs both cars", "Two sources, not one test: they can't say which loses more", LX, 200, tA, null, { cls: "amber", w: 1200 });
-    hero(m, LX, 310, F("aaa_pct") + "%", { pre: "Electric cars", sub: "less efficient at " + F("hot_c") + "° with the AC on, against " + F("cool_c") + "°. Lab test of " + F("aaa_cars") + " cars by AAA, the American motoring club, " + F("aaa_year"), color: "accent", size: 150, w: 780 }, tE, null);
-    hero(m, 980, 310, "Over " + F("ac_petrol") + "%", { pre: "Petrol cars", sub: "less economy under very hot conditions. The US government's guide", color: "hot", size: 150, w: 800 }, tP, null);
-    tag(m, "", "On electric cars, the guide says, the percentage can be larger", 980, 660, tL, null, { w: 800 });
-    src(t0, t1, "AAA, Electric Vehicle Range Testing, 2019 · US DOE, Fuel Economy in Hot Weather");
-  }
-  {
-    const { t0, t1 } = inShort("heat.7", { y: 270, w: 800, size: 72, em: ["heat.", "moves", "the", "car."], accent: "#F26D5B" });
-    const g = layer(t0, t1, "cut"), X0 = 1090, K = 6.9, H = 70, tA = word("heat.7", "petrol", -0.1), tB = word("heat.7", "Electricity", -0.1);
+    const { t0, t1 } = inShort("heat.6", { y: 270, w: 800, size: 72, em: ["heat.", "moves", "the", "car."], accent: "#F26D5B" });
+    const g = layer(t0, t1, "cut"), X0 = 1090, K = 6.9, H = 70, tA = word("heat.6", "petrol", -0.1), tB = word("heat.6", "Electricity", -0.1);
     say(g, X0, 320, "Percent of the energy, on the US city test", "head", "start", t0 + 0.3);
     const row = (y, name, v, cls, t) => { const tr = block(g, X0, y, 100 * K, H, "track"); on(tr, t - 0.2, null, { in: 0.3 }); hb(g, X0, y, v * K, H, cls, t, 0.7, { plain: true }); say(g, X0, y - 30, name + ": " + v + "% pushes the car along", "lbl2 ink", "start", t); };
     row(400, "Petrol", F("job_p_city"), "gas", tA);
@@ -665,42 +774,184 @@
     src(t0, tS + 0.6, "fueleconomy.gov, US-listed models: the " + F("twins") + " twins, typical pair");
     src(at("plant.2", -0.1), t1, "PLN Statistics 2024 and ESDM's Handbook: coal plants, then the wires", { x: LX, anchor: "start" });
   }
+  // <<part:plant>>
   {
-    // the fuel burned to go a hundred kilometres, all in one unit
-    const t0 = at("plant.3", -0.3), tBG = at("plant.6", -0.3), m = scene(t0, tBG, "push"), g = layer(t0, tBG, "push"), X0 = 700, K = 13.2, H = 52;
-    const tA = t0 + 0.8, tB = word("plant.3", "Brio's", -0.2), tW = word("plant.3", "Wuling", -0.2), tS = word("plant.4", "size", -0.8), tR = word("plant.4", "Official", -0.2), tC = at("plant.5", -0.1);
-    tag(m, "Any fuel's energy, in kilowatt-hours, on ESDM's figures", "Fuel burned to go 100 km", LX, 108, tA - 0.6, null, { w: 1100 });
-    headline(m, "Count what's *burned at the very start*", LX, 300, { size: 72, w: 1500, accent: COL.hot, step: 0.05 }, t0 + 0.2, word("plant.3", "petrol", -0.3));
-    { const g0 = layer(t0, tB - 0.1), tPt = word("plant.3", "petrol", -0.2), tFu = word("plant.3", "fuel", -0.2), tKw = word("plant.3", "kilowatt", -0.3);
-      things(g0, "can", 300, 300, 150, 1, 1, "gas", "gas", tPt, null); say(g0, 372, 510, "Petrol in the tank", "lbl2 ink", "middle", tPt);
-      things(g0, "lump", 760, 330, 120, 3, 0, "gas", "coal", tFu, null, { gap: 14 }); say(g0, 960, 510, "Fuel at the power station", "lbl2 ink", "middle", tFu);
-      say(g0, 1500, 430, "kWh", "huge cy", "middle", tKw).style.fontSize = "120px"; say(g0, 1500, 510, "One currency", "lbl2 ink", "middle", tKw); }
-    const EFF_TYP = D.typical, rows = { brio: 196, wul: 336, size: 464, coal: 636 };
-    const lbl = (y, a, b, t) => { say(g, 340, y + 24, a, "lbl2 ink", "start", t); if (b) say(g, 340, y + 56, b, "row", "start", t + 0.1); };
-    car(m, "brio", 110, rows.brio - 20, 210, tB - 0.2, null, { from: -50 });
-    lbl(rows.brio, "Honda Brio", "its petrol", tB); hb(g, X0, rows.brio, F("fuel_brio") * K, H, "gas", tB + 0.1, 1.0);
-    say(g, X0 + F("fuel_brio") * K + 28, rows.brio + 42, String(Math.round(F("fuel_brio"))), "mid amber", "start", tB + 1.0);
-    car(m, "wuling", 130, rows.wul - 30, 170, tW - 0.2, null, { from: -50 });
-    lbl(rows.wul, "Wuling Air EV", F("grid_year") + " grid", tW); hb(g, X0, rows.wul, F("fuel_w_grid") * K, H, "cy", tW + 0.1, 0.9);
-    say(g, X0 + F("fuel_w_grid") * K + 28, rows.wul + 42, String(Math.round(F("fuel_w_grid"))), "mid cy", "start", tW + 0.9);
-    say(g, X0 + F("fuel_w_grid") * K + 110, rows.wul + 38, "about " + Math.round(F("w_grid_of")) + "% of the Brio's", "lbl2 ink", "start", word("plant.3", String(Math.round(F("w_grid_of"))), -0.5));
-    const gh = image(m, "assets/media/photo-brio-cut.png", 110, rows.size - 20, 210, 210 / ASP.brio, "ghost-car"); on(gh, tS - 0.2, null, { x: -50, in: 0.6 });
-    lbl(rows.size, "Electric, the Brio's size", F("grid_year") + " grid, from the US twins' " + r1(F("twin_median")), tS); hb(g, X0, rows.size, F("fuel_s_grid") * K, H, "cy", tS + 0.1, 0.9);
-    const lo = F("fuel_brio") * (1 - F("end_less")), hi = F("fuel_brio") * (1 + F("end_more")), yw = rows.size + H / 2, wg = svgEl("g", {}, g);
-    svgEl("path", { d: "M" + (X0 + lo * K) + " " + yw + "H" + (X0 + hi * K) + "M" + (X0 + lo * K) + " " + (yw - 16) + "v32M" + (X0 + hi * K) + " " + (yw - 16) + "v32", class: "whisk" }, wg);
-    on(wg, tR, null, { in: 0.5 });
-    const vS = say(g, X0 + lo * K - 14, rows.size + 40, String(Math.round(F("fuel_s_grid"))), "mid", "end", tS + 0.9); vS.style.setProperty("fill", "#04232B");
-    say(g, X0, rows.size + 88, "about " + Math.round(F("s_grid_of")) + "% of the Brio's", "lbl2 ink", "start", tS + 1.4);
-    say(g, X0 + 620, rows.size + 76, "Official plant figures:", "row", "start", tR + 0.3);
-    say(g, X0 + 620, rows.size + 102, Math.round(F("s_end_of")) + "% to " + Math.round(100 + F("end_more") * 100) + "% of the Brio's", "row lit", "start", tR + 0.3);
-    const gh2 = image(m, "assets/media/photo-brio-cut.png", 110, rows.coal - 20, 210, 210 / ASP.brio, "ghost-car coal"); on(gh2, tC - 0.2, null, { x: -50, in: 0.6 });
-    lbl(rows.coal, "The same car", "every unit from coal", tC); hb(g, X0, rows.coal, F("fuel_s_coal") * K, H, "steel", tC + 0.1, 0.9);
-    say(g, X0 + F("fuel_s_coal") * K + 28, rows.coal + 42, String(Math.round(F("fuel_s_coal"))), "mid", "start", tC + 0.9);
-    say(g, X0, rows.coal + H + 40, "About level: " + Math.round(F("socket_pct") * 100) + "% of the energy at the socket, but only " + F("to_socket") + "% of the coal's gets there", "lbl2 ink", "start", word("plant.5", "Why", -0.2));
-    say(g, X0, rows.coal + H + 114, "That Bugatti on the 2024 grid: about " + Math.round(F("bug_fuel")) + ", over twice the Civic's " + Math.round(F("civic_fuel")), "lbl2 ink", "start", word("plant.5", "Bugatti", -0.3));
-    say(g, X0, rows.coal + H + 80, "With typical versions, not the hungriest: " + Math.round((1 - EFF_TYP.grid) * 100) + "% of the Brio's on the 2024 grid, " + Math.round((1 - EFF_TYP.coal) * 100) + "% on all coal", "row", "start", word("plant.5", "cancel", -0.2));
-    src(t0, tBG, "ICCT, 2023; PLN Statistics 2024; ESDM's Handbook; our sum · petrol at ESDM's " + dec(F("kwh_l_esdm"), 2) + " kWh a litre; at the US label's " + dec(F("kwh_l"), 2) + ", the Brio-size car is at " + Math.round((1 - F("s_grid_less_epa")) * 100) + "% of the Brio's");
+    // [plant-fuel] the fuel burned to go a hundred kilometres, all in one unit: first the currency itself (petrol poured into
+    // the Brio, coal fed to the plant, both turned into the same glowing units), then the units stacked into the bars as they
+    // are counted, the Brio-size car's bar grown from the Wuling's and slid to each official figure, the "why level" acted out
+    // with the plant-to-socket picture, and the Bugatti's fuel counted past the Civic's (the review of 6 November 2026, EC-8)
+    const p3 = at("plant.3"), tCh = word("plant.3", "To", -0.15), tWhy = word("plant.5", "Why", -0.3), tBug = word("plant.5", "Bugatti", -0.15), tBG = at("plant.6", -0.3);
+    const X0 = 700, K = 12, H = 52, NX = 330, rows = { brio: 248, wul: 392, size: 536, coal: 706 }, FB = F("fuel_brio"), FW = F("fuel_w_grid"), FS = F("fuel_s_grid"), FC = F("fuel_s_coal");
+    const LO = FB * (1 - F("end_less")), HI = FB * (1 + F("end_more"));
+    // smoke off a chimney: soft clusters that rise, drift and thin out
+    if (!$("#f-smoke")) { const fl = svgEl("filter", { id: "f-smoke", x: "-60%", y: "-60%", width: "220%", height: "220%" }, $("#fx defs")); svgEl("feGaussianBlur", { stdDeviation: 6 }, fl); }
+    const smoke = (g, x, y, t, d) => { d = d || 2.4;
+      [[0, 0, 1], [-12, 7, 0.8], [11, 5, 0.9]].forEach(([dx, dy, k], j) => { const c = svgEl("circle", { cx: x + dx, cy: y + dy, r: 9 * k, fill: "#8D96A3", filter: "url(#f-smoke)" }, g), tj = t + j * 0.14;
+        tl.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 0.55, duration: 0.3 }, tj);
+        tl.fromTo(c, { attr: { cx: x + dx, cy: y + dy, r: 9 * k } }, { attr: { cx: x + dx + 56 + j * 16, cy: y + dy - 140 - j * 12, r: 40 * k }, duration: d, ease: "power1.out" }, tj);
+        tl.to(c, { autoAlpha: 0, duration: d * 0.6, ease: "power1.in" }, tj + d * 0.4); }); };
+    { // ── the currency: petrol into the Brio, coal into the plant, the same units out of both ──
+      const t0 = p3 - 0.3, t1 = tCh + 0.05, m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), DY = 60, MX = 908;
+      headline(m, "Count what's *burned at the very start*", LX, 112, { size: 66, w: 1500, accent: COL.hot, step: 0.05 }, p3 + 0.2, null);
+      const tBn = word("plant.3", "burned", -0.1), tCu = word("plant.3", "currency", -0.4), tPt = word("plant.3", "petrol", -0.2), tFu = word("plant.3", "fuel", -0.2), tAll = word("plant.3", "all", -0.3), tKw = word("plant.3", "kilowatt", -0.3);
+      // the tray in the middle: one currency, ten empty places
+      const SLOT = (i) => [MX - 189 + i * 42, 486 + DY];
+      say(g, MX, 440 + DY, "One currency", "title", "middle", tCu);
+      for (let i = 0; i < 10; i++) { const r = svgEl("rect", { x: SLOT(i)[0] - 15, y: SLOT(i)[1] - 15, width: 30, height: 30, rx: 7, fill: "none", stroke: "rgba(228,235,242,0.35)", "stroke-width": 1.5 }, g); on(r, tCu + 0.1 + i * 0.04, null, { in: 0.3 }); }
+      const kw = say(g, MX, 612 + DY, "kWh", "huge cy", "middle", tKw); kw.style.fontSize = "104px";
+      // what is burned comes first, as it is named: a can of petrol, lumps of coal
+      const cg = svgEl("g", {}, g), can = svgEl("g", {}, cg); THING.can(can, 120, 340 + DY, 170, TONE.gas); on(cg, tBn, null, { y: 10, in: 0.4 });
+      V.origin(can, "232 " + (510 + DY));
+      const lumps = [0, 1, 2].map((i) => { const lg = svgEl("g", {}, g); THING.lump(lg, 0, 0, 84, TONE.coal, i); gsap.set(lg, { autoAlpha: 0 });
+        tl.set(lg, { x: 1150 + i * 96, y: 426 + DY }, tBn); tl.to(lg, { autoAlpha: 1, duration: 0.3 }, tBn + 0.15 + i * 0.12); return lg; });
+      // petrol: the can tips and pours into the Brio
+      tl.to(can, { rotation: 36, duration: 0.5, ease: "power2.inOut" }, tPt + 0.35); tl.to(can, { rotation: 0, duration: 0.5, ease: "power2.inOut" }, tPt + 2.2);
+      car(m, "brio", 330, 322 + DY, 330, tPt + 0.1, null, { from: 40 });
+      for (let i = 0; i < 7; i++) { const dr = svgEl("circle", { cx: 0, cy: 0, r: 7, fill: "#FFB547", filter: "url(#f-glow)" }, g); gsap.set(dr, { autoAlpha: 0 });
+        fly(dr, [292, 372 + DY], [438, 438 + DY], tPt + 0.75 + i * 0.16, 0.42, { lift: 28, gone: true }); }
+      say(g, 120, 594 + DY, "Petrol in the tank", "lbl2 ink", "start", tPt);
+      // coal: the lumps go into the plant's mouth, its furnace flares, its chimney smokes
+      const pg = svgEl("g", {}, g), P = plant2d(pg, 1470, 510 + DY, 210); on(pg, tFu, null, { y: 10, in: 0.3 });
+      lumps.forEach((lg, i) => { const tL = tFu + 0.2 + i * 0.35;
+        tl.to(lg, { x: P.mouth[0] - 42, y: P.mouth[1] - 42, duration: 0.5, ease: "power1.in" }, tL + 0.55); tl.to(lg, { autoAlpha: 0, duration: 0.12 }, tL + 1.0);
+        tl.fromTo(P.glow, { opacity: 0.25 }, { opacity: 0.95, duration: 0.15, yoyo: true, repeat: 1, immediateRender: false }, tL + 1.02); });
+      [0.9, 1.6, 2.3, 3.0, 3.7].forEach((k) => smoke(g, P.top[0], P.top[1], tFu + k));
+      say(g, 1482, 594 + DY, "Fuel at the power station", "lbl2 ink", "start", tFu);
+      // both turn into the same units, which take their places in the tray
+      for (let i = 0; i < 10; i++) { const u = unit(g, 28), fromCar = i % 2 === 0;
+        fly(u, fromCar ? [560, 430 + DY] : [1500, 420 + DY], SLOT(i), tAll + i * 0.09, 0.5, { lift: 90 }); }
+      src(t0, t1, "ICCT, 2023; ESDM's Handbook · Photo, background removed: Wilzz99, CC BY-SA 4.0");
+    }
+    { // ── the chart: the units counted into the bars ──
+      const t0 = tCh, t1 = tWhy, m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
+      tag(m, "Any fuel's energy, in kilowatt-hours, on ESDM's figures", "Fuel burned to go 100 km", LX, 108, t0 + 0.1, null, { w: 1100 });
+      const lbl = (y, a, b, t) => { say(g, NX, y + 24, a, "lbl2 ink", "start", t); if (b) say(g, NX, y + 56, b, "row", "start", t + 0.1); };
+      const PW = { brio: 190, wuling: 150 }, top = (name, row) => row + H / 2 - PW[name] / ASP[name] / 2;
+      const pic = (name, row, t) => car(m, name, LX, top(name, row), PW[name], t, null, { from: -50 });
+      // a bar and its count rise together, at an even pace, and units fly from the car into the bar's growing end
+      const rise = (S, C, v, t, d) => { S.to(v * K, t, d, "none"); C.to(Math.round(v), t, d, "none").ride(X0 + v * K + 24, t, d, "none"); };
+      const stream = (row, x0, t, d, n, w) => { for (let i = 0; i < n; i++) fly(unit(g, 22), [x0, row + H / 2], [X0 + (w * (i + 1)) / n - 12, row + H / 2], Math.max(t - 0.3, t + ((i + 1) * d) / n - 0.4), 0.4, { lift: 64, gone: true }); };
+      // the Brio: its petrol counted to 70
+      const tB = word("plant.3", "Brio's", -0.2), t70 = word("plant.3", "70.", 0.1), tW = word("plant.3", "Wuling", -0.2), tWg = word("plant.3", "grid", -0.1), t46 = word("plant.3", "46", 0.1), t65 = word("plant.3", "65", -0.4);
+      pic("brio", rows.brio, tB - 0.3);
+      lbl(rows.brio, "Honda Brio", "its petrol", tB);
+      const sB = slider(g, X0, rows.brio, FB * K, H, "gas", { t: tB + 0.2 }), cB = counter(m, X0 + 24, rows.brio + 4, 0, { cls: "amber" });
+      on(cB.box, tB + 0.2, null, { in: 0.3 });
+      const dB = t70 - tB - 0.3; rise(sB, cB, FB, tB + 0.3, dB); stream(rows.brio, LX + 170, tB + 0.3, dB, 8, FB * K);
+      // the Wuling on the 2024 grid: 46
+      const wPic = pic("wuling", rows.wul, tW - 0.3);
+      lbl(rows.wul, "Wuling Air EV", F("grid_year") + " grid", tW);
+      const sW = slider(g, X0, rows.wul, FW * K, H, "cy", { t: tWg - 0.1 }), cW = counter(m, X0 + 24, rows.wul + 4, 0, { cls: "cy" });
+      on(cW.box, tWg - 0.1, null, { in: 0.3 });
+      const dW = t46 - tWg - 0.2; rise(sW, cW, FW, tWg, dW); stream(rows.wul, LX + 135, tWg, dW, 6, FW * K);
+      // 65% of the Brio's: the Wuling's length marked on the Brio's bar
+      const gl = svgEl("line", { x1: X0 + FW * K, x2: X0 + FW * K, y1: rows.brio + H + 6, y2: rows.wul - 18, class: "guide" }, g); on(gl, t65, null, { in: 0.3 });
+      const br = svgEl("path", { d: "M" + X0 + " " + (rows.brio + H + 12) + "v8h" + (FW * K) + "v-8", class: "brace" }, g); draw(br, t65 + 0.1, 0.5);
+      say(g, X0, rows.brio + H + 50, "about " + Math.round(F("w_grid_of")) + "% of the Brio's", "lbl2 ink", "start", t65 + 0.3);
+      // the Brio's size: an electric car as big as the Brio, its engine swapped for a battery
+      const tSm = word("plant.4", "small", -0.5), tEs = word("plant.4", "estimate", -0.3), tEl = word("plant.4", "electric", -0.2), tCa = word("plant.4", "car", -0.1), tFr = word("plant.4", "from", -0.1);
+      const tBu = word("plant.4", "burn", -0.1), t61 = word("plant.4", "61,", 0.2), t87 = word("plant.4", "87", -0.3), tOf = word("plant.4", "Official", -0.2), tAn = word("plant.4", "anywhere", -0.2), t79 = word("plant.4", "79", -0.1), tMo = word("plant.4", "slightly", -0.2), tBk = at("plant.5", -0.15);
+      say(g, NX, rows.wul + 86, "a smaller car than the Brio", "row", "start", tSm);
+      tl.to(wPic, { scale: 1.12, duration: 0.25, yoyo: true, repeat: 1, ease: "sine.inOut", transformOrigin: "50% 100%" }, tSm + 0.1);
+      const sy = top("brio", rows.size), bh = PW.brio / ASP.brio;
+      const bp = image(m, "assets/media/photo-brio-cut.png", LX, sy, PW.brio, bh, "car-pic"), gh = image(m, "assets/media/photo-brio-cut.png", LX, sy, PW.brio, bh, "ghost-car");
+      on(bp, tEs, tCa + 0.6, { x: -50, in: 0.6, out: 0.6 }); on(gh, tCa, null, { in: 0.6 });
+      // drawn over the photos (an svg inside the html scene): the engine lifts out of the bonnet, a battery drops into the floor
+      const ovb = box(m, "", "", LX, sy - 60), ov = svgEl("svg", { width: 300, height: 220, viewBox: LX + " " + (sy - 60) + " 300 220" }, ovb); ov.style.overflow = "visible";
+      const en = engine2d(ov, 56), ba = battery2d(ov, 66);
+      tl.set(en, { x: LX + 142, y: sy + 48 }, tEl); tl.to(en, { autoAlpha: 1, duration: 0.2 }, tEl); tl.to(en, { x: LX + 200, y: sy - 24, duration: 0.7, ease: "power2.out" }, tEl + 0.2); tl.to(en, { autoAlpha: 0, duration: 0.3 }, tEl + 0.75);
+      tl.set(ba, { x: LX + 90, y: sy - 26 }, tCa); tl.to(ba, { autoAlpha: 1, duration: 0.2 }, tCa); tl.to(ba, { y: sy + bh * 0.72, duration: 0.6, ease: "power2.in" }, tCa + 0.1);
+      lbl(rows.size, "Electric, the Brio's size", F("grid_year") + " grid", tEl);
+      say(g, NX, rows.size + 86, "from the twins' gap, " + r1(F("twin_median")) + " times", "row", "start", tFr);
+      // its bar grows from the Wuling's 46 to 61, then slides to each official figure and comes back, the range left behind
+      const sS = slider(g, X0, rows.size, HI * K, H, "cy"), cS = counter(m, X0 + FW * K + 24, rows.size + 4, Math.round(FW), { cls: "cy" }), tG0 = tBu - 0.5;
+      gsap.set(sS.g, { autoAlpha: 0 }); tl.to(sS.g, { autoAlpha: 1, duration: 0.3 }, tG0); sS.to(FW * K, tG0 - 0.01, 0.01); on(cS.box, tG0, null, { in: 0.3 });
+      const move = (w, t, d, ease) => { sS.to(w * K, t, d, ease); cS.to(Math.round(w), t, d, ease).ride(X0 + w * K + 24, t, d, ease); };
+      move(FS, tBu, t61 - tBu, "power2.out");
+      const gl2 = svgEl("line", { x1: X0 + FS * K, x2: X0 + FS * K, y1: rows.brio + H + 6, y2: rows.size - 18, class: "guide" }, g); on(gl2, t87, tOf + 0.4, { in: 0.3 });
+      say(g, X0, rows.size + H + 40, "about " + Math.round(F("s_grid_of")) + "% of the Brio's", "lbl2 ink", "start", t87 + 0.2);
+      // the two official figures: named as they are mentioned, each value as the bar's end reaches it
+      const yW = rows.size + H + 12, xL = X0 + LO * K, xH = X0 + HI * K;
+      say(g, xL + 14, rows.size + H + 40, "PLN's Java plants", "row", "end", tOf + 0.1); say(g, xH - 14, rows.size + H + 40, "ESDM's handbook", "row", "start", tOf + 0.4);
+      move(LO, tAn, 0.8, "power2.inOut"); move(HI, tMo, 0.8, "power2.inOut"); move(FS, tBk, 0.6, "power2.inOut");
+      say(g, xL + 14, rows.size + H + 68, "about " + Math.round(F("s_end_of")) + "%", "row lit", "end", t79);
+      say(g, xH - 14, rows.size + H + 68, "about " + Math.round(100 + F("end_more") * 100) + "%", "row lit", "start", tMo + 0.5);
+      const wg = svgEl("path", { d: "M" + xL + " " + (yW - 8) + "v8H" + xH + "v-8", class: "whisk" }, g); draw(wg, tAn, 0.8);
+      // every unit from coal: 71, about level with the Brio's 70
+      const tCo = word("plant.5", "coal", -0.3), t71 = word("plant.5", "71:", -0.2), tLv = word("plant.5", "level", -0.2);
+      const gh2 = image(m, "assets/media/photo-brio-cut.png", LX, top("brio", rows.coal), PW.brio, bh, "ghost-car coal"); on(gh2, tCo - 0.2, null, { x: -50, in: 0.6 });
+      lbl(rows.coal, "The same car", "every unit from coal", tCo);
+      const sC = slider(g, X0, rows.coal, FC * K, H, "steel", { t: t71 - 0.1 }), cC = counter(m, X0 + 24, rows.coal + 4, 0, {});
+      on(cC.box, t71 - 0.1, null, { in: 0.3 }); rise(sC, cC, FC, t71, 0.9); stream(rows.coal, LX + 170, t71, 0.9, 5, FC * K);
+      const lv = svgEl("line", { x1: X0 + FB * K, x2: X0 + FB * K, y1: rows.brio + H + 6, y2: rows.coal + H + 8, class: "guide" }, g); on(lv, tLv, null, { in: 0.3 });
+      say(g, X0 + FC * K + 96, rows.coal + 36, "about level", "lbl2 ink", "start", tLv + 0.2);
+      say(g, X0, rows.coal + H + 40, "With typical versions, not the hungriest: " + Math.round((1 - D.typical.grid) * 100) + "% of the Brio's on the " + F("grid_year") + " grid, " + Math.round((1 - D.typical.coal) * 100) + "% on all coal", "row", "start", tLv + 0.6);
+      src(t0, t1, "ICCT, 2023; PLN Statistics 2024; ESDM's Handbook; our sum · petrol at ESDM's " + dec(F("kwh_l_esdm"), 2) + " kWh a litre; at the US label's " + dec(F("kwh_l"), 2) + ", the Brio-size car is at " + Math.round((1 - F("s_grid_less_epa")) * 100) + "% of the Brio's");
+    }
+    { // ── why level: a bar of 100 shrinks to 28 at the socket; the coal's 100 shrinks to 26 on the way; the two match ──
+      const t0 = tWhy, t1 = tBug, m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), K2 = 8, H2 = 50, Y1 = 300, Y2 = 496;
+      const tAt = word("plant.5", "At", -0.2), t28 = word("plant.5", "28", -0.3), tBt = word("plant.5", "but", -0.3), t26 = word("plant.5", "26", -0.3), tTw = word("plant.5", "two", -0.2), tOut = word("plant.5", "out.", 0.1);
+      headline(m, "Why *level?*", LX, 104, { size: 64, w: 900, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
+      const SOCK = Math.round(F("socket_pct") * 100), COAL = F("to_socket");
+      // at the socket: the petrol twin's energy, then only 28% of it
+      tag(m, "At the socket, for the same trip", "electric: about " + SOCK + "% of the petrol twin's energy", LX, 200, tAt, null, { w: 820 });
+      on(block(g, LX, Y1, 100 * K2, H2, "track"), tAt + 0.2, null, { in: 0.3 });
+      const s1a = slider(g, LX, Y1, 100 * K2, H2, "gas", { t: tAt + 0.25 }), s1b = slider(g, LX, Y1, 100 * K2, H2, "cy", { w0: 100 * K2 }), c1 = counter(m, LX + 100 * K2 + 28, Y1 + 3, 100, { post: "%", cls: "amber" });
+      gsap.set(s1b.g, { autoAlpha: 0 }); s1a.to(100 * K2, tAt + 0.3, 0.7); on(c1.box, tAt + 0.5, null, { in: 0.3 });
+      s1a.to(SOCK * K2, t28, 1.0, "power2.inOut"); s1b.to(SOCK * K2, t28, 1.0, "power2.inOut"); tl.to(s1a.g, { autoAlpha: 0, duration: 0.5 }, t28 + 0.3); tl.to(s1b.g, { autoAlpha: 1, duration: 0.5 }, t28 + 0.3);
+      c1.to(SOCK, t28, 1.0, "power2.inOut").ride(LX + SOCK * K2 + 28, t28, 1.0, "power2.inOut"); tl.to(c1.box, { color: COL.accent, duration: 0.5 }, t28 + 0.3);
+      say(g, LX + 100 * K2, Y1 + H2 + 34, "the petrol twin's energy: 100%", "row", "end", tAt + 0.8);
+      // on the way from the plant: the coal's heat, then only 26% of it at the socket
+      tag(m, "On the way from the coal plant", "only about " + COAL + "% of the coal's energy gets to the socket", LX, 396, tBt, null, { w: 820 });
+      on(block(g, LX, Y2, 100 * K2, H2, "track"), tBt + 0.2, null, { in: 0.3 });
+      const s2 = slider(g, LX, Y2, 100 * K2, H2, "steel", { t: tBt + 0.25 }), c2 = counter(m, LX + 100 * K2 + 28, Y2 + 3, 100, { post: "%" });
+      s2.to(100 * K2, tBt + 0.3, 0.7); on(c2.box, tBt + 0.5, null, { in: 0.3 });
+      s2.to(COAL * K2, t26, 1.0, "power2.inOut"); c2.to(COAL, t26, 1.0, "power2.inOut").ride(LX + COAL * K2 + 28, t26, 1.0, "power2.inOut");
+      say(g, LX + 100 * K2, Y2 + H2 + 34, "the heat in the coal: 100%", "row", "end", tBt + 0.8);
+      // on the right, the plant-to-socket picture: first only the socket and the car; at "but", the camera goes back along the
+      // wires and the pylon and the plant come up, where heat pours off and only a thin line of power goes on
+      { const PX = -5.2, PY = -0.9, CX = 3.0, EX = 5.6, u0 = t0 + 0.1, u1 = t1 + 0.1, tUp = tBt + 1.5;
+        const PL = model("plant", { x: PX, z: 0, rot: -6, scale: 1.0, on: 0, drop: 2, smoke: 1, smokeH: 0.7, t: 0 }, u0, u1);
+        const PY3 = model("pylon", { x: PY, z: 0, scale: 0.9, on: 0, drop: 2 }, u0, u1);
+        model("charger", { x: CX, z: 0.3, rot: -10, scale: 0.9, on: 1, drop: 0 }, u0, u1);
+        model("ev", { x: EX, z: 0.6, rot: 22, scale: 0.74, on: 1, drop: 0, paint: 0x8496a8 }, u0, u1);
+        const FL = [{ pts: [[PX + 1.4, 2.1, 0], [PX + 3.2, 3.4, 0], [PY - 0.85, 3.15, 0]], color: "amber", n: 6, on: 0 }, { pts: [[PY + 0.85, 3.15, 0], [PY + 2.6, 2.4, 0.2], [CX, 1.1, 0.3]], color: "cyan", n: 5, on: 0 },
+          { pts: [[CX + 0.35, 0.8, 0.3], [CX + 1.0, 0.3, 0.6], [EX - 1.3, 0.6, 0.7]], color: "cyan", n: 3, on: 1 }].map((f) => addU(Object.assign({ kind: "flow", t: 0, speed: 0.34 }, f), u0, u1));
+        growIn(PY3, tUp - 0.2, 0.7); growIn(PL, tUp, 0.8); tl.to([FL[0], FL[1]], { on: 1, duration: 0.6 }, tUp + 0.5);
+        const HP = [[-0.3, 2.4, 23], [0.9, 2.4, 29], [2.0, 1.3, 31]].map(([x, y, seed]) => addU({ kind: "gas", mode: "plume", color: "amber", n: 200, x: PX, z: 0, src: [x, y, 0.2], run: 0.7, rise: 3.0, spread: 2.2, size: 0.7, life: 1, alpha: 0.4, t: 0, on: 0, seed }, u0, u1));
+        tl.fromTo([PL, ...FL], { t: 0 }, { t: u1 - u0, duration: u1 - u0, ease: "none", immediateRender: false }, u0);
+        tl.fromTo(HP, { t: 0 }, { t: 2 * (u1 - u0), duration: u1 - u0, ease: "none", immediateRender: false }, u0); tl.to(HP, { on: 1, duration: 1.0 }, Math.max(t26, tUp + 0.7));
+        shot(u0, u1, { tx: 4.3, ty: 1.1, tz: 0.4, dist: 15, az: -16, el: 9, fov: 30, shiftX: 0.2, shiftY: -0.06 }, null, { fin: 0.6, fout: 0.5 });
+        tl.to(U, { az: -9, duration: tBt - 0.2 - u0, ease: "sine.inOut" }, u0);
+        tl.to(U, { tx: 0.3, ty: 1.5, tz: 0, dist: 36, az: -4, el: 11, shiftX: 0.23, shiftY: -0.12, duration: 2.2, ease: "sine.inOut" }, tBt - 0.2);
+        tl.to(U, { az: 3, duration: Math.max(0.5, u1 - tBt - 2.0), ease: "sine.inOut" }, tBt + 2.0); }
+      // the two cancel out: the two short bars slide together and match
+      const Y3 = 650, m28 = block(g, LX, Y1, SOCK * K2, 40, "cy", { depth: 10 }), m26 = block(g, LX, Y2, COAL * K2, 40, "steel", { depth: 10 });
+      gsap.set([m28, m26], { autoAlpha: 0 }); tl.to([m28, m26], { autoAlpha: 1, duration: 0.2 }, tTw);
+      tl.to(m28, { y: Y3 - Y1, duration: 0.6, ease: "power2.inOut" }, tTw + 0.1); tl.to(m26, { y: Y3 + 50 - Y2, duration: 0.6, ease: "power2.inOut" }, tTw + 0.1);
+      say(g, LX + SOCK * K2 + 24, Y3 + 30, SOCK + "%", "val c-cyan", "start", tTw + 0.7); say(g, LX + COAL * K2 + 24, Y3 + 80, COAL + "%", "val", "start", tTw + 0.8);
+      tag(m, "About the same share", "so the two cancel out", LX + 400, Y3 + 8, tOut - 0.4, null, { w: 520 });
+      src(t0, t1, "fueleconomy.gov: the " + F("twins") + " twins, typical pair; PLN Statistics 2024 and ESDM's Handbook: coal plants, then the wires; our sum");
+    }
+    { // ── and that Bugatti: at the plug it uses less than the Civic; counted back to the fuel burned, over twice as much ──
+      const t0 = tBug, t1 = tBG, m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), K4 = 6.2, XB = 800, B = F("hungriest_kwh"), HC = F("thriftiest_kwh"), BF = F("bug_fuel"), CF = F("civic_fuel");
+      const tOn = word("plant.5", "On", -0.2, 2), tBr = word("plant.5", "burns", -0.1), tTw = word("plant.5", "twice", -0.2);
+      tag(m, "Model year " + F("list_year") + ": both ends of the list", "kWh for every 100 km", LX, 118, t0 + 0.2, null, { w: 640 });
+      tag(m, "", "At the plug or the pump", XB, 118, t0 + 0.3, tOn + 0.2, { w: 700, cls: "steel" }); tag(m, "", "Fuel burned, on the " + F("grid_year") + " grid", XB, 118, tOn, null, { w: 800, cls: "amber" });
+      car(m, "nevera", 110, 230, 610, t0 + 0.1, null, { from: -70 }); car(m, "civic", 110, 482, 540, t0 + 0.25, null, { from: -70 });
+      tag(m, "", "Bugatti Rimac Nevera R <span class='sm'>sold as the Rimac Nevera R</span>", XB, 248, t0 + 0.3, null, { w: 660 });
+      tag(m, "", "Honda Civic <span class='sm'>its petrol</span>", XB, 534, t0 + 0.4, tOn + 0.2, { w: 800 }); tag(m, "", "Honda Civic <span class='sm'>its petrol, on ESDM's figures</span>", XB, 534, tOn, null, { w: 800 });
+      const sBg = slider(g, XB, 318, BF * K4, 64, "cy", { t: t0 + 0.35 }), sCv = slider(g, XB, 604, CF * K4, 64, "gas", { t: t0 + 0.5 }), cBg = counter(m, XB + B * K4 + 32, 318 + 8, 0, { cls: "cy mid" }), cCv = counter(m, XB + HC * K4 + 32, 604 + 8, 0, { cls: "amber mid" });
+      sBg.to(B * K4, t0 + 0.4, 0.6); cBg.to(Math.round(B), t0 + 0.4, 0.6); on(cBg.box, t0 + 0.4, null, { in: 0.3 });
+      sCv.to(HC * K4, t0 + 0.55, 0.6); cCv.to(Math.round(HC), t0 + 0.55, 0.6); on(cCv.box, t0 + 0.55, null, { in: 0.3 });
+      sBg.to(BF * K4, tBr, 1.4, "power2.inOut"); cBg.to(Math.round(BF), tBr, 1.4, "power2.inOut").ride(XB + BF * K4 + 32, tBr, 1.4, "power2.inOut");
+      sCv.to(CF * K4, tBr, 0.7, "power2.inOut"); cCv.to(Math.round(CF), tBr, 0.7, "power2.inOut").ride(XB + CF * K4 + 32, tBr, 0.7, "power2.inOut");
+      const tw = svgEl("g", {}, g); svgEl("line", { x1: XB + 2 * CF * K4, x2: XB + 2 * CF * K4, y1: 296, y2: 400, class: "guide" }, tw); T(tw, XB + 2 * CF * K4, 286, "twice the Civic's", "row lit", "middle"); on(tw, tTw, null, { in: 0.3 });
+      headline(m, "Counted back to the plant, the Bugatti burns *over twice* the Civic's", LX, 740, { size: 50, w: 1700, accent: COL.hot, step: 0.04 }, tTw, null);
+      src(t0, t1, "fueleconomy.gov, label figures; PLN Statistics 2024; ESDM's Handbook; our sum · Photos, background removed: Matti Blume, Mr.choppers, CC BY-SA, via Wikimedia Commons");
+    }
   }
+  // <</part:plant>>
   {
     // what's left of the lead, and the two things it comes from
     const { t0, t1 } = inShort("plant.6", { y: 96, w: 1660, size: 56, em: ["yes,", "lead.", String(Math.round(F("grid_not_coal") * 100)), "small."], accent: "#FFB547" });
@@ -785,7 +1036,7 @@
     const rg = block(g, X0 + F("s_coal_of") * K, y4, (F("s_coal_hi") - F("s_coal_of")) * K, H, "range"); on(rg, tB + 0.6, null, { in: 0.4 });
     say(g, X0 + F("s_coal_hi") * K + 30, y4 + 42, Math.round(F("s_coal_of")) + " to " + Math.round(F("s_coal_hi")) + "%", "mid", "start", tB + 0.7);
     tag(m, "At Indonesia's own emission limits for coal plants, which aren't measurements", "That all-coal car comes to " + (100 - F("cap_less")) + " to " + (100 + F("cap_more")) + "% of the Brio's", LX, 708, word("cleaner.4", "close", -0.1), null, { w: 1660, cls: "coral" });
-    src(t0, t1, "ICCT, 2023; ESDM's Handbook and caps, via Kontan; our sum · the limits cover the plant, not mining or shipping the coal · the high ends scale up making the car with its energy");
+    src(t0, t1, "ICCT, 2023; ESDM's Handbook; ESDM's decision 14.K/2023 on the caps, with Kontan's report of it; our sum · the limits cover the plant, not mining or shipping the coal · the high ends scale up making the car with its energy");
   }
   {
     // does the battery cancel it out?
@@ -837,24 +1088,30 @@
     tag(m, "Home connections are sized in volt-amperes (VA)", "Here, on a " + nf(F("va_small")) + " VA connection", 1000, 196, tV, null, { w: 760 });
     src(t0, t1, "ICCT, 2023; tariff list via Kompas TV; pump prices via Okezone, November 2026; our sum · energy only · Photos: Andra Febrian, Wilzz99, CC BY-SA 4.0");
   }
+  // <<part:bill2>>
   {
-    // the odd part: per unit the socket costs more; the saving is all in using less
-    const t0 = at("bill.2", -0.3), t1 = at("bill.3", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 110, K = 0.62, H = 76;
-    const tO = word("bill.2", "odd", -0.3), tU = word("bill.2", "energy", -0.2), tP = word("bill.2", "Pertalite", -0.3), tS = word("bill.2", "saving", -0.3), tY = word("bill.2", "year", -1.4);
-    headline(m, "Unit for unit, *your socket costs more*", LX, 104, { size: 64, w: 1500, accent: COL.hot, step: 0.05 }, tO, null);
-    say(g, X0, 212, "Rupiah for one kilowatt-hour of energy", "head", "start", tU);
-    tag(m, "", "From your socket", X0, 226, tU, null, {});
-    hb(g, X0, 290, F("rp_socket") * K, H, "cy", tU + 0.1, 1.0); say(g, X0 + F("rp_socket") * K + 30, 346, "Rp " + nf(F("rp_socket")), "mid cy", "start", tU + 1.0);
-    tag(m, "", "As Pertalite, at Rp " + nf(F("pump_pertalite")) + " a litre", X0, 376, tP, null, { cls: "amber", w: 900 });
-    const rpP = Math.round(F("rp_pertalite") / 100) * 100;
-    hb(g, X0, 440, F("rp_pertalite") * K, H, "gas", tP + 0.1, 1.0); say(g, X0 + F("rp_pertalite") * K + 30, 496, "about Rp " + nf(rpP), "mid amber", "start", tP + 1.0);
-    tag(m, "", "The whole saving comes from using less of it", X0, 562, tS, null, { w: 1000 });
-    hero(m, LX, 610, "Rp " + r1(F("saved_year")) + " million", { sub: "saved in a year's " + nf(F("km_year")) + " km, against Pertalite", color: "good", size: 92, w: 860 }, tY, null);
-    const tD = word("bill.2", "every", -0.5);
-    means(m, "About Rp " + nf(F("saved_day")) + " every day: a simple lunch", 1190, 628, tD, null, { w: 640 });
-    things(g, "plate", 1010, 590, 160, 1, 1, "gas", "gas", tD + 0.2, null);
-    src(t0, t1, "Tariff list via Kompas TV; pump prices via Okezone, November 2026; US EPA's energy per litre; ICCT; our sum");
+    // [bill-unit] the odd part: per unit the socket costs more than Pertalite, the subsidised grade, and less than Pertamax;
+    // the saving is all in using less (the review of 6 November 2026, EC-15: a third bar for Pertamax and the tag
+    // "Pertalite: the subsidised grade", as the price report itself calls it)
+    const t0 = at("bill.2", -0.3), t1 = at("bill.3", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 110, K = 0.62, H = 58;
+    const tO = word("bill.2", "odd", -0.3), tU = word("bill.2", "energy", -0.2), tCo = word("bill.2", "costs", -0.2), tV1 = word("bill.2", "about", -0.1), tAg = word("bill.2", "against", -0.3), tP = word("bill.2", "Pertalite", -0.1);
+    const tS = word("bill.2", "saving", -0.3), tY = word("bill.2", "about", -0.2, 3), tD = word("bill.2", "every", -0.5);
+    headline(m, "Unit for unit, *your socket costs more* than Pertalite", LX, 104, { size: 60, w: 1600, accent: COL.hot, step: 0.05 }, tO, null);
+    say(g, X0, 214, "Rupiah for one kilowatt-hour of energy", "head", "start", tU);
+    // one row: its name above, the bar shot out as it is said, its value at the bar's end
+    const row = (y, name, cls, v, txt, tN, tB, tV, o) => { tag(m, "", name, X0, y - 50, tN, null, Object.assign({ w: 900 }, o));
+      hb(g, X0, y, v * K, H, cls, tB, 1.0); say(g, X0 + v * K + 30, y + 46, txt, "mid " + (cls === "cy" ? "cy" : "amber"), "start", tV); };
+    row(286, "From your socket", "cy", F("rp_socket"), "Rp " + nf(F("rp_socket")), tU, tCo, tV1);
+    row(406, "As Pertalite, at Rp " + nf(F("pump_pertalite")) + " a litre", "gas", F("rp_pertalite"), "about Rp " + nf(Math.round(F("rp_pertalite") / 100) * 100), tAg, tAg + 0.1, tAg + 1.0, { cls: "amber" });
+    tag(m, "", "Pertalite: the subsidised grade", X0 + F("rp_pertalite") * K + 400, 412, tP, null, { w: 520, cls: "steel" });
+    row(526, "As Pertamax, at Rp " + nf(F("pump_pertamax")) + " a litre", "gas", F("rp_pertamax"), "about Rp " + nf(F("rp_pertamax")), tP + 0.6, tP + 0.7, tP + 1.6, { cls: "amber" });
+    tag(m, "", "The whole saving comes from using less of it", X0, 612, tS, null, { w: 1000 });
+    hero(m, LX, 660, "Rp " + r1(F("saved_year")) + " million", { sub: "saved in a year's " + nf(F("km_year")) + " km, against Pertalite", color: "good", size: 86, w: 860 }, tY, null);
+    means(m, "About Rp " + nf(F("saved_day")) + " every day: a simple lunch", 1190, 668, tD, null, { w: 640 });
+    things(g, "plate", 1010, 630, 160, 1, 1, "gas", "gas", tD + 0.2, null);
+    src(t0, t1, "Tariff list via Kompas TV; pump prices via Okezone, November 2026, which calls Pertalite subsidised; US EPA's energy per litre; ICCT; our sum");
   }
+  // <</part:bill2>>
   {
     // two things shrink it
     const t0 = at("bill.3", -0.3), t1 = at("bill.4", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 110, K = 1500 / F("pertalite_100"), Y = 520, H = 84;
@@ -876,17 +1133,39 @@
     means(m, "At the higher rate: about " + Math.round(F("s_big_of")) + "% of the bill at the pump", X0, 690, tD, null, { w: 1200 });
     src(t0, t1, "ICCT, 2023; fueleconomy.gov; tariff list via Kompas TV; pump prices via Okezone, November 2026; Liputan6; our sum");
   }
+  // <<part:bill4>>
   {
-    // all of that is energy only: the two list prices, and what the sums leave out
-    const t0 = at("bill.4", -0.3), t1 = at("bill.5", -0.3), m = scene(t0, t1, "push"), tP = word("bill.4", "listed", -0.3), tC = word("bill.4", "cheapest", -0.3), gd = 500;
+    // [bill-gap] all of that is energy only: the two list prices count up beside the cars; the Wuling's extra cost is drawn as
+    // an empty box as long as Rp 44 million, and six years of the saving fill it, one block a year, as "six years" is said;
+    // what the sums leave out comes in word by word (the review of 6 November 2026, EC-8)
+    const t0 = at("bill.4", -0.3), t1 = at("bill.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
+    const tW = word("bill.4", "Wuling", -0.3), tP = word("bill.4", "listed", -0.3), tC = word("bill.4", "cheapest", -0.3), tGap = word("bill.4", "That's", -0.1), tSix = word("bill.4", "six", -0.3), tBe = word("bill.4", "before", -0.2);
+    const gd = 360, GAP = F("price_gap"), YR = F("saved_year"), NY = Math.round(GAP / YR), KG = 1480 / GAP, GY = 566, GH = 58;
     tag(m, "All of this is energy only", "It leaves out the car itself", LX, 110, t0 + 0.2, null, { w: 800 });
-    car(m, "wuling", LX, gd - 370 / ASP.wuling, 370, t0 + 0.2, null, { from: -60 });
-    car(m, "brio", 1000, gd - 460 / ASP.brio, 460, tC, null);
-    hero(m, LX, gd + 16, "Rp " + F("air_price") + " million", { pre: "Wuling Air EV, listed from about", color: "accent", size: 84, w: 820 }, tP, null);
-    hero(m, 1000, gd + 16, "Rp " + Math.round(F("brio_price")) + " million", { pre: "Honda Brio, listed from about", color: "hot", size: 84, w: 800 }, tC, null);
-    means(m, "About Rp " + F("price_gap") + " million more up front: about 6 years of that saving, for this pair<em>A BYD Atto 1, from Rp " + F("atto_lo_m") + " million, with a Brio-size car's saving: about 4½ to 5 years. Not counted: tax (Jakarta waives it for electric cars), insurance, servicing, a new battery, resale. Wuling's Aira EV, a different model: from Rp " + F("aira_lo_m") + " million, below the Brio; the council's figures don't cover it</em>", LX, 672, word("bill.4", "That's", -0.1), null, { w: 1500 });
-    src(t0, t1, "Otosia, October 2026: Air EV Lite · Honda Indonesia, November 2026: Brio Satya S M/T, on the road in Jakarta · Photos: Andra Febrian, Wilzz99, CC BY-SA 4.0");
+    car(m, "wuling", LX, gd - 236 / ASP.wuling, 236, tW, null, { from: -60 });
+    car(m, "brio", 1000, gd - 280 / ASP.brio, 280, tC - 0.2, null);
+    say(g, LX, gd + 36, "Wuling Air EV, listed from about", "lbl2", "start", tP);
+    const cw = counter(m, LX, gd + 50, 0, { pre: "<i>Rp</i>", post: "<small>million</small>", cls: "cy big" }); on(cw.box, tP, null, { in: 0.3 }); cw.to(F("air_price"), tP + 0.1, 1.6);
+    say(g, 1000, gd + 36, "Honda Brio, listed from about", "lbl2", "start", tC);
+    const cb = counter(m, 1000, gd + 50, 0, { pre: "<i>Rp</i>", post: "<small>million</small>", cls: "amber big" }); on(cb.box, tC, null, { in: 0.3 }); cb.to(Math.round(F("brio_price")), tC + 0.1, 1.4);
+    // the gap: an empty box as long as the Rp 44 million
+    say(g, LX, GY - 18, "Rp " + GAP + " million more up front, for this pair", "lbl2 ink", "start", tGap + 0.2);
+    const bx = svgEl("rect", { x: LX, y: GY, width: GAP * KG, height: GH, rx: 6, class: "gapbox" }, g); on(bx, tGap + 0.3, null, { in: 0.4 });
+    // six years of the saving fill it, one block a year, true to scale
+    for (let i = 0; i < NY; i++) { const x = LX + i * YR * KG, b = svgEl("g", {}, g);
+      block(b, x + 3, GY + 6, YR * KG - 6, GH - 12, "cy", { depth: 8 });
+      const n = T(b, x + (YR * KG) / 2, GY + GH / 2 + 10, String(i + 1), "val", "middle"); n.style.fill = "#04232B";
+      on(b, tSix + i * 0.22, null, { x: -30, in: 0.3 }); }
+    say(g, LX, GY + GH + 34, "each block: a year of the saving, about Rp " + r1(YR) + " million", "row", "start", tSix + 0.4);
+    // what the sums leave out, each as it is named
+    const CY = GY + GH + 56, chips = box(m, "chips", "", LX + 184, CY);
+    say(g, LX, CY + 31, "Not counted:", "lbl2 ink", "start", tBe);
+    [["tax", "Tax"], ["insurance", "Insurance"], ["servicing", "Servicing"], ["battery", "A new battery"]].forEach(([w, txt]) => {
+      const c = el("span", "chip", chips, txt); on(c, word("bill.4", w, -0.25), null, { y: 8, in: 0.3 }); });
+    tag(m, "", "Resale isn't counted either. Jakarta waives that tax for electric cars. A BYD Atto 1, from Rp " + F("atto_lo_m") + " million, with a Brio-size car's saving: about " + halves(F("atto_years_lo")) + " to " + halves(F("atto_years_hi")) + " years. Wuling's Aira EV, a different model: from Rp " + F("aira_lo_m") + " million, below the Brio; the council's figures don't cover it", LX, CY + 64, tBe + 0.5, null, { w: 1560, cls: "note" });
+    src(t0, t1, "Otosia, October 2026: Air EV Lite · Honda Indonesia, November 2026: Brio Satya S M/T, on the road in Jakarta · our sum · Photos: Andra Febrian, Wilzz99, CC BY-SA 4.0");
   }
+  // <</part:bill4>>
   {
     const { t0, t1 } = inShort("bill.5", { y: 250, w: 800, size: 62, em: ["cheaper", "dearer", "Aira,"] });
     const g = layer(t0, t1, "cut"), X0 = 1000, KR = 680 / F("pertalite_100"), KB = 680 / F("air_price"), H = 42, tR = t0 + 0.4, tB = word("bill.5", "dearer", -0.2), tA = word("bill.5", "Aira", -0.2);
@@ -932,21 +1211,55 @@
     pipe(PY, F("va1300"), "gas", nf(F("va1300")) + " VA", tPi + 0.3); pipe(PY + 86, F("cable_w"), "cy", nf(F("cable_w")) + " VA: the cable", tPi + 0.7);
     src(t0, t1, "CNBC Indonesia, figures reported " + F("va_as_of") + "; Wuling; ICCT; Titantek");
   }
+  // <<part:house3>>
   {
-    // what PLN recommends, who has it, what moving up costs
+    // [house-bill] what PLN recommends, who has it, and what moving up costs: PLN's household customers come in row by row and
+    // the few on 6,600 VA or more light one by one; then the move is acted out: the pipe into the house widens from 1,300 to
+    // 7,700 VA, its price counts up, and eleven months of the saving fill a bar as long as that price (the review of
+    // 6 November 2026, EC-8: the bill "builds up line by line")
     const t0 = at("house.3", -0.3), t1 = at("house.4", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
-    const tR = word("house.3", "recommends", -0.4), tI = tR + 1.0, tC = word("house.3", "homes", -0.6), tM = word("house.3", "Moving", -0.2);
+    const tR = word("house.3", "recommends", -0.4), tI = tR + 1.0, tOn = word("house.3", "Only", -0.6), tPc = word("house.3", "percent", -0.6), tMv = word("house.3", "Moving", -0.2);
+    const tFr = word("house.3", "from", -0.2), tTo = word("house.3", "to", -0.1), tCs = word("house.3", "costs", -0.2), tEl = word("house.3", "about", -0.2, 3), tMo = word("house.3", "months", -0.2);
     logo(m, "pln", LX, 118, 44, 60, tR, null);
     hero(m, LX, 190, nf(F("va_rec")) + " VA", { pre: "PLN recommends at least", color: "hot", size: 110, w: 860 }, tR, null);
     tag(m, "", "One installer's size for a " + F("wall_kw") + " kW wall charger", LX, 390, tI, null, { w: 800 });
-    hero(m, LX, 510, "Rp " + r1(F("upgrade_m")) + " million", { pre: "Moving from " + nf(F("va1300")) + " to " + nf(F("va_rec")) + " VA, normally", sub: "about eleven months of the saving at that connection's higher rate: about Rp " + r1((F("pertalite_100") - F("big_100")) * F("km_year") / 100 / 1e6) + " million a year", color: "accent", size: 92, w: 900 }, tM, null);
+    // who has it: the dots come in row by row, then the few on 6,600 VA or more light one by one; they make way at "Moving"
     const N = 1000, COLS = 40, ST = 17, GX = 1110, GY = 250, nLit = Math.round(F("r3_share") * 1000), R = V.rng(20261104), lit = new Set();
     while (lit.size < nLit) lit.add(Math.floor(R() * N));
-    tag(m, "PLN's household customers, " + F("r3_year") + " · each dot: 0.1%", "about " + dec(F("r3_share") * 100, 1) + "% are on " + nf(F("r3_va")) + " VA or more", GX, 116, tC, null, { w: 700 });
-    for (let i = 0; i < N; i++) { const c = svgEl("circle", { cx: GX + (i % COLS) * ST, cy: GY + Math.floor(i / COLS) * ST, r: lit.has(i) ? 7 : 5.5, class: lit.has(i) ? "unit-lit" : "unit-dim" }, g); if (lit.has(i)) on(c, tC + 1.0, null, { in: 0.4 }); }
-    const dots = g.querySelectorAll(".unit-dim"); on(dots, tC - 0.1, null, { in: 0.5 });
-    src(t0, t1, "Kompas; Titantek; PLN Statistics 2025, table 14; detikFinance");
+    tag(m, "PLN's household customers, " + F("r3_year") + " · each dot: 0.1%", "about " + dec(F("r3_share") * 100, 1) + "% are on " + nf(F("r3_va")) + " VA or more", GX, 116, tOn, tMv + 0.5, { w: 700 });
+    const dg = svgEl("g", {}, g), rows = [];
+    for (let r = 0; r < N / COLS; r++) { const rg = svgEl("g", {}, dg); rows.push(rg); on(rg, tOn + r * 0.04, null, { in: 0.25 }); }
+    for (let i = 0; i < N; i++) svgEl("circle", { cx: GX + (i % COLS) * ST, cy: GY + Math.floor(i / COLS) * ST, r: 5.5, class: "unit-dim" }, rows[Math.floor(i / COLS)]);
+    [...lit].sort((a, b) => a - b).forEach((i, k) => { const c = svgEl("circle", { cx: GX + (i % COLS) * ST, cy: GY + Math.floor(i / COLS) * ST, r: 7, class: "unit-lit" }, dg), t = tPc + k * 0.45;
+      gsap.set(c, { autoAlpha: 0 }); tl.to(c, { autoAlpha: 1, duration: 0.1 }, t); tl.fromTo(c, { attr: { r: 1 } }, { attr: { r: 7 }, duration: 0.45, ease: "back.out(3)", immediateRender: false }, t); });
+    tl.to(dg, { autoAlpha: 0, duration: 0.5 }, tMv);
+    // moving up: the pipe into the house widens from 1,300 to 7,700 VA as it is said, and its size counts with it
+    tag(m, "Moving up", "the pipe into your house", GX, 196, tMv + 0.2, null, { w: 640 });
+    const PL = 300, PCY = 380, pK = 0.02, h0 = F("va1300") * pK, h1 = F("va_rec") * pK, dW = 1.3;
+    const pipeG = (cl, h) => { const p = svgEl("g", {}, g), r = svgEl("rect", { x: GX, y: PCY - h / 2, width: PL, height: h, fill: "url(#pipe-" + cl + ")" }, p);
+      const e2 = svgEl("ellipse", { cx: GX + PL, cy: PCY, rx: h * 0.2, ry: h / 2, fill: cl === "gas" ? "#7A4C14" : "#0E5365" }, p);
+      const e1 = svgEl("ellipse", { cx: GX, cy: PCY, rx: h * 0.2, ry: h / 2, fill: "#0A0E14", stroke: cl === "gas" ? "#FFD08A" : "#9BEAF7", "stroke-width": 3 }, p); return { p, r, e1, e2 }; };
+    const pa = pipeG("gas", h0), pc = pipeG("cy", h0);
+    on(pa.p, tFr, null, { x: -16, in: 0.4 }); gsap.set(pc.p, { autoAlpha: 0 });
+    tl.to(pc.p, { autoAlpha: 1, duration: 0.3 }, tTo); tl.to(pa.p, { autoAlpha: 0, duration: 0.4 }, tTo + 0.2);
+    tl.fromTo(pc.r, { attr: { y: PCY - h0 / 2, height: h0 } }, { attr: { y: PCY - h1 / 2, height: h1 }, duration: dW, ease: "power2.inOut", immediateRender: false }, tTo);
+    tl.fromTo([pc.e1, pc.e2], { attr: { rx: h0 * 0.2, ry: h0 / 2 } }, { attr: { rx: h1 * 0.2, ry: h1 / 2 }, duration: dW, ease: "power2.inOut", immediateRender: false }, tTo);
+    const cv = counter(m, GX + PL + 64, PCY - 34, F("va1300"), { post: "<small>VA</small>", kind: "", cls: "mid" }); on(cv.box, tFr + 0.1, null, { in: 0.3 }); cv.to(F("va_rec"), tTo, dW, "power2.inOut");
+    // its price, counted up as it is said
+    say(g, GX, 536, "Normally costs about", "lbl2", "start", tCs);
+    const cp = counter(m, GX, 548, 0, { pre: "<i>Rp</i>", post: "<small>million</small>", kind: "tenth", cls: "amber big" }); on(cp.box, tCs, null, { in: 0.3 }); cp.to(Math.round(F("upgrade_m") * 10), tCs + 0.1, 1.4);
+    // about eleven months of the saving: month blocks fill a bar as long as that price
+    const SY = ((F("pertalite_100") - F("big_100")) * F("km_year")) / 100 / 1e6, PM = SY / 12, UP = F("upgrade_m"), nM = Math.round(UP / PM), KM = 1426 / UP, BY = 682, BH = 56;
+    say(g, LX, BY - 18, "Rp " + r1(UP) + " million: about " + nM + " months of the saving", "lbl2 ink", "start", tEl);
+    const ob = svgEl("rect", { x: LX, y: BY, width: UP * KM, height: BH, rx: 6, class: "gapbox" }, g); on(ob, tEl, null, { in: 0.4 });
+    for (let i = 0; i < nM; i++) { const w = Math.min(PM, UP - i * PM) * KM, x = LX + i * PM * KM, b = svgEl("g", {}, g);
+      block(b, x + 3, BY + 6, w - 6, BH - 12, "cy", { depth: 8 });
+      const n = T(b, x + w / 2, BY + BH / 2 + 9, String(i + 1), "row lit", "middle"); n.style.fill = "#04232B";
+      on(b, tEl + 0.3 + (i * (tMo + 0.6 - tEl - 0.3)) / nM, null, { x: -24, in: 0.25 }); }
+    tag(m, "", "each block: a month of the saving at that connection's higher rate, about Rp " + r1(SY) + " million a year", LX, BY + BH + 16, tMo, null, { w: 1500, cls: "note" });
+    src(t0, t1, "Kompas; Titantek; PLN Statistics 2025, table 14; detikFinance; our sum");
   }
+  // <</part:house3>>
   {
     // how long it takes
     const t0 = at("house.4", -0.3), t1 = at("house.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = 470, K = 50;
@@ -1090,9 +1403,9 @@
     tl.to(RING, { k: 1, duration: 1.5, ease: "power3.out" }, tN);
     const m = scene(t0, t1);
     tag(m, "", "Some electric-car batteries use nickel", LX, 110, tU, null, { w: 760 });
-    hero(m, LX, 170, Math.round(F("ni_share") * 100) + "%", { pre: F("ni_year"), sub: "of the world's nickel, mined in Indonesia", color: "hot", size: 150, w: 640 }, tN, null);
+    hero(m, LX, 170, Math.round(F("ni_share") * 100) + "%", { pre: F("ni_year") + ", estimated", sub: "of the world's nickel, mined in Indonesia", color: "hot", size: 150, w: 640 }, tN, null);
     headline(m, "Is it in *your car?*", LX, 540, { size: 76, accent: COL.accent, step: 0.05 }, tQ, null);
-    src(t0, t1, "US Geological Survey");
+    src(t0, t1, "US Geological Survey; " + F("ni_year") + " is its estimate");
   }
   {
     // an LFP cell: lithium, iron, phosphate; no nickel
@@ -1114,7 +1427,7 @@
     tag(m, "The " + F("ev_year") + " best-seller", F("best_brand") + " " + F("best_model"), 940, 420, tA, null, { w: 300 });
     logo(m, "byd", 1190, 438, 120, 40, tA + 0.2, null);
     tag(m, "LFP", "lithium iron phosphate: iron instead of nickel", 1384, 250, tL, null, { w: 430 });
-    src(t0, t1, "Gaikindo via KatadataOTO; CnEVPost; detikOto; DENZA · Photo, background removed: User3204, CC BY-SA 4.0");
+    src(t0, t1, "Gaikindo via KatadataOTO; BYD Indonesia's model pages and BYD's Blade battery page; detikOto; DENZA · Photo, background removed: User3204, CC BY-SA 4.0");
   }
   {
     // so where did the nickel go?
@@ -1135,8 +1448,8 @@
     const RING = addU({ kind: "donut", x: 0, y: 3.3, z: 0, r: 2.5, w: 0.86, h: 0.7, share: F("ni_share"), k: 1, tilt: 8, rot: -14, on: 0, style: "amber" }, t0, t1);
     shot(t0, t1, { tx: 0, ty: 3.2, tz: 0, dist: 21, az: -22, el: 9, shiftX: 0.23, shiftY: 0.07 }, { az: 4, dist: 20.5 }, { fin: 0.5, fout: 0.35 });
     tl.to(RING, { on: 1, duration: 0.7, ease: "back.out(1.4)" }, t0 + 0.1);
-    lab("<small>Mined in Indonesia, " + F("ni_year") + "</small>" + Math.round(F("ni_share") * 100) + "%", 0, 3.3, 0, t0 + 0.7, t1 - 0.05, "amber lab34", { w: 170, dy: -46 });
-    src(t0, t1, "US Geological Survey; Gaikindo via KatadataOTO; CnEVPost; detikOto; DENZA; Jawa Pos", { x: LX, anchor: "start" });
+    lab("<small>Mined in Indonesia, " + F("ni_year") + " (estimated)</small>" + Math.round(F("ni_share") * 100) + "%", 0, 3.3, 0, t0 + 0.7, t1 - 0.05, "amber lab34", { w: 270, dy: -46 });
+    src(t0, t1, "US Geological Survey, " + F("ni_year") + " estimated; Gaikindo via KatadataOTO; BYD Indonesia's model pages and BYD's Blade page; detikOto; DENZA; Jawa Pos", { x: LX, anchor: "start" });
   }
 
   const months3 = (window.__3dNo2 || {}).months || [];
@@ -1199,25 +1512,9 @@
     src(t0, t1, "Copernicus Sentinel-5P over Jakarta; US Embassy monitors; openstudy.id transport study");
   }
   {
-    // the cars on Jakarta's roads: none electric sold in 2019; in 2026, at most 16 of every 100, counted generously
-    const t0 = at("street.3", -0.4), t1 = at("street.4", -0.3), nJ = Math.round(F("ev_jk_upper") * 100);
-    const LOT = addU({ kind: "waffle", shape: "car", n: 100, cols: 10, size: 1.0, stepX: 1.22, stepZ: 0.8, show: 0, style: "carGrey",
-      paint: [{ from: 0, to: nJ, style: "carCyan", k: 0, lift: 0.1 }] }, t0, t1 + 0.1);
-    shot(t0, t1, { tx: 0, ty: 0.2, tz: 0, dist: 24, az: 14, el: 50, fov: 30, shiftX: 0.17, shiftY: 0.02 }, { az: 4, el: 46 });
-    tl.fromTo(LOT, { show: 0 }, { show: 100, duration: 1.6, ease: "none", immediateRender: false }, t0 + 0.2);
-    const tN = word("street.3", "none", -0.3), tM = word("street.3", String(nJ), -0.5), tG = word("street.3", "generously", -0.4);
-    tl.to(LOT.paint[0], { k: 1, duration: 1.0 }, tM);
-    const m = scene(t0, t1);
-    tag(m, "Then follow the sales", "Jakarta's registered cars: each car here, 1% of them", LX, 110, t0 + 0.2, null, { w: 640 });
-    hero(m, LX, 260, "none", { pre: F("ev_first_year") + ": electric cars sold", size: 96, color: "steel", w: 620 }, tN, tM - 0.2);
-    hero(m, LX, 260, "at most " + nJ + "%", { pre: F("ev_jk_year"), sub: "of the cars registered in Jakarta were electric", size: 104, color: "accent", w: 640 }, tM - 0.2, null);
-    tag(m, "", "Counted generously: no official count exists", LX, 560, tG, null, { w: 640, cls: "means" });
-    src(t0, t1, "Gaikindo wholesales; Bapenda DKI and Korlantas, as reported; BPS DKI; our upper bound, doubled for cars off the road");
-  }
-  {
     // where road traffic's gas comes from, in Jakarta's own count (2018): trucks most, cars little
-    const t0 = at("street.4", -0.3), t1 = at("street.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = LX, Y = 420, H = 96, K = 17;
-    const tC = word("street.4", "cars", -0.3), tT = word("street.4", "Trucks", -0.3);
+    const t0 = at("street.3", -0.3), t1 = at("street.4", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = LX, Y = 420, H = 96, K = 17;
+    const tC = word("street.3", "cars", -0.3), tT = word("street.3", "Trucks", -0.3);
     tag(m, "Jakarta's own count of where this gas comes from, made for " + F("inv_year"), "Road traffic's nitrogen oxides, by vehicle", LX, 112, t0 + 0.2, null, { w: 1300 });
     const parts = [["Trucks", F("trucks_road"), "gas", tT], ["Motorbikes", F("moto_road"), "steel", t0 + 0.9], ["Buses", F("bus_road"), "steel", t0 + 1.2], ["Cars", F("cars_road") * 100, "cy", tC]];
     hb(g, X0, Y, 100 * K, H, "track", t0 + 0.5, 0.5, { plain: true });       // the whole of road traffic's share, filled as each vehicle is named
@@ -1228,13 +1525,16 @@
   }
   {
     // the size of the fall, on one scale: every car electric (about 4%, 17 at most) against what the satellite could tell apart (27 to 72%)
-    const t0 = at("street.5", -0.3), t1 = at("street.6", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = LX, K = 15, H = 76, Y1 = 330, Y2 = 600;
-    const tE = word("street.5", "every", -0.3), tF = word("street.5", "fall", -0.3), tMo = word("street.5", "most", -0.3), tS = word("street.5", "satellite", -0.3);
+    const t0 = at("street.4", -0.3), t1 = at("street.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = LX, K = 15, H = 76, Y1 = 330, Y2 = 600;
+    const tE = word("street.4", "every", -0.3), tF = word("street.4", "fall", -0.3), tMo = word("street.4", "most", -0.3), tS = word("street.4", "satellite", -0.3);
     tag(m, "How far the nitrogen dioxide over the city would fall", "As a share of what is there now", LX, 112, tE, null, { w: 1300 });
     tag(m, "", "If every car in Jakarta were electric", LX, Y1 - 56, tE + 0.2, null, { w: 900 });
     hb(g, X0, Y1, F("allcars_inv") * K, H, "cy", tF, 0.6);
     const rg = block(g, X0 + F("allcars_inv") * K, Y1, (F("allcars_gen") - F("allcars_inv")) * K, H, "range"); on(rg, tMo, null, { in: 0.4 });
-    say(g, X0 + F("allcars_gen") * K + 30, Y1 + 50, "about " + Math.round(F("allcars_inv")) + "%, " + Math.round(F("allcars_gen")) + "% at the very most", "mid cy", "start", tF + 0.5);
+    const l4 = say(g, X0 + F("allcars_inv") * K + 30, Y1 + 50, "no more than about " + Math.round(F("allcars_inv")) + "%", "mid cy", "start", tF + 0.5);
+    tl.to(l4, { x: (F("allcars_gen") - F("allcars_inv")) * K, duration: 0.5, ease: "power2.inOut" }, tMo);     // it makes way for the range
+    say(g, X0 + F("allcars_gen") * K + 30, Y1 + 92, Math.round(F("allcars_gen")) + "% at the very most, on the most generous reading", "lbl2 ink", "start", tMo + 0.1);
+    say(g, X0, Y1 + H + 92, "An upper bound: it counts all the gas over Jakarta as Jakarta's own", "row", "start", tMo + 0.8);
     tag(m, "", "A fall the satellite could tell apart from the usual swings, year to year", LX, Y2 - 56, tS, null, { w: 1300 });
     hb(g, X0, Y2, F("c2_lo") * K, H, "gas", tS + 0.2, 0.8);
     const big = block(g, X0 + F("c2_lo") * K, Y2, (F("c2_hi") - F("c2_lo")) * K, H, "range amber"); on(big, tS + 0.9, null, { in: 0.4 });
@@ -1242,39 +1542,16 @@
     src(t0, t1, "The air study on openstudy.id: Jakarta's emission count (2018); Sentinel-5P nitrogen dioxide, 2019 to 2026, adjusted for weather; the range: by the reading");
   }
   {
-    // what an electric car still puts into the air: dust from brakes, tyres and the road
-    const t0 = at("street.6", -0.3), t1 = at("street.7", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push"), X0 = LX, K = 12, H = 64;
-    const tB = word("street.6", "brakes", -0.3), tO = word("street.6", "OECD", -0.3), tL = word("street.6", String(F("nonex_lo")), -0.3);
-    // an electric car driving, big while the line names what it still gives off, fine dust from its brakes, then its tyres,
-    // then the road, each on its word; then it eases to the lower right and the bars come in (the owner, 2026-11-06)
-    { const SR = model("road", { x: 0, z: 0, len: 15, w: 3.2, on: 1, drop: 0, roll: 0 }, t0, t1), V2 = 5.0;
-      const SE = model("drive", { x: 0.4, z: 0, scale: 1, on: 1, drop: 0, paint: 0xeef3f8, t: 0, roll: 0, dustB: 0, dustT: 0, dustR: 0, gauge: 1, charge: 0.75 }, t0, t1);
-      tl.fromTo(SR, { roll: 0 }, { roll: V2 * (t1 - t0), duration: t1 - t0, ease: "none", immediateRender: false }, t0);
-      tl.fromTo(SE, { roll: 0, t: 0 }, { roll: V2 * (t1 - t0), t: t1 - t0, duration: t1 - t0, ease: "none", immediateRender: false }, t0);
-      shot(t0, t1, { tx: 0.2, ty: 0.9, tz: 0, dist: 12.5, az: 12, el: 10, fov: 30, shiftX: 0.05, shiftY: 0.05 }, null);
-      const tMv = word("street.6", "road", 0.25);
-      tl.to(U, { tx: 0.4, dist: 21, az: 8, el: 10, shiftX: 0.34, shiftY: 0.15, duration: 1.1, ease: "sine.inOut" }, tMv);
-      [["dustB", "brakes"], ["dustT", "tyres"], ["dustR", "road"]].forEach(([k, w]) => tl.to(SE, { [k]: 1, duration: 0.5 }, word("street.6", w, -0.25))); }
-    tag(m, "Dust from brakes, tyres and the road", "PM10, for each kilometre driven", LX, 112, tB, null, { w: 1000 });
-    say(g, X0, 320, "Petrol car", "lbl2 ink", "start", tO);
-    hb(g, X0, 340, 100 * K, H, "gas", tO + 0.1, 0.7, { plain: true });
-    say(g, X0 + 100 * K + 24, 384, "100", "mid amber", "start", tO + 0.7);
-    say(g, X0, 480, "Electric car", "lbl2 ink", "start", tL);
-    hb(g, X0, 500, (100 - F("nonex_hi")) * K, H, "cy", tL, 0.7, { plain: true });
-    const rr = block(g, X0 + (100 - F("nonex_hi")) * K, 500, (F("nonex_hi") - F("nonex_lo")) * K, H, "range"); on(rr, tL + 0.7, null, { in: 0.3 });
-    say(g, X0 + (100 - F("nonex_lo")) * K + 24, 544, (100 - F("nonex_hi")) + " to " + (100 - F("nonex_lo")), "mid cy", "start", tL + 0.8);
-    hero(m, LX, 680, F("nonex_lo") + " to " + F("nonex_hi") + "% less", { sub: "an OECD review, 2020, against petrol and diesel cars", color: "accent", size: 72, w: 1200 }, tL + 0.4, null);
-    src(t0, t1, "OECD (2020), Non-exhaust Particulate Emissions from Road Transport, p. 9");
-  }
-  {
-    // fewer exhausts, less of the gas; electric cars too few yet to show; trucks put out most of it
-    const { t0, t1, m } = inShort("street.7", { y: 250, w: 840, size: 62, em: ["less", "too", "few", "trucks"], accent: "#7FD4F0" });
-    const g = layer(t0, t1, "cut"), X = 1120, W = 200, H = 150, Y1 = 300, tA = t0 + 0.5, tQ = word("street.7", "But", -0.2), tT = word("street.7", "trucks", -0.2);
+    // [street-short] fewer exhausts, less of the gas; but cars are a small part of road traffic's share, so even every car
+    // electric is below what the satellite can tell apart (the re-recorded conclusion, EC-2). Figures from the air study.
+    const { t0, t1, m } = inShort("street.5", { y: 250, w: 840, size: 62, em: ["less", "so", "little", "could", "not"], accent: "#7FD4F0" });
+    const g = layer(t0, t1, "cut"), X = 1120, W = 200, H = 150, Y1 = 250, tA = t0 + 0.5, tQ = word("street.5", "cars", -0.2), tE = word("street.5", "electric", -0.2), tS = word("street.5", "satellite", -0.2);
     const lit = block(g, X, Y1, W, H, "cy", { depth: 16 }); on(lit, tA, null, { in: 0.4 });
     const tx = say(g, X + W / 2, Y1 + H / 2 + 14, "Sun", "mid", "middle", tA); tl.set(tx, { fill: "#04232B" }, tA);
     tag(m, "", "about " + F("no2_sun") + "% less of that gas", X + W + 44, Y1 + 34, tA + 0.2, null, { w: 400 });
-    tag(m, "Electric cars", "at most " + Math.round(F("ev_jk_upper") * 100) + "% of Jakarta's cars: too few yet to show", X, Y1 + 240, tQ + 0.1, null, { w: 640 });
-    tag(m, "Trucks", Math.round(F("trucks_road")) + "% of road traffic's nitrogen oxides", X, Y1 + 350, tT + 0.1, null, { w: 640 });
+    tag(m, "Cars", "about " + Math.round(F("cars_road") * 100) + "% of road traffic's nitrogen oxides, in Jakarta's count for " + F("inv_year"), X, Y1 + 200, tQ + 0.1, null, { w: 680 });
+    tag(m, "If every car were electric", "the gas would fall by no more than about " + Math.round(F("allcars_inv")) + "%, " + Math.round(F("allcars_gen")) + "% at the very most", X, Y1 + 320, tE + 0.1, null, { w: 680 });
+    tag(m, "What the satellite can tell apart", "a fall of at least " + Math.round(F("c2_lo")) + "%, up to " + Math.round(F("c2_hi")) + "%", X, Y1 + 440, tS + 0.1, null, { w: 680 });
     src(t0, t1, "Copernicus Sentinel-5P over Jakarta; openstudy.id transport and air studies; DLH DKI Jakarta with Vital Strategies");
   }
 
@@ -1288,10 +1565,10 @@
     tl.to(SP, { on: 0, duration: 0.7, ease: "sine.in" }, t1 - 0.7);
     const rows = [
       { q: "Is an electric car really clean?", a: "Cleaner than petrol, yes. Clean, no.", cls: "good", tq: at("close.1", -0.2), ta: word("close.1", "Cleaner", -0.2), tw: at("close.2", -0.1),
-        why: "Over its whole life: about " + Math.round(F("ev_lo_of")) + " to " + Math.round(F("ev_hi_of")) + "% of a petrol car's climate-warming gas if the grid improves, " + Math.round(F("w_frozen_of")) + " to " + Math.round(F("s_frozen_of")) + "% if it doesn't" },
-      { q: "Doesn't it just run on coal?", a: "Mostly, yes.", cls: "hot", tq: at("close.3", -0.2), ta: word("close.3", "Mostly", -0.2), tw: word("close.3", String(Math.round(F("grid_coal") * 100)), -0.2), why: Math.round(F("grid_coal") * 100) + "% of the public grid's electricity, " + F("grid_year") },
+        why: "Over its whole life: about " + Math.round(F("ev_lo_of")) + " to " + Math.round(F("ev_hi_of")) + "% of a petrol car's climate-warming gas if the grid improves, " + Math.round(F("w_frozen_of")) + " to " + Math.round(F("s_frozen_hi")) + "% if it doesn't" },
+      { q: "Doesn't it just run on coal?", a: "Mostly, yes.", cls: "hot", tq: at("close.3", -0.2), ta: word("close.3", "Mostly", -0.2), tw: word("close.3", String(Math.round(F("grid_coal") * 100)), -0.2), why: Math.round(F("grid_coal") * 100) + "% of the public grid's electricity in " + F("grid_year") + ", a national yearly average" },
       { q: "Will it really save me money?", a: "To run, yes.", cls: "good", tq: at("close.4", -0.2), ta: word("close.4", "To", -0.2), tw: word("close.4", "bill", -0.2),
-        why: "A car the Brio's size: about " + Math.round(F("s_home_of")) + " to " + Math.round(F("s_big_of")) + "% of the bill at the pump. To buy, this Wuling takes about 6 years of that saving to catch up with the cheapest Brio" },
+        why: "A car the Brio's size: about " + Math.round(F("s_home_of")) + " to " + Math.round(F("s_big_of")) + "% of the bill at the pump. To buy, this Wuling takes about " + Math.round(F("catch_up_years")) + " years of that saving to catch up with the cheapest Brio" },
       { q: "Can my house even charge one?", a: "In " + Math.round(F("upto1300") * 100) + "% of homes, not yet.", cls: "bad", tq: at("close.5", -0.2), ta: word("close.5", "In", -0.2), tw: word("close.5", "not", 0.1), why: "A bigger connection first" },
     ];
     const Y4 = [96, 295, 463, 662], made = [];
