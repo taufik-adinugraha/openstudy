@@ -39,13 +39,13 @@ export function sameDrynessParts(R) {
   const a = R("PR-1"), b = R("PR-2");
   const out = [];
   if (has(a)) {
-    if (a.status === "pass") out.push({ id: "PR-1", text: `At the same dryness, peat burned less after 2015 than before: for every 100 fire detections the earlier years would lead you to expect, there were about ${per100(a.value)}.` });
+    if (a.status === "pass") out.push({ id: "PR-1", text: `At the same dryness, peat burned less after 2015 than before: for every 100 fire detections the earlier years would lead you to expect, there were about ${per100(a.value)} percent of that.` });
     else if (a.status === "inconclusive") out.push({ id: "PR-1", text: tooFewSeasons(a) || "There are too few seasons on record to tell whether, at the same dryness, peat burns less than it did before 2016." });
-    else out.push({ id: "PR-1", text: `At the same dryness, there is no clear drop: for every 100 fire detections the earlier years would lead you to expect, there were about ${per100(a.value)}.` });
+    else out.push({ id: "PR-1", text: `At the same dryness, there is no clear drop: for every 100 fire detections the earlier years would lead you to expect, there were about ${per100(a.value)} percent of that.` });
   }
   if (has(b)) {
-    if (b.status === "pass") out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} detections for every 100 in 2015: clearly fewer.` });
-    else out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} detections for every 100 in 2015, not a clear drop.` });
+    if (b.status === "pass") out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} percent as many detections as in 2015: clearly fewer.` });
+    else out.push({ id: "PR-2", text: `In 2026, peat at the same dryness had about ${per100(b.value)} percent as many detections as in 2015, not a clear drop.` });
   }
   return out;
 }
@@ -117,13 +117,12 @@ export function openingAnswer(R) {
   if (has(b)) {
     const slower = has(o) && o.status === "pass" ? ", and fires took longer to take off once the ground dried out" : "";
     if (b.status === "pass") {
-      sentences.push(`In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 then${slower}.`);
-      short = Math.abs(b.value - 0.5) <= 0.05 ? "Yet at the same dryness, peat had about half as many fire detections as in 2015."
-        : `Yet at the same dryness, peat had about ${per100(b.value)} fire detections for every 100 in 2015.`;
+      sentences.push(`In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections as then${slower}.`);
+      short = `Yet at the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015.`;
       const unproven = [has(w) && w.status !== "pass" ? "the dams and wells built to keep peat wet" : null,
         has(v) && v.status !== "pass" ? "the peat-care villages set up to watch for fire" : null].filter(Boolean);
       if (unproven.length) sentences.push(`This study could not show that ${unproven.join(", or ")}${unproven.length > 1 ? "," : ""} were the reason for the drop.`);
-    } else sentences.push(`At the same dryness, peat had about ${per100(b.value)} fire detections for every 100 in 2015, not a clear drop${slower}.`);
+    } else sentences.push(`At the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015, not a clear drop${slower}.`);
   }
   return { short, sentences };
 }
@@ -137,11 +136,9 @@ export function openingAnswer(R) {
 export function hope(R) {
   const b = R("PR-2"), w = R("PR-3"), v = R("PR-5");
   if (!(has(b) && b.status === "pass")) return null;
-  const half = Math.abs(b.value - 0.5) <= 0.05;
-  const lead = `One hopeful fact: in 2026, peat as dry as in 2015 had ${half ? "about half as many" : "fewer"} fire detections.`;
+  const lead = `One hopeful fact: in 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections.`;
   const unproven = [has(w) && w.status !== "pass" ? "the dams and wells" : null, has(v) && v.status !== "pass" ? "the peat-care villages" : null].filter(Boolean);
-  const body = `That is about ${per100(b.value)} for every 100 in 2015.`
-    + (unproven.length ? ` What made the difference is still open: this study could not show that ${unproven.join(" or ")} were the reason.` : "");
+  const body = (unproven.length ? `What made the difference is still open: this study could not show that ${unproven.join(" or ")} were the reason.` : "");
   return { lead, body };
 }
 
@@ -170,9 +167,9 @@ export function stopShort(R, notSoFar) {
   if (!has(b)) return "";
   const half = Math.abs(b.value - 0.5) <= 0.05, unproven = unprovenOf(R);
   const s = b.status === "pass"
-    ? `In 2026, peat as dry as in 2015 had ${half ? "about half as many fire detections" : `about ${per100(b.value)} fire detections for every 100 then`}`
+    ? `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections`
       + `${unproven.length ? `, but this study could not show that ${unproven.join(" or ")} were the reason for the drop` : ""}.`
-    : `In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 then, not a clear drop.`;
+    : `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections, not a clear drop.`;
   return `${notSoFar ? "Not so far. " : ""}${s}`;
 }
 // Question 5: a failed gate (RE-G1, RE-G2) is said, and then nothing is claimed. With `topic`, the sentence names its
@@ -381,7 +378,7 @@ export function foundPlain(R) {
   if (!(has(a) && a.status === "pass" && num(a.value))) return null;
   const tens = Math.round(a.value * 10);
   return { share: a.value, tens, line: `${pcWord(pc(a.value))} of the land that burned in 2019 lay within a kilometre of a fire detection.`,
-    meaning: `So of every ten hectares that burned, about ${word(tens)} had a fire mark close by.` };
+    meaning: "" };
 }
 // PP-3 in three steps, for the outcome startsNearCanals was written for
 export function canalsSteps(R) {
@@ -396,7 +393,7 @@ export function canalsSteps(R) {
     most: `Most burned peat, ${pcWord(spanPc(S))}, burned in fires that started within ${kmSaid(m.km)} of a canal or road.`,
     close: `But ${pcWord(pc(A))} of all peat lies that close to one anyway.`,
     so: `So fires that started near canals and roads burned about ${spanF(E)} times as much peat as the land alone would suggest.`,
-    ceiling: `With so much peat that close, the most it could have been is about ${f(1 / A, 1)}, if every fire had started near one.${S.every((s) => Math.abs((s - A) / (1 - A) - 0.5) < 0.1) ? " So the fires went about half way there." : ""} The study's target, set before its test, was ${f(m.E, 1)} times, so the check failed, and it could not have passed.`,
+    ceiling: `With so much peat that close, the most it could have been is about ${f(1 / A, 1)}, if every fire had started near one.${S.every((s) => Math.abs((s - A) / (1 - A) - 0.5) < 0.1) ? " So the fires went about 50 percent of the way there." : ""} The study's target, set before its test, was ${f(m.E, 1)} times, so the check failed, and it could not have passed.`,
     perKm: num(lo) && Math.floor(lo) >= 1 ? `Put another way, a square kilometre near them started more burning than one further away: about ${word(Math.floor(lo))} to ${word(Math.ceil(hi))} times over all the years${y15.length === 2 && Math.max(...y15) < 2 ? ", but less than twice in 2015, the worst season" : ""}.${others} That's a sum worked out afterwards from the same numbers, not a test set in advance. Being near a canal or road is not proof of cause, and a fire's start here is the first time it was seen, not when it was lit.` : "",
     near: A, burned: [Math.min(...S), Math.max(...S)], top: 1 / A, e: E, perFrom: Math.floor(lo), perTo: Math.ceil(hi),
   };
@@ -419,14 +416,14 @@ export function sameDrynessSteps(R) {
   const level = u && num(u.detections_2015) && num(u.detections_2026) ? u.detections_2026 / u.detections_2015 : null;
   const py = R("PR-1")?.peat?.per_year ?? [], w15 = py.find((r) => r.year === 2015)?.observed, w26 = py.find((r) => r.year === 2026)?.observed, whole = num(w15) && num(w26) ? [w15, w26] : null;
   return {
-    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} fire detections for every 100 in 2015: about half as many, counted in the squares that hold peat.`,
+    line: `In 2026, peat as dry as in 2015 had about ${per100(b.value)} percent as many fire detections as in 2015, counted in the squares that hold peat.`,
     day: rated ? `On each day a square with peat was that dry, it had about ${int(u.rate_2015)} fire detections on average in 2015, and about ${int(u.rate_2026)} in 2026.` : "",
     longer: days >= 1.6 && days < 2 && level > 0.9 && level < 1.1
       ? `So why was 2026 still the most since 2015? One reason: peat was that dry far more often. Count one for each square with peat on each day it was that dry, from 1 August to 16 October: ${int(u.cell_days_2015)} in 2015, ${int(u.cell_days_2026)} in 2026, nearly twice as many.`
-        + ` About half the fire detections each time, nearly twice as many times: in those squares, over those days, the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
+        + ` About ${per100(b.value)} percent of the fire detections each time, nearly twice as many times: in those squares, over those days, the two totals came out about level, ${int(u.detections_2015)} fire detections in 2015 and ${int(u.detections_2026)} in 2026.`
         + (whole ? ` Over each whole record so far, 2015 went on to ${int(whole[0])}, against ${int(whole[1])} in 2026.` : "")
       : "",
-    inShort: `At the same dryness, peat had about half the fire detections.${unproven.length ? " What did it is still an open question." : ""}`,
+    inShort: `At the same dryness, peat had about ${per100(b.value)} percent as many fire detections as in 2015.${unproven.length ? " What did it is still an open question." : ""}`,
     per100: per100(b.value),
   };
 }

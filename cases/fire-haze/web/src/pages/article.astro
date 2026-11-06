@@ -128,7 +128,7 @@ const RESULT = {
   "AN-4b": (c) => `Spearman's ρ ${f2(c.value.spearman_rho)}${ci(c.lo, c.hi)} over ${int(c.per_season?.length)} seasons.`
     + (c.separate_records?.modis ? ` Reported separately and never joined to it: MODIS fire detections, ρ ${f2(c.separate_records.modis.spearman_rho)} over ${int(c.separate_records.modis.n_seasons)} seasons.` : ""),
   "PR-1": () => `Left out one year at a time, the fit on 2012–2015 gave ${join(Object.entries(loyo).map(([y, v]) => `${f2(v)} for ${y}`))}: outside the range the pass mark allows, so the check is inconclusive and its estimate for the later seasons is not used.`,
-  "PR-2": (c) => `${f2(c.value)}${ci(c.lo, c.hi)}: about ${int(c.value * 100)} fire detections on peat that dry in 2026 for every 100 in 2015.`
+  "PR-2": (c) => `${f2(c.value)}${ci(c.lo, c.hi)}: in 2026, about ${int(c.value * 100)} percent of 2015's fire detections on peat that dry.`
     + (SUMA && KALI ? ` Reported by island: Sumatra ${f2(SUMA.ratio_2026_over_2015)}${ci(SUMA.ci?.[0], SUMA.ci?.[1])}, Kalimantan ${f2(KALI.ratio_2026_over_2015)}${ci(KALI.ci?.[0], KALI.ci?.[1])}.` : ""),
   "PR-3": (c) => `Fires near the works against matched drained peat: ${f2(c.value)}${ci(c.lo, c.hi)} in 2019 and ${f2(c.value_2026)}${ci(c.ci_2026?.[0], c.ci_2026?.[1])} in 2026.`
     + (c.results?.main_2019?.share_matched != null ? ` ${pc(c.results.main_2019.share_matched)} of the treated cells of 2019 found matches.` : ""),

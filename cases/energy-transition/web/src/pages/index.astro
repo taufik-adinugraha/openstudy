@@ -85,9 +85,10 @@ const xTimes = (r) => {
   if (d > 0.85) return `about ${x(n + 1)}`;
   return d >= 0.5 ? `more than ${times(n)} and a half times` : `more than ${x(n)}`;
 };
-const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.6 ? "more than half" : pc(v));
+// shares said as percentages (the owner, 2026-11-06: "25% instead of 1 in 4", and fractions to percent on the pages too)
+const halfish = (v) => pc(v);
 // a share said the way people say it, where the record is close enough to say it that way
-const inEvery = (v) => (Math.abs(v - 2 / 3) < 0.03 ? "two in every three" : Math.abs(v - 3 / 4) < 0.03 ? "three in every four" : Math.abs(v - 1 / 2) < 0.03 ? "one in every two" : pc(v));
+const inEvery = (v) => pc(v);
 const COAL_SAY = inEvery(GRID.coal_share);
 
 const konaweProv = H.parks?.find((p) => p.id === "konawe")?.province;
@@ -102,7 +103,7 @@ const SECTIONS = [["plug", "The cable"], ["proof", "The proof"], ["fuel", "The p
 // ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────────
 const PCT_LO = IC.base_lo, PCT_HI = IC.net_hi;
 const ALLCOAL = Math.round(STRESS.all_coal.pct_less), FROZEN = Math.round(STRESS.frozen.pct_less);
-const STANDFIRST = `On the US government's official figures, a petrol car used about ${f(EF.twin_summary.median, 1)} times the energy of the same model built electric. At Indonesia's power plants, where ${COAL_SAY} units of electricity come from coal, most of that lead goes: on the ${GRID.year} grid, an electric car the size of a Honda Brio would burn about ${pc(EF.chain.same_size.grid_less)} less fuel than the Brio. Over its whole life, on the ICCT's factors, that's about ${Math.round(EF.chain.stress_same_size.frozen.pct_less)}% less climate-warming gas, about ${FROZEN}% for the small Wuling, and about half if the grid improves.`;
+const STANDFIRST = `On the US government's official figures, a petrol car used about ${f(EF.twin_summary.median, 1)} times the energy of the same model built electric. At Indonesia's power plants, where ${COAL_SAY} of the electricity comes from coal, most of that lead goes: on the ${GRID.year} grid, an electric car the size of a Honda Brio would burn about ${pc(EF.chain.same_size.grid_less)} less fuel than the Brio. Over its whole life, on the ICCT's factors, that's about ${Math.round(EF.chain.stress_same_size.frozen.pct_less)}% less climate-warming gas, about ${FROZEN}% for the small Wuling, and ${PCT_LO}–${PCT_HI}% less if the grid improves.`;
 const GL_WHAT = `A long read that follows an electric car's energy backwards: from the socket to the power station, then the bill, the house, the roof, the battery and the nickel smelter. It runs on public records, quoted sources, lab test records and satellite measurements, each linked where it's used.`;
 const GL_WHY = `If you're thinking of buying one, or wondering what your neighbour's runs on, this shows what the records say about its energy, what it costs to run, what it asks of your house and roof, and what would make it cleaner.`;
 const GL_USE = `Put in your own driving and compare a month at the pump with a month at the plug. See how many panels it would take. Pick your province. Play the satellite map of the air over the nickel parks.`;
@@ -118,6 +119,8 @@ const COAL_KG = round(YR.coal_kg, 10), LITRES = round(YR.litres, 10);
 
 // ── part: cleaner? grams per km, and the ladder ────────────────────────────────────────────────────────────────────
 const GMAX = Math.max(...CR.sizes.map((s) => s.g_petrol));
+// each size's electric gas as a percentage of petrol's, the lowest and highest across the ICCT's three sizes
+const G_LO = Math.round(Math.min(...CR.sizes.map((s) => (100 * s.g_ev_lo) / s.g_petrol))), G_HI = Math.round(Math.max(...CR.sizes.map((s) => (100 * s.g_ev_hi) / s.g_petrol)));
 const MJ_X = SMALL.mj_petrol / SMALL.mj_ev;
 const SSX = EF.chain.stress_same_size;
 const LADDER = [
@@ -155,7 +158,7 @@ const RF = CX.rooftop, OS = CX.oversupply;
 const SOL = CR.solar;
 
 // ── part: the battery ──────────────────────────────────────────────────────────────────────────────────────────────
-const nickelAria = `Two estimates of where Indonesia's nickel goes, each in squares of one tonne in every hundred. ${EA.who}, of the nickel produced in ${EA.of_year}: ${EA.stainless_pct} into stainless steel and ${EA.battery_pct} towards electric-car batteries. ${EB.who}, ${monthYear(EB.date)}: ${ab(EB)}${EB.stainless_pct} into stainless steel, ${ab(EB)}${EB.battery_pct} towards batteries, and ${EB.unassigned_pct} not assigned in this estimate`;
+const nickelAria = `Two estimates of where Indonesia's nickel goes, each square 1% of the nickel. ${EA.who}, of the nickel produced in ${EA.of_year}: ${EA.stainless_pct} into stainless steel and ${EA.battery_pct} towards electric-car batteries. ${EB.who}, ${monthYear(EB.date)}: ${ab(EB)}${EB.stainless_pct} into stainless steel, ${ab(EB)}${EB.battery_pct} towards batteries, and ${EB.unassigned_pct} not assigned in this estimate`;
 const nickRows = (short) => [EA, EB].map((e) => ({
   label: e.of_year ? `${e.who}, ${short ? "" : "nickel produced in "}${e.of_year}` : `${e.who}, ${monthYear(e.date)}`,
   tip: `${e.who}${e.of_year ? `, the nickel produced in ${e.of_year} (published ${monthYear(e.date)})` : `, estimate given in ${monthYear(e.date)}`}\nStainless steel: ${ab(e)}${e.stainless_pct}%\nElectric-car batteries: ${ab(e)}${e.battery_pct}%${e.unassigned_pct ? `\nNot assigned in this estimate: ${e.unassigned_pct}%` : ""}`,
@@ -244,7 +247,7 @@ const nbSunN = hbars(nbRows("sw"), { W: 360, lw: 116, r: 56, small: true, cls: "
 const vinfast = EV.models.filter((m) => m.brand === "VinFast").reduce((t, m) => t + m.units, 0);
 
 // ── the close ──────────────────────────────────────────────────────────────────────────────────────────────────────
-const CLOSE_ANS = `An electric car takes far less energy at the socket, and most of that lead goes at the power station. On the ICCT's factors, its climate-warming gas against a Brio's comes to this. If the grid improves: about half. If it stays as it was in ${GRID.year}: ${Math.round(EF.chain.stress_same_size.frozen.pct_less)}–${FROZEN}% less. If every unit came from coal: ${Math.round(EF.chain.stress_same_size.all_coal.pct_less)}–${ALLCOAL}% less, though at the top of Indonesia's own emission caps for coal plants, a car the Brio's size would be about ${Math.round(-EF.chain.stress_same_size.cap_hi.pct_less)}% above. The grid behind it was ${pc(GRID.coal_share)} coal in ${GRID.year}.`;
+const CLOSE_ANS = `An electric car takes far less energy at the socket, and most of that lead goes at the power station. On the ICCT's factors, its climate-warming gas against a Brio's comes to this. If the grid improves: ${PCT_LO}–${PCT_HI}% less. If it stays as it was in ${GRID.year}: ${Math.round(EF.chain.stress_same_size.frozen.pct_less)}–${FROZEN}% less. If every unit came from coal: ${Math.round(EF.chain.stress_same_size.all_coal.pct_less)}–${ALLCOAL}% less, though at the top of Indonesia's own emission caps for coal plants, a car the Brio's size would be about ${Math.round(-EF.chain.stress_same_size.cap_hi.pct_less)}% above. The grid behind it was ${pc(GRID.coal_share)} coal in ${GRID.year}.`;
 const CLOSE_LIMITS = `What this can't tell you: whether you should buy one, since that depends on the price, your driving and what you care about; what anyone breathes at street level; or how much any one power plant or nickel park gives off, since the gas a satellite sees over it is not its emissions. Nothing here says anyone broke a rule.`;
 const SILVER = `Grids can move. Vietnam, with ${f(vnm.latest.coal, 0)}% coal in its mix, raised its sun and wind from ${f(vnm.sun_wind_first, 1)}% of its electricity in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}% in ${NB.latest}. Indonesia's was ${f(idn.sun_wind_latest, 1)}%.`;
 
@@ -313,9 +316,9 @@ const linkList = (cr) => cr.map((s) => `<a href="${s.href}">${s.text}</a>`).join
 const RC = (...ids) => `(${linkList(rcred(ids))})`, RCB = (...ids) => linkList(rcred(ids)), CC = (...ids) => `(${linkList(ccred(ids))})`, MIX = (...lists) => `(${linkList(lists.flat())})`;
 // a share said as a plain fraction: "about a quarter", never a false precision
 const FRAC = { 2: "a half", 3: "a third", 4: "a quarter", 5: "a fifth", 6: "a sixth", 7: "a seventh", 8: "an eighth", 9: "a ninth", 10: "a tenth" };
-const fracWord = (v) => (v >= 0.42 && v < 0.5 ? "less than half" : `about ${FRAC[Math.max(2, Math.min(10, Math.round(1 / v)))]}`);
+const fracWord = (v) => `about ${pc(v)}`;
 const hoursWord = (h) => (h < 2.75 && h > 2.25 ? "two and a half hours" : `${word(Math.round(h))} hours`);
-const fmtTenth = (v) => (v < 0.0015 && v > 0.0005 ? "a tenth of one percent" : `${f(100 * v, 2)}%`);
+const fmtTenth = (v) => `${f(100 * v, v < 0.01 ? 1 : 2)}%`;
 const ROOF_RULE_URL = CR.sources.find((s) => s.id === "roof-rule")?.url;
 const RP_PERTALITE = PM.pertalite / EF.kwh_l, RP_PERTAMAX = PM.pertamax / EF.kwh_l;
 
@@ -393,17 +396,17 @@ const DAY_SVG = (() => {
 const GAP_M = Math.round(AR_M.air_lo_m - AR_M.brio_lo_m), GAP_YEARS = Math.round((AR_M.air_lo_m - AR_M.brio_lo_m) / (BL.saved_year_pertalite / 1e6));
 // a question gets a plain answer first, then the reason, and a number says what it means for people (the owner, 2026-11-05)
 const ANSWERS = [
-  ["plug", "Does it run on coal?", `Mostly, yes. ${pc(GRID.coal_share)} of the electricity on the public grid came from coal in ${GRID.year}. That means if you charge your phone three times, about two of those charges come from coal.`],
+  ["plug", "Does it run on coal?", `Mostly, yes. ${pc(GRID.coal_share)} of the electricity on the public grid came from coal in ${GRID.year}.`],
   ["proof", "Does it really use less energy?", `At the socket, yes. In ${TWS.n} US government pairs, the petrol version used about ${f(TWS.median, 1)} times as much: the energy that takes a petrol twin a hundred km takes its electric twin about ${Math.round(TWS.median * 10) * 10}. At Indonesia's power plants most of that lead goes.`],
-  ["fuel", "Does it still use less, counting the power station?", `Only a little. On the ${GRID.year} grid, by our sums, an electric car the Brio's size would burn about ${pc(CHN.same_size.grid_less)} less fuel than a Honda Brio: about seven litres' worth where the Brio burns eight, with room for ${pc(CHN.ends.java.same_grid_less)} less to ${pc(-CHN.ends.official.same_grid_less)} more. On coal alone, about level.`],
-  ["cleaner", "Is it really cleaner than petrol?", `Cleaner, yes. Clean, no. On the ICCT's factors, over its whole life: about half the climate-warming gas if the grid improves; ${SS_GRID}–${FROZEN}% less if it stays as it was in ${GRID.year}; ${SS_COAL}–${ALLCOAL}% less if every unit came from coal, close to a tie. At the top of Indonesia's own emission caps, a car the Brio's size on all coal would be about ${PT_MORE}% above.`],
-  ["wallet", "Is it cheaper to run?", `To run, yes. At home, by our sums: ${fracWord(BL.ratio_pertalite)} to ${fracWord(CHN.bill.big_ratio).replace("about ", "")} of the energy cost of Pertalite for each km, depending on the car and your rate. That means every Rp 10,000 at the pump becomes about Rp 3,000 to 4,000 at the socket. On the price of the car, for the Wuling against the cheapest Brio: about Rp ${GAP_M} million more up front, about ${word(GAP_YEARS)} years of that saving, before tax, insurance, servicing or a new battery.`],
+  ["fuel", "Does it still use less, counting the power station?", `Only a little. On the ${GRID.year} grid, by our sums, an electric car the Brio's size would burn about ${pc(CHN.same_size.grid_less)} less fuel than a Honda Brio, with room for ${pc(CHN.ends.java.same_grid_less)} less to ${pc(-CHN.ends.official.same_grid_less)} more. On coal alone, about level.`],
+  ["cleaner", "Is it really cleaner than petrol?", `Cleaner, yes. Clean, no. On the ICCT's factors, over its whole life: ${PCT_LO}–${PCT_HI}% less climate-warming gas if the grid improves; ${SS_GRID}–${FROZEN}% less if it stays as it was in ${GRID.year}; ${SS_COAL}–${ALLCOAL}% less if every unit came from coal, close to a tie. At the top of Indonesia's own emission caps, a car the Brio's size on all coal would be about ${PT_MORE}% above.`],
+  ["wallet", "Is it cheaper to run?", `To run, yes. At home, by our sums: ${fracWord(BL.ratio_pertalite)} to ${fracWord(CHN.bill.big_ratio).replace("about ", "")} of the energy cost of Pertalite for each km, depending on the car and your rate. On the price of the car, for the Wuling against the cheapest Brio: about Rp ${GAP_M} million more up front, about ${word(GAP_YEARS)} years of that saving, before tax, insurance, servicing or a new battery.`],
   ["home", "Can my house charge it?", `In nine homes out of ten, not yet. ${pc(HS.upto1300_share)} of PLN's household customers are on ${VA1300} VA or less. The cable that comes with the car needs ${VA2200} W or more, and PLN recommends at least ${int(CH.wall_va)} VA for home charging. Think of a connection as the water pipe into your house: for most homes it's too narrow.`],
   ["roof", "Can my solar panels charge it?", `On paper, yes. In practice, when the car is home in daylight, or with a battery. About ${word(RO.panels)} panels could make a day's driving, but panels work by day, PLN's president director has said charging is done at night, and power sent to the grid doesn't count on the bill.`],
-  ["battery", "Is Indonesia's nickel in my car?", `More likely not. At least ${pc(EV.lfp_known.share)} of those sold in ${EV.year}, about three in five, have no nickel at all, and most of Indonesia's nickel goes into stainless steel.`],
+  ["battery", "Is Indonesia's nickel in my car?", `More likely not. At least ${pc(EV.lfp_known.share)} of those sold in ${EV.year} have no nickel at all, and most of Indonesia's nickel goes into stainless steel.`],
   ["smelters", "Did the nickel boom add coal power?", `Yes. ${cap(halfish(N.nickel_provinces_share))} of the coal power added from ${Y0} to ${YC} is in the provinces where nickel is smelted, and satellites see more of a polluting gas over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} big nickel parks.`],
-  ["street", "Will it clean the air on my street?", `We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts. On Jakarta's Sundays, with thinner traffic of every kind, nitrogen dioxide is about ${Math.round((1 - ST0.no2_sunday_ratio) * 100)}% lower, about a quarter. Fine dust, at about ${Math.round(ST0.pm25_sunday_fall * 100)}%, is too close to call.`],
-  ["future", "Could it get cleaner?", `Yes. In these sums, the grid and the car's size. For cars sold in ${IC.renew_year}, fully on renewable power, the ICCT puts the cut at ${IC.renew_lo}–${IC.renew_hi}%: nearly nine-tenths of the gas gone. Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's electricity in ${NB.latest}: about one unit in two hundred.`],
+  ["street", "Will it clean the air on my street?", `We can't say yes or no yet: we found no measurement of electric cars there. An electric car has no exhaust, so the nearest evidence is a day with fewer exhausts. On Jakarta's Sundays, with thinner traffic of every kind, nitrogen dioxide is about ${Math.round((1 - ST0.no2_sunday_ratio) * 100)}% lower. Fine dust, at about ${Math.round(ST0.pm25_sunday_fall * 100)}%, is too close to call.`],
+  ["future", "Could it get cleaner?", `Yes. In these sums, the grid and the car's size. For cars sold in ${IC.renew_year}, fully on renewable power, the ICCT puts the cut at ${IC.renew_lo}–${IC.renew_hi}%. Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's electricity in ${NB.latest}.`],
 ];
 
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
@@ -469,7 +472,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       </nav>
 
       <article class="col mag">
-        <p class="lede">In {EV.year}, about one new car in every {word(Math.round(100 / MK.share_2025_pct))} sold in Indonesia was electric. In the first nine months of {MK_YEAR}, it was one in every {word(Math.round(1 / MK.share_jan_sep_2026))}.
+        <p class="lede">In {EV.year}, about {f(MK.share_2025_pct, 0)}% of the new cars sold in Indonesia were electric. In the first nine months of {MK_YEAR}, it was about {pc(MK.share_jan_sep_2026)}.
           <span class="srcin" set:html={RC("sales-2025", "sales-2026", "market-2026")}></span></p>
         <p>An electric car has no exhaust pipe. "EVs emit no tailpipe pollutants," the US Department of Energy says, "although the power plant producing the electricity may emit them." <span class="srcin" set:html={RC("doe-ev")}></span></p>
         <p>So let's follow the cable. We'll start at the socket and walk backwards: past the meter, along the power lines, to the power station, and on to the nickel smelters. Along the way we'll test the claim that these cars use far less energy, work out what a full battery costs, check what your house can carry, and see what solar panels on a roof can and can't do.</p>
@@ -477,7 +480,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <!-- ───────────────── the cable ───────────────── -->
         <header class="part" id="plug"><span class="part-n">Part one</span><h2>The other end of the cable</h2></header>
         <span id="coal-car" class="anchor"></span>
-        <p class="pull">{cap(COAL_SAY)} units of electricity on Indonesia's public grid came from coal in {GRID.year}.
+        <p class="pull">{COAL_SAY} of the electricity on Indonesia's public grid came from coal in {GRID.year}.
           <span class="srcin" set:html={RC("heesi-2025")}></span></p>
         <p>In {GRID.year}, {pc(GRID.coal_share)} of the electricity on the grid came from coal, counting the plants of PLN, the state power company, and the power it buys from others. Gas and a little oil made another
           {" "}{pc(GRID.other_share)}. Hydro, geothermal and the other clean sources made {pc(GRID.clean_share)}. That's the picture at the top of this page.</p>
@@ -499,7 +502,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <span id="twins" class="anchor"></span>
         <p class="pull">A fairer test is one model built both ways, and the US government lists those. In all {TWS.n} pairs the petrol version used more energy: about {f(TWS.median, 1)} times as much in the typical pair, and about {f(TWS.min, 1)} times at the lowest.
           <span class="srcin" set:html={RC("fe")}></span></p>
-        <p>A Brio and a Wuling aren't the same car. The ICCT's own table gives the Wuling a smaller footprint, {f(PF.air_m2, 1)} square metres against {f(PF.brio_m2, 1)}, and less than half the power, {PF.air_kw} kW against {PF.brio_kw}, at about the same weight: {PF.air_kg} kg and {PF.brio_kg} kg. <span class="srcin" set:html={RC("icct")}></span></p>
+        <p>A Brio and a Wuling aren't the same car. The ICCT's own table gives the Wuling a smaller footprint, {f(PF.air_m2, 1)} square metres against {f(PF.brio_m2, 1)}, and about {pc(PF.air_kw / PF.brio_kw)} of the power, {PF.air_kw} kW against {PF.brio_kw}, at about the same weight: {PF.air_kg} kg and {PF.brio_kg} kg. <span class="srcin" set:html={RC("icct")}></span></p>
         <p>So we went to the US Environmental Protection Agency's list, which gives official figures for the cars sold in America, petrol and electric, in the same units. A gallon of petrol, it says, holds the energy of {f(PF.kwh_gal, 1)} kWh, which makes about {f(EF.kwh_l, 1)} kWh in a litre. From model year 2012 on, {TWS.n} models appear in the same year as both a petrol-only and a battery-electric car: {TWS.n - 2} under one make and name, and two we matched by hand, the Fiat 500e and the Ford F-150 Lightning. Call them twins. We set the rule against the electric car: from each model, its thirstiest electric version against its thriftiest petrol one.
           <span class="srcin" set:html={RC("epa-range", "fe")}></span></p>
         <figure class="pfig viz twin-fig">
@@ -531,7 +534,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>We worked that out from the EPA's test records, from each car's weight and road drag, by a method from Oak Ridge National Laboratory: {EF.checks[2].got.n} petrol-only and {WHE.city.wheels_share.n} electric versions from model years {EF.years[0]} to {EF.years[1]}. <a href={`${CASE_BASE}/article/#efficiency`}>The technical article</a> has the method, and how we checked our code against the published paper.
           <span class="srcin" set:html={RC("thomas", "tcl", "cycles")}></span></p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">Out of every hundred units of energy you put in</span>
+          <figcaption><span class="ptitle">Where the energy you put in goes, in percent</span>
             <span class="pdeck">The typical car in the EPA's test records, by our sums. Electric cars start from the wall socket, petrol cars from the tank.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-u-job"></i>pushed the car along, against air and tyres</li><li><i class="k-u-brake"></i>reached the wheels, then lost at the brakes</li><li><i class="k-u-lost"></i>lost along the way</li></ul>
           <div class="units">{UNITS.map((u) => (
@@ -553,7 +556,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <span class="srcin" set:html={RC("tcl")}></span></p>
 
         <h3 class="mh" id="traffic">And in traffic?</h3>
-        <p>Stop-and-go treats the two differently. The typical petrol car used {pc(TRF.petrol.median_city_over_highway - 1)} more for each km on the city test than on the highway test. The typical electric car used {pc(1 - TRF.electric.median_city_over_highway)} less. The first held for almost every petrol version, the second for about four in five electric ones.
+        <p>Stop-and-go treats the two differently. The typical petrol car used {pc(TRF.petrol.median_city_over_highway - 1)} more for each km on the city test than on the highway test. The typical electric car used {pc(1 - TRF.electric.median_city_over_highway)} less. The first held for almost every petrol version, the second for about {pc(TRF.electric.share_city_better)} of electric ones.
           <span class="srcin" set:html={RC("tcl", "fe")}></span></p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">City against highway</span>
@@ -574,7 +577,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <span class="side-h">What about the air conditioning?</span>
           <p>These records can't say. The EPA has a test for it, at {PF.hot_f}°F ({HOT_C}°C) with a sun load and the AC on, but only {word(EHOT.n_electric)} electric version had a result we could use.
             <span class="srcin" set:html={RC("doe-tests")}></span></p>
-          <p>Others have measured it. AAA reported in {AAA_YEAR} on {word(PF.aaa_cars)} electric cars it put in a lab. At {PF.hot_f}°F with the AC on, their efficiency fell {PF.aaa_hvac_pct}% from its level at {PF.cool_f}°F ({COOL_C}°C), which means about a fifth more energy for each km. With the AC off it fell {PF.aaa_no_hvac_pct}%. The US government's guide says that under very hot conditions AC use can cut a petrol car's fuel economy "by more than {PF.ac_petrol_pct}%", particularly on short trips, and that the effect on electric cars "can be even larger on a percentage basis".
+          <p>Others have measured it. AAA reported in {AAA_YEAR} on {word(PF.aaa_cars)} electric cars it put in a lab. At {PF.hot_f}°F with the AC on, their efficiency fell {PF.aaa_hvac_pct}% from its level at {PF.cool_f}°F ({COOL_C}°C), which means about {pc(1 / (1 - PF.aaa_hvac_pct / 100) - 1)} more energy for each km. With the AC off it fell {PF.aaa_no_hvac_pct}%. The US government's guide says that under very hot conditions AC use can cut a petrol car's fuel economy "by more than {PF.ac_petrol_pct}%", particularly on short trips, and that the effect on electric cars "can be even larger on a percentage basis".
             <span class="srcin" set:html={RC("aaa", "doe-hot")}></span></p>
         </aside>
         <p>So at the socket, an electric car takes about {pc(1 / TWS.median)} of the energy of its petrol twin. But the socket isn't where the energy starts.</p>
@@ -613,12 +616,12 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <!-- ───────────────── cleaner? ───────────────── -->
         <header class="part" id="cleaner"><span class="part-n">Part four</span><h2>So is it actually cleaner?</h2></header>
-        <p class="pull">By the ICCT's count, over its whole life a small electric car causes about half the climate-warming gas of a small petrol car, if the grid improves. If the grid stays as it was in {GRID.year}, by our sums it's about {FROZEN}% less for the Wuling and about {SS_GRID}% less for a car the Brio's size.
+        <p class="pull">By the ICCT's count, over its whole life a small electric car causes {PCT_LO}–{PCT_HI}% less climate-warming gas than a small petrol car, if the grid improves. If the grid stays as it was in {GRID.year}, by our sums it's about {FROZEN}% less for the Wuling and about {SS_GRID}% less for a car the Brio's size.
           <span class="srcin" set:html={RC("icct")}></span></p>
         <p>The ICCT's report covers cars sold in Indonesia in {IC.sold_year}. It added up a car's whole life: making the car, making the battery, refining the petrol, burning the coal. A small petrol car comes to {SMALL.g_petrol} grams of climate-warming gas for every km it drives.
-          A small electric car comes to {SMALL.g_ev_lo}–{SMALL.g_ev_hi}. Over a year's driving, that's about {f(YR.t_petrol, 1)} tonnes against {f(YR.t_ev_lo, 1)}–{f(YR.t_ev_hi, 1)}.</p>
+          A small electric car comes to {SMALL.g_ev_lo}–{SMALL.g_ev_hi}. Over a year's driving, that's about {f(YR.t_petrol, 1)} tonnes against {f(YR.t_ev_lo, 1)}–{f(YR.t_ev_hi, 1)}: down to about {Math.round((100 * SMALL.g_ev_lo) / SMALL.g_petrol)}–{Math.round((100 * SMALL.g_ev_hi) / SMALL.g_petrol)}%.</p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">Half the gas in each of the ICCT's three sizes</span>
+          <figcaption><span class="ptitle">In each of the ICCT's three sizes, electric comes to about {G_LO}–{G_HI}% of petrol's gas</span>
             <span class="pdeck">Climate-warming gas per km over a car's whole life, in grams. Sold in {IC.sold_year}; the electric range runs from the ICCT's net-zero grid to its Baseline grid.</span></figcaption>
           <div class="gkm">{CR.sizes.map((s) => (
             <div>
@@ -635,7 +638,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p>Making it is a small part of the total: {SMALL.g_battery} grams per km in a small car. Even if you had to replace the battery once, on its improving grids, an electric car
             would still come out {IC.replace_base_lo}–{IC.replace_net_hi}% below petrol. The ICCT's working assumption is that the battery outlasts the car. <span class="srcin" set:html={RC("icct")}></span></p>
         </aside>
-        <p>That "about half" assumes the grid gets cleaner over the {IC.life_years} years a car stays on the road.
+        <p>That {PCT_LO}–{PCT_HI}% cut assumes the grid gets cleaner over the {IC.life_years} years a car stays on the road.
           The ICCT's lower scenario followed the plans of the time: {IC.plan_pct}% renewable by {IC.plan_year}. In {GRID.year}, renewables made {pc(GRID.clean_share, 1)} of the
           electricity on the grid. <span class="srcin" set:html={RC("heesi-2025")}></span> So we ran the sums again without that improvement, with the ICCT's own factors. If the grid stayed as it was in {GRID.year}, the Wuling would be about {FROZEN}% below the Brio. If every unit came from coal, about {ALLCOAL}%. For the car the Brio's size, from the last part, those two figures fall to about {SS_GRID}% and about {SS_COAL}%.</p>
         <figure class="pfig viz">
@@ -715,7 +718,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <span class="srcin" set:html={MIX(rcred(["hcs-use", "public-use", "pln-stat", "target"]), ccred(["oversupply"]))}></span></p>
         </aside>
         <h3 class="mh" id="your-province">Where you live changes the picture</h3>
-        <p>One small electric car uses about {int(round(kwhYear, 10))} kWh a year. In {LOWP.name}, PLN sells about {int(LOWP.indicators.C2)} kWh a person, so that's about {peopleSay(peopleOf(LOWP)) === "0.5" ? "half" : peopleSay(peopleOf(LOWP))} of one person's share. In {TOPP.name}, where it sells about {int(TOPP.indicators.C2)} kWh a person, it's as much as PLN sells for {peopleSay(peopleOf(TOPP))} people. Those sales count homes, shops and factories together, so it's a yardstick, not a forecast.</p>
+        <p>One small electric car uses about {int(round(kwhYear, 10))} kWh a year. In {LOWP.name}, PLN sells about {int(LOWP.indicators.C2)} kWh a person, so that's about {pc(peopleOf(LOWP))} of one person's share. In {TOPP.name}, where it sells about {int(TOPP.indicators.C2)} kWh a person, it's as much as PLN sells for {peopleSay(peopleOf(TOPP))} people. Those sales count homes, shops and factories together, so it's a yardstick, not a forecast.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">One small electric car, in people's worth of PLN's electricity</span>
             <span class="pdeck">The five provinces where one car counts for most, and the three where it counts for least. PLN's sales per person in {YC}.</span></figcaption>
@@ -776,7 +779,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           Electric-car batteries took {NI.battery_lo}–{NI.battery_hi}%. <span class="srcin" set:html={CC("crea-nickel", "core-nickel")}></span></p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where Indonesia's nickel goes: two estimates</span>
-            <span class="pdeck">Each square is one tonne in every hundred. The two estimates rest on different bases, so each is shown as its source gave it.</span></figcaption>
+            <span class="pdeck">Each square is 1% of the nickel. The two estimates rest on different bases, so each is shown as its source gave it.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-sq-X"></i>stainless steel</li><li><i class="k-sq-C"></i>electric-car batteries</li><li><i class="k-sq-N"></i>not assigned in this estimate</li></ul>
           <div class="chartbox"><div class="cw"><Fragment set:html={nickW} /></div><div class="cn"><Fragment set:html={nickN} /></div></div>
           <p class="psrc">Sources: {ccred(["crea-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}{CREA_DATE ? `, ${CREA_DATE}` : ""}; {ccred(["core-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}, {EB.date}.</p>
@@ -785,7 +788,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           {" "}{f(100 * BX.china_share_of_value, 1)}% of it by value to China, where one producer says the next steps are done. Indonesia's biggest battery-cell plant, run by Hyundai and LG in Karawang, says it exports
           {" "}{CELLS.export_pct}% of its cells, and in {CAR_CELLS_WHEN} Hyundai's Kona Electric was the only car here using them.
           <span class="srcin">({ccred(["comtrade-mhp", "kontan-kni", "katadata-hli", "kumparan-hli", "kompas-kona"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
-        <p>So most of the nickel boom's output doesn't go into an electric car, and at least half of the electric cars sold here don't carry it. Next, what satellites see over the parks.</p>
+        <p>So most of the nickel boom's output doesn't go into an electric car, and at least {pc(EV.lfp_known.share)} of the electric cars sold here in {EV.year} don't carry it. Next, what satellites see over the parks.</p>
 
         <!-- ───────────────── the smelters ───────────────── -->
         <header class="part" id="smelters"><span class="part-n">Part nine</span><h2>The coal at the nickel parks</h2></header>
@@ -928,7 +931,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <ul class="limits">
           <li>It doesn't say whether you should buy an electric car. The bill comparison covers energy only: not the price of the car, insurance or resale value.</li>
           <li>The coal in a year's driving, the cost per km and the panels your driving would take are our sums from published figures, for the ICCT's paired small cars, the Wuling being the smaller. Your own car, driving style and tariff will differ.</li>
-          <li>The "about half" comes from the ICCT's {IC.pub_year} report on cars sold in {IC.sold_year}, with the IPCC's global median factors for each fuel, not figures for PLN's plants. The four harsher rows on the ladder are our own arithmetic on its figures, not its results.</li>
+          <li>The {PCT_LO}–{PCT_HI}% cut comes from the ICCT's {IC.pub_year} report on cars sold in {IC.sold_year}, with the IPCC's global median factors for each fuel, not figures for PLN's plants. The four harsher rows on the ladder are our own arithmetic on its figures, not its results.</li>
           <li>The energy proof uses US cars, US test fuel and US test speeds. We found no Indonesian lab data. We didn't check which of the {TWS.n} pairs is sold here; the Hyundai Kona Electric is. A shared model name doesn't prove a shared body, and close names the rule leaves out aren't counted: {NEAR_SAY}. The car the Brio's size is our arithmetic, not a car on sale.</li>
           <li>{EF.petrol_above_35.n} of the {EF.configs.petrol} petrol-only versions look like hybrids listed under a plain name ({join(EF.petrol_above_35.names)}). Leaving them out keeps the city median at {pc(EF.petrol_above_35.city_median_without, 1)}. A further {int(EF.tests_seen["name not matched or ambiguous"])} test rows couldn't be matched to a petrol-only or hybrid car and were left out.</li>
           <li>In the traffic comparison, {TRF.electric.city_worse} electric versions used more in the city than on the highway, {EF.electric_worse_in_city.bmw} of them BMWs. That left {pc(TRF.electric.share_city_better, 1)} using less, just under the {EF_MARK}% we'd set beforehand, so that check is recorded as failed.</li>

@@ -566,10 +566,7 @@ FRACTIONS = [(1 / 4, "a quarter"), (1 / 3, "a third"), (1 / 2, "half"), (2 / 3, 
 
 
 def _frac(x: float) -> str:
-    """'about two-thirds' when a share is within 3 points of a simple fraction, else the percentage."""
-    for v, w in FRACTIONS:
-        if abs(x - v) <= 0.03:
-            return f"about {w}"
+    """A share as a percentage (the owner, 2026-11-06: percentages, not fractions, in narration and on the pages)."""
     return f"{x * 100:.0f}%"
 
 
@@ -581,8 +578,7 @@ def _rows(w: pd.DataFrame) -> list:
 
 
 def _glance_why(coal_share: float, cap_share: float | None, cap_nickel: float | None, y0: int, y1: int) -> str:
-    first = (f"{'More than half' if coal_share > 0.5 else _frac(coal_share).capitalize()} of Indonesia's power "
-             f"capacity is still coal ({coal_share * 100:.0f}% in {y1}).")
+    first = f"{coal_share * 100:.0f}% of Indonesia's power capacity was still coal in {y1}."
     if cap_share:
         f = _frac(cap_share)
         where = (", mostly in Central Sulawesi and North Maluku, where the nickel smelters are,"
@@ -624,8 +620,7 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
     cap_rows = {r["code"]: r["added"] for r in (own.get("captive_coal_added_by_province") or [])}
     cap_in_nickel = sum(cap_rows.get(k, 0.0) for k in NICKEL_PROVINCES) / nickel_added if nickel_added else 0.0
     runs = "where most of it runs nickel smelters" if cap_in_nickel > 0.5 else "where nickel is smelted"
-    nearly_half = 0.4 <= nickel_share < 0.5
-    share_words = "Nearly half" if nearly_half else f"{nickel_share * 100:.0f}%"
+    share_words = f"{nickel_share * 100:.0f}%"
     ren_where = f"{_frac(top_ren_share)} of the new clean power is in {', '.join(top_ren_names[:-1])} and {top_ren_names[-1]}"
     grew = (f"from {y0} to {y1} Indonesia's coal power capacity grew {times} times as much as its clean power "
             f"capacity" if times else f"from {y0} to {y1} Indonesia's coal power capacity grew by {_n(coal_added)} MW "
@@ -636,8 +631,8 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
         "sentences": [
             "This dashboard tracks Indonesia's move from coal to clean power, province by province, from open "
             "statistics and satellite data.",
-            f"It matters because {grew}{sizes}, and {share_words.lower()} of the new coal "
-            f"({nickel_share * 100:.0f}%) went to Central Sulawesi and North Maluku, {runs}; ESDM publishes the output "
+            f"It matters because {grew}{sizes}, and {share_words} of the new coal "
+            f"went to Central Sulawesi and North Maluku, {runs}; ESDM publishes the output "
             f"of such plants only as a national total.",
             f"Below: a satellite map you can play, the NO2 over each big coal site, three scores for every "
             f"province, and the eight checks set in advance, {_w(passed)} of which passed.",
@@ -645,7 +640,7 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
         "plain_open": (f"Slowly, and in a few places. {why} {share_words} of the new coal is in Central Sulawesi and "
                        f"North Maluku, {runs}; {ren_where}."),
         "answer": (f"Slowly, and in a few places. {why} {share_words} of the new coal "
-                   f"({nickel_share * 100:.0f}%) is in Central Sulawesi and North Maluku, {runs}; {ren_where}."),
+                   f"is in Central Sulawesi and North Maluku, {runs}; {ren_where}."),
         "glance": {
             "why": _glance_why(coal_share24, cap_share, own.get("captive_added_nickel_share"), y0, y1),
             "use": (f"Look up your province: its share of clean power, the coal it added since {y0}, and the "

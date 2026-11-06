@@ -216,7 +216,7 @@ const xTimes = (r) => {
   if (d > 0.85) return `about ${x(n + 1)}`;
   return d >= 0.5 ? `more than ${times(n)} and a half times` : `more than ${x(n)}`;
 };
-const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.6 ? "more than half" : pc(v));
+const halfish = (v) => pc(v);      // shares as percentages (the owner, 2026-11-06)
 // the reader's question, and its answer: renewables' share of installed capacity (ESDM's books) and of the electricity
 // made (Ember, via Our World in Data), first year against latest; "Barely" only while neither has risen much
 const QUESTION = "Is Indonesia's electricity getting cleaner?";
@@ -334,7 +334,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           recorded coal capacity grew by {int(N.coal_added_mw)} MW net and renewable capacity by {int(N.renewable_added_mw)} MW, and
           excess NO2 was higher in {g4Later} than in {Y0} over {parksUp} nickel industrial parks. Set beside
           these results, outside estimates put most of Indonesia's nickel into stainless steel ({NI.stainless_lo}–{NI.stainless_hi}%, two
-          estimates), and {halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia in {EV.year} carry no nickel in their
+          estimates), and at least {halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia in {EV.year} carry no nickel in their
           batteries. CELIOS's readiness scores rise with
           {" "}{lc(P.C.name)} (rank correlation {rho(D1.intervals?.all?.C?.rho)}, 95% interval {ci(D1.intervals?.all?.C?.lo, D1.intervals?.all?.C?.hi)},
           {" "}{D1.intervals?.all?.C?.n} provinces) and show no clear relation with the other two scores. Rebuilt from ESDM's

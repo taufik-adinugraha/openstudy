@@ -117,28 +117,28 @@ const yearN = hbars(yearRows, { W: 360, lw: 44, r: 58, rh: 21, bh: 11, small: tr
 const NDAYS = (S.daily?.["2026"] ?? []).length;
 const SPAN_SAID = NDAYS % 7 === 0 ? `${word(NDAYS / 7)} weeks` : `${word(NDAYS)} days`;
 const PER_DAY = NDAYS ? `${word(Math.round(Y26 / NDAYS / 1000))} thousand` : "";
-const TENTHS = Math.round((Y26 / Y15) * 10);
+const TENTHS = Math.round((Y26 / Y15) * 10), PCT26 = Math.round((Y26 / Y15) * 100);   // the embers draw tenths; the words say the percentage
 const WORST_YEAR = ranked[0] === "2015";
 const embers = emberRows([{ label: "2015", lit: 10, say: "10" }, { label: "2026", lit: TENTHS, say: String(TENTHS) }], 10,
   `Ten embers stand for 2015's fire detections. For 2026, ${word(TENTHS)} of the ten are lit.`);
 // the one province of the six that passed its own 2015 count, said as "for every two"
 const PASSED = above15.length === 1 ? TOP.find((p) => p.name === above15[0]) : null;
-const PER2 = PASSED && Math.abs((PASSED.s26 / PASSED.s15) * 2 - Math.round((PASSED.s26 / PASSED.s15) * 2)) <= 0.1 ? Math.round((PASSED.s26 / PASSED.s15) * 2) : null;
+const PER2 = PASSED && PASSED.s26 > PASSED.s15 ? Math.round((PASSED.s26 / PASSED.s15 - 1) * 100) : null;      // how many percent more
 
 // the facts from outside the study that say what the season did to daily life (none is about health; that case has its own page)
 const SCH = fact("schools_learning_from_home_2026"), COST = fact("worldbank_cost_of_2015_fires");
 const PTK = fact("pontianak_classrooms_back_28_sep_2026"), PKU = fact("pekanbaru_distance_learning_to_10_oct_2026"), PKY = fact("palangka_raya_distance_learning_to_21_oct_2026");
 const COST_N = COST ? Math.round(COST.values.share_of_2015_gdp_pct) : null;
-const COST_MEANS = COST ? `${COST.values.share_of_2015_gdp_pct < COST_N ? "nearly" : "about"} ${word(COST_N)} of every hundred rupiah the country produced that year` : "";
+const COST_MEANS = COST ? `${COST.values.share_of_2015_gdp_pct} percent of everything the country produced that year` : "";
 const SCHOOLS_LINE = SCH ? `By ${said(SCH.as_of)}, ${int(SCH.values.schools)} schools had sent about ${SCH.values.pupils_million} million pupils home to learn.` : "";
 const COST_LINE = COST ? `The World Bank estimated that the 2015 fires cost Indonesia at least ${COST.values.cost_idr_trillion} trillion rupiah: ${COST_MEANS}.` : "";
 const SCHOOL_IN_WEEK = SCH && SCH.as_of >= wk("2026").from && SCH.as_of <= wk("2026").to;
-const WK_SHARE = SCH ? inN(SCH.values.schools_west_kalimantan / SCH.values.schools) : "";
+const WK_SHARE = SCH ? `about ${pcw(SCH.values.schools_west_kalimantan / SCH.values.schools)}` : "";
 const WEEKS_ON = PKY ? daysFrom(wk("2026").to, PKY.as_of) / 7 : null;
 const WEEKS_SAID = WEEKS_ON ? `${WEEKS_ON < Math.round(WEEKS_ON) ? "nearly" : "about"} ${word(Math.round(WEEKS_ON))} weeks` : "";
 const PROV_LINE = PASSED
   ? [`Of the provinces that burned most, ${PASSED.name} passed its own 2015 count: ${int(PASSED.s26)} fire detections against ${int(PASSED.s15)}.`,
-    PER2 ? `That's about ${word(PER2)} for every two.` : "", SCH && PASSED.name === "West Kalimantan" ? `${cap(WK_SHARE)} of the schools sent home were there.` : ""].filter(Boolean).join(" ")
+    PER2 ? `That's about ${PER2} percent more.` : "", SCH && PASSED.name === "West Kalimantan" ? `${cap(WK_SHARE)} of the schools sent home were there.` : ""].filter(Boolean).join(" ")
   : above15.length ? `In 2026, of the provinces that burned most, ${join(above15)} had more fire detections than in 2015.` : "";
 const WEEK_LINE = [`And the worst week came early: ${range(wk("2026"))} 2026, ${earlier > 0 ? `${word(earlier)} days earlier in the year than 2015's worst week, ${range(wk("2015"))}` : `against ${range(wk("2015"))} in 2015`}.`,
   SCHOOL_IN_WEEK ? `The count of schools sent home, on ${noYear(SCH.as_of)}, falls inside that week.` : ""].filter(Boolean).join(" ");
@@ -181,8 +181,8 @@ const LAND_SQ = S.study_area.land_cells;
 const ONE_IN = Math.round(LAND_SQ / RP.top_cells);
 const RP_SHARE = RP.share_in_top_tenth_2015_2019_cells;
 const RP_TENS = Math.round(RP_SHARE * 10), RP_DOTS = Math.round(RP_SHARE * 100);
-const GRID_P1 = `Picture the land as a grid of squares, each about ${CELL_KM} kilometres across. Now mark the ${int(RP.top_cells)} squares that burned most in 2015 and 2019: about one square in every ${word(ONE_IN)}.`;
-const GRID_P2 = `In 2026, ${pcw(RP_SHARE)} of the fire detections landed back in those same squares: ${word(RP_TENS)} of every ten.`;
+const GRID_P1 = `Picture the land as a grid of squares, each about ${CELL_KM} kilometres across. Now mark the ${int(RP.top_cells)} squares that burned most in 2015 and 2019: about ${pcw(RP.top_cells / LAND_SQ)} of them.`;
+const GRID_P2 = `In 2026, ${pcw(RP_SHARE)} of the fire detections landed back in those same squares.`;
 const gridPic = squaresGrid({ n: LAND_SQ, marked: RP.top_cells, on: RP_DOTS, total: 100,
   aria: `A grid of ${int(LAND_SQ)} squares stands for the land in this study, with ${int(RP.top_cells)} of them marked. A hundred dots stand for 2026's fire detections: ${RP_DOTS} land in the marked squares and ${100 - RP_DOTS} in the rest.`,
   tipAll: `${int(RP.top_cells)} of ${int(LAND_SQ)} squares marked\n${pc(RP_SHARE)} of 2026's fire detections fell in them` });
@@ -273,10 +273,10 @@ const PEAT_LINE = PEAT_MAPS.length >= 2 ? `Peat covers ${span(PEAT_LAND)} of the
 const PIECES = PEAT_MAPS.length >= 2 ? Math.round(1 / mid(PEAT_LAND)) : 0;
 const ON_PEAT = PEAT_MAPS.length >= 2 ? Math.round(mid(PEAT_FIRE) * 100) : 0;
 const PEAT_P1 = PIECES ? `Peat covers only ${spanW(PEAT_LAND)} of the land in this study. So cut the land into ${word(PIECES)} equal pieces, and peat would fill about one of them.` : "";
-const PEAT_P2 = PIECES ? `Now drop every fire detection since ${RECORD_Y} onto those ${word(PIECES)} pieces. ${spanW(PEAT_FIRE)} land on that one piece of peat${PEAT_HALF ? ": about half of them" : ""}. The other ${word(PIECES - 1)} pieces share the rest.` : "";
+const PEAT_P2 = PIECES ? `Now drop every fire detection since ${RECORD_Y} onto those ${word(PIECES)} pieces. ${spanW(PEAT_FIRE)} land on that one piece of peat. The other ${word(PIECES - 1)} pieces share the rest.` : "";
 const peatPic = PIECES ? piecesOfLand({ n: PIECES, on: ON_PEAT, total: 100,
   aria: `${cap(word(PIECES))} equal pieces of land, one of them peat. A hundred dots stand for the fire detections since ${RECORD_Y}: ${ON_PEAT} land on the peat and ${100 - ON_PEAT} on the other ${word(PIECES - 1)} pieces.`,
-  tipFirst: `Peat\n${span(PEAT_LAND)} of the land\n${span(PEAT_FIRE)} of the fire detections`, tipRest: `One of the other ${word(PIECES - 1)} pieces\n${100 - ON_PEAT} of every hundred fire detections are shared among them` }) : "";
+  tipFirst: `Peat\n${span(PEAT_LAND)} of the land\n${span(PEAT_FIRE)} of the fire detections`, tipRest: `One of the other ${word(PIECES - 1)} pieces\n${100 - ON_PEAT} percent of the fire detections are shared among them` }) : "";
 const PEAT_COLS = PIECES ? `grid-template-columns:1fr ${PIECES - 1}fr` : "";
 const SMOULDER = fact("peat_smoulders_underground_weeks"), LAW = fact("peat_legal_definition"), WT = fact("peat_water_table_04m_rule"), DRAINED = fact("drained_peat_13x_hotspot_density");
 
@@ -287,9 +287,9 @@ const PR2_ROWS = [["all peat", "All the study's peat"], ["island: Sumatra (with 
   ["province: West Kalimantan", "West Kalimantan"]].filter(([k]) => unit(k)).map(([k, label]) => {
   const u = unit(k), lo = u.ci?.[0], hi = u.ci?.[1];
   return { label, v: u.ratio_2026_over_2015 * 100, cls: k === "all peat" ? "k-C" : "k-F", lab: int(u.ratio_2026_over_2015 * 100),
-    tip: `${label}\nabout ${int(u.ratio_2026_over_2015 * 100)} fire detections in 2026 for every 100 in 2015${lo != null && hi != null ? `\n95% range: ${int(lo * 100)} to ${int(hi * 100)}` : ""}` };
+    tip: `${label}\nabout ${int(u.ratio_2026_over_2015 * 100)} percent of 2015's fire detections, in 2026${lo != null && hi != null ? `\n95% range: ${int(lo * 100)} to ${int(hi * 100)}` : ""}` };
 });
-const pr2Aria = "Fire detections on peat at the same dryness in 2026, for every 100 in 2015: all the study's peat, Sumatra, Kalimantan and West Kalimantan";
+const pr2Aria = "Fire detections on peat at the same dryness in 2026, as a percentage of 2015's: all the study's peat, Sumatra, Kalimantan and West Kalimantan";
 const pr2W = PR2_ROWS.length >= 3 ? hbars(PR2_ROWS, { W: 640, lw: 170, r: 56, rh: 30, bh: 14, cls: "k-F", fmt: (v) => int(v), ref: 100, refLabel: "2015", aria: pr2Aria }) : "";
 const pr2N = PR2_ROWS.length >= 3 ? hbars(PR2_ROWS, { W: 360, lw: 118, r: 36, rh: 28, bh: 13, small: true, cls: "k-F", fmt: (v) => int(v), ticks: 2, ref: 100, refLabel: "2015", aria: pr2Aria }) : "";
 const SUMATRA = unit("island: Sumatra (with Riau Islands and Bangka-Belitung)"), KALI = unit("island: Kalimantan"), WKAL = unit("province: West Kalimantan");
@@ -298,7 +298,7 @@ const SUM_LARGER = SUMATRA && KALI && SUMATRA.ci?.[1] < KALI.ci?.[0];
 const PR2_TITLE = SUM_LARGER ? "At the same dryness, the drop was larger on Sumatra's peat than on Kalimantan's"
   : "Fire on peat at the same dryness, 2026 against 2015";
 const WKAL_LINE = WKAL && WKAL.ci?.[0] <= 1 && WKAL.ci?.[1] >= 1 ? "West Kalimantan's peat showed no clear drop." : "";
-const ISLAND_LINE = SUM_LARGER ? `The drop was larger on Sumatra's peat, about ${int(SUMATRA.ratio_2026_over_2015 * 100)} for every 100, than on Kalimantan's, about ${int(KALI.ratio_2026_over_2015 * 100)}.` : "";
+const ISLAND_LINE = SUM_LARGER ? `The drop was larger on Sumatra's peat, down to about ${int(SUMATRA.ratio_2026_over_2015 * 100)} percent of 2015's, than on Kalimantan's, about ${int(KALI.ratio_2026_over_2015 * 100)} percent.` : "";
 const SAME = sameDrynessSteps(R);
 const heapPic = SAME ? heaps(100, Number(SAME.per100), `Two heaps of dots: 100 fire detections on peat in 2015, and ${SAME.per100} on peat as dry in 2026`) : "";
 const SALM = fact("restoration_cut_2019_fires_22pct"), BRGM = fact("brgm_dissolved_2025"), VET = fact("peat_fire_return_intervals"), TOO_WET = fact("peat_too_wet_underground"), LIVE_FROM = 2017, BPGMN = fact("bpgmn_head_sworn_in_2026");
@@ -354,8 +354,8 @@ const PP_TODO = [!R("PP-2") ? "which satellite sees new fires first" : null, !R(
 
 // ── the short answers: the question, its plain answer in bold, then the reason ───────────────────────────────────
 const AHEAD = aheadShort(R), STOP = stopShort(R, false), AFTER_TOPIC = afterShort(R, true), NUMS5 = recoveryNums(R);
-const WHY_LEAD = RONI_STRONG && PEAT_HALF ? "A strong El Niño dried the peat, and peat holds about half the fire detections." : "";
-const WHY_REST = `For every ten fire detections in 2015${WORST_YEAR ? ", the worst season in this record" : ""}, 2026 had about ${word(TENTHS)}.`;
+const WHY_LEAD = RONI_STRONG && PEAT_HALF ? `A strong El Niño dried the peat, and peat holds ${spanW(PEAT_FIRE)} of the fire detections.` : "";
+const WHY_REST = `2026 had about ${PCT26} percent as many fire detections as 2015${WORST_YEAR ? ", the worst season in this record" : ""}.`;
 const WHO_LAND = prod && prod.fire > prod.land ? `They can say on what kind of land. State production forest covers ${pcw(prod.land)} of the land in this study. ${EVEN_LINE}${palmUnder ? " Land that looks like oil palm had less fire than its share of the land." : ""}` : "";
 const FIX_LEAD = NOT_SO_FAR ? "Not fixed." : "";
 const FIX_REST = `2026 had ${mostLine}. About ${ABOUT_WORKS} dams and wells were built to keep peat wet. ${PART(Q1, "PR-3")}`.trim();
@@ -506,7 +506,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {PTK && PKU && PKY && <p>How long did it last? It depended on the city. In Pontianak, primary and junior high schools could go back to their classrooms from {noYear(PTK.as_of)}. In Pekanbaru, distance learning for pupils up to junior high was extended to {noYear(PKU.as_of)}. In Palangka Raya, it was extended again, to {noYear(PKY.as_of)}.
           That means lessons there were still away from the classroom {WEEKS_SAID} after the season's worst week.
           {" "}<span class="srcin" set:html={CITE(PTK, PKU, PKY)}></span></p>}
-        {COST && <p>Then there's the bill. The World Bank estimated that the 2015 fires cost Indonesia at least {COST.values.cost_idr_trillion} trillion rupiah, {COST.values.share_of_2015_gdp_pct} percent of that year's GDP. That means {COST_MEANS}. The Bank put it at more than twice the cost of rebuilding after the Aceh tsunami, and its estimate leaves out losses outside Indonesia.
+        {COST && <p>Then there's the bill. The World Bank estimated that the 2015 fires cost Indonesia at least {COST.values.cost_idr_trillion} trillion rupiah, {COST.values.share_of_2015_gdp_pct} percent of that year's GDP. The Bank put it at more than twice the cost of rebuilding after the Aceh tsunami, and its estimate leaves out losses outside Indonesia.
           {" "}<span class="srcin" set:html={CITE(COST)}></span></p>}
         <p>This study sets {word(YEARS.length)} years of satellite fire records beside the warnings, the work done to keep peat wet, and the kinds of land that burned. Why is the air smoky again? Didn't they fix this after 2015? Can't anyone see it coming? Who is burning? And can it be stopped? Each question gets a plain answer first, and then the reason.</p>
 
@@ -515,10 +515,10 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <p class="pull">{rank26 === 2 && ranked[0] === "2015" ? "The worst season since 2015." : rank26 === 1 ? "The worst season on record." : ""} From {WIN} 2026, satellites made {int(Y26)} fire detections over western Indonesia; over the same days of 2015 there were {int(Y15)}.
           <span class="srcin" set:html={CITE(FIRMS)}></span></p>
         <p>Satellites do not see flames. They see heat: twice a day, an instrument called VIIRS, on a NASA weather satellite, passes over Indonesia and marks every spot hotter than the ground around it. Each mark is called a fire detection. Volcanoes, gas flares and other fixed heat sources are taken out, and what remains is the record of fire this study uses, from {said(S.record_from).split(" ").slice(-2).join(" ")}.</p>
-        <p>The study counts them over the same days every year, {WIN}, so the years compare fairly. For every ten fire detections in 2015{WORST_YEAR ? ", the worst season in this record" : ""}, 2026 had about {word(TENTHS)}.</p>
+        <p>The study counts them over the same days every year, {WIN}, so the years compare fairly. 2026 had about {PCT26} percent as many fire detections as 2015{WORST_YEAR ? ", the worst season in this record" : ""}.</p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">For every ten in 2015, about {word(TENTHS)} in 2026</span>
-            <span class="pdeck">Each ember is one in ten of 2015's fire detections, {WIN}.</span></figcaption>
+          <figcaption><span class="ptitle">2026: about {PCT26} percent of 2015's fire detections</span>
+            <span class="pdeck">Each ember is 10 percent of 2015's fire detections, {WIN}.</span></figcaption>
           <Fragment set:html={embers} />
         </figure>
         {PER_DAY && <p>In 2026, that's about {PER_DAY} new marks of heat a day, for {SPAN_SAID}.</p>}
@@ -537,7 +537,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP; province boundaries from geoBoundaries.</p>
         </figure>
         <h3 class="mh" id="dry">Why was it so dry?</h3>
-        {RAIN && <p>In early August, NASA reported, little or no rain fell over about {RAIN_PC} percent of Indonesia: {word(Math.round(RAIN_PC / 10))} parts of the country in every ten. <span class="srcin" set:html={CITE(RAIN)}></span></p>}
+        {RAIN && <p>In early August, NASA reported, little or no rain fell over about {RAIN_PC} percent of Indonesia. <span class="srcin" set:html={CITE(RAIN)}></span></p>}
         <p>Behind the dry season was El Niño: a warming of the Pacific along the equator that tends to push rain away from Indonesia. {BM26 && <span class="srcin" set:html={CITE(BM26)}></span>} How strong was it? That depends on the ruler.</p>
         {/* El Niño's "high" holds only on the traditional weekly index, so it is said only beside NOAA's official one, with the day that one was read */}
         <p>{RONI && RONI_OFFICIAL ? <Fragment>
@@ -561,7 +561,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {PEAT_P2 && <p>{PEAT_P2}</p>}
         {peatPic && <figure class="pfig viz">
           <figcaption><span class="ptitle">{cap(word(PIECES))} equal pieces of land, and where the fire detections land</span>
-            <span class="pdeck">One piece is the peat. Each dot is one in every hundred fire detections from {RECORD_Y} to 2026, at the middle of the range across the {word(PEAT_MAPS.length)} peat maps. A picture of the proportion, not a map.</span></figcaption>
+            <span class="pdeck">One piece is the peat. Each dot is 1 percent of the fire detections from {RECORD_Y} to 2026, at the middle of the range across the {word(PEAT_MAPS.length)} peat maps. A picture of the proportion, not a map.</span></figcaption>
           <Fragment set:html={peatPic} />
           <div class="pc-labs" style={PEAT_COLS}>
             <div><b>{ON_PEAT}</b><span>on peat</span></div>
@@ -578,7 +578,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
             <li>Of the {int(S.study_area.land_cells)} squares of land in this study, each about {CELL_KM} kilometres across, {int(S.study_area.peat_cells)} contain peat.</li>
             {factsFor("peat").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{srcLabel(x)}</a></li>)}
           </ul></details>
-        {PEAT_HALF && <p class="inshort"><b>In short:</b> peat is a small part of the land and about half the fire detections. Kept wet, it's normally too wet for fire to spread underground.</p>}
+        {PEAT_HALF && <p class="inshort"><b>In short:</b> peat is a small part of the land and {spanW(PEAT_FIRE)} of the fire detections. Kept wet, it's normally too wet for fire to spread underground.</p>}
 
         <!-- ───────────────── can it be seen coming ───────────────── -->
         <header class="part" id="ahead"><span class="part-n">Part three</span><h2>Can a bad season be seen coming?</h2></header>
@@ -631,8 +631,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {FOUND ? <Fragment>
           <p>Satellites are good at where. {FOUND.line} {FOUND.meaning}</p>
           <figure class="pfig viz">
-            <figcaption><span class="ptitle">Of every ten hectares that burned in 2019</span>
-              <span class="pdeck">A dot means a fire mark within a kilometre. About {word(FOUND.tens)} of the ten have one.</span></figcaption>
+            <figcaption><span class="ptitle">{pcw(FOUND.share)} of the land that burned in 2019 had a fire mark close by</span>
+              <span class="pdeck">Ten squares of burned land; a dot means a fire mark within a kilometre.</span></figcaption>
             <Fragment set:html={foundPic} />
             <p class="psrc">Sources: Sentinel-2 burned area of 2019 (Gaveau et al. 2021); NASA FIRMS.</p>
           </figure>
@@ -670,7 +670,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <p>{APART || PART(Q4, "PP-4b")}</p>
         <p>The satellites that mark fires pass only twice a day, in the early afternoon and the early morning. A weather satellite looks every ten minutes, but sees less.{PP_TODO.length > 0 && ` ${PP_TODO.length > 1 ? "Two tests are" : "One test is"} still to come: ${join(PP_TODO)}.`}</p>
         <h3 class="mh">On what kind of land?</h3>
-        {prod && prod.fire > prod.land && <p>Of the kinds of land on the forestry and oil-palm maps, fire fell hardest on state production forest, land the state sets aside for timber. It covers {pcw(prod.land)} of the land in this study. {EVEN_LINE} That's {word(EVEN_GAP)} more of every hundred fire detections than an even spread would put there.{PROD_PEAT}</p>}
+        {prod && prod.fire > prod.land && <p>Of the kinds of land on the forestry and oil-palm maps, fire fell hardest on state production forest, land the state sets aside for timber. It covers {pcw(prod.land)} of the land in this study. {EVEN_LINE}{PROD_PEAT}</p>}
         {evenPic && <figure class="pfig viz">
           <figcaption><span class="ptitle">State production forest: an even share, and what it held</span>
             <span class="pdeck">Out of all the fire detections from {RECORD_Y} to 2026.</span></figcaption>
@@ -699,14 +699,14 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <p class="pull">{FIX_LEAD} 2026 had {mostLine}. {STOP}</p>
         <p>Since peat holds so much of the fire, Indonesia set out after 2015 to keep it wet. New rules banned draining and burning peat, and halted new permits on it. <span class="srcin" set:html={CITE(PP57, INP5)}></span></p>
         <p>From {builtYears[0]} to {lastBuilt}, the records of Indonesia's peat restoration agency hold {int(W.total)} works built to rewet peat, among them {int(K.deep_well)} deep wells and {int(K.canal_block)} canal blocks. Most went in during {join(peakYears)}: about {PEAK_PER_DAY} a day, for those {word(peakYears.length)} years. A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires.
-          {provWorks[0] ? ` ${provWorks[0].name} holds the most, about ${word(Math.round((provWorks[0].n / W.total) * 10))} in every ten. Your own province's total is in the finder further down.` : ""} And {int(PR.villages.total)} villages joined a peat-care programme, to plan their land and watch for fire.
+          {provWorks[0] ? ` ${provWorks[0].name} holds the most, about ${pcw(provWorks[0].n / W.total)}. Your own province's total is in the finder further down.` : ""} And {int(PR.villages.total)} villages joined a peat-care programme, to plan their land and watch for fire.
           {" "}<span class="srcin" set:html={CITE(PRIMS)}></span></p>
         <p>Did it make a difference? Rain alone can make one year look better than another, so the fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground. That dryness is the Drought Code, worked out from the weather, not measured in the peat itself.</p>
         {SAME ? <Fragment>
           <p>{SAME.line} {SAME.day}</p>
           <figure class="pfig viz">
             <figcaption><span class="ptitle">Peat just as dry, in two different years</span>
-              <span class="pdeck">Fire detections on peat at the same dryness: for every 100 in 2015, about {SAME.per100} in 2026. From {WIN}.</span></figcaption>
+              <span class="pdeck">Fire detections on peat at the same dryness, 2026 as a percentage of 2015: about {SAME.per100} percent. From {WIN}.</span></figcaption>
             <Fragment set:html={heapPic} />
             <div class="hp-labs"><div><b>100</b><span>2015</span></div><div><b>{SAME.per100}</b><span>2026</span></div></div>
             <p class="psrc">Source: NASA FIRMS; dryness from Copernicus (ERA5). The study's own count.</p>
@@ -715,7 +715,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {(ISLAND_LINE || WKAL_LINE) && <p>{ISLAND_LINE} {WKAL_LINE}</p>}
         {pr2W && <figure class="pfig viz">
           <figcaption><span class="ptitle">{PR2_TITLE}</span>
-            <span class="pdeck">Fire detections on peat in 2026, for every 100 on peat as dry in 2015, from {WIN}. Hover a bar for its 95% range. {WKAL_LINE}</span></figcaption>
+            <span class="pdeck">Fire detections on peat in 2026, as a percentage of 2015's at the same dryness, from {WIN}. Hover a bar for its 95% range. {WKAL_LINE}</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={pr2W} /></div><div class="cn"><Fragment set:html={pr2N} /></div></div>
           <p class="psrc">Source: NASA FIRMS; dryness from Copernicus (ERA5). The study's own count.</p>
         </figure>}
@@ -725,7 +725,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         {PART(Q1, "PR-3") && <p>{R("PR-3")?.status !== "pass" ? "This study could not show that it did. " : ""}{PART(Q1, "PR-3")}{SALM ? ` Another study of the same works found ${SALM.values.fire_reduction_2019_pct} percent fewer hotspots near them in 2019, and no clear effect in 2023.` : ""} {SALM && <span class="srcin" set:html={CITE(SALM)}></span>}</p>}
         {PART(Q1, "PR-5") && <p>{PART(Q1, "PR-5")}</p>}
         {PART(Q1, "PR-1") && <p>That drop is one year against one year. {PART(Q1, "PR-1")}</p>}
-        <p>Of the works whose condition was recorded, {inN((C.good ?? 0) / recorded)} were in good repair, and {inN((C.heavily_damaged ?? 0) / recorded)} badly damaged.
+        <p>Of the works whose condition was recorded, about {pcw((C.good ?? 0) / recorded)} were in good repair, and about {pcw((C.heavily_damaged ?? 0) / recorded)} badly damaged.
           {BRGM && BPGMN ? ` The agency that built them ended its term in ${BRGM.values.term_ended_year}. On ${said(BPGMN.as_of)}, a new national peat and mangrove agency, BPGMN, got its head.` : ""}
           {" "}<span class="srcin" set:html={CITE(PRIMS, BRGM, BPGMN)}></span></p>
         <figure class="pfig viz">
@@ -750,7 +750,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
         <p>{GRID_P2}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">The land as squares, and where 2026's fire detections landed</span>
-            <span class="pdeck">Each small square is one of the {int(LAND_SQ)} squares of land in this study, and the bright ones are the {int(RP.top_cells)} that burned most in 2015 and 2019. Each dot is one in every hundred fire detections of 2026. A picture of the proportion, not a map: the squares are not in their real places.</span></figcaption>
+            <span class="pdeck">Each small square is one of the {int(LAND_SQ)} squares of land in this study, and the bright ones are the {int(RP.top_cells)} that burned most in 2015 and 2019. Each dot is 1 percent of 2026's fire detections. A picture of the proportion, not a map: the squares are not in their real places.</span></figcaption>
           <Fragment set:html={gridPic} />
           <div class="gs-labs">
             <div><b>{RP_DOTS}</b><span>dots in the {int(RP.top_cells)} bright squares</span></div>
@@ -759,11 +759,11 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP, cleaned by the study.</p>
         </figure>
         <p>That means the fire of 2026 mostly came back to the places that burned worst before: squares about {CELL_KM} kilometres across.{VET && <Fragment> Patch by patch, it's less clear: one study of 2001 to 2018 found burned land burned nearly as often as other land. <span class="srcin" set:html={CITE(VET)}></span></Fragment>}</p>
-        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood: {WOOD_SAID[0]} to {WOOD_SAID[1]}. It put recovery at {HOSC.values.years_to_recover_min} years or more, by extrapolation, and centuries after repeated fire.
+        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood. It put recovery at {HOSC.values.years_to_recover_min} years or more, by extrapolation, and centuries after repeated fire.
           That means a forest that burned the year you were born would not be back before you turned {HOSC.values.years_to_recover_min}. <span class="srcin" set:html={CITE(HOSC)}></span></p>}
-        {REB && <p>And burned land does burn again. Of the land that burned in Indonesia from 2019 to 2024, about {pcw(REB_SHARE)} burned more than once. So of every four hectares that burned, more than one burned again. <span class="srcin" set:html={CITE(REB)}></span></p>}
+        {REB && <p>And burned land does burn again. Of the land that burned in Indonesia from 2019 to 2024, about {pcw(REB_SHARE)} burned more than once. <span class="srcin" set:html={CITE(REB)}></span></p>}
         {reburnPic && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Of every hundred hectares that burned, {Math.round(REB_SHARE * 100)} burned more than once</span>
+          <figcaption><span class="ptitle">About {Math.round(REB_SHARE * 100)} percent of the land that burned, burned more than once</span>
             <span class="pdeck">Indonesia, 2019 to 2024: {REB.values.total_burned_extent_mha} million hectares burned, {REB.values.burned_more_than_once_mha} million of them more than once.</span></figcaption>
           <Fragment set:html={reburnPic} />
           <p class="psrc">Source: Gaveau, Descals and Salim 2026.</p>
