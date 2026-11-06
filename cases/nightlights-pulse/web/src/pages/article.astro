@@ -1,6 +1,6 @@
 ---
 /* Is your night getting brighter? The technical article: the same story as the main page, in the same order, with the
- * method behind each answer and every check in full. Sections: what the satellites see; brighter almost everywhere;
+ * method behind each answer and every check in full. Sections: what the satellites see; getting brighter, in most places;
  * brighter is not richer (with the light-and-economy results: levels, the Gibson et al. comparison, scale, growth);
  * who lives where no light is seen; light with no one under it; the night sky; what the light does and what protects
  * the dark; Nyepi; where to see the Milky Way; the checks; limits; the answer.
@@ -46,6 +46,17 @@ const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 
 // ── the light record ──────────────────────────────────────────────────────────────────────────────────────────────
 const CH = P.change, JV = P.java;
+// Java's share of the land and of the light on one full-area base (pipeline/plain_extract.py: the regencies' own outlines,
+// equal-area); JV's grid shares count only the squares the satellite saw clearly, which favours less-cloudy Java.
+const JL = P.java.land;
+// The trend averaged over each whole year, and each year's change on the year before: the years it fell, and the years it
+// held still (within half a percent either way). The current year is left out until it is complete.
+const YEARS_TR = Object.entries(P.national.reduce((o: any, x: any) => ((o[x.m.slice(0, 4)] ??= []).push(x.tr), o), {}))
+  .filter(([, v]: any) => v.length === 12).map(([y, v]: any) => ({ y, avg: v.reduce((a: number, b: number) => a + b, 0) / v.length }));
+const YCH = YEARS_TR.slice(1).map((r, i) => ({ y: r.y, pct: (r.avg / YEARS_TR[i].avg - 1) * 100 }));
+const DIPS = YCH.filter((r) => r.pct < -0.5), FLATS = YCH.filter((r) => Math.abs(r.pct) <= 0.5);
+const YEARLY_SAID = [DIPS.length ? `it dipped in ${join(DIPS.map((r) => `${r.y} (${spct(r.pct, 1)})`))}` : "",
+  FLATS.length ? `held still in ${join(FLATS.map((r) => `${r.y} (${spct(r.pct, 1)})`))}` : ""].filter(Boolean).join(" and ");
 const FIRST = mlabel(P.firstMonth), LAST = mlabel(P.latestMonth), Y0 = P.firstMonth.slice(0, 4);
 const COV_LAST = P.national[P.national.length - 1].cov, COV_MAX = Math.max(...P.national.map((x) => x.cov));
 const lastIsClearest = COV_LAST === COV_MAX;
@@ -120,6 +131,18 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 // ── light with no one under it ────────────────────────────────────────────────────────────────────────────────────
 const FL = A.flares;
 const WO = Object.values(RR).filter((e: any) => e.well_observed && e.growth_pct_yr != null) as any[];
+// The money test without its one outlier: R² of light growth on economic growth (a straight line through the regencies'
+// published rates, as the study fits it) once Central Halmahera, where nickel made both soar, is left out.
+const R2_OF = (rows: any[]) => {
+  const xs = rows.map((e) => e.gdp_pct_yr), ys = rows.map((e) => e.growth_pct_yr), n = rows.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  const sxy = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0), syy = ys.reduce((a, y) => a + (y - my) ** 2, 0);
+  return (sxy * sxy) / (sxx * syy);
+};
+const HT = WO.find((e) => e.name === "Halmahera Tengah");
+const R2_NO_HT = R2_OF(WO.filter((e) => e.gdp_pct_yr != null && e !== HT));
+// PLN's forecast of Bali's peak on Nyepi 2024 against the year's highest peak (said instead of the "around 35%")
+const PLN_PEAK = CX.nyepi.figures.pln_2024_forecast_mw / CX.nyepi.figures.pln_2024_highest_mw;
 const FAST = [...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr);
 const SEA = RV.sea, BOATS = CX.boats;
 
@@ -182,14 +205,14 @@ const STANDFIRST = `We read NASA's Black Marble night lights for each of Indones
 const GL_WHAT = `The methods and full results behind the story on the main page: the monthly light record from ${FIRST} to ${LAST}, a count of people living where no light is seen, maps of the night sky's brightness in ${SY0} and ${SY1}, Bali's light on Nyepi, the nearest dark sky to every regency, and how the light compares with the economy.`;
 const GL_WHY = "Light at night is the most direct record there is of where people have electricity, and of how much of the night sky they have lost. It is also often offered as a stand-in for the economy: this shows where that works and where it does not.";
 const QA = [
-  { q: QUESTION, a: `Almost everywhere, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year since ${Y0}, and ${pc(G.share_brightening)} of the ${int(G.regencies)} regencies and cities seen clearly enough got brighter.` },
-  { q: "Does everyone in Indonesia have electricity?", a: `Officially, almost every home does (${pct(E.figures.ratio_pct, 2)}). Yet about ${mil(D.people, 0)} people, about ${pc(D.share)} of Indonesians, live where the satellite sees no light at night (${pc(D.share_ghs)} to ${pc(D.share_hrsl)} on other maps of where people live). On Java, where nearly every home has power, their lights are too faint or too few to see; in ${place(HL.name)}, ${pct(HL.households_with_electricity_pct, 0)} of homes have electricity and only ${pct(HL.households_with_pln_pct, 0)} are connected to the state power company.` },
-  { q: "Is Indonesia getting brighter because people are getting richer?", a: "No. Bigger economies do shine brighter, but places whose economies grow faster do not brighten faster: neither growth in people nor growth in the economy explains where the light grew." },
-  { q: "Where can I still see the Milky Way?", a: `Often close by: for 50% of Indonesians, a sky where it still shows clearly is within about ${f(DSS.milky_way.median_km_by_people, 0)} km, even though about ${pc(M1.milky_way_lost)} can no longer see it from home. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km.` },
-  { q: "What does Bali look like from space on Nyepi?", a: `Almost dark. On Nyepi, the Balinese day of silence, Bali's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night while Lombok and East Java stay lit, and its power stays on: the state power company says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%. The dark can come back in a single night.` },
+  { q: QUESTION, a: `In most places, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year on average since ${Y0}${YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and about ${pc(G.share_brightening)} of the ${int(G.regencies)} regencies and cities the satellite saw clearly enough got brighter.` },
+  { q: "Does everyone in Indonesia have electricity?", a: `Officially, almost every home does (${pct(E.figures.ratio_pct, 2)}). Yet about ${mil(D.people, 0)} people, about ${pc(D.share)} of Indonesians, live where the satellite sees no light at night (${pc(D.share_ghs)} to ${pc(D.share_hrsl)} on other maps of where people live). On Java, where nearly every home has power, their lights are too faint, too few, or already off when the satellites pass; in ${place(HL.name)}, ${pct(HL.households_with_electricity_pct, 0)} of homes have electricity and only ${pct(HL.households_with_pln_pct, 0)} are connected to the state power company.` },
+  { q: "Is Indonesia getting brighter because people are getting richer?", a: "Not as far as the light can show. Bigger economies are brighter, but, nickel aside, faster-growing ones did not brighten faster: neither growth in people nor growth in the economy explains which regencies brightened faster." },
+  { q: "Where can I still see the Milky Way?", a: `Often nearby. About ${pc(1 - M1.milky_way_lost)} of Indonesians can still see it from home, at least faintly; for a clear view, 50% have such a sky within about ${f(DSS.milky_way.median_km_by_people, 0)} km. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km.` },
+  { q: "What does Bali look like from space on Nyepi?", a: `It almost vanishes. On Nyepi, the Hindu day of silence in Bali, the island's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night while Lombok and East Java stay lit, and its power stays on: the state power company's forecast for Nyepi in 2024 was about ${pc(PLN_PEAK)} of that year's peak. The dark can come back in a single night.` },
 ];
-const CLOSE_ANSWER = `Indonesia's light at night grows by about ${f(CH.national_pct, 0)}% a year, and as it spreads, the stars fade: about ${pc(M1.milky_way_lost)} of Indonesians can no longer see the Milky Way from home.`;
-const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And its power stays on: PLN says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%.`;
+const CLOSE_ANSWER = `Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year on average, and as it spreads, the stars fade: about ${pc(M1.milky_way_lost)} of Indonesians can no longer see the Milky Way from home.`;
+const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And its power stays on: PLN's forecast for Nyepi in 2024 was about ${pc(PLN_PEAK)} of that year's peak.`;
 
 // ── figures drawn here ────────────────────────────────────────────────────────────────────────────────────────────
 const base0 = P.national[0].tr;
@@ -495,9 +518,10 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p><b>Data.</b> NASA Black Marble: monthly composites from {FIRST} to {LAST}, yearly composites for {SY0} and {SY1}, and the
           daily nights around Nyepi. BPS population, household electricity and regional GDP; Google Open Buildings; the {AT.data_year} world
           atlas of night-sky brightness, to calibrate a sky map. Every check's pass mark was written down before it ran.</p>
-        <p><b>Findings.</b> Indonesia's light grew by about {f(CH.national_pct, 0)}% a year, and {pc(G.share_brightening)} of the
-          {" "}{int(G.regencies)} regencies and cities seen clearly enough got brighter. Neither population growth (R² {f(G.r2.population, 3)}) nor economic growth (R² {f(G.r2.gdp, 3)})
-          explains which regencies brightened faster. Light tracks the size of a regency's economy (R² {f(minR2, 2)} to {f(maxR2, 2)} in
+        <p><b>Findings.</b> Indonesia's light grew by about {f(CH.national_pct, 0)}% a year on average{YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and
+          {" "}{pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got brighter. Neither population
+          growth (R² {f(G.r2.population, 3)}) nor economic growth (R² {f(G.r2.gdp, 3)}; {f(R2_NO_HT, 3)} without Central Halmahera, where
+          nickel made both soar) explains which regencies brightened faster. Light tracks the size of a regency's economy (R² {f(minR2, 2)} to {f(maxR2, 2)} in
           every year) but not its growth: forecasts of growth from the light lost to simply repeating last year's growth. About
           {" "}{mil(D.people, 1)} people, {pc(D.share, 1)} ({pc(D.share_ghs, 1)} to {pc(D.share_hrsl, 1)} on other population maps), live
           where no light is seen; dark regencies are where homes lack electricity (rank correlation ρ {f(CK["C-R1"].result, 2)}), and dark
@@ -511,7 +535,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       </section>
 
       <nav class="toc">
-        <a href="#s1">1 · What the satellites see</a><a href="#brighter">2 · Brighter almost everywhere</a>
+        <a href="#s1">1 · What the satellites see</a><a href="#brighter">2 · Getting brighter</a>
         <a href="#richer">3 · Brighter is not richer</a><a href="#dark">4 · Where no light is seen</a>
         <a href="#nopeople">5 · Light with no one under it</a><a href="#sky">6 · The Milky Way is fading</a>
         <a href="#harm">7 · What the light does</a><a href="#nyepi">8 · Nyepi</a>
@@ -534,13 +558,16 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p><b>Cloud.</b> Indonesia is cloudy: {pc(A.deseason.regency_months_no_data)} of regency-months have no usable composite, and
           {" "}{A.deseason.national_low_coverage_months} of {A.deseason.months} national months are low-coverage. Each month is weighted by
           how much of the place the satellite saw clearly, and the series is seasonally adjusted.</p>
-        <p>The light is far from even. Java sends up {pc(JV.light_share)} of the country's light from {pc(JV.grid_share, 1)} of its land.</p>
+        <p>The light is far from even. Java sends up {pc(JL.light_share)} of the country's light from {pc(JL.share)} of its land, about
+          {" "}{word(Math.round(JL.ratio))} times its share: land from the {int(P.n_regencies)} regencies' own outlines on an equal-area map,
+          light on the same base. Counted only on the squares the satellite saw clearly, which favours less-cloudy Java, it is
+          {" "}{pc(JV.light_share)} from {pc(JV.grid_share, 1)}.</p>
       </section>
 
       <section id="brighter">
-        <h2><span class="num">2</span> Brighter almost everywhere</h2>
-        <p class="pull"><b>Is your night getting brighter? Almost everywhere, yes:</b> since {FIRST}, Indonesia's light at night has grown by
-          about {f(CH.national_pct, 0)}% a year, and {pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got
+        <h2><span class="num">2</span> Getting brighter, in most places</h2>
+        <p class="pull"><b>Is your night getting brighter? In most places, yes:</b> since {FIRST}, Indonesia's light at night has grown by
+          about {f(CH.national_pct, 0)}% a year on average{YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and {pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got
           brighter ({pc(CH.share_up)} of all {int(P.n_regencies)}, counting those often under cloud).</p>
         <p>The rate is the slope through every month of the national trend, seasonally adjusted and on a logarithmic scale:
           {" "}{f(CH.national_pct, 2)}% a year. The ratio of the trend's last month to its first is not used, because both ends are the
@@ -574,8 +601,11 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           Each growth rate is a slope on a logarithmic scale: light from {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
           people from BPS's yearly figures for {G.window.population[0]} to {G.window.population[1]}, and real regional GDP (GRDP, PDRB in
           Indonesian) from {G.window.gdp[0]} to {G.window.gdp[1]}.</p>
-        <p class="pull"><b>No.</b> Population growth explains {r2pop} of the differences in how fast the light grew (R²
-          {" "}{f(G.r2.population, 3)}), economic growth {pc(G.r2.gdp, 1)}, and the two together {pc(G.r2.both, 1)}.</p>
+        <p class="pull"><b>For almost every regency, no.</b> Population growth explains {r2pop} of the differences in how fast the light grew
+          (R² {f(G.r2.population, 3)}), economic growth {pc(G.r2.gdp, 1)}, and the two together {pc(G.r2.both, 1)}.</p>
+        <p>Almost all of economic growth's share comes from one regency. Without {place(HT.name)} ({HT.name}), home of the Weda Bay nickel
+          industrial park, where the economy grew about {f(HT.gdp_pct_yr, 0)}% a year and the light about {f(HT.growth_pct_yr, 0)}%,
+          economic growth explains {pc(R2_NO_HT, 1)} (R² {f(R2_NO_HT, 3)}). Nickel is the exception. <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
         <p>The pass mark asked population growth to explain at least 25% of the differences ({CK["C-R4"].pass_mark}); the check failed. In the typical
           regency the light grew {f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people {f(G.median_pct_yr.pop_pct_yr, 1)}% and
           the economy {f(G.median_pct_yr.gdp_pct_yr, 1)}%; {pc(G.share_brightening)} of these regencies brightened.</p>
@@ -592,7 +622,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <h3 class="sub">Size, yes</h3>
         <p>Across places, light does follow the economy. Log real GRDP regressed on log light over all {A.bps.n_regencies} regencies and
           cities gives R² between {f(minR2, 3)} and {f(maxR2, 3)} in every year from {A.levels[0].year} to {last.year}, against a pass mark
-          of {f(GA1.threshold, 2)}: passed. On the scale of an island it shows too: Java sends up {pc(JV.light_share)} of the light, and
+          of {f(GA1.threshold, 2)}: passed. On the scale of an island it shows too: Java sends up {pc(JL.light_share)} of the light, and
           {" "}{pc(javaOut)} of the regencies' real output in {CY} was made there.</p>
         <figure>
           <Fragment set:html={F_LEVELS} />
@@ -664,8 +694,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       <section id="dark">
         <h2><span class="num">4</span> Where no light is seen</h2>
         <p>Does everyone in Indonesia have electricity? Officially, almost every home does: {pct(E.figures.ratio_pct, 2)} at the
-          {" "}{E.as_of.replace(/ \(.*\)$/, "")}, by the energy ministry's count. That count includes {int(KITS_Q)} homes with solar lamp kits
-          handed out from {E.solar_kits_handed_out.replace("-", " to ")}, and the ministry itself says the kits last three to five years, so
+          {" "}{E.as_of.replace(/ \(.*\)$/, "")}, by the energy ministry's count. That count includes {int(KITS_Q)} homes, {pct(E.figures.solar_kit_pct, 2)} of all,
+          given solar lamp kits from {E.solar_kits_handed_out.replace("-", " to ")}, and the ministry itself says the kits last three to five years, so
           most are thought to no longer work. <span class="srcin">({cites([E.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
         <div class="bigpair" role="group" aria-label="Two counts of who has light">
           <div class="bp"><b class="bp-n">{pct(E.figures.ratio_pct, 2)}</b><span class="bp-l">of homes have electricity, by the energy ministry's count, {yearIn(E.as_of)}</span></div>
@@ -685,8 +715,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           {" "}{mil(D.left_out.flares, 1)} and {int(D.left_out.nickel_parks)} people who live in them, because that light would hide whether
           their homes are lit.</p>
         <p><b>What it finds.</b> About {pc(D.java.share_of_all_dark)} of the people where no light is seen live on Java, where at least
-          {" "}{pct(D.java.households_with_electricity_pct_lowest, 2)} of homes in every province have power: their village lights are simply
-          too faint or too few for the satellite to see. In {place(HL.name)} ({HL.name}), about {pc(HL.dark_share)} of people live where no
+          {" "}{pct(D.java.households_with_electricity_pct_lowest, 2)} of homes in every province have power: their lights are too faint, too few,
+          or already off when the satellites pass at about half past one. In {place(HL.name)} ({HL.name}), about {pc(HL.dark_share)} of people live where no
           light is seen; {f(HL.households_with_electricity_pct, 1)}% of homes have any electricity and {f(HL.households_with_pln_pct, 1)}% are
           connected to PLN, the state power company. In {join(LOW.map((r) => r.name))}, only {join(LOW.map((r) => pct(r.households_with_electricity_pct)))}
           {" "}of homes have electricity at all.</p>
@@ -792,9 +822,9 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
 
       <section id="nyepi">
         <h2><span class="num">8</span> One night a year, Bali goes dark</h2>
-        <p>Closer to home, once a year, Bali goes dark on purpose. On Nyepi, the Balinese day of silence, the island switches off its
-          lights.</p>
-        <p class="pull"><b>What does Bali look like from space on Nyepi? Almost dark:</b> its light falls to between
+        <p>Closer to home, once a year, Bali goes dark on purpose. On Nyepi, the Hindu day of silence in Bali, the island keeps its
+          lights off.</p>
+        <p class="pull"><b>What does Bali look like from space on Nyepi? It almost vanishes:</b> its light falls to between
           {" "}{pc(NY.bali_ratio_min, 1)} and {pc(NY.bali_ratio_max, 1)} of a normal night, while Lombok and East Java, across the straits,
           stay lit.</p>
         <p><b>Method.</b> The daily nights from all three satellites (VNP46A2, VJ146A2, VJ246A2), on the layer corrected for viewing angle
@@ -819,7 +849,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       <section id="find">
         <h2><span class="num">9</span> Where to see the Milky Way</h2>
         <p>That leaves one question: where can you still see the Milky Way?</p>
-        <p class="pull"><b>Often closer than you think:</b> for 50% of Indonesians, a sky where the Milky Way still shows clearly is within
+        <p class="pull"><b>Often nearby:</b> for a clear view, 50% of Indonesians have a sky where the Milky Way still shows clearly within
           about {f(DSS.milky_way.median_km_by_people, 0)} km of where they live.</p>
         <p><b>Method.</b> Three levels of darkness are read off the {SY1} sky map. A destination must be land, part of a dark patch at least
           about 3 km across, and on the same island as the start; the start is the centre of where each regency's people live; the distance is a straight

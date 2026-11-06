@@ -1064,10 +1064,11 @@ SKY_ATLAS = {
 NYEPI = {
     "figures": {"light_drop_pct": 100, "pln_peak_drop_pct": 35, "pln_2024_forecast_mw": 919, "pln_2024_highest_mw": 1107},
     "light": "close to 100%",
-    "wording": "On Nyepi, Bali's day of silence, the island's light seen from space falls by close to 100%, measured against "
-               "other islands as a yardstick. The power stays on: PLN says Bali's peak electricity demand falls by around 35% "
-               "on an average Nyepi, and only street lights go off, usually switched off by the local transport office. On the "
-               "island of Nusa Penida the power is usually cut during Nyepi by common agreement. For Nyepi 2024 PLN expected a "
+    # The owner, 6 November 2026: the Hindu day of silence, and PLN's 2024 forecast against the year's peak said instead of the
+    # "around 35%" (the same article's own figures, 919 MW against 1,107 MW, imply about 83%); the 35% stays in figures only.
+    "wording": "On Nyepi, the Hindu day of silence in Bali, the island's light seen from space falls by close to 100%, measured "
+               "against other islands as a yardstick. The power stays on: only street lights go off, usually switched off by the "
+               "local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common agreement. For Nyepi 2024 PLN expected a "
                "peak of 919 MW, about {share:.0%} of the year's highest peak by then (1,107 MW).",
     "sources": ["karang-2021", "detik-bali-pln-2024"],
     "quotes": ["nyepi-drop", "nyepi-title", "nyepi-crossref-title", "nyepi-authors", "nyepi-pln-drop", "nyepi-pln-who",

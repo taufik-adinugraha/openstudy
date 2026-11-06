@@ -32,7 +32,8 @@ web/src/data/plain.json (inlined at build)
   regencies     one row each: brightness per grid cell, its trend in percent per year,
                 the Ramadan swing, the gas-flare share, how many months were well
                 observed, and the pre-computed colour bucket for each of the three views
-  java          Java's share of the country's light against its share of the grid
+  java          Java's share of the country's light against its share of the grid, and the same
+                on the real land base ("land": the outlines' own areas, light = mean radiance x land)
   national      the 103-month national series, raw and corrected, for the "why the raw
                 total is unusable" chart
   change, bright, ramadan, flares, weak, nowcast, replication, breaks
@@ -204,6 +205,31 @@ def rings_of(feature) -> list:
     return [r for p in polys for r in p if len(r) >= 4]
 
 
+R_AUTHALIC_KM = 6371.0072        # the sphere with the Earth's surface area, for equal-area sums
+CELL_DEG = 15 / 3600              # one VIIRS Black Marble grid cell, 15 arc-seconds
+
+
+def ring_km2(ring) -> float:
+    """Signed area of a lon/lat ring in km², equal-area (Lambert cylindrical on the authalic sphere: x = R lon, y = R sin lat)."""
+    s = 0.0
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+        s += (math.radians(x0) * math.sin(math.radians(y1)) - math.radians(x1) * math.sin(math.radians(y0)))
+    return s * R_AUTHALIC_KM ** 2 / 2
+
+
+def land_km2(feature) -> float:
+    """A regency's land in km²: its outline's outer rings less their holes."""
+    g = feature["geometry"]
+    polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+    return sum(abs(ring_km2(p[0])) - sum(abs(ring_km2(h)) for h in p[1:]) for p in polys)
+
+
+def mean_lat(feature) -> float:
+    g = feature["geometry"]
+    pts = [c for p in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for c in p[0]]
+    return sum(c[1] for c in pts) / len(pts)
+
+
 def main() -> int:
     tol_m = float(sys.argv[1]) if len(sys.argv) > 1 else TOL_M
 
@@ -337,6 +363,16 @@ def main() -> int:
     java = [r for r in R if r["java"]]
     java_light = sum(r["tr_last"] for r in java) / tot_light
     java_area = sum(r["area"] for r in java) / tot_area
+    # the same on the real land base: the grid shares count only each regency's peak observed cells, which favours
+    # less-cloudy Java. Land is each outline's own area (equal-area); light is the regency's mean radiance per cell
+    # (bright, the same latest window as tr_last), per km² of one cell at its latitude, times that land
+    by_id = {f["properties"]["id"]: f for f in geo["features"]}
+    km2 = {r["id"]: land_km2(by_id[r["id"]]) for r in R}
+    cell_km2 = lambda f: (CELL_DEG * math.pi / 180 * R_AUTHALIC_KM) ** 2 * math.cos(math.radians(mean_lat(f)))
+    light_land = {r["id"]: r["bright"] / cell_km2(by_id[r["id"]]) * km2[r["id"]] for r in R}
+    land_tot, land_java = sum(km2.values()), sum(km2[r["id"]] for r in java)
+    java_land = land_java / land_tot
+    java_light_land = sum(light_land[r["id"]] for r in java) / sum(light_land.values())
 
     brights = sorted(r["bright"] for r in R)
     changes = sorted(r["change"] for r in R)
@@ -428,6 +464,19 @@ def main() -> int:
             # what the technical dashboard quotes, and why this page's figure differs
             "published_light_share": summary["javaShareSOL"],
             "published_land_share": summary["javaLandShare"],
+            # on the real land base (2026-11-06)
+            "land": {
+                "share": sig(java_land, 4),
+                "light_share": sig(java_light_land, 4),
+                "ratio": sig(java_light_land / java_land, 3),
+                "java_km2": round(land_java),
+                "indonesia_km2": round(land_tot),
+                "method": "Land: the 514 regency outlines' own areas, equal-area (Lambert cylindrical on the authalic "
+                          "sphere). Light: each regency's mean radiance per grid cell (bright: tr_last over its peak "
+                          "observed cells, the latest month of the trend) per km² of a 15-arc-second cell at its "
+                          "latitude, times its land; Java's share of the sum. The grid shares above count only the "
+                          "peak observed cells, which favours less-cloudy Java.",
+            },
         },
 
         "bright": {
@@ -567,7 +616,7 @@ def main() -> int:
     out_rec["nowcast"]["constant_share"] = art["nowcast"]["constantShare"]
     out_rec["nowcast"]["band_vs_contribution"] = art["nowcast"]["bandVsContribution"]
 
-    OUT.write_text(json.dumps(out_rec, separators=(",", ":"), ensure_ascii=False) + "\n")
+    OUT.write_text(json.dumps(out_rec, indent=1, ensure_ascii=False) + "\n")   # indent 1, as committed: a re-run then diffs only what changed
     SERIES.write_text(json.dumps(
         {"months": months,
          "bright": {r["id"]: [sig(v / r["area"], 3) for v in r["trend_series"]] for r in R}},
@@ -588,6 +637,8 @@ def main() -> int:
           f"{out_rec['java']['grid_share']:.1%} of the grid = "
           f"{out_rec['java']['ratio']:.1f}x (dashboard quotes "
           f"{out_rec['java']['published_light_share']:.1%} from one raw month)")
+    print(f"[plain] on the real land base: Java {out_rec['java']['land']['light_share']:.1%} of the light on "
+          f"{out_rec['java']['land']['share']:.1%} of the land = {out_rec['java']['land']['ratio']:.1f}x")
     print(f"[plain] change median {c['median_pct']:+.2f}%/yr, {c['n_up']} of {len(R)} "
           f"brightening, national {c['national_pct']:+.2f}%/yr "
           f"({c['national_ratio']:.2f}x over the record)")
