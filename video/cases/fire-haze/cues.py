@@ -81,7 +81,7 @@ def cues(cue, series):
     cue("blip", "season.5:eleven", -0.2, 0.18)
     cue("sonar", "season.6:warming", -0.2, 0.12)            # the sea's warmth fades in on the globe
     cue("ripple", "season.6:pushes", -0.3, 0.07, ln=2.0, fout=0.6)   # the rain clouds drift east
-    cue("blip", "season.7:3.3", -0.2, 0.16)                 # the week's value on Niño 3.4
+    cue("blip", "season.7:more", -0.2, 0.16)                # the week's value on Niño 3.4
     rise("season.7:past", 0.05, 1.4)                        # the weekly index's bar rises past its 2015 mark
     cue("tick", "season.7:that", -0.15, TICK)               # the mark
     cue("blip", "season.7:NOAA's", -0.25, 0.14)             # the official index's track
@@ -152,9 +152,9 @@ def cues(cue, series):
     # 6 didn't they fix this after 2015?
     cue("thud", "stop.1:Not", -0.3, 0.2)
     cue("blip", "stop.2", -0.2, 0.16)
-    cue("water", "stop.2:draining", 0.0, 0.06, ln=1.1, fout=0.4)    # the canal's water dropping
+    cue("water", "stop.2:drains", 0.0, 0.06, ln=1.1, fout=0.4)      # the canal's water dropping
     embers("stop.2:burning", -0.2, 1.8, 0.08)                        # the fire on the peat
-    for w in ("draining", "burning", "permits"):
+    for w in ("clearing", "drains", "burning", "permits"):
         cue("thud", "stop.2:" + w, 0.2, 0.1)                         # each struck through
     rise("stop.2:30,084", -0.5, 2.0)
     cue("count", "stop.2:30,084", -0.4, 0.14, ln=0.8, fout=0.3)

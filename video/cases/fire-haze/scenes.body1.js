@@ -132,7 +132,7 @@
     // normal fades in (NOAA OISST v2.1, the 7 days centred on the weekly index's peak), the tongue of warm water along the equator,
     // Niño 3.4 outlined on top; on "pushes" the rain clouds drift east, away from Indonesia. season.7: the camera closes in on the box,
     // and the week's value is put on it
-    const t0 = at("season.6", -0.3), t7 = at("season.7", -0.3), tS = word("season.7", "past", -0.35), tW = word("season.6", "warming", -0.2), tP = word("season.6", "pushes", -0.3), t33 = word("season.7", "3.3", -0.2);
+    const t0 = at("season.6", -0.3), t7 = at("season.7", -0.3), tS = word("season.7", "past", -0.35), tW = word("season.6", "warming", -0.2), tP = word("season.6", "pushes", -0.3), t33 = word("season.7", "more", -0.2);
     tl.set(SP, { rot: 0, lookR: 0, shiftX: 0.24, shiftY: -0.04, fov: 30, sunLat: 2, clouds: 0.5, chase: 0, camLat: 2, camDist: 5.4 }, t0);
     tl.set(SP.drape, { tex: "t-sst", k: 0, gain: 1.25 }, t0 - 0.02);
     tl.set(SP.storm, { lon: 121, lat: -1, r: 13, k: 0.9 }, t0 - 0.02);

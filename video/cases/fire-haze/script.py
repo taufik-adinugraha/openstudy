@@ -133,6 +133,7 @@ s.claim(all(abs(s.f(k) - s.f("pr2")) < 0.08 for k in ("pr1_share14", "pr1_share1
 # on screen at ahead.8: the calendar and the best signal, each against a province's real take-off; "about a day and a half better: not a week"
 s.claim(1.25 <= s.f("an3_gain") < 1.75 and s.f("an3_gain") < s.f("an3_days"), "the best signal no longer dates a province's take-off about a day and a half better than the calendar, short of the week asked")
 # on screen at season.7: "As NOAA's weekly table stood on 18 October 2026"
+s.claim(s.f("nino_wk_v") > int(s.f("nino_wk_v")) and int(s.f("nino_wk_v")) >= 3, "season.7 says 'more than 3 degrees': the week's value is no longer above it")
 s.claim(str(s.f("nino_read_d")) > str(s.f("nino_wk_d")), "the study's copy of NOAA's weekly table is dated before the week it reports")
 s.claim("at least" in str(s.f("cost_text")), "the World Bank's 'at least' changed")
 s.claim("too wet" in str(s.f("wet_text")), "NASA's 'too wet' wording changed")
@@ -185,7 +186,7 @@ s.chapter("season", "How bad was 2026?", screen=(
     (f"In 2026, there were {n('y2026')} fire detections over western Indonesia, from Sumatra to Kalimantan. In 2015, the worst season in this record, there were {n('y2015')}. So 2026 had about {calc(100 * s.f('y2026') / s.f('y2015'), 0, 'y2026 over y2015, as a percentage')} percent of 2015's count. That's about four thousand new marks of heat every day, for eleven weeks.", 0.9),
     (f"Of the provinces that burned most, West Kalimantan passed its own 2015 count. And the worst week came early: {week('wk26_from', 'wk26_to')}, {word(earlier)} days earlier in the year than 2015's.", 0.6),
     ("Behind the dry season was El Niño: a warming of the Pacific along the equator that pushes rain away from Indonesia.", 1.4),
-    (f"How strong? It depends on the ruler. On the traditional weekly index, the Pacific stood {n('nino_wk_v', 1)} degrees above normal in early October, past that index's 2015 high. On NOAA's official index, which allows for the warming of the whole tropical ocean, July to September was strong, but behind 1997.", 1.4),
+    (f"How strong? It depends on the ruler. On the traditional weekly index, the Pacific stood more than {calc(int(s.f('nino_wk_v')), 0, 'nino_wk_v rounded down to a whole degree')} degrees above normal in early October, past that index's 2015 high. On NOAA's official index, which allows for the warming of the whole tropical ocean, July to September was strong, but behind 1997.", 1.4),
     ("In short: a strong El Niño dried the ground, and 2026 became the worst fire season since 2015.", 1.0),
 ])
 
@@ -236,13 +237,13 @@ s.chapter("who", "Who is burning?", screen=(
 ])
 
 s.chapter("stop", "Didn't they fix this after 2015?", screen=(
-    "The relief with the peat lit: draining, burning and new permits each shown and struck through under 'rules tightened'; provinces' works as columns, "
+    "The relief with the peat lit: clearing, draining, burning and new permits each shown and struck through under 'rules tightened'; provinces' works as columns, "
     "totals only. The peat cut-away again: a canal block raises the water, a deep well brings it up. Then the same dryness for 2015 and 2026: two heaps of "
     "embers, 100 and 52, with the one-year-against-one-year caption; how often it was that dry, as bars; southern Sumatra 31, Kalimantan 64, West "
     "Kalimantan's range crossing 100. Then dams and wells against similar peat: more fire, a question mark; the other comparisons, the villages season by "
     "season. The works' condition as a block of tiles. In short card, with the same caption."), lines=[
     "Didn't they fix this after 2015? Not fixed. Since peat holds so much of the fire, Indonesia set out to keep it wet.",
-    f"New rules banned draining and burning peat, and halted new permits on it. From 2015 to 2024, {n('works')} works were built to rewet it, among them {n('wells')} deep wells and {n('blocks')} canal blocks.",
+    f"Rules on peat were tightened: no new clearing, no drains that dry it, no burning, and no new permits. From 2015 to 2024, {n('works')} works were built to rewet it, among them {n('wells')} deep wells and {n('blocks')} canal blocks.",
     (f"A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires. And {n('villages')} villages joined a peat-care programme, to plan their land and watch for fire.", 1.2),
     ("Did it make a difference? The fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground.", 1.0),
     (f"In 2026, peat as dry as in 2015 had about {calc(per100, 0, 'pr2 × 100, rounded, as the page says it')} percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between {md('win_from')} and {md('win_to')}, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level.", 1.2),

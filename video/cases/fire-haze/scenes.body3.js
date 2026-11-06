@@ -18,24 +18,29 @@
     ask(m, "Didn't they fix this after 2015?", "Not fixed.", LX, 150, t0 + 0.2, word("stop.1", "Not", -0.3), null, { cls: "hot", w: 800 });
     tag(m, "", "Peat holds so much of the fire that Indonesia set out to keep it wet", LX, 350, word("stop.1", "Since", -0.2), null, { w: 720 });
     const m2 = scene(t2, t1);
-    tag(m2, "Rules tightened", "No draining or burning peat. No new permits on it", LX, 120, t2 + 0.1, null, { w: 700, cls: "amber" });
+    tag(m2, "Rules tightened", "No new clearing, no drying drains, no burning, no new permits", LX, 120, t2 + 0.1, null, { w: 900, cls: "amber" });
     // what the rules stopped, acted out: each appears as it is named, and is struck through
-    { const gi = layer(t2, word("stop.2", "2015", -0.1)), Y = 236, tD = word("stop.2", "draining", -0.3), tB = word("stop.2", "burning", -0.3), tP = word("stop.2", "permits", -0.3);
+    { const gi = layer(t2, word("stop.2", "2015", -0.1)), Y = 236, tC = word("stop.2", "clearing", -0.3), tD = word("stop.2", "drains", -0.3), tB = word("stop.2", "burning", -0.3), tP = word("stop.2", "permits", -0.3);
       const icon = (x, t, label, draw0) => { const o = svgEl("g", {}, gi), q = svgEl("g", { transform: "translate(" + x + " " + Y + ") scale(1.2)" }, o); draw0(q);
         T(o, x + 84, Y + 180, label, "lbl2 ink", "middle"); on(o, t, null, { y: 12, in: 0.35 });
         const st = svgEl("path", { d: "M-6 8L146 118", class: "strike" }, q); V.draw(st, t + 0.5, 0.3, "power2.out"); return q; };
+      // clearing: trees on the peat, one felled
+      icon(LX, tC, "Clearing peat", (q) => { svgEl("rect", { x: 0, y: 84, width: 140, height: 30, rx: 5, fill: "url(#p-peat)" }, q); svgEl("rect", { x: 0, y: 78, width: 140, height: 9, rx: 3, fill: "#3E6A3A" }, q);
+        svgEl("rect", { x: 31, y: 44, width: 8, height: 36, fill: "#5A3B22" }, q); svgEl("circle", { cx: 35, cy: 36, r: 21, fill: "#4C8A46" }, q);
+        const tr = svgEl("g", {}, q); svgEl("rect", { x: 92, y: 44, width: 8, height: 36, fill: "#5A3B22" }, tr); svgEl("circle", { cx: 96, cy: 36, r: 21, fill: "#4C8A46" }, tr);
+        V.origin(tr, "96 80"); tl.to(tr, { rotation: 76, duration: 0.45, ease: "power2.in" }, tC + 0.35); });
       // draining: peat cut by a canal, its water dropping
-      icon(LX, tD, "Draining peat", (q) => { svgEl("rect", { x: 0, y: 34, width: 140, height: 80, rx: 6, fill: "url(#p-peat)" }, q); svgEl("rect", { x: 0, y: 28, width: 140, height: 9, rx: 3, fill: "#3E6A3A" }, q);
+      icon(LX + 220, tD, "Draining peat", (q) => { svgEl("rect", { x: 0, y: 34, width: 140, height: 80, rx: 6, fill: "url(#p-peat)" }, q); svgEl("rect", { x: 0, y: 28, width: 140, height: 9, rx: 3, fill: "#3E6A3A" }, q);
         svgEl("path", { d: "M50 28H90L80 96H60Z", fill: "#140D07" }, q);
         const wv = svgEl("rect", { x: 60, y: 50, width: 20, height: 46, fill: "#3FA8D8", opacity: 0.9 }, q); tl.fromTo(wv, { attr: { y: 50, height: 46 } }, { attr: { y: 82, height: 14 }, duration: 1.1, ease: "power2.inOut" }, tD + 0.3);
         svgEl("path", { d: "M112 50V84M103 75L112 86L121 75", fill: "none", stroke: "#7FD4F0", "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, q); });
       // burning: a fire on the peat, flickering
-      icon(LX + 220, tB, "Burning peat", (q) => { svgEl("rect", { x: 8, y: 94, width: 124, height: 20, rx: 5, fill: "url(#p-peat)" }, q);
+      icon(LX + 440, tB, "Burning peat", (q) => { svgEl("rect", { x: 8, y: 94, width: 124, height: 20, rx: 5, fill: "url(#p-peat)" }, q);
         const fl = svgEl("g", {}, q); svgEl("path", { d: "M70 8C88 34 106 46 102 72C100 92 86 100 70 100C54 100 40 92 38 72C36 56 48 46 54 30C59 44 65 46 70 8Z", fill: "url(#a-ember)", filter: "url(#f-glow)" }, fl);
         svgEl("path", { d: "M70 46C78 60 86 68 84 80C82 92 76 98 70 98C64 98 58 92 56 80C55 72 60 66 63 58C66 66 68 64 70 46Z", fill: "#FFF1C8", opacity: 0.85 }, fl);
         V.origin(fl, "70 100"); [0, 1, 2, 3].forEach((i) => tl.to(fl, { scaleY: i % 2 ? 1 : 1.08, scaleX: i % 2 ? 1 : 0.96, duration: 0.45, ease: "sine.inOut" }, tB + 0.35 + i * 0.45)); });
       // new permits: a permit with its stamp
-      icon(LX + 440, tP, "New permits", (q) => { svgEl("path", { d: "M26 6H94L116 28V116H26Z", fill: "#E9E3D3" }, q); svgEl("path", { d: "M94 6V28H116Z", fill: "#C9BFA6" }, q);
+      icon(LX + 660, tP, "New permits", (q) => { svgEl("path", { d: "M26 6H94L116 28V116H26Z", fill: "#E9E3D3" }, q); svgEl("path", { d: "M94 6V28H116Z", fill: "#C9BFA6" }, q);
         [40, 54, 68].forEach((y) => svgEl("line", { x1: 38, x2: 104, y1: y, y2: y, stroke: "#9A927F", "stroke-width": 3, "stroke-linecap": "round" }, q));
         svgEl("circle", { cx: 84, cy: 90, r: 26, fill: "none", stroke: "#C8483A", "stroke-width": 4 }, q); T(q, 84, 96, "NEW", "stamp-t", "middle"); }); }
     hero(m2, LX, 262, F("works"), { pre: "works built to rewet peat, 2015 to 2024", size: 100, color: "cy", w: 620 }, word("stop.2", "30,084", -0.5), null);
