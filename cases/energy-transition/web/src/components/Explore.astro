@@ -23,7 +23,8 @@ import ProvinceCard from "./ProvinceCard.astro";
 import { slope, spark, scatter, stack, rangedot, pairdots, steps } from "../lib/charts.js";
 import { f, pc, int, sint, rho, ci, word, join, cap, unit, ruleFig } from "../lib/fmt.js";
 import { KIND, FUEL, byCode } from "../lib/defs.js";
-import { credits } from "../lib/credits.js";
+import CX from "../data/context.json";
+import { credits, withOverrides } from "../lib/credits.js";
 
 const L = S.lead;
 const N = L.numbers;
@@ -33,7 +34,9 @@ const BY = Object.fromEntries(C.map((c) => [c.id, c]));
 const RR = Object.fromEntries(AR.rules_registered.map((r) => [r.id, r]));
 const TH = (id) => RR[id]?.threshold ?? {};
 const DEC = Object.fromEntries(AR.decisions.map((d) => [d.id, d]));
-const SRCS = Object.fromEntries(AR.sources.map((s) => [s.id, s]));
+// the power-plant study's sources, with context.json's entry wherever a source's address has moved (same id)
+const AR_SRC = withOverrides(AR.sources, CX.sources);
+const SRCS = Object.fromEntries(AR_SRC.map((s) => [s.id, s]));
 const G1 = BY["G-T1"], G3 = BY["G-T3"], G4 = BY["G-T4"], G5 = BY["G-T5"], G7 = BY["G-T7"], G8 = BY["G-T8"];
 const W8 = (c) => ({ label: c.words, gloss: c.verdict ?? "" });
 const A = S.after ?? {};
@@ -48,9 +51,11 @@ const konaweProv = H.parks?.find((p) => p.id === "konawe")?.province;
 const KONAWE = String(L.konawe ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
 const flag = (code) => (code === konaweProv ? "†" : "");
 // short credits under each chart, linked to the source; the full list is under Sources
-const cred = (ids) => credits(AR.sources, ids);
+const cred = (ids) => credits(AR_SRC, ids);
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const card = (c) => `${CASE_BASE}/#check-card-${c.number}`;
+// a check's card: checks 5 to 8 are on this page, under the tools; the story shows checks 1 to 4
+const HERE = new Set(["G-T5", "G-T6", "G-T7", "G-T8"]);
+const card = (c) => (HERE.has(c.id) ? `#check-card-${c.number}` : `${CASE_BASE}/#check-card-${c.number}`);
 
 // ── every province: the map's measures and the card ────────────────────────────────────────────────────────────
 const CA = N.coal_added_by_province;

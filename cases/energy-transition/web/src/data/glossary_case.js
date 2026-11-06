@@ -51,6 +51,19 @@ export const CASE_GLOSSARY = {
   kWh: { term: "kWh (kilowatt-hour)", plain: "The unit on an electricity bill." },
   Mt: { term: "Mt", plain: "Million tonnes." },
   kt: { term: "kt", plain: "Thousand tonnes." },
+  // the electric-car story's own words
+  VA: { term: "VA (volt-ampere)", plain: "The unit PLN sizes a home's connection in: roughly how many watts the house can draw at one time." },
+  megajoule: { term: "megajoule (MJ)", plain: "A unit of energy: a million joules. A kWh, the unit on an electricity bill, is 3.6 megajoules." },
+  ICCT: { term: "ICCT", plain: "The International Council on Clean Transportation, an independent research group. Its 2023 report compares the climate-warming gas of petrol and electric cars sold in Indonesia over their whole life." },
+  EPA: { term: "EPA", plain: "The US Environmental Protection Agency. It tests the cars sold in America in its lab, petrol and electric alike, and publishes how much energy each one uses; the energy proof here is built on those records." },
+  "life cycle": { term: "life cycle (a car's whole life)", plain: "Everything a car causes from start to end: making the car and its battery, producing its fuel or electricity, and driving it. The ICCT's figures for Indonesia add these up." },
+  "public grid": { term: "public grid", plain: "The electricity PLN supplies to homes and businesses: what its own plants make and what it buys from others. Coal plants that companies built for their own use, such as those at the nickel industrial parks, are counted apart." },
+  Baseline: { term: "Baseline (the ICCT's scenario)", plain: "The ICCT's scenario in which Indonesia's grid gets cleaner as the plans of the time expected. In its other scenario, Net-zero 2060, the grid gets cleaner still." },
+  SLO: { term: "SLO", plain: "Sertifikat Laik Operasi: a certificate that a building's wiring is fit to use. When a connection is made bigger, its fee comes on top of PLN's connection fee." },
+  NIDI: { term: "NIDI", plain: "Nomor Identitas Instalasi: the number registered for a building's wiring. Like the SLO's, its fee comes on top of PLN's connection fee." },
+  // names on the story that the site-wide list defines in another sense
+  Atlas: { term: "Global Solar Atlas", plain: "The World Bank's map, made with Solargis, of how much electricity solar panels would make in a year at any place." },
+  CNN: { term: "CNN Indonesia", plain: "An Indonesian news channel and website, one of the news sources cited here." },
 };
 
 // Aliases, not copies: the wording a page actually uses points at one definition, which renders once.
@@ -59,7 +72,8 @@ const ALIAS = { smelters: "smelter", "nickel industrial parks": "nickel industri
   fingerprints: "fingerprint", fingerprinted: "fingerprint", "rank correlations": "rank correlation",
   "captive coal": "captive power", "plants for own use": "captive power", "own use": "captive power",
   "net change": "net change in recorded capacity", "independent producers": "IPP", "private utilities": "PPU",
-  "solar-lamp kits": "LTSHE", "off grid": "off-grid", "on grid": "on-grid", "extra NO2": "excess NO2" };
+  "solar-lamp kits": "LTSHE", "off grid": "off-grid", "on grid": "on-grid", "extra NO2": "excess NO2",
+  megajoules: "megajoule", "life-cycle": "life cycle", "whole life": "life cycle", "whole-life": "life cycle" };
 for (const [a, k] of Object.entries(ALIAS)) CASE_GLOSSARY[a] = CASE_GLOSSARY[k];
 
 // A developer's note or a variable name is not prose a reader meets: code is stripped before matching, as the

@@ -1,7 +1,8 @@
 """Electric cars and Jakarta's air: parts A, B and C and checks EA-1 and EA-2 of docs/energy-transition/ev-air-plan.md
 (Draft 1 with Amendment 1, frozen in commit 0cbef0b5 before this was written). Inputs: pipeline/ev_air_inputs.json
 (each figure quoted in the research notes) and the transport case's daily NO2 and weather (its frozen method D-T11).
-Writes docs/energy-transition/ev-air-results.json. Run from the repo root:
+Writes docs/energy-transition/ev-air-results.json, and the same results with the inputs to web/src/data/ev_air.json for
+the pages. Run from the repo root:
   python3 cases/energy-transition/pipeline/ev_air.py"""
 from __future__ import annotations
 
@@ -141,6 +142,9 @@ R = {
 }
 out = ROOT / "docs/energy-transition/ev-air-results.json"
 out.write_text(json.dumps(R, indent=1, default=float) + "\n")
+# the pages read the same results, with the inputs and their sources beside them
+web = CASE / "web/src/data/ev_air.json"
+web.write_text(json.dumps({"results": R, "inputs": IN}, indent=1, default=float) + "\n")
 print(json.dumps({"A2_nat_2026_pct": round(100 * a2_nat[2026], 3), "A2_jk_upper_pct": round(100 * a2_jk_upper, 2), "A3_jk_upper_pct": round(100 * a3_jk_upper, 2),
                   "B2_base_pct": round(100 * b2_base, 2), "B2_generous_pct": round(100 * b2_gen, 2), "C2_pct": round(c2, 1), "C1": {y: round(c1[y], 1) for y in YEARS},
                   "days": days_d, "EA1": bool(ea1), "C3_cars_generous_pct": round(100 * w_cars), "C3_cars_inventory_pct": round(100 * w_cars_base),

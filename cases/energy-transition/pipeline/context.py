@@ -38,6 +38,8 @@ from pathlib import Path
 CASE = Path(__file__).resolve().parent.parent
 OUT = CASE / "web" / "src" / "data" / "context.json"
 TEXTS = CASE / "data" / "raw" / "sources"
+# saved on 6 November 2026, for the sources that replaced weaker ones
+REVIEW = "review-2026-11-06/"
 # UN Comtrade's record of Indonesia's customs data, as read through its public API on 19 October 2026 (the battery-nickel
 # research of that day): one row per product, flow and year, with China's part of the value
 COMTRADE = CASE / "data" / "research-battery-nickel-2026-10-19" / "comtrade_indonesia_2023_2025.csv"
@@ -49,9 +51,20 @@ SOURCES = [
     {"id": "ev-sales", "name": "KatadataOTO, the 20 best-selling electric cars in Indonesia in 2025 by wholesales, 14 January "
      "2026, from Gaikindo's figures", "url": "https://auto.katadata.co.id/car/wholesales-20-best-selling-electric-cars-in-indonesia-2025-byd-dominates-22945",
      "what": "Electric cars sold in Indonesia in 2025 and 2024, and the 20 best-selling models of 2025", "terms": "Cited"},
-    {"id": "byd-blade", "name": "CnEVPost, BYD's blade battery now used in all of its all-electric models, 19 July 2021",
-     "url": "https://cnevpost.com/2021/07/19/byds-blade-battery-now-used-in-all-of-its-all-electric-models/",
-     "what": "BYD's electric cars run on its Blade battery, a lithium iron phosphate (LFP) battery", "terms": "Cited"},
+    {"id": "byd-blade", "name": "BYD, Blade Battery (BYD UK's technology page), read 6 November 2026",
+     "url": "https://www.byd.com/uk/technology/byd-blade-battery",
+     "what": "BYD's Blade battery is a lithium iron phosphate (LFP) battery, made with iron and phosphate where other batteries "
+     "use cobalt and nickel", "terms": "Cited"},
+    {"id": "byd-atto1", "name": "BYD Indonesia, BYD Atto 1 (model page), read 6 November 2026", "url": "https://www.byd.com/id/car/atto1",
+     "what": "The Atto 1 sold in Indonesia has BYD's Blade battery", "terms": "Cited"},
+    {"id": "byd-m6", "name": "BYD Indonesia, BYD M6 (model page), read 6 November 2026", "url": "https://www.byd.com/id/car/m6",
+     "what": "The M6 sold in Indonesia has BYD's Blade battery", "terms": "Cited"},
+    {"id": "byd-sealion7", "name": "BYD Indonesia, BYD Sealion 7 (model page), read 6 November 2026", "url": "https://www.byd.com/id/car/sealion7",
+     "what": "The Sealion 7 sold in Indonesia has BYD's Blade battery", "terms": "Cited"},
+    {"id": "byd-atto3", "name": "BYD Indonesia, BYD Atto 3 (model page), read 6 November 2026", "url": "https://www.byd.com/id/car/atto3",
+     "what": "The Atto 3 sold in Indonesia has BYD's Blade battery", "terms": "Cited"},
+    {"id": "byd-seal", "name": "BYD Indonesia, BYD Seal (model page), read 6 November 2026", "url": "https://www.byd.com/id/car/seal",
+     "what": "The Seal sold in Indonesia has BYD's Blade battery", "terms": "Cited"},
     {"id": "wuling-lfp", "name": "detikOto, Disinggung Gibran, ini mobil listrik pengguna baterai LFP, 22 January 2024",
      "url": "https://oto.detik.com/mobil-listrik/d-7153685/disinggung-gibran-ini-mobil-listrik-pengguna-baterai-lfp",
      "what": "Wuling's Air ev and BinguoEV run on LFP batteries", "terms": "Cited"},
@@ -63,9 +76,9 @@ SOURCES = [
      "investment minister", "url": "https://berkas.dpr.go.id/pusaka/files/isu_sepekan/Isu%20Sepekan---V-PUSLIT-Juni-2023-245.pdf",
      "what": "Indonesia's iron and steel exports (HS 72) before and after the nickel ore export ban; the same figures are in "
      "UN Comtrade's record of BPS's data", "terms": "Cited"},
-    {"id": "lfp", "name": "Climate Home News (Joe Lo), Cobalt and nickel-free electric car batteries boom in “good news” "
-     "for rainforests, 29 May 2025, citing the IEA", "url": "https://www.climatechangenews.com/2025/05/29/cobalt-and-nickel-free-evs-car-batteries-boom-in-good-news-for-rainforests/",
-     "what": "LFP batteries hold no nickel or cobalt; nearly 50% of the world's electric cars had them in 2024", "terms": "Cited"},
+    {"id": "lfp", "name": "IEA, Global EV Outlook 2025, May 2025 (revised July 2025), page 139",
+     "url": "https://iea.blob.core.windows.net/assets/7ea38b60-3033-42a6-9589-71134f4229f4/GlobalEVOutlook2025.pdf",
+     "what": "LFP batteries made up nearly 50% of the world's electric-vehicle battery market in 2024", "terms": "CC BY 4.0; cited"},
     {"id": "icct", "name": "ICCT (Mera and Bieker), Comparison of the life-cycle greenhouse gas emissions of combustion engine "
      "and electric passenger cars and two-wheelers in Indonesia, September 2023",
      "url": "https://theicct.org/publication/comparison-life-cycle-ghg-emissions-combustion-engine-and-electric-pv-and-2w-indonesia-sept23/",
@@ -146,7 +159,7 @@ SOURCES = [
      "terms": "Cited"},
     {"id": "comtrade-mhp", "name": "UN Comtrade, Indonesia's exports as its customs data report them, HS 7501.20 (nickel oxide "
      "sinters and other intermediate products of nickel metallurgy, which takes in mixed hydroxide precipitate), 2025, "
-     "read through the public API on 19 October 2026", "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS",
+     "read through the public API on 19 October 2026", "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=360&period=2025&cmdCode=750120&flowCode=X",
      "what": "How much mixed hydroxide precipitate Indonesia exported in 2025, and how much of its value went to China",
      "terms": "Cited"},
     {"id": "kontan-kni", "name": "Kontan (Amalia Nur Fitri), Masih On-Track, PT KNI Targetkan Proyek HPAL Mulai Produksi Perdana "
@@ -172,6 +185,16 @@ SOURCES = [
     {"id": "kompas-bahlil", "name": "Kompas.com, Insentif Mobil Listrik Berbasis Baterai Nikel, Bahlil: Bagian dari Strategi, "
      "4 August 2026", "url": "https://money.kompas.com/read/2026/08/04/104300726/insentif-mobil-listrik-berbasis-baterai-nikel-bahlil--bagian-dari-strategi",
      "what": "The government plans incentives that favour electric cars with nickel batteries; no final decision yet", "terms": "Cited"},
+    # These two carry the same ids as article.json's sources (written by export_web.py, which runs only where the study's
+    # data are) and supersede them on the pages until export_web.py, fixed to the same addresses, is next run.
+    {"id": "nickel-ban", "name": "ESDM Regulation 11/2019 (Peraturan Menteri ESDM Nomor 11 Tahun 2019, Berita Negara 2019 "
+     "Nomor 984), Article 62A and Article II: in force from 1 January 2020", "url": "https://peraturan.go.id/files/bn984-2019.pdf",
+     "what": "The end of nickel ore exports", "terms": "Government regulation; cited"},
+    {"id": "celios", "name": "CELIOS (Askar, Lianasari, Adhinegara and Darmawan), Energy Transition Readiness Index (ETRI) 2026, "
+     "March 2026, with Greenpeace, Table 1; published on 31 March 2026 as the Village Energy Transition Readiness Index 2026, "
+     "read 6 November 2026", "url": "https://celios.co.id/publications/village-energy-transition-readiness-index-2026",
+     "what": "Provincial readiness scores; only their correlation with this study's measures is shown",
+     "terms": "© 2026 CELIOS; cited, scores not reproduced"},
     {"id": "btechnoz-dragon", "name": "Bloomberg Technoz (Nyoman Ary Wahyudi), Memahami Proyek Dragon: Kongsi Baterai CATL & IBC "
      "Nyaris Rp100 T, 7 May 2025", "url": "https://www.bloombergtechnoz.com/detail-news/70509/memahami-proyek-dragon-kongsi-baterai-catl-ibc-nyaris-rp100-t/2",
      "what": "A planned plant in East Halmahera to turn mixed hydroxide precipitate into battery material, from the end of 2027",
@@ -212,6 +235,37 @@ QUOTES = [
     q("core-when", "core-nickel", "ima-daily-2026-09-15.p8-9.columns.txt",
       "Hal itu terungkap dalam acara Sosialisasi MediaMIND 2026 di Jakarta, Senin (14/9/2026).",
       "This came out at the MediaMIND 2026 briefing in Jakarta on Monday, 14 September 2026."),
+    # --- which batteries hold no nickel: BYD Indonesia's page for each model names its Blade battery; BYD says what Blade is
+    q("byd-atto1-blade", "byd-atto1", REVIEW + "byd-id-atto1.html", "Teknologi Baterai Blade Berpaten Ultra-Aman",
+      "Patented ultra-safe Blade battery technology"),
+    q("byd-m6-blade", "byd-m6", REVIEW + "byd-id-m6.html", "Teknologi Baterai Blade Berpaten Ultra-Aman",
+      "Patented ultra-safe Blade battery technology"),
+    q("byd-sealion7-blade", "byd-sealion7", REVIEW + "byd-id-sealion7.html", "Teknologi Baterai Blade Berpaten Ultra-Aman",
+      "Patented ultra-safe Blade battery technology"),
+    q("byd-atto3-blade", "byd-atto3", REVIEW + "byd-id-atto3.html", "Teknologi Baterai Blade Berpaten Ultra-Aman",
+      "Patented ultra-safe Blade battery technology"),
+    q("byd-seal-blade", "byd-seal", REVIEW + "byd-id-seal.html", "Teknologi Baterai Blade Berpaten Ultra-Aman",
+      "Patented ultra-safe Blade battery technology"),
+    q("byd-blade-lfp", "byd-blade", REVIEW + "byd-uk-blade-battery.html",
+      "The Blade Battery is a lithium iron phosphate (LFP) battery developed by BYD"),
+    q("byd-blade-iron", "byd-blade", REVIEW + "byd-uk-blade-battery.html", "More sustainable materials (iron and phosphate)"),
+    # --- LFP in the world's electric vehicles: the IEA's report, page 139
+    q("iea-lfp-2024", "lfp", REVIEW + "iea-gevo-2025.txt",
+      "In 2024, LFP batteries made up nearly half of the global EV battery market"),
+    # --- the end of nickel ore exports: ESDM Regulation 11/2019, Article 62A and Article II
+    q("ban-62a-what", "nickel-ban", REVIEW + "permen-esdm-11-2019-bn984.txt",
+      "untuk penjualan nikel dengan kadar <1,7% (kurang dari satu koma tujuh persen) ke luar negeri",
+      "for selling nickel of a grade below 1.7% abroad"),
+    q("ban-62a", "nickel-ban", REVIEW + "permen-esdm-11-2019-bn984.txt", "paling lama tanggal 31 Desember 2019",
+      "at the latest 31 December 2019"),
+    q("ban-in-force", "nickel-ban", REVIEW + "permen-esdm-11-2019-bn984.txt",
+      "Peraturan Menteri ini mulai berlaku pada tanggal 1 Januari 2020", "This regulation comes into force on 1 January 2020"),
+    # --- CELIOS's readiness report at its present address (the scores themselves are read by the study's own pipeline)
+    q("celios-title", "celios", REVIEW + "celios-etri-2026.txt", "Energy Transition Readiness Index (ETRI) 2026"),
+    q("celios-date", "celios", REVIEW + "celios-etri-2026.txt", "Publication March 2026"),
+    q("celios-page", "celios", REVIEW + "celios-village-etri-2026.html",
+      "31 March 2026 Village Energy Transition Readiness Index 2026 CELIOS, in collaboration with Greenpeace, has released "
+      "the 2026 Village Energy Transition Readiness Index report"),
     q("core-bisnis", "core-nickel", "ima-daily-2026-09-15.txt", "Sosialisasi MediaMIND 2026: Hilirisasi Nikel Bisnis",
       "The article's title in the digest's contents, beside the newspaper it comes from, Bisnis."),
     # --- the plants make mixed hydroxide precipitate (MHP), a powder, and send it to China for the next steps
@@ -380,14 +434,24 @@ EV_MODELS = [("BYD", "Atto 1", 22582), ("BYD", "M6", 10682), ("BYD", "Sealion 7"
              ("Geely", "EX5", 2240), ("Aion", "Hyptec HT", 1914), ("VinFast", "VF 3", 1772), ("Wuling", "Darion EV", 1706),
              ("Chery", "Omoda E5", 1404), ("Jaecoo", "J5 EV", 1663), ("BYD", "Seal", 1195), ("Aion", "UT", 1087)]
 
-# Nickel-free (LFP) batteries, only where a source says so: every BYD-brand electric car, the Denza D9 (BYD's premium
-# brand, its Indonesian spec page names the Blade LFP battery), and two of Wuling's.
-LFP_BRANDS = {"BYD": "byd-blade", "Denza": "denza-blade"}
-LFP_MODELS = {("Wuling", "BinguoEV"): "wuling-lfp", ("Wuling", "Air ev"): "wuling-lfp"}
+# Nickel-free (LFP) batteries, only where a source says so: each of BYD's five best-sellers, whose BYD Indonesia page
+# names its Blade battery (BYD's own Blade page says Blade is LFP), the Denza D9 (BYD's premium brand, its Indonesian spec
+# page names the Blade LFP battery), and two of Wuling's. No brand-wide rule: a model counts only with its own source.
+LFP_BRANDS = {"Denza": "denza-blade"}
+LFP_MODELS = {("BYD", "Atto 1"): "byd-atto1", ("BYD", "M6"): "byd-m6", ("BYD", "Sealion 7"): "byd-sealion7",
+              ("BYD", "Atto 3"): "byd-atto3", ("BYD", "Seal"): "byd-seal",
+              ("Wuling", "BinguoEV"): "wuling-lfp", ("Wuling", "Air ev"): "wuling-lfp"}
 
-# LFP batteries in the world's electric cars, as the article reports the IEA's figures.
+# LFP batteries in the world's electric vehicles, in the IEA's words ("nearly half", said as a percentage on the pages).
 LFP_WORLD = {"year": 2024, "words": "nearly 50%", "source": "lfp",
-             "quote": "Lithium iron phosphate batteries do not contain cobalt and nickel"}
+             "quote": "In 2024, LFP batteries made up nearly half of the global EV battery market"}
+# Checked only, not written: the IEA's year, BYD's word for the Blade, and the regulation's two dates.
+LFP_CHECK = {"source": "lfp", "figures": {"year": 2024}, "quotes": ["iea-lfp-2024"]}
+BYD_CHECK = {"sources": ["byd-blade", "byd-atto1", "byd-m6", "byd-sealion7", "byd-atto3", "byd-seal"],
+             "quotes": ["byd-blade-lfp", "byd-blade-iron", "byd-atto1-blade", "byd-m6-blade", "byd-sealion7-blade",
+                        "byd-atto3-blade", "byd-seal-blade"]}
+BAN_CHECK = {"source": "nickel-ban", "figures": {"last_year": 2019, "in_force_year": 2020},
+             "quotes": ["ban-62a-what", "ban-62a", "ban-in-force"]}
 
 # Electric cars and petrol cars over their whole life on Indonesia's grid, in the ICCT's words: cars sold in 2023, the
 # grid as it is expected to change over their life (a Baseline and a Net-zero 2060 scenario), the battery's making included.
@@ -666,7 +730,7 @@ def _forms(v) -> set[str]:
 
 def _facts() -> list[tuple[str, dict]]:
     return ([(f"nickel.{e['id']}", e) for e in NICKEL_ESTIMATES] + [(f"battery.{k}", v) for k, v in BATTERY.items()]
-            + [("icct", ICCT_CHECK)])
+            + [("icct", ICCT_CHECK), ("lfp_world", LFP_CHECK), ("byd", BYD_CHECK), ("nickel_ban", BAN_CHECK)])
 
 
 def check() -> int:

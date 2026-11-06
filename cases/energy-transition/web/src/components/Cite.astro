@@ -1,0 +1,9 @@
+---
+// An author-year citation in the car study's technical article: "(Thomas 2014; US EPA, drive schedules)", each label a
+// link to its full entry in the article's reference list (#ref-<id>). An id with no entry in lib/refs.js is dropped here and
+// caught by the article's own check that every cited id has an entry.
+import { REF } from "../lib/refs.js";
+const { ids = [], bare = false } = Astro.props;
+const list = ids.map((id) => REF[id]).filter(Boolean);
+---
+{list.length > 0 && <span class="cite">{bare ? "" : "("}{list.map((r, i) => <>{i ? "; " : ""}<a href={`#ref-${r.id}`}>{r.short}</a></>)}{bare ? "" : ")"}</span>}

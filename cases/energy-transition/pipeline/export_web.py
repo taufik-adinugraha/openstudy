@@ -86,12 +86,16 @@ SOURCES = [
     {"id": "crea", "name": "CREA (Hasan, Gierens, Zahiruddin and Swastika), Mapping the invisible: A satellite reveal of "
      "Indonesia's NOx hotspots, 13 August 2026, Table A1", "url": config.CREA_REPORT,
      "what": "Independent NOx estimates for 29 places, compared in one check", "terms": "Cited; figures quoted for comparison"},
+    # the report's present page (CELIOS rebuilt its site; the address in config.py, where the PDF was downloaded, now
+    # answers 404); the same entry is in context.json for the pages until this script is next run
     {"id": "celios", "name": "CELIOS (Askar, Lianasari, Adhinegara and Darmawan), Energy Transition Readiness Index (ETRI) "
-     "2026, March 2026, with Greenpeace, Table 1", "url": config.CELIOS_ETRI_2026,
+     "2026, March 2026, with Greenpeace, Table 1; published on 31 March 2026 as the Village Energy Transition Readiness "
+     "Index 2026, read 6 November 2026", "url": "https://celios.co.id/publications/village-energy-transition-readiness-index-2026",
      "what": "Provincial readiness scores; only their correlation with this study's measures is shown",
      "terms": "\u00a9 2026 CELIOS; cited, scores not reproduced"},
-    {"id": "nickel-ban", "name": "ESDM Regulation 11/2019 (Peraturan Menteri ESDM Nomor 11 Tahun 2019), in force from "
-     "1 January 2020, as the IEA's policy database records it", "url": "https://www.iea.org/policies/16084",
+    # the regulation itself, as published in the Berita Negara (the same entry is in context.json for the pages)
+    {"id": "nickel-ban", "name": "ESDM Regulation 11/2019 (Peraturan Menteri ESDM Nomor 11 Tahun 2019, Berita Negara 2019 "
+     "Nomor 984), Article 62A and Article II: in force from 1 January 2020", "url": "https://peraturan.go.id/files/bn984-2019.pdf",
      "what": "The end of nickel ore exports", "terms": "Government regulation; cited"},
     {"id": "perpres-112", "name": "Presidential Regulation 112/2022 on accelerating renewable energy for electricity "
      "(Peraturan Presiden Nomor 112 Tahun 2022), Article 3(4), 13 September 2022",

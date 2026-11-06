@@ -1,0 +1,71 @@
+---
+// The power-plant study's checks as cards: a row of marks, the key, and one card per check with its result drawn
+// against its pass mark. The story shows the checks its satellite part rests on; the data page shows the rest. Each card
+// links to the check's rule and data in the power-plant study. Every figure comes from the records: checks.json, the
+// pass marks in article.json's registered rules, and the context added after the results (summary.json `after`, which
+// decides nothing).
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import SRC from "../data/sources.json";
+import AR from "../data/article.json";
+import Pill from "./Pill.astro";
+import { bullet } from "../lib/charts.js";
+import { f, pc, spc, rho } from "../lib/fmt.js";
+import { plainLine } from "../lib/checks.js";
+
+interface Props { ids: string[] }
+const { ids } = Astro.props;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const BY = Object.fromEntries(C.map((c) => [c.id, c]));
+const CS = ids.map((id) => BY[id]).filter(Boolean);
+const RR = Object.fromEntries(AR.rules_registered.map((r) => [r.id, r]));
+const TH = (id) => RR[id]?.threshold ?? {};
+const P = AR.pillars;
+const A = S.after ?? {};
+const ICON = { pass: "✓", fail: "✕", disclosed: "◐", pending: "…" };
+const W8 = (c) => ({ label: c.words, gloss: c.verdict ?? "" });
+const G1 = BY["G-T1"], G2 = BY["G-T2"], G3 = BY["G-T3"], G4 = BY["G-T4"], G5 = BY["G-T5"], G6 = BY["G-T6"], G7 = BY["G-T7"], G8 = BY["G-T8"];
+const lvl = (c) => Math.min(...Object.values(c.numbers.levels ?? {}).map((v) => v.rho));
+const altVals = Object.entries(G8.numbers.rho ?? {});
+const weakAlt = Math.min(...altVals.map(([, v]) => v));
+const rhoAx = { min: -0.2, max: 1, fmt: rho };
+const BUL = {
+  "G-T1": { o: { min: 0, max: 1, fmt: (v) => pc(v) }, rows: [{ title: "Share of the large sources seen", v: G1.numbers.share_seen, ref: TH("G-T1").share, dir: ">=", status: G1.status,
+    mark: A.g_t1_null ? { v: A.g_t1_null.null_3x3.share_at_least_mark, label: "land far from any source" } : null }] },
+  "G-T2": { o: rhoAx, rows: [{ title: "Rank correlation, capacity and extra NO2", v: G2.numbers.rho, ref: TH("G-T2").rho, dir: ">=", status: G2.status,
+    lo: A.g_t2?.bootstrap?.lo, hi: A.g_t2?.bootstrap?.hi, bandLabel: "95% interval" }] },
+  "G-T3": { o: rhoAx, rows: [{ title: "Rank correlation with CREA", v: G3.numbers.rho, ref: TH("G-T3").rho, dir: ">=", status: G3.status }] },
+  "G-T4": { o: { min: 0, max: G4.numbers.of, fmt: (v) => f(v, 0) }, rows: [{ title: "Nickel industrial parks with more NO2", v: G4.numbers.parks_higher, lab: `${G4.numbers.parks_higher} of ${G4.numbers.of}`,
+    ref: TH("G-T4").parks_up, dir: ">=", status: G4.status }] },
+  "G-T5": { o: { min: -0.6, max: 0.6, fmt: (v) => spc(v, 0) }, rows: [{ title: "Change in Suralaya's extra NO2", v: G5.numbers.change, ref: -TH("G-T5").drop, dir: "<=", status: G5.status,
+    lo: A.g_t5_noise ? -A.g_t5_noise.median_abs_change : null, hi: A.g_t5_noise?.median_abs_change, bandLabel: "a typical month's change, either way" }] },
+  "G-T6": { o: rhoAx, rows: [
+    { label: "levels, weakest year", title: "Levels, weakest year", v: lvl(G6), ref: TH("G-T6").rho_levels, dir: ">=", status: lvl(G6) >= TH("G-T6").rho_levels ? "pass" : "fail" },
+    { label: "growth", title: "Growth", v: G6.numbers.growth_rho, ref: TH("G-T6").rho_growth, dir: ">=", status: G6.numbers.growth_rho >= TH("G-T6").rho_growth ? "pass" : "fail",
+      lo: A.g_t6?.growth?.lo, hi: A.g_t6?.growth?.hi, bandLabel: "95% interval" }] },
+  "G-T7": { o: { min: 0, max: 1, fmt: (v) => pc(v) }, rows: [{ title: "Share of the known farms found", v: G7.numbers.share, ref: TH("G-T7").share, dir: ">=", status: G7.status,
+    lo: A.g_t7_bound?.lower_95_one_sided, hi: 1, bandLabel: "consistent with, one-sided 95%" }] },
+  "G-T8": { o: rhoAx, rows: [{ title: "Weakest agreement with the equal-weight order", v: weakAlt, ref: TH("G-T8").rho, dir: ">=", status: G8.status,
+    others: altVals.filter(([, v]) => v !== weakAlt).map(([k, v]) => ({ v, label: k })) }] },
+};
+const bulletOf = (c) => (BUL[c.id] ? bullet(BUL[c.id].rows, { W: 300, ...BUL[c.id].o, aria: `Check ${c.number}, ${c.name}: the result against its pass mark` }) : "");
+const RESULT = Object.fromEntries(CS.map((c) => [c.id, plainLine(c, TH(c.id), S, { P, SRC })]));
+// the key names only what these cards draw
+const anyPass = CS.some((c) => c.status === "pass"), anyFail = CS.some((c) => c.status === "fail");
+const anyBand = CS.some((c) => (BUL[c.id]?.rows ?? []).some((r) => r.lo != null && r.hi != null));
+const withRef = CS.some((c) => c.id === "G-T1") && !!A.g_t1_null;
+---
+<p class="kmarks" aria-label="The checks, passed or failed">{CS.map((c) => <a class={"km " + c.status} href={"#check-card-" + c.number} title={"Check " + c.number + ": " + c.name + " (" + c.words + ")"} aria-label={"Check " + c.number + ", " + c.name + ": " + c.words}><span aria-hidden="true">{ICON[c.status] ?? ""}</span></a>)}</p>
+<ul class="legend" aria-label="Key"><li><i class="k-passzone"></i>where a result passes</li><li><i class="k-passmark"></i>pass mark</li>{anyPass && <li><i class="k-pass"></i>result, passed</li>}{anyFail && <li><i class="k-fail"></i>result, failed</li>}{anyBand && <li><i class="k-band"></i>interval or typical spread, worked out after the results</li>}{withRef && <li><i class="k-refmark"></i>check {G1.number} only: the same test on land far from any plant</li>}</ul>
+<div class="ccards">
+  {CS.map((c) => (
+    <article class="ccard" id={`check-card-${c.number}`}>
+      <div class="ccard-h"><span class="cid">Check {c.number}</span><Pill status={c.status} words={W8(c)} /></div>
+      <h3 class="cname">{c.name}</h3>
+      <div class="viz bul"><Fragment set:html={bulletOf(c)} /></div>
+      <p class="ckey">{c.plain}</p>
+      <p class="cres">{RESULT[c.id]}</p>
+      <a class="more" href={`${CASE_BASE}/power-plants/#check-${c.number}`}>The rule and the data in the power-plant study</a>
+    </article>
+  ))}
+</div>

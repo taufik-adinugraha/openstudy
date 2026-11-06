@@ -8,13 +8,15 @@ export const SHORT = {
   flaring: "NOAA, the Payne Institute and the World Bank", geoportal: "ESDM One Map geoportal", osm: "OpenStreetMap",
   geoboundaries: "geoBoundaries", crea: "CREA", celios: "CELIOS", suralaya: "Reuters, via Malay Mail",
   // context.json's sources: facts from outside the study, beside its measurements on the plain page
-  "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "CnEVPost", "wuling-lfp": "detikOto",
-  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA", "nasa-no2": "NASA", "noaa-no2": "NOAA", icct: "ICCT", "smm-stainless": "SMM",
+  "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "BYD", "wuling-lfp": "detikOto",
+  "byd-atto1": "BYD Indonesia, Atto 1", "byd-m6": "BYD Indonesia, M6", "byd-sealion7": "BYD Indonesia, Sealion 7",
+  "byd-atto3": "BYD Indonesia, Atto 3", "byd-seal": "BYD Indonesia, Seal",
+  lfp: "IEA", "epa-no2": "US EPA", "nasa-no2": "NASA", "noaa-no2": "NOAA", icct: "ICCT", "smm-stainless": "SMM",
   ruptl: "Enerdata", rooftop: "Kontan, quoting ESDM", "rooftop-quota": "Kompas", "rooftop-queue": "CNBC Indonesia",
   "permen-2-2024": "Investortrust", oversupply: "Indonesia Business Post", energywatch: "Kontan, quoting Energy Watch",
   "nuclear-first": "Antara", "nuclear-2060": "CNBC Indonesia", thorcon: "Indonesia Business Post",
   "owid-ember": "Ember, via Our World in Data", readiness: "openstudy.id's readiness study",
-  "core-nickel": "CORE Indonesia, via Bisnis", "comtrade-mhp": "UN Comtrade (Indonesia's customs data)", "kontan-kni": "Kontan",
+  "core-nickel": "Bisnis, quoting CORE Indonesia, in the Indonesian Mining Association's digest", "comtrade-mhp": "UN Comtrade (Indonesia's customs data)", "kontan-kni": "Kontan",
   "cnbc-mhp": "CNBC Indonesia", "katadata-hli": "KatadataOTO", "kumparan-hli": "kumparanOTO", "swarajya-hli": "Swarajya",
   "kompas-kona": "Kompas", "kompas-bahlil": "Kompas", "btechnoz-dragon": "Bloomberg Technoz",
   // car.json's sources: what an owner meets
@@ -26,8 +28,9 @@ export const SHORT = {
   "road-tax": "Kompas", target: "ESDM", "wb-pv": "World Bank", gsa: "Global Solar Atlas", "roof-price": "PT ICA", "roof-kit": "Suryaqua", "roof-rule": "ESDM Regulation 2/2024", "roof-quota": "Bloomberg Technoz",
   "va-kompas": "Kompas", "charger-private": "Kompas", carvaganza: "Carvaganza", "viva-roof": "VIVA", "dpr-roof": "Indonesia's parliament, research note",
   fe: "US EPA and Department of Energy, fueleconomy.gov", tcl: "US EPA test records", cycles: "US EPA", thomas: "Thomas, Oak Ridge National Laboratory", "doe-gas": "US Department of Energy", "doe-ev": "US Department of Energy",
-  "doe-hot": "US Department of Energy", "doe-tests": "US Department of Energy", "epa-range": "US EPA", aaa: "AAA", tomtom: "TomTom", "pln-stat-2024": "PLN, Statistics 2024", "emission-cap": "Kontan, quoting ESDM",
+  "doe-hot": "US Department of Energy", "doe-tests": "US Department of Energy", "epa-range": "US EPA", aaa: "AAA", tomtom: "TomTom", "pln-stat-2024": "PLN, Statistics 2024", "emission-cap": "ESDM's decision of 13 January 2023", "emission-cap-press": "Kontan, quoting ESDM",
   "roof-count": "Bloomberg Technoz", "roof-car": "Masko Electrical", "iesr-night": "Kontan, quoting IESR", "batt-price": "Builder.id",
+  "dki-inventory": "DLH DKI Jakarta with Vital Strategies",
 };
 const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu", "owid-ember"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code
@@ -35,6 +38,10 @@ const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerC
 
 // A regulation's short name, from its own record: "ESDM Regulation 11/2019", "Presidential Regulation 112/2022".
 export const regName = (s) => String(s?.name ?? "").split(" (")[0].split(" on ")[0];
+
+// A source list with some entries replaced by newer ones carrying the same id: article.json's sources are written by a
+// script that runs only where the study's data are, so context.json carries the present address of any that moved.
+export const withOverrides = (base, overrides) => (base ?? []).map((s) => (overrides ?? []).find((o) => o.id === s.id) ?? s);
 
 // [{href, text, terms, licence}] for the given source ids, in that order; unknown ids are skipped.
 export function credits(sources, ids) {

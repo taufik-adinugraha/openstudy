@@ -31,7 +31,7 @@ ICCT_NAME = ("ICCT (Mera and Bieker), Comparison of the life-cycle greenhouse ga
              "passenger cars and two-wheelers in Indonesia, September 2023")
 
 SOURCES = [
-    {"id": "icct", "name": ICCT_NAME, "url": "https://theicct.org/publication/comparison-of-the-life-cycle-greenhouse-gas-emissions-of-combustion-engine-and-electric-passenger-cars-and-two-wheelers-in-indonesia-sept23/",
+    {"id": "icct", "name": ICCT_NAME, "url": "https://theicct.org/publication/comparison-life-cycle-ghg-emissions-combustion-engine-and-electric-pv-and-2w-indonesia-sept23/",
      "what": "What comparable petrol and electric cars use in real driving, and the climate-warming gas each causes over its whole life", "terms": "Cited"},
     {"id": "heesi-2025", "name": "Ministry of Energy and Mineral Resources, Handbook of Energy and Economic Statistics of Indonesia 2025",
      "url": "https://www.esdm.go.id/en/publication/handbook-of-energy-economic-statistics-of-indonesia-heesi",
@@ -79,8 +79,12 @@ SOURCES = [
      "what": "Second-by-second speed traces of the city and highway tests", "terms": "US government work"},
     {"id": "thomas", "name": "Thomas (Oak Ridge National Laboratory), Drive Cycle Powertrain Efficiencies and Trends Derived from EPA Vehicle Dynamometer Results, SAE, 2014", "url": "https://www.osti.gov/biblio/1159471",
      "what": "The method for energy at the wheels, and the figure our code had to reproduce", "terms": "Cited"},
-    {"id": "emission-cap", "name": "Kontan, Kementerian ESDM mulai berlakukan tingkat emisi GRK PLTU tahun ini, 24 January 2023", "url": "https://industri.kontan.co.id/news/kementerian-esdm-mulai-berlakukan-tingkat-emisi-grk-pltu-tahun-ini",
-     "what": "ESDM's emission caps for coal plants in the first phase, 2023 to 2024", "terms": "Cited"},
+    {"id": "emission-cap", "name": "ESDM, Keputusan Menteri ESDM Nomor 14.K/TL.04/MEM.L/2023, technical approval of the upper limits on "
+     "greenhouse gas emissions (PTBAE) of coal power plants connected to PLN's grid, first phase, 13 January 2023, annex",
+     "url": "https://jdih.esdm.go.id/dokumen/view?id=2365",
+     "what": "ESDM's emission caps for coal plants, 2023 to 2024, by plant size", "terms": "Government decision; cited"},
+    {"id": "emission-cap-press", "name": "Kontan, Kementerian ESDM mulai berlakukan tingkat emisi GRK PLTU tahun ini, 24 January 2023", "url": "https://industri.kontan.co.id/news/kementerian-esdm-mulai-berlakukan-tingkat-emisi-grk-pltu-tahun-ini",
+     "what": "The same caps, as Kontan reported them", "terms": "Cited"},
     {"id": "va-kompas", "name": "Kompas, Charge mobil listrik di rumah, ini daya listrik minimalnya, 10 September 2025", "url": "https://otomotif.kompas.com/read/2025/09/10/130100415/charge-mobil-listrik-di-rumah-ini-daya-listrik-minimalnya",
      "what": "PLN's recommended minimum for home charging", "terms": "Cited"},
     {"id": "charger-private", "name": "Kompas, Rasio mobil listrik dan SPKLU di Indonesia mulai merenggang, 8 September 2026", "url": "https://otomotif.kompas.com/read/2026/09/08/071442515/rasio-mobil-listrik-dan-spklu-di-indonesia-mulai-merenggang",
@@ -167,6 +171,9 @@ SOURCES = [
      "what": "IESR on panels by day and homes by night", "terms": "Cited"},
     {"id": "batt-price", "name": "Builder.id, Tips memilih baterai PLTS, 2 June 2026", "url": "https://www.builder.id/tips-memilih-baterai-plts/",
      "what": "What a home battery costs per kWh", "terms": "Cited"},
+    {"id": "dki-inventory", "name": "DLH DKI Jakarta with Vital Strategies, Laporan Inventarisasi Emisi Pencemar Udara DKI Jakarta 2020 "
+     "(base year 2018), read 6 November 2026", "url": "https://rendahemisi.jakarta.go.id/page/downloadContentFile/173",
+     "what": "Jakarta's nitrogen oxides by source and by vehicle type, pages 4, 37 and 39", "terms": "Government publication; cited"},
 ]
 
 
@@ -178,6 +185,8 @@ def q(key: str, source: str, file: str, quote: str, en: str | None = None) -> di
 
 
 EV = "ev-2026-11/"
+# saved on 6 November 2026, for the sources that replaced weaker ones
+REVIEW = "review-2026-11-06/"
 
 
 ICCT_TXT = "icct-lca-indonesia-2023.txt"
@@ -223,8 +232,18 @@ QUOTES = [
     # --- coal behind a unit of electricity: PLN's own plants, the energy ministry's handbook
     q("heesi-coal", "heesi-2025", HEESI_TXT, "2024 71,719,964 2,682,044 227 190,671 460,624 990,980"),
     q("heesi-table", "heesi-2025", HEESI_TXT, "6.4.7 Fuel Consumption of PLN Power Plant"),
-    q("cap-hi", "emission-cap", EV + "kontan-emisi-pltu.html", "dengan nilai PTBAE sebesar 1,297 ton CO2e/MWh."),
-    q("cap-lo", "emission-cap", EV + "kontan-emisi-pltu.html", "dengan nilai PTBAE sebesar 0,911 ton CO2e /MWh."),
+    q("cap-hi", "emission-cap-press", EV + "kontan-emisi-pltu.html", "dengan nilai PTBAE sebesar 1,297 ton CO2e/MWh."),
+    q("cap-lo", "emission-cap-press", EV + "kontan-emisi-pltu.html", "dengan nilai PTBAE sebesar 0,911 ton CO2e /MWh."),
+    # the decision itself is a scan with no text layer: these are read from its OCR text, checked by eye against the page images
+    q("cap-hi-kepmen", "emission-cap", REVIEW + "kepmen-esdm-14k-2023-ptbae.ocr.txt", "dan Mulut Tambang 25 MW <x <100 MW 1,297 1,297"),
+    q("cap-lo-kepmen", "emission-cap", REVIEW + "kepmen-esdm-14k-2023-ptbae.ocr.txt", "Nonmulut Tambang x > 400 MW 0,911 0,911"),
+    q("cap-years", "emission-cap", REVIEW + "kepmen-esdm-14k-2023-ptbae.ocr.txt", "untuk kurun waktu tahun 2023 sampai dengan tahun 2024"),
+    q("cap-date", "emission-cap", REVIEW + "kepmen-esdm-14k-2023-ptbae.ocr.txt", "NOMOR : 14.K/TL.04/MEM.L/2023 TANGGAL : 13 Januari 2023"),
+    # Jakarta's inventory of nitrogen oxides (its figures are read by the air study from its own inputs; quoted here for the link)
+    q("dki-nox", "dki-inventory", REVIEW + "dki-inventory-2020.txt", "Beban emisi Nitrogen Oksida (NOx) sebesar 106.068 ton/tahun"),
+    q("dki-road", "dki-inventory", REVIEW + "dki-inventory-2020.txt", "moda transportasi darat sebesar 89% dengan total emisi 68.694 ton/tahun"),
+    q("dki-trucks", "dki-inventory", REVIEW + "dki-inventory-2020.txt", "Mobil beban/Truk adalah kontributor terbesar beban emisi NOx yaitu sebesar 66,7%"),
+    q("dki-moto-bus", "dki-inventory", REVIEW + "dki-inventory-2020.txt", "Sepeda motor dan Mobil Bus-Solar berkontribusi sebesar 14,11% dan 12,76%"),
     q("heesi-loss-2024", "heesi-2025", HEESI_TXT, "20244) 23.93 51.70 64.05 61,288 8.58 68,219"),
     q("heesi-perf", "heesi-2025", HEESI_TXT, "6.4.8 Electricity System Performance"),
     q("pln24-note", "pln-stat-2024", EV + "pln-statistik-2024-edition-2025.raw.txt", "Consumption of fuel from power plant owned by PLN, Leased, IPP and Project"),
@@ -386,7 +405,7 @@ CHAIN = {"coal_boe_t": 3.4554, "premium_boe_kl": 5.8275, "elec_boe_mwh": 0.6130,
 PROOF = {"doe_lo": 12, "doe_hi": 30, "doe_ev": 77, "ac_petrol_pct": 25, "hot_f": 95, "cool_f": 75, "aaa_hvac_pct": 17, "aaa_no_hvac_pct": 5, "aaa_cars": 5, "tomtom_min": 26, "tomtom_s": 19, "tomtom_rush_kmh": 17.8,
          "brio_kw": 65, "brio_kg": 920, "brio_m2": 3.5, "air_kw": 30, "air_kg": 890, "air_m2": 2.8, "thomas_kj": 5762, "kwh_gal": 33.7, "wtt_g": 19.9, "ttw_g": 73.4, "battery_kg_kwh": 56,
          "quotes": ["doe-12-30", "doe-ev-77", "doe-ac", "doe-hot-test", "aaa-17", "aaa-5", "aaa-cars", "tomtom-10", "tomtom-rush", "icct-t3-brio", "icct-t3-air", "thomas-leaf", "epa-337", "icct-t8", "icct-batt"]}
-CAPS = {"lo_t": 0.911, "hi_t": 1.297, "quotes": ["cap-lo", "cap-hi"]}
+CAPS = {"lo_t": 0.911, "hi_t": 1.297, "quotes": ["cap-lo", "cap-hi", "cap-lo-kepmen", "cap-hi-kepmen", "cap-years"]}
 # What an owner meets, November 2026. Every number must be in the quotes named; the labels are ours.
 TARIFF = {"as_of": "October to December 2026", "rp_450": 415, "rp_900_sub": 605, "rp_900": 1352, "rp_1300": 1444.70, "rp_2200": 1444.70, "rp_3500": 1699.53, "rp_6600": 1699.53,
           "quotes": ["tar-list"]}
@@ -587,7 +606,9 @@ def street() -> dict:
     a = json.loads(TRANSPORT_AIR.read_text())
     return {"no2_sunday_ratio": a["t11"]["value"], "no2_ci": a["t11"]["ci"], "n_sundays": a["t11"]["n_sundays"],
             "pm25_sunday_fall": a["t12"]["sunday"]["pm25_fall"], "pm25_lo": round(100 * (1 - a["t12"]["sunday"]["pm25"]["ci"][0])), "pm25_hi": round(100 * (a["t12"]["sunday"]["pm25"]["ci"][1] - 1)), "no2_sunday_fall_same_days": a["t12"]["sunday"]["no2_fall"],
-            "window": a["window"]}
+            "window": a["window"],
+            # the same Sunday comparison over a box around the Suralaya and Cilegon power plants, the study's own control
+            "control": a["t11"]["control"]}
 
 
 def tile(grid: dict) -> str:
