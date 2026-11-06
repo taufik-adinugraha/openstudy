@@ -82,5 +82,57 @@ SKY = json.loads((CASE / "web/public/sky/sky.json").read_text())
 for nm in ("timau", "bosscha"):
     add(nm + "_times", 10 ** (-0.4 * (byid[nm + "_mag"] - SKY["natural_mag"])), f"The night sky over {nm.title()} on the study's map, last year, against the natural sky (times)",
         "our arithmetic: 10^(−0.4 × (" + nm + "_mag − natural_mag)), natural_mag from sky.json")
+# ── figures the approved new wording needs (the owner, 2026-11-06), each read from the case's records ──
+IDX = json.loads((CASE / "web/public/data/index.json").read_text())
+yrs = {}
+for r in IDX["national"]:
+    yrs.setdefault(r["m"][:4], []).append(r["tr"])
+full = sorted(y for y, v in yrs.items() if len(v) == 12)
+yoy = {y: 100 * (sum(yrs[y]) / 12 / (sum(yrs[p]) / 12) - 1) for p, y in zip(full, full[1:])}
+dips = [y for y, v in yoy.items() if v < 0]
+still = [y for y, v in yoy.items() if abs(v) < 0.5]
+assert len(dips) == 1 and len(still) == 1, (dips, still)
+src_nat = "our arithmetic on index.json national tr (the study's deseasonalised national trend): a full year's mean against the year before"
+add("nat_dip_year", int(dips[0]), "The one full year the national trend fell", src_nat)
+add("nat_dip_pct", yoy[dips[0]], "How much it fell that year, percent", src_nat)
+add("nat_still_year", int(still[0]), "The full year the national trend held still (within half a percent)", src_nat)
+add("nat_still_pct", yoy[still[0]], "Its change that year, percent", src_nat)
+RR = json.loads((CASE / "web/public/data/revamp_regencies.json").read_text())
+names = {r["id"]: r["name"] for r in json.loads((CASE / "web/src/data/plain.json").read_text())["regencies"]}
+pts = [(v["gdp_pct_yr"], v["growth_pct_yr"], names[k]) for k, v in RR.items()
+       if v.get("well_observed") and None not in (v.get("growth_pct_yr"), v.get("pop_pct_yr"), v.get("gdp_pct_yr"))]
+assert len(pts) == byid["growth_n"], "the growth records no longer hold the study's regencies"
+def r2(ps):
+    k = len(ps); mx = sum(q[0] for q in ps) / k; my = sum(q[1] for q in ps) / k
+    sxy = sum((q[0] - mx) * (q[1] - my) for q in ps)
+    return sxy * sxy / (sum((q[0] - mx) ** 2 for q in ps) * sum((q[1] - my) ** 2 for q in ps))
+assert abs(r2(pts) - byid["r2_gdp"]) < 0.001, "the growth records no longer reproduce the study's r2_gdp"
+ht = [q for q in pts if q[2] == byid["fastest_name"]]
+assert len(ht) == 1
+add("r2_gdp_wo_ht", r2([q for q in pts if q[2] != byid["fastest_name"]]), "Share of the differences in light growth that economic growth explains, without Central Halmahera",
+    "our arithmetic on the study's growth records (revamp_regencies.json): r² of light growth on economic growth, the regencies seen clearly enough, Halmahera Tengah left out")
+add("halteng_gdp", ht[0][0], "Central Halmahera's economic growth, percent a year (2018 to 2025)", "the study's growth records (revamp_regencies.json, gdp_pct_yr)")
+add("halteng_light_yr", ht[0][1], "Central Halmahera's light growth, percent a year (the growth records' fit)", "the study's growth records (revamp_regencies.json, growth_pct_yr)")
+m = re.search(r"For Nyepi (\d{4}) PLN expected a peak of ([\d,]+) MW, against the year's highest peak by then of ([\d,]+) MW", str(byid["nyepi_text"]))
+assert m, "nyepi_text no longer gives PLN's Nyepi forecast"
+mw = lambda x: int(x.replace(",", ""))
+add("pln_nyepi_year", int(m.group(1)), "The Nyepi of PLN's forecast", "read from nyepi_text (detikBali, 5 March 2024)")
+add("pln_nyepi_mw", mw(m.group(2)), "PLN's forecast peak for Bali on Nyepi, MW", "read from nyepi_text (detikBali, 5 March 2024)")
+add("pln_year_mw", mw(m.group(3)), "Bali's highest peak of that year by then, MW", "read from nyepi_text (detikBali, 5 March 2024)")
+add("pln_nyepi_share", mw(m.group(2)) / mw(m.group(3)), "PLN's Nyepi forecast against that year's peak", "our division on nyepi_text: pln_nyepi_mw ÷ pln_year_mw")
+mb = re.search(r"([\d.]+)\D+([\d.]+) mag/arcsec² \(Herdiwijaya", REV["sky"]["sites"]["Bosscha"]["measured"])
+assert mb, "the record no longer gives Bosscha's ground readings"
+for nm, v in (("lo", float(mb.group(2))), ("hi", float(mb.group(1)))):
+    add("bosscha_meter_" + nm, 10 ** (-0.4 * (v - SKY["natural_mag"])), f"Bosscha's sky on the ground ({'darkest' if nm == 'lo' else 'brightest'} reading), times the natural sky",
+        "Herdiwijaya et al. (2020), as the study's record holds it (revamp.json sky.sites.Bosscha.measured); our arithmetic against natural_mag")
+mp = re.search(r"\b(\d{1,2} \w+ (\d{4}))\)", SKY["credit"])
+assert mp, "the photo's credit no longer gives its date"
+add("rinjani_photo_year", int(mp.group(2)), "When the Rinjani photograph was taken", "the photograph's credit (sky.json): " + mp.group(1))
+# ── Java on the real land base (the owner's choice, 2026-11-06): the case's plain extract, plain.json java.land ──
+JL = json.loads((CASE / "web/src/data/plain.json").read_text())["java"]["land"]
+src_jl = "the study's plain extract (plain_extract.py, plain.json java.land): " + JL["method"]
+add("java_land", JL["share"], "Java's share of Indonesia's land (the regency outlines' own areas)", src_jl)
+add("java_light_land", JL["light_share"], "Java's share of Indonesia's light on the real land base", src_jl)
+add("java_times_land", JL["ratio"], "Java's light share against its land share (times)", src_jl)
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False))
 print(len(figs), "figures")

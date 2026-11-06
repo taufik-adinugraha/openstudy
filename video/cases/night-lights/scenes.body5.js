@@ -65,12 +65,13 @@
     src(t0, t1, "NASA Black Marble, daily, " + NY.year + " · the study's Nyepi checks · relief: ETOPO 2022");
   }
   {
-    // the power stays on: from space Bali's light falls to 5 to 9%; its peak electricity use falls only about 35%
+    // the power stays on: from space Bali's light falls to 5 to 9% of an ordinary night; PLN's forecast for Nyepi 2024 was about
+    // 83% of that year's peak
     const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tP = word("nyepi.6", "PLN", -0.3), W = 760;
     tl.to(RL, { dim: 0.55, duration: 0.6 }, t0);
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, t1 - 0.4);
     reliefOff(t1 + 0.1);
-    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), pd = F("pln_drop");
+    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), ps = F("pln_nyepi_share");
     svgEl("rect", { x: 0, y: 60, width: 1120, height: 840, fill: "url(#g-panel)" }, g);
     const bar = (y, v, cls, t, label, val, vt) => {
       say(g, X, y - 16, label, "sh-lab", "start", t - 0.6);
@@ -81,14 +82,13 @@
       say(g, X + W * v + 18, y + 34, val, "sh-val " + cls, "start", vt);
       return r;
     };
-    say(g, X + W - 60, 196, "100%: an ordinary night", "tick-s", "start", t0 + 0.4);
-    bar(260, hi, "amber", at("nyepi.6", 0.4), "The light seen from space", lo * 100 > 0 ? pc(lo) + "% to " + pc(hi) + "%" : "", at("nyepi.6", 1.6));
-    bar(420, 1 - pd / 100, "cy", word("nyepi.6", "peak", -0.2), "Bali's peak electricity use (PLN)", "falls about " + pd + "%", word("nyepi.6", "peak", 0.8));
+    bar(260, hi, "amber", at("nyepi.6", 0.4), "The light seen from space (100%: an ordinary night)", lo * 100 > 0 ? pc(lo) + "% to " + pc(hi) + "%" : "", at("nyepi.6", 1.6));
+    bar(420, ps, "cy", word("nyepi.6", "forecast", -0.2), "PLN's forecast peak for Nyepi " + F("pln_nyepi_year") + " (100%: that year's peak)", "about " + pc(ps) + "%", word("nyepi.6", "83", -0.1));
     headline(m, "The lights go out; *the electricity does not*", LX, 560, { size: 54, w: 940, accent: COL.accent, step: 0.05 }, word("nyepi.6", "lights", -0.3), null);
-    src(t0, t1, "PLN, via detikBali (5 March 2024), on an average Nyepi · the study's measurements of Nyepi nights");
+    src(t0, t1, "PLN's forecast for Nyepi " + F("pln_nyepi_year") + ", via detikBali (5 March 2024) · the study's measurements of Nyepi nights");
   }
   {
-    const { t0, t1 } = inShort("nyepi.7", { em: ["dark", "purpose,", "power", "still"], w: 860 });
+    const { t0, t1 } = inShort("nyepi.7", { em: ["holy", "dark,", "power", "still"], w: 860 });
     const m = scene(t0, t1, "cut");
     [[NY.map_before, "an ordinary night"], [NY.map_during, "Nyepi"]].forEach(([s2, l], i) => {
       const fr = box(m, "photo nyp", "", 1180, 190 + i * 300, 630); fr.style.height = "270px";
@@ -108,7 +108,7 @@
     tl.to(RL, { camLon: 119.0, duration: t1 - t0, ease: "sine.inOut" }, t0);
     tl.to(RL, { dim: 0.35, duration: 0.6 }, at("find.2", -0.3));
     const m = scene(t0, at("find.2", -0.3));
-    ask(m, "Where can you still see the Milky Way?", "Often closer than you think.", LX, 150, t0 + 0.2, word("find.1", "Often", -0.2), null, { cls: "cy", w: 820 });
+    ask(m, "Where can you still see the Milky Way?", "Often nearby.", LX, 150, t0 + 0.2, word("find.1", "Often", -0.2), null, { cls: "cy", w: 820 });
     on(skyKey(m, 1180, 520, 660), t0 + 0.8, null, { y: 10 });
     // from home, at least faintly; clearly, within about 7 km
     svgEl("rect", { x: 0, y: 60, width: 1040, height: 840, fill: "url(#g-panel)" }, layer(at("find.2", -0.3), t1));

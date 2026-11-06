@@ -115,7 +115,9 @@
         const d = a * RAD, la = Math.asin(Math.sin(la0) * Math.cos(d) + Math.cos(la0) * Math.sin(d) * Math.cos(hd));
         const lo = lo0 + Math.atan2(Math.sin(hd) * Math.sin(d) * Math.cos(la0), Math.cos(d) - Math.sin(la0) * Math.sin(la));
         const tp = tP0 + ((a + 9) / 17) * dur;
-        if (tp < tOn || tp > tP1 - 0.2) continue;
+        // a point needs room to fade in (0.35 s) before its fade-out starts (0.4 s before tP1): one placed later than that
+        // fades in after its fade-out has already run, and stays on screen for the rest of the video
+        if (tp < tOn || tp > tP1 - 0.85) continue;
         label3d("space", "", { lon: lo / RAD, lat: la / RAD, alt: TRK.alt, dx: -5, dy: -5 }, tp + 0.05, Math.min(tP1, tp + 1.6), { cls: "sat-label trail", w: 10 });
       } }
     tl.fromTo(SP, { chase: 0 }, { chase: 1, duration: 2.6, ease: "power2.inOut", immediateRender: false }, tP0);
@@ -158,11 +160,11 @@
     src(tJ, t1, "NASA Black Marble (Román et al. 2018), " + BM1 + " · relief: ETOPO 2022");
   }
   {
-    // the sum, built in steps: the land cut into a hundred equal pieces, Java about 7.5 of them; then a hundred sparks of light fall
-    // where the light is: 61 on Java's pieces, 39 on the other 92.5
-    const t0 = word("seen.3", "It", -0.2), t1 = at("seen.5", -0.3), tS = word("seen.4", "about", -0.1), tE = word("seen.4", "That", -0.2), tR = word("seen.4", "eight", -0.4);
+    // the sum, built in steps: the land cut into a hundred equal pieces, Java about 7 of them (the outlines' own areas); then a
+    // hundred sparks of light fall where the light is: about 60 on Java's pieces, the rest on the other 93
+    const t0 = word("seen.3", "It", -0.2), t1 = at("seen.5", -0.3), tS = word("seen.4", "about", -0.1), tE = word("seen.4", "That", -0.2), tR = word("seen.4", "nine", -0.4);
     const g = layer(t0, t1, "zoom"), m = scene(t0, t1, "zoom");
-    const X0 = 1040, Y0 = 170, STP = 56, jl = F("java_grid") * 100, jw = Math.floor(jl), jf = jl - jw, nJ = pc(F("java_light"));
+    const X0 = 1040, Y0 = 170, STP = 56, jl = F("java_land") * 100, jw = Math.floor(jl), jf = jl - jw, nJ = pc(F("java_light_land")), jr = Math.round(jl);
     tag(m, "", "Indonesia's land, cut into 100 equal pieces", X0, 108, t0 + 0.1, null, { w: 640, cls: "small-tag" });
     for (let i = 0; i < 100; i++) {
       const x = X0 + (i % 10) * STP, y = Y0 + Math.floor(i / 10) * STP, c = svgEl("rect", { x: x + 3, y: y + 3, width: STP - 6, height: STP - 6, rx: 6, class: "piece" }, g);
@@ -174,9 +176,9 @@
       const x = X0 + i * STP, cid = "jv" + i;
       svgEl("rect", { x: x + 3, y: Y0 + 3, width: (STP - 6) * part, height: STP - 6 }, svgEl("clipPath", { id: cid }, DEFS));
       const r = svgEl("rect", { x: x + 3, y: Y0 + 3, width: STP - 6, height: STP - 6, rx: 6, class: "piece java", "clip-path": "url(#" + cid + ")" }, g);
-      on(r, word("seen.3", "7.5", -0.2) + i * 0.08, null, { in: 0.3 });
+      on(r, word("seen.3", "7", -0.2) + i * 0.08, null, { in: 0.3 });
     }
-    hero(m, LX, 150, jl.toFixed(1) + "%", { pre: "Java", sub: "of Indonesia's land: about " + jl.toFixed(1) + " of the 100 pieces", size: 120, color: "steel", w: 820 }, word("seen.3", "7.5", -0.3), tS - 0.2);
+    hero(m, LX, 150, "about " + jr + "%", { pre: "Java", sub: "of Indonesia's land: about " + jr + " of the 100 pieces", size: 120, color: "steel", w: 820 }, word("seen.3", "7", -0.3), tS - 0.2);
     // the sparks: where the light is, a hundred of them, 61 on Java's pieces
     const drops = sparkDrops(X0, Y0, STP, jl, nJ);
     tag(m, "Where the light is", "a hundred sparks of it fall on the land", LX, 150, tS - 0.1, null, { w: 760 });
@@ -189,17 +191,17 @@
       tl.fromTo(c, { autoAlpha: 0, y: -(y - 60) }, { autoAlpha: 1, y: 0, duration: 0.34, ease: "power2.in" }, t);
       if (j) { nj++; tl.set(cJ, { textContent: String(nj) }, t + 0.34); } else { no++; tl.set(cO, { textContent: String(no) }, t + 0.34); } });
     // the division, shown
-    const eq = box(m, "eqn", "<b>" + nJ + "%</b> of the light <i>÷</i> <b>" + jl.toFixed(1) + "%</b> of the land <i>≈</i> <em>" + Math.round(F("java_times")) + " times</em>", LX, 500, 860);
+    const eq = box(m, "eqn", "<b>" + nJ + "%</b> of the light <i>÷</i> <b>" + jr + "%</b> of the land <i>≈</i> <em>" + Math.round(F("java_times_land")) + " times</em>", LX, 500, 860);
     on(eq, tE, null, { y: 12 });
-    means(m, "Java sends up about " + Math.round(F("java_times")) + " times the light its share of the land would suggest", LX, 590, tR, null, { w: 800 });
-    src(t0, t1, "The study's own count, from NASA Black Marble, " + BM1 + ": Java's share of the light and of the land on the same grid");
+    means(m, "Java sends up about " + Math.round(F("java_times_land")) + " times the light its share of the land would suggest", LX, 590, tR, null, { w: 800 });
+    src(t0, t1, "The study's own count, NASA Black Marble, " + BM1 + ": land from the regency outlines (equal-area); light, each regency's mean radiance times its land");
   }
   {
     const { t0, t1 } = inShort("seen.5", { em: ["every", "night,", "Java."], w: 860 });
-    const g = layer(t0, t1, "cut"), X0 = 1180, Y0 = 250, STP = 46, jl = F("java_grid") * 100, jw = Math.floor(jl), nJ = pc(F("java_light"));
+    const g = layer(t0, t1, "cut"), X0 = 1180, Y0 = 250, STP = 46, jl = F("java_land") * 100, jw = Math.floor(jl), nJ = pc(F("java_light_land"));
     for (let i = 0; i < 100; i++) { const x = X0 + (i % 10) * STP, y = Y0 + Math.floor(i / 10) * STP; on(svgEl("rect", { x: x + 3, y: y + 3, width: STP - 6, height: STP - 6, rx: 5, class: "piece" + (i < jw ? " java" : "") }, g), t0 + 0.3 + i * 0.004, null, { in: 0.2 }); }
     const r = svgEl("rect", { x: X0 + jw * STP + 3, y: Y0 + 3, width: (STP - 6) * (jl - jw), height: STP - 6, class: "piece java" }, g); on(r, t0 + 0.6, null, { in: 0.2 });
     // the hundred sparks, where they fell: 61 on Java's pieces
     sparkDrops(X0, Y0, STP, jl, nJ).forEach(([x, y, j], i) => on(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: j ? 5 : 6, class: "sparkdot" + (j ? "" : " far") }, g), t0 + 0.7 + i * 0.006, null, { in: 0.2 }));
-    say(g, X0, Y0 + 500, nJ + "% of the light, on " + jl.toFixed(1) + "% of the land", "small-c", "start", t0 + 0.8);
+    say(g, X0, Y0 + 500, "about " + nJ + "% of the light, on about " + Math.round(jl) + "% of the land", "small-c", "start", t0 + 0.8);
   }

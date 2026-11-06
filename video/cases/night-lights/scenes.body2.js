@@ -12,7 +12,7 @@
     tl.to(RL, { camLon: 119.4, duration: t1 - t0, ease: "sine.inOut" }, t0);
     reliefOff(t1 + 0.2);
     const m = scene(t0, at("brighter.2", -0.3));
-    ask(m, "Is Indonesia getting brighter?", "Yes, almost everywhere.", LX, 150, t0 + 0.15, word("brighter.1", "Yes,", -0.3), null, { cls: "hot", w: 900 });
+    ask(m, "Is Indonesia getting brighter?", "Yes, in most places.", LX, 150, t0 + 0.15, word("brighter.1", "Yes,", -0.3), null, { cls: "hot", w: 900 });
     // the record, month by month: each month from the first to the latest, a square that lights as the study reads it
     const t2 = at("brighter.2", -0.3), m2 = scene(t2, t1), g2 = layer(t2, t1);
     wash(g2, 30, 90, 980, 760);
@@ -34,7 +34,11 @@
     tl.to(RL, { lightsMix: 1, duration: 3.0, ease: "power1.inOut" }, tZ);
     const yA = box(m2, "datebox", "<small>Night lights, the yearly picture</small>" + BM0, 1430, 120), yB = box(m2, "datebox", "<small>Night lights, the yearly picture</small>" + BM1, 1430, 120);
     gsap.set([yA, yB], { autoAlpha: 0 }); tl.set(yA, { autoAlpha: 1 }, tZ - 0.6); tl.set(yA, { autoAlpha: 0 }, tZ + 1.6); tl.set(yB, { autoAlpha: 1 }, tZ + 1.6);
-    hero(m2, LX, 652, "+" + Math.round(F("national_pct")) + "%", { sub: "a year: Indonesia's light at night, since " + MON[m0 - 1] + " " + y0, size: 110, color: "hot", w: 760 }, word("brighter.2", "6", -0.4), null);
+    hero(m2, LX, 652, "+" + Math.round(F("national_pct")) + "%", { sub: "a year on average: Indonesia's light at night, since " + MON[m0 - 1] + " " + y0, size: 110, color: "hot", w: 760 }, word("brighter.2", "6", -0.4), null);
+    // the two years the line names, beside their rows of the calendar: the one full year it fell, and the one it held still
+    const rowY = (yy) => CY + (yy - y0) * (CS + 4) + 26, sgn = (v) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+    say(g2, CX + 12 * (CS + 4) + 16, rowY(F("nat_dip_year")), "dipped: " + sgn(F("nat_dip_pct")) + " on the year before", "cal-note", "start", word("brighter.2", "dipped", -0.2));
+    say(g2, CX + 12 * (CS + 4) + 16, rowY(F("nat_still_year")), "held still: " + sgn(F("nat_still_pct")), "cal-note", "start", word("brighter.2", "held", -0.2));
     src(t0, t1, "NASA Black Marble (Román et al. 2018), monthly and yearly, via the study · relief: ETOPO 2022");
   }
   {
@@ -93,7 +97,7 @@
     const B = [
       { xr: [-0.5, 3], yr: [-16, 26], pts: P.map((p) => [p[0], p[2]]), hl: D.scatter.fastest, kick: "More people?", title: "Population growth and light growth",
         xl: "people, % a year", yl: "light, % a year", zero: true, t: t0 + 0.3, tk: word("brighter.5", "people,", 0), v: F("r2_pop"), tv: word("brighter.6", "none", -0.2) },
-      { xr: [-1, 14], yr: [-16, 26], pts: P.map((p) => [p[1], p[2]]), hl: D.scatter.fastest, kick: "More money?", title: "Economic growth and light growth",
+      { xr: [-1, 14], yr: [-16, 26], pts: P.map((p) => [p[1], p[2]]), hl: D.scatter.fastest, kick: "Economic growth?", title: "Economic growth and light growth",
         xl: "economy, % a year", yl: "light, % a year", zero: true, t: t0 + 0.6, tk: word("brighter.5", "people,", 0.5), v: F("r2_gdp"), tv: word("brighter.7", "explains", -0.2) },
       { xr: pad(LV.map((p) => p[1]), 0.06), yr: pad(LV.map((p) => p[0]), 0.06), pts: LV.map((p) => [p[1], p[0]]), hl: D.scatter.level_fastest, kick: "Bigger economies",
         title: "Size of the economy and brightness", xl: "size of the economy, log scale", yl: "brightness, log scale", zero: false, t: t8 + 0.2, tk: at("brighter.8", 0.3), v: F("lv_2025"), tv: word("brighter.8", "size", -0.2), cy: true },
@@ -117,7 +121,8 @@
           e = svgEl("path", { d: "M8 0L-5 -6L-5 6Z", transform: "translate(" + cx.toFixed(1) + " " + cy.toFixed(1) + ") rotate(" + an.toFixed(0) + ")", class: "brd-out" + (isH ? " hl" : "") + (b.cy ? " cy" : "") }, dots); }
         else e = svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isH ? 6 : 3.6, class: "brd-dot" + (isH ? " hl" : "") + (b.cy ? " cy" : "") }, dots);
         tl.fromTo(e, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, b.tk + (i / n) * 1.6);
-        if (isH && k) { const lx = Math.min(cx, X0 + PW - 12), ly = cy < PY + 40 ? cy + 34 : cy - 16, l = T(gb, lx - 4, ly, "Central Halmahera", "brd-hl", "end"); on(l, b.tk + 1.8, null, { in: 0.4 }); }
+        if (isH && k) { const lx = Math.min(cx, X0 + PW - 12), ly = cy < PY + 40 ? cy + 34 : cy - 16, l = T(gb, lx - 4, ly, "Central Halmahera", "brd-hl", "end"); on(l, b.tk + 1.8, null, { in: 0.4 });
+          if (k === 1) say(gb, lx - 4, ly + 28, "economy +" + Math.round(F("halteng_gdp")) + "% a year, light +" + Math.round(F("halteng_light_yr")) + "%", "brd-hl", "end", word("brighter.7", "soared.", -0.4)); }
       });
       // how much of the differences it explains: a hundred squares, that many bright (a part of one for 0.5%)
       const GX = X0, GY = PY + PH + 92, H = hundred(g, GX, GY, { kind: "sq", step: 16, acc: b.cy ? "#7FE9FF" : OPEN.brighter, t0: b.tv - 0.6, st: 0.002 });
@@ -125,6 +130,7 @@
       H.light(H.first(whole), b.tv, 0.01); if (fr > 0.05) H.part(whole, fr, b.tv + whole * 0.01);
       say(g, GX + 186, GY + 44, (b.v < 0.01 ? (b.v * 100).toFixed(1) : Math.round(b.v * 100)) + "%", "big-c " + (b.cy ? "cy-t" : "hot"), "start", b.tv + 0.2);
       say(g, GX + 186, GY + 86, "of the differences", "small-c", "start", b.tv + 0.3); say(g, GX + 186, GY + 118, "explained", "small-c", "start", b.tv + 0.3);
+      if (k === 1) say(g, GX + 186, GY + 154, "without Central Halmahera: " + (F("r2_gdp_wo_ht") * 100).toFixed(1) + "%", "small-c hot", "start", word("brighter.7", "exception", -0.2));
     });
     // the dot key, under the boards
     say(g, LX, PY + PH + 50, "Each dot: one regency or city seen clearly enough (" + F("growth_n") + "); on the right, every regency and city. Each square: 1% of the differences", "u-key", "start", t0 + 1.2);
@@ -153,6 +159,7 @@
       say(g, x, 300, l, "sh-lab", "start", t0 + 0.4 + i * 0.3);
       say(g, x, 650, (v < 0.01 ? (v * 100).toFixed(1) : Math.round(v * 100)) + "%", "sh-val hot", "start", t0 + 1.0 + i * 0.3); });
     say(g, 1120, 700, "of the differences in how fast the light grew", "small-c", "start", t0 + 1.2);
+    say(g, 1120, 742, "economic growth, without Central Halmahera: " + (F("r2_gdp_wo_ht") * 100).toFixed(1) + "%", "small-c hot", "start", word("brighter.10", "except", -0.2));
   }
 
   // ═════════════ 4 · dark from space ═════════════
@@ -175,9 +182,9 @@
     hero(m, LX, 410, F("elec_ratio").toFixed(2) + "%", { pre: "Officially", sub: "of homes have electricity, by the energy ministry's count, " + F("elec_asof").split(" (")[0], size: 110, color: "hot", w: 700 }, word("dark.1", "99.83", -0.4), null);
     const m2 = scene(tK, t1);
     tag(m2, "Solar lamp kits", "handed out from " + F("kits_years").replace("-", " to "), LX, 150, tK + 0.3, null, { w: 640, cls: "amber" });
-    tag(m2, "", "Most are thought to no longer work", LX, 290, word("dark.2", "most", -0.2), null, { w: 640 });
+    tag(m2, "", "The energy ministry says most no longer work", LX, 290, word("dark.2", "most", -0.2), null, { w: 640 });
     lab(lead(-420, -130, 360) + "a solar lamp kit: its lamp fading", KX + 0.82, 1.55, KZ + 0.1, tK + 2.2, t1, "node-c tag amber", { w: 360, dx: -420, dy: -130 });
-    tag(m2, "", "<b>" + nf(F("kit_households")) + "</b> homes still relied on one in 2024: about <b>" + F("kit_pct").toFixed(2) + "%</b> of all homes", LX, 420, tK + 1.2, null, { w: 640, cls: "kit-size" });
+    tag(m2, "", "<b>" + nf(F("kit_households")) + "</b> homes still relied on one in 2024: about <b>" + F("kit_pct").toFixed(2) + "%</b> of all homes", LX, 420, word("dark.2", "340,000", -0.3), null, { w: 640, cls: "kit-size" });
     src(t0, t1, "Ministry of Energy and Mineral Resources (ESDM): electrification, end of 2024; solar lamp kits, performance report 2024 · illustration");
   }
   {
@@ -233,8 +240,8 @@
     tick([VIL], tV, t1);
     tl.to(PX, { sweep: 1, duration: 1.6, ease: "none" }, word("dark.5", "faint", -0.3));
     shot(tV, t1, { tx: 1.9, ty: 0.3, tz: 0.4, dist: 28, az: 0, el: 34, shiftX: 0.16, night: 1 }, { az: 3 });
-    lab("On the ground: faint lights", -4.4, 0.2, -3.6, tV + 0.4, t1, "node-c tag", { w: 330, dy: -60 });
-    lab("The satellite's record: no light seen", 5.4, 0.2, -3.6, word("dark.5", "faint", 0.6), t1, "node-c tag", { w: 400, dy: -60 });
+    lab("On the ground: lights too faint, too few, or already off", -4.4, 0.2, -3.6, tV + 0.4, t1, "node-c tag", { w: 600, dy: -60 });
+    lab("The satellite's record at " + F("pass_time") + ": no light seen", 5.4, 0.2, -3.6, word("dark.5", "faint", 0.6), t1, "node-c tag", { w: 440, dy: -60 });
     src(tV, t1, "Illustration");
   }
   {
@@ -255,20 +262,20 @@
     reliefOff(t1 + 0.2);
     place("<small>" + F("hl_name") + "</small>the highland province", HL.lon, HL.lat, tP, at("dark.7", -0.3), { w: 300 });
     locator(scene(t0, t1), HL.lon, HL.lat, "the Papua highlands", t0 + 0.5, t1, 1490, 110);
-    const m = scene(t0, at("dark.7", -0.3)), g = layer(t0, at("dark.7", -0.3)), nD = pc(F("hl_dark")), nP = Math.round(F("hl_pln"));
+    const m = scene(t0, at("dark.7", -0.3)), g = layer(t0, at("dark.7", -0.3)), nD = pc(F("hl_dark")), nP = Math.round(F("hl_pln")), nE = Math.round(F("hl_elec"));
     tag(m, "Where the darkness is deepest", "it does mean little or no power from the grid", LX, 130, word("dark.6", "little", -0.3), word("dark.6", "Papua", -0.3), { w: 760, cls: "blue big-tag" });
     hero(m, LX, 140, nD + "%", { sub: "of people live where no light is seen", size: 84, color: "blue", w: 380 }, word("dark.6", "79", -0.4), null);
-    hero(m, LX + 430, 140, nP + "%", { sub: "of homes are connected to PLN", size: 84, color: "hot", w: 380 }, word("dark.6", "21", -0.4), null);
-    const nE = Math.round(F("hl_elec")), ACC2 = "#5866A6";
+    hero(m, LX + 430, 140, nP + "%", { sub: "of homes get it from PLN; " + nE + "% have any", size: 84, color: "hot", w: 380 }, word("dark.6", "21", -0.4), null);
+    const ACC2 = "#5866A6";
     const A = hundred(g, LX, 330, { kind: "dot", step: 34, acc: OPEN.dark, t0: word("dark.6", "79", -0.6), st: 0.004 });
     A.light(A.first(nD), word("dark.6", "79", -0.2), 0.012);
-    const B = hundred(g, LX + 430, 330, { kind: "house", step: 34, acc: OPEN.dark, accOf: (i) => (i < nP ? OPEN.dark : ACC2), t0: word("dark.6", "21", -0.6), st: 0.004 });
-    B.light(B.first(nP), word("dark.6", "21", -0.2), 0.03);
-    B.light(B.range(nP, nE), word("dark.6", "PLN,", 0.6), 0.01);
+    const B = hundred(g, LX + 430, 330, { kind: "house", step: 34, acc: ACC2, t0: word("dark.6", "69", -0.6), st: 0.004 });
+    B.light(B.first(nE), word("dark.6", "69", -0.2), 0.01);
+    B.first(nP).forEach((i, j) => tl.to(B.cells[i].lit, { fill: OPEN.dark, duration: 0.3 }, word("dark.6", "21", -0.2) + j * 0.03));
     say(g, LX, 702, "Each dot: 1% of the people", "u-key", "start", word("dark.6", "79", 0));
-    say(g, LX + 430, 702, "Each home: 1% of homes", "u-key", "start", word("dark.6", "21", 0));
+    say(g, LX + 430, 702, "Each home: 1% of homes", "u-key", "start", word("dark.6", "69", 0));
     const k2 = box(m, "key-k hl-key", '<span><i class="kd hk1"></i>on PLN\'s grid: ' + nP + '%</span><span><i class="kd hk2"></i>other sources: ' + nE + "% have any electricity</span>", LX + 430, 728, 640);
-    on(k2, word("dark.6", "PLN,", 0.6), null, { y: 8 });
+    on(k2, word("dark.6", "69", 0.2), null, { y: 8 });
     gloss(m, "PLN", "the state power company", 1180, 640, word("dark.6", "PLN,", -0.2), null, { w: 420 });
     src(t0, at("dark.7", -0.3), "The study's count, " + F("dark_year") + " · homes on PLN and with any electricity: BPS household survey, " + F("dark_year") + " · relief: ETOPO 2022");
     // the three regencies with the fewest homes with any electricity

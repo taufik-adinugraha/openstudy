@@ -110,7 +110,7 @@
     ims.forEach((im, i) => { if (i) tl.to(im, { opacity: 1, duration: i === 1 ? 1.2 : 0.6, ease: "power1.inOut" }, tS[i]); });
     tl.fromTo(ims, { scale: 1.0 }, { scale: 1.08, duration: t1 - t0, ease: "none" }, t0);
     const g = overlay(m);
-    tag(m, "Lombok", "The night sky over Mount Rinjani", LX, 120, word("stars.3", "Rinjani,", -0.2), word("stars.3", "Now", -0.2), { w: 600 });
+    tag(m, "Lombok", "The night sky over Mount Rinjani, photographed in " + F("rinjani_photo_year"), LX, 120, word("stars.3", "Rinjani,", -0.2), word("stars.3", "Now", -0.2), { w: 600 });
     // the glow added, against the natural sky's own: one block is the natural sky; the bar is what towns add
     const MX = LX, MY = 700, U1 = 110, nat = svgEl("g", {}, g);
     on(nat, word("stars.3", "Now", -0.2), null, { in: 0.4 });
@@ -174,16 +174,23 @@
     const m = scene(t0, t1), g = layer(t0, t1);
     tag(m, "Measured on the ground, and on the study's map", "which sky is darker", LX, 120, t0 + 0.4, null, { w: 640 });
     // the two skies on the study's map, as flat bars on one scale: the natural sky is one unit
-    const BX = 1060, BW = 80, ys = [250, 400];
-    say(g, BX, 196, "How bright the night sky is, on the study's map, " + F("map_last"), "sh-lab", "start", tT);
-    [["Mount Timau", F("timau_times"), tT + 0.3, "nearly as dark as nature makes it", "cy"], ["Bosscha Observatory", F("bosscha_times"), tB + 0.3, "about " + Math.round(F("bosscha_times")) + " times the natural sky", "amber"]].forEach(([nm, v, t, val, cls], i) => {
-      say(g, BX, ys[i] - 14, nm, "lbl2 ink", "start", t - 0.3);
-      hb(g, BX, ys[i], BW * v, 40, cls, t, 0.9, { depth: 6, plain: true });
-      say(g, BX, ys[i] + 80, val, "sh-val " + (cls === "cy" ? "cy" : "amber"), "start", t + 0.6);
+    const BX = 1060, BW = 44, ys = [236, 360, 484], tM = word("stars.8", "more", -0.2);
+    say(g, BX, 186, "How bright the night sky is, against the natural sky", "sh-lab", "start", tT);
+    [["Mount Timau, on the study's map", F("timau_times"), tT + 0.3, "nearly as dark as nature makes it", "cy"],
+     ["Bosscha Observatory, on the study's map", F("bosscha_times"), tB + 0.3, "about " + Math.round(F("bosscha_times")) + " times the natural sky", "amber"]].forEach(([nm, v, t, val, cls], i) => {
+      say(g, BX, ys[i] - 12, nm, "lbl2 ink", "start", t - 0.3);
+      hb(g, BX, ys[i], BW * v, 36, cls, t, 0.9, { depth: 6, plain: true });
+      say(g, BX, ys[i] + 74, val, "sh-val " + (cls === "cy" ? "cy" : "amber"), "start", t + 0.6);
     });
-    const nx = BX + BW, nt = svgEl("line", { x1: nx, x2: nx, y1: 226, y2: 500, class: "glowtick nat" }, g); on(nt, tT + 0.8, null, { in: 0.4 });
-    say(g, nx, 540, "the natural sky", "tick-s", "middle", tT + 0.8);
-    src(t0, t1, "The study's sky map, " + F("map_last") + "; ground measurements at Timau (Priyatikanto et al. 2023) and Bosscha (Herdiwijaya et al. 2020) agree on which is darker · relief: ETOPO 2022");
+    // the observatory's own meters (Herdiwijaya et al. 2020): a range, its darkest reading solid, its brightest the faint end
+    const lo = F("bosscha_meter_lo"), hi = F("bosscha_meter_hi");
+    say(g, BX, ys[2] - 12, "Bosscha, on the observatory's own meters", "lbl2 ink", "start", tM - 0.3);
+    on(svgEl("rect", { x: BX, y: ys[2], width: BW * hi, height: 36, rx: 4, class: "meter-range" }, g), tM + 0.5, null, { in: 0.5 });
+    hb(g, BX, ys[2], BW * lo, 36, "amber", tM, 0.9, { depth: 6, plain: true });
+    say(g, BX, ys[2] + 74, "about " + Math.round(lo) + " to " + Math.round(hi) + " times", "sh-val amber", "start", tM + 0.6);
+    const nx = BX + BW, nt = svgEl("line", { x1: nx, x2: nx, y1: 214, y2: 576, class: "glowtick nat" }, g); on(nt, tT + 0.8, null, { in: 0.4 });
+    say(g, nx, 608, "the natural sky", "tick-s", "middle", tT + 0.8);
+    src(t0, t1, "The study's sky map, " + F("map_last") + " · ground: Timau, Priyatikanto et al. (2023); Bosscha, Herdiwijaya et al. (2020) · relief: ETOPO 2022");
   }
   {
     // the sky losing its stars: Orion high; people's star counts show skies brightening by 9.6% a year; at that pace a child's sky at

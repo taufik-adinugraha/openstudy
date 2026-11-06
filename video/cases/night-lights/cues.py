@@ -70,7 +70,7 @@ def cues(cue, series):
     blip("seen.2", "Black", -0.2, 0.14)
     blip("seen.3", "glows", -0.2, 0.14)
     rattle("seen.3", "It", 0.0, 0.6, 0.12)                # the hundred pieces
-    ticks("seen.3", "7.5", -0.2, 8, 0.08)                # Java's seven and a half
+    ticks("seen.3", "7", -0.2, 8, 0.08)                  # Java's seven pieces
     rattle("seen.4", "about", 0.1, t("seen.4", "That", -0.5) - t("seen.4", "about", 0.1), 0.12)   # the sparks falling
     cue("thud", at("seen.4", "That"), -0.2, 0.16)          # the division
 
@@ -85,9 +85,11 @@ def cues(cue, series):
     blip("brighter.4", "areas", -0.2, 0.14)
     rattle("brighter.4", "88", 0.0, 1.2, 0.12)
     rattle("brighter.5", "people,", 0.0, 2.6, 0.1)         # the dots arriving on both boards
+    blip("brighter.2", "dipped", -0.2, 0.12)               # the two years beside the calendar
+    blip("brighter.2", "held", -0.2, 0.12)
     blip("brighter.6", "none", -0.2, 0.16)
     blip("brighter.7", "explains", -0.2, 0.16)             # (a word the planned rewording keeps)
-    rise("brighter.8", None, -0.3, 1.6, 0.08)
+    rise("brighter.8", None, -0.1, 1.6, 0.08)             # with the chart, which comes in at the line less 0.1
     blip("brighter.8", "size", -0.2, 0.16)
     rise("brighter.9", None, 0.0, 2.0, 0.07)              # the satellite's squares sweeping
     ticks("brighter.9", "say.", -0.1, 4, 0.3, gain=0.18)    # the possible causes round the bright square
@@ -103,7 +105,8 @@ def cues(cue, series):
     rise("dark.5", "faint", -0.3, 1.6, 0.07)              # the satellite's squares over the faint village
     blip("dark.6", "Papua", -0.3, 0.14)
     rattle("dark.6", "79", -0.2, 0.95)
-    rattle("dark.6", "21", -0.2, 0.63)
+    rattle("dark.6", "69", -0.2, 0.7)                      # the homes with any electricity
+    rattle("dark.6", "21", -0.2, 0.63)                     # the ones on PLN brighten
     blip("dark.6", "PLN,", -0.2, 0.12)
     for w in ("Dogiyai,", "Pegunungan", "Intan"):
         blip("dark.7", w, -0.2, 0.14)
@@ -137,8 +140,9 @@ def cues(cue, series):
     rise("stars.7", "2025.", -0.4, 2.2, 0.07)
     rattle("stars.7", "20", -0.3, 0.4, nth=3)
     rattle("stars.7", "32", -0.3, 0.64)
-    cue("laser-zap", at("stars.8", "Timau,"), 0.1, 0.12)
-    cue("laser-zap", at("stars.8", "Bosscha"), 0.1, 0.14)
+    rise("stars.8", "Timau,", 0.1, 0.9, 0.08)               # the flat bars, one scale: Timau, Bosscha on the map, its own meters
+    rise("stars.8", "Bosscha", 0.1, 0.9, 0.09)
+    rise("stars.8", "more", -0.2, 0.9, 0.09)
     blip("stars.9", "9.6", -0.4, 0.16)
     rattle("stars.10", "child", 0.2, 2.1, 0.12)
 
@@ -157,12 +161,12 @@ def cues(cue, series):
     cue("laser-draw", at("rules.4", "dark-sky"), -0.3, 0.1, ln=1.4, fout=0.3)   # the park's ring drawn round
     for w in ("Slovenia", "France"):
         blip("rules.5", w, -0.2, 0.14)
-    blip("rules.5", "Chile", 1.4, 0.14)
+    blip("rules.5", "Chile", 0.4, 0.14)                    # its pin lands at the word less 1.0 plus 1.4
     for w in ("point", "warm-coloured,", "switch"):
         blip("rules.6", w, -0.3, 0.16)
     cue("count", at("rules.7", "278"), -0.3, 0.12, ln=1.2, fout=0.3)
     rattle("rules.7", "278", -0.2, 1.6, 0.1)
-    cue("sonar", at("rules.7", "Southeast"), 0.1, 0.1)
+    cue("sonar", at("rules.7", "None"), -0.3, 0.1)         # with Southeast Asia's outline and its zero
 
     # 9 one night a year
     blip("nyepi.1", "It", -0.2, 0.16)
@@ -173,7 +177,7 @@ def cues(cue, series):
     for w in ("Lombok", "East", "Bali's"):
         blip("nyepi.5", w, -0.2, 0.13)
     cue("ripple", at("nyepi.6"), 0.4, 0.07, ln=1.4, fout=0.4)     # the light falls
-    cue("ripple", at("nyepi.6", "peak"), -0.2, 0.07, ln=1.4, fout=0.4)
+    cue("ripple", at("nyepi.6", "forecast"), -0.2, 0.07, ln=1.4, fout=0.4)   # the forecast peak against the year's
 
     # 10 where to see the stars
     blip("find.1", "Often", -0.2, 0.16)
@@ -190,10 +194,10 @@ def cues(cue, series):
     # 11 so, is your night getting brighter?
     blip("close.1", "yes:", -0.3, 0.16)
     blip("close.2", "Not", -0.2, 0.16)
-    blip("close.3", "richer", 0.05, 0.16)                  # (a word the planned rewording keeps)
+    blip("close.3", "richer", 0.25, 0.16)                  # with the answer, which lands at the word plus 0.25
     blip("close.4", "For", -0.2, 0.16)
     blip("close.5", "It", -0.2, 0.16)
-    cue("chime", at("close.6"), -0.2, 0.12)
+    cue("chime", at("close.6"), 0.0, 0.12)                 # with the hopeful fact's first highlight
     for w in ("lights", "lamps", "blue", "nights"):
         blip("close.7", w, -0.2, 0.13)
     for w in ("how", "bright", "nearest"):

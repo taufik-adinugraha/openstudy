@@ -9,9 +9,9 @@
     svgEl("rect", { x: 0, y: 60, width: 1180, height: 820, fill: "url(#g-panel)" }, g);
     const rows = [
       { q: "Is your night getting brighter?", a: "In most places, yes.", cls: "hot", tq: at("close.1", -0.2), ta: word("close.1", "yes:", -0.3), tw: word("close.1", "light", -0.2), why: "About " + Math.round(F("national_pct")) + "% more light a year, while the stars fade" },
-      { q: "Does everyone have electricity?", a: "Not quite.", cls: "blue", tq: at("close.2", -0.2), ta: word("close.2", "Not", -0.2), tw: word("close.2", "17", -0.3), why: pc(F("dark_share")) + "% where no light is seen: faint lights on Java, little grid power in the highlands" },
-      { q: "Is Indonesia brighter because people are richer?", a: "Richer places are brighter.", cls: "hot", tq: at("close.3", -0.2), ta: word("close.3", "richer", 0.25), tw: word("close.3", "but", -0.2), why: "But faster-growing ones did not brighten faster" },
-      { q: "Where can you still see the Milky Way?", a: "Within about " + Math.round(F("mw_median_km")) + " km, for " + F("mw_median_share") + "%.", cls: "cy", tq: at("close.4", -0.2), ta: word("close.4", "For", -0.2), tw: word("close.4", "truly", -0.3), why: "A truly dark sky is often much further" },
+      { q: "Does everyone have electricity?", a: "Not quite.", cls: "blue", tq: at("close.2", -0.2), ta: word("close.2", "Not", -0.2), tw: word("close.2", "Papua's", -0.3), why: Math.round(F("hl_pln")) + "% on PLN's grid in Papua's highlands; " + pc(F("dark_share")) + "% where no light is seen, faint lights on Java" },
+      { q: "Is Indonesia brighter because people are richer?", a: "Not as far as the light can show.", cls: "hot", tq: at("close.3", -0.2), ta: word("close.3", "richer", 0.25), tw: word("close.3", "Bigger", -0.2), why: "Bigger economies are brighter; nickel aside, faster-growing ones did not brighten faster" },
+      { q: "Where can you still see the Milky Way?", a: "From home, for about " + pc(F("mw_see")) + "%.", cls: "cy", tq: at("close.4", -0.2), ta: word("close.4", "About", -0.2), tw: word("close.4", "for", -0.2), why: "Clearly, within about " + Math.round(F("mw_median_km")) + " km for " + F("mw_median_share") + "%; a truly dark sky is often much further" },
       { q: "What does Bali look like on Nyepi?", a: "It almost vanishes.", cls: "hot", tq: at("close.5", -0.2), ta: word("close.5", "It", -0.2) },
     ];
     const Y = [92, 238, 384, 530, 676], made = [];
