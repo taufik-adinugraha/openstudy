@@ -1,0 +1,195 @@
+  // ═════════════ 9 · one night a year ═════════════
+  const NY = D.nyepi;
+  const BALI = { night: 0.9, lightsK: 0, lightsMix: 1, exag: 6, camLon: 115.4, camLat: -12.2, camAlt: 3.05, tgtLon: 115.7, tgtLat: -8.35, tgtAlt: 0, fov: 34, shiftX: 0.12, shiftY: 0.04, borders: 0.12 };
+  {
+    // Bali on an ordinary night, tagged so, then on Nyepi: as the line says it almost vanishes, its lights go out, west to east, while
+    // East Java and Lombok keep theirs (grey: cloud that night)
+    const t0 = at("nyepi.1", -0.3), t1 = at("nyepi.4", -0.3), tW = word("nyepi.1", "vanishes.", -0.3);
+    reliefOn(t0, Object.assign({}, NIGHT, BALI));
+    tl.set(RL.overlay, { a: "t-nyepi-before", b: "t-nyepi-during", box: NY.box, k: 1, wipe: 0, dark: 0, rep: 1 }, t0 - 0.05);
+    tl.to(RL.overlay, { wipe: 1, duration: 2.2, ease: "power1.inOut" }, tW);
+    tl.to(RL, { camLon: 115.5, camAlt: 3.0, duration: t1 - t0, ease: "sine.inOut" }, t0);
+    tl.to(RL, { dim: 0.25, duration: 0.6 }, at("nyepi.3", -0.3));
+    reliefOff(t1 + 0.1);
+    const mL = scene(t0, t1);
+    locator(mL, 115.2, -8.4, "Bali", t0 + 0.6, t1, 1490, 110);
+    cloudKey(mL, t0 + 0.8, at("nyepi.3", -0.3));
+    const m = scene(t0, at("nyepi.3", -0.3));
+    ask(m, "What does Bali look like from space on Nyepi?", "It almost vanishes.", LX, 150, t0 + 0.2, word("nyepi.1", "It", -0.2), at("nyepi.2", -0.3), { cls: "hot", w: 800 });
+    const b0 = box(m, "datebox", "<small>Bali at night</small>an ordinary night, " + NY.year, LX, 420), b1 = box(m, "datebox", "<small>Bali at night</small>Nyepi, " + NY.year, LX, 420);
+    gsap.set([b0, b1], { autoAlpha: 0 }); tl.set(b0, { autoAlpha: 1 }, t0 + 0.3); tl.set(b0, { autoAlpha: 0 }, tW + 1.1); tl.set(b1, { autoAlpha: 1 }, tW + 1.1);
+    place("<small>Bali</small>its lights go out", 115.15, -8.4, tW + 0.4, at("nyepi.3", -0.3), { w: 260, dy: -70 });
+    gloss(m, "Nyepi", "Bali's Hindu day of silence", LX, 150, word("nyepi.2", "day", -0.2), null, { w: 560 });
+    // from space, Bali's light falls to 5 to 9% of an ordinary night's: of a hundred lights, more than ninety go out
+    const t3 = at("nyepi.3", -0.3), m3 = scene(t3, t1), g3 = layer(t3, t1), lo = pc(F("nyepi_min")), hi = pc(F("nyepi_max"));
+    svgEl("rect", { x: 0, y: 60, width: 1040, height: 840, fill: "url(#g-panel)" }, g3);
+    const H = hundred(g3, LX, 330, { kind: "light", step: 38, acc: OPEN.nyepi, t0: t3 + 0.2, st: 0.003 });
+    H.light(H.first(100), t3 + 0.3, 0.002);
+    H.dim(H.range(hi, 100), word("nyepi.3", "falls", -0.2), 0.012);
+    H.light(H.range(lo, hi), word("nyepi.3", "9", -0.2), 0.05, 0.45);
+    hero(m3, LX, 120, lo + "% to " + hi + "%", { sub: "of an ordinary night's light: Bali on Nyepi, seen from space", size: 96, color: "hot", w: 760 }, word("nyepi.3", "5", -0.4), null);
+    say(g3, LX + 410, 400, "more than " + Math.floor(F("nyepi_out") * 10) * 10 + "%", "big-c hot", "start", word("nyepi.3", "90", -0.3));
+    say(g3, LX + 410, 454, "of its light goes out", "small-c", "start", word("nyepi.3", "90", -0.2));
+    say(g3, LX, 742, "Each light: 1% of an ordinary night's light", "u-key", "start", t3 + 0.4);
+    say(g3, LX, 778, "Dimmer ones: the range, " + lo + "% to " + hi + "%", "u-key", "start", word("nyepi.3", "9", 0));
+    src(t0, t1, "Bali at night: NASA Black Marble, daily, " + NY.year + " and two nights before · the study's measurements of Nyepi nights · relief: ETOPO 2022");
+  }
+  {
+    // every year clear enough to see it: Bali's light on Nyepi night against an ordinary night (the outline: 100%)
+    const t0 = at("nyepi.4", -0.3), t1 = at("nyepi.5", -0.3), HB = 5.2, GX = 2.3, yrs = Object.keys(NY.by_year).sort();
+    const BR = addU({ kind: "bars", x: 0, z: 0, bars: yrs.map((y, i) => ({ x: (i - 2) * GX, z: 0, w: 1.3, d: 1.3, h: NY.by_year[y] * HB, style: "amber", grow: 0 })) }, t0, t1);
+    const OUT = yrs.map((y, i) => addU({ kind: "outline", x: (i - 2) * GX, y: 0, z: 0, w: 1.42, h: HB, d: 1.42, on: 0, color: 0x9fe9ff }, t0, t1));
+    const tB = word("nyepi.4", "five", -0.5);
+    tl.to(OUT, { on: 1, duration: 0.5, stagger: 0.08 }, t0 + 0.3);
+    BR.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.8, ease: "power2.out" }, tB + i * 0.22));
+    shot(t0, t1, { tx: 0, ty: 2.1, tz: 0, dist: 21, az: -10, el: 12, fov: 30, shiftX: 0.12 }, { az: 6 });
+    yrs.forEach((y, i) => lab(y, (i - 2) * GX, 0, 1.2, word("nyepi.4", i === 0 ? "2014" : "five", -0.2) + i * 0.1, t1, "node-c tag", { w: 90, dx: -30, dy: 22 }));
+    const m = scene(t0, t1);
+    tag(m, "Every year clear enough to see it", F("nyepi_years") + " times, " + F("nyepi_first") + " to " + F("nyepi_last"), LX, 130, word("nyepi.4", "five", -0.3), null, { w: 520 });
+    tag(m, "", "<em>Bali's light on Nyepi night. The outline: an ordinary night's light, 100%</em>", LX, 300, t0 + 0.8, null, { w: 480 });
+    src(t0, t1, "The study's measurements of Nyepi nights, NASA Black Marble (daily), against two nights before");
+  }
+  {
+    // across the straits, Lombok and East Java stay lit: the darkness is Bali's own
+    const t0 = at("nyepi.5", -0.3), t1 = at("nyepi.6", -0.3);
+    reliefOn(t0, Object.assign({}, NIGHT, BALI));
+    tl.set(RL.overlay, { a: "t-nyepi-during", b: "t-nyepi-during", box: NY.box, k: 1, wipe: 1, dark: 0, rep: 1 }, t0 - 0.05);
+    tl.to(RL, { camLat: -12.0, camAlt: 2.95, duration: t1 - t0, ease: "sine.inOut" }, t0);
+    place("<small>Lombok</small>grey here: cloud that night", 116.3, -8.62, word("nyepi.5", "Lombok", -0.1), t1, { w: 260, dy: 40 });
+    place("<small>East Java</small>stays lit", 114.25, -8.3, word("nyepi.5", "East", -0.2), t1, { w: 200, left: true });
+    place("<small>Bali</small>dark: its own, not the weather's", 115.15, -8.45, word("nyepi.5", "Bali's", -0.3), t1, { w: 300, dy: -60 });
+    const m = scene(t0, t1);
+    tag(m, "Nyepi night, " + NY.year, "across the straits, East Java stays lit", LX, 130, t0 + 0.3, null, { w: 560 });
+    tag(m, "Lombok", "seen clearly on Nyepi in " + F("ny_lombok_years") + ": it stayed lit", LX, 300, word("nyepi.5", "Lombok", 0.2), null, { w: 560 });
+    cloudKey(m, t0 + 0.6, t1);
+    src(t0, t1, "NASA Black Marble, daily, " + NY.year + " · the study's Nyepi checks · relief: ETOPO 2022");
+  }
+  {
+    // the power stays on: from space Bali's light falls to 5 to 9%; its peak electricity use falls only about 35%
+    const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tP = word("nyepi.6", "PLN", -0.3), W = 760;
+    tl.to(RL, { dim: 0.55, duration: 0.6 }, t0);
+    tl.to(RL.overlay, { k: 0, duration: 0.4 }, t1 - 0.4);
+    reliefOff(t1 + 0.1);
+    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), pd = F("pln_drop");
+    svgEl("rect", { x: 0, y: 60, width: 1120, height: 840, fill: "url(#g-panel)" }, g);
+    const bar = (y, v, cls, t, label, val, vt) => {
+      say(g, X, y - 16, label, "sh-lab", "start", t - 0.6);
+      on(block(g, X, y, W, 44, "track", { depth: 6 }), t - 0.6, null, { in: 0.3 });
+      const r = svgEl("rect", { x: X, y, width: W, height: 44, rx: 4, class: "dropbar " + cls }, g); V.origin(r, X + " " + (y + 22));
+      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, t - 0.6);
+      tl.fromTo(r, { scaleX: 1 }, { scaleX: v, duration: 1.4, ease: "power2.inOut", immediateRender: false }, t);
+      say(g, X + W * v + 18, y + 34, val, "sh-val " + cls, "start", vt);
+      return r;
+    };
+    say(g, X + W - 60, 196, "100%: an ordinary night", "tick-s", "start", t0 + 0.4);
+    bar(260, hi, "amber", at("nyepi.6", 0.4), "The light seen from space", lo * 100 > 0 ? pc(lo) + "% to " + pc(hi) + "%" : "", at("nyepi.6", 1.6));
+    bar(420, 1 - pd / 100, "cy", word("nyepi.6", "peak", -0.2), "Bali's peak electricity use (PLN)", "falls about " + pd + "%", word("nyepi.6", "peak", 0.8));
+    headline(m, "The lights go out; *the electricity does not*", LX, 560, { size: 54, w: 940, accent: COL.accent, step: 0.05 }, word("nyepi.6", "lights", -0.3), null);
+    src(t0, t1, "PLN, via detikBali (5 March 2024), on an average Nyepi · the study's measurements of Nyepi nights");
+  }
+  {
+    const { t0, t1 } = inShort("nyepi.7", { em: ["dark", "purpose,", "power", "still"], w: 860 });
+    const m = scene(t0, t1, "cut");
+    [[NY.map_before, "an ordinary night"], [NY.map_during, "Nyepi"]].forEach(([s2, l], i) => {
+      const fr = box(m, "photo nyp", "", 1180, 190 + i * 300, 630); fr.style.height = "270px";
+      const im = el("img", "", fr); im.src = s2; on(fr, t0 + 0.4 + i * 0.4, null, { in: 0.4 });
+      on(box(m, "nyp-tag", l + ", " + NY.year, 1196, 200 + i * 300), t0 + 0.6 + i * 0.4, null, { in: 0.3 });
+    });
+    src(t0, t1, "NASA Black Marble, daily · grey: no clear view that night", { x: 1810 });
+  }
+
+  // ═════════════ 10 · where to see the stars ═════════════
+  {
+    // the 2025 sky map: often closer than you think
+    const t0 = at("find.1", -0.3), t1 = at("find.4", -0.3), MP = D.sky.maps;
+    reliefOn(t0, Object.assign({}, NIGHT, WIDE, { night: 1, lightsK: 0.12, exag: 6, shiftX: 0.2, borders: 0.25 }));
+    tl.set(RL.overlay, { a: "t-sky-2025", b: "t-sky-2025", box: MP.box, k: 0, wipe: 0, dark: 0.6, rep: 0 }, t0 - 0.05);
+    tl.to(RL.overlay, { k: 1, duration: 1.0 }, t0 + 0.3);
+    tl.to(RL, { camLon: 119.0, duration: t1 - t0, ease: "sine.inOut" }, t0);
+    tl.to(RL, { dim: 0.35, duration: 0.6 }, at("find.2", -0.3));
+    const m = scene(t0, at("find.2", -0.3));
+    ask(m, "Where can you still see the Milky Way?", "Often closer than you think.", LX, 150, t0 + 0.2, word("find.1", "Often", -0.2), null, { cls: "cy", w: 820 });
+    on(skyKey(m, 1180, 520, 660), t0 + 0.8, null, { y: 10 });
+    // from home, at least faintly; clearly, within about 7 km
+    svgEl("rect", { x: 0, y: 60, width: 1040, height: 840, fill: "url(#g-panel)" }, layer(at("find.2", -0.3), t1));
+    const t2 = at("find.2", -0.3), m2 = scene(t2, at("find.3", -0.3)), g2 = layer(t2, at("find.3", -0.3)), nS = pc(F("mw_see")), nH = F("mw_median_share");
+    const A = hundred(g2, LX, 400, { kind: "dot", step: 34, acc: OPEN.find, t0: t2 + 0.2, st: 0.003 });
+    A.light(A.first(nS), word("find.2", "68", -0.2), 0.012);
+    hero(m2, LX, 120, nS + "%", { sub: "can still see it from home, at least faintly", size: 84, color: "violet", w: 380 }, word("find.2", "68", -0.4), null);
+    const B = hundred(g2, LX + 430, 400, { kind: "dot", step: 34, acc: OPEN.find, t0: word("find.2", "clearly,", -0.6), st: 0.003 });
+    B.light(B.first(nH), word("find.2", "50", -0.2), 0.012);
+    hero(m2, LX + 430, 120, Math.round(F("mw_median_km")) + " km", { pre: "Within about", sub: "a sky where it shows clearly, for " + nH + "% of Indonesians", size: 84, color: "cy", w: 420 }, word("find.2", "within", -0.4), null);
+    say(g2, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t2 + 0.4);
+    // a truly dark sky is further: within 100 km for about 45%
+    const t3 = at("find.3", -0.3), m3 = scene(t3, t1), g3 = layer(t3, t1), nD = pc(F("dark_within_100"));
+    gloss(m3, "A truly dark sky", "almost untouched by artificial light", LX, 120, word("find.3", "truly", -0.2), null, { w: 560 });
+    const C = hundred(g3, LX, 400, { kind: "dot", step: 34, acc: OPEN.find, t0: t3 + 0.3, st: 0.003 });
+    C.light(C.first(nD), word("find.3", "45", -0.2), 0.012);
+    hero(m3, LX + 430, 400, "about " + nD + "%", { sub: "of Indonesians have one within " + F("dark_km") + " km", size: 84, color: "cy", w: 520 }, word("find.3", "45", -0.4), null);
+    say(g3, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t3 + 0.4);
+    src(t0, t1, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
+  }
+  {
+    // two journeys on Java to the nearest truly dark sky: from central Jakarta, west; from Yogyakarta, all the way east
+    const t0 = at("find.4", -0.3), t1 = at("find.6", -0.3), C = D.find.cities, tB = at("find.5", -0.3);
+    tl.to(RL, { dim: 0, duration: 0.5 }, t0);
+    tl.to(RL, { camLon: 110.3, camLat: -16.2, camAlt: 6.6, tgtLon: 110.3, tgtLat: -7.3, shiftX: 0.0, shiftY: 0.08, exag: 2, duration: 2.2, ease: "sine.inOut" }, t0);
+    const AJ = { lon0: C[0].lon, lat0: C[0].lat, lon1: C[0].tlon, lat1: C[0].tlat, lift: 0.06, r: 0.03, k: 0, color: 0x7fe9ff };
+    const AY = { lon0: C[1].lon, lat0: C[1].lat, lon1: C[1].tlon, lat1: C[1].tlat, lift: 0.1, r: 0.03, k: 0, color: 0x7fe9ff };
+    RL.arcs.push(AJ, AY);
+    tl.to(AJ, { k: 1, duration: 1.4, ease: "power1.inOut" }, word("find.4", "140", -0.6));
+    tl.to(AY, { k: 1, duration: 1.8, ease: "power1.inOut" }, word("find.4", "450", -0.6));
+    tl.to([AJ, AY], { k: 0, duration: 0.6 }, tB);
+    const km = (v) => Math.round(v / 10) * 10, kmL = (html, lon, lat, ta, tb, v, tv, o) => { const e = place(html + "<b class='kmv'></b><b> km</b>", lon, lat, ta, tb, o); V.count(e.querySelector(".kmv"), km(v), tv, 1.0); return e; };
+    place("<small>Central Jakarta</small>", C[0].lon, C[0].lat, word("find.4", "Jakarta,", -0.2), tB, { w: 220, dy: -64 });
+    kmL("<small>" + F("jkt_dark_in") + "</small>about ", C[0].tlon, C[0].tlat, word("find.4", "Pandeglang,", -0.4), tB, F("jkt_dark_km"), word("find.4", "140", -0.5), { w: 230, dy: 22 });
+    place("<small>Yogyakarta</small>", C[1].lon, C[1].lat, word("find.4", "Yogyakarta,", -0.2), tB, { w: 220, left: true, dy: 16 });
+    kmL("<small>" + F("yog_dark_in") + "</small>about ", C[1].tlon, C[1].tlat, word("find.4", "Situbondo,", -0.4), tB, F("yog_dark_km"), word("find.4", "450", -0.5), { w: 230, left: true, dy: -80 });
+    // Bali and Madura: no truly dark sky on either island (everywhere else dimmed, the two islands left as they are)
+    const isBM = new Set(D.find.nodark), restR = D.regs.filter((r) => !isBM.has(r.id) || !/^(Bali|Jawa Timur)$/.test(r.prov || "")).map((r) => r.id);
+    const fillN = {}; restR.forEach((id) => (fillN[id] = [4, 9, 18, 1]));
+    heatSet(tB, fillN, restR, "nodark-dim");
+    tl.to(RL, { camLon: 114.6, camLat: -12.6, camAlt: 4.0, tgtLon: 114.5, tgtLat: -7.8, shiftX: 0.12, shiftY: 0, exag: 6, duration: 2.0, ease: "sine.inOut" }, tB);
+    tl.to(RL.heat, { k: 1, duration: 1.2 }, word("find.5", "Madura,", -0.4));
+    tl.to(RL, { on: 0, duration: 0.6, ease: "sine.in" }, t1 - 0.6);
+    tl.to(RL.overlay, { k: 0, duration: 0.5 }, t1 - 0.5); tl.to(RL.heat, { k: 0, duration: 0.5 }, t1 - 0.5);
+    place("<small>Bali</small>no truly dark sky", 115.15, -8.4, word("find.5", "Bali", -0.2), t1, { w: 240 });
+    place("<small>Madura</small>no truly dark sky", 113.3, -7.05, word("find.5", "Madura,", -0.2), t1, { w: 240, left: true });
+    const m = scene(t0, tB);
+    tag(m, "The nearest truly dark sky", "in a straight line, on the same island", LX, 130, t0 + 0.3, null, { w: 560 });
+    src(t0, t1, "The study's sky map, " + F("map_last") + " · distances in a straight line · relief: ETOPO 2022");
+  }
+  {
+    // the darkest nights: the clearest in the dry season, and near a new moon
+    const t0 = at("find.6", -0.3), t1 = at("find.7", -0.3), g = layer(t0, t1), m = scene(t0, t1), MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const cm = MON.indexOf(F("clearest_month")), X0 = LX, Y0 = 300, CW = 112;
+    tag(m, "The clearest nights", "in the dry season: clearest of all for most people, " + F("clearest_month"), LX, 120, word("find.6", "clearest", -0.2), null, { w: 900 });
+    const CL = MON.map((mo) => D.clear[mo] || 0), cMax = Math.max(...CL);
+    MS.forEach((mo, i) => { const r = svgEl("rect", { x: X0 + i * (CW + 8), y: Y0, width: CW, height: 64, rx: 10, class: "mcell" + (i === cm ? " on" : "") }, g); on(r, t0 + 0.2 + i * 0.03, null, { in: 0.25 });
+      const sh = svgEl("rect", { x: X0 + i * (CW + 8), y: Y0, width: CW, height: 64, rx: 10, class: "mcell-sh" }, g); tl.fromTo(sh, { opacity: 0 }, { opacity: 0.06 + 0.94 * Math.sqrt(CL[i] / cMax), duration: 0.4 }, word("find.6", "dry", -0.3) + i * 0.04);
+      say(g, X0 + i * (CW + 8) + CW / 2, Y0 + 42, mo, "mcell-t" + (i === cm ? " on" : ""), "middle", t0 + 0.2 + i * 0.03); });
+    say(g, X0, Y0 + 100, "Shaded by how many people find that month the clearest, at their nearest truly dark sky", "u-key", "start", word("find.6", "dry", 0.2));
+    tag(m, "The darkest", "near a new moon", LX, 470, word("find.6", "darkest", -0.2), null, { w: 600 });
+    [0.0, 0.25, 0.5, 0.75].forEach((ph, i) => {
+      const cx = X0 + 60 + i * 200, cy = 660, R = 48, mg = svgEl("g", {}, g);
+      svgEl("circle", { cx, cy, r: R, class: "moon-dk" }, mg);
+      const lit = ph === 0 ? "" : ph === 0.5 ? "M" + cx + " " + (cy - R) + "A" + R + " " + R + " 0 1 1 " + cx + " " + (cy + R) + "A" + R + " " + R + " 0 1 1 " + cx + " " + (cy - R) + "Z"
+        : "M" + cx + " " + (cy - R) + "A" + R + " " + R + " 0 0 " + (ph < 0.5 ? 1 : 0) + " " + cx + " " + (cy + R) + "A" + (R * 0.05) + " " + R + " 0 0 " + (ph < 0.5 ? 1 : 0) + " " + cx + " " + (cy - R) + "Z";
+      if (lit) svgEl("path", { d: lit, fill: "url(#g-moon)" }, mg);
+      if (ph === 0) svgEl("circle", { cx, cy, r: R + 10, class: "moon-ring" }, mg);
+      on(mg, word("find.6", "darkest", 0) + i * 0.12, null, { in: 0.3 });
+      say(g, cx, cy + R + 40, ["new moon", "first quarter", "full moon", "last quarter"][i], "tick-s" + (ph === 0 ? " cy-t" : ""), "middle", word("find.6", "new", -0.2) + i * 0.08);
+    });
+    src(t0, t1, "The study's count of clear nights, NASA Black Marble · the Moon's phases: U.S. Naval Observatory; NASA");
+  }
+  {
+    const { t0, t1 } = inShort("find.7", { em: ["often", "near.", "long", "trip."], w: 840 });
+    const g = layer(t0, t1, "cut"), X = 1110, W = 440, mx = F("yog_dark_km"), km = (v) => Math.round(v / 10) * 10;
+    [[F("mw_median_km"), "a Milky Way sky, for " + F("mw_median_share") + "% of Indonesians", "about " + Math.round(F("mw_median_km")) + " km", "cy"],
+     [F("jkt_dark_km"), "a truly dark sky, from central Jakarta", "about " + km(F("jkt_dark_km")) + " km", "violet"],
+     [F("yog_dark_km"), "a truly dark sky, from Yogyakarta", "about " + km(F("yog_dark_km")) + " km", "violet"]].forEach(([v, l, val, cls], i) => {
+      const y = 290 + i * 150; say(g, X, y - 16, l, "sh-lab", "start", t0 + 0.4 + i * 0.3);
+      hb(g, X, y, Math.max(6, (v / mx) * W), 40, cls, t0 + 0.5 + i * 0.3, 0.9, { depth: 6, plain: true });
+      say(g, X + Math.max(6, (v / mx) * W) + 18, y + 31, val, "sh-val " + cls, "start", t0 + 1.0 + i * 0.3);
+    });
+  }
