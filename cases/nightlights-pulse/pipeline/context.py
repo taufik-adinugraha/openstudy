@@ -883,8 +883,8 @@ LAWS_ABROAD = [
      "source": "france-2018", "quotes": ["fr-title", "fr-windows", "fr-upward", "fr-colour"]},
     {"country": "Chile", "year": 2022, "status": "published 18 October 2023; time limit from 19 October 2024",
      "figures": {"blue_pct_national": 7, "blue_pct_protected": 1},
-     "wording": "Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. It limits light sent into "
-                "the upper half of the sky and blue light (7% nationally, 1% in special protection areas), and lighting it "
+     "wording": "Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. It limits light sent upward, "
+                "above the horizon, and blue light (7% nationally, 1% in special protection areas), and lighting it "
                 "covers must be off from midnight to 7 a.m. unless permitted. Chile first regulated lighting in 1999, to "
                 "protect astronomy.",
      "source": "chile-ds1-2022",

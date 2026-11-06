@@ -268,8 +268,8 @@ const lampsNyepi = dotBlock([
   { n: 100 - NY_HI, cls: "lp-off", r: 3.2, tip: `Nyepi\nout in every clear year` },
 ], { cols: 10, aria: `Nyepi over Bali: of 100 lamps, ${NY_ON} stay lit in every clear year and ${NY_HI} at most; the other ${100 - NY_HI} go out` });
 const powerMeters = meters([
-  { label: "Bali's light seen from space", say: `${pc(NY.bali_ratio_min)} to ${pc(NY.bali_ratio_max)} of a normal night`, v: NY.bali_ratio_min, hi: NY.bali_ratio_max, cls: "light" },
-  { label: "Bali's peak electricity use, by PLN's count", say: `about ${POWER_LEFT}% of a normal day`, v: POWER_LEFT / 100, cls: "ink" },
+  { label: "Bali's light seen from space, against a normal night", say: `${pc(NY.bali_ratio_min)} to ${pc(NY.bali_ratio_max)}`, v: NY.bali_ratio_min, hi: NY.bali_ratio_max, cls: "light" },
+  { label: "Bali's peak electricity use, against a normal day (PLN)", say: `about ${POWER_LEFT}%`, v: POWER_LEFT / 100, cls: "ink" },
 ]);
 
 const nyRows = Object.entries(NY.bali_ratio_by_year).map(([y, r]) => ({ label: y, v: r * 100, lab: pc(r, 1), emph: Number(y) === IMG.nyepi.year,
