@@ -57,9 +57,9 @@
   }
   {
     // for every ten in 2015, about seven in 2026; about four thousand a day; fifteen seasons as columns
-    const tS = word("season.4", "So", -0.3), t1 = at("season.5", -0.3), g = layer(tS, t1, "push"), m = scene(tS, t1, "push"), tV = word("season.4", "seven", -0.25), tD = word("season.4", "That's", -0.2);
+    const tS = word("season.4", "So", -0.3), t1 = at("season.5", -0.3), g = layer(tS, t1, "push"), m = scene(tS, t1, "push"), tV = word("season.4", String(Math.round(100 * F("y2026") / F("y2015"))), -0.25), tD = word("season.4", "That's", -0.2);
     tl.to(RL, { dim: 0.78, duration: 0.5 }, tS - 0.1); tl.to(RL.sparks, { k: 0.3, duration: 0.5 }, tS - 0.1);
-    tag(m, "", "For every 10 fire detections in 2015, 2026 had about 7", LX, 110, tS + 0.1, null, { w: 760 });
+    tag(m, "", "2026 had about " + Math.round(100 * F("y2026") / F("y2015")) + "% of 2015's fire detections", LX, 110, tS + 0.1, null, { w: 760 });
     [["2015", 214, 10, "#C9D6E3"], ["2026", 302, 7, HOT]].forEach(([yr, y, n, c], row) => {
       say(g, LX, y + 11, yr, "lbl2 ink", "start", tS + 0.2 + row * 0.2).style.setProperty("fill", c);
       for (let i = 0; i < 10; i++) { const x = LX + 104 + i * 62;
@@ -156,7 +156,7 @@
   }
   {
     // how much land: the peat squares light up on the map
-    const t0 = at("peat.3", -0.3), tS = word("peat.3", "So", -0.3);
+    const t0 = at("peat.3", -0.3), tS = word("peat.3", "Picture", -0.3);
     reliefOn(t0, Object.assign({}, DUSK, WEST, { borders: 0.3, dim: 0.45 }));
     tl.set(RL.sparks, { k: 0, n: 0 }, t0 - 0.05);
     tl.set(RL.overlay, { a: "t-peat", b: "t-peat", box: D.peat_box, k: 0, wipe: 1, dark: 0.15, rep: 0 }, t0 - 0.05);
@@ -169,7 +169,7 @@
   }
   {
     // seven equal pieces; a hundred sparks fall one by one: about half on the one piece of peat
-    const tS = word("peat.3", "So", -0.3), t1 = at("peat.5", -0.3), g = layer(tS, t1, "push"), m = scene(tS, t1, "push"), tF = word("peat.3", "fill", -0.3), tD = word("peat.4", "drop", -0.1), tE = word("peat.4", "other", 0.6), tH = word("peat.4", "46", -0.2);
+    const tS = word("peat.3", "Picture", -0.3), t1 = at("peat.5", -0.3), g = layer(tS, t1, "push"), m = scene(tS, t1, "push"), tF = word("peat.3", "one", -0.3), tD = word("peat.4", "drop", -0.1), tE = word("peat.4", "other", 0.6), tH = word("peat.4", "46", -0.2);
     tag(m, "", "The land in this study, cut into seven equal pieces", LX, 104, tS + 0.1, null, { w: 1100 });
     for (let i = 0; i < 7; i++) on(block(g, pieceX(i), PY, PW, PH, "earth", { depth: PD }), tS + 0.2 + i * 0.14, null, { y: 18, in: 0.4 });
     on(block(g, pieceX(0), PY, PW, PH, "peat", { depth: PD }), tF, null, { in: 0.4 });
@@ -184,9 +184,9 @@
     order.forEach((isPeat, i) => { const t = tD + (i / 100) * (tE - tD), pi = isPeat ? 0 : 1 + (nR % 6), [x, y] = slot(pi), c = svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 10, class: "sparkdot" }, g);
       tl.fromTo(c, { autoAlpha: 0, y: -(y - 350) }, { autoAlpha: 1, y: 0, duration: 0.36, ease: "power2.in" }, t);
       if (isPeat) { nL++; tl.set(cL, { textContent: String(nL) }, t + 0.36); } else { nR++; tl.set(cR, { textContent: String(nR) }, t + 0.36); } });
-    hero(m, LX, 150, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + " percent", { pre: "Fire detections since 2012, on that one piece of peat", sub: "about half of them", size: 84, color: "hot", w: 760 }, tH, null);
+    hero(m, LX, 150, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + " percent", { pre: "Fire detections since 2012, on that one piece of peat", sub: "on " + pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "% of the land", size: 84, color: "hot", w: 760 }, tH, null);
     tag(m, "", "The other six pieces share the rest", 950, 230, word("peat.4", "other", -0.2), null, { w: 800 });
-    tag(m, "", "<em>Drawn at " + NP + " of every 100. Three peat maps give " + pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "</em>", 880, 720, tH + 0.4, null, { w: 920 });
+    tag(m, "", "<em>Drawn at " + NP + "%. Three peat maps give " + pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "%</em>", 880, 720, tH + 0.4, null, { w: 920 });
     src(tS, t1, "The study's own count: NASA FIRMS · three peat maps: the Forestry Ministry's peat units, Global Forest Watch, PEATGRIDS");
   }
   {
@@ -214,9 +214,9 @@
     src(tR, t1, "Illustration · Government Regulation 71/2014");
   }
   {
-    const { t0, t1 } = inShort("peat.7", { em: ["small", "half", "wet,"], w: 830 });
+    const { t0, t1 } = inShort("peat.7", { em: ["but", "wet,"], w: 830 });
     const g = layer(t0, t1, "cut"), x0 = 1040, w = 104, y = 420, h = 92;
     for (let i = 0; i < 7; i++) on(block(g, x0 + i * (w + 8), y, w, h, i ? "earth" : "peat", { depth: 12 }), t0 + 0.3 + i * 0.05, null, { in: 0.3 });
     { const NP = Math.round(((F("peat_det_lo") + F("peat_det_hi")) / 2) * 100), fill = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 100; i++) { const pi = i < NP ? 0 : 1 + ((i - NP) % 6), k = fill[pi]++, cx = x0 + pi * (w + 8) + 12 + (k % 8) * 12, cy = y - 22 - Math.floor(k / 8) * 12; on(svgEl("circle", { cx, cy, r: 4.8, class: "sparkdot" }, g), t0 + 0.7 + i * 0.012, null, { in: 0.2 }); } }
-    say(g, x0, y + h + 44, "One piece of land in seven", "small-c", "start", t0 + 0.6); say(g, x0, y + h + 78, "about half the fire detections", "small-c", "start", t0 + 1.1);
+    say(g, x0, y + h + 44, pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "% of the land", "small-c", "start", t0 + 0.6); say(g, x0, y + h + 78, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "% of the fire detections", "small-c", "start", t0 + 1.1);
   }

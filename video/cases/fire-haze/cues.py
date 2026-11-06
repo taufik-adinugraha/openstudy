@@ -48,7 +48,7 @@ def cues(cue, series):
     rattle("hook.6:12,874", -0.2, 1.6)                   # the schools
     cue("count", "hook.6:1.43", -0.3, 0.14, ln=0.6, fout=0.3)
     rattle("hook.6:World", 0.1, 1.2)                     # the coins
-    cue("chime", "hook.6:means", 0.1, 0.12)
+    cue("chime", "hook.6:That's", -0.1, 0.12)
     embers("hook.7", 0.2, t("hook.8") - t("hook.7") - 1.0)
     rise("hook.8:Yet", -0.2, 2.2)                        # the needle climbs and stops short
     series("blip", "hook.9:dams", 6, 0.12, plus=-0.2, gain=0.16)
@@ -67,7 +67,7 @@ def cues(cue, series):
     embers("season.4:2015", -0.4, t("season.4", "428,952") - t("season.4", "2015") + 0.25)
     cue("thud", "season.4:428,952", -0.15, 0.22)
     rise("season.4:So", 0.0, 1.4)                        # the fifteen seasons
-    ticks("season.4:seven", 7, 0.08, plus=-0.25)
+    ticks("season.4:71", 7, 0.08, plus=-0.25)
     rattle("season.4:That's", 0.0, 1.0)                  # the days
     cue("blip", "season.5:West", 0.4, 0.16)
     cue("blip", "season.5:worst", 0.0, 0.18)
@@ -80,8 +80,8 @@ def cues(cue, series):
     cue("blip", "peat.1:Much", -0.3, 0.18)
     cue("blip", "peat.2:dead", -0.3, 0.16)
     rise("peat.3:covers", -0.2, 1.2)
-    ticks("peat.3:So", 7, 0.14, plus=-0.1)
-    cue("thud", "peat.3:fill", -0.3, 0.18)
+    ticks("peat.3:Picture", 7, 0.14, plus=-0.1)
+    cue("thud", "peat.3:one", -0.3, 0.18)
     nP = 100
     ticks("peat.4:drop", nP, (t("peat.4", "other", 0.6) - t("peat.4", "drop", -0.1)) / nP, plus=0.26, gain=0.2)
     cue("water", "peat.5:lower", -0.2, 0.12, ln=1.6, fout=0.4)
@@ -107,7 +107,6 @@ def cues(cue, series):
     cue("blip", "who.1:who", -0.2, 0.18)
     cue("thud", "who.1:Satellites", -0.2, 0.2)
     cue("sonar", "who.2:kilometre", -0.3, 0.12)
-    ticks("who.2:nine", 9, 0.1, plus=-0.3)
     cue("laser-draw", "who.3:canals", -0.2, 0.14, ln=1.5, fout=0.3)
     cue("laser-zap", "who.4:84", -0.2, 0.14)
     cue("laser-zap", "who.4:71", -0.3, 0.14)
@@ -149,7 +148,7 @@ def cues(cue, series):
     rise("stop.4:measured", -0.2, 0.9)
     rattle("stop.5:2015", -0.4, 1.2)
     rattle("stop.5:52", -0.5, 1.04)
-    cue("thud", "stop.5:half", -0.3, 0.18)
+    cue("thud", "stop.5:percent", -0.1, 0.18)
     cue("laser-zap", "stop.5:But", -0.05, 0.12)          # 2015's bar of how often it was that dry
     cue("laser-zap", "stop.5:twice", -0.25, 0.14)        # 2026's
     rattle("stop.5:totals", -0.25, 1.1)                  # 2026's embers fill up to its total
@@ -171,8 +170,8 @@ def cues(cue, series):
     cue("blip", "after.1:Slowly", -0.3, 0.16)
     rise("after.2", 0.0, 0.7)
     rattle("after.2:143", -0.3, 1.4)
-    ticks("after.2:one", 11, 0.05, plus=-0.2, gain=0.26)
-    ticks("after.3:59", 100, (t("after.3", "six", 0.2) - t("after.3", "59", -0.6)) / 100, plus=-0.3, gain=0.2)
+    cue("blip", "after.2:9", -0.2, 0.16)
+    ticks("after.3:59", 100, (t("after.3", "squares", 0.2) - t("after.3", "59", -0.6)) / 100, plus=-0.3, gain=0.2)
     rise("after.4", 0.0, 0.9)
     cue("blip", "after.4:10", -0.3, 0.16)
     cue("laser-draw", "after.4:Recovery", -0.2, 0.12, ln=0.9, fout=0.3)
@@ -187,8 +186,8 @@ def cues(cue, series):
     cue("chime", "close.4:The", -0.2, 0.12)
     cue("blip", "close.5:Satellites", -0.2, 0.18)
     rattle("close.6", 0.1, 0.8)
-    rattle("close.6:half", -0.8, 0.8)
-    cue("chime", "close.6:half", -0.1, 0.12)
+    rattle("close.6:52", -0.8, 0.8)
+    cue("chime", "close.6:52", -0.1, 0.12)
     for w in ("small", "cloud", "season", "Papua"):
         cue("blip", "close.7:" + w, -0.2, 0.16)
     cue("blip", "close.8", 0.2, 0.16)

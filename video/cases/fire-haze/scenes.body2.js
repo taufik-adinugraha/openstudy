@@ -111,7 +111,7 @@
   }
   {
     // good at where: a burned patch and the detections' rings; then ten patches, nine with a mark close by
-    const t0 = at("who.2", -0.3), tS = word("who.2", "So", -0.3), t1 = at("who.3", -0.3), g = layer(t0, tS, "push"), m = scene(t0, tS, "push"), cx = 1320, cy = 480;
+    const t0 = at("who.2", -0.3), t1 = at("who.3", -0.3), g = layer(t0, t1, "push"), m = scene(t0, t1, "push"), cx = 1320, cy = 480;
     const pts = []; for (let i = 0; i < 26; i++) { const a = (i / 26) * 2 * Math.PI, r = 250 + 70 * Math.sin(3 * a) + 40 * Math.cos(5 * a + 1) + (rnd() - 0.5) * 30; pts.push([cx + Math.cos(a) * r * 1.25, cy + Math.sin(a) * r * 0.8]); }
     const patch = svgEl("path", { d: poly(pts), class: "burn" }, g);
     tl.fromTo(patch, { autoAlpha: 0, scale: 0.9, transformOrigin: cx + "px " + cy + "px" }, { autoAlpha: 1, scale: 1, duration: 0.6 }, t0 + 0.1);
@@ -120,11 +120,6 @@
       tl.fromTo(r, { autoAlpha: 0, attr: { r: 6 } }, { autoAlpha: 1, attr: { r: 62 }, duration: 0.5, ease: "power2.out" }, word("who.2", "kilometre", -0.3) + i * 0.02); }
     hero(m, LX, 210, pc(F("pp4a")) + "%", { pre: "of the land that burned in 2019", sub: "lay within a kilometre of a fire detection", w: 620, color: "cy", size: 130 }, word("who.2", "88", -0.3), null);
     say(g, cx, 818, "Illustration of one burned area; the " + pc(F("pp4a")) + "% is the study's count over all of 2019's burned land", "credit-svg", "middle", t0 + 0.5);
-    const g2 = layer(tS, t1, "push"), m2 = scene(tS, t1, "push"), tN = word("who.2", "nine", -0.3);
-    means(m2, "Of every 10 hectares that burned, about 9 had a fire mark close by", LX, 200, tS + 0.1, null, { w: 680 });
-    for (let i = 0; i < 10; i++) { const X0 = 960 + (i % 5) * 172, Y0 = 280 + Math.floor(i / 5) * 230, ps = []; for (let j = 0; j < 12; j++) { const a = (j / 12) * 2 * Math.PI, r = 58 + 14 * Math.sin(3 * a + i) + (rnd() - 0.5) * 12; ps.push([X0 + Math.cos(a) * r * 1.08, Y0 + Math.sin(a) * r * 0.88]); }
-      on(svgEl("path", { d: poly(ps), class: "burn" }, g2), tS + 0.3 + i * 0.06, null, { in: 0.3 });
-      if (i < 9) { const d = svgEl("circle", { cx: X0, cy: Y0, r: 8, class: "ember-dot" }, g2), rg = svgEl("circle", { cx: X0, cy: Y0, r: 42, class: "kmring" }, g2); on([d, rg], tN + i * 0.1, null, { in: 0.3 }); } }
     src(t0, t1, "Burned area 2019: Gaveau et al. 2021 (Sentinel-2), CC BY 4.0 · fire detections: NASA FIRMS");
   }
   {
@@ -132,7 +127,7 @@
     const t0 = at("who.3", -0.3), t1 = at("who.5", -0.3), g = layer(t0, t1, "push"), m = scene(t0, t1, "push"), x0 = 940, y0 = 150, W = 880, H = 640, tB = word("who.4", "71", -0.6), tD = word("who.4", "84", -0.3);
     svgEl("rect", { x: x0, y: y0, width: W, height: H, rx: 20, class: "peatland" }, g);
     svgEl("rect", { x: x0, y: y0, width: W, height: H, rx: 20 }, svgEl("clipPath", { id: "peat-clip" }, DEFS));
-    say(g, x0 + W - 18, y0 + H + 28, "Illustration to scale. Pale bands: within a kilometre, " + pc(F("pp3_a")) + " of every 100 parts. Dots: fires' starts", "small-c", "end", tB + 0.2);
+    say(g, x0 + W - 18, y0 + H + 28, "Illustration to scale. Pale bands: within a kilometre, " + pc(F("pp3_a")) + "% of the land. Dots: fires' starts", "small-c", "end", tB + 0.2);
     const cg = svgEl("g", { "clip-path": "url(#peat-clip)" }, g);
     const lines = ["M960 240C1160 220 1360 280 1800 230", "M1000 150C1040 340 1020 580 1080 790", "M960 530C1200 550 1500 480 1800 570", "M1500 150C1460 340 1540 580 1480 790", "M1180 150C1250 300 1240 430 1300 530"];
     const bands = lines.map((d) => svgEl("path", { d, class: "kmband" }, cg)), ls = lines.map((d, i) => svgEl("path", { d, class: i % 2 ? "road" : "canal2" }, cg));

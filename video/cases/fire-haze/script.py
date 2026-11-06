@@ -170,7 +170,7 @@ s.chapter("hook", "The question", screen=(
     ("Can't anyone see it coming?", 0.5),
     ("The haze keeps coming back. Can it be stopped?", 0.5),
     "In Indonesia's worst drought years, NASA wrote, peat fires have produced blankets of smoke for weeks on end, upending daily life for millions of people. 2026 was one of those years.",
-    f"By early September, {n('schools_2026')} schools had sent about {n('pupils_2026_m', 2)} million pupils home to learn. The World Bank estimated that the 2015 fires cost at least {n('cost_2015_tn')} trillion rupiah. That means nearly two of every hundred rupiah the country produced that year.",
+    f"By early September, {n('schools_2026')} schools had sent about {n('pupils_2026_m', 2)} million pupils home to learn. The World Bank estimated that the 2015 fires cost at least {n('cost_2015_tn')} trillion rupiah. That's {n('cost_2015_gdp', 1)} percent of everything the country produced that year.",
     f"This study set {word('an1_n')} years of satellite fire records beside the warnings, the work done to keep peat wet, and the kinds of land that burned.",
     ("The first warnings of 2026 came months before the worst fires. Yet a warning rule this study set down in advance would have missed every bad season since 2012. Why?", 0.5),
     (f"{about('works', 1, cap=True)} dams and wells were built to keep the peat wet. Did the fires stay away from them?", 0.5),
@@ -184,7 +184,7 @@ s.chapter("season", "How bad was 2026?", screen=(
     "First, how bad was 2026? The worst since 2015.",
     "Satellites do not see flames. They see heat: twice a day, an instrument on a NASA weather satellite marks every spot hotter than the ground around it. Each mark is called a fire detection.",
     (f"The study counts them over the same days every year, {md('win_from')} to {md('win_to')}, so the years compare fairly.", 0.6),
-    (f"In 2026, there were {n('y2026')} fire detections over western Indonesia, from Sumatra to Kalimantan. In 2015, the worst season in this record, there were {n('y2015')}. So for every ten fire detections in 2015, 2026 had about seven. That's about four thousand new marks of heat every day, for eleven weeks.", 0.6),
+    (f"In 2026, there were {n('y2026')} fire detections over western Indonesia, from Sumatra to Kalimantan. In 2015, the worst season in this record, there were {n('y2015')}. So 2026 had about {calc(100 * s.f('y2026') / s.f('y2015'), 0, 'y2026 over y2015, as a percentage')} percent of 2015's count. That's about four thousand new marks of heat every day, for eleven weeks.", 0.6),
     (f"Of the provinces that burned most, West Kalimantan passed its own 2015 count. And the worst week came early: {week('wk26_from', 'wk26_to')}, {word(earlier)} days earlier in the year than 2015's.", 0.6),
     "Behind the dry season was El Niño: a warming of the Pacific along the equator that pushes rain away from Indonesia.",
     (f"How strong? It depends on the ruler. On the traditional weekly index, the Pacific stood {n('nino_wk_v', 1)} degrees above normal in early October, past that index's 2015 high. On NOAA's official index, which allows for the warming of the whole tropical ocean, July to September was strong, but behind 1997.", 0.6),
@@ -196,11 +196,11 @@ s.chapter("peat", "Why peat burns", screen=(
     "Seven equal blocks of land, one of them dark peat. A hundred sparks fall one by one: about half land on the single peat block, the rest scatter across the other six, and a counter on each side shows it. A ruler at 0.4 m, at knee height. In short card."), lines=[
     "Why does Indonesia's fire burn so hard, and for so long? Much of it burns on peat.",
     "Peat is soil made of dead plants that never rotted, because they lay under water.",
-    f"Peat covers only {pnum('peat_land_lo')} to {pct('peat_land_hi')} of the land in this study. So cut the land into seven equal pieces, and peat would fill about one of them.",
-    (f"Now drop every fire detection since 2012 onto those seven pieces. {pnum('peat_det_lo').capitalize()} to {pct('peat_det_hi')} land on that one piece of peat: about half of them. The other six pieces share the rest.", 0.6),
+    f"Peat covers only {pnum('peat_land_lo')} to {pct('peat_land_hi')} of the land in this study. Picture the land as seven equal pieces: one of them is about the size of all its peat.",
+    (f"Now drop every fire detection since 2012 onto those seven pieces. {pnum('peat_det_lo').capitalize()} to {pct('peat_det_hi')} land on that one piece of peat. The other six pieces share the rest.", 0.6),
     "Normally, peat is too wet for fire to spread underground. But canals dug to drain it for planting lower the water, and dry peat can burn underground, out of sight, for weeks or even months.",
     (f"Since 2014, Indonesian law has counted planted peat as damaged once its water lies more than {n('wt_limit', 1)} metres below the surface: about knee deep.", 0.6),
-    ("In short: peat is a small part of the land and about half the fire detections. Kept wet, it's normally too wet for fire to spread underground.", 1.0),
+    (f"In short: peat is {pnum('peat_land_lo')} to {pct('peat_land_hi')} of the land, but {pnum('peat_det_lo')} to {pct('peat_det_hi')} of the fire detections. Kept wet, it's normally too wet for fire to spread underground.", 1.0),
 ])
 
 s.chapter("ahead", "Can a bad season be seen coming?", screen=(
@@ -222,7 +222,7 @@ s.chapter("who", "Who is burning?", screen=(
     "Night over Central Kalimantan in relief. A burned patch of 2019, detection points with one-kilometre rings swallowing nine tenths of it. Canals and roads as bright lines, their bands filling most of the peat. Then the peat as 100 equal squares, 71 of them near a canal or road: one fire mark on each, as the land alone would suggest; marks hop across from the far squares until the near ones hold about 86; the rest hop too, to show the most it could be; then one square of each kind, side by side. "
     "Two pins for one fire's start, 1.2 km apart. Then pairs of bars for each kind of land, grey for land, ember for fire detections. A permit stamp fades: where, not whose. In short card."), lines=[
     "Which leads to the next question: who is burning? Satellites cannot say. They show where land burned, not who lit the fire.",
-    (f"They are good at where: {pct('pp4a')} of the land that burned in 2019 lay within a kilometre of a fire detection. So of every ten hectares that burned, about nine had a fire mark close by.", 0.6),
+    (f"They are good at where: {pct('pp4a')} of the land that burned in 2019 lay within a kilometre of a fire detection.", 0.6),
     "The study also asked whether fires on peat start near the canals and roads that open it up.",
     f"Most burned peat, {pnum('pp3_s_lo')} to {pct('pp3_s_hi')}, burned in fires that started within a kilometre of one. But {pct('pp3_a')} of all peat lies that close anyway.",
     (f"So fires that started near canals and roads burned about {calc(e_lo, 1, 'pp3_e_lo and pp3_e_hi, both 1.2 rounded, as the page says them')} times as much peat as the land alone would suggest.", 0.8),
@@ -242,23 +242,23 @@ s.chapter("stop", "Didn't they fix this after 2015?", screen=(
     f"New rules banned draining and burning peat, and halted new permits on it. From 2015 to 2024, {n('works')} works were built to rewet it, among them {n('wells')} deep wells and {n('blocks')} canal blocks.",
     (f"A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires. And {n('villages')} villages joined a peat-care programme, to plan their land and watch for fire.", 0.6),
     "Did it make a difference? The fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground.",
-    (f"In 2026, peat as dry as in 2015 had about {calc(per100, 0, 'pr2 × 100, rounded, as the page says it')} fire detections for every {lit('100', 'the base of the comparison, not a measurement')} in 2015: about half as many, for each square with peat, on each day it was that dry. But between {md('win_from')} and {md('win_to')}, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level.", 1.2),
-    (f"The drop was larger on Sumatra's peat, about {calc(sum100, 0, 'pr2_sum × 100, rounded')} for every {lit('100', 'the base of the comparison')}, than on Kalimantan's, about {calc(kal100, 0, 'pr2_kal × 100, rounded')}. West Kalimantan's peat showed no clear drop.", 0.6),
+    (f"In 2026, peat as dry as in 2015 had about {calc(per100, 0, 'pr2 × 100, rounded, as the page says it')} percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between {md('win_from')} and {md('win_to')}, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level.", 1.2),
+    (f"The drop was larger on Sumatra's peat, to about {calc(sum100, 0, 'pr2_sum × 100, rounded')} percent of 2015's level, than on Kalimantan's, about {calc(kal100, 0, 'pr2_kal × 100, rounded')} percent. West Kalimantan's peat showed no clear drop.", 0.6),
     (f"And in southern Sumatra and Kalimantan, fires took at least {word(s.f('pr4_lag') // 7)} weeks longer than in 2015 to take off once the ground dried, in {word('pr4_seasons')} of the {word('pr4_of')} later drought seasons.", 0.6),
     "But did the rewetting do it? Places near the dams and wells did not burn less in 2019 than similar drained peat without them. They had more fire, for reasons this comparison cannot separate.",
     (f"Another study of the same works found {pct('salmayenti_pct', unit='percent')} fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages.", 0.6),
-    (f"Of the works whose condition was recorded, two in three were in good repair, and one in eight badly damaged. The agency that built them ended its term in {year('brgm_end')}, and a new peat and mangrove agency got its head in {my('bpgmn_d')}.", 0.6),
-    ("In short: at the same dryness, peat had about half the fire detections. What did it is still an open question.", 1.0),
+    (f"Of the works whose condition was recorded, about {calc(100 * good_share, 0, 'good over recorded, as a percentage')} percent were in good repair, and about {calc(100 * heavy_share, 0, 'heavy_dmg over recorded, as a percentage')} percent badly damaged. The agency that built them ended its term in {year('brgm_end')}, and a new peat and mangrove agency got its head in {my('bpgmn_d')}.", 0.6),
+    (f"In short: at the same dryness, peat had about {calc(per100, 0, 'pr2 × 100, rounded')} percent as many fire detections. What did it is still an open question.", 1.0),
 ])
 
 s.chapter("after", "After the fire", screen=(
     "The study's land as a grid of squares; the 143 most-burned of 2015 and 2019 light up, about one in eleven. Then 2026's sparks fall: six of every ten land inside the lit squares, with a counter. Wood regrowing to a tenth to a seventh of the old forest's, a long ruler of sixty years beyond. "
     "A field of tiles of burned land, more than one in four flaring a second time. In short card."), lines=[
     "And does burned land recover? Slowly, by other researchers' measures, and the fire keeps returning to the same places.",
-    f"Picture the land as a grid of squares, each about {lit('28', 'the size of the study squares: a quarter of a degree, about 28 km')} kilometres across. Now mark the {n('repeat_cells')} squares that burned most in 2015 and 2019: about one square in every eleven.",
-    (f"In 2026, {pct('repeat_share')} of the fire detections landed back in those same squares: six of every ten.", 0.6),
+    f"Picture the land as a grid of squares, each about {lit('28', 'the size of the study squares: a quarter of a degree, about 28 km')} kilometres across. Now mark the {n('repeat_cells')} squares that burned most in 2015 and 2019: about {calc(100 * s.f('repeat_cells') / s.f('land_cells'), 0, 'repeat_cells over land_cells, as a percentage')} percent of them.",
+    (f"In 2026, {pct('repeat_share')} of the fire detections landed back in those same squares.", 0.6),
     f"Nine years after a single fire, one study found, regrowing peat swamp forest held only {n('woody_lo')} to {pct('woody_hi', unit='percent')} of its original wood. It put recovery at {n('woody_years')} years or more, and centuries after repeated fire.",
-    f"And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about {pct('reburn_share')} burned more than once. So of every four hectares that burned, more than one burned again.",
+    f"And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about {pct('reburn_share')} burned more than once.",
     ("The study tried to measure recovery itself, but its maps did not match a published count of how often peat burns closely enough. So it draws no conclusions of its own.", 0.6),
     ("In short: fire keeps coming back to the same places, and, by other researchers' measures, recovery takes decades.", 1.0),
 ])
@@ -267,11 +267,11 @@ s.chapter("close", "So, can the haze be stopped?", screen=(
     "The Earth from space again; the four questions come back on a board, each with its plain answer, as in the electric-car video. Then two heaps of embers at the same dryness, the smaller one glowing warm, 'what made the difference: still open'. "
     "Then what the record can't see. Then a province card, and the address. End card with the as-of line and credits."), lines=[
     "So, can the haze be stopped? Not so far.",
-    "Why is the air smoky again? A strong El Niño dried the peat, and peat holds about half the fire detections.",
+    f"Why is the air smoky again? A strong El Niño dried the peat, and peat holds {pnum('peat_det_lo')} to {pct('peat_det_hi')} of the fire detections.",
     "Didn't they fix this after 2015? Not fixed: 2026 had the most fire detections since then.",
     "Can't anyone see it coming? The dry year, yes. But the warning rule this study set in advance never fired.",
     ("Who is burning? Satellites cannot say. They show where, not who.", 2.4),
-    (f"One hopeful fact: in 2026, peat as dry as in 2015 had about half as many fire detections. What made the difference is still open.", 0.6),
+    (f"One hopeful fact: in 2026, peat as dry as in 2015 had about {calc(per100, 0, 'pr2 × 100, rounded')} percent as many fire detections. What made the difference is still open.", 0.6),
     (f"What the record can miss: small fires, and fires under thick cloud, smoke or underground. The 2026 season is counted to {ymd('as_of')}, and Papua is not in this study.", 0.6),
     (f"On the website, find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the smoke over {word('cities')} cities came from.", 1.0),
     (s.url_spoken + ".", 2.4),
