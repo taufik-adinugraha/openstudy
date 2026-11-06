@@ -39,7 +39,7 @@ def cues(cue, series):
     for ch in ("season", "peat", "ahead", "who", "stop", "after", "close"):
         cue("whoosh", "@" + ch, -0.1, 0.26)
     # each section's conclusion comes in on one quiet note
-    for ln in ("season.8", "peat.7", "ahead.9", "who.12", "stop.11", "after.7"):
+    for ln in ("season.8", "peat.7", "ahead.9", "who.9", "stop.10", "after.6"):
         cue("chime", ln, -0.1, 0.09)
 
     # 1 the question
@@ -74,7 +74,8 @@ def cues(cue, series):
     cue("thud", "season.4:428,952", -0.15, 0.22)
     rise("season.4:So", 0.0, 1.4)                        # the fifteen seasons
     ticks("season.4:71", 7, 0.08, plus=-0.25)
-    rattle("season.4:That's", 0.0, 1.0)                  # the days
+    rattle("season.4:four", -0.1, 0.7)                   # one day's dots land
+    rattle("season.4:every", -0.1, 2.4)                  # the 77 days rise one by one
     cue("blip", "season.5:West", 0.4, 0.16)
     cue("blip", "season.5:worst", 0.0, 0.18)
     cue("blip", "season.5:eleven", -0.2, 0.18)
@@ -112,12 +113,23 @@ def cues(cue, series):
         cue("blip", "ahead.3:" + w, -0.2, 0.18)
     cue("laser-draw", "ahead.4", -0.2, 0.14, ln=1.0, fout=0.3)
     cue("blip", "ahead.4:worst", -0.3, 0.16)
-    ticks("ahead.5:They", 15, 0.08, plus=0.0, gain=0.26)
-    cue("buzz", "ahead.6", -0.1, 0.12)
+    cue("blip", "ahead.5:live", -0.2, 0.12)              # the archive: live seasons light
+    cue("blip", "ahead.5:before", -0.2, 0.1)             # the re-run ones
+    ticks("ahead.5:They", 14, 0.3, plus=-0.1, gain=0.26)   # the seasons placed one at a time, worst first
+    cue("blip", "ahead.6:2012", -0.2, 0.16)              # 2012 lit on the left
+    dtp = (t("ahead.6", "third", -0.2) - 0.5 - t("ahead.6", "though", -0.2)) / 8
+    ticks("ahead.6:though", 8, dtp, plus=0.05, gain=0.22)   # the patch of squares, day by day
+    cue("laser-draw", "ahead.6:third", -0.2, 0.12, ln=0.7, fout=0.2)   # 2012's thread sent across
+    cue("buzz", "ahead.6:season", 0.0, 0.1)              # the miss failed the test
     cue("blip", "ahead.7", 0.0, 0.16)
     cue("blip", "ahead.7:drier", -0.2, 0.16)
     cue("blip", "ahead.7:matched", -0.2, 0.16)
-    cue("blip", "ahead.8:week", -0.2, 0.16)
+    cue("laser-draw", "ahead.8:fires", -0.2, 0.1, ln=0.5, fout=0.2)    # the day the province's fires took off
+    cue("blip", "ahead.8:dated", -0.2, 0.14)             # the calendar's date
+    cue("blip", "ahead.8:start", -0.2, 0.14)             # the best signal's date
+    rise("ahead.8:least", -0.2, 0.5, 0.1)                # its gap folded over
+    cue("tick", "ahead.8:week", -0.2, TICK)              # a week's ruler
+    cue("thud", "ahead.8:calendar", -0.2, 0.14)          # over all province-seasons: not a week
     # 5 who is burning?
     cue("blip", "who.1:who", -0.2, 0.18)
     cue("thud", "who.1:Satellites", -0.2, 0.2)
@@ -125,32 +137,25 @@ def cues(cue, series):
     cue("laser-draw", "who.3:canals", -0.2, 0.14, ln=1.5, fout=0.3)
     series("laser-zap", "who.4:84", 8, 0.18, plus=-0.3, gain=0.1)   # the starts rising as columns of light
     cue("laser-draw", "who.4:71", -0.55, 0.12, ln=1.2, fout=0.3)   # the one-kilometre bands sweep on
-    rattle("who.5", 0.2, 0.9)                            # a mark on every square
-    ticks("who.5:about", 15, 0.09, plus=0.5, gain=0.24)  # each mark that hops across, as it lands
-    cue("laser-draw", "who.6:With", -0.1, 0.1, ln=0.6, fout=0.2)   # the near squares outlined
-    ticks("who.6:most", 14, 0.08, plus=0.4, gain=0.24)   # the rest hop too
-    cue("thud", "who.6:1.4", -0.2, 0.16)
-    rattle("who.7", -0.1, 0.9)                           # they hop back
-    cue("rise", "who.7:square", -0.2, 0.1, ln=0.8, fout=0.3)       # one square of each kind pulled out
-    cue("blip", "who.7:square", 0.75, 0.16)              # the marks on the near one
-    cue("blip", "who.7:square", 1.55, 0.16)              # and on the far one
-    cue("thud", "who.7:three", -0.15, 0.14)              # 2 to 3 times
-    cue("blip", "who.7:2015", -0.3, 0.16)                # 2015 alone
-    cue("blip", "who.8:two", -0.1, 0.16)
-    cue("blip", "who.8:two", 0.3, 0.16)
-    cue("laser-draw", "who.8:1.2", -0.4, 0.12, ln=0.6, fout=0.2)
-    cue("laser-zap", "who.9:covers", -0.2, 0.16)
-    cue("laser-zap", "who.9:held", -0.2, 0.16)
-    cue("thud", "who.9:40", -0.1, 0.16)
+    cue("blip", "who.5:two", -0.1, 0.16)
+    cue("blip", "who.5:two", 0.3, 0.16)
+    cue("laser-draw", "who.5:1.2", -0.4, 0.12, ln=0.6, fout=0.2)
+    cue("laser-zap", "who.6:covers", -0.2, 0.16)
+    cue("laser-zap", "who.6:held", -0.2, 0.16)
+    cue("thud", "who.6:40", -0.1, 0.16)
     for w in ("oil", "small", "conservation"):
-        cue("laser-zap", "who.10:" + w, -0.25, 0.12)
-        cue("laser-zap", "who.10:" + w, 0.15, 0.12)
-    cue("thud", "who.11:So", -0.1, 0.2)
+        cue("laser-zap", "who.7:" + w, -0.25, 0.12)
+        cue("laser-zap", "who.7:" + w, 0.15, 0.12)
+    cue("thud", "who.8:So", -0.1, 0.2)
     for w in ("where", "kind", "Not"):
-        cue("blip", "who.12:" + w, -0.1, 0.16)
+        cue("blip", "who.9:" + w, -0.1, 0.16)
     # 6 didn't they fix this after 2015?
     cue("thud", "stop.1:Not", -0.3, 0.2)
     cue("blip", "stop.2", -0.2, 0.16)
+    cue("water", "stop.2:draining", 0.0, 0.06, ln=1.1, fout=0.4)    # the canal's water dropping
+    embers("stop.2:burning", -0.2, 1.8, 0.08)                        # the fire on the peat
+    for w in ("draining", "burning", "permits"):
+        cue("thud", "stop.2:" + w, 0.2, 0.1)                         # each struck through
     rise("stop.2:30,084", -0.5, 2.0)
     cue("count", "stop.2:30,084", -0.4, 0.14, ln=0.8, fout=0.3)
     cue("count", "stop.2:17,488", -0.4, 0.14, ln=0.6, fout=0.3)
@@ -172,16 +177,18 @@ def cues(cue, series):
     cue("thud", "stop.5:level", -0.3, 0.16)
     for w in ("Sumatra's", "Kalimantan's", "West"):
         cue("laser-zap", "stop.6:" + w, -0.15, 0.14)
-    rise("stop.7:two", -0.3, 1.2)
-    rise("stop.8:Places", -0.2, 0.9)
-    rise("stop.8:similar", -0.2, 0.9)
-    cue("sonar", "stop.8", 0.2, 0.12)
-    cue("blip", "stop.9:Another", -0.2, 0.16)
-    cue("blip", "stop.9:villages", -0.2, 0.16)
-    rattle("stop.10", -0.1, 0.8)
-    cue("blip", "stop.10:2024", -0.4, 0.16)
-    cue("blip", "stop.10:new", -0.2, 0.16)
-    rattle("stop.11", 0.0, 0.6)
+    rise("stop.7:Places", -0.2, 0.9)
+    rise("stop.7:similar", -0.2, 0.9)
+    cue("sonar", "stop.7", 0.2, 0.12)
+    cue("blip", "stop.8:Another", -0.2, 0.16)
+    cue("blip", "stop.8:villages", -0.2, 0.16)
+    cue("tick", "stop.8:did", -0.2, TICK)                # the villages' drought seasons, one line each
+    cue("tick", "stop.8:have", 0.04, TICK)
+    cue("tick", "stop.8:similar", -0.2, TICK)
+    rattle("stop.9", -0.1, 0.8)
+    cue("blip", "stop.9:2024", -0.4, 0.16)
+    cue("blip", "stop.9:new", -0.2, 0.16)
+    rattle("stop.10", 0.0, 0.6)
     # 7 after the fire
     rise("after.1", -0.5, 0.8)
     cue("blip", "after.1:Slowly", -0.3, 0.16)
@@ -191,26 +198,43 @@ def cues(cue, series):
     cue("blip", "after.2:9", -0.2, 0.16)
     ticks("after.3:59", 100, (t("after.3", "squares", 0.2) - t("after.3", "59", -0.6)) / 100, plus=-0.3, gain=0.2)
     rise("after.4", 0.0, 0.9)
+    cue("laser-draw", "after.4", 0.2, 0.1, ln=0.9, fout=0.3)          # the ruler of years
+    embers("after.4:fire", -0.3, 1.2, 0.1)                            # one fire
+    yr = (t("after.4", "only", -0.2) - t("after.4", "one", -0.3)) / 8
+    ticks("after.4:one", 9, yr, plus=-0.3, gain=0.22)                 # regrowth, year by year
     cue("blip", "after.4:10", -0.3, 0.16)
-    cue("laser-draw", "after.4:Recovery", -0.2, 0.12, ln=0.9, fout=0.3)
+    rise("after.4:60", -0.3, 1.0, 0.1)                                # the ruler run out to sixty years
     rattle("after.5", -0.1, 0.8)
-    rattle("after.5:more", -0.4, 0.56)
-    cue("laser-zap", "after.6", 0.2, 0.12)
-    cue("laser-zap", "after.6:published", -0.2, 0.12)
-    # 8 so, can the haze be stopped?
+    embers("after.5:the", -0.06, 2.4, 0.1)                            # the land that burned, burning once in a wave
+    rattle("after.5:more", -0.4, 1.5)                                 # 28 flare again, one by one
+    # 8 so, can the fires be stopped?
     cue("thud", "close.1:Not", -0.2, 0.18)
     cue("blip", "close.2:strong", -0.3, 0.18)
     cue("thud", "close.3:Not", -0.2, 0.16)
     cue("chime", "close.4:dry", -0.28, 0.12)
     cue("blip", "close.5:Satellites", -0.2, 0.18)
-    rattle("close.6", 0.1, 0.8)
-    rattle("close.6:52", -0.8, 0.8)
-    cue("chime", "close.6:52", -0.1, 0.12)
+    # the hopeful fact (close.6): the map of the land, its squares with peat; the two pairs of bars; 2015's bar copied twice;
+    # the fifteen seasons; the question left open
+    cue("blip", "close.6:land", -0.3, 0.14)
+    cue("chime", "close.6:holds", -0.2, 0.07)
+    cue("laser-zap", "close.6:passed", -0.15, 0.12)
+    cue("laser-zap", "close.6:nearly", -0.2, 0.14)
+    cue("tick", "close.6:twice", -0.1, TICK)
+    cue("tick", "close.6:twice", 0.25, TICK)
+    cue("laser-zap", "close.6:and", -0.05, 0.12)
+    cue("laser-zap", "close.6:same", -0.2, 0.14)
+    ticks("close.6:year", 15, 0.03, plus=-0.36)
+    cue("laser-draw", "close.6:against", -0.2, 0.1, ln=0.7, fout=0.2)
+    cue("sonar", "close.6:what", 0.1, 0.12)
     for w in ("small", "cloud", "season", "Papua"):
         cue("blip", "close.7:" + w, -0.2, 0.16)
     cue("blip", "close.8", 0.2, 0.16)
     rise("close.8:seasons", -0.3, 1.2)
     cue("blip", "close.8:rewetting", -0.3, 0.16)
     cue("blip", "close.8:Replay", -0.2, 0.16)
-    ticks("close.8:smoke", 7, 0.12, plus=-0.4)
+    rise("close.8:Replay", 0.1, 2.2, 0.08)                         # the risk map wipes in
+    rattle("close.8:past", -0.2, 1.1)                              # the next day's fires fall onto it
+    cue("sonar", "close.8:trace", -0.2, 0.1)                       # Singapore
+    cue("ripple", "close.8:trace", -0.1, 0.06, ln=2.3, fout=0.6)   # its air traced back, parcel by parcel
+    ticks("close.8:seven", 6, 0.12, plus=-0.2)                     # the other six cities
     cue("end", "close.9", -0.4, 0.28)

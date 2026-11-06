@@ -23,25 +23,60 @@ NEW = [
     ("brgm_end", 2024, "The year the peat restoration agency ended its term (31 December)", "DPR research centre, June 2025", ROOT / "cases/fire-haze/data/raw/sources/c46edbf7c78d_p1.txt", "Per 31 Desember 2024, BRGM resmi mengakhiri masa tugasnya"),
     ("reforecast_to", 2016, "The forecast archive: re-forecasts to this year, live forecasts after", "the study's plan (spec/revamp-2026-10.md, D-F4)", ROOT / "cases/fire-haze/spec/revamp-2026-10.md", "The forecast archive is re-forecasts to 2016 and live forecasts after"),
 ]
+# the peat-care villages in Papua, outside the study area (the case's PRIMS record, by province); the total must agree
+PRIMS = json.loads((ROOT / "cases/fire-haze/web/src/data/prims.json").read_text())
+figs.append({"id": "villages_papua", "value": PRIMS["villages"]["by_province"]["Papua"], "label": "Of the peat-care villages, those in Papua, outside this study",
+             "source": "the peat agency's restoration records (PRIMS), by province"})
+assert sum(PRIMS["villages"]["by_province"].values()) == next(f["value"] for f in figs if f["id"] == "villages"), "PRIMS villages by province no longer add up to the total"
 norm = lambda s: " ".join(s.split())
 for fid, val, label, src, path, quote in NEW:
     assert norm(quote) in norm(path.read_text(errors="ignore")), f"{fid}: quote not in {path}"
     figs.append({"id": fid, "value": val, "label": label, "source": src})
-# the fair test's counts behind its ratio, from the case's own record: how often peat was that dry, and the two totals
-U = json.loads((ROOT / "cases/fire-haze/web/src/data/results.json").read_text())["checks"]["PR-2"]["by_unit"]["all peat"]
+# the fair test's counts behind its ratio, from the check's own record (data/checks/PR-2.json, by_unit, "all peat"): how often the
+# squares that hold peat were past the dryness mark, and the two totals of fire detections there
+CHK = ROOT / "cases/fire-haze/data/checks"
+U = json.loads((CHK / "PR-2.json").read_text())["by_unit"]["all peat"]
 OWN = "the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps"
-for fid, key, label in (("pr2_cd15", "cell_days_2015", "Peat as dry as the test compares: squares times days, 2015"), ("pr2_cd26", "cell_days_2026", "The same, 2026"),
-                        ("pr2_det15", "detections_2015", "Fire detections on that peat, 2015"), ("pr2_det26", "detections_2026", "Fire detections on that peat, 2026")):
+for fid, key, label in (("pr2_cd15", "cell_days_2015", "Squares with peat past the dryness mark: squares times days, 1 August to 16 October 2015"), ("pr2_cd26", "cell_days_2026", "The same, 2026"),
+                        ("pr2_det15", "detections_2015", "Fire detections in those squares on those days, 2015"), ("pr2_det26", "detections_2026", "The same, 2026")):
     figs.append({"id": fid, "value": int(U[key]), "label": label, "source": OWN})
-# the canals-and-roads sum per square kilometre, near against further away, in 2015 alone (both ways of placing a start)
-P3 = json.loads((ROOT / "cases/fire-haze/data/checks/PP-3.json").read_text())
-_a = P3["peat_land"]["A"]["1km"]
-_k = sorted((s / _a) / ((1 - s) / (1 - _a)) for s in (next(x for x in P3["results"][m]["by_season"] if x["season"] == 2015)["S_1km"] for m in ("gfa", "viirs")))
-figs += [{"id": "pp3_km15_lo", "value": _k[0], "label": "Burned peat started per square kilometre near a canal or road against further away, 2015 alone, low", "source": OWN},
-         {"id": "pp3_km15_hi", "value": _k[1], "label": "The same, high", "source": OWN}]
-# the same two years over the whole record so far (PR-1's yearly table), because the fair test's window stops at 16 October
-PY_ = {r["year"]: r for r in json.loads((ROOT / "cases/fire-haze/web/src/data/results.json").read_text())["checks"]["PR-1"]["peat"]["per_year"]}
+# the same count over each whole year (PR-1's yearly table, data/checks/PR-1.json, peat.per_year): fire detections for each square-day
+# past the dryness mark, as a share of 2015's. 2014 was before the works; 2019 after most of them
+PY_ = {r["year"]: r for r in json.loads((CHK / "PR-1.json").read_text())["peat"]["per_year"]}
+_rate = lambda y: PY_[y]["observed"] / PY_[y]["dc400_cell_days"]
+for y in (2014, 2019):
+    figs.append({"id": f"pr1_share{y % 100}", "value": _rate(y) / _rate(2015),
+                 "label": f"Fire detections for each square-day past the dryness mark, whole year {y}, as a share of 2015's", "source": OWN})
 for y in (2015, 2026):
-    figs.append({"id": f"pr1_det{y % 100}", "value": int(PY_[y]["observed"]), "label": f"Fire detections in squares with peat at that dryness, whole record of {y}", "source": OWN})
+    figs.append({"id": f"pr1_det{y % 100}", "value": int(PY_[y]["observed"]), "label": f"Fire detections in squares with peat past the dryness mark, whole record of {y}", "source": OWN})
+# the peat-care villages, drought season by drought season (data/checks/PR-5.json, effect_by_drought_season): 2023 alone had clearly
+# fewer fire detections than similar villages; in 2019 and 2026 the range crosses no change (on screen at stop.8)
+P5 = json.loads((CHK / "PR-5.json").read_text())["effect_by_drought_season"]
+assert P5["2023"]["ci95_ratio"][1] < 1 and all(P5[y]["ci95_ratio"][0] < 1 < P5[y]["ci95_ratio"][1] for y in ("2019", "2026")), \
+    "the villages' seasons no longer read: 2023 alone clearly fewer, 2019 and 2026 no clear change"
+figs.append({"id": "pr5_r23", "value": P5["2023"]["ratio"], "label": "Fire detections in peat-care villages against similar villages, drought season 2023 alone", "source": OWN})
+# within a season (data/checks/AN-3.json): how far off a province's take-off was dated, by the calendar alone and by the signal that
+# did best, over every province-season that could be dated; and how much better the signal was (the pass mark asked for a week)
+A3 = json.loads((CHK / "AN-3.json").read_text())
+_best = max(A3["signals"], key=lambda k: A3["signals"][k]["mae_improvement_days"])
+_b = A3["signals"][_best]
+assert abs((_b["mae_calendar_days"] - _b["mae_signal_days"]) - _b["mae_improvement_days"]) < 1e-9
+figs += [{"id": "an3_cal_err", "value": _b["mae_calendar_days"], "label": "How far off the calendar alone dated a province's take-off, days, on average", "source": OWN},
+         {"id": "an3_sig_err", "value": _b["mae_signal_days"], "label": "How far off the best signal dated it, days, on average", "source": OWN},
+         {"id": "an3_gain", "value": _b["mae_improvement_days"], "label": "How much better the best signal dated it than the calendar, days", "source": OWN},
+         {"id": "an3_n", "value": int(_b["dated_onsets"]), "label": "Province-seasons whose take-off the best signal dated", "source": OWN}]
+# when the study's copy of NOAA's weekly table was saved (NOAA revises its latest weeks, so the value stated is the one that stood
+# then): the copy's own date; and the copy must still end on the week the video names, with the value it states
+import datetime
+import re
+ENSO = ROOT / "cases/fire-haze/data/season-2026-scan/enso/wksst9120.for"
+_rows = [(datetime.datetime.strptime(m.group(1), "%d%b%Y").date(), float(re.findall(r"-?\d+\.\d", ln[m.end():])[5]))
+         for ln in ENSO.read_text().splitlines() for m in [re.match(r"\s*(\d{2}[A-Z]{3}\d{4})", ln)] if m and len(re.findall(r"-?\d+\.\d", ln[m.end():])) >= 8]
+_by = {f["id"]: f["value"] for f in figs}
+_wk = datetime.date.fromisoformat(_by["nino_wk_d"])
+assert _rows[-1] == (_wk, _by["nino_wk_v"]), f"the study's copy of NOAA's weekly table ends on {_rows[-1]}, not on the week the video names"
+_read = datetime.date.fromtimestamp(ENSO.stat().st_mtime)
+assert 3 <= (_read - _wk).days <= 11, f"the copy's date ({_read}) is not within the days that week was NOAA's latest: was the file copied or fetched again?"
+figs.append({"id": "nino_read_d", "value": _read.isoformat(), "label": "When the study's copy of NOAA's weekly Niño 3.4 table was saved", "source": "NOAA CPC weekly OISST indices, the study's copy"})
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False))
 print(len(figs), "figures")

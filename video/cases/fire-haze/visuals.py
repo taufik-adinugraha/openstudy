@@ -153,6 +153,40 @@ def fires_texture(cells, days, assets, w=4096, name="fires-2026.png", dots=False
     Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA").save(assets / name, optimize=True)
 
 
+def risk_texture(day_file, cells, assets, box, px=24, name="risk-day.png"):
+    """One day of the next-day fire-risk map, drawn as the site draws it (RiskMap.astro: each square's chance of a fire, 0-255,
+    on the ramp --ramp-0..4, alpha 0.42 to 1, squares under 1.2% left clear), as a picture laid on the relief: its own box, north at
+    the top, premultiplied as the stage blends it."""
+    RAMP = [(0x16, 0x23, 0x2B), (0x4E, 0x5A, 0x55), (0xA8, 0x8A, 0x4E), (0xD9, 0x62, 0x8A), (0xF6, 0xC9, 0xDE)]
+    vals = json.loads(Path(day_file).read_text())["leads"]["1"]
+    w0, s0, e0, n0 = box
+    W, H = round((e0 - w0) * px), round((n0 - s0) * px)
+    pic = np.zeros((H, W, 4), np.float32)
+    for (lat, lon), v in zip(cells, vals):
+        v = v / 255.0
+        if v < 0.012:
+            continue
+        t = min(1.0, v * 3.2)
+        x = t * (len(RAMP) - 1); i = min(len(RAMP) - 2, int(x)); u = x - i
+        rgb = [RAMP[i][k] + (RAMP[i + 1][k] - RAMP[i][k]) * u for k in range(3)]
+        a = 0.42 + 0.58 * t
+        x0 = round((lon - 0.125 - w0) * px); y0 = round((n0 - lat - 0.125) * px)
+        pic[y0:y0 + 6, x0:x0 + 6] = rgb + [a]
+    rgb = pic[..., :3] * pic[..., 3:4]
+    Image.fromarray(np.dstack([rgb, pic[..., 3] * 255]).astype(np.uint8), "RGBA").save(assets / name, optimize=True)
+
+
+def province_daily(SC, prov_of, prov, year):
+    """A province's fire detections day by day over the season window, from the published cells-by-day record."""
+    cells = SC["cells"]
+    n = 1 + max(r[0] for r in SC["days"][year])
+    d = [0] * n
+    for day, c, k in SC["days"][year]:
+        if prov_of.get((round(cells[c][0], 3), round(cells[c][1], 3))) == prov:
+            d[day] += k
+    return d
+
+
 def board_textures(assets, kmband, W=1760, H=1280):
     """who.3-4's peatland board, the 2D illustration's own curves at twice its size: canals and roads on peat (a), and the same
     with their one-kilometre bands (b), to the same scale as the 2D picture it replaces (its band: kmband px wide on 880)."""
@@ -232,11 +266,12 @@ def build(video_dir, assets, F, cfg):
     w0, s0, e0, n0 = PEAT_BOX
     W, H = round((e0 - w0) * PEAT_PX), round((n0 - s0) * PEAT_PX)
     pic = np.zeros((H, W, 4), np.float32)
-    n_peat = 0
+    n_peat, peat_sq = 0, []
     for (lat, lon), cc, pm in zip(G["cells"], G["country"], G["peat_m"]):
         if cc != "IDN" or not pm or pm <= 0:
             continue
         n_peat += 1
+        peat_sq.append([round(lat, 3), round(lon, 3)])                 # (close.6: "the land that holds peat", the same squares)
         x0 = round((lon - 0.125 - w0) * PEAT_PX); y0 = round((n0 - lat - 0.125) * PEAT_PX)
         a = 0.45 + 0.5 * min(1.0, pm / 300.0)                        # deeper peat, a stronger colour
         pic[y0:y0 + 6, x0:x0 + 6] = [150, 112, 52, a]
@@ -250,6 +285,8 @@ def build(video_dir, assets, F, cfg):
     # record in proportion, as many inside those squares as the record has
     RC = rd(here / "data/repeat_cells.json")
     assert len(RC["land"]) == F["land_cells"] and len(RC["top"]) == F["repeat_cells"], "the squares are no longer the study's"
+    _landset = {(round(c[0], 3), round(c[1], 3)) for c in RC["land"]}
+    assert all(tuple(c) in _landset for c in peat_sq), "a square with peat is no longer among the study's squares of land"
     tops = {tuple(c) for c in RC["top"]}
     tot26, in26 = {}, 0
     for _, c, k in SC["days"]["2026"]:
@@ -305,16 +342,6 @@ def build(video_dir, assets, F, cfg):
     n3 = sum(by_year[y] for y in top3)
     assert n3 > F["works"] / 2, "the three busiest years no longer hold most of the works"
     built3 = {"from": top3[0], "to": top3[2], "per_day": round(n3 / (3 * 365))}
-    # the canals-and-roads sum at other distances and in the worst season, for the note beside it: (S/A) / ((1-S)/(1-A)), the same numbers
-    P3 = json.loads((root / "cases/fire-haze/data/checks/PP-3.json").read_text())
-    odds = lambda s, a: (s / a) / ((1 - s) / (1 - a))
-    A3 = P3["peat_land"]["A"]
-    band = lambda b: sorted(odds(P3["results"][k]["S"][b], A3[b]) for k in ("gfa", "viirs"))
-    y15 = sorted(odds(next(x for x in P3["results"][k]["by_season"] if x["season"] == 2015)["S_1km"], A3["1km"]) for k in ("gfa", "viirs"))
-    raw = {"half_km": band("0.5km"), "one_km": band("1km"), "two_km": band("2km"), "y2015": y15}
-    assert 2 <= raw["one_km"][0] and raw["one_km"][1] <= 3 and raw["y2015"][1] < 2 and 1.35 < raw["half_km"][0] < 1.45 and 1.95 < raw["half_km"][1] < 2.05 \
-        and 4.5 < raw["two_km"][0] and raw["two_km"][1] < 5.5, "the canals-and-roads note no longer matches the record"
-    pp3 = {k: [round(x, 2 if k == "one_km" else 1) for x in v] for k, v in raw.items()}
     TN2 = R["measurements"]["TN-2"]["by_class"]
     tn = lambda c: sorted(TN2[m]["study_area"]["2012_2026_pooled"]["detections"]["by"][c]["ratio"] for m in TN2)
     land_peat = {"prod_mineral": tn("production_forest|mineral"), "prod_peat": tn("production_forest|peat"), "cons_peat": tn("conservation_protection_forest|peat")}
@@ -329,23 +356,124 @@ def build(video_dir, assets, F, cfg):
     fires_texture(cells, [r for r in SC["days"]["2026"] if r[0] == dmax], assets, name="fires-day.png", dots=True)
     board = board_textures(assets, 154)
     cities = [[k.replace("_", " ").title(), round(v["lon"], 3), round(v["lat"], 3)] for k, v in REC.items()]
+
+    # ── pictures restaged on 6 November 2026 (review FI-6) ──
+    import datetime as _dt2
+    prov_of = {(round(la, 3), round(lo, 3)): p for (la, lo), p in zip(G["cells"], G["province"])}
+    m0, dd0 = (int(x) for x in S["season_window"]["from"].split("-")); m1, dd1 = (int(x) for x in S["season_window"]["to"].split("-"))
+    # within a season (data/checks/AN-3.json): one province-season as the example of dating a take-off. Chosen by rule: of the seasons
+    # the record holds day by day (2015 and 2026), the province-season whose two dating errors are closest to the averages over all of
+    # them, with its take-off and both guesses inside the season window drawn
+    A3 = rd(root / "cases/fire-haze/data/checks/AN-3.json")
+    best = max(A3["signals"], key=lambda k: A3["signals"][k]["mae_improvement_days"])
+    sig = A3["signals"][best]
+    assert abs(sig["mae_improvement_days"] - F["an3_gain"]) < 1e-9 and sig["dated_onsets"] == F["an3_n"], "figures.json and AN-3 disagree"
+    cands = []
+    for r in A3["province_seasons"][best + " (dating)"]:
+        y = r["season"]
+        if str(y) not in SC["days"]:
+            continue
+        lo, hi = _dt2.date(y, m0, dd0), _dt2.date(y, m1, dd1)
+        dates = [_dt2.date.fromisoformat(r[k]) for k in ("onset", "calendar_guess", "signal_guess")]
+        if not all(lo <= x <= hi for x in dates):
+            continue
+        cands.append((abs(r["abs_err_calendar"] - sig["mae_calendar_days"]) + abs(r["abs_err_signal"] - sig["mae_signal_days"]), r["province"], y, r))
+    _score, prov, yr, r = min(cands, key=lambda c: (c[0], c[1], c[2]))
+    daily = province_daily(SC, prov_of, prov, str(yr))
+    assert sum(daily) == S["season_by_province"][prov][str(yr)], f"{prov} {yr}: the cells-by-day record no longer sums to the season record"
+    lo = _dt2.date(yr, m0, dd0)
+    on_i = (_dt2.date.fromisoformat(r["onset"]) - lo).days
+    if on_i >= 6:                                                   # the take-off as the record defines it: the first day the 7-day count passes
+        c7 = [sum(daily[max(0, i - 6):i + 1]) for i in range(len(daily))]       # the province's own 95th percentile (season_an3.py)
+        first = next((i for i in range(6, len(daily)) if c7[i] > A3["p95_by_province"][prov]), None)
+        assert first == on_i, f"{prov} {yr}: the take-off drawn ({first}) is not the record's ({on_i})"
+    an3 = {"province": prov, "season": yr, "daily": daily, "from": lo.isoformat(), "to": _dt2.date(yr, m1, dd1).isoformat(),
+           "onset": r["onset"], "calendar": r["calendar_guess"], "signal": r["signal_guess"],
+           "err_cal": r["abs_err_calendar"], "err_sig": r["abs_err_signal"]}
+    # the yardstick of the season ranking (data/checks/AN-1.json: squares with at least one detection, counted every day): a patch of
+    # the study's squares, lit day by day. The 8 x 8 block of squares with the most square-days of fire in the 2026 season, over the
+    # eight days before 2026's worst week
+    by = {}
+    for d, c, k in SC["days"]["2026"]:
+        by.setdefault(c, set()).add(d)
+    cidx = {(round(c[0], 3), round(c[1], 3)): i for i, c in enumerate(cells)}
+    best_blk = None
+    for la4 in range(-36, 24):
+        for lo4 in range(380, 476):
+            tot = 0
+            for i in range(8):
+                for j in range(8):
+                    ci = cidx.get((round(la4 / 4 + 0.25 * i, 3), round(lo4 / 4 + 0.25 * j, 3)))
+                    if ci is not None:
+                        tot += len(by.get(ci, ()))
+            if best_blk is None or tot > best_blk[0]:
+                best_blk = (tot, la4 / 4, lo4 / 4)
+    _tot, bla, blo = best_blk
+    wk0 = (_dt2.date.fromisoformat(S["peak_week"]["2026"]["from"]) - _dt2.date(2026, m0, dd0)).days
+    pdays = []
+    for d in range(wk0 - 8, wk0):
+        lit = []
+        for i in range(8):
+            for j in range(8):
+                ci = cidx.get((round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3)))
+                if ci is not None and d in by.get(ci, ()):
+                    lit.append(i * 8 + j)
+        pdays.append({"date": (_dt2.date(2026, m0, dd0) + _dt2.timedelta(days=d)).isoformat(), "lit": lit})
+    present = [i * 8 + j for i in range(8) for j in range(8) if (round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3)) in cidx]
+    provs = sorted({prov_of.get((round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3))) for i in range(8) for j in range(8)} - {None})
+    patch = {"lat": bla, "lon": blo, "present": present, "days": pdays, "provinces": provs}
+    # one day of the next-day fire-risk map, as the site shows it first: the day with the most fire detections on the map (a blind
+    # replay: its season was never used to fit the forecast), with the fires detected on the day it was for
+    DY = rd(case / "public/data/days.json")
+    rday = max(DY["risk_days"], key=lambda x: x["fires"])
+    assert rday["anchor"], "the map's busiest day is no longer a blind replay"
+    target = (_dt2.date.fromisoformat(rday["day"]) + _dt2.timedelta(days=1)).isoformat()
+    have = {x["day"] for x in DY["risk_days"]}
+    RB = [G["bbox"][0] - 0.125, G["bbox"][1] - 0.125, G["bbox"][2] + 0.125, G["bbox"][3] + 0.125]
+    risk_texture(case / "public/data/risk" / f"{rday['day']}.json", G["cells"], assets, RB)
+    Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(assets / "none.png")
+    rpts, rn = [], 0
+    if target in have:
+        jit = np.random.default_rng(20261106)
+        for ci, k in rd(case / "public/data/risk" / f"{target}.json")["fires"]:
+            la, lo = G["cells"][ci]
+            rn += k
+            for _ in range(min(6, 1 + int(math.log2(k + 1)))):
+                rpts.append([round(lo + float(jit.uniform(-0.11, 0.11)), 3), round(la + float(jit.uniform(-0.11, 0.11)), 3)])
+    risk = {"day": rday["day"], "target": target if target in have else None, "box": RB, "pts": rpts, "n": rn, "n_day": rday["fires"]}
+    # where the smoke came from: the city the site's tracing opens on, on its smokiest traced day; the air parcels traced back from it
+    EP = DY["episodes"]
+    city = "singapore" if any(e["receptor"] == "singapore" for e in EP) else EP[0]["receptor"]
+    ep = max((e for e in EP if e["receptor"] == city), key=lambda e: e["exposure"])
+    BK = rd(case / "public/data/back" / city / f"{ep['day']}.json")
+    P, sub = BK["parcels"], 4
+    tpts = []
+    for st in range(max(len(q) for q in P) - 1):
+        for u in range(sub):
+            for q in P:
+                if st + 1 < len(q):
+                    f = u / sub
+                    tpts.append([round(q[st][1] + (q[st + 1][1] - q[st][1]) * f, 3), round(q[st][0] + (q[st + 1][0] - q[st][0]) * f, 3)])
+    trace = {"city": city.replace("_", " ").title(), "day": ep["day"], "lon": REC[city]["lon"], "lat": REC[city]["lat"], "pts": tpts,
+             "hours": (max(len(q) for q in P) - 1) * BK["step_hours"], "parcels": len(P), "per_step": sub}
     return {
         "map": {"vb": list(VB), "provinces": provs},
         "centres": centres,
         "season": {"y26": sea["2026"], "y15": sea["2015"], "from": S["season_window"]["from"], "to": S["season_window"]["to"],
                    "years": {y: S["season_by_year"][y] for y in sorted(S["season_by_year"])}, "peak": S["peak_week"]},
         "peat_box": list(PEAT_BOX),
-        "squares": {"land": RC["land"], "top": RC["top"], "hundred": hundred},
+        "squares": {"land": RC["land"], "top": RC["top"], "hundred": hundred, "peat": peat_sq},
         "ranks": ranks, "bad": bad, "warn": warn,
         "islands": islands, "works": works,
         "condition": PR["works"]["condition"],
         "built3": built3,
         "pr3_hi": R["checks"]["PR-3"]["hi"],
-        "pp3": pp3, "land_peat": land_peat,
+        "land_peat": land_peat,
         "enso": R["checks"]["AN-2"]["enso_baseline"],
         "ck": {"name": "Central Kalimantan", "code": code["Central Kalimantan"], "seasons": ck, "works": works[code["Central Kalimantan"]]},
         "cities": cities,
         "sst": sst, "board": board, "fday": {"date": fday, "n": int(d26[dmax])},
+        "an3": an3, "patch": patch, "risk": risk, "trace": trace,
         "credits": "Fire detections: NASA FIRMS (VIIRS on Suomi NPP), cleaned by the study · smoke over Borneo, 1 September 2026: NASA Earth "
                    "Observatory, Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview · El Niño: NOAA CPC · sea surface temperature: NOAA OISST v2.1 (NCEI), via NOAA CoastWatch ERDDAP · warnings: NOAA CPC, BMKG, "
                    "ASEAN Specialised Meteorological Centre · schools: InfoPublik · cost: World Bank, 2016 · dryness and its forecasts: Copernicus "

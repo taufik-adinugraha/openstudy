@@ -166,7 +166,10 @@
     tl.to(b, { autoAlpha: 0, y: -u(24), duration: 0.45, ease: "power2.in" }, tOut - 0.45);
     return b;
   }
-  const ASOF = "Built " + V.month(D.asof.made) + " · data " + D.asof.data_from + " to " + D.asof.data_to;
+  // beside the hopeful fact (stop.5, stop.10): it is one year against one year; counted over whole years, 2014 (before the works) and
+  // 2019 sit at about the same share of 2015's (data/checks/PR-1.json, peat.per_year, through make_figures.py)
+  const ONEYEAR = "One year against one year. Counted over whole years: 2014, before the works, " + pc(F("pr1_share14")) + "% of 2015; 2019, " + pc(F("pr1_share19")) + "%.";
+  const ASOF = "Made " + V.month(D.asof.made) + " · data " + D.asof.data_from + " to " + D.asof.data_to;
 
   // ── western Indonesia in relief, from the south: Sumatra on the left, Kalimantan on the right (the study area, 95–119°E) ──
   const WEST = { camLon: 107.8, camLat: -19.6, camAlt: 13.6, tgtLon: 108.1, tgtLat: -0.6, tgtAlt: 0, fov: 36, shiftX: 0.07, shiftY: 0.05 };
@@ -248,12 +251,12 @@
   {
     // NASA's own photograph of the smoke over Borneo, 1 September 2026, on a slow push
     const tP = at("hook.5", -0.3), t1 = at("hook.6", -0.3), m = scene(tP, t1, "zoom");
-    const fr = box(m, "photo hero-photo", "", 700, 96, 1110); fr.style.height = "740px";
+    const fr = box(m, "photo hero-photo", "", 700, 96, 1110); fr.style.height = "700px";
     const img = el("img", "", fr); img.src = "assets/nasa-smoke.jpg"; tl.set(fr, { autoAlpha: 1 }, tP);
     tl.fromTo(img, { scale: 1.02, xPercent: 0, yPercent: 0 }, { scale: 1.16, xPercent: -2, yPercent: 1.5, duration: t1 - tP + 0.5, ease: "none" }, tP);
     [[40, 60, 700, 380, 0.42, 150], [430, 300, 720, 360, 0.36, 210], [120, 420, 640, 300, 0.3, 120]].forEach(([x, y, w, h, a, dx], i) => { const v = box(fr, "hazeveil", "", x, y, w); v.style.height = h + "px";
       tl.fromTo(v, { x: dx, opacity: 0 }, { x: -dx, opacity: a, duration: t1 - tP + 0.4, ease: "sine.inOut" }, tP + i * 0.4); });     // smoke drifting west over it
-    box(fr, "pcred", "Smoke over Borneo, 1 September 2026 · red dots: NASA's own fire detections · NASA Earth Observatory image by Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview", 14, 696, 1080);
+    box(m, "pcred under", "Smoke over Borneo, 1 September 2026 · red dots: NASA's own fire detections · NASA Earth Observatory image by Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview", 700, 810, 1110);   // (under the picture: inside it, the credit was cut by its edge and ran over white cloud)
     kinetic(m, "hook.5", { x: LX, y: 170, w: 540, size: 42, em: ["blankets", "smoke", "weeks", "millions", "2026"], out: t1 - 0.05 });
   }
   {

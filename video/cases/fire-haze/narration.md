@@ -24,7 +24,7 @@ Chapter runs 0:00.0 to 1:41.4.
 
 ## 2. How bad was 2026?
 
-*On screen:* Western Indonesia in relief at dusk. A satellite pass leaves glowing marks; the season replays day by day, a counter climbing; then 2015 on the same days. Seven of ten embers lit. Fifteen seasons as columns. West Kalimantan's two counts, the calendar of worst weeks. Then the Pacific and the two rulers, each named. In short card.
+*On screen:* Western Indonesia in relief at dusk. A satellite pass leaves glowing marks; the season replays day by day, a counter climbing; the camera travels from Sumatra to Kalimantan; then 2015 on the same days. Seven of ten embers lit. One day's marks as a pile of dots, then the 77 days rising one by one, the weeks ticked off. Fifteen seasons as columns. West Kalimantan's two counts, the calendar of worst weeks. Then the Pacific turning into view, its warm water on the globe, the rain clouds pushed east; the two rulers, each named, the weekly one dated as NOAA's table stood when the study read it. In short card.
 
 | Line | At | Narration |
 | --- | ---: | --- |
@@ -57,7 +57,7 @@ Chapter runs 3:44.1 to 5:09.1.
 
 ## 4. Can a bad season be seen coming?
 
-*On screen:* A 2026 calendar ribbon with the season's detections rising behind it; dated pins drop in order. An arrow from the first pin to the worst week. Fifteen seasons as two ranked columns, 2012's thread crossing far. Each step on its own: the forecast, how dry the ground got, how much burned. A province's dryness beside its fires, a one-week ruler. In short card.
+*On screen:* A 2026 calendar; a cursor carries the date along it and each warning's pin drops as it reaches that day; the season's detections are drawn only behind the cursor, from 1 August. An arrow from the first pin to the worst week. The forecast archive as fifteen season cells, live and re-run; the two ranked columns built one season at a time, worst first; 2012 lit on the left, a patch of squares lighting day by day beside the right column, 2012's thread sent across; the miss failed the test, said on screen. Each step on its own: the forecast, how dry the ground got, how much burned. One province's season from the record: the day its fires took off, the calendar's date and the best signal's, the signal's gap folded over onto the calendar's, a week's ruler laid against the difference. In short card.
 
 | Line | At | Narration |
 | --- | ---: | --- |
@@ -67,88 +67,83 @@ Chapter runs 3:44.1 to 5:09.1.
 | ahead.4 | 5:45.9 | That means the first warning came more than five months before the worst week. |
 | ahead.5 | 5:51.8 | The study tested forecasts that start on 1 July: live ones since 2017, and before that, re-forecasts run later. They put the fifteen seasons in nearly the right order. That means the forecast's order and the real one nearly match. |
 | ahead.6 | 6:09.3 | But they ranked 2012 sixth, though by how much land had fire each day, it was the third-worst season. |
-| ahead.7 | 6:18.4 | Still, each step held up on its own: the forecasts told the drier seasons from the wetter ones, and how dry the ground got matched how much burned. |
-| ahead.8 | 6:28.9 | Within a season, though, no signal both rose reliably ahead of a province's fires and dated their start at least a week better than the calendar. |
-| ahead.9 | 6:40.0 | In short: a dry year can be seen coming. When a province's fires will take off, not yet. |
+| ahead.7 | 6:19.0 | Still, each step held up on its own: the forecasts told the drier seasons from the wetter ones, and how dry the ground got matched how much burned. |
+| ahead.8 | 6:29.5 | Within a season, though, no signal both rose reliably ahead of a province's fires and dated their start at least a week better than the calendar. |
+| ahead.9 | 6:41.8 | In short: a dry year can be seen coming. When a province's fires will take off, not yet. |
 
-Chapter runs 5:09.1 to 6:49.5.
+Chapter runs 5:09.1 to 6:51.3.
 
 ## 5. Who is burning?
 
-*On screen:* Night over Central Kalimantan in relief. A burned patch of 2019, detection points with one-kilometre rings swallowing nine tenths of it. Canals and roads as bright lines, their bands filling most of the peat. Then the peat as 100 equal squares, 71 of them near a canal or road: one fire mark on each, as the land alone would suggest; marks hop across from the far squares until the near ones hold about 86; the rest hop too, to show the most it could be; then one square of each kind, side by side. Two pins for one fire's start, 1.2 km apart. Then pairs of bars for each kind of land, grey for land, ember for fire detections. A permit stamp fades: where, not whose. In short card.
+*On screen:* Night over Central Kalimantan in relief. A burned patch of 2019, detection points with one-kilometre rings swallowing nine tenths of it. Canals and roads on a board of peat in 3D, their bands filling most of it, fire starts rising as columns of light; on screen, the test failed its mark. Two pins for one fire's start, 1.2 km apart. Then pairs of bars for each kind of land, grey for land, ember for fire detections. A permit stamp: where, not whose. In short card.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| who.1 | 6:52.3 | Which leads to the next question: who is burning? Satellites cannot say. They show where land burned, not who lit the fire. |
-| who.2 | 7:01.8 | They are good at where: 88 percent of the land that burned in 2019 lay within a kilometre of a fire detection. |
-| who.3 | 7:10.0 | The study also asked whether fires on peat start near the canals and roads that open it up. |
-| who.4 | 7:16.5 | Most burned peat, 84 to 87 percent, burned in fires that started within a kilometre of one. But 71 percent of all peat lies that close anyway. |
-| who.5 | 7:29.5 | So fires that started near canals and roads burned about 1.2 times as much peat as the land alone would suggest. |
-| who.6 | 7:39.3 | With so much peat that close, the most it could have been is about 1.4. |
-| who.7 | 7:46.7 | Put another way, a square kilometre near them started more burning than one further away: about two to three times over all the years, but less than twice in 2015, the worst season. |
-| who.8 | 8:01.2 | And two independent ways of placing a fire's start usually put it about 1.2 kilometres apart. So where a fire began is known only roughly. |
-| who.9 | 8:13.6 | On what kind of land? Of the kinds on the forestry and oil-palm maps, fire fell hardest on state production forest, land the state sets aside for timber. It covers 30 percent of the land in the study. If fire fell evenly, it would hold 30 percent of the fire detections. It held 40 percent. |
-| who.10 | 8:35.1 | Land that looks like oil palm, large plantations and small farms alike, had less fire than its share of the land. So did conservation and protection forest, kept for nature and for water. |
-| who.11 | 8:48.2 | These maps show where palm grows, not who holds a permit. So they show where fire fell, not on whose land. |
-| who.12 | 8:57.8 | In short: satellites can say where fire falls, and on what kind of land. Not who lit it. |
+| who.1 | 6:54.1 | Which leads to the next question: who is burning? Satellites cannot say. They show where land burned, not who lit the fire. |
+| who.2 | 7:03.6 | They are good at where: 88 percent of the land that burned in 2019 lay within a kilometre of a fire detection. |
+| who.3 | 7:11.8 | The study also asked whether fires on peat start near the canals and roads that open it up. |
+| who.4 | 7:18.3 | Most burned peat, 84 to 87 percent, burned in fires that started within a kilometre of one. But 71 percent of all peat lies that close anyway. |
+| who.5 | 7:31.7 | And two independent ways of placing a fire's start usually put it about 1.2 kilometres apart. So where a fire began is known only roughly. |
+| who.6 | 7:44.0 | On what kind of land? Of the kinds on the forestry and oil-palm maps, fire fell hardest on state production forest, land the state sets aside for timber. It covers 30 percent of the land in the study. If fire fell evenly, it would hold 30 percent of the fire detections. It held 40 percent. |
+| who.7 | 8:05.5 | Land that looks like oil palm, large plantations and small farms alike, had less fire than its share of the land. So did conservation and protection forest, kept for nature and for water. |
+| who.8 | 8:18.7 | These maps show where palm grows, not who holds a permit. So they show where fire fell, not on whose land. |
+| who.9 | 8:28.3 | In short: satellites can say where fire falls, and on what kind of land. Not who lit it. |
 
-Chapter runs 6:49.5 to 9:07.4.
+Chapter runs 6:51.3 to 8:37.9.
 
 ## 6. Didn't they fix this after 2015?
 
-*On screen:* The peat cut-away again: a canal block raises the water, a deep well brings it up. Provinces' works as columns, totals only. Then the same dryness for 2015 and 2026: two heaps of embers, 100 and 52; Sumatra 31, Kalimantan 64, West Kalimantan's range crossing 100. A stopwatch gaining two weeks. Then dams and wells against similar peat: more fire, a question mark. The works' condition as a block of tiles. In short card.
+*On screen:* The relief with the peat lit: draining, burning and new permits each shown and struck through under 'rules tightened'; provinces' works as columns, totals only. The peat cut-away again: a canal block raises the water, a deep well brings it up. Then the same dryness for 2015 and 2026: two heaps of embers, 100 and 52, with the one-year-against-one-year caption; how often it was that dry, as bars; southern Sumatra 31, Kalimantan 64, West Kalimantan's range crossing 100. Then dams and wells against similar peat: more fire, a question mark; the other comparisons, the villages season by season. The works' condition as a block of tiles. In short card, with the same caption.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| stop.1 | 9:10.2 | Didn't they fix this after 2015? Not fixed. Since peat holds so much of the fire, Indonesia set out to keep it wet. |
-| stop.2 | 9:20.0 | New rules banned draining and burning peat, and halted new permits on it. From 2015 to 2024, 30,084 works were built to rewet it, among them 17,488 deep wells and 12,412 canal blocks. |
-| stop.3 | 9:39.2 | A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires. And 1,055 villages joined a peat-care programme, to plan their land and watch for fire. |
-| stop.4 | 9:58.6 | Did it make a difference? The fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground. |
-| stop.5 | 10:08.3 | In 2026, peat as dry as in 2015 had about 52 percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between 1 August and 16 October, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level. |
-| stop.6 | 10:38.1 | The drop was larger on Sumatra's peat, to about 31 percent of 2015's level, than on Kalimantan's, about 64 percent. West Kalimantan's peat showed no clear drop. |
-| stop.7 | 10:52.5 | And in southern Sumatra and Kalimantan, fires took at least two weeks longer than in 2015 to take off once the ground dried, in two of the three later drought seasons. |
-| stop.8 | 11:04.9 | But did the rewetting do it? Places near the dams and wells did not burn less in 2019 than similar drained peat without them. They had more fire, for reasons this comparison cannot separate. |
-| stop.9 | 11:19.0 | Another study of the same works found 22 percent fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages. |
-| stop.10 | 11:37.3 | Of the works whose condition was recorded, about 67 percent were in good repair, and about 12 percent badly damaged. The agency that built them ended its term in 2024, and a new peat and mangrove agency got its head in October 2026. |
-| stop.11 | 11:56.0 | In short: at the same dryness, peat had about 52 percent as many fire detections. What did it is still an open question. |
+| stop.1 | 8:40.7 | Didn't they fix this after 2015? Not fixed. Since peat holds so much of the fire, Indonesia set out to keep it wet. |
+| stop.2 | 8:50.4 | New rules banned draining and burning peat, and halted new permits on it. From 2015 to 2024, 30,084 works were built to rewet it, among them 17,488 deep wells and 12,412 canal blocks. |
+| stop.3 | 9:09.6 | A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires. And 1,055 villages joined a peat-care programme, to plan their land and watch for fire. |
+| stop.4 | 9:29.1 | Did it make a difference? The fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground. |
+| stop.5 | 9:38.7 | In 2026, peat as dry as in 2015 had about 52 percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between 1 August and 16 October, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level. |
+| stop.6 | 10:08.5 | The drop was larger on Sumatra's peat, to about 31 percent of 2015's level, than on Kalimantan's, about 64 percent. West Kalimantan's peat showed no clear drop. |
+| stop.7 | 10:23.0 | But did the rewetting do it? Places near the dams and wells did not burn less in 2019 than similar drained peat without them. They had more fire, for reasons this comparison cannot separate. |
+| stop.8 | 10:37.1 | Another study of the same works found 22 percent fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages. |
+| stop.9 | 10:55.3 | Of the works whose condition was recorded, about 67 percent were in good repair, and about 12 percent badly damaged. The agency that built them ended its term in 2024, and a new peat and mangrove agency got its head in October 2026. |
+| stop.10 | 11:14.1 | In short: at the same dryness, peat had about 52 percent as many fire detections. What did it is still an open question. |
 
-Chapter runs 9:07.4 to 12:08.1.
+Chapter runs 8:37.9 to 11:26.1.
 
 ## 7. After the fire
 
-*On screen:* The study's land as a grid of squares; the 143 most-burned of 2015 and 2019 light up, about one in eleven. Then 2026's sparks fall: six of every ten land inside the lit squares, with a counter. Wood regrowing to a tenth to a seventh of the old forest's, a long ruler of sixty years beyond. A field of tiles of burned land, more than one in four flaring a second time. In short card.
+*On screen:* The study's land as a grid of squares; the 143 most-burned of 2015 and 2019 light up, then 2026's sparks fall, with a counter. One fire where the forest stood; regrowth year by year on a counter, a marker running along a sixty-year ruler; 10 to 15 percent of the old wood, the ruler run out to sixty years and more; a small line: the study's own recovery checks were set aside. A field of tiles of burned land: each burns once and cools, then about 28 percent flare again, one by one. In short card.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| after.1 | 12:10.9 | And does burned land recover? Slowly, by other researchers' measures, and the fire keeps returning to the same places. |
-| after.2 | 12:21.0 | Picture the land as a grid of squares, each about 28 kilometres across. Now mark the 143 squares that burned most in 2015 and 2019: about 9 percent of them. |
-| after.3 | 12:34.9 | In 2026, 59 percent of the fire detections landed back in those same squares. |
-| after.4 | 12:42.6 | Nine years after a single fire, one study found, regrowing peat swamp forest held only 10 to 15 percent of its original wood. It put recovery at 60 years or more, and centuries after repeated fire. |
-| after.5 | 13:01.1 | And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about 28 percent burned more than once. |
-| after.6 | 13:13.0 | The study tried to measure recovery itself, but its maps did not match a published count of how often peat burns closely enough. So it draws no conclusions of its own. |
-| after.7 | 13:25.0 | In short: fire keeps coming back to the same places, and, by other researchers' measures, recovery takes decades. |
+| after.1 | 11:28.9 | And does burned land recover? Slowly, by other researchers' measures, and the fire keeps returning to the same places. |
+| after.2 | 11:39.1 | Picture the land as a grid of squares, each about 28 kilometres across. Now mark the 143 squares that burned most in 2015 and 2019: about 9 percent of them. |
+| after.3 | 11:52.9 | In 2026, 59 percent of the fire detections landed back in those same squares. |
+| after.4 | 12:00.7 | Nine years after a single fire, one study found, regrowing peat swamp forest held only 10 to 15 percent of its original wood. It put recovery at 60 years or more, and centuries after repeated fire. |
+| after.5 | 12:19.1 | And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about 28 percent burned more than once. |
+| after.6 | 12:31.6 | In short: fire keeps coming back to the same places, and, by other researchers' measures, recovery takes decades. |
 
-Chapter runs 12:08.1 to 13:35.8.
+Chapter runs 11:26.1 to 12:42.4.
 
 ## 8. So, can the fires be stopped?
 
-*On screen:* The Earth from space again; the four questions come back on a board, each with its plain answer, as in the electric-car video. Then two heaps of embers at the same dryness, the smaller one glowing warm, 'what made the difference: still open'. Then what the record can't see. Then a province card, and the address. End card with the as-of line and credits.
+*On screen:* The Earth from space again; the four questions come back on a board, each with its plain answer. Then the hopeful fact: the study's map, its squares that hold peat lit; how often they were past the dryness mark, 2015's bar copied twice onto 2026's row; the fire detections there about level; one year against one year among the fifteen seasons; what made the difference: still open. Then what the record can miss. Then a province card; the next-day fire-risk map wiping in over the islands, the next day's fires falling on it; air traced back from Singapore, and the seven cities. The address. End card with the as-of line and credits.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 13:38.6 | So, can the fires be stopped? Not so far. |
-| close.2 | 13:43.3 | Why is the air smoky again? A strong El Niño dried the peat, and peat holds 46 to 49 percent of the fire detections. |
-| close.3 | 13:53.4 | Didn't they fix this after 2015? Not fixed: 2026 had the most fire detections since then. |
-| close.4 | 14:01.3 | Can't anyone see it coming? The dry year, yes. Which week a province's fires will take off, not yet. |
-| close.5 | 14:08.4 | Who is burning? Satellites cannot say. They show where, not who. |
-| close.6 | 14:16.7 | One hopeful fact: in 2026, peat as dry as in 2015 had about 52 percent as many fire detections. What made the difference is still open. |
-| close.7 | 14:29.3 | What the record can miss: small fires, and fires under thick cloud, smoke or underground. The 2026 season is counted to 16 October 2026, and Papua is not in this study. |
-| close.8 | 14:44.0 | On the website, find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the smoke over seven cities came from. |
-| close.9 | 15:01.8 | openstudy.id/fire. |
+| close.1 | 12:45.2 | So, can the fires be stopped? Not so far. |
+| close.2 | 12:49.9 | Why is the air smoky again? A strong El Niño dried the peat, and peat holds 46 to 49 percent of the fire detections. |
+| close.3 | 13:00.0 | Didn't they fix this after 2015? Not fixed: 2026 had the most fire detections since then. |
+| close.4 | 13:08.0 | Can't anyone see it coming? The dry year, yes. Which week a province's fires will take off, not yet. |
+| close.5 | 13:15.0 | Who is burning? Satellites cannot say. They show where, not who. |
+| close.6 | 13:23.3 | One hopeful fact: in 2026 the land that holds peat passed the dryness mark nearly twice as often as in 2015, and had about the same number of fire detections. One year against one year, so what made the difference is still open. |
+| close.7 | 13:40.6 | What the record can miss: small fires, and fires under thick cloud, smoke or underground. The 2026 season is counted to 16 October 2026, and Papua is not in this study. |
+| close.8 | 13:55.2 | On the website, find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the smoke over seven cities came from. |
+| close.9 | 14:13.1 | openstudy.id/fire. |
 
-Chapter runs 13:35.8 to 15:08.5.
+Chapter runs 12:42.4 to 14:19.8.
 
-**74 lines, 1892 words, 10,204 characters, 15:08 (timed from the recorded voice).**
+**69 lines, 1778 words, 9,599 characters, 14:19 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -190,6 +185,7 @@ Chapter runs 13:35.8 to 15:08.5.
 | an2_warn_2025 | Did the rule warn in 2025? | False | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | an2_warn_2026 | Did the rule warn in 2026? | False | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | an3_days | How much better than the calendar a signal had to date a province's fires, days | 7 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| an3_gain | How much better the best signal dated it than the calendar, days | 1.53846153846154 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | as_of | The fire record runs to | 2026-10-16 | satellite: NASA FIRMS, VIIRS on Suomi NPP, cleaned by the case's rules |
 | asmc26_d | ASMC's haze alerts in 2026 (Levels 1, 2 and 3) | 2026-07-10 / 2026-08-03 / 2026-08-26 | outside source, quoted and checked in context.json |
 | asmc26_top | ASMC's highest alert level | 3 | outside source, quoted and checked in context.json |
@@ -208,10 +204,6 @@ Chapter runs 13:35.8 to 15:08.5.
 | cpc26_d | The US Climate Prediction Center's El Niño Watch, 2026 | 2026-03-12 | outside source, quoted and checked in context.json |
 | cpc26_pct | Its chance of El Niño, percent | 62 | outside source, quoted and checked in context.json |
 | east_lon | The study area's eastern edge, degrees east | 119.0 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| fri_kal | Years between fires on Kalimantan's peat, the study's maps | 37.6 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| fri_kal_pub | The same, published | 28.0 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| fri_sum | Years between fires on Sumatra's peat, the study's maps | 53.23 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| fri_sum_pub | The same, published | 45.0 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | good | Works in good repair, where condition was recorded | 16092 | the peat agency's restoration records (PRIMS), totals only |
 | heavy_dmg | Heavily damaged | 2869 | the peat agency's restoration records (PRIMS), totals only |
 | hidden_text | NASA: satellites record fewer fires when they are most intense | NASA noted in September 2026 that when Indonesian fires are most intense, satellites can record fewer of them, because smoke, cloud, canopy and underground burning hide fires. | outside source, quoted and checked in context.json |
@@ -221,6 +213,8 @@ Chapter runs 13:35.8 to 15:08.5.
 | light_dmg | Lightly damaged | 5127 | the peat agency's restoration records (PRIMS), totals only |
 | nino_prev_d | The week of that earlier high | 2015-11-18 | NOAA CPC weekly OISST indices |
 | nino_prev_v | The weekly index's high before 2026, °C above normal | 3.0 | NOAA CPC weekly OISST indices |
+| nino_read_d | When the study's copy of NOAA's weekly Niño 3.4 table was saved | 2026-10-18 | NOAA CPC weekly OISST indices, the study's copy |
+| nino_wk_d | The week it was centred on | 2026-10-07 | NOAA CPC weekly OISST indices |
 | nino_wk_v | Niño 3.4 on the traditional weekly index, 2026's highest week, °C above normal | 3.3 | NOAA CPC weekly OISST indices |
 | palm_big_fire | Its share of the fire detections | 0.0408 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | palm_big_land | Land that looks like large oil-palm plantations: share of the land | 0.0772 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
@@ -233,7 +227,6 @@ Chapter runs 13:35.8 to 15:08.5.
 | pp3_a | Share of all peat within a kilometre of a canal or road | 0.7059084857223055 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp3_e_hi | The same, with first detections as starts | 1.236111402069492 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp3_e_lo | How much more often fires started near canals and roads than the land would suggest (atlas starts) | 1.1885335441094365 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pp3_km15_hi | The same, high | 1.4710717229565802 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp3_mark | The pull the study looked for (times as often) | 1.5 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp3_s_hi | The same, with first satellite detections as starts | 0.8725815280189511 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp3_s_lo | Share of burned peat from fires that started within a kilometre of a canal or road (burned-area atlas starts) | 0.8389959143524572 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
@@ -241,11 +234,13 @@ Chapter runs 13:35.8 to 15:08.5.
 | pp4b_km | How far apart two methods put a typical fire's start, km | 1.2278227876268175 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pp57_text | What PP 57/2016 bans | PP 57/2016, signed 2 December 2016, bans opening new land on peat until it is zoned, digging drains that dry peat, and burning peat. | outside source, quoted and checked in context.json |
 | pr1_before | Seasons before 2016 in the record | 4 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| pr1_share14 | Fire detections for each square-day past the dryness mark, whole year 2014, as a share of 2015's | 0.5125495712396869 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| pr1_share19 | Fire detections for each square-day past the dryness mark, whole year 2019, as a share of 2015's | 0.5601882989920761 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2 | Fire detections on peat in 2026 for each one on peat as dry in 2015 | 0.5222843464850144 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr2_cd15 | Peat as dry as the test compares: squares times days, 2015 | 7895 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| pr2_cd15 | Squares with peat past the dryness mark: squares times days, 1 August to 16 October 2015 | 7895 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2_cd26 | The same, 2026 | 14636 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr2_det15 | Fire detections on that peat, 2015 | 202752 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr2_det26 | Fire detections on that peat, 2026 | 196310 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| pr2_det15 | Fire detections in those squares on those days, 2015 | 202752 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
+| pr2_det26 | The same, 2026 | 196310 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2_hi | Its 95% range, high end | 0.6455586298382946 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2_kal | The same for Kalimantan's peat | 0.639643025798713 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2_kal_lo | Kalimantan's 95% range, low end | 0.5024923299550983 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
@@ -254,13 +249,6 @@ Chapter runs 13:35.8 to 15:08.5.
 | pr2_wk_hi | West Kalimantan's 95% range, high end | 1.8832365924472663 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr2_wk_lo | West Kalimantan's 95% range, low end | 0.7076719735107392 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pr3_lo | Fire near the dams and wells in 2019 against similar drained peat without them, 95% range, low end | 1.308707255261326 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_base | Compared with the season of | 2015 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_kal | Kalimantan passed | True | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_lag | How much later fires had to take off after the ground dried out, days | 14 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_nsum | Northern and central Sumatra passed | False | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_of | Of the later drought seasons | 3 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_seasons | In how many of the later drought seasons | 2 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
-| pr4_ssum | Southern Sumatra passed | True | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | prod_fire | Its share of the fire detections, 2012–2026 | 0.4044 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | prod_land | State production forest's share of the land in the study | 0.3023 | the study's own analysis (spec/revamp-2026-10.md), from the fire record, dryness, forecasts and land maps |
 | pupils_2026_m | Their pupils, millions | 1.43 | InfoPublik, 2026 |
@@ -318,8 +306,7 @@ Chapter runs 13:35.8 to 15:08.5.
 - ahead.2: warning: a month: fine for a dated fact, not as a stand-in for a season: March
 - ahead.3: warning: a month: fine for a dated fact, not as a stand-in for a season: April
 - ahead.5: warning: a month: fine for a dated fact, not as a stand-in for a season: July
-- who.7: warning: a sentence of 33 words (keep them straight and short)
 - stop.5: warning: a month: fine for a dated fact, not as a stand-in for a season: August
-- stop.10: warning: a month: fine for a dated fact, not as a stand-in for a season: October
+- stop.9: warning: a month: fine for a dated fact, not as a stand-in for a season: October
 - close.7: warning: a month: fine for a dated fact, not as a stand-in for a season: October
-- video: warning: estimated 15:08, past the aim of 13:00
+- video: warning: estimated 14:19, past the aim of 13:00
