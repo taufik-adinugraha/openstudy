@@ -91,7 +91,7 @@ export function cardHTML(e, LV, opts = {}) {
   const elec = e.electricity_pct != null ? `<div><dt>Households with electricity, survey</dt><dd><b>${e.electricity_pct.toFixed(1)}%</b></dd></div>` : "";
   const grow = e.growth_pct_yr != null ? `<div><dt>How fast its light grew, 2018 to 2025</dt><dd><b>${e.growth_pct_yr > 0 ? "+" : ""}${e.growth_pct_yr.toFixed(1)}%</b> <span>a year${e.well_observed ? "" : ", too often under cloud to be sure"}</span></dd></div>` : "";
   const hole = /hole/.test(e.spread ?? "") ? `<p class="fc-note">The building map has gaps here, so its people were placed with a second population map (GHS-POP).</p>` : "";
-  const moons = opts.moons !== false ? `<p class="fc-moon">The darkest nights come near a new moon. The next ones: ${newMoons(opts.now).map(dshort).join(", ")} (to within about a day).</p>` : "";
+  const moons = opts.moons !== false ? `<p class="fc-moon">Moonlight is least near a new moon, when the side of the Moon facing Earth is unlit. The next new moons: ${newMoons(opts.now).map(dshort).join(", ")} (to within about a day).</p>` : "";
   return `<header class="fc-h"><h3>${esc(e.name)}</h3><p>${esc(e.province ?? "")}</p></header>`
     + `<dl class="fc-stats">${dark}${elec}${grow}</dl>${hole}`
     + `<div class="fc-sky"><p class="fc-k">The sky where its people live</p><p class="fc-v">Artificial light adds ${added(e.sky_ratio)} <span>(${e.sky_mag.toFixed(2)} mag/arcsec²)</span></p>`
