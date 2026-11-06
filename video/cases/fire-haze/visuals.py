@@ -4,8 +4,10 @@ same dryness, the works by province, the squares that burned most in 2015 and 20
 case's own fire record, and it must give the published share). The one photograph is NASA's (public domain): smoke over Borneo
 on 1 September 2026."""
 import json
+import math
 import re
 import shutil
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +18,177 @@ VB = (0, 0, 1000.0, 387.1)
 PEAT_BOX = (94.5, -9.5, 119.5, 7.0)             # the peat picture's own box, laid on the relief (the study area and a margin)
 PEAT_PX = 24                                     # pixels per degree: a study square (a quarter of a degree) is six across
 
+# El Niño on the globe: NOAA OISST v2.1 (Final, NCEI; public domain), the daily sea-surface temperature anomalies of the 7 days centred
+# on the weekly Niño 3.4 peak (figures.json nino_wk_d), fetched from NOAA CoastWatch ERDDAP (assets-src/oisst-*/SOURCE.txt). Their
+# mean becomes an equirectangular picture laid on the globe (west edge -180°, north at the top): a diverging ramp, one hue an arm,
+# lighter the further from normal (the dataviz skill's rule for a dark ground: here the ocean); near normal it fades out, so the real
+# ocean shows; land and sea ice clear. The key in scenes.js draws the same stops.
+SST_DIR = "assets-src/oisst-2026-10-04-to-10"
+SST_NC = "oisst-v21-anom-ice-20261004-20261010.nc"
+SST_LIM = 4.0                                    # °C: the ramp's ends; stronger anomalies take the end colour
+SST_STOPS = [(-4, "#9cd2fb"), (-3, "#60abeb"), (-2, "#3a84ca"), (-1, "#2b639c"), (0, "#2c3742"),
+             (1, "#a83825"), (2, "#dc532d"), (3, "#f8824c"), (4, "#ffbc84")]
+# (OKLCH: cold hue 242-252, L 0.84/0.72/0.60/0.49; warm hue 32-58, L 0.50/0.62/0.73/0.85. Each arm passes the dataviz skill's
+#  validate_palette.js --ordinal --mode dark on the darkest ocean the globe shows, #163158: monotone, steps >= 0.06 apart, one hue,
+#  the step nearest normal 2.09:1 and 2.02:1 against it)
+SST_ALPHA = (0.10, 0.82, 0.5, 3.0)              # alpha = a0 + a1 * smoothstep(e0, e1, |anomaly|): near normal the ocean itself shows
+SST_W = 2880                                     # the picture's width (two pixels a quarter degree)
+SST_ISLAND = 40                                  # land patches smaller than this many squares are drawn as the sea around them
+
+
+def _lin(c):
+    c = np.asarray(c, np.float64)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def _enc(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def _oklab(rgb):                                 # sRGB 0..1 (..., 3) -> OKLab
+    r, g, b = np.moveaxis(_lin(rgb), -1, 0)
+    l = np.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m = np.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s = np.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return np.stack([0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                     0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s], -1)
+
+
+def _from_oklab(lab):
+    L, a, b = np.moveaxis(lab, -1, 0)
+    l, m, s = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return _enc(np.stack([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                          -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s], -1))
+
+
+def sst_ramp(v):
+    """The colour (sRGB 0..1) and alpha of each anomaly in v (°C), interpolated in OKLab between the stops."""
+    xs = np.array([s[0] for s in SST_STOPS], float)
+    labs = _oklab(np.array([[int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)] for _, h in SST_STOPS]))
+    v = np.clip(np.asarray(v, float), -SST_LIM, SST_LIM)
+    lab = np.stack([np.interp(v, xs, labs[:, k]) for k in range(3)], -1)
+    a0, a1, e0, e1 = SST_ALPHA
+    t = np.clip((np.abs(v) - e0) / (e1 - e0), 0, 1)
+    return _from_oklab(lab), a0 + a1 * t * t * (3 - 2 * t)
+
+
+def sst_texture(here, assets, F):
+    from scipy.io import netcdf_file
+    from scipy.ndimage import distance_transform_edt
+    src = here / SST_DIR / SST_NC
+    params = json.dumps({"stops": SST_STOPS, "alpha": SST_ALPHA, "lim": SST_LIM, "w": SST_W, "island": SST_ISLAND, "v": 4})
+    cache, meta_f = here / SST_DIR / "sst-anom.png", here / SST_DIR / "sst-anom.json"
+    with netcdf_file(src, "r", mmap=False) as f:
+        days = [str(np.datetime64(int(t), "s"))[:10] for t in f.variables["time"][:]]
+        lat, lon = f.variables["latitude"][:].astype(float), f.variables["longitude"][:].astype(float)
+        if not (meta_f.exists() and cache.exists() and json.loads(meta_f.read_text()).get("params") == params):
+            an = f.variables["anom"][:, 0].astype(np.float32); ic = f.variables["ice"][:, 0].astype(np.float32)
+            an[an < -9] = np.nan; ic[ic < -9] = np.nan
+        else:
+            an = None
+    assert days[3] == F["nino_wk_d"] and len(days) == 7, "the sea-surface file is not the 7 days centred on the weekly peak"
+    assert lat[0] < lat[-1] and abs(lon[0] + 179.875) < 1e-3, "the sea-surface grid is not the one this expects"
+    if an is not None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)              # (land: all seven days empty)
+            mean = np.nanmean(an, 0)                                     # the week's mean
+            ice = np.nan_to_num(np.nanmean(ic, 0))
+        la, lo = (lat >= -5) & (lat <= 5), (lon >= -170) & (lon <= -120)
+        box, w = mean[np.ix_(la, lo)], np.cos(np.radians(lat[la]))[:, None]
+        ok = ~np.isnan(box)
+        box_mean = float((box * w)[ok].sum() / (w * np.ones_like(box))[ok].sum())
+        sea = ~np.isnan(mean)
+        from scipy.ndimage import label
+        lab, n = label(~sea)                                             # small islands (a few quarter-degree squares) take the sea's
+        size = np.bincount(lab.ravel())                                  # colour around them: else every Pacific atoll is a pinhole
+        sea = sea | ((size[lab] < SST_ISLAND) & (lab > 0))
+        clear = np.clip((ice - 0.05) / 0.10, 0, 1)                       # sea ice from 15%: clear, as land is
+        has = ~np.isnan(mean)
+        v = np.where(has, mean, 0.0)
+        idx = distance_transform_edt(~has, return_distances=False, return_indices=True)      # land takes its nearest sea's value,
+        v = v[tuple(idx)]                                                                      # so the coast filters cleanly
+        rgb, a = sst_ramp(v)
+        a = a * sea * (1 - clear)
+        rgb, a = rgb[::-1], a[::-1]                                      # north at the top
+        H = SST_W // 2
+        up = lambda ch: np.asarray(Image.fromarray(ch.astype(np.float32), "F").resize((SST_W, H), Image.BICUBIC))
+        out = np.dstack([up(rgb[..., k]) for k in range(3)] + [up(a)])
+        img = Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+        img.save(cache, optimize=True)
+        meta_f.write_text(json.dumps({"params": params, "box_mean": round(box_mean, 3), "days": days}, indent=1))
+    meta = json.loads(meta_f.read_text())
+    assert abs(meta["box_mean"] - F["nino_wk_v"]) < 0.3, f"the map's Niño 3.4 mean ({meta['box_mean']}) is far from the weekly index ({F['nino_wk_v']})"
+    shutil.copyfile(cache, assets / "sst-anom.png")
+    return {"stops": [[s[0], s[1]] for s in SST_STOPS], "alpha": list(SST_ALPHA), "lim": SST_LIM, "from": days[0], "to": days[-1],
+            "box_mean": meta["box_mean"], "base": "1971–2000"}
+
+
+
+def fires_texture(cells, days, assets, w=4096, name="fires-2026.png", dots=False):
+    """The 2026 season's fire detections laid on the globe: every square with any, a glowing ember-orange speck, brighter with more
+    (on a log scale), the rest clear; equirectangular like the sea-surface picture."""
+    from scipy.ndimage import gaussian_filter
+    h = w // 2
+    tot = {}
+    for _, c, k in days:
+        tot[c] = tot.get(c, 0) + k
+    v = np.zeros((h, w), np.float32)
+    mx = np.log1p(max(tot.values()))
+    rng = np.random.default_rng(20261106)
+    for c, k in sorted(tot.items()):
+        lat, lon = cells[c]
+        if dots:                                                     # (seen close: points scattered in the square, more for more)
+            for _ in range(min(14, 1 + int(2 * math.log2(k + 1)))):
+                x = int((lon + rng.uniform(-0.125, 0.125) + 180) / 360 * w); y = int((90 - lat + rng.uniform(-0.125, 0.125)) / 180 * h)
+                v[y, x] = max(v[y, x], 0.55 + 0.45 * np.log1p(k) / mx)
+            continue
+        x0, x1 = int((lon - 0.125 + 180) / 360 * w), int(math.ceil((lon + 0.125 + 180) / 360 * w))
+        y0, y1 = int((90 - lat - 0.125) / 180 * h), int(math.ceil((90 - lat + 0.125) / 180 * h))
+        v[y0:y1, x0:x1] = np.maximum(v[y0:y1, x0:x1], (np.log1p(k) / mx) ** 1.6)
+    glow = np.clip(v + gaussian_filter(v, 1.3) * 0.7, 0, 1)
+    stops = np.array([[0.0, 0.62, 0.16, 0.06], [0.45, 0.94, 0.33, 0.10], [0.8, 1.0, 0.56, 0.22], [1.0, 1.0, 0.84, 0.52]])   # deep ember to hot
+    rgb = np.stack([np.interp(glow, stops[:, 0], stops[:, i]) for i in (1, 2, 3)], -1)
+    img = np.dstack([rgb, np.clip(0.1 + 1.1 * glow, 0, 1) * (glow > 0.01)])
+    Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA").save(assets / name, optimize=True)
+
+
+def board_textures(assets, kmband, W=1760, H=1280):
+    """who.3-4's peatland board, the 2D illustration's own curves at twice its size: canals and roads on peat (a), and the same
+    with their one-kilometre bands (b), to the same scale as the 2D picture it replaces (its band: kmband px wide on 880)."""
+    from PIL import ImageDraw
+    k = W / 880.0
+    curves = [[[960, 240], [1160, 220], [1360, 280], [1800, 230]], [[1000, 150], [1040, 340], [1020, 580], [1080, 790]], [[960, 530], [1200, 550], [1500, 480], [1800, 570]],
+              [[1500, 150], [1460, 340], [1540, 580], [1480, 790]], [[1180, 150], [1250, 300], [1240, 430], [1300, 530]]]
+    bez = lambda q, t: [(1 - t) ** 3 * q[0][i] + 3 * (1 - t) ** 2 * t * q[1][i] + 3 * (1 - t) * t * t * q[2][i] + t ** 3 * q[3][i] for i in (0, 1)]
+    pts = [[((x - 940) * k, (y - 150) * k) for x, y in (bez(q, j / 80) for j in range(81))] for q in curves]
+    rng = np.random.default_rng(20261106)
+    from scipy.ndimage import gaussian_filter
+    n = gaussian_filter(rng.random((H // 4, W // 4)), 3) ; n = (n - n.min()) / (n.max() - n.min())
+    n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)) / 255.0
+    base = np.stack([0.20 + 0.10 * n, 0.17 + 0.07 * n, 0.09 + 0.04 * n], -1)          # peat swamp, mottled
+    a = Image.fromarray((base * 255).astype(np.uint8), "RGB")
+    a.save(assets / "board-0.jpg", quality=90)                       # the peat alone, before its canals and roads are drawn
+    def lines(im):
+        d = ImageDraw.Draw(im)
+        for i, ps in enumerate(pts):
+            d.line(ps, fill=(185, 198, 211) if i % 2 else (44, 140, 184), width=int(round((5 if i % 2 else 7) * k)), joint="curve")
+            for x, y in (ps[0], ps[-1]):
+                r = (5 if i % 2 else 7) * k / 2; d.ellipse([x - r, y - r, x + r, y + r], fill=(185, 198, 211) if i % 2 else (44, 140, 184))
+        return im
+    lines(a).save(assets / "board-a.jpg", quality=90)
+    band = Image.new("L", (W, H), 0); db = ImageDraw.Draw(band)
+    r = kmband * k / 2                                               # a buffer: discs stamped all along each curve
+    for q in curves:
+        for j in range(401):
+            x, y = bez(q, j / 400); x, y = (x - 940) * k, (y - 150) * k
+            db.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    m = np.asarray(band, np.float32)[..., None] / 255.0 * 0.26
+    b = np.asarray(Image.fromarray((base * 255).astype(np.uint8), "RGB"), np.float32) / 255.0
+    b = b * (1 - m) + np.array([127, 233, 255]) / 255.0 * m
+    lines(Image.fromarray((np.clip(b, 0, 1) * 255).astype(np.uint8), "RGB")).save(assets / "board-b.jpg", quality=90)
+    near = float((np.asarray(band) > 127).mean())
+    return {"near": round(near, 3)}
 
 def build(video_dir, assets, F, cfg):
     here = Path(video_dir).resolve()
@@ -147,6 +320,14 @@ def build(video_dir, assets, F, cfg):
     land_peat = {"prod_mineral": tn("production_forest|mineral"), "prod_peat": tn("production_forest|peat"), "cons_peat": tn("conservation_protection_forest|peat")}
     assert land_peat["prod_mineral"][1] < 1 and land_peat["prod_peat"][0] > 3 and land_peat["cons_peat"][0] > 2.5, "the note on production forest's peat no longer matches the record"
     ck = byp["Central Kalimantan"]
+    sst = sst_texture(here, assets, F)
+    fires_texture(cells, SC["days"]["2026"], assets)
+    # one day's fire detections, for the satellite's pass: the season's busiest day in the record
+    d26 = sea["2026"]["daily"]; dmax = int(np.argmax(d26)); m0, dd0 = (int(x) for x in S["season_window"]["from"].split("-"))
+    import datetime as _dt
+    fday = (_dt.date(2026, m0, dd0) + _dt.timedelta(days=dmax)).isoformat()
+    fires_texture(cells, [r for r in SC["days"]["2026"] if r[0] == dmax], assets, name="fires-day.png", dots=True)
+    board = board_textures(assets, 154)
     cities = [[k.replace("_", " ").title(), round(v["lon"], 3), round(v["lat"], 3)] for k, v in REC.items()]
     return {
         "map": {"vb": list(VB), "provinces": provs},
@@ -164,8 +345,9 @@ def build(video_dir, assets, F, cfg):
         "enso": R["checks"]["AN-2"]["enso_baseline"],
         "ck": {"name": "Central Kalimantan", "code": code["Central Kalimantan"], "seasons": ck, "works": works[code["Central Kalimantan"]]},
         "cities": cities,
+        "sst": sst, "board": board, "fday": {"date": fday, "n": int(d26[dmax])},
         "credits": "Fire detections: NASA FIRMS (VIIRS on Suomi NPP), cleaned by the study · smoke over Borneo, 1 September 2026: NASA Earth "
-                   "Observatory, Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview · El Niño: NOAA CPC · warnings: NOAA CPC, BMKG, "
+                   "Observatory, Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview · El Niño: NOAA CPC · sea surface temperature: NOAA OISST v2.1 (NCEI), via NOAA CoastWatch ERDDAP · warnings: NOAA CPC, BMKG, "
                    "ASEAN Specialised Meteorological Centre · schools: InfoPublik · cost: World Bank, 2016 · dryness and its forecasts: Copernicus "
                    "Emergency Management Service and ERA5 (CC BY 4.0) · peat: PEATGRIDS (Widyastuti et al. 2025, CC BY 4.0), Global Forest Watch, the Forestry Ministry's peat units · works and villages: the "
                    "peat agency's records (PRIMS; BRGM, now BPGMN), totals · state forest: Kementerian Kehutanan SIGAP · oil palm: Descals et al. 2021 "

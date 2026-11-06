@@ -47,26 +47,8 @@
     src(t0, t1, "Seasonal dryness forecasts: Copernicus Emergency Management Service (CC BY 4.0) · the study's own ranking");
   }
   {
-    // the warning level set in advance: each season's 1 July forecast of September dryness on the peat, under the level fixed beforehand; none reaches it
-    const t0 = at("ahead.7", -0.3), t1 = at("ahead.8", -0.3), g = layer(t0, t1, "push"), m = scene(t0, t1, "push"), yrs = Object.keys(D.warn.fc).sort(), x0 = 960, w = 850, base = 740, lineY = 210, K = (base - lineY) / D.warn.level, tW = word("ahead.7", "level", -0.3), tB = word("ahead.7", "That", -0.2), tS = word("ahead.7", "So", -0.2);
-    const wl = svgEl("line", { x1: x0 - 20, x2: x0 + w, y1: lineY, y2: lineY, class: "warnline" }, g);
-    V.origin(wl, (x0 - 20) + " " + lineY); tl.fromTo(wl, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power2.out" }, tW);
-    say(g, x0 + w, lineY - 16, "the warning level this study set in advance", "warn-lab", "end", tW + 0.3);
-    yrs.forEach((yr, i) => { const x = x0 + i * (w / yrs.length) + 8, h = D.warn.fc[yr] * K, bad = D.bad[yr]; vb(g, x, base, 34, h, bad ? "fire" : "land", tB + i * 0.05, 0.8, { depth: 8 }); on(T(g, x + 17, base + 30, "’" + String(yr).slice(2), "yr-lab" + (bad ? " hot" : ""), "middle"), tB + i * 0.05, null, { in: 0.3 }); });
-    const nBad = Object.values(D.bad).filter(Boolean).length;
-    headline(m, "This study wrote down *its own rule*, in advance", LX, 118, { w: 760, size: 54, accent: "#FFB547", step: 0.05 }, t0 + 0.1, tS);
-    headline(m, "It would have warned of *none of the " + ["", "", "", "", "", "five"][nBad] + " worst*", LX, 118, { w: 760, size: 54, accent: HOT, step: 0.05 }, tS + 0.05, null);
-    tag(m, "", "<em>The study's own rule, written in October 2026 and tried on past seasons, not an agency's alarm. Bars: each season's 1 July forecast of how dry the peat would be in September. Orange: the five worst seasons. A simpler El Niño-only rule, reported beside it, caught " + D.enso.hits + " of the five, with " + D.enso.false_alarms + " false alarms</em>", LX, 330, word("ahead.7", "This", -0.1), null, { w: 720 });
-    means(m, "A smoke alarm set too high to ring", LX, 506, word("ahead.7", "Think", -0.2), null, { w: 720, kicker: "Think of" });
-    { const tT = word("ahead.7", "Think", -0.1), cx = 330, cy = 760, R0 = 150, P0 = (a, r) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)], arc = (a0, a1) => { const [x0, y0] = P0(a0, R0), [x1, y1] = P0(a1, R0); return "M" + x0 + " " + y0 + "A" + R0 + " " + R0 + " 0 0 1 " + x1 + " " + y1; }, d = svgEl("g", {}, g);
-      svgEl("path", { d: arc(180, 360), class: "dial-track small" }, d); svgEl("path", { d: arc(318, 360), class: "dial-red small" }, d);
-      const nd = svgEl("path", { d: "M" + (cx - 5) + " " + cy + "L" + cx + " " + (cy - R0 + 18) + "L" + (cx + 5) + " " + cy + "Z", class: "dial-needle" }, d); svgEl("circle", { cx, cy, r: 9, class: "dial-hub" }, d); V.origin(nd, cx + " " + cy);
-      on(d, tT, null, { in: 0.35 }); tl.fromTo(nd, { rotation: -88 }, { rotation: 36, duration: 1.2, ease: "power2.out" }, tT + 0.2); }
-    src(t0, t1, "Dryness forecasts: Copernicus Emergency Management Service (CC BY 4.0) · the warning level: the study's plan, set before the test");
-  }
-  {
     // each step held: forecast, dryness, fire; within a season, no signal a week better than the calendar
-    const t0 = at("ahead.8", -0.3), t1 = at("ahead.10", -0.3), m = scene(t0, t1, "push"), tW = at("ahead.9", -0.2), g = layer(t0, tW, "push"), tA = word("ahead.8", "drier", -0.2), tB = word("ahead.8", "matched", -0.2), Y0 = 300;
+    const t0 = at("ahead.7", -0.3), t1 = at("ahead.9", -0.3), m = scene(t0, t1, "push"), tW = at("ahead.8", -0.2), g = layer(t0, tW, "push"), tA = word("ahead.7", "drier", -0.2), tB = word("ahead.7", "matched", -0.2), Y0 = 300;
     headline(m, "Each step held up *on its own*", LX, 130, { w: 1400, size: 58, accent: "#8FE0A8", step: 0.05 }, t0 + 0.1, tW);
     // 1 the forecast: the fifteen seasons' two orders, small
     { const G1 = svgEl("g", {}, g), xL = 170, xR = 520, y0 = Y0, dy = 20; D.ranks.forEach(([yr, p, o]) => svgEl("path", { d: "M" + xL + " " + (y0 + (p - 1) * dy) + "C" + (xL + xR) / 2 + " " + (y0 + (p - 1) * dy) + " " + (xL + xR) / 2 + " " + (y0 + (o - 1) * dy) + " " + xR + " " + (y0 + (o - 1) * dy), class: "rk-line" }, G1)); on(G1, t0 + 0.4, null, { in: 0.5 }); say(g, (xL + xR) / 2, Y0 + 330, "The forecast", "heap-lab", "middle", t0 + 0.5); }
@@ -76,18 +58,18 @@
     heap(g, 1520, Y0 + 262, 90, tB, 200); say(g, 1520, Y0 + 330, "How much burned", "heap-lab", "middle", tB);
     [[640, tA], [1230, tB]].forEach(([x, t]) => { const a = svgEl("path", { d: "M" + (x - 56) + " " + (Y0 + 130) + "H" + (x + 56) + "M" + (x + 40) + " " + (Y0 + 116) + "L" + (x + 58) + " " + (Y0 + 130) + "L" + (x + 40) + " " + (Y0 + 144), class: "chain-arrow" }, g); on(a, t - 0.1, null, { in: 0.3 }); const ck = T(g, x, Y0 + 104, "✓", "ok-mark", "middle"); on(ck, t + 0.3, null, { in: 0.3 }); });
     tag(m, "Within a season", "No signal both rose reliably ahead of a province's fires and dated their start at least a week better than the calendar<em>The calendar: simply guessing each province's usual date</em>", LX, 120, tW + 0.2, null, { w: 1400, cls: "amber" });
-    means(m, "Nothing tested here can tell a province which week its fires will take off", LX, 336, word("ahead.9", "calendar", -0.3), null, { w: 1300 });
+    means(m, "Nothing tested here can tell a province which week its fires will take off", LX, 336, word("ahead.8", "calendar", -0.3), null, { w: 1300 });
     const rg = layer(tW, t1), yT = 700, xT = LX, wT = 1700, wkW = (F("an3_days") / 77) * wT, dd = SEA.y26.daily, mx = Math.max(...dd), xs = (i) => xT + (i / (dd.length - 1)) * wT, top = dd.map((v, i) => xs(i).toFixed(1) + " " + (yT - 6 - (v / mx) * 190).toFixed(1)), ridge = svgEl("path", { d: "M" + xs(0) + " " + (yT - 6) + "L" + top.join("L") + "L" + xs(dd.length - 1) + " " + (yT - 6) + "Z", class: "ridge" }, rg);
     tl.fromTo(ridge, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, tW + 0.2);
     svgEl("rect", { x: xT, y: yT, width: wT, height: 14, rx: 7, class: "pbar-bg" }, rg);
     say(rg, xT + wT, yT + 56, "2026's fire detections each day, all provinces, 1 August to 16 October", "small-c", "end", tW + 0.3);
-    const wb = svgEl("rect", { x: xT + 620, y: yT - 16, width: wkW, height: 46, rx: 8, class: "wk26" }, rg); on(wb, word("ahead.9", "week", -0.2), null, { in: 0.4 });
-    say(rg, xT, yT + 56, "One week: what a signal had to beat", "wk-lab hot", "start", word("ahead.9", "week", -0.1));
+    const wb = svgEl("rect", { x: xT + 620, y: yT - 16, width: wkW, height: 46, rx: 8, class: "wk26" }, rg); on(wb, word("ahead.8", "week", -0.2), null, { in: 0.4 });
+    say(rg, xT, yT + 56, "One week: what a signal had to beat", "wk-lab hot", "start", word("ahead.8", "week", -0.1));
     src(t0, t1, "The study's own tests: forecasts and dryness from Copernicus (CC BY 4.0); fire from NASA FIRMS");
   }
   {
-    const { t0, t1 } = inShort("ahead.10", { em: ["coming.", "not", "yet."], w: 840 });
-    const g = layer(t0, t1, "cut"), x0 = 1130, y0 = 330, tY = word("ahead.10", "dry", -0.1), tN = word("ahead.10", "not", -0.1);
+    const { t0, t1 } = inShort("ahead.9", { em: ["coming.", "not", "yet."], w: 840 });
+    const g = layer(t0, t1, "cut"), x0 = 1130, y0 = 330, tY = word("ahead.9", "dry", -0.1), tN = word("ahead.9", "not", -0.1);
     on(block(g, x0, y0, 150, 110, "peat", { depth: 12 }), tY, null, { y: 12, in: 0.4 }); on(svgEl("rect", { x: x0, y: y0, width: 150, height: 56, fill: "#B08A52" }, g), tY + 0.2, null, { in: 0.4 });
     { const ck = T(g, x0 + 200, y0 + 70, "✓", "ok-mark", "middle"); on(ck, tY + 0.4, null, { in: 0.3 }); } say(g, x0 + 240, y0 + 66, "A dry year", "lbl3", "start", tY + 0.3);
     const yW = 560, cellW = 19; for (let d = 0; d < 7; d++) on(svgEl("rect", { x: x0 + d * cellW + 8, y: yW, width: cellW - 3, height: 70, rx: 3, class: "daycell" }, g), tN - 0.5 + d * 0.04, null, { in: 0.25 });
@@ -125,24 +107,30 @@
   {
     // canals and roads through peat: their one-kilometre bands cover most of the peat; the fire starts fall inside; the pull, on a dial
     const t0 = at("who.3", -0.3), t1 = at("who.5", -0.3), g = layer(t0, t1, "push"), m = scene(t0, t1, "push"), x0 = 940, y0 = 150, W = 880, H = 640, tB = word("who.4", "71", -0.6), tD = word("who.4", "84", -0.3);
-    svgEl("rect", { x: x0, y: y0, width: W, height: H, rx: 20, class: "peatland" }, g);
-    svgEl("rect", { x: x0, y: y0, width: W, height: H, rx: 20 }, svgEl("clipPath", { id: "peat-clip" }, DEFS));
-    say(g, x0 + W - 18, y0 + H + 28, "Illustration to scale. Pale bands: within a kilometre, " + pc(F("pp3_a")) + "% of the land. Dots: fires' starts", "small-c", "end", tB + 0.2);
-    const cg = svgEl("g", { "clip-path": "url(#peat-clip)" }, g);
-    const lines = ["M960 240C1160 220 1360 280 1800 230", "M1000 150C1040 340 1020 580 1080 790", "M960 530C1200 550 1500 480 1800 570", "M1500 150C1460 340 1540 580 1480 790", "M1180 150C1250 300 1240 430 1300 530"];
-    const bands = lines.map((d) => svgEl("path", { d, class: "kmband" }, cg)), ls = lines.map((d, i) => svgEl("path", { d, class: i % 2 ? "road" : "canal2" }, cg));
-    ls.forEach((l, i) => draw(l, word("who.3", "canals", -0.2) + i * 0.15, 0.9));
-    bands.forEach((b) => tl.fromTo(b, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, tB));
+    // the board in 3D: the peat, then its canals and roads drawn on (on "canals"), then their one-kilometre bands (on "71"); the fires'
+    // starts rise from it as columns of light on "84": the same 40 the 2D illustration had (the same draws), 34 of them within a
+    // kilometre; the camera comes down low among them, then back up over the bands
+    say(g, LX, 726, "Illustration, to scale. Pale bands: within a kilometre", "small-c", "start", tB + 0.2); say(g, LX, 760, "Columns of light: where fires started", "small-c", "start", tD + 0.4);
     const CB = [[[960, 240], [1160, 220], [1360, 280], [1800, 230]], [[1000, 150], [1040, 340], [1020, 580], [1080, 790]], [[960, 530], [1200, 550], [1500, 480], [1800, 570]], [[1500, 150], [1460, 340], [1540, 580], [1480, 790]], [[1180, 150], [1250, 300], [1240, 430], [1300, 530]]], PTS = CB.flatMap((q) => Array.from({ length: 61 }, (_, i) => V.bez(q, i / 60))), far = (x, y) => Math.min(...PTS.map(([a, b]) => Math.hypot(x - a, y - b)));
-    for (let i = 0; i < 40; i++) { const near = i % 20 < 17; let x, y; do { x = 960 + rnd() * 840; y = 170 + rnd() * 600; } while (near ? far(x, y) > 70 : far(x, y) < 84);    // 34 of 40 inside the bands: 85 of every 100
-      const d = svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 6, class: "start-dot" }, g); tl.fromTo(d, { autoAlpha: 0, y: -30 }, { autoAlpha: 1, y: 0, duration: 0.3 }, tD + i * 0.035); }
+    const starts = []; for (let i = 0; i < 40; i++) { const near = i % 20 < 17; let x, y; do { x = 960 + rnd() * 840; y = 170 + rnd() * 600; } while (near ? far(x, y) > 70 : far(x, y) < 84); starts.push([x, y]); }   // 34 of 40 inside the bands: 85 of every 100
+    const BW = 8.8, BH = 6.4, toB = ([x, y]) => [((x - x0) / W - 0.5) * BW, ((y - y0) / H - 0.5) * BH], tCn = word("who.3", "canals", -0.2);
+    const B1 = addU({ kind: "photo", a: "t-board-0", b: "t-board-a", wipe: 0, x: 0, y: 0.13, z: BH / 2 + 0.14, w: BW, h: BH, tilt: 90, on: 1, bright: 1.05 }, t0, tB);
+    const B2 = addU({ kind: "photo", a: "t-board-a", b: "t-board-b", wipe: 0, x: 0, y: 0.13, z: BH / 2 + 0.14, w: BW, h: BH, tilt: 90, on: 1, bright: 1.05 }, tB, t1 + 0.1);
+    tl.to(B1, { wipe: 1, duration: 1.4, ease: "power1.inOut" }, tCn);
+    tl.to(B2, { wipe: 1, duration: 1.2, ease: "power1.inOut" }, tB + 0.05);
+    const STs = addU({ kind: "bars", bars: starts.map((q) => { const [x, z] = toB(q); return { x, z, w: 0.09, d: 0.09, h: 0.85, style: "rkAmber", grow: 0, laser: true, zap: 0 }; }) }, t0, t1 + 0.1);
+    STs.bars.forEach((b, i) => { const t = tD + i * 0.035; tl.to(b, { grow: 1, duration: 0.5, ease: "power2.out" }, t); zap3(b, t, 0.5); });
+    shot(t0, t1, { tx: 0, ty: 0, tz: 0.2, dist: 19, az: -14, el: 56, shiftX: 0.2, shiftY: 0.0 }, { fin: 0.6, fout: 0.45 });
+    move(t0, tCn + 1.6 - t0, { az: -6, el: 50, dist: 18 });
+    move(tD - 0.3, 2.6, { az: 22, el: 24, dist: 19.5, ty: 0.5 });
+    move(tB - 0.2, Math.max(1, t1 - tB - 0.4), { az: 6, el: 50, dist: 19.5, ty: 0 });
     tag(m, "", "<span class='s-canal'>Canals</span> and <span class='s-road'>roads</span> on the peat", LX, 150, t0 + 0.3, null, { w: 720 });
     const HG = 92, Y1 = 330, Y2 = 540, KK = 640;
     tag(m, "", "Burned peat, in fires that started within a kilometre of one", LX, Y1 - 44, tD, null, { w: 760, cls: "small-tag" });
-    hb(g, LX, Y1, KK * F("pp3_s_lo"), HG - 34, "fire", tD + 0.1, 0.9, { depth: 10 }); hb(g, LX + KK * F("pp3_s_lo"), Y1, KK * (F("pp3_s_hi") - F("pp3_s_lo")), HG - 34, "range coral", tD + 0.9, 0.3, { depth: 10, plain: true });
+    hb(g, LX, Y1, KK * F("pp3_s_lo"), HG - 34, "fire", tD + 0.1, 0.9); hb(g, LX + KK * F("pp3_s_lo"), Y1, KK * (F("pp3_s_hi") - F("pp3_s_lo")), HG - 34, "range coral", tD + 0.9, 0.3, { plain: true });
     say(g, LX + KK * F("pp3_s_hi") + 24, Y1 + 42, pc(F("pp3_s_lo")) + " to " + pc(F("pp3_s_hi")) + "%", "mid amber", "start", tD + 0.8);
     tag(m, "", "All peat within a kilometre of one, burned or not", LX, Y2 - 44, tB + 0.2, null, { w: 760, cls: "small-tag" });
-    hb(g, LX, Y2, KK * F("pp3_a"), HG - 34, "land", tB + 0.3, 0.9, { depth: 10 });
+    hb(g, LX, Y2, KK * F("pp3_a"), HG - 34, "land", tB + 0.3, 0.9);
     say(g, LX + KK * F("pp3_a") + 24, Y2 + 42, pc(F("pp3_a")) + "%", "mid", "start", tB + 1.0);
     tag(m, "", "It lies that close anyway", LX, Y2 + 86, word("who.4", "anyway", -0.3), null, { w: 700 });
     src(t0, t1, "Illustration · canals: Dadap et al. 2021, 2017 imagery (CC BY 3.0) · roads: © OpenStreetMap, ODbL, October 2026 · both used for every season · starts: Global Fire Atlas (Andela et al.), CC BY 4.0, and first detections");
@@ -219,14 +207,14 @@
     on(box(m, "q-chip", LENS("#9fdbe8") + "<span>On what kind of land?</span>", LX, 100), t0 + 0.15, null, { y: 10, in: 0.35 });
     headline(m, "Fire fell hardest on *state production forest*", LX, 176, { w: 1500, size: 52, accent: "#FF9A4A", step: 0.05 }, word("who.9", "Fire", -0.2), null);
     tag(m, "", "<em>Land the state sets aside for timber, or to convert. \"Hardest\" among the kinds on the forestry and oil-palm maps. The extra fire is on its peat: on other soil it held less than its share</em>", LX, 250, word("who.9", "state", 0.2), null, { w: 1500 });
-    [Y1, Y2].forEach((y) => on(block(g, X0, y, 1500, H1, "track", { depth: 14 }), t0 + 0.3, null, { in: 0.4 }));
+    [Y1, Y2].forEach((y) => on(block(g, X0, y, 1500, H1, "track"), t0 + 0.3, null, { in: 0.4 }));
     tag(m, "", "Its share of the land in the study", X0, Y1 - 44, t0 + 0.4, null, { w: 760, cls: "small-tag" });
-    hb(g, X0, Y1, KK * F("prod_land"), H1, "land", tC + 0.1, 0.9, { depth: 14 });
+    hb(g, X0, Y1, KK * F("prod_land"), H1, "land", tC + 0.1, 0.9);
     say(g, X0 + KK * F("prod_land") + 36, Y1 + 52, pc(F("prod_land")) + "%", "huge", "start", tC + 0.8);
     tag(m, "", "Its share of the fire detections", X0, Y2 - 44, t0 + 0.5, null, { w: 760, cls: "small-tag" });
     const dashX = X0 + KK * F("prod_land");
-    on(block(g, X0, Y2, KK * F("prod_land"), H1, "track", { depth: 14 }), tI, tH + 0.5, { in: 0.4 });
-    hb(g, X0, Y2, KK * F("prod_fire"), H1, "fire", tH, 1.0, { depth: 14 });
+    on(block(g, X0, Y2, KK * F("prod_land"), H1, "track"), tI, tH + 0.5, { in: 0.4 });
+    hb(g, X0, Y2, KK * F("prod_fire"), H1, "fire", tH, 1.0);
     const dl = svgEl("line", { x1: dashX, x2: dashX, y1: Y2 - 30, y2: Y2 + H1 + 28, class: "dashline" }, g); on(dl, tI + 0.1, null, { in: 0.3 });
     say(g, dashX + 12, Y2 + H1 + 46, "if fire fell evenly: " + pc(F("prod_land")) + "%", "therm-reflab", "start", tI + 0.3);
     say(g, X0 + KK * F("prod_fire") + 36, Y2 + 52, pc(F("prod_fire")) + "%", "huge amber", "start", word("who.9", "40", -0.1));
@@ -238,7 +226,7 @@
     tag(m2, "", "<em>On its own peat, conservation and protection forest held about " + Math.round(D.land_peat.cons_peat[1]) + " times its share of the land</em>", LX, 350, word("who.10", "conservation", -0.2), at("who.11", -0.2), { w: 700 });
     kinds.forEach(([k, name, w], i) => { const y = yy0 + i * dy, t = word("who.10", w, -0.3);
       say(g2, xx, y - 26, name, "land-name", "start", t);
-      hb(g2, xx, y, K2 * F(k + "_land"), 34, "land", t + 0.05, 0.7, { depth: 8, sparks: 2 }); hb(g2, xx, y + 54, K2 * F(k + "_fire"), 34, "fire", t + 0.45, 0.7, { depth: 8, sparks: 2 });
+      hb(g2, xx, y, K2 * F(k + "_land"), 34, "land", t + 0.05, 0.7, { sparks: 2 }); hb(g2, xx, y + 54, K2 * F(k + "_fire"), 34, "fire", t + 0.45, 0.7, { sparks: 2 });
       say(g2, xx + K2 * F(k + "_land") + 20, y + 26, pc(F(k + "_land")) + "%", "land-num", "start", t + 0.6); say(g2, xx + K2 * F(k + "_fire") + 20, y + 80, pc(F(k + "_fire")) + "%", "land-num fire", "start", t + 1.0); });
     const tP = at("who.11", -0.2);
     headline(m2, "The maps show where palm grows, *not who holds a permit*", LX, 118, { w: 680, size: 46, accent: HOT, step: 0.05 }, tP + 0.1, null);
