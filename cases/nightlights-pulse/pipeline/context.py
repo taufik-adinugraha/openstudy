@@ -203,6 +203,16 @@ SOURCES = [
     {"id": "detik-bali-pln-2024", "name": "detikBali, Beban puncak listrik saat Nyepi di Bali 919 MW, tak ada pemadaman, 5 March 2024",
      "url": "https://www.detik.com/bali/bisnis/d-7226222/beban-puncak-listrik-saat-nyepi-di-bali-919-mw-tak-ada-pemadaman",
      "what": "How much Bali's electricity demand falls on Nyepi, in PLN's words", "terms": "Cited"},
+    # Industry, and the Moon
+    {"id": "iwip-about", "name": "PT Indonesia Weda Bay Industrial Park (IWIP), About IWIP, the company's own website, read "
+     "6 November 2026", "url": "https://iwip.co.id/en/about-iwip/",
+     "what": "Where the Weda Bay industrial park is, and that it is built on nickel", "terms": "Cited"},
+    {"id": "usno-moon-phases", "name": "U.S. Naval Observatory, Astronomical Applications Department, Phases of the Moon and "
+     "Percent of the Moon Illuminated, read 6 November 2026", "url": "https://aa.usno.navy.mil/faq/moon_phases",
+     "what": "How much of the Moon's face is lit at new moon and at full moon", "terms": "Cited"},
+    {"id": "nasa-moon-phases", "name": "NASA Science, Moon Phases, read 6 November 2026",
+     "url": "https://science.nasa.gov/moon/moon-phases/",
+     "what": "Moonlight is reflected sunlight; at new moon the Moon's night side faces Earth", "terms": "Cited"},
     # Electricity access
     {"id": "esdm-lkj-2024", "name": "Ministry of Energy and Mineral Resources (ESDM), Directorate General of Electricity, Laporan "
      "Kinerja (performance report) 2024",
@@ -236,6 +246,20 @@ def q(key: str, source: str, file: str, quote: str, en: str | None = None) -> di
 # normalisation the check allows: odd spellings, line-break artefacts and typos in the sources are kept as they are,
 # and a sentence broken by a page or line number is quoted in pieces.
 QUOTES = [
+    # --- Industry, and the Moon
+    q("iwip-location", "iwip-about", "iwip-about-2026-11-06.txt",
+      "Indonesia Weda Bay Industrial Park (IWIP) is an integrated industrial area for heavy metal processing located in Lelilef "
+      "Village, Weda District, Central Halmahera Regency, North Maluku Province."),
+    q("iwip-nickel", "iwip-about", "iwip-about-2026-11-06.txt", "To build world-class Nickel based industrial park"),
+    q("moon-new-unlit", "usno-moon-phases", "usno-moon-phases-2026-11-06.txt",
+      "New Moon - The Moon's unilluminated side is facing the Earth. The Moon is not visible (except during a solar eclipse)."),
+    q("moon-percent", "usno-moon-phases", "usno-moon-phases-2026-11-06.txt",
+      "At New Moon the percent illuminated is 0; at First and Last Quarters it is 50%; and at Full Moon it is 100%."),
+    q("moon-reflected", "nasa-moon-phases", "nasa-moon-phases-2026-11-06.txt",
+      'The Moon does not make its own light. "Moonlight" is actually reflected sunlight.'),
+    q("moon-new-night-side", "nasa-moon-phases", "nasa-moon-phases-2026-11-06.txt",
+      "New Moon This is the invisible phase of the Moon, with the illuminated side of the Moon facing the Sun and the night side "
+      "facing Earth."),
     # --- Indonesia's rules
     q("premadi-2023", "detik-bosscha-2023", "detik-bosscha-2023.txt",
       "Di Indonesia belum ada aturan khusus, meskipun sebenarnya sudah ada peraturan gubernur dan presiden tentang perlindungan "
@@ -1072,6 +1096,24 @@ BOATS = {
     "source": "lumban-gaol-2019", "quotes": ["boats-counts", "boats-data", "boats-significant", "boats-published"],
 }
 
+# The fastest-brightening regency's industrial park, in the park's own words
+INDUSTRY = {
+    "weda_bay": {
+        "wording": "The Indonesia Weda Bay Industrial Park (IWIP) is in Lelilef Village, Weda District, Central Halmahera Regency, "
+                   "North Maluku. The company describes it as an integrated industrial area for heavy metal processing, built to "
+                   "be a nickel-based industrial park.",
+        "source": "iwip-about", "quotes": ["iwip-location", "iwip-nickel"]},
+}
+
+# When moonlight is least: what the dark-sky finder's advice on the moon rests on
+MOON = {
+    "figures": {"lit_at_new_moon_pct": 0, "lit_at_full_moon_pct": 100},
+    "wording": "Moonlight is sunlight reflected off the Moon. At new moon, the side of the Moon facing Earth is unlit: 0% of its "
+               "disk is lit, against 100% at full moon.",
+    "sources": ["usno-moon-phases", "nasa-moon-phases"],
+    "quotes": ["moon-new-unlit", "moon-percent", "moon-reflected", "moon-new-night-side"],
+}
+
 BENCHMARK = {
     "name": "High Resolution Electricity Access (HREA)", "licence": "CC BY 4.0",
     "figures": {"version": 1.1, "first_year": 2013, "last_year": 2020, "countries": 115},
@@ -1098,7 +1140,8 @@ GLOSSARY = {
 
 GROUPS = {"indonesia_rules": INDONESIA_RULES, "bosscha": BOSSCHA, "timau": TIMAU, "laws_abroad": LAWS_ABROAD,
           "darksky": DARKSKY, "effects": EFFECTS, "sky_atlas": SKY_ATLAS, "nyepi": NYEPI,
-          "electrification": ELECTRIFICATION, "boats": BOATS, "benchmark": BENCHMARK, "glossary": GLOSSARY}
+          "electrification": ELECTRIFICATION, "boats": BOATS, "benchmark": BENCHMARK, "glossary": GLOSSARY,
+          "industry": INDUSTRY, "moon": MOON}
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -1263,6 +1306,8 @@ def main() -> None:
         "nyepi": nyepi,
         "electrification": _resolve(ELECTRIFICATION),
         "boats": boats,
+        "industry": _resolve(INDUSTRY),
+        "moon": _resolve(MOON),
         "benchmark": _resolve(BENCHMARK),
         "glossary": _resolve(GLOSSARY),
         "sources": SOURCES,

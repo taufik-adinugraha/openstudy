@@ -521,7 +521,7 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
         <p>Gas flares, burning off unwanted gas at oil and gas fields, make about {pc(FL.national_share)} of the light seen over Indonesia:
           light from flames, not lamps.</p>
         <p>Industry adds its own light in places. Since {Y0}, no regency the satellite saw clearly has brightened faster than
-          {" "}{place(FAST[0].name)} ({FAST[0].name}), home of the Weda Bay nickel industrial park: its light grew about
+          {" "}{place(FAST[0].name)} ({FAST[0].name}), home of the Weda Bay nickel industrial park <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>: its light grew about
           {" "}{f(FAST[0].growth_pct_yr, 0)}% a year.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where the light grew fastest</span>
@@ -660,8 +660,9 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
         <p>From central Jakarta, the nearest truly dark sky is about {about(JKT.truly_dark_km)} km away, in {JKT.truly_dark_in}, at the western tip
           of Java. From Yogyakarta, it is about {about(YOG.truly_dark_km)} km, in {YOG.truly_dark_in}, at the island's eastern end.
           {baliMadura ? " On Bali and on Madura, the study's map finds no truly dark sky at all." : ""}</p>
-        <p>The clearest nights come in the dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians. The darkest
-          nights come near a new moon. Distances are in a straight line: check the road, the weather and local advice before you go.</p>
+        <p>The clearest nights come in the dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians. Moonlight
+          is least near a new moon, when the side of the Moon facing Earth is unlit. <span class="srcin">({cites(CX.moon.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
+          {" "}Distances are in a straight line: check the road, the weather and local advice before you go.</p>
         <Finder levels={LEVELS_FINDER} initial="Kota Jakarta Pusat" />
         <details class="data">
           <summary>{DS.cities.length} big cities: their sky and the nearest dark skies</summary>

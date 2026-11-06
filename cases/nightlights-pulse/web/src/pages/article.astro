@@ -721,7 +721,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
             Nightfire flare sites (<a href="#ref-elvidge">Elvidge &amp; Zhizhin 2021</a>).</figcaption>
         </figure>
         <p>Industry adds its own light. Since {Y0}, no regency the satellite saw clearly has brightened faster than {place(FAST[0].name)}
-          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
+          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
         <p>At sea, {f(SEA.lit_sea_km2, 0)} km² more than 3 km offshore was lit above 1 nW/cm²/sr in {D.year}, inside the study's frame. Only
           {" "}{f(SEA.lit_sea_in_eez_km2, 0)} km² of it is inside Indonesia's exclusive economic zone, {f(SEA.java_sea_km2, 0)} km² of that in
           the Java Sea; {pc(SEA.south_china_sea_share_of_sea_light)} of the sea's light is in the South China Sea outside it, and the records
@@ -838,7 +838,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           {" "}{about(JKT.truly_dark_km)} km away, in {JKT.truly_dark_in}, at the western tip of Java; from Yogyakarta, about
           {" "}{about(YOG.truly_dark_km)} km, in {YOG.truly_dark_in}, at the island's eastern end. {NODARK.regencies} regencies, home to
           {" "}{mil(NODARK.people, 1)} people, have none on their island, among them all of Bali and Madura. The clearest nights come in the
-          dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians, and the darkest nights come near a new moon.
+          dry season: {CLEAR_TOP} is the clearest month for {pc(CLEAR_SHARE)} of Indonesians. Moonlight is least near a new moon, when the
+          side of the Moon facing Earth is unlit. <span class="srcin">({cites(CX.moon.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
           The <a href={`${CASE_BASE}/#find`}>finder on the main page</a> gives the nearest sky at each level for every regency, with
           directions.</p>
       </section>
