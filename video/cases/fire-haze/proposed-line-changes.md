@@ -1,0 +1,12 @@
+# Fire and haze: second round of spoken changes, after the fact-check of 5 November 2026 evening (APPROVED by the owner 2026-11-06: "1. A 2. A 3. OK"; who.7 as worded here; 15:18 with the opening accepted)
+
+The first round (below this block in git history of this file's earlier text) was approved and recorded. Every claim here was checked against the records.
+
+- who.5: So fires that started near canals and roads burned about 1.2 times as much peat as the land alone would suggest. (PP-3's S and E are weighted by burned peat, place_pp3.py; "as often" reads as a count of fires)
+- who.7: Put another way, a square kilometre near them started more burning than one further away: about two to three times over all the years, but less than twice in 2015, the worst season. (per km2 at 1 km pooled 2012-2025: 2.17, 2.85; in 2015 alone 1.19, 1.47; at 0.5 km 1.42, 2.02; at 2 km 4.95, 5.20; 2019 Sentinel-2 burned land 1.59)
+- stop.5: In 2026, peat as dry as in 2015 had about 52 fire detections for every 100 in 2015: about half as many, for each square with peat, on each day it was that dry. But between 1 August and 16 October, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level. (PR-2 counts every detection in the 471 28-km squares holding any peat; 196,310 is more than all 2026 detections on mapped peat, 162,336 to 172,424. The window is 1 Aug to 16 Oct; over each whole record so far 2015 has 12,069 square-days and 283,245 detections, 2026 has 14,659 and 196,338)
+- stop.9: Another study of the same works found 22 percent fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages. (the word rule; PR-5 counts detections)
+- ahead.7: This study also wrote down its own simple rule in advance: warn if the 1 July forecast reaches a fixed level of dryness. That level was never reached, not even in 2015. So the rule would have warned of none of the five worst. Think of a smoke alarm set too high to ring. ("Here is why" follows 2012's rank and explains nothing about it)
+- peat.7: In short: peat is a small part of the land and about half the fire detections. Kept wet, it's normally too wet for fire to spread underground. (NASA's sentence says underground)
+
+Scene anchors already fit these words; who.7 still needs its 2015 note added once approved. The page takes the same wording.

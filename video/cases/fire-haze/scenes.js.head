@@ -1,0 +1,306 @@
+/* The haze keeps coming back. Can it be stopped? The pictures, cued to the narration: every scene starts and ends on a
+ * line (V.at, V.end) or a spoken word (V.word), so the screen follows the voice; every figure comes from figures.json (V.F) or the
+ * case's records through visuals.py (V.D). Deterministic only: no clock, no Math.random, no callbacks while seeking. Pictures stay
+ * between y 100 and 820; the left margin is x 110. On-screen source lines say where each figure comes from.
+ * Word rules: "fire detections" for a count; satellites show where land burned, not who lit the fire; land counts are totals for the
+ * whole study; El Niño's index named wherever a value is shown; dams, wells, villages not shown to be the reason.
+ */
+(function () {
+  const V = window.V, S = V.S, tl = V.tl, D = V.D, $ = V.$;
+  const { at, end, word, F, nf, dec, scene, layer, box, T, svgEl, el, on, off, win, fade, pop, grow, draw, headline, hero, callout, label, image, kinetic, addU, label3d, laserBar, COL, rgba, mix, gmod, zap3 } = V;
+  const LX = 110, RX = 1810, END = (c) => V.chap(c).end;
+  const D3 = V.d3(), U = D3.studio, SP = D3.space, ST = D3.sat, RL = D3.relief;
+  const rnd = V.rng(20261105);
+  const pc = (x) => Math.round(x * 100);
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dayMonth = (iso) => { const [, m, d] = iso.split("-").map(Number); return d + " " + MON[m - 1]; };
+  const longDate = (iso) => dayMonth(iso) + " " + iso.slice(0, 4);
+  const md = (s) => { const [m, d] = s.split("-").map(Number); return d + " " + MON[m - 1]; };
+
+  // ── grounds and openers ──
+  V.atmosphere({
+    hook: { base: ["#02040B", "#08101E"], a: "#13305E", b: "#5A2A12", motes: "star" },
+    season: { base: ["#07060A", "#170E0A"], a: "#5A2A12", b: "#123A4A", motes: "ember" },
+    peat: { base: ["#0A0805", "#1B140A"], a: "#4A3A14", b: "#3A1E10", motes: "ember" },
+    ahead: { base: ["#0D0906", "#20160C"], a: "#6A4416", b: "#2A2A3A", motes: "haze" },
+    who: { base: ["#03050C", "#0A1222"], a: "#173A6A", b: "#4A2410", motes: "dust" },
+    stop: { base: ["#04080D", "#0E1822"], a: "#1E4A6A", b: "#2A3A2A", motes: "dust" },
+    after: { base: ["#060A08", "#121C16"], a: "#2A5A3A", b: "#3A3A2A", motes: "dust" },
+    close: { base: ["#02040B", "#060E20"], a: "#5A3A16", b: "#164A72", motes: "star" },
+  });
+  const OPEN = { season: "#FF9A4A", peat: "#E0B060", ahead: "#FFB547", who: "#7FE9FF", stop: "#7FD8FF", after: "#8FE0A8", close: "#FFD27A" };
+  V.openers(OPEN);
+  const FIRE = 0xff8a3d, FIRE15 = 0xffc06a, HOT = "#FFB27A";
+
+  // ── helpers ──
+  // where a figure comes from, small, at the bottom right of a picture
+  const src = (t0, t1, text, o) => { o = o || {}; const g = gmod(); tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 }, t0); tl.to(g, { autoAlpha: 0, duration: 0.35 }, t1 - 0.35); T(g, o.x == null ? RX : o.x, o.y || 852, text, "credit-svg", o.anchor || "end"); return g; };
+  const tag = (parent, kicker, html, x, y, t0, t1, o) => { o = o || {};
+    const b = box(parent, "pic-tag " + (o.cls || ""), (kicker ? "<small>" + kicker + "</small>" : "") + html, x, y, o.w); if (o.right) b.style.textAlign = "right"; on(b, t0, t1, { y: 12 }); return b; };
+  // the last word of a section: what it comes to, in plain words, said and shown word by word, and left to rest before the next chapter
+  const inShort = (id, o) => { o = o || {};
+    const ch = V.L[id].chapter, t0 = at(id, -0.3), t1 = END(ch) + 0.1, m = scene(t0, t1, "cut");
+    const b = kinetic(m, id, { x: LX, y: o.y == null ? 250 : o.y, w: o.w || 880, size: o.size || 66, em: o.em || [], cls: "short" });
+    b.style.setProperty("--accent", o.accent || OPEN[ch]);
+    b.children[1].textContent = "short ";
+    const first = b.children[2]; first.textContent = first.textContent[0].toUpperCase() + first.textContent.slice(1);
+    b.insertBefore(document.createElement("br"), b.children[2]);
+    return { t0, t1, m };
+  };
+  // an svg text that comes in at t (and out at t1)
+  const say = (g, x, y, text, cls, anchor, t, t1) => { const e = T(g, x, y, text, cls, anchor); on(e, t, t1, { y: 8, in: 0.35 }); return e; };
+  // a bar as a solid block, lit from the upper left: the front face is the figure, true to the scale; the depth runs back and up
+  const FACE = { cy: ["#8AE6F6", "#35C6E0", "#1A7F99", "#BDF2FB", "#12677D"], gas: ["#FFD998", "#FFB547", "#C47C1C", "#FFE8BF", "#99601A"], steel: ["#C8D3E0", "#8FA0B4", "#566577", "#E2E9F1", "#465465"], bad: ["#FFAB9C", "#F26D5B", "#AD3D2C", "#FFCABF", "#8E3020"],
+    fire: ["#FFC79A", "#FF8A3D", "#B4541C", "#FFDDBF", "#8E4214"], land: ["#B9C6D3", "#8496A8", "#55667A", "#D8E1EA", "#445364"], peat: ["#8C6638", "#5E4020", "#3A2610", "#A98752", "#2A1A0A"], earth: ["#5F7D5C", "#465F47", "#2F4531", "#7D9A78", "#233525"], good: ["#9FF5D2", "#5BF0B0", "#2A9A6E", "#C7F9E3", "#1F8A62"] };
+  const DEFS = $("#fx defs");
+  const fl0 = svgEl("filter", { id: "f-floor", x: "-5%", y: "-100%", width: "110%", height: "300%" }, DEFS); svgEl("feGaussianBlur", { stdDeviation: 7 }, fl0);
+  Object.keys(FACE).forEach((k) => { const lg = svgEl("linearGradient", { id: "face-" + k, x1: 0, x2: 0, y1: 0, y2: 1 }, DEFS); [0, 1, 2].forEach((i) => svgEl("stop", { offset: i * 50 + "%", "stop-color": FACE[k][i] }, lg)); });
+  const block = (g, x, y, w, h, cls, o) => { o = o || {};
+    const Dp = o.depth == null ? Math.max(6, Math.min(16, Math.round(h * 0.26))) : o.depth, tone = FACE[cls], b = svgEl("g", { class: "block " + cls }, g);
+    if (tone || o.tone) svgEl("rect", { x: x + 4, y: y + h - 3, width: w + Dp, height: Math.min(22, Math.max(8, h * 0.3)), rx: 4, class: "b-floor", filter: "url(#f-floor)" }, b);
+    const top = svgEl("path", { d: "M" + x + " " + y + "L" + (x + Dp) + " " + (y - Dp) + "H" + (x + w + Dp) + "L" + (x + w) + " " + y + "Z", class: "b-top" }, b);
+    const side = svgEl("path", { d: "M" + (x + w) + " " + y + "L" + (x + w + Dp) + " " + (y - Dp) + "V" + (y + h - Dp) + "L" + (x + w) + " " + (y + h) + "Z", class: "b-side" }, b);
+    const front = svgEl("rect", { x, y, width: w, height: h, class: "b-front" }, b);
+    if (tone) { front.setAttribute("fill", "url(#face-" + cls + ")"); top.setAttribute("fill", tone[3]); side.setAttribute("fill", tone[4]); svgEl("rect", { x, y, width: w, height: Math.max(1.5, h * 0.03), class: "b-edge" }, b); }
+    if (o.tone) { front.setAttribute("fill", o.tone[0]); top.setAttribute("fill", o.tone[1]); side.setAttribute("fill", o.tone[2]); }
+    return b; };
+  // a horizontal bar on a shared scale, shot out like a laser (o.plain: it just grows); a vertical one rises from its base
+  const hb = (g, x0, y, w, h, cls, t, d, o) => { o = o || {}; w = Math.max(2, w); const r = block(g, x0, y, w, h, cls, o);
+    if (o.plain) grow(r, x0, y + h / 2, t, d || 0.9); else laserBar(r, x0, y, w, h, t, d || 0.9, { sparks: o.sparks }); return r; };
+  const vb = (g, x, base, w, h, cls, t, d, o) => { const r = block(g, x, base - h, w, h, cls, o); grow(r, x, base, t, d || 0.9, "y"); return r; };
+
+  // ── gradients the drawings use ──
+  const grad = (id, stops, o) => { o = o || {};
+    const g = svgEl(o.radial ? "radialGradient" : "linearGradient", o.radial ? { id } : { id, x1: 0, y1: 0, x2: o.x2 == null ? 0 : o.x2, y2: o.y2 == null ? 1 : o.y2 }, DEFS);
+    stops.forEach(([off0, c, a]) => svgEl("stop", { offset: off0, "stop-color": c, "stop-opacity": a == null ? 1 : a }, g)); };
+  grad("g-scrim", [[0, "#02050A", 0], [0.42, "#02050A", 0.72], [1, "#02050A", 0.86]]);
+  grad("a-earth", [[0, "#C86A3C"], [1, "#6E2C16"]]);
+  grad("a-coin", [[0, "#FFF4C4"], [0.55, "#FFCB4D"], [1, "#B9821A"]], { radial: true });
+  grad("a-ember", [[0, "#FFF4C2"], [0.34, "#FFC15A"], [0.72, "#F06A1E"], [1, "#B2401A"]], { radial: true });
+  grad("a-ash", [[0, "#3A414C"], [1, "#20252D"]], { radial: true });
+  grad("p-sky", [[0, "#1A2A3A"], [1, "#3A3222"]]);
+  grad("p-peat", [[0, "#5A3A1C"], [0.5, "#43290F"], [1, "#2A1808"]]);
+  grad("p-water", [[0, "#3FA8D8", 0.22], [1, "#1A5878", 0.36]]);
+  grad("p-glow", [[0, "#FFE2A0", 0.95], [0.35, "#FF8A3D", 0.75], [1, "#C2361A", 0]], { radial: true });
+  grad("p-leaf", [[0, "#3E6A3A"], [1, "#1E3A1E"]]);
+  grad("pp-panel", [[0, "#060A12", 0.88], [0.72, "#060A12", 0.74], [1, "#060A12", 0]], { x2: 1, y2: 0 });
+  const poly = (pts) => "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z";
+  // an ember: lit, it glows; unlit, it's a dark lump of the same size
+  const ember = (g, x, y, r, lit) => { const e = svgEl("g", {}, g);
+    if (lit) { svgEl("circle", { cx: x, cy: y, r: r * 1.5, fill: "#FF8A3D", opacity: 0.22, filter: "url(#f-glow)" }, e); svgEl("circle", { cx: x, cy: y, r, fill: "url(#a-ember)" }, e); }
+    else svgEl("circle", { cx: x, cy: y, r, fill: "url(#a-ash)", stroke: "rgba(228,235,242,0.28)", "stroke-width": 1.5 }, e);
+    return e; };
+  // a heap of n embers rising from a line at (cx, y)
+  const heap = (g, cx, y, n, t, R0) => { R0 = R0 || 190; for (let i = 0; i < n; i++) { const a = rnd() * Math.PI, r = Math.sqrt(rnd()) * R0, x = cx + Math.cos(a) * r * (rnd() < 0.5 ? -1 : 1), yy = y - 12 - Math.abs(Math.sin(a)) * r * 0.95 * (1 - Math.abs(x - cx) / (R0 + 25));
+    const e = svgEl("circle", { cx: x.toFixed(1), cy: yy.toFixed(1), r: (4.5 + rnd() * 4.5).toFixed(1), class: "ember-dot" }, g); tl.fromTo(e, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, duration: 0.35 }, t + (i / n) * 1.2); } };
+  // a hundred embers in ten rows, some lit, for a share of 100
+  const emberTop = (y0, step, n) => y0 + (9 - Math.floor((n - 1) / 10)) * step;
+    const scrim = (t0, t1) => svgEl("rect", { x: 0, y: 800, width: 1920, height: 280, fill: "url(#g-scrim)" }, layer(t0, t1, "cut"));
+  const hundredEmbers = (g, x0, y0, step, n, cls, t, st, from) => { const i0 = from || 0; for (let i = i0; i < n; i++) { const e = svgEl("circle", { cx: x0 + (i % 10) * step, cy: y0 + (9 - Math.floor(i / 10)) * step, r: step * 0.34, class: "ember-dot " + (cls || "") }, g); tl.fromTo(e, { autoAlpha: 0, scale: 0.2, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, duration: 0.25 }, t + (i - i0) * (st || 0.012)); } };
+  // a small school: walls, a roof, a door
+  const school = (g, x, y, s, cls) => { const b = svgEl("g", {}, g); svgEl("path", { d: "M" + x + " " + (y + s * 0.42) + "L" + (x + s / 2) + " " + y + "L" + (x + s) + " " + (y + s * 0.42) + "Z", fill: cls || "#FFD27A" }, b); svgEl("rect", { x: x + s * 0.1, y: y + s * 0.42, width: s * 0.8, height: s * 0.5, fill: "#8FA3B8" }, b); svgEl("rect", { x: x + s * 0.42, y: y + s * 0.62, width: s * 0.16, height: s * 0.3, fill: "#1A2432" }, b); return b; };
+
+  // ── the search box of the opening, and a question coming back in it ──
+  const curly = (s) => s.replace(/'/g, "’");
+  const LENS = (stroke) => '<svg viewBox="0 0 24 24" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const ask = (parent, q, a, x, y, t, tA, t1, o) => { o = o || {};
+    on(box(parent, "ask-q", LENS("#9fdbe8") + "<span>" + curly(q) + "</span>", x, y), t, t1, { y: 10, in: 0.35 });
+    on(box(parent, "ask-a " + (o.cls || "good"), a, x, y + 84, o.w || 1100), tA, t1, { y: 14, in: 0.4 }); };
+  const means = (parent, html, x, y, t, t1, o) => tag(parent, o && o.kicker != null ? o.kicker : "That means", html, x, y, t, t1, Object.assign({ w: 720, cls: "means" }, o));
+  const blink = (e, t0, t1) => { for (let t = t0, v = 1; t < t1 - 0.05; t += 0.53, v = 1 - v) tl.set(e, { opacity: v }, t); };
+  function searchAsk(parent, ids, o) {
+    const k = (o.size || 42) / 42, u = (n) => n * k, tOut = o.out;
+    ids.forEach((id) => V.nosub(id));
+    const lineOf = (id) => V.L[id], sayIt = (id) => curly(lineOf(id).words.map((w) => w[0]).join(" "));
+    const b = box(parent, "sask", "", o.x, o.y, o.w);
+    b.style.setProperty("--k", k.toFixed(4));
+    el("div", "sask-lab", b, "<i></i><span>" + (o.label || "") + "</span>");
+    const bar = el("div", "sask-bar", b, LENS("#9fdbe8")), q = el("div", "sask-q", bar);
+    const tIn = Math.max(0, at(ids[0]) - 0.7);
+    tl.fromTo(b, { autoAlpha: 0, y: u(18) }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out" }, tIn);
+    const chars = [], ws = lineOf(ids[0]).words;
+    ws.forEach((w, j) => {
+      const s = curly(w[0]), d = Math.max(0.12, w[2] - w[1]);
+      [...s].forEach((ch, i) => chars.push([ch, w[1] + (d * i) / s.length]));
+      if (j < ws.length - 1) chars.push([" ", w[2]]);
+    });
+    chars.forEach(([ch, t]) => { const sp = el("span", "", q); sp.textContent = ch; sp.style.display = "none"; tl.set(sp, { display: "inline" }, t); });
+    const caret = el("i", "sask-caret", q), tA = chars[0][1], tZ = chars[chars.length - 1][1] + 0.1;
+    blink(caret, tIn, tA); tl.set(caret, { opacity: 1 }, tA); blink(caret, tZ + 0.45, tOut);
+    const panel = el("div", "sask-panel", b), hl = el("div", "sask-hl", panel), RH = u(102), PAD = u(15), H = (n) => u(3) + 2 * PAD + n * RH;
+    ids.slice(1).forEach((id, i) => {
+      const r = el("div", "sask-row", panel, LENS("#7d93a8") + "<span></span>");
+      r.lastChild.textContent = sayIt(id); r.style.top = (PAD + i * RH).toFixed(2) + "px";
+      const t = at(id, -0.12);
+      if (i === 0) { gsap.set(panel, { height: H(1) }); tl.fromTo(panel, { autoAlpha: 0, y: -u(10) }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, t - 0.05); }
+      else tl.to(panel, { height: H(i + 1), duration: 0.35, ease: "power2.out" }, t);
+      tl.fromTo(r, { autoAlpha: 0, y: -u(14) }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }, t);
+      if (i === 0) tl.fromTo(hl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 }, t + 0.05);
+      else tl.to(hl, { y: i * RH, duration: 0.3, ease: "power2.inOut" }, t);
+    });
+    tl.to(hl, { autoAlpha: 0, duration: 0.3 }, end(ids[ids.length - 1], 0.1));
+    tl.to(b, { autoAlpha: 0, y: -u(24), duration: 0.45, ease: "power2.in" }, tOut - 0.45);
+    return b;
+  }
+  const ASOF = "Built " + V.month(D.asof.made) + " · data " + D.asof.data_from + " to " + D.asof.data_to;
+
+  // ── western Indonesia in relief, from the south: Sumatra on the left, Kalimantan on the right (the study area, 95–119°E) ──
+  const WEST = { camLon: 107.8, camLat: -19.6, camAlt: 13.6, tgtLon: 108.1, tgtLat: -0.6, tgtAlt: 0, fov: 36, shiftX: 0.07, shiftY: 0.05 };
+  const KALI = { camLon: 113.4, camLat: -11.0, camAlt: 6.8, tgtLon: 113.2, tgtLat: -1.4, tgtAlt: 0, fov: 36, shiftX: 0.16, shiftY: 0.04 };
+  const DUSK = { night: 0.38, lightsK: 0.05, sweepLon: 200, dim: 0.3, glow: 0, lift: 0, exag: 7, borders: 0, hotK: 0, hotLift: 0, litK: 0, lowK: 0, fog: 0.006, lightsMix: 1 };
+  const NIGHT = { night: 0.82, lightsK: 0.55, sweepLon: 200, dim: 0.5, glow: 0, lift: 0, exag: 7, borders: 0, hotK: 0, hotLift: 0, litK: 0, lowK: 0, fog: 0.006, lightsMix: 1 };
+  const HP = { map: { vb: D.map.vb, list: D.map.provinces.map((p) => ({ code: p.code, d: p.d })) }, fill: {}, order: ["61", "62"], n: 2, k: 0, mode: 0, key: "", stroke: [230, 200, 160, 0], strokeW: 1.2 };
+  SP.regions = [{ box: [190, -5, 240, 5], k: 0, color: 0xffd27a }];
+  Object.assign(RL, { map: D.map, heat: HP, hot: [], rings: [], arcs: [], overlay: { a: "t-peat", b: "t-peat", box: D.peat_box, k: 0, wipe: 1, dark: 0.15, rep: 0 }, sparks: { pts: [], n: 0, fallN: 30, h: 0.3, size: 0.01, color: FIRE, k: 0 } });
+  const lin = (r, g, b, a) => [r, g, b].map((c) => { const x = c / 255; return Math.round(255 * (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); }).concat([a]);
+  const rest = (o) => Object.assign({ columns: [], markers: [] }, o);
+  const place = (html, lon, lat, t0, t1, o) => { o = o || {}; const w = o.w || 300; return label3d("relief", html, { lon, lat, alt: o.alt == null ? 0.1 : o.alt, dx: o.dx == null ? 18 : o.dx, dy: o.dy == null ? -18 : o.dy }, t0, t1, { cls: "place side", w }); };
+  const reliefOn = (t0, cfg) => { tl.set(RL, rest(cfg), t0 - 0.05); tl.fromTo(RL, { on: 0 }, { on: 1, duration: 0.7, ease: "sine.out", immediateRender: false }, t0); };
+  const reliefOff = (t) => tl.to(RL, { on: 0, duration: 0.5, ease: "sine.in" }, t - 0.5);
+  // the season replayed: every square with fire detections that day falls onto the map as a spark, day by day from 1 August to
+  // 16 October; a date and a running count add each day's detections (the record's own daily sums)
+  const SEA = D.season, ND = SEA.y26.daily.length;
+  const replay = (yr, t0, t1, o) => { o = o || {};
+    const Y = SEA["y" + yr.slice(2)], dt = (t1 - t0) / ND;
+    tl.set(RL.sparks, { pts: Y.pts, n: 0, fallN: o.fallN || 260, h: o.h || 0.55, size: o.size || 0.014, color: o.color || FIRE, k: o.k || 1 }, t0 - 0.02);
+    for (let d = 0; d < ND; d++) tl.to(RL.sparks, { n: Y.start[d + 1] + (o.fallN || 260), duration: dt, ease: "none" }, t0 + d * dt);
+    if (o.clock) {
+      const ck = box(o.clock, "dayclock", "", o.cx || LX, o.cy || 600, 560), dl = el("div", "dc-d", ck), nm = el("div", "dc-n", ck); el("div", "dc-c", ck, "fire detections, " + yr);
+      let run = 0; const [m0, d0] = SEA.from.split("-").map(Number);
+      for (let d = 0; d < ND; d++) { run += Y.daily[d]; const day = new Date(Date.UTC(Number(yr), m0 - 1, d0 + d));
+        tl.set(dl, { textContent: day.getUTCDate() + " " + MON[day.getUTCMonth()] + " " + yr }, t0 + d * dt);
+        tl.set(nm, { textContent: nf(run) }, t0 + (d + 1) * dt - 0.01); }
+      on(ck, t0 - 0.2, o.out, { in: 0.35 });
+      return ck;
+    } };
+  // the peat cut-away, drawn when needed: a living swamp forest on old plant matter, the water high; a canal can cut in, the water can
+  // drop, a fire can creep under the surface
+  let cutN = 0;
+  const peatSection = (parent, o) => { o = o || {};
+    const X = o.x == null ? 860 : o.x, Y = o.y == null ? 260 : o.y, W = o.w || 960, H = o.h || 500, G = Y + 140, g = svgEl("g", {}, parent), cid = "pclip-" + ++cutN;
+    svgEl("rect", { x: X, y: Y, width: W, height: H, rx: 22 }, svgEl("clipPath", { id: cid }, DEFS));
+    const k = svgEl("g", { "clip-path": "url(#" + cid + ")" }, g);
+    svgEl("rect", { x: X, y: Y, width: W, height: G - Y + 4, fill: "url(#p-sky)" }, k);
+    svgEl("rect", { x: X, y: G, width: W, height: H - (G - Y), fill: "url(#p-peat)" }, k);
+    for (let i = 0; i < 90; i++) { const x = X + rnd() * W, y = G + 14 + rnd() * (H - (G - Y) - 30), l = 18 + rnd() * 46, a = (rnd() - 0.5) * 0.9;
+      svgEl("path", { d: "M" + x.toFixed(1) + " " + y.toFixed(1) + "l" + (l * Math.cos(a)).toFixed(1) + " " + (l * Math.sin(a)).toFixed(1), class: "fibre" }, k); }
+    const canal = svgEl("path", { d: "M" + (X + W * 0.55) + " " + (G - 1) + "h120l-26 170h-68z", class: "canal-cut" }, k);
+    const water = svgEl("rect", { x: X, y: G + 8, width: W, height: H, fill: "url(#p-water)" }, k);
+    const wline = svgEl("line", { x1: X, x2: X + W, y1: G + 8, y2: G + 8, class: "wline" }, k);
+    const wlab = T(k, X + 18, G + 34, "the water line", "wlab");
+    const trees = svgEl("g", {}, k);
+    for (let i = 0; i < 16; i++) { const x = X + 20 + i * (W - 40) / 15 + (rnd() - 0.5) * 30, h = 62 + rnd() * 40, r = 22 + rnd() * 12, t = svgEl("g", { transform: "translate(" + x.toFixed(1) + " " + G + ")" }, trees);
+      svgEl("path", { d: "M-3 0V" + (-h) + "H3V0Z", fill: "#2A1C10" }, t);
+      [[0, -h, r], [-r * 0.6, -h + r * 0.5, r * 0.75], [r * 0.6, -h + r * 0.45, r * 0.7]].forEach(([cx, cy, rr]) => svgEl("circle", { cx, cy, r: rr, fill: "url(#p-leaf)" }, t)); }
+    const glow = svgEl("ellipse", { cx: X + W * 0.3, cy: G + 54, rx: 40, ry: 22, fill: "url(#p-glow)" }, k);
+    const smoke = svgEl("g", {}, k);
+    gsap.set([canal, glow], { autoAlpha: 0 });
+    svgEl("rect", { x: X, y: Y, width: W, height: H, rx: 22, class: "pframe" }, g);
+    return { g, k, water, wline, wlab, wat: [water, wline, wlab], trees, canal, glow, smoke, X, Y, W, H, G }; };
+  const wisp = (Sc, x, t, n) => { for (let i = 0; i < (n || 6); i++) V.puff(Sc.smoke, x + (rnd() - 0.5) * 60, Sc.G, x + (rnd() - 0.5) * 140, Sc.G - 90 - rnd() * 60, t + i * 0.45, { r0: 6, r1: 34, d: 2.6, a: 0.55 }); };
+  // seven equal pieces of land, one of them peat
+  const PX0 = 110, PW = 224, PGAP = 14, PY = 570, PH = 100, PD = 22;
+  const pieceX = (i) => PX0 + i * (PW + PGAP);
+  const pieces = (g, t, o) => { o = o || {}; const out = []; for (let i = 0; i < 7; i++) { const b = block(g, pieceX(i), PY, PW, PH, i ? "earth" : "peat", { depth: PD }); on(b, t + (o.step == null ? 0.16 : o.step) * i, null, { y: 18, in: 0.4 }); out.push(b); } return out; };
+
+  // ═════════════ 1 · the question ═════════════
+  {
+    // the Earth turns to Sumatra and Borneo, a haze drifting west over them; the questions over it
+    const tGo = at("hook.5", -0.3);
+    tl.set(SP, { rot: 0, lookR: 0, shiftX: 0.31, shiftY: 0, fov: 30, sunLat: 2, clouds: 0.62, chase: 0 }, 0);
+    tl.fromTo(SP, { on: 0 }, { on: 1, duration: 1.0, ease: "power1.out" }, 0);
+    tl.fromTo(SP, { camLon: 82, camLat: -6, camDist: 4.2, sunLon: 96, cloudShift: 0 }, { camLon: 108, camLat: -1, camDist: 3.05, sunLon: 118, cloudShift: 0.008, duration: tGo, ease: "sine.inOut" }, 0);
+    tl.to(SP, { on: 0, duration: 0.8, ease: "sine.in" }, tGo - 0.5);
+    T(layer(0, tGo, "cut"), LX, 1000, ASOF + " · Earth: NASA Blue Marble", "credit-svg");
+    const hz = scene(3.2, tGo + 0.1, "cut");
+    [[1230, 380, 560, 320, 0.8], [1120, 470, 520, 270, 0.7], [1290, 480, 500, 290, 0.62]].forEach(([x, y, w, h, a], i) => { const b = box(hz, "hazeveil", "", x, y, w); b.style.height = h + "px"; tl.fromTo(b, { x: 90 + i * 30, opacity: 0 }, { x: -110, opacity: a, duration: tGo - 3.2, ease: "sine.out" }, 3.2); });
+    const m = scene(0, tGo + 0.1);
+    searchAsk(m, ["hook.1", "hook.2", "hook.3"], { x: LX, y: 170, w: 740, size: 36, label: "What people ask", out: at("hook.4", -0.2) });
+    kinetic(m, "hook.4", { x: LX, y: 250, w: 680, size: 70, em: ["back", "stopped?"], out: tGo + 0.1 });
+  }
+  {
+    // NASA's own photograph of the smoke over Borneo, 1 September 2026, on a slow push
+    const tP = at("hook.5", -0.3), t1 = at("hook.6", -0.3), m = scene(tP, t1, "zoom");
+    const fr = box(m, "photo hero-photo", "", 700, 96, 1110); fr.style.height = "740px";
+    const img = el("img", "", fr); img.src = "assets/nasa-smoke.jpg"; tl.set(fr, { autoAlpha: 1 }, tP);
+    tl.fromTo(img, { scale: 1.02, xPercent: 0, yPercent: 0 }, { scale: 1.16, xPercent: -2, yPercent: 1.5, duration: t1 - tP + 0.5, ease: "none" }, tP);
+    box(fr, "pcred", "Smoke over Borneo, 1 September 2026 · red dots: NASA's own fire detections · NASA Earth Observatory image by Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview", 14, 696, 1080);
+    kinetic(m, "hook.5", { x: LX, y: 170, w: 540, size: 42, em: ["blankets", "smoke", "weeks", "millions", "2026"], out: t1 - 0.05 });
+  }
+  {
+    // the schools, then the bill
+    const t0 = at("hook.6", -0.3), tW = word("hook.6", "World", -0.3), tM = word("hook.6", "means", -0.4), t1 = at("hook.7", -0.3);
+    const mA = scene(t0, tW, "push"), gA = layer(t0, tW, "push"), tS = word("hook.6", "12,874", -0.3), tP = word("hook.6", "1.43", -0.3);
+    tag(mA, "", "By early September 2026", LX, 120, t0 + 0.15, null, { w: 760 });
+    hero(mA, LX, 190, nf(F("schools_2026")), { sub: "schools had sent pupils home to learn, by 2 September 2026", size: 104, color: "hot", w: 780 }, tS, null);
+    hero(mA, LX, 500, "about " + F("pupils_2026_m") + " million", { sub: "pupils", size: 84, w: 780 }, tP, null);
+    const nS = Math.round(F("schools_2026") / 100);
+    const gDim = svgEl("g", { opacity: 0.22 }, gA); for (let i = 0; i < nS; i++) school(gDim, 960 + (i % 15) * 56, 190 + Math.floor(i / 15) * 60, 44, "#8FA3B8"); on(gDim, t0 + 0.2, null, { in: 0.4 });
+    for (let i = 0; i < nS; i++) { const b = school(gA, 960 + (i % 15) * 56, 190 + Math.floor(i / 15) * 60, 44); on(b, tS + 0.1 + i * 0.012, null, { in: 0.2 }); }
+    say(gA, 960, 760, "One school drawn for every 100", "small-c", "start", tS + 0.4);
+    src(t0, tW, "InfoPublik, 2026");
+    const mB = scene(tW, t1, "push"), gB = layer(tW, t1, "push"), tC = word("hook.6", "221", -0.3);
+    hero(mB, LX, 200, "Rp " + F("cost_2015_tn") + " trillion", { pre: "The cost of the 2015 fires: at least", sub: "the World Bank's estimate", size: 104, color: "hot", w: 800 }, tC, null);
+    means(mB, "Nearly 2 of every 100 rupiah the country produced that year", LX, 520, tM, null, { w: 760 });
+    const x0 = 1000, y0 = 170, st = 62, frac = F("cost_2015_gdp");
+    for (let i = 0; i < 100; i++) { const cx = x0 + (i % 10) * st + 24, cy = y0 + Math.floor(i / 10) * st + 24, c = svgEl("circle", { cx, cy, r: 24, class: "coin" }, gB); on(c, tW + 0.4 + i * 0.012, null, { in: 0.2 }); }
+    [0, 1].forEach((i) => { const cx = x0 + i * st + 24, cy = y0 + 24, part = Math.min(1, frac - i), cid = "cf" + i; svgEl("rect", { x: cx - 26, y: cy - 26, width: 52 * part, height: 52 }, svgEl("clipPath", { id: cid }, DEFS));
+      const lit = svgEl("g", { "clip-path": "url(#" + cid + ")" }, gB); svgEl("circle", { cx, cy, r: 24, class: "coin-lit" }, lit); on(lit, tM + 0.5 + i * 0.5, null, { in: 0.4 }); });
+    src(tW, t1, "World Bank, 2016: " + F("cost_2015_gdp") + "% of Indonesia's 2015 GDP. One coin: one rupiah in every hundred");
+  }
+  {
+    // the study, in one picture: western Indonesia in relief, 2026's fire falling onto it in a few seconds
+    const t0 = at("hook.7", -0.3), t1 = at("hook.8", -0.3);
+    reliefOn(t0, Object.assign({}, DUSK, WEST));
+    tl.fromTo(RL, { camAlt: 15.4 }, { camAlt: 13.6, duration: t1 - t0, ease: "sine.inOut", immediateRender: false }, t0);
+    replay("2026", t0 + 0.5, t1 - 0.5, { fallN: 600, h: 0.6 });
+    reliefOff(t1 + 0.2);
+    const m = scene(t0, t1);
+    kinetic(m, "hook.7", { x: LX, y: 130, w: 720, size: 46, em: ["fifteen", "warnings,", "wet,", "land"], out: t1 - 0.05 });
+    tag(m, "", "<em>The study: openstudy.id's own, from public data</em>", LX, 760, t0 + 0.6, null, { w: 760 });
+    src(t0, t1, "2026's fire detections, 1 August to 16 October: NASA FIRMS (VIIRS on Suomi NPP), the study's record · relief: NASA Blue Marble, ETOPO 2022");
+  }
+  {
+    // a warning rule set in advance: a dial whose needle climbs toward the red line, and stops short
+    const t0 = at("hook.8", -0.3), t1 = at("hook.9", -0.3), g = layer(t0, t1), m = scene(t0, t1);
+    kinetic(m, "hook.8", { x: LX, y: 180, w: 720, size: 50, cls: "tease-k", em: ["missed", "Why?"], out: t1 - 0.05 });
+    const cx = 1390, cy = 690, R0 = 330, P0 = (a, r) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+    const arc = (a0, a1, r) => { const [x0, y0] = P0(a0, r), [x1, y1] = P0(a1, r); return "M" + x0 + " " + y0 + "A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + x1 + " " + y1; };
+    svgEl("path", { d: arc(180, 360, R0), class: "dial-track" }, g); svgEl("path", { d: arc(318, 360, R0), class: "dial-red" }, g);
+    for (let k = 0; k <= 12; k++) { const a = 180 + k * 15, [x1, y1] = P0(a, R0 - 22), [x2, y2] = P0(a, R0 + 4); svgEl("line", { x1, y1, x2, y2, class: "dial-tick" }, g); }
+    const [xw, yw] = P0(330, R0 + 26); T(g, xw + 6, yw - 8, "warn", "dial-lab", "start");
+    on(box(m, "pic-tag small-tag", "A rule this study wrote in October 2026 and tried on past seasons", cx - 230, cy + 40, 460), word("hook.8", "Yet", 0.2), null, { y: 8 }).style.textAlign = "center";
+    const nd = svgEl("g", {}, g); svgEl("path", { d: "M" + (cx - 8) + " " + cy + "L" + cx + " " + (cy - R0 + 34) + "L" + (cx + 8) + " " + cy + "Z", class: "dial-needle" }, nd); svgEl("circle", { cx, cy, r: 16, class: "dial-hub" }, g);
+    V.origin(nd, cx + " " + cy);
+    tl.fromTo(nd, { rotation: -88 }, { rotation: 38, duration: 2.2, ease: "power2.out" }, word("hook.8", "Yet", -0.2));
+    tl.to(nd, { rotation: 32, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, word("hook.8", "Yet", 2.1));
+  }
+  {
+    // the dams and wells: small works along a dark canal through peat, the fire beyond
+    const t0 = at("hook.9", -0.3), t1 = at("hook.10", -0.3), g = svgEl("g", { transform: "translate(1400 560) scale(1.15) translate(-1370 -510)" }, layer(t0, t1, "push")), m = scene(t0, t1, "push");
+    kinetic(m, "hook.9", { x: LX, y: 220, w: 660, size: 50, cls: "tease-k", em: ["30,000", "Did"], out: t1 - 0.05 });
+    svgEl("path", { d: "M920 640C1080 600 1200 520 1380 500S1700 430 1820 380", class: "canal" }, g);
+    [[1010, 612], [1150, 556], [1290, 512], [1450, 488], [1600, 452], [1730, 404]].forEach(([x, y], i) => { const w = svgEl("g", { transform: "translate(" + x + " " + y + ")" }, g);
+      svgEl("rect", { x: -16, y: -26, width: 32, height: 30, rx: 4, class: "dam" }, w); svgEl("circle", { cx: 0, cy: -38, r: 9, class: "well-glow" }, w); pop(w, word("hook.9", "dams", -0.2) + i * 0.12, { from: 0.3 }); });
+    for (let i = 0; i < 26; i++) { const x = 980 + rnd() * 820, y = 280 + rnd() * 120 + (1 - (x - 980) / 820) * 160, e = svgEl("circle", { cx: x, cy: y, r: 3 + rnd() * 4, class: "ember-dot" }, g); tl.fromTo(e, { autoAlpha: 0 }, { autoAlpha: 0.9, duration: 0.3 }, word("hook.9", "fires", -0.3) + rnd() * 0.8); }
+    const q = T(g, 1400, 300, "?", "dial-q", "middle"); on(q, word("hook.9", "Did", 0), null, { in: 0.35 });
+  }
+  {
+    // as dry as 2015: two heaps of embers on the same dryness, the second smaller, its number held back
+    const t0 = at("hook.10", -0.3), t1 = at("hook.11", -0.3), g = layer(t0, t1, "push"), m = scene(t0, t1, "push");
+    kinetic(m, "hook.10", { x: LX, y: 240, w: 640, size: 50, cls: "tease-k", em: ["dry", "same", "difference."], out: t1 - 0.05 });
+    heap(g, 1090, 640, 100, word("hook.10", "dry", -0.2)); heap(g, 1590, 640, Math.round(F("pr2") * 100), word("hook.10", "same", -0.1), 190 * Math.sqrt(F("pr2")));
+    svgEl("line", { x1: 850, x2: 1830, y1: 652, y2: 652, class: "ax" }, g);
+    T(g, 1090, 700, "2015", "heap-lab", "middle"); T(g, 1590, 700, "2026", "heap-lab hot", "middle");
+    T(g, 1340, 754, "the same dryness", "heap-sub", "middle");
+    const q = T(g, 1590, 420, "?", "dial-q", "middle"); on(q, word("hook.10", "measured", -0.2), null, { in: 0.35 });
+  }
+  {
+    // the promise: each question, in a column, will get a plain answer
+    const t0 = at("hook.11", -0.3), t1 = END("hook") + 0.1;
+    reliefOn(t0, Object.assign({}, DUSK, WEST, { borders: 0.6, dim: 0.5 }));
+    tl.set(RL.sparks, { pts: SEA.y26.pts, n: SEA.y26.pts.length + 300, fallN: 300, h: 0.5, size: 0.012, color: FIRE, k: 0.55 }, t0 - 0.04);
+    const m = scene(t0, t1), Q = ["Why is the air smoky again?", "Didn't they fix this after 2015?", "Can't anyone see it coming?", "Can it be stopped?"];
+    headline(m, "A *plain answer* for each, and the reason", LX, 130, { size: 62, w: 1500, accent: COL.hot, step: 0.05 }, word("hook.11", "plain", -0.3), null);
+    Q.forEach((q, i) => on(box(m, "q-chip", LENS("#9fdbe8") + "<span>" + curly(q) + "</span>", LX, 300 + i * 92), t0 + 0.3 + i * 0.35, null, { y: 12, in: 0.35 }));
+  }
