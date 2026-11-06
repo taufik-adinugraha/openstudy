@@ -1,0 +1,130 @@
+/* The night-lights story, set as a magazine feature on the fire-and-haze page's pattern (6 November 2026): a roomy serif
+   column, part openers, one highlighted answer per part, a plain "In short" at each part's end, and small pictures that do
+   a share's sum. Colours are the case's tokens only (tokens.css and case.css, [data-case="nightlights"]): --light for light
+   seen from space, --dark-ppl for people where no light is seen, --sky for the sky's glow, --accent for the page's
+   furniture, the ink tones for context. No colour is defined here. */
+
+.progress { position: fixed; top: 0; left: 0; z-index: 40; height: 3px; width: 100%; transform-origin: left center; transform: scaleX(var(--read, 0)); background: var(--accent); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .progress { display: none; } }
+
+/* the reading column */
+.col.mag { max-width: 41rem; padding: 0 clamp(16px, 4vw, 20px); }
+:where(.mag) p, :where(.mag) li { font-size: clamp(1.14rem, 1.05rem + 0.3vw, 1.26rem); line-height: 1.68; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+:where(.mag) p { margin: 0 0 1.05em; }
+.mag p b, .mag li b { color: var(--ink); font-weight: 600; }
+.mag .lede { margin-top: clamp(30px, 6vh, 60px); font-size: clamp(1.26rem, 1.1rem + 0.5vw, 1.42rem); line-height: 1.5; color: var(--ink); }
+.mag a { text-underline-offset: 0.15em; }
+
+/* a part: its number, then its headline */
+.mag .part { margin: clamp(60px, 11vh, 108px) 0 1.1rem; padding-top: 1.2rem; border-top: 3px solid var(--accent); }
+.mag .part-n { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.55rem; }
+.mag .part h2 { font-family: var(--font-display); font-size: clamp(1.85rem, 4.4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; font-weight: 700; margin: 0; text-wrap: balance; color: var(--ink); }
+.mag h3.mh { font-family: var(--font-display); font-size: 1.28rem; line-height: 1.25; font-weight: 700; margin: 2rem 0 0.55rem; color: var(--ink); }
+.mag .q-ask { font-style: italic; }
+
+/* the answer the part gives, readable on its own by someone skimming */
+.mag p.pull { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.32rem, 1.1rem + 0.9vw, 1.62rem); line-height: 1.34; font-weight: 600; color: var(--ink); border-left: 4px solid var(--accent); padding: 0.1rem 0 0.1rem 1.05rem; margin: 0.4rem 0 1.4rem; }
+.mag p.pull .srcin { display: block; margin-top: 0.4rem; font-weight: 400; white-space: normal; }
+.mag p.pull.hope { border-left-color: var(--ink); }
+.mag p.pull.hope .hope-b { display: block; margin-top: 0.5rem; font-weight: 400; font-size: 0.82em; line-height: 1.45; color: color-mix(in srgb, var(--ink) 92%, var(--ground)); }
+
+/* the plain conclusion each part ends on */
+.mag p.inshort { font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 0.75rem 1rem; margin: 1.7rem 0 0; }
+.mag p.inshort b { font-family: "IBM Plex Sans", sans-serif; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-right: 0.35rem; }
+
+/* citations in the running story */
+.mag .srcin { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); white-space: normal; }
+.mag .srcin a { color: var(--ink-muted); text-decoration-color: color-mix(in srgb, var(--ink-muted) 55%, transparent); }
+.mag .srcin a:hover { color: var(--accent); }
+
+/* figures in the column */
+.mag .pfig { margin: 1.6rem 0 1.8rem; }
+.mag .pfig .chartbox .cw svg { max-width: 100%; }
+.mag .pfig p.psrc { font-size: 0.72rem; line-height: 1.5; margin: 8px 0 0; color: var(--ink-muted); }
+.mag .bigpair { margin: 1.5rem 0 1.6rem; }
+.mag .harm { margin: 1.2rem 0 1rem; }
+.mag .tline p, .mag .tline li { font-size: 1rem; }
+.mag ul.abroad li, .mag ul.abroad span { font-size: 1rem; }
+.mag p.context { font-size: 1rem; }
+.mag p.note { font-size: 1.06rem; }
+.mag ul.you li { font-size: 1.1rem; }
+
+/* the close: the answers on one board */
+.mag .board { display: grid; gap: 0.75rem; margin: 0 0 1.5rem; }
+.mag .board div { padding: 0.75rem 1rem; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); }
+.mag .board dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; font-weight: 600; color: var(--accent); margin-bottom: 0.2rem; }
+.mag .board dd { margin: 0; font-size: clamp(1.08rem, 1rem + 0.25vw, 1.18rem); line-height: 1.5; color: var(--ink); }
+
+/* the short answers at the top: the question, then its plain answer in bold */
+.glance .sa { font-weight: 600; color: var(--ink); }
+.glance ul.qa a { text-decoration: none; }
+.glance ul.qa a b { color: var(--accent); }
+.glance ul.qa a:hover b, .glance ul.qa a:focus-visible b { text-decoration: underline; }
+.glance dd.hope { border-left: 3px solid var(--ink); padding-left: 0.8rem; }
+
+/* ── the pictures that do a share's sum ──────────────────────────────────────────────────────────── */
+.chart .drop { fill: var(--light); stroke: var(--surface); stroke-width: 1; }
+/* a spark starts above the picture and lands once, when the picture comes into view */
+.anim-ready .viz:not(.in) .drop { opacity: 0; }
+.anim-ready .viz.in .drop { animation: spark-falls 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes spark-falls { from { transform: translateY(var(--from, -60px)); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .anim-ready .viz .drop { animation: none; opacity: 1; } }
+
+/* the land as squares, the place in question lighter */
+.chart .ls-land { fill: color-mix(in srgb, var(--ink-muted) 24%, var(--surface)); }
+.chart .ls-mine { fill: color-mix(in srgb, var(--ink-muted) 66%, var(--surface)); }
+
+/* people and lamps as dots */
+.chart .db.pd-lit { fill: color-mix(in srgb, var(--ink-muted) 45%, var(--surface)); }
+.chart .db.pd-dark { fill: var(--dark-ppl); }
+.chart .db.pd-java { fill: none; stroke: var(--dark-ppl); stroke-width: 2.2; }
+.chart .db.pd-see { fill: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+.chart .db.pd-lost { fill: var(--sky); }
+.chart .db.lp-on { fill: var(--light); }
+.chart .db.lp-some { fill: none; stroke: var(--light); stroke-width: 2.2; }
+.chart .db.lp-off { fill: color-mix(in srgb, var(--ink-muted) 35%, var(--surface)); }
+
+/* one square for each regency */
+.tb-svg { max-width: 34rem; }
+.chart .tb.up { fill: var(--light); }
+.chart .tb.flat { fill: color-mix(in srgb, var(--ink-muted) 30%, var(--surface)); }
+.chart .tb:hover { stroke: var(--ink); stroke-width: 1.2; }
+
+/* the big numbers under a picture */
+.plabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem 1.2rem; margin: 10px 0 0; font-family: "IBM Plex Sans", sans-serif; }
+.plabs b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; color: var(--ink); }
+.plabs span { display: block; font-size: 0.82rem; line-height: 1.35; color: var(--ink-muted); }
+.plabs i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.plabs i.k-light { background: var(--light); }
+.plabs i.k-ring-light { border: 2px solid var(--light); }
+.plabs i.k-off { background: color-mix(in srgb, var(--ink-muted) 35%, var(--surface)); }
+.plabs i.k-dark { background: var(--dark-ppl); }
+.plabs i.k-ring-dark { border: 2px solid var(--dark-ppl); }
+.plabs i.k-lit { background: color-mix(in srgb, var(--ink-muted) 45%, var(--surface)); }
+.plabs i.k-see { background: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+.plabs i.k-lost { background: var(--sky); }
+.plabs i.k-mine { border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 66%, var(--surface)); }
+.plabs i.k-land { border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 24%, var(--surface)); }
+.plabs i.k-flat { border-radius: 2px; background: color-mix(in srgb, var(--ink-muted) 30%, var(--surface)); }
+.plabs i.k-up { border-radius: 2px; background: var(--light); }
+
+/* two panels side by side: two years, or a normal night and Nyepi */
+.pair2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 3.5vw, 30px); font-family: "IBM Plex Sans", sans-serif; margin: 0.4rem 0 0.2rem; }
+.pair2 .hd { display: block; font-size: 0.86rem; font-weight: 600; line-height: 1.25; color: var(--ink); margin-bottom: 6px; }
+.pair2 svg { display: block; width: 100%; max-width: 17rem; height: auto; }
+.pair2 b { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.1rem, 3.6vw, 1.5rem); line-height: 1.1; color: var(--ink); margin-top: 8px; }
+.pair2 .nt { display: block; font-size: 0.8rem; line-height: 1.3; color: var(--ink-muted); }
+
+/* shares on one scale */
+.mts { display: grid; gap: 0.75rem; font-family: "IBM Plex Sans", sans-serif; margin: 0.3rem 0 0.2rem; }
+.mt-l { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: 0.9rem; line-height: 1.35; color: var(--ink); margin-bottom: 4px; }
+.mt-l b { font-family: var(--font-display); font-weight: 700; font-size: 1.08rem; white-space: nowrap; }
+.mt-t { position: relative; height: 16px; background: color-mix(in srgb, var(--ink-muted) 12%, transparent); border-radius: 0 3px 3px 0; overflow: hidden; }
+.mt-t i { position: absolute; inset: 0 auto 0 0; border-radius: 0 3px 3px 0; }
+.mt-t i.dark { background: var(--dark-ppl); }
+.mt-t i.light { background: var(--light); }
+.mt-t i.ink { background: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+.mt-t i.rng { opacity: 0.45; }
+
+/* on a phone the figures give their padding back to the picture */
+@media (max-width: 48rem) { .mag .pfig { padding: 12px 12px 10px; } }

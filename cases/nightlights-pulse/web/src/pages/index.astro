@@ -1,18 +1,21 @@
 ---
-// Is your night getting brighter? The night-lights case's one main page, rebuilt in October 2026 around eight questions
-// people ask: does everyone have electricity, is it getting brighter and does that mean more people or more money, what
-// the night sky looks like without the glow, what the light does, whether anything limits it here and abroad, Nyepi
-// from space, and where to go to see the Milky Way. The story comes first, in the video's order, under the year-by-year
-// night picture; then the regency finder and "Explore the data"; last, once each: what this does not show, how sure we
-// are, daily operations, sources, the words on the page and the colophon.
+// Is your night getting brighter? The night-lights case's one main page, rewritten on 6 November 2026 on the same rules as
+// the fire-and-haze page, as a magazine feature in the approved video's order: seen from space, brighter every year, dark
+// from space, light not from homes, the lost Milky Way, what the light does, rules for the night, one night a year (Nyepi),
+// where to see the stars, what it means for you, and the close with the answers and the one hopeful fact. Each part asks its
+// question, gives the plain answer first (p.pull), then the reason; a share is said as a percentage, never as a fraction, and
+// a share that needs a sum gets a picture that does the sum (lib/pictures.js); each part ends on a plain "In short".
+// Headings, highlights and the In shorts alone give the story to someone skimming. Then the regency finder and "Explore the
+// data"; last, once each: what this does not show, how sure we are, daily operations, sources, the words on the page and
+// the colophon.
 //
 // Figures come from the study's records: plain.json (the monthly light record), revamp.json and
 // public/data/revamp_regencies.json (spec/revamp-2026-10.md, run on the research VM), calibration.json (light and the
 // economy); facts from outside the study come from context.json, each with its source, its wording checked against the
-// source's own text by pipeline/context.py. Nothing here is typed. Where a sentence says a share in words ("one in six"),
-// the words are used only while the record still says so, and the percentage is printed otherwise.
+// source's own text by pipeline/context.py. Nothing here is typed.
 import "../styles/tokens.css";
 import "../styles/case.css";
+import "../styles/magazine.css";
 import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
@@ -28,8 +31,9 @@ import NyepiSwipe from "../components/NyepiSwipe.astro";
 import Finder from "../components/Finder.astro";
 import Explore from "../components/Explore.astro";
 import { builtISO, said } from "../lib/asof.js";
-import { f, pc, pct, int, spct, mil, word, Word, join, cap, mlabel, yearIn, inN, place, MONTHS } from "../lib/fmt.js";
-import { hbars, shares, monthly, scatter, bullet } from "../lib/charts.js";
+import { f, pc, pct, int, spct, mil, word, Word, join, cap, mlabel, yearIn, place, MONTHS } from "../lib/fmt.js";
+import { hbars, monthly, scatter, bullet } from "../lib/charts.js";
+import { landAndLight, dotBlock, tiles, meters } from "../lib/pictures.js";
 import { cite } from "../lib/cite.js";
 
 const CAL = JSON.parse(readFileSync("public/data/calibration.json", "utf8"));
@@ -43,6 +47,8 @@ const QUESTION = "Is your night getting brighter?";
 const TITLE = `${QUESTION} — Indonesia's night lights, measured`;
 const SRC = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
 const cites = (ids) => ids.map((id) => SRC[id]).filter(Boolean);
+// a record's wording after its first sentence, when that first sentence is said on its own
+const afterFirst = (s) => s.split(/(?<=\.) (?=[A-Z])/).slice(1).join(" ");
 
 // ── the light ──────────────────────────────────────────────────────────────────────────────────────────────────
 const CH = P.change, JV = P.java;
@@ -52,17 +58,23 @@ const FIRST = mlabel(P.firstMonth), LAST = mlabel(P.latestMonth), Y0 = P.firstMo
 // the satellite has had since the record began, pull the end of the trend up.
 const COV_LAST = P.national[P.national.length - 1].cov, COV_MAX = Math.max(...P.national.map((x) => x.cov));
 const lastIsClearest = COV_LAST === COV_MAX;
+// The yearly rate is the slope of the trend's natural logarithm (pipeline/plain_extract.py), so at that pace the light
+// doubles every ln 2 ÷ slope years.
+const DOUBLE = Math.round(Math.LN2 / (CH.national_pct / 100));
 const G = RV.growth;
+const GY0 = G.window.light[0].slice(0, 4), GY1 = G.window.light[1].slice(0, 4);
+// the share of the regencies seen clearly enough whose light grew (D-R5)
+const UP = G.share_brightening;
 const r2pop = G.r2.population < 0.01 ? "less than 1%" : `about ${pc(G.r2.population)}`;
 const LV25 = CAL.levels.find((l) => l.year === 2025) ?? CAL.levels[CAL.levels.length - 1];
 const GA1 = AR.gates["G-A1"], GA2 = AR.gates["G-A2"];
 
-// ── people in the dark ─────────────────────────────────────────────────────────────────────────────────────────
+// ── people where no light is seen ──────────────────────────────────────────────────────────────────────────────
 const D = RV.people_dark, E = CX.electrification, HL = D.highlands;
-const oneIn = (v, lo, hi, words) => (v > lo && v < hi ? words : pc(v));
 const LOW = D.lowest_electricity.slice(0, 3);
-const lowWords = LOW.every((r) => r.households_with_electricity_pct > 22 && r.households_with_electricity_pct < 30)
-  ? "only about one home in four has electricity at all" : `only ${join(LOW.map((r) => pct(r.households_with_electricity_pct)))} of homes have electricity`;
+const LOW_PCTS = LOW.map((r) => r.households_with_electricity_pct);
+const LOW_RANGE = pct(Math.min(...LOW_PCTS), 0) === pct(Math.max(...LOW_PCTS), 0) ? pct(LOW_PCTS[0], 0)
+  : `${pct(Math.min(...LOW_PCTS), 0)} to ${pct(Math.max(...LOW_PCTS), 0)}`;
 const KITS_Q = E.figures.solar_kit_households_q3;
 // the fixed thresholds the count was also run at, read from the record's own keys ("share_at_0_5nW" -> 0.5)
 const FIXED = Object.entries(D).filter(([k]) => /^share_at_\d+_\d+nW$/.test(k)).map(([k, v]) => [k.match(/(\d+)_(\d+)/).slice(1).join("."), v]);
@@ -78,20 +90,26 @@ const BOATS = CX.boats;
 
 // ── the sky ────────────────────────────────────────────────────────────────────────────────────────────────────
 const AT = CX.sky_atlas, ATF = AT.figures;
-const quarter = ATF.people_no_milky_way_pct > 23 && ATF.people_no_milky_way_pct < 27 ? `a quarter (${pct(ATF.people_no_milky_way_pct, 1)})` : pct(ATF.people_no_milky_way_pct, 1);
 const LVL = { polluted: ATF.polluted_above / ATF.natural, mw_lost: ATF.milky_way_lost_above / ATF.natural, no_adapt: ATF.no_dark_adaptation_above / ATF.natural };
 const SK = RV.sky, [SY0, SY1] = SK.years;
 const M0 = SK.people[`model_${SY0}`], M1 = SK.people[`model_${SY1}`];
+// the share who can still see the Milky Way from home, at least faintly: everyone under the level where it is lost
+const MW_SEE = 1 - M1.milky_way_lost;
 const TIM = SK.sites.Timau, BOS = SK.sites.Bosscha;
 const timesBrighter = 10 ** (0.4 * (TIM[`${SY1}_mag`] - BOS[`${SY1}_mag`]));
 const SF = CX.effects.stars_fading;
-const mwThird = M1.milky_way_lost > 0.29 && M1.milky_way_lost < 0.335 ? "nearly one in three" : pc(M1.milky_way_lost);
-const mwFifth = M0.milky_way_lost > 0.18 && M0.milky_way_lost < 0.22 ? "one in five" : pc(M0.milky_way_lost);
+// the stars the child still sees at 18, as a share of those at birth
+const KEPT = SF.figures.stars_at_18 / SF.figures.stars_at_birth;
 
 // ── Nyepi ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const NY = RV.nyepi, NYC = CX.nyepi;
 // the record's wording after its first sentence (that one gives the published study's finding, said on its own below)
-const NY_REST = NYC.wording.split(/(?<=\.) (?=[A-Z])/).slice(1).join(" ");
+const NY_REST = afterFirst(NYC.wording);
+// how much of Bali's light goes out, said at the round ten below the brightest year ("more than 90%"), and that year's light
+// at the round ten above it ("below 10%"); the electricity left at the peak, from PLN's fall
+const OUT_AT_LEAST = Math.floor((1 - NY.bali_ratio_max) * 10) * 10;
+const BELOW = Math.ceil(NY.bali_ratio_max * 10) * 10;
+const POWER_LEFT = 100 - NYC.figures.pln_peak_drop_pct;
 
 // ── where to see the stars ─────────────────────────────────────────────────────────────────────────────────────
 const DS = RV.darksky, DSS = DS.summary;
@@ -103,13 +121,15 @@ const BALI = ["Badung", "Bangli", "Buleleng", "Gianyar", "Jembrana", "Karangasem
 const MADURA = ["Bangkalan", "Pamekasan", "Sampang", "Sumenep"];
 const baliMadura = [...BALI, ...MADURA].every((n) => NODARK.includes(n));
 const ratioOf = (mag) => 10 ** ((22 - mag) / 2.5) - 1;
-const citiesLost = DS.cities.filter((c) => ratioOf(c.sky_mag) >= LVL.mw_lost).length;
 const LEVELS_FINDER = { pristine: DS.levels_ratio.pristine, truly_dark: DS.levels_ratio.truly_dark, milky_way: DS.levels_ratio.milky_way,
   polluted: LVL.polluted, mw_lost: LVL.mw_lost, no_adapt: LVL.no_adapt };
 const CLEAR_TOP = DS.clearest_month_top, CLEAR_SHARE = DS.clearest_month_by_people[CLEAR_TOP];
+// the median distance by people: 50% of Indonesians live closer than this to a sky where the Milky Way shows clearly
+const MW_KM = f(DSS.milky_way.median_km_by_people, 0);
 
 // ── rules ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const IR = CX.indonesia_rules;
+const IR_REST = afterFirst(IR.national.wording);
 const TL = [
   { date: IR.west_java_2016.enacted, text: IR.west_java_2016.wording, src: IR.west_java_2016.sources },
   { date: IR.presidential_2018.enacted, text: IR.presidential_2018.wording, src: IR.presidential_2018.sources },
@@ -121,39 +141,57 @@ const TL = [
 ].map((t) => ({ ...t, t: Date.parse(t.date) || Date.parse(`1 ${t.date}`) || 0 })).sort((a, b) => a.t - b.t);
 const ABROAD = [...CX.laws_abroad].sort((a, b) => a.year - b.year);
 const DSK = CX.darksky;
+// what lights do on nesting beaches, in the turtle record's own sentence
+const TURTLE_LIGHT = CX.effects.turtles.wording.split(/(?<=\.) (?=[A-Z])/).find((s) => /lit beaches/.test(s)) ?? "";
 
 // ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
-const ANSWER = `Almost everywhere, yes: since ${Y0}, Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year, in ${int(CH.n_up)} of its ${int(P.n_regencies)} regencies and cities, the areas its provinces are divided into. Yet ${inN(D.share)} Indonesians still live where no light is seen from space, and ${mwThird} can no longer see the Milky Way from home.`;
-const STANDFIRST = `Satellites measure Indonesia's lights every night, and this page reads them for every regency and city. The light grows far faster than the number of people or the economy, and neither explains where it grew. Officially almost every home has electricity, yet about ${mil(D.people, 0)} people live where no light is seen at night. And as the lights spread, the stars fade.`;
+const ANSWER = `Almost everywhere, yes: since ${Y0}, Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year, and ${pc(UP)} of the ${int(G.regencies)} regencies and cities seen clearly enough got brighter. Yet about ${pc(D.share)} of Indonesians live where no light is seen from space, and about ${pc(M1.milky_way_lost)} can no longer see the Milky Way from home.`;
+const STANDFIRST = `Satellites measure Indonesia's lights every night, and this page reads them for every regency and city. The light grows by about ${f(CH.national_pct, 0)}% a year, and neither more people nor faster-growing economies explain where it grew fastest. Officially almost every home has electricity, yet about ${mil(D.people, 0)} people live where no light is seen at night. And as the lights spread, the stars fade.`;
 const BUILT = builtISO();
 // the citation, APA style: the site as author and this version's date, since the page is updated in place
 const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
 const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
 const D_FROM = Math.min(Number(Y0), SY0, NY.usable_years[0]);
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${D_FROM} to ${LAST}`;
-const GL_WHAT = `Indonesia's nights, measured from space: how much light each of its ${int(P.n_regencies)} regencies and cities sends up, where people live without light, how bright the night sky has become, what the light does, and what one night of silence on Bali looks like. After the story come the data, to explore.`;
-const GL_WHY = `Light at night shows where people have electricity, and where they do not. It also hides the stars: from ${citiesLost} of the ${DS.cities.length} big cities on this page, the Milky Way can no longer be seen. And it harms sea turtles, insects and corals.`;
+const GL_WHAT = `Indonesia's nights, measured from space: how much light each of its ${int(P.n_regencies)} regencies and cities sends up, how many people live where no light is seen, how bright the night sky has become, what the light does, and what one night of silence on Bali looks like. After the story come the data, to explore.`;
+const GL_WHY = `Where the darkness is deepest, it means little power from the grid. The light also hides the stars: about ${pc(M1.milky_way_lost)} of Indonesians can no longer see the Milky Way from home. And it costs sea turtles, insects and night pollinators.`;
 const GL_USE = `Slide the glow onto a real night sky and watch the Milky Way disappear. Wipe between an ordinary night and Nyepi over Bali. Find your regency: how many of its people live where no light is seen, how bright its sky is, and the nearest place to see the Milky Way, with directions.`;
-// the answers in short: the page's question and the four the video opens with, each in a sentence or two from the records
-const QA = [
-  { q: QUESTION, a: `Almost everywhere, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year since ${Y0}, and it grew in ${int(CH.n_up)} of its ${int(P.n_regencies)} regencies and cities.` },
-  { q: "Does everyone in Indonesia have electricity?", a: `Officially, almost every home does (${pct(E.figures.ratio_pct, 2)}). Yet about ${mil(D.people, 0)} people, ${inN(D.share)} Indonesians, live where the satellite sees no light at night (${inN(D.share_ghs)} to ${inN(D.share_hrsl)} on other maps of where people live). On Java, where nearly every home has power, their lights are too faint or too few to see; in ${place(HL.name)}, only ${oneIn(HL.households_with_pln_pct / 100, 0.18, 0.23, "one home in five")} is connected to the state power company.` },
-  { q: "Is Indonesia getting brighter because people are getting richer?", a: "No. Bigger economies do shine brighter, but places whose economies grow faster do not brighten faster: neither growth in people nor growth in the economy explains where the light grew." },
-  { q: "Where can I still see the Milky Way?", a: `Often close by: for half of Indonesians, a sky where it still shows clearly is within about ${f(DSS.milky_way.median_km_by_people, 0)} km, even though ${mwThird} can no longer see it from home. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km. The finder below names the nearest, with directions.` },
-  { q: "What does Bali look like from space on Nyepi?", a: `Almost dark. On Nyepi, the Balinese day of silence, Bali's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night while Lombok and East Java stay lit, and its power stays on: the state power company says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%. The dark can come back in a single night.` },
+// the short answers: the page's question and the four the video opens with, each answered first, then the reason
+const ANSWERS = [
+  { q: QUESTION, href: "#brighter", lead: "Almost everywhere, yes.",
+    a: `Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year since ${Y0}: at that pace, it doubles about every ${word(DOUBLE)} years. Of the ${int(G.regencies)} regencies and cities seen clearly enough, ${pc(UP)} got brighter.` },
+  { q: "Does everyone in Indonesia have electricity?", href: "#dark", lead: "Not quite.",
+    a: `Officially, ${pct(E.figures.ratio_pct, 2)} of homes do. Yet about ${pc(D.share)} of Indonesians, about ${mil(D.people, 0)} people, live where the satellite sees no light at night (${pc(D.share_ghs)} to ${pc(D.share_hrsl)} on other maps of where people live). On Java, that is village lights too faint or too few to see. In ${place(HL.name)}, it is little power from the grid: ${pct(HL.households_with_electricity_pct, 0)} of homes have electricity, and only ${pct(HL.households_with_pln_pct, 0)} are on PLN, the state power company.` },
+  { q: "Is Indonesia getting brighter because people are getting richer?", href: "#richer", lead: "No.",
+    a: "Bigger economies do shine brighter, but economies that grow faster do not brighten faster: neither population growth nor economic growth explains where the light grew fastest." },
+  { q: "Where can I still see the Milky Way?", href: "#find", lead: "Often close by.",
+    a: `About ${pc(MW_SEE)} of Indonesians can still see it from home, at least faintly. To see it clearly, 50% of Indonesians have such a sky within about ${MW_KM} km. A truly dark sky is further: about ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km. The finder below names the nearest, with directions.` },
+  { q: "What does Bali look like from space on Nyepi?", href: "#nyepi", lead: "It almost vanishes.",
+    a: `On Nyepi, the Balinese day of silence, Bali's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night, while Lombok and East Java stay lit.` },
 ];
-// the close: the answer, what the satellite cannot tell, and the hopeful fact the story ends on (C-R7 passed)
-const CLOSE_ANSWER = `Indonesia's light at night grows by about ${f(CH.national_pct, 0)}% a year, and as it spreads, the stars fade: ${mwThird} Indonesians can no longer see the Milky Way from home.`;
-const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And its power stays on: PLN says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%.`;
+// the hopeful fact, the story's silver lining from its own records (C-R7 passed) and PLN's figure
+const HOPE_LEAD = "The dark can come back in a single night.";
+const HOPE_BODY = `On Nyepi, more than ${OUT_AT_LEAST}% of Bali's light goes out, and its power stays on: PLN, the state power company, says Bali's peak electricity use falls only about ${NYC.figures.pln_peak_drop_pct}%.`;
+// the close: the answers on one board, as the video's close gives them
+const CLOSE_LEAD = `In most places, yes: the light grows by about ${f(CH.national_pct, 0)}% a year, while the stars fade.`;
+const BOARD = [
+  ["Does everyone have electricity?", `Not quite. Almost every home is counted, but about ${pc(D.share)} of people live where no light is seen: on Java, faint village lights; in Papua's highlands, little power from the grid.`],
+  ["Is Indonesia brighter because people are richer?", "Richer places are brighter, but faster-growing ones did not brighten faster. Why it brightens, the light can't say."],
+  ["Where can you still see the Milky Way?", `For 50% of Indonesians, within about ${MW_KM} km. A truly dark sky is often much further.`],
+  ["What does Bali look like on Nyepi?", "It almost vanishes."],
+];
+const CLOSE_HOPE = `On Nyepi, Bali's light falls below ${BELOW}% of a normal night, and its power stays on: PLN says peak demand falls by only about ${NYC.figures.pln_peak_drop_pct}%.`;
+const MISSES = `What the record can miss: lights already off when the satellites pass at about half past one, lamps too faint to show, the blue light of white LEDs, and nights under cloud. The monthly record runs to ${LAST}.`;
 
 // ── pictures ───────────────────────────────────────────────────────────────────────────────────────────────────
-const javaAria = `Java's share of Indonesia's light at night, ${pc(JV.light_share)}, against its share of the land, ${pc(JV.grid_share, 1)}`;
-const javaRows = (short) => [
-  { label: short ? "Light" : "Share of the light", v: JV.light_share, cls: "k-L", lab: pc(JV.light_share), tip: `Java's share of Indonesia's light at night\n${pc(JV.light_share, 1)}` },
-  { label: short ? "Land" : "Share of the land", v: JV.grid_share, cls: "k-X", lab: pc(JV.grid_share, 1), tip: `Java's share of Indonesia's land\n${pc(JV.grid_share, 1)}` },
-];
-const javaW = shares(javaRows(false), { W: 640, lw: 150, aria: javaAria });
-const javaN = shares(javaRows(true), { W: 360, lw: 64, small: true, aria: javaAria });
+// Java: the land as 100 squares, the light as 100 sparks
+const J_SQ = Math.round(JV.grid_share * 100), J_SP = Math.round(JV.light_share * 100);
+const javaAria = `Indonesia's land as 100 squares, ${J_SQ} of them Java. Of 100 sparks of light, ${J_SP} land on Java's squares and ${100 - J_SP} on the other ${100 - J_SQ}.`;
+const javaTips = { tipMine: `Java\n${pc(JV.grid_share, 1)} of Indonesia's land\n${pc(JV.light_share)} of its light at night`,
+  tipRest: `The rest of Indonesia\n${pc(1 - JV.grid_share, 1)} of the land\n${pc(1 - JV.light_share)} of the light at night` };
+const javaW = landAndLight({ mine: J_SQ, sparks: J_SP, cols: 20, aria: javaAria, ...javaTips });
+const javaN = landAndLight({ mine: J_SQ, sparks: J_SP, cols: 10, aria: javaAria, ...javaTips });
+const JAVA_EVEN = f(JV.grid_share * 100, 1);
 
 const base0 = P.national[0].tr;
 const natPts = P.national.map((x) => ({ m: x.m, v: (x.tr / base0) * 100, cov: x.cov,
@@ -161,6 +199,13 @@ const natPts = P.national.map((x) => ({ m: x.m, v: (x.tr / base0) * 100, cov: x.
 const natAria = `Indonesia's light at night, month by month from ${FIRST} to ${LAST}, as an index with ${FIRST} at 100; it ends near ${f(natPts.at(-1).v, 0)}`;
 const natW = monthly(natPts, { W: 640, H: 250, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much of the country the satellite saw clearly, each month", aria: natAria });
 const natN = monthly(natPts, { W: 360, H: 220, l: 40, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much it saw clearly", aria: natAria });
+
+// one square for each regency seen clearly enough, fastest-growing first
+const TILE_ITEMS = [...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr).map((e) => ({ cls: e.growth_pct_yr > 0 ? "up" : "flat",
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year, ${GY0} to ${GY1}` }));
+const tilesAria = `${int(WO.length)} squares, one for each regency and city seen clearly enough: ${pc(UP)} of them, in amber, got brighter from ${GY0} to ${GY1}`;
+const tilesW = tiles(TILE_ITEMS, { cols: 32, aria: tilesAria });
+const tilesN = tiles(TILE_ITEMS, { cols: 19, size: 12, aria: tilesAria });
 
 const scPts = (key) => WO.filter((e) => e[key] != null).map((e) => ({ x: e[key], y: e.growth_pct_yr, emph: e.name === "Halmahera Tengah",
   tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year\n${key === "pop_pct_yr" ? "people" : "economy (real GRDP)"} ${spct(e[key], 1)} a year` }));
@@ -170,6 +215,24 @@ const scPop = scatter(scPts("pop_pct_yr"), { W: 340, H: 300, xmin: -1, xmax: 4, 
 const scGdp = scatter(scPts("gdp_pct_yr"), { W: 340, H: 300, xmin: -2, xmax: 16, ymin: -32, ymax: 40, xt: [0, 4, 8, 12, 16], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
   xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "economy, a year", ylab: "light, a year", cls: "k-L",
   note: `explains about ${pc(G.r2.gdp)}`, aria: `Each regency's light growth against its economic growth, ${G.window.gdp[0]} to ${G.window.gdp[1]}: no clear pattern; economic growth explains about ${pc(G.r2.gdp)} of the differences` });
+
+// Indonesia's people as 100 dots: those where no light is seen in blue, the ones on Java ringed
+const DK = Math.round(D.share * 100), DKJ = Math.round(D.share * 100 * D.java.share_of_all_dark);
+const peopleGroups = (r) => [
+  { n: DKJ, cls: "pd-java", r: r - 1.1, tip: `Where no light is seen, on Java\n${pc(D.java.share_of_all_dark)} of the people where no light is seen` },
+  { n: DK - DKJ, cls: "pd-dark", tip: `Where no light is seen, outside Java\n${pc(1 - D.java.share_of_all_dark)} of the people where no light is seen` },
+  { n: 100 - DK, cls: "pd-lit", tip: `Where the satellite sees light\n${pc(1 - D.share)} of Indonesians` },
+];
+const peopleAria = `Indonesia's people as 100 dots. ${DK} dots, about ${pc(D.share)} of Indonesians, live where no light is seen at night; the ${DKJ} ringed ones live on Java. The other ${100 - DK} live where light is seen.`;
+const peopleW = dotBlock(peopleGroups(10.5), { cols: 20, pitch: 30, r: 10.5, aria: peopleAria });
+const peopleN = dotBlock(peopleGroups(10.5), { cols: 10, pitch: 30, r: 10.5, aria: peopleAria });
+
+// the highland province: three shares on one scale
+const hlMeters = meters([
+  { label: "People where no light is seen", say: pc(HL.dark_share), v: HL.dark_share, cls: "dark" },
+  { label: "Homes with electricity, from any source", say: pct(HL.households_with_electricity_pct, 0), v: HL.households_with_electricity_pct / 100, cls: "ink" },
+  { label: "Homes connected to PLN", say: pct(HL.households_with_pln_pct, 0), v: HL.households_with_pln_pct / 100, cls: "ink" },
+]);
 
 const PROV = [...D.provinces].sort((a, b) => b.dark_share - a.dark_share);
 // the darkest province where nearly every home is still on PLN: the example that dark is not the same as unconnected
@@ -183,20 +246,31 @@ const provW = hbars(provRows, { W: 640, lw: 190, r: 150, cls: "k-D", max: 100, f
 const provN = hbars(provRows.map((r) => ({ ...r, lab: `${f(r.v, 0)}%` })), { W: 360, lw: 128, r: 44, small: true, cls: "k-D", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: provAria });
 
 const fastRows = FAST.map((e, i) => ({ label: e.name, v: e.growth_pct_yr, emph: i === 0, lab: `${spct(e.growth_pct_yr)} a year`,
-  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year, 2018 to 2025\npeople ${spct(e.pop_pct_yr, 1)} a year` }));
-const fastAria = `The six regencies whose light grew fastest from 2018 to 2025, among those seen clearly enough`;
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year, ${GY0} to ${GY1}\npeople ${spct(e.pop_pct_yr, 1)} a year` }));
+const fastAria = `The six regencies whose light grew fastest from ${GY0} to ${GY1}, among those seen clearly enough`;
 const fastW = hbars(fastRows, { W: 640, lw: 170, r: 110, cls: "k-L", fmt: (v) => `${f(v, 0)}%`, aria: fastAria });
 const fastN = hbars(fastRows.map((r) => ({ ...r, lab: spct(r.v, 0) })), { W: 360, lw: 136, r: 46, small: true, cls: "k-L", fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: fastAria });
 
-const skyRows = [
-  { label: `Polluted sky, ${SY0}`, v: M0["8%"] * 100, emph: false, lab: pc(M0["8%"]), tip: `Under a polluted sky, ${SY0}\n${pc(M0["8%"], 1)} of Indonesians, on the study's map` },
-  { label: `Polluted sky, ${SY1}`, v: M1["8%"] * 100, cls: "k-S", lab: pc(M1["8%"]), tip: `Under a polluted sky, ${SY1}\n${pc(M1["8%"], 1)} of Indonesians` },
-  { label: `Milky Way lost, ${SY0}`, v: M0.milky_way_lost * 100, emph: false, lab: pc(M0.milky_way_lost), tip: `Cannot see the Milky Way from home, ${SY0}\n${pc(M0.milky_way_lost, 1)} of Indonesians` },
-  { label: `Milky Way lost, ${SY1}`, v: M1.milky_way_lost * 100, cls: "k-S", lab: pc(M1.milky_way_lost), tip: `Cannot see the Milky Way from home, ${SY1}\n${pc(M1.milky_way_lost, 1)} of Indonesians` },
-];
-const skyAria = `Share of Indonesians under a polluted sky and unable to see the Milky Way from home, ${SY0} and ${SY1}, on the study's map`;
-const skyW = hbars(skyRows, { W: 640, lw: 170, r: 60, cls: "k-S", max: 100, fmt: (v) => `${f(v, 0)}%`, aria: skyAria });
-const skyN = hbars(skyRows, { W: 360, lw: 140, r: 40, small: true, cls: "k-S", max: 100, fmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: skyAria });
+// the Milky Way lost from home, as 100 people in each year
+const MW0 = Math.round(M0.milky_way_lost * 100), MW1 = Math.round(M1.milky_way_lost * 100);
+const mwPic = (n, m, y) => dotBlock([
+  { n, cls: "pd-lost", tip: `${y}\n${pc(m.milky_way_lost, 1)} of Indonesians cannot see the Milky Way from home` },
+  { n: 100 - n, cls: "pd-see", tip: `${y}\n${pc(1 - m.milky_way_lost, 1)} can still see it, at least faintly` },
+], { cols: 10, aria: `${y}: ${n} of 100 dots in red, about ${pc(m.milky_way_lost)} of Indonesians, who cannot see the Milky Way from home` });
+const mwPic0 = mwPic(MW0, M0, SY0), mwPic1 = mwPic(MW1, M1, SY1);
+
+// Nyepi: 100 lamps for Bali's light on a normal night, and how many still show on Nyepi
+const NY_ON = Math.round(NY.bali_ratio_min * 100), NY_HI = Math.round(NY.bali_ratio_max * 100);
+const lampsNormal = dotBlock([{ n: 100, cls: "lp-on", tip: "A normal night\nall of Bali's light" }], { cols: 10, aria: "A normal night over Bali: 100 lamps, all lit" });
+const lampsNyepi = dotBlock([
+  { n: NY_ON, cls: "lp-on", tip: `Nyepi\nstill lit even in its darkest clear year (${pc(NY.bali_ratio_min, 1)} of a normal night)` },
+  { n: NY_HI - NY_ON, cls: "lp-some", r: 4.5, tip: `Nyepi\nlit only in its brightest clear year (${pc(NY.bali_ratio_max, 1)} of a normal night)` },
+  { n: 100 - NY_HI, cls: "lp-off", r: 3.2, tip: `Nyepi\nout in every clear year` },
+], { cols: 10, aria: `Nyepi over Bali: of 100 lamps, ${NY_ON} stay lit in every clear year and ${NY_HI} at most; the other ${100 - NY_HI} go out` });
+const powerMeters = meters([
+  { label: "Bali's light seen from space", say: `${pc(NY.bali_ratio_min)} to ${pc(NY.bali_ratio_max)} of a normal night`, v: NY.bali_ratio_min, hi: NY.bali_ratio_max, cls: "light" },
+  { label: "Bali's peak electricity use, by PLN's count", say: `about ${POWER_LEFT}% of a normal day`, v: POWER_LEFT / 100, cls: "ink" },
+]);
 
 const nyRows = Object.entries(NY.bali_ratio_by_year).map(([y, r]) => ({ label: y, v: r * 100, lab: pc(r, 1), emph: Number(y) === IMG.nyepi.year,
   tip: `Nyepi ${y}\nBali's light: ${pc(r, 1)} of the nights around it` }));
@@ -208,9 +282,9 @@ const nyN = hbars(nyRows, { W: 360, lw: 46, r: 50, small: true, cls: "k-L", max:
 const CK = Object.fromEntries(RV.checks.map((c) => [c.id, c]));
 const num = (s) => Number((String(s).match(/[\d.]+/) ?? [NaN])[0]);
 const CHECKS = [
-  { id: "C-R1", name: "Dark regencies are where homes lack electricity", v: CK["C-R1"].result, ref: num(CK["C-R1"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the regencies in the same order, from 0 (not at all) to 1 (exactly)",
-    plain: "Regency by regency, where more people live in the dark, the household survey finds more homes without electricity." },
-  { id: "C-R2", name: "Dark provinces are where homes are not on PLN", v: CK["C-R2"].result, ref: num(CK["C-R2"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the provinces in the same order, from 0 to 1",
+  { id: "C-R1", name: "Where no light is seen, homes lack electricity", v: CK["C-R1"].result, ref: num(CK["C-R1"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the regencies in the same order, from 0 (not at all) to 1 (exactly)",
+    plain: "Regency by regency, where more people live where no light is seen, the household survey finds more homes without electricity." },
+  { id: "C-R2", name: "Where no light is seen, homes are not on PLN", v: CK["C-R2"].result, ref: num(CK["C-R2"].pass_mark), dir: ">=", o: { min: 0, max: 1 }, unit: "how closely the two put the provinces in the same order, from 0 to 1",
     plain: "Province by province, the same holds against homes connected to PLN, more strongly." },
   { id: "C-R3", name: "The count holds with another population map", v: CK["C-R3"].result, ref: num(CK["C-R3"].pass_mark), dir: "<=", o: { min: 0, max: 6, fmt: (v) => `${f(v, 1)} pts` }, unit: "the gap between the two national shares, in percentage points",
     plain: `It does not hold: with the GHS-POP map, the national share moves by ${f(CK["C-R3"].result, 1)} percentage points, more than the ${f(num(CK["C-R3"].pass_mark), 0)} allowed. The order of regencies stays almost the same. So the page gives the count as a range.` },
@@ -225,7 +299,7 @@ const CHECKS = [
   { id: "G-A1", name: "Light shows where the economy is", v: GA1.min_r2, ref: GA1.threshold, dir: ">=", status: GA1.pass ? "pass" : "fail", o: { min: 0, max: 1 }, unit: "the share of the differences explained, in the weakest year",
     plain: `Richer regencies are brighter: the size of the economy explains at least ${pc(GA1.min_r2)} of the differences in brightness, every year.` },
   { id: "G-A2", name: "Growth in light tracks growth in the economy", v: GA2.prov_win_rate, ref: GA2.threshold, dir: ">=", status: GA2.pass ? "pass" : "fail", o: { min: 0, max: 1, fmt: (v) => pc(v) }, unit: "the share of provinces where the light's forecast beat a simple guess",
-    plain: `It does not: a forecast of economic growth from the light beat simply repeating last year's growth in ${GA2.prov_win_rate < 0.5 ? "fewer than half" : pc(GA2.prov_win_rate)} of the provinces.` },
+    plain: `It does not: a forecast of economic growth from the light beat simply repeating last year's growth in only ${pc(GA2.prov_win_rate)} of the provinces.` },
 ].map((c) => ({ ...c, status: c.status ?? CK[c.id]?.verdict }));
 const bulletOf = (c) => bullet([{ title: c.name, v: c.v, ref: c.ref, dir: c.dir, status: c.status }], { W: 300, ...c.o, aria: `${c.name}: the result against its pass mark` });
 const nPass = CHECKS.filter((c) => c.status === "pass").length, nFail = CHECKS.filter((c) => c.status === "fail").length;
@@ -235,15 +309,16 @@ const ICON = { pass: "✓", fail: "✕" };
 const ok = (v) => typeof v === "string" && v.trim() !== "" && !/\bTODO\b/.test(v);
 const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1)}${/[.!?]$/.test(v.trim()) ? "" : "."}` : "");
 
-const SECTIONS = [["seen", "From space"], ["brighter", "Brighter"], ["dark", "In the dark"], ["nopeople", "No one under it"], ["stars", "Milky Way"],
+const SECTIONS = [["seen", "From space"], ["brighter", "Brighter"], ["dark", "Dark from space"], ["nopeople", "Not from homes"], ["stars", "Milky Way"],
   ["harm", "Harm"], ["rules", "Rules"], ["nyepi", "Nyepi"], ["find", "Find a dark sky"], ["you", "For you"], ["answer", "The answer"], ["explore", "Explore the data"],
   ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // the words this page uses, in the order the glossary defines them
 const __text = __src.slice(__src.indexOf("\n---", 3));
-const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, QA.map((x) => [x.q, x.a]), CLOSE_ANSWER, CLOSE_SILVER, CHECKS.map((c) => [c.name, c.plain]),
+const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANSWERS.map((x) => [x.q, x.lead, x.a]), HOPE_LEAD, HOPE_BODY,
+  CLOSE_LEAD, BOARD, CLOSE_HOPE, MISSES, DARK_ON_PLN, CHECKS.map((c) => [c.name, c.plain]),
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), Object.values(CX.effects).map((e) => e.wording), TL.map((t) => t.text),
-  ABROAD.map((a) => a.wording), E.wording, NYC.wording, BOATS.wording, AT.wording, CX.bosscha.sky.wording, DSK.wording)
+  ABROAD.map((a) => a.wording), E.wording, NYC.wording, BOATS.wording, AT.wording, CX.bosscha.sky.wording, DSK.wording, IR.national.wording)
   // "La Palma", the island in Spain's lighting law, is not the Palma ratio the shared word list matches on its first word
   .filter((g) => g.term !== "Palma ratio");
 ---
@@ -268,6 +343,7 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
+    <div class="progress" aria-hidden="true"></div>
     <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
@@ -284,8 +360,9 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
         <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
-          <div><dt>The answers, in short</dt><dd><ul class="qa">{QA.map((x) => <li><b>{x.q}</b> {x.a}</li>)}</ul></dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>The short answers</dt><dd><ul class="qa">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> <span class="sa">{x.lead}</span> {x.a}</li>)}</ul></dd></div>
+          <div><dt>One hopeful fact</dt><dd class="hope"><span class="sa">{HOPE_LEAD}</span> {HOPE_BODY}</dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
             {" "}<a href="#glossary">word list</a> at the end of the page.
             <span class="gl-acts">
@@ -300,23 +377,40 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
         <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={`#${id}`} data-sec={id}>{label}</a>)}</div>
       </nav>
 
-      <article class="col">
-        <h2 id="seen">Satellites measure the lights every night</h2>
-        <p>Every night, at about half past one, satellites pass over Indonesia and measure its lights. Their instruments are sensitive
-          enough to see the lamps of fishing boats at sea. NASA cleans the measurements of moonlight and cloud and turns them into maps
-          called Black Marble. This study reads them for each of Indonesia's {int(P.n_regencies)} regencies and cities, month by month
-          from {FIRST}.</p>
-        <p>Java glows almost from end to end. It sends up {pc(JV.light_share)} of the country's light from {pc(JV.grid_share, 1)} of its land.</p>
-        <figure class="pfig viz">
-          <figcaption><span class="ptitle">Java: {pc(JV.light_share)} of the light, {pc(JV.grid_share, 1)} of the land</span>
-            <span class="pdeck">Java's share of the light Indonesia sends up at night, against its share of the land.</span></figcaption>
-          <div class="chartbox"><div class="cw"><Fragment set:html={javaW} /></div><div class="cn"><Fragment set:html={javaN} /></div></div>
-          <p class="psrc">Source: NASA Black Marble (Román et al. 2018), monthly composites.</p>
-        </figure>
+      <article class="col mag">
+        <p class="lede">Does everyone in Indonesia have electricity? Is Indonesia getting brighter because people are getting richer? Where can
+          you still see the Milky Way? What does Bali look like from space on Nyepi? All four come down to one thing: the light Indonesia
+          sends up at night, photographed from space every night.</p>
+        <p>This study reads that light for each of Indonesia's {int(P.n_regencies)} regencies and cities, the areas its provinces are divided
+          into, month by month from {FIRST}. Each question gets a plain answer, and the reason.</p>
 
-        <h2 id="brighter">Brighter almost everywhere</h2>
-        <p>Since {FIRST}, Indonesia's light at night has grown by about {f(CH.national_pct, 0)}% a year. It grew in {int(CH.n_up)} of the
-          {" "}{int(P.n_regencies)} regencies and cities.</p>
+        <!-- ───────────────── seen from space ───────────────── -->
+        <header class="part" id="seen"><span class="part-n">Part one · Seen from space</span><h2>How does the satellite see it?</h2></header>
+        <p class="pull">Every night, at about half past one, satellites pass over Indonesia and measure its lights.</p>
+        <p>Their instruments are sensitive enough to see the lamps of fishing boats at sea. NASA cleans the measurements of moonlight and
+          cloud, and turns them into maps called Black Marble.</p>
+        <p>Java glows almost from end to end. It is about {pc(JV.grid_share, 1)} of Indonesia's land. Yet about {pc(JV.light_share)} of the
+          country's light comes from Java.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Java: about {pc(JV.grid_share, 1)} of the land, {pc(JV.light_share)} of the light</span>
+            <span class="pdeck">Indonesia's land as 100 squares, each 1 percent of it; Java's {J_SQ} are the lighter ones. Each spark is
+              1 percent of the light the country sends up at night. A picture of the proportion, not a map.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={javaW} /></div><div class="cn"><Fragment set:html={javaN} /></div></div>
+          <div class="plabs">
+            <div><b>{J_SP}</b><span><i class="k-mine"></i>sparks on Java's {J_SQ} squares</span></div>
+            <div><b>{100 - J_SP}</b><span><i class="k-land"></i>sparks on the other {100 - J_SQ} squares</span></div>
+          </div>
+          <p class="psrc">Source: NASA Black Marble (Román et al. 2018), monthly composites, as the study reads them.</p>
+        </figure>
+        <p>That means Java sends up about {word(Math.round(JV.ratio))} times the light its share of the land would suggest: if light followed
+          land, its squares would hold about {JAVA_EVEN} sparks, not {J_SP}.</p>
+        <p class="inshort"><b>In short:</b> the satellite sees Indonesia's lights every night, and most of them are on Java.</p>
+
+        <!-- ───────────────── brighter every year ───────────────── -->
+        <header class="part" id="brighter"><span class="part-n">Part two · Brighter every year</span><h2>Is Indonesia getting brighter?</h2></header>
+        <p class="pull">Yes, almost everywhere. Since {FIRST}, Indonesia's light at night has grown by about {f(CH.national_pct, 0)}% a year.</p>
+        <p>The study behind this page reads the Black Marble maps month by month. At the pace it measures, the light doubles about every
+          {" "}{word(DOUBLE)} years.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Indonesia's light at night grows about {f(CH.national_pct, 0)}% a year</span>
             <span class="pdeck">The trend of the light the whole country sends up, month by month, with {FIRST} at 100. Under it, how much of
@@ -326,16 +420,29 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <div class="chartbox"><div class="cw"><Fragment set:html={natW} /></div><div class="cn"><Fragment set:html={natN} /></div></div>
           <p class="psrc">Source: NASA Black Marble (VJ146A3), the study's monthly record; gas flares removed.</p>
         </figure>
-        <p>Is that because there are more people, or because people are richer? Neither explains it. The study compared the two, regency
-          by regency, for the {int(G.regencies)} regencies the satellite saw clearly enough. Population growth explains {r2pop} of the
-          differences in how fast the light grew, and economic growth only about {pc(G.r2.gdp)}. In the typical regency, the light grew
-          {" "}{f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people {f(G.median_pct_yr.pop_pct_yr, 1)}% and the economy
-          {" "}{f(G.median_pct_yr.gdp_pct_yr, 1)}%.</p>
+        <p>Of the {int(G.regencies)} regencies and cities seen clearly enough to tell, about {pc(UP)} got brighter.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">{pc(UP)} of the regencies and cities got brighter</span>
+            <span class="pdeck">One square for each of the {int(WO.length)} regencies and cities the satellite saw clearly enough, {GY0} to
+              {" "}{GY1}, fastest-growing first. Point at a square, or tap it, to see which it is.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={tilesW} /></div><div class="cn"><Fragment set:html={tilesN} /></div></div>
+          <div class="plabs">
+            <div><b>{pc(UP)}</b><span><i class="k-up"></i>got brighter</span></div>
+            <div><b>{pc(1 - UP)}</b><span><i class="k-flat"></i>did not</span></div>
+          </div>
+          <p class="psrc">Source: NASA Black Marble, the study's monthly record; regencies seen clearly in at least {CH.well_observed_months} months.</p>
+        </figure>
+
+        <h3 class="mh" id="richer">Is that because there are more people, or because people are richer?</h3>
+        <p class="pull">Neither explains where the light grew fastest.</p>
+        <p>The study compared the two, regency by regency, for the {int(G.regencies)} regencies the satellite saw clearly enough. Population
+          growth explains {r2pop} of the differences in how fast the light grew. Economic growth explains little more: about {pc(G.r2.gdp)}.
+          That means a regency's economic growth tells you almost nothing about how fast its nights brightened.</p>
         <figure class="pfig viz wide">
-          <figcaption><span class="ptitle">Neither more people nor more money explains the brightening</span>
+          <figcaption><span class="ptitle">Neither more people nor more money explains where the light grew fastest</span>
             <span class="pdeck">One dot for each of the {int(G.regencies)} regencies seen clearly enough: how fast its light grew a year from
-              {" "}{G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)}, against how fast its people (left) and its economy (right) grew.
-              If either explained the light, the dots would line up. A few regencies beyond the edges are drawn as arrows on the edge.</span></figcaption>
+              {" "}{GY0} to {GY1}, against how fast its people (left) and its economy (right) grew. If either explained the light, the dots
+              would line up. A few regencies beyond the edges are drawn as arrows on the edge.</span></figcaption>
           <div class="sc-pair">
             <div><p class="sc-h">Light growth and population growth</p><Fragment set:html={scPop} /></div>
             <div><p class="sc-h">Light growth and economic growth</p><Fragment set:html={scGdp} /></div>
@@ -343,89 +450,132 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <p class="psrc">Sources: NASA Black Marble; BPS population {G.window.population[0]} to {G.window.population[1]} and real GRDP
             {" "}{G.window.gdp[0]} to {G.window.gdp[1]}. The larger, ringed mark is Central Halmahera.</p>
         </figure>
-        <p>Size is another matter. Richer places do shine brighter: in {LV25.year}, the size of a regency's economy explained about
-          {" "}{pc(LV25.r2)} of the differences in how bright regencies are.</p>
-        <p class="note"><b>Getting brighter is not the same as getting richer:</b> bigger economies shine brighter, but economies that grow
-          faster do not brighten faster.</p>
-        <p>The satellite measures how much light goes up, not why it grew. And it cannot see light bluer than about 500 nanometres, where
-          white LED lamps shine most, so part of their light is never counted, and the real rise may be faster than it shows. <span class="srcin">({cites(["kyba-2023", "noirlab-2023"]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <p>In the typical regency, the light grew {f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people
+          {" "}{f(G.median_pct_yr.pop_pct_yr, 1)}% and the economy {f(G.median_pct_yr.gdp_pct_yr, 1)}%.</p>
+        <p>Bigger economies do shine brighter: in {LV25.year}, the size of a regency's economy explained about {pc(LV25.r2)} of the
+          differences in how bright regencies are. But economies that grow faster do not brighten faster.</p>
+        <p class="note"><b>Getting brighter is not the same as getting richer.</b> Bigger economies shine brighter, but faster growth does
+          not mean faster brightening.</p>
+        <p>Why the light grew, the satellite can't say. It measures how much light goes up, not why. And it cannot see light bluer than about
+          {" "}{SF.figures.satellite_blind_below_nm} nanometres, where white LED lamps shine most, so part of their light is never counted, and
+          the real rise may be faster than it shows. <span class="srcin">({cites(["kyba-2023", "noirlab-2023"]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <p class="inshort"><b>In short:</b> brighter, yes, almost everywhere. Where it grew fastest, neither more people nor more money explains it.</p>
 
-        <h2 id="dark">{cap(inN(D.share))} live where no light is seen</h2>
-        <p>Does everyone in Indonesia have electricity? Officially, almost every home does: {pct(E.figures.ratio_pct, 2)} at the {E.as_of.replace(/ \(.*\)$/, "")},
-          by the energy ministry's count. That count includes {int(KITS_Q)} homes with solar lamp kits handed out
-          {" "}from {E.solar_kits_handed_out.replace("-", " to ")}, and the ministry itself says the kits last three to five years, so most are thought to no
-          longer work. <span class="srcin">({cites([E.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <!-- ───────────────── dark from space ───────────────── -->
+        <header class="part" id="dark"><span class="part-n">Part three · Dark from space</span><h2>Does everyone in Indonesia have electricity?</h2></header>
+        <p class="pull">Not quite. Officially, almost every home does. Yet about {pc(D.share)} of Indonesians live where no light is seen at night.</p>
+        <p>The energy ministry counts {pct(E.figures.ratio_pct, 2)} of homes with electricity at the {E.as_of.replace(/ \(.*\)$/, "")}.
+          That count includes {int(KITS_Q)} homes with solar lamp kits handed out from {E.solar_kits_handed_out.replace("-", " to ")}, and
+          the ministry itself says the kits last three to five years, so most are thought to no longer work.
+          {" "}<span class="srcin">({cites([E.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
         <div class="bigpair viz" role="group" aria-label="Two counts of who has light">
           <div class="bp"><b class="bp-n">{pct(E.figures.ratio_pct, 2)}</b><span class="bp-l">of homes have electricity, by the energy ministry's count, {yearIn(E.as_of)}</span></div>
           <div class="bp dark"><b class="bp-n">{pc(D.share)}</b><span class="bp-l">of people, about {mil(D.people, 0)}, live where the satellite sees no light at night, {D.year}</span></div>
         </div>
-        <p>From space, the picture is different. In {D.year}, {inN(D.share)} Indonesians, about {mil(D.people, 0)} people, lived where the
-          satellite saw no light at night.</p>
-        <p>Dark from space is not the same as no electricity. {cap(inN(D.java.share_of_all_dark))} of these people live on Java, where at
-          least {pct(D.java.households_with_electricity_pct_lowest, 2)} of homes in every province have power. Their village lights are
-          simply too faint or too few for the satellite to see.</p>
-        <p>Where the darkness is deepest, it does mean little or no power from the grid. In {place(HL.name)} ({HL.name}), about
-          {" "}{inN(HL.dark_share)} people live where no light is seen, and only {oneIn(HL.households_with_pln_pct / 100, 0.18, 0.23, "one home in five")} is
-          connected to PLN, the state power company. In {join(LOW.map((r) => r.name))}, {lowWords}.</p>
+        <p>From space, the picture is different. In {D.year}, about {pc(D.share)} of Indonesians, about {mil(D.people, 0)} people, lived
+          where the satellite saw no light at night.</p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">Where the most people live in the dark</span>
+          <figcaption><span class="ptitle">About {pc(D.share)} of Indonesians live where no light is seen</span>
+            <span class="pdeck">Each dot is 1 percent of Indonesians, {D.year}. Blue: where the satellite sees no light at night. The ringed
+              ones live on Java, where nearly every home has power.</span></figcaption>
+          <div class="chartbox"><div class="cw"><Fragment set:html={peopleW} /></div><div class="cn"><Fragment set:html={peopleN} /></div></div>
+          <div class="plabs">
+            <div><b>{pc(D.share)}</b><span><i class="k-dark"></i>of Indonesians live where no light is seen</span></div>
+            <div><b>{pc(D.java.share_of_all_dark)}</b><span><i class="k-ring-dark"></i>of them live on Java</span></div>
+            <div><b>{pc(1 - D.share)}</b><span><i class="k-lit"></i>live where light is seen</span></div>
+          </div>
+          <p class="psrc">Sources: NASA Black Marble {D.year}; BPS population {D.year} placed with Google Open Buildings. The study's count.</p>
+        </figure>
+        <p>Does that mean no electricity? Not always: dark from space is not the same as no electricity. About
+          {" "}{pc(D.java.share_of_all_dark)} of these people live on Java, where at least {pct(D.java.households_with_electricity_pct_lowest, 2)}
+          {" "}of homes in every province have power. Their village lights are simply too faint or too few for the satellite to see.</p>
+        <p>Where the darkness is deepest, it does mean little power from the grid. In {place(HL.name)} ({HL.name}), the highland province,
+          about {pc(HL.dark_share)} of people live where no light is seen. There, {pct(HL.households_with_electricity_pct, 0)} of homes have
+          electricity from any source, and only {pct(HL.households_with_pln_pct, 0)} are connected to PLN, the state power company.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">{place(HL.name)}: little power from the grid</span>
+            <span class="pdeck">Three shares, each on the same scale from 0 to 100 percent, {D.year}.</span></figcaption>
+          <Fragment set:html={hlMeters} />
+          <p class="psrc">Sources: the study's count from NASA Black Marble and BPS population; BPS household survey (Susenas) {D.year}.</p>
+        </figure>
+        <p>Across Indonesia, the regencies with the fewest homes with electricity are {join(LOW.map((r) => r.name))}. Counting every source,
+          not just PLN, only {LOW_RANGE} of their homes have it.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Where the largest share of people live where no light is seen</span>
             <span class="pdeck">The ten provinces where the largest share of people live where no light is seen, {D.year}, with the share of
               their homes connected to PLN, the state power company.</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={provW} /></div><div class="cn"><Fragment set:html={provN} /></div></div>
           <p class="psrc">Sources: NASA Black Marble {D.year}; BPS population {D.year} placed with Google Open Buildings; BPS household survey (Susenas) {D.year}.</p>
         </figure>
-        <p>Province by province, the darker a province is from space, the fewer of its homes the national household survey finds on PLN: the
-          two put the provinces in much the same order. Regency by regency it holds too, more loosely. But dark is not always unconnected.
-          {" "}{DARK_ON_PLN}</p>
-        <p>How many people are counted where no light is seen also depends on the map of where people live. Two other such maps give
-          {" "}{inN(D.share_ghs)} and {inN(D.share_hrsl)} ({pc(D.share_ghs)} and {pc(D.share_hrsl)}).</p>
+        <p>Province by province, the darker a place is from space, the fewer of its homes tend to be on PLN, by the national household survey:
+          the two put the provinces in much the same order, with a rank correlation of {f(CK["C-R2"].result, 2)}, where 1 would be exactly
+          the same order and 0 no link at all. Regency by regency it holds too, more loosely ({f(CK["C-R1"].result, 2)}, against homes
+          with any electricity). But dark is not always unconnected. {DARK_ON_PLN}</p>
+        <p>That {pc(D.share)} rests on a map of where people live. Two other such maps give {pc(D.share_ghs)} and {pc(D.share_hrsl)}.</p>
+        <p class="inshort"><b>In short:</b> almost every home is counted as having power, yet about {pc(D.share)} of people live where no light
+          is seen. On Java, that's faint light. In the highlands, it's little power from the grid.</p>
 
-        <h2 id="nopeople">Light with no one under it</h2>
-        <p>And just as dark does not always mean no power, light does not always mean homes. Gas flares, burning off unwanted gas at oil and
-          gas fields, make about {pc(FL.national_share)}
-          {" "}of the light seen over Indonesia.</p>
-        <p>Industry adds its own light. Since {Y0}, no regency the satellite saw clearly has brightened faster than {place(FAST[0].name)}
-          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
+        <!-- ───────────────── light not from homes ───────────────── -->
+        <header class="part" id="nopeople"><span class="part-n">Part four · Light not from homes</span><h2>Is all that light from homes?</h2></header>
+        <p class="pull">No. About {pc(FL.national_share)} of it is gas flames, and industry and fishing boats add their own.</p>
+        <p>Gas flares, burning off unwanted gas at oil and gas fields, make about {pc(FL.national_share)} of the light seen over Indonesia:
+          light from flames, not lamps.</p>
+        <p>Industry adds its own light in places. Since {Y0}, no regency the satellite saw clearly has brightened faster than
+          {" "}{place(FAST[0].name)} ({FAST[0].name}), home of the Weda Bay nickel industrial park: its light grew about
+          {" "}{f(FAST[0].growth_pct_yr, 0)}% a year.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where the light grew fastest</span>
-            <span class="pdeck">The six regencies whose light grew fastest, {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
-              among the {int(G.regencies)} seen clearly enough.</span></figcaption>
+            <span class="pdeck">The six regencies whose light grew fastest, {GY0} to {GY1}, among the {int(G.regencies)} seen clearly enough.</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={fastW} /></div><div class="cn"><Fragment set:html={fastN} /></div></div>
           <p class="psrc">Source: NASA Black Marble, the study's monthly record.</p>
         </figure>
         <p>At sea, boats that fish with lamps move from night to night, so a year's picture barely shows them. But on dark-moon nights from
-          {" "}{BOATS.years.replace("-", " to ")}, satellites counted on average {int(BOATS.figures.dark_moon_boats)} lit boats in the Java Sea,
-          against {int(BOATS.figures.bright_moon_boats)} on nights with a bright moon. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+          {" "}{BOATS.years.replace("-", " to ")}, satellites counted on average {int(BOATS.figures.dark_moon_boats)} lit boats in the Java Sea
+          alone, {f(BOATS.ratio, 1)} times as many as on nights with a bright moon. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p class="inshort"><b>In short:</b> light is not always homes. About {pc(FL.national_share)} of it is gas flames.</p>
 
-        <h2 id="stars">The Milky Way is fading</h2>
-        <p>Wherever it comes from, light that shines upward does not simply vanish. The air scatters it back down, and the whole sky starts to glow. This is called
+        <!-- ───────────────── the lost Milky Way ───────────────── -->
+        <header class="part" id="stars"><span class="part-n">Part five · The lost Milky Way</span><h2>Where did the Milky Way go?</h2></header>
+        <p class="pull">For about {pc(M1.milky_way_lost)} of Indonesians, it's gone from the sky at home.</p>
+        <p>Light that shines upward does not simply vanish. The air scatters it back down, and the whole sky starts to glow. This is called
           skyglow.</p>
         <p>Below is the sky over Mount Rinjani, on Lombok, with no artificial light at all. Slide to add the glow of distant towns, step by
-          step. Once the added glow reaches {pc(LVL.polluted)} of the natural sky's own, the sky counts as polluted. At about {word(Math.round(LVL.mw_lost))}
-          {" "}times the natural sky, the Milky Way is gone. At about {int(LVL.no_adapt)} times, the eyes can never fully adapt to the dark.</p>
+          step. Once the added glow reaches {pc(LVL.polluted)} of the natural sky's own, the sky counts as polluted. At about
+          {" "}{word(Math.round(LVL.mw_lost))} times the natural sky, the Milky Way is gone. At about {int(LVL.no_adapt)} times, the eyes can
+          never fully adapt to the dark.</p>
         <SkySlider />
-        <p>A world atlas of the night sky, made from {AT.data_year} satellite pictures, found {pct(ATF.people_polluted_pct, 1)} of Indonesians under
-          polluted skies, and {quarter} could no longer see the Milky Way from home. <span class="srcin">({cites([AT.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
-        <p>The study rebuilt that map for {SY0} and for {SY1}, the same way both years, after testing its method against the atlas. Its count
-          starts a little below the atlas's: the share of Indonesians who cannot see the Milky Way from home grew from {mwFifth} in {SY0} to
-          {" "}{mwThird} in {SY1}, and {pc(M1["8%"])} now live under a polluted sky.</p>
-        <SkyMaps />
+        <p>A world atlas of the night sky, made from {AT.data_year} satellite pictures, found {pct(ATF.people_polluted_pct, 1)} of
+          Indonesians under polluted skies, and {pct(ATF.people_no_milky_way_pct, 1)} could no longer see the Milky Way from home.
+          {" "}<span class="srcin">({cites([AT.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>The study rebuilt that map the same way for {SY0} and {SY1}, after testing its method against the atlas. Its count starts a little
+          below the atlas's: the share of Indonesians who cannot see the Milky Way from home grew from {pc(M0.milky_way_lost)} in {SY0} to
+          {" "}{pc(M1.milky_way_lost)} in {SY1}, and {pc(M1["8%"])} now live under a polluted sky.</p>
         <figure class="pfig viz">
-          <figcaption><span class="ptitle">From {mwFifth} to {mwThird}: the Milky Way lost from home</span>
-            <span class="pdeck">Share of Indonesians under a polluted sky, and unable to see the Milky Way from where they live, {SY0} and {SY1}.</span></figcaption>
-          <div class="chartbox"><div class="cw"><Fragment set:html={skyW} /></div><div class="cn"><Fragment set:html={skyN} /></div></div>
+          <figcaption><span class="ptitle">The Milky Way lost from home: from {pc(M0.milky_way_lost)} to {pc(M1.milky_way_lost)} of Indonesians</span>
+            <span class="pdeck">Each dot is 1 percent of Indonesians, on the study's sky map. Red: the Milky Way can no longer be seen from
+              home. Light: it can still be seen, at least faintly.</span></figcaption>
+          <div class="pair2">
+            <div><span class="hd">{SY0}</span><Fragment set:html={mwPic0} /><b>{pc(M0.milky_way_lost)}</b><span class="nt">cannot see it from home</span></div>
+            <div><span class="hd">{SY1}</span><Fragment set:html={mwPic1} /><b>{pc(M1.milky_way_lost)}</b><span class="nt">cannot see it from home</span></div>
+          </div>
           <p class="psrc">Source: the study's sky map, built from NASA Black Marble and calibrated on Falchi et al. (2016).</p>
         </figure>
-        <p>Astronomers' own measurements on the ground agree with the map on which sky is darker. Over Mount Timau, in East Nusa Tenggara, the sky is nearly as dark as nature makes
-          it: {f(TIM[`${SY1}_mag`], 2)} on the map, {TIM.measured.replace(/ mag\/arcsec².*/, "")} measured. Over the Bosscha Observatory, near Bandung,
-          it is about {word(Math.round(timesBrighter))} times brighter on the map ({f(BOS[`${SY1}_mag`], 1)}); measured on the ground it is
-          brighter still ({BOS.measured.replace(/ mag\/arcsec².*/, "")}). These numbers are magnitudes: the bigger the number, the darker the sky.</p>
-        <p>How fast is the night sky brightening? Star counts sent in by people around the world show about
-          {" "}{f(SF.figures.sky_brighter_pct_per_year, 1)}% a year from {SF.years.replace("-", " to ")}; the counts come {SF.regions.replace(/^mostly /, "mostly from ")}. At that pace, a child who sees {int(SF.figures.stars_at_birth)} stars where they are
-          born would see about {int(SF.figures.stars_at_18)} by the age of {SF.figures.age}. <span class="srcin">({cites(SF.sources.slice(0, 1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <SkyMaps />
+        <p>Astronomers' measurements on the ground agree on which sky is darker. Over Mount Timau, in East Nusa Tenggara, the sky is nearly as
+          dark as nature makes it: {f(TIM[`${SY1}_mag`], 2)} on the map, {TIM.measured.replace(/ mag\/arcsec².*/, "")} measured. Over the
+          Bosscha Observatory, near Bandung, it is about {word(Math.round(timesBrighter))} times brighter on the map ({f(BOS[`${SY1}_mag`], 1)});
+          measured on the ground it is brighter still ({BOS.measured.replace(/ mag\/arcsec².*/, "")}). These numbers are magnitudes: the
+          bigger the number, the darker the sky.</p>
+        <p>How fast is the night sky brightening? Star counts sent in by people, {SF.regions.replace(/^mostly /, "mostly in ")}, show
+          their skies brightening by about {f(SF.figures.sky_brighter_pct_per_year, 1)}% a year from {SF.years.replace("-", " to ")}.
+          That means a child there who sees {int(SF.figures.stars_at_birth)} stars where they are born would see about
+          {" "}{int(SF.figures.stars_at_18)} by the age of {SF.figures.age}: down to about {pc(KEPT)} of them.
+          {" "}<span class="srcin">({cites(SF.sources.slice(0, 2)).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <p class="inshort"><b>In short:</b> about {pc(M1.milky_way_lost)} of Indonesians can no longer see the Milky Way from home, and the share is growing.</p>
 
-        <h2 id="harm">What the light does</h2>
-        <p>Skyglow is not only a loss for stargazers.</p>
+        <!-- ───────────────── what the light does ───────────────── -->
+        <header class="part" id="harm"><span class="part-n">Part six · What the light does</span><h2>Does the light do harm?</h2></header>
+        <p class="pull">To wildlife, it can. For people, there is a link, not proof.</p>
         <div class="harm viz">
           {[["Sea turtles", CX.effects.turtles], ["Insects", CX.effects.insects], ["Night pollinators", CX.effects.pollination],
             ["Corals", CX.effects.coral], ["People", CX.effects.health], ["The stars as a calendar", CX.effects.star_lore]].map(([h, e]) => (
@@ -436,9 +586,13 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
             </article>
           ))}
         </div>
+        <p class="inshort"><b>In short:</b> light at night costs turtles, insects and pollinators. For people, it's a link, not proof.</p>
 
-        <h2 id="rules">No national rule in Indonesia</h2>
-        <p>What protects the night sky? {IR.national.wording} <span class="srcin">({cites([IR.national.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <!-- ───────────────── rules for the night ───────────────── -->
+        <header class="part" id="rules"><span class="part-n">Part seven · Rules for the night</span><h2>Is anything protecting the night sky?</h2></header>
+        <p class="pull">In Indonesia, there is no national rule on light pollution.
+          <span class="srcin">({cites([IR.national.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        {IR_REST && <p>{IR_REST}</p>}
         <p>{CX.bosscha.sky.wording} <span class="srcin">({cites([CX.bosscha.sky.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
         <p>A regional rule does exist around Bosscha, and a dark-sky park has been planned around Mount Timau since
           {" "}{yearIn(CX.timau.park.announced)}. What has happened, in order:</p>
@@ -447,19 +601,34 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
             <li><span class="tl-d">{t.date}</span><p>{t.text} <span class="srcin">({cites(t.src).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p></li>
           ))}
         </ol>
-        <h3 class="q">Other countries write rules into law</h3>
+        <h3 class="mh">Other countries write rules into law</h3>
         <ul class="abroad">
           {ABROAD.map((a) => (
             <li><span class="ab-h"><b>{a.country}</b> <span>{a.year}{a.status && !/^in force$/.test(a.status) ? ` · ${a.status}` : ""}</span></span>
               <span class="ab-t">{a.wording} <span class="srcin">({cites(a.sources ?? [a.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></span></li>
           ))}
         </ul>
+        <p>Those rules ask three things of a lamp: point it down, keep it warm-coloured, with less blue in it, and switch it off when no one
+          needs it.</p>
         <p class="context"><b>Certified dark-sky places.</b> {DSK.wording} <span class="src">Sources: {cites(DSK.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)}.</span></p>
+        <p class="inshort"><b>In short:</b> other countries ask lamps to point down, stay warm and switch off. In Indonesia, the rules protect
+          one observatory, and a dark-sky park is still a plan.</p>
 
-        <h2 id="nyepi">One night a year, Bali goes dark</h2>
-        <p>Closer to home, once a year, Bali goes dark on purpose. On Nyepi, the Balinese day of silence, the island switches off its lights.</p>
-        <p class="note"><b>From space, Bali almost vanishes:</b> its light falls to between {pc(NY.bali_ratio_min)} and {pc(NY.bali_ratio_max)}
-          {" "}of a normal night.</p>
+        <!-- ───────────────── one night a year ───────────────── -->
+        <header class="part" id="nyepi"><span class="part-n">Part eight · One night a year</span><h2>What does Bali look like from space on Nyepi?</h2></header>
+        <p class="pull">It almost vanishes.</p>
+        <p>On Nyepi, the Balinese day of silence, the island switches off its lights. From space, Bali's light falls to between
+          {" "}{pc(NY.bali_ratio_min)} and {pc(NY.bali_ratio_max)} of a normal night. That means more than {OUT_AT_LEAST}% of its light goes out.</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">On Nyepi, more than {OUT_AT_LEAST}% of Bali's light goes out</span>
+            <span class="pdeck">Each lamp is 1 percent of the light Bali sends up on a normal night. On Nyepi, the filled lamps still show
+              even in its darkest clear year; the ringed ones only in its brightest.</span></figcaption>
+          <div class="pair2">
+            <div><span class="hd">A normal night</span><Fragment set:html={lampsNormal} /><b>100%</b><span class="nt">of Bali's light</span></div>
+            <div><span class="hd">Nyepi</span><Fragment set:html={lampsNyepi} /><b>{pc(NY.bali_ratio_min)} to {pc(NY.bali_ratio_max)}</b><span class="nt">still seen from space</span></div>
+          </div>
+          <p class="psrc">Source: NASA Black Marble daily nights (VNP46A2, VJ146A2, VJ246A2), clear nights only; the study's measurement.</p>
+        </figure>
         <p>It happens in every year clear enough to see it: {word(NY.usable_years.length)} times, from {NY.usable_years[0]} to
           {" "}{NY.usable_years.at(-1)}. Lombok and East Java, across the straits, stay lit, so the darkness is Bali's own, not the weather's.
           A 2021 study, measuring Bali against other islands, found its light falls by "{NYC.light}" on Nyepi. <span class="srcin">({cites(NYC.sources.slice(0, 1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
@@ -472,12 +641,22 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <p class="psrc">Source: NASA Black Marble daily nights (VNP46A2, VJ146A2, VJ246A2), clear nights only.</p>
         </figure>
         <p>Yet {NY_REST[0].toLowerCase()}{NY_REST.slice(1)} <span class="srcin">({cites(NYC.sources.slice(1)).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">The lights go out; the electricity does not</span>
+            <span class="pdeck">Two shares on the same scale, from 0 to 100 percent: Bali's light on Nyepi, against a normal night, and its
+              peak electricity use, against a normal day.</span></figcaption>
+          <Fragment set:html={powerMeters} />
+          <p class="psrc">Sources: the study's measurement from NASA Black Marble; PLN, as reported by detikBali.</p>
+        </figure>
+        <p class="inshort"><b>In short:</b> for one night a year, a whole island goes dark on purpose, with its power still on.</p>
 
-        <h2 id="find">Where to see the stars</h2>
-        <p>That leaves one question: where can you still see the Milky Way?</p>
-        <p class="note"><b>Often closer than you think:</b> for half of Indonesians, a sky where the Milky Way still shows clearly is within
-          about {f(DSS.milky_way.median_km_by_people, 0)} km of where they live.</p>
-        <p>A truly dark sky, almost untouched by artificial light, is further. Fewer than half of Indonesians ({pc(DSS.truly_dark.people_within_100km)}) have one within 100 km.</p>
+        <!-- ───────────────── where to see the stars ───────────────── -->
+        <header class="part" id="find"><span class="part-n">Part nine · Where to see the stars</span><h2>Where can you still see the Milky Way?</h2></header>
+        <p class="pull">Often closer than you think.</p>
+        <p>About {pc(MW_SEE)} of Indonesians can still see it from home, at least faintly. To see it clearly, 50% of Indonesians have such a
+          sky within about {MW_KM} km of where they live.</p>
+        <p>A truly dark sky, almost untouched by artificial light, is further. Only about {pc(DSS.truly_dark.people_within_100km)} of
+          Indonesians have one within 100 km.</p>
         <p>From central Jakarta, the nearest truly dark sky is about {about(JKT.truly_dark_km)} km away, in {JKT.truly_dark_in}, at the western tip
           of Java. From Yogyakarta, it is about {about(YOG.truly_dark_km)} km, in {YOG.truly_dark_in}, at the island's eastern end.
           {baliMadura ? " On Bali and on Madura, the study's map finds no truly dark sky at all." : ""}</p>
@@ -501,22 +680,30 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
             about {f(LVL.mw_lost, 0)}×. {NODARK.length} regencies, home to {mil(DS.no_truly_dark_on_island.people, 1)} people, have no truly dark sky
             on their island: {join(NODARK.map(place))}.</p>
         </details>
+        <p class="inshort"><b>In short:</b> a sky with the Milky Way is often near. A truly dark one can be a long trip.</p>
 
-        <h2 id="you">What it means for you</h2>
+        <!-- ───────────────── for you ───────────────── -->
+        <header class="part" id="you"><span class="part-n">For you</span><h2>What it means for you</h2></header>
         <ul class="you">
-          <li><b>If you live in a city,</b> the Milky Way may be gone from your sky, but a sky where it still shows is often a short trip away.
-            The finder above gives the way.</li>
+          <li><b>If you live in a city,</b> the Milky Way may be gone from your sky. But for 50% of Indonesians, a sky where it still shows
+            clearly is within about {MW_KM} km. The finder above gives the way.</li>
           <li><b>If you light a home, a shop or a street,</b> aim the lamp down, choose a warm light, with less blue in it ({CX.effects.health.figures.ama_max_kelvin} K or lower), and switch it off when no
             one needs it. France and Croatia write the same ideas into law. Street lights used {int(CX.effects.street_lighting.figures.street_gwh)} GWh
             {" "}of PLN's electricity in {CX.effects.street_lighting.year}, about {pc(CX.effects.street_lighting.share, 1)} of all it sold.</li>
-          <li><b>Near beaches where turtles nest,</b> the lights that face the sea do the most harm.</li>
+          {TURTLE_LIGHT && <li><b>Near beaches where turtles nest,</b> remember what the light does there: {TURTLE_LIGHT[0].toLowerCase()}{TURTLE_LIGHT.slice(1)}
+            {" "}<span class="srcin">({cites(CX.effects.turtles.sources ?? [CX.effects.turtles.source]).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></li>}
         </ul>
 
-        <h2 id="answer">So, is your night getting brighter?</h2>
-        <p class="note"><b>In most places, yes.</b> {CLOSE_ANSWER}</p>
-        <p><b>What the satellite cannot tell you:</b> dark from space is not the same as no electricity, and getting brighter is not the same
-          as getting richer. It also misses the blue light of white LEDs, so the real rise may be faster than it shows.</p>
-        <p class="note"><b>Still, the dark can come back in a single night.</b> {CLOSE_SILVER}</p>
+        <!-- ───────────────── the answer ───────────────── -->
+        <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, is your night getting brighter?</h2></header>
+        <p class="pull">{CLOSE_LEAD}</p>
+        <dl class="board">{BOARD.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+        <p class="pull hope">One hopeful fact: the dark can come back in a single night.<span class="hope-b">{CLOSE_HOPE}</span></p>
+        <p>{MISSES} The full list is under <a href="#limits">What this does not show</a>.</p>
+        <p class="note"><b>What the light cannot tell you:</b> dark from space is not the same as no electricity, and getting brighter is not
+          the same as getting richer.</p>
+        <p class="inshort"><b>In short:</b> in most places, yes, by about {f(CH.national_pct, 0)}% a year, while the stars fade. And on Nyepi,
+          the dark comes back in a single night.</p>
       </article>
 
       <Explore />
@@ -525,8 +712,8 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
         <h2 id="limits">What this does not show</h2>
         <ul class="limits">
           <li>The satellites pass at about half past one at night. Light that is off by then, such as a generator that runs only in the evening,
-            is not seen, and solar lamps and faint bulbs may not show. Dark from space is not the same as no electricity.</li>
-          <li>The count of people in the dark depends on the population map ({pc(D.share_ghs)} with GHS-POP, {pc(D.share_hrsl)} with Meta's
+            is not seen, and solar lamps and faint bulbs may be too faint to show. Dark from space is not the same as no electricity.</li>
+          <li>The count of people where no light is seen depends on the population map ({pc(D.share_ghs)} with GHS-POP, {pc(D.share_hrsl)} with Meta's
             settlement map, {pc(D.share)} with BPS's figures placed by buildings) and on where "no light" begins: {FIXED_SAID}.</li>
           <li>Google's building map has gaps over Aceh and the Bird's Head of Papua. In {D.building_map_holes.regencies} regencies, home to
             {" "}{mil(D.building_map_holes.bps_people, 1)} people, people were placed with GHS-POP instead.</li>
@@ -543,15 +730,16 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <li>Distances to dark skies are straight lines on the same island. Roads, terrain, access and safety are not considered.</li>
           <li>Boats move from night to night, so a year's picture barely shows them. Most of the lit sea in the study's frame lies outside Indonesia's
             waters, and the records do not say what it is.</li>
+          <li>The squares, dots and lamps in the pictures show proportions, not places.</li>
         </ul>
-        <p class="misuse"><b>These numbers do not rank regencies by how developed or how rich they are, and dark on the map does not prove that a
+        <p class="misuse"><b>These numbers do not rank regencies by how developed or how rich they are, and dark from space does not prove that a
           home has no power.</b> Light follows people and money only loosely, and much of it, from flares, industry and boats, has no one under it.</p>
 
         <h2 id="checks">How sure we are</h2>
         <p>Each check was written down, with the result that would count as a pass, before it was run. {Word(nPass)} passed and {word(nFail)} failed.
           The passes show the satellite data do what this page uses them for: they find where homes lack electricity, map the sky's glow, and see
-          Bali go dark on Nyepi. The failures set limits: the count of people in the dark depends on the population map, so it is given as a
-          range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
+          Bali go dark on Nyepi. The failures set limits: the count of people where no light is seen depends on the population map, so it is
+          given as a range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
         <p class="kmarks" aria-label="The checks, passed or failed">{CHECKS.map((c, i) => <a class={"km " + c.status} href={`#check-card-${i + 1}`} title={`${c.name} (${c.status === "pass" ? "passed" : "failed"})`} aria-label={`${c.name}: ${c.status === "pass" ? "passed" : "failed"}`}><span aria-hidden="true">{ICON[c.status] ?? ""}</span></a>)}</p>
         <ul class="legend" aria-label="Key"><li><i class="k-passzone"></i>where a result passes</li><li><i class="k-passmark"></i>pass mark</li><li><i class="k-pass"></i>result, passed</li><li><i class="k-fail"></i>result, failed</li></ul>
         <div class="ccards">
@@ -584,7 +772,7 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           <li><a href="https://human-settlement.emergency.copernicus.eu/">GHS-POP, European Commission JRC</a><span class="st">A second population map ({D.year}). CC BY 4.0.</span></li>
           <li><a href="https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps">High Resolution Settlement Layer, Meta and CIESIN</a><span class="st">A third population map (2020). CC BY 4.0.</span></li>
           <li><a href={SRC["falchi-2016"]?.url}>{SRC["falchi-2016"]?.name}</a><span class="st">The world atlas of night-sky brightness, used to calibrate the sky map. {SRC["falchi-2016"]?.terms}.</span></li>
-          <li><a href="https://www.worldbank.org/en/programs/gasflaringreduction/global-flaring-data">World Bank, global gas flaring data</a><span class="st">Flare sites 2012–2025, left out of the count of people in the dark.</span></li>
+          <li><a href="https://www.worldbank.org/en/programs/gasflaringreduction/global-flaring-data">World Bank, global gas flaring data</a><span class="st">Flare sites 2012–2025, left out of the count of people where no light is seen.</span></li>
           <li><a href={`https://doi.org/${FL.doi}`}>{FL.source}</a><span class="st">Flare sites removed from the monthly light record.</span></li>
           <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022</a><span class="st">Elevation, for the sky map. Public domain.</span></li>
           <li><a href="https://www.marineregions.org/">Marine Regions</a><span class="st">Seas and Indonesia's exclusive economic zone. CC BY 4.0.</span></li>
@@ -708,6 +896,13 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
           for (const v of below) io.observe(v);
         }
       }
+      // how far through the story the reader is: the thin bar at the very top
+      const prog = document.querySelector<HTMLElement>(".progress");
+      if (prog) {
+        const end = () => document.getElementById("explore")?.offsetTop ?? document.documentElement.scrollHeight;
+        const mark = () => prog.style.setProperty("--read", String(Math.min(1, scrollY / Math.max(1, end() - innerHeight))));
+        addEventListener("scroll", mark, { passive: true }); addEventListener("resize", mark, { passive: true }); mark();
+      }
       // a read-out never outlives its hover: the window losing focus or the tab hiding closes it
       const hideTips = () => document.querySelectorAll<HTMLElement>("#tip, #tooltip").forEach((e) => { e.hidden = true; });
       addEventListener("blur", hideTips);
@@ -755,7 +950,7 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
       /* when this was built and what its data cover: small, but on the first screen */
       .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
 
-      /* the first-minute summary: what this is, why it matters, what you can do here */
+      /* the first-minute summary: what this is, why it matters, the short answers, the hopeful fact, what you can do here */
       .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
         padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
       .glance div { display: grid; gap: 0.2rem; }
@@ -824,7 +1019,7 @@ const __glossary = glossaryFor(__text, ANSWER, STANDFIRST, GL_WHAT, GL_WHY, GL_U
       .km:hover, .km:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
       .after > .legend { margin: 1rem 0 0; }
 
-      /* the eight check cards, each result against its pass mark */
+      /* the check cards, each result against its pass mark */
       .ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: 12px; margin: 14px 0 0; }
       .ccard { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
       .ccard:target { border-color: var(--accent); }

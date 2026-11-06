@@ -13,8 +13,9 @@ questions the satellite pictures raise but cannot answer alone:
 
 Each figure is quoted from its source, with the link, here and nowhere else. The page prints from the JSON this
 writes; the few shares, totals and ratios it prints (street lighting's part of PLN's sales, the number of certified
-dark-sky places, dark-moon boats against bright-moon boats) are worked out below from quoted figures. None of these
-facts is a check of the study, and none is in its freeze.
+dark-sky places, dark-moon boats against bright-moon boats, the stars a child still sees at 18 against those at birth,
+PLN's Nyepi forecast against the year's highest peak) are worked out below from quoted figures, and every share is said
+as a percentage, never as a fraction. None of these facts is a check of the study, and none is in its freeze.
 
 QUOTES holds every quote verbatim, with an English translation when the source is not in English, and the name of
 the saved copy of the source text in data/raw/sources/ (git-ignored; the copies are on the laptop). Each fact points
@@ -949,7 +950,7 @@ EFFECTS = {
                    "turtle-iosea-name"]},
     "insects": {
         "share": "about a third", "rough_estimate": True,
-        "wording": "About a third of the insects drawn to a fixed outdoor light die before morning, worn out or eaten. This is a "
+        "wording": "About 33% of the insects drawn to a fixed outdoor light die before morning, worn out or eaten. This is a "
                    "rough figure: the authors introduce it with \"some estimates suggest\".",
         "source": "owens-2020", "quotes": ["insects-estimate", "insects-third"]},
     "pollination": {
@@ -987,7 +988,7 @@ EFFECTS = {
                     "satellite_pct_per_year": 2, "satellite_blind_below_nm": 500},
         "wording": "Star counts sent in by members of the public show the night sky getting brighter by about 9.6% a year from "
                    "2011 to 2022. At that pace, a child who could see 250 stars where they were born would see about 100 by the "
-                   "age of 18. The counts come mostly from Europe and North America; the authors expect skies in developing "
+                   "age of 18, down to about {kept:.0%} of them. The counts come mostly from Europe and North America; the authors expect skies in developing "
                    "countries to be brightening faster. Satellites measure a slower rise, about 2% a year, perhaps partly "
                    "because no satellite watching the whole Earth can see light bluer than 500 nanometres, where white LEDs "
                    "shine most. The satellite instrument behind this study's night-light maps is one of them: it misses blue "
@@ -1043,7 +1044,7 @@ NYEPI = {
                "other islands as a yardstick. The power stays on: PLN says Bali's peak electricity demand falls by around 35% "
                "on an average Nyepi, and only street lights go off, usually switched off by the local transport office. On the "
                "island of Nusa Penida the power is usually cut during Nyepi by common agreement. For Nyepi 2024 PLN expected a "
-               "peak of 919 MW, against the year's highest peak by then of 1,107 MW.",
+               "peak of 919 MW, about {share:.0%} of the year's highest peak by then (1,107 MW).",
     "sources": ["karang-2021", "detik-bali-pln-2024"],
     "quotes": ["nyepi-drop", "nyepi-title", "nyepi-crossref-title", "nyepi-authors", "nyepi-pln-drop", "nyepi-pln-who",
                "nyepi-power-on", "nyepi-nusa-penida", "nyepi-2024-forecast", "nyepi-pln-date"],
@@ -1239,6 +1240,12 @@ def main() -> None:
     effects["street_lighting"]["wording"] = st["wording"].format(gwh=st["figures"]["street_gwh"], year=st["year"], share=share,
                                                                  total=total_gwh)
 
+    sf = EFFECTS["stars_fading"]
+    effects["stars_fading"]["wording"] = sf["wording"].format(kept=sf["figures"]["stars_at_18"] / sf["figures"]["stars_at_birth"])
+    ny = NYEPI["figures"]
+    nyepi = _resolve(NYEPI)
+    nyepi["wording"] = NYEPI["wording"].format(share=ny["pln_2024_forecast_mw"] / ny["pln_2024_highest_mw"])
+
     b = BOATS["figures"]
     ratio = b["dark_moon_boats"] / b["bright_moon_boats"]
     boats = _resolve(BOATS)
@@ -1253,7 +1260,7 @@ def main() -> None:
         "darksky": darksky,
         "effects": effects,
         "sky_atlas": _resolve(SKY_ATLAS),
-        "nyepi": _resolve(NYEPI),
+        "nyepi": nyepi,
         "electrification": _resolve(ELECTRIFICATION),
         "boats": boats,
         "benchmark": _resolve(BENCHMARK),
