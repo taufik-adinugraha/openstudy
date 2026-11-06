@@ -119,8 +119,8 @@ const SPAN_SAID = NDAYS % 7 === 0 ? `${word(NDAYS / 7)} weeks` : `${word(NDAYS)}
 const PER_DAY = NDAYS ? `${word(Math.round(Y26 / NDAYS / 1000))} thousand` : "";
 const TENTHS = Math.round((Y26 / Y15) * 10), PCT26 = Math.round((Y26 / Y15) * 100);   // the embers draw tenths; the words say the percentage
 const WORST_YEAR = ranked[0] === "2015";
-const embers = emberRows([{ label: "2015", lit: 10, say: "10" }, { label: "2026", lit: TENTHS, say: String(TENTHS) }], 10,
-  `Ten embers stand for 2015's fire detections. For 2026, ${word(TENTHS)} of the ten are lit.`);
+const embers = emberRows([{ label: "2015", lit: 10, say: "100" }, { label: "2026", lit: TENTHS, say: String(PCT26) }], 10,
+  `Each ember is 10 percent of 2015's fire detections. All ten are lit for 2015; for 2026, ${word(TENTHS)} are lit: about ${PCT26} percent.`);
 // the one province of the six that passed its own 2015 count, said as "for every two"
 const PASSED = above15.length === 1 ? TOP.find((p) => p.name === above15[0]) : null;
 const PER2 = PASSED && PASSED.s26 > PASSED.s15 ? Math.round((PASSED.s26 / PASSED.s15 - 1) * 100) : null;      // how many percent more
@@ -337,7 +337,7 @@ const warnN = STEPS && WARN_LEVEL ? hbars(warnRows, { W: 360, lw: 38, r: 22, rh:
 
 // ── who is burning: where fires can be placed, and on what kind of land ──────────────────────────────────────────
 const FOUND = foundPlain(R), CANALS = canalsSteps(R), APART = apartPlain(R);
-const foundPic = FOUND ? hectares({ of: 10, on: FOUND.tens, aria: `Ten squares stand for ten hectares that burned in 2019. ${cap(word(FOUND.tens))} carry a dot: a fire mark close by.` }) : "";
+const foundPic = FOUND ? hectares({ of: 10, on: FOUND.tens, aria: `Ten squares, each 10 percent of the land that burned in 2019. ${cap(word(FOUND.tens))} carry a dot: a fire mark close by.` }) : "";
 const canalsPic = CANALS ? meters([
   { label: "All peat within a kilometre of a canal or road", say: pcw(CANALS.near), v: CANALS.near, cls: "land" },
   { label: "Burned peat from fires that started that close", say: spanW(CANALS.burned), v: CANALS.burned[0], hi: CANALS.burned[1], cls: "ink" }]) : "";
@@ -630,7 +630,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, GL_USE, text
           <p>Satellites are good at where. {FOUND.line} {FOUND.meaning}</p>
           <figure class="pfig viz">
             <figcaption><span class="ptitle">{pcw(FOUND.share)} of the land that burned in 2019 had a fire mark close by</span>
-              <span class="pdeck">Ten squares of burned land; a dot means a fire mark within a kilometre.</span></figcaption>
+              <span class="pdeck">Each square is 10 percent of the land that burned; a dot means a fire mark within a kilometre.</span></figcaption>
             <Fragment set:html={foundPic} />
             <p class="psrc">Sources: Sentinel-2 burned area of 2019 (Gaveau et al. 2021); NASA FIRMS.</p>
           </figure>
