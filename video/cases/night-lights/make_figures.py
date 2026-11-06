@@ -60,13 +60,20 @@ add("kit_households", el["figures"]["solar_kit_households_q3"], "Households stil
     "ESDM, Directorate General of Electricity, performance report (LKj) 2024, via context.json (electrification)")
 add("kit_pct", el["figures"]["solar_kit_pct"], "The solar lamp kits' part of the electrification ratio, percent of households, end of 2024",
     "ESDM, Directorate General of Electricity, performance report (LKj) 2024, via context.json (electrification)")
+# Central Halmahera (BPS code 8202): its yearly light and its economy, last year against the first, as times. Both from the
+# study's yearly record: the last value of each series less the first, exponentiated (the series are natural logarithms)
 CAL = json.loads((CASE / "web/public/data/calibration.json").read_text())["scatter"]
-hp = next(p for p in CAL["points"] if p["name"] == byid["fastest_name"])
+hp = [p for p in CAL["points"] if p["code"] == "8202"]
+assert len(hp) == 1 and hp[0]["name"] == byid["fastest_name"], "the scatter point 8202 is no longer the fastest-brightening regency"
+hp = hp[0]
 y0, y1 = CAL["years"][0], CAL["years"][-1]
+assert len(hp["x"]) == len(hp["y"]) == len(CAL["years"]) and None not in (hp["x"][0], hp["x"][-1], hp["y"][0], hp["y"][-1])
 add("halteng_y0", y0, "First year of the study's yearly light", "calibration.json (scatter years)")
 add("halteng_y1", y1, "Last full year of the study's yearly light", "calibration.json (scatter years)")
 add("halteng_times", math.exp(hp["x"][-1] - hp["x"][0]), "Central Halmahera's yearly light in the last year against the first (times)",
-    "our arithmetic: exp of the change in ln yearly light, first to last year (calibration.json scatter, lL for Halmahera Tengah)")
+    "our arithmetic: exp of the change in ln yearly light, first to last year (calibration.json scatter, x for code 8202)")
+add("halteng_gdp_times", math.exp(hp["y"][-1] - hp["y"][0]), "Central Halmahera's economy in the last year against the first (times)",
+    "our arithmetic: exp of the change in ln real regional GDP (BPS, constant prices), first to last year (calibration.json scatter, y for code 8202)")
 m = re.search(r"between (\d+)% and (\d+)% higher", str(byid["health_text"]))
 assert m, "health_text no longer gives the range"
 add("health_lo", int(m.group(1)), "The higher risk's range, low end, percent (95% confidence)", "read from health_text (a 2021 review of 14 studies)")
@@ -82,44 +89,61 @@ SKY = json.loads((CASE / "web/public/sky/sky.json").read_text())
 for nm in ("timau", "bosscha"):
     add(nm + "_times", 10 ** (-0.4 * (byid[nm + "_mag"] - SKY["natural_mag"])), f"The night sky over {nm.title()} on the study's map, last year, against the natural sky (times)",
         "our arithmetic: 10^(−0.4 × (" + nm + "_mag − natural_mag)), natural_mag from sky.json")
-# ── figures the approved new wording needs (the owner, 2026-11-06), each read from the case's records ──
-IDX = json.loads((CASE / "web/public/data/index.json").read_text())
-yrs = {}
-for r in IDX["national"]:
-    yrs.setdefault(r["m"][:4], []).append(r["tr"])
-full = sorted(y for y, v in yrs.items() if len(v) == 12)
-yoy = {y: 100 * (sum(yrs[y]) / 12 / (sum(yrs[p]) / 12) - 1) for p, y in zip(full, full[1:])}
-dips = [y for y, v in yoy.items() if v < 0]
-still = [y for y, v in yoy.items() if abs(v) < 0.5]
-assert len(dips) == 1 and len(still) == 1, (dips, still)
-src_nat = "our arithmetic on index.json national tr (the study's deseasonalised national trend): a full year's mean against the year before"
-add("nat_dip_year", int(dips[0]), "The one full year the national trend fell", src_nat)
-add("nat_dip_pct", yoy[dips[0]], "How much it fell that year, percent", src_nat)
-add("nat_still_year", int(still[0]), "The full year the national trend held still (within half a percent)", src_nat)
-add("nat_still_pct", yoy[still[0]], "Its change that year, percent", src_nat)
+# ── figures the approved wording needs (the owner, 2026-11-06), each read from the case's records ──
+# The growth records hold each regency's yearly rates twice since 6 November 2026: *_pct_yr as true percent a year, and *_log_yr as
+# 100 times the slope of the natural logarithm, which is what the study's fits are run on (before that date *_pct_yr held the
+# logarithm rates). The fit below is on the logarithm rates, whichever name they have in the file
 RR = json.loads((CASE / "web/public/data/revamp_regencies.json").read_text())
 names = {r["id"]: r["name"] for r in json.loads((CASE / "web/src/data/plain.json").read_text())["regencies"]}
-pts = [(v["gdp_pct_yr"], v["growth_pct_yr"], names[k]) for k, v in RR.items()
-       if v.get("well_observed") and None not in (v.get("growth_pct_yr"), v.get("pop_pct_yr"), v.get("gdp_pct_yr"))]
+lg = lambda v, k: v.get(k + "_log_yr", v.get(k + "_pct_yr"))
+pts = [(lg(v, "gdp"), lg(v, "growth"), names[k]) for k, v in RR.items()
+       if v.get("well_observed") and None not in (lg(v, "growth"), lg(v, "pop"), lg(v, "gdp"))]
 assert len(pts) == byid["growth_n"], "the growth records no longer hold the study's regencies"
 def r2(ps):
     k = len(ps); mx = sum(q[0] for q in ps) / k; my = sum(q[1] for q in ps) / k
     sxy = sum((q[0] - mx) * (q[1] - my) for q in ps)
     return sxy * sxy / (sum((q[0] - mx) ** 2 for q in ps) * sum((q[1] - my) ** 2 for q in ps))
-assert abs(r2(pts) - byid["r2_gdp"]) < 0.001, "the growth records no longer reproduce the study's r2_gdp"
+assert abs(r2(pts) - byid["r2_gdp"]) < 0.001, "the growth records' logarithm rates no longer reproduce the study's r2_gdp"
 ht = [q for q in pts if q[2] == byid["fastest_name"]]
 assert len(ht) == 1
-add("r2_gdp_wo_ht", r2([q for q in pts if q[2] != byid["fastest_name"]]), "Share of the differences in light growth that economic growth explains, without Central Halmahera",
-    "our arithmetic on the study's growth records (revamp_regencies.json): r² of light growth on economic growth, the regencies seen clearly enough, Halmahera Tengah left out")
-add("halteng_gdp", ht[0][0], "Central Halmahera's economic growth, percent a year (2018 to 2025)", "the study's growth records (revamp_regencies.json, gdp_pct_yr)")
-add("halteng_light_yr", ht[0][1], "Central Halmahera's light growth, percent a year (the growth records' fit)", "the study's growth records (revamp_regencies.json, growth_pct_yr)")
-m = re.search(r"For Nyepi (\d{4}) PLN expected a peak of ([\d,]+) MW, against the year's highest peak by then of ([\d,]+) MW", str(byid["nyepi_text"]))
-assert m, "nyepi_text no longer gives PLN's Nyepi forecast"
-mw = lambda x: int(x.replace(",", ""))
-add("pln_nyepi_year", int(m.group(1)), "The Nyepi of PLN's forecast", "read from nyepi_text (detikBali, 5 March 2024)")
-add("pln_nyepi_mw", mw(m.group(2)), "PLN's forecast peak for Bali on Nyepi, MW", "read from nyepi_text (detikBali, 5 March 2024)")
-add("pln_year_mw", mw(m.group(3)), "Bali's highest peak of that year by then, MW", "read from nyepi_text (detikBali, 5 March 2024)")
-add("pln_nyepi_share", mw(m.group(2)) / mw(m.group(3)), "PLN's Nyepi forecast against that year's peak", "our division on nyepi_text: pln_nyepi_mw ÷ pln_year_mw")
+ours = r2([q for q in pts if q[2] != byid["fastest_name"]])
+rec = REV["growth"]["r2"].get("gdp_without_fastest")                  # the study's own figure, once its record holds it
+if rec is not None:
+    assert REV["growth"].get("fastest", {}).get("name") == byid["fastest_name"], "the record's fastest regency is no longer Central Halmahera"
+    assert abs(rec - ours) < 0.0005, "the record's fit without the fastest regency no longer matches the growth records"
+    add("r2_gdp_wo_ht", rec, "Share of the differences in light growth that economic growth explains, without Central Halmahera",
+        "the study's own analysis (revamp.json, growth.r2.gdp_without_fastest): r² of light growth on economic growth, the regencies seen clearly enough, Halmahera Tengah left out")
+else:
+    add("r2_gdp_wo_ht", ours, "Share of the differences in light growth that economic growth explains, without Central Halmahera",
+        "our arithmetic on the study's growth records (revamp_regencies.json): r² of light growth on economic growth, the regencies seen clearly enough, Halmahera Tengah left out")
+# Nyepi and electricity: both of PLN's statements, from the study's record (pipeline/context.py NYEPI, as context.json holds it),
+# each with the passage of the article that carries it
+NYX = CTX["nyepi"]
+assert "detik-bali-pln-2024" in NYX["sources"]
+nyq = [q for q in NYX["quotes"] if q["source"] == "detik-bali-pln-2024"]
+fk = [k for k in NYX["figures"] if re.fullmatch(r"pln_\d{4}_forecast_mw", k)]
+assert len(fk) == 1, "the record no longer holds one PLN forecast for a Nyepi"
+ny_year = int(fk[0][4:8])
+drop, fc, top = NYX["figures"]["pln_peak_drop_pct"], NYX["figures"][fk[0]], NYX["figures"][f"pln_{ny_year}_highest_mw"]
+assert any(f"berkisar {drop} persen" in q["quote"] and "rata-rata" in q["quote"] for q in nyq), "the article's passage on the average fall is gone"
+assert any(f"{fc} megawatt" in q["quote"] and f"{top:,}".replace(",", ".") + " MW" in q["quote"] and str(ny_year) in q["quote"] for q in nyq), "the article's passage on the forecast is gone"
+assert any("tidak ada pemadaman listrik saat Nyepi" in q["quote"] for q in nyq), "the article's passage on no power cuts is gone"
+mdate = [q["en"] for q in nyq if re.fullmatch(r"\w+, \d{1,2} \w+ \d{4}", q.get("en", ""))]
+assert len(mdate) == 1, "the article's date is gone"
+src_pln = "PLN Bali's communications manager, via detikBali (" + mdate[0].split(", ")[1] + "), as the study's record holds it (context.json, nyepi)"
+add("pln_peak_drop_pct", drop, "How much Bali's peak electricity load falls on an average Nyepi, percent (PLN)", src_pln)
+add("pln_nyepi_year", ny_year, "The Nyepi of PLN's forecast", src_pln)
+add("pln_nyepi_mw", fc, "PLN's forecast peak load for Bali on that Nyepi, MW", src_pln)
+add("pln_year_mw", top, "Bali's highest peak load of that year by then, MW", src_pln)
+add("pln_article_date", mdate[0].split(", ")[1], "The date of the article that carries PLN's statements", "the article's own date line, as the study's record holds it (context.json, nyepi)")
+# Nusa Penida, off Bali: there the power is usually switched off during Nyepi, by common agreement (the same article). The line on
+# screen is the record's own English for that passage, without the speaker's aside and the "during Nyepi" the picture already says
+qnp = [q for q in nyq if "Nusa Penida" in q["quote"] and "dipadamkan" in q["quote"] and "kesepakatan" in q["quote"]]
+assert len(qnp) == 1, "the article's passage on Nusa Penida is gone"
+mnp = re.fullmatch(r"(On Nusa Penida), [^,]+, (the power is usually switched off) during Nyepi by (?:common )?(agreement)\.", qnp[0]["en"])
+assert mnp, "the record's English for the Nusa Penida passage changed: reword the screen line from it"
+add("nusa_penida_text", f"{mnp.group(1)}, {mnp.group(2)} by {mnp.group(3)}", "Where the power is usually switched off during Nyepi (the line on screen at nyepi.6)",
+    src_pln + ": the passage on Nusa Penida, in the record's English, the speaker's aside and 'during Nyepi' left out")
 mb = re.search(r"([\d.]+)\D+([\d.]+) mag/arcsec² \(Herdiwijaya", REV["sky"]["sites"]["Bosscha"]["measured"])
 assert mb, "the record no longer gives Bosscha's ground readings"
 for nm, v in (("lo", float(mb.group(2))), ("hi", float(mb.group(1)))):

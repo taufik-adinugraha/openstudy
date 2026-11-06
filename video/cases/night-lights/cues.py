@@ -49,7 +49,7 @@ def cues(cue, series):
     for ch in ("seen", "brighter", "dark", "nopeople", "stars", "harm", "rules", "nyepi", "find", "close"):
         cue("whoosh", "@" + ch, -0.1, 0.26)
     # each section's conclusion comes in on one quiet note
-    for ln in ("seen.5", "brighter.10", "dark.10", "nopeople.5", "stars.11", "harm.6", "rules.8", "nyepi.7", "find.7"):
+    for ln in ("seen.5", "brighter.10", "dark.10", "nopeople.5", "stars.11", "harm.6", "rules.8", "nyepi.7", "find.7"):   # (the close has no "In short" line)
         cue("chime", ln, -0.1, 0.09)
 
     # 1 the question: the suggestions drop in; the homes go dark; the light grows; the sky fades; the four questions return
@@ -84,13 +84,17 @@ def cues(cue, series):
     fill("brighter.4", "regencies", -0.3, 3.6, 0.08)      # the regencies painted
     blip("brighter.4", "areas", -0.2, 0.14)
     rattle("brighter.4", "88", 0.0, 1.2, 0.12)
-    rattle("brighter.5", "people,", 0.0, 2.6, 0.1)         # the dots arriving on both boards
-    blip("brighter.2", "dipped", -0.2, 0.12)               # the two years beside the calendar
-    blip("brighter.2", "held", -0.2, 0.12)
-    blip("brighter.6", "none", -0.2, 0.16)
-    blip("brighter.7", "explains", -0.2, 0.16)             # (a word the planned rewording keeps)
-    rise("brighter.8", None, -0.1, 1.6, 0.08)             # with the chart, which comes in at the line less 0.1
-    blip("brighter.8", "size", -0.2, 0.16)
+    # one board at a time: the dots arrive in a column, spread by population growth, then by economic growth; the results land;
+    # Central Halmahera is picked out; the dots regroup by the size of the economy, and go back to the cloud at "But"
+    rattle("brighter.5", "more", -0.2, 1.8, 0.1)           # the dots arriving at their heights
+    rise("brighter.6", "regency", -0.2, 1.8, 0.08)         # the spread by population growth, regency by regency
+    blip("brighter.6", "none", -0.2, 0.16)                 # 0.5% of the differences
+    rise("brighter.7", "Economic", -0.1, 1.5, 0.08)        # the spread by economic growth
+    blip("brighter.7", "none", -0.2, 0.16)                 # 6%
+    blip("brighter.7", "Central", -0.2, 0.14)              # Central Halmahera picked out
+    rise("brighter.8", "Bigger", -0.1, 1.5, 0.08)          # the dots regroup along the line of size against brightness
+    rattle("brighter.8", "size", -0.2, 0.75, 0.1)          # 73 squares
+    rise("brighter.8", "But", -0.2, 1.3, 0.08)             # and back to the cloud
     rise("brighter.9", None, 0.0, 2.0, 0.07)              # the satellite's squares sweeping
     ticks("brighter.9", "say.", -0.1, 4, 0.3, gain=0.18)    # the possible causes round the bright square
 
@@ -176,13 +180,15 @@ def cues(cue, series):
     series("blip", t("nyepi.4", "five", -0.5), 5, 0.22, gain=0.12)   # the five years' blocks
     for w in ("Lombok", "East", "Bali's"):
         blip("nyepi.5", w, -0.2, 0.13)
-    cue("ripple", at("nyepi.6"), 0.4, 0.07, ln=1.4, fout=0.4)     # the light falls
-    cue("ripple", at("nyepi.6", "forecast"), -0.2, 0.07, ln=1.4, fout=0.4)   # the forecast peak against the year's
+    cue("ripple", at("nyepi.6", "lights"), -0.2, 0.07, ln=1.2, fout=0.4)        # the light falls to 5 to 9% (the bar's 1.2 s)
+    cue("ripple", at("nyepi.6", "electricity"), -0.1, 0.07, ln=0.9, fout=0.3)   # the electricity, only by about 35% (its 0.9 s)
 
     # 10 where to see the stars
     blip("find.1", "Often", -0.2, 0.16)
     rattle("find.2", "68", -0.2, 0.82)
     rattle("find.2", "50", -0.2, 0.6)
+    cue("laser-beam", at("find.2", "within"), -0.4, 0.1, ln=0.9, fout=0.35)    # the line of seven kilometres shoots out (0.9 s)
+    cue("laser-draw", at("find.2", "within"), 0.1, 0.1, ln=1.2, fout=0.3)      # the ring drawn round the town (1.2 s)
     blip("find.3", "truly", -0.2, 0.14)
     rattle("find.3", "45", -0.2, 0.54)
     cue("laser-draw", at("find.4", "140"), -0.6, 0.1, ln=1.4, fout=0.3)
@@ -193,13 +199,12 @@ def cues(cue, series):
 
     # 11 so, is your night getting brighter?
     blip("close.1", "yes:", -0.3, 0.16)
-    blip("close.2", "Not", -0.2, 0.16)
-    blip("close.3", "richer", 0.25, 0.16)                  # with the answer, which lands at the word plus 0.25
-    blip("close.4", "For", -0.2, 0.16)
-    blip("close.5", "It", -0.2, 0.16)
-    cue("chime", at("close.6"), 0.0, 0.12)                 # with the hopeful fact's first highlight
+    series("blip", at("close.1", "light") + 0.9, 3, 1.1, plus=0.0, gain=0.12)   # the three middle answers come up as text (scenes.body6.js tMid)
+    blip("close.2", "It", -0.2, 0.16)
+    cue("chime", at("close.3"), 0.0, 0.12)                 # with the hopeful fact's first highlight
+    cue("ripple", at("close.3", "falls"), -0.2, 0.07, ln=1.2, fout=0.4)        # Bali's light falls to 5 to 9% (the bar's 1.2 s)
     for w in ("lights", "lamps", "blue", "nights"):
-        blip("close.7", w, -0.2, 0.13)
+        blip("close.4", w, -0.2, 0.13)
     for w in ("how", "bright", "nearest"):
-        blip("close.8", w, -0.2, 0.13)
-    cue("end", at("close.9"), -0.4, 0.28)
+        blip("close.5", w, -0.2, 0.13)
+    cue("end", at("close.6"), -0.4, 0.28)

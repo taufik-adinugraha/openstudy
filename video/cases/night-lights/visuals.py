@@ -128,13 +128,16 @@ def build(video_dir, assets, F, cfg):
     proj = Proj(BOX, VB)
     provs = [{"code": p["code"], "name": p["name"], "d": p["d"]} for p in shapes["provinces"]]
     feats = json.loads((web / "public/data/regencies.geojson").read_text())["features"]
+    # each regency's yearly rates as the study fits them: 100 times the slope of the natural logarithm. The growth records call
+    # them *_log_yr since 6 November 2026 (*_pct_yr are true percent a year from then on; before, they held the logarithm rates)
+    lg = lambda v, k: v.get(k + "_log_yr", v.get(k + "_pct_yr"))
     byid = {r["id"]: r for r in plain["regencies"]}
     regs = []
     for f in feats:
         rid = f["properties"]["id"]; r = byid[rid]; v = rr.get(rid) or {}
         lon, lat = centroid(f["geometry"])
         regs.append({"id": rid, "name": r["name"], "d": path(f["geometry"], proj), "lon": round(lon, 3), "lat": round(lat, 3),
-                     "prov": v.get("province"), "dark": v.get("dark"), "wo": bool(v.get("well_observed")), "g": v.get("growth_pct_yr")})
+                     "prov": v.get("province"), "dark": v.get("dark"), "wo": bool(v.get("well_observed")), "g": lg(v, "growth")})
     assert len(regs) == F["regencies"], "the outlines no longer hold every regency"
     wo = [r for r in regs if r["wo"] and r["g"] is not None]
     assert len(wo) == F["growth_n"], "the regencies seen clearly enough are no longer the study's count"
@@ -154,8 +157,8 @@ def build(video_dir, assets, F, cfg):
     wbox = [round(wb["lon"] - wb["half_deg"], 4), round(wb["lat"] - wb["half_deg"], 4), round(wb["lon"] + wb["half_deg"], 4), round(wb["lat"] + wb["half_deg"], 4)]
 
     # ── growth against people and money (each regency seen clearly enough), and brightness against the size of the economy ──
-    keep = [(k, v) for k, v in rr.items() if v.get("well_observed") and None not in (v.get("growth_pct_yr"), v.get("pop_pct_yr"), v.get("gdp_pct_yr"))]
-    pts = [[round(v["pop_pct_yr"], 3), round(v["gdp_pct_yr"], 3), round(v["growth_pct_yr"], 2)] for k, v in keep]
+    keep = [(k, v) for k, v in rr.items() if v.get("well_observed") and None not in (lg(v, "growth"), lg(v, "pop"), lg(v, "gdp"))]
+    pts = [[round(lg(v, "pop"), 3), round(lg(v, "gdp"), 3), round(lg(v, "growth"), 2)] for k, v in keep]
     fastest = [i for i, (k, v) in enumerate(keep) if byid[k]["name"] == F["fastest_name"]]
     assert len(fastest) == 1, "the fastest regency is not on the growth boards"
     assert len(pts) == F["growth_n"], "the scatter no longer has the study's regencies"
@@ -163,6 +166,9 @@ def build(video_dir, assets, F, cfg):
     lv = [p for p in sc["points"] if p["x"][k25] is not None and p["y"][k25] is not None]
     level = [[round(p["x"][k25], 3), round(p["y"][k25], 3)] for p in lv]
     level_fastest = [i for i, p in enumerate(lv) if p["name"] == F["fastest_name"]]
+    lvat = {p["id"]: i for i, p in enumerate(lv)}
+    pair = [lvat.get(k, -1) for k, v in keep]                      # each growth dot's own place on the board of size against brightness
+    assert len(lvat) == len(lv) and sum(1 for j in pair if j >= 0) > 0.9 * len(pair), "the yearly record no longer holds the growth boards' regencies"
 
     # ── where no light is seen: provinces against the household survey; the people, by province; the highlands; the three ──
     pdk = revamp["people_dark"]
@@ -261,7 +267,8 @@ def build(video_dir, assets, F, cfg):
         "pics": pics,
         "regs": regs,
         "growth_r2": {"pop": revamp["growth"]["r2"]["population"], "gdp": revamp["growth"]["r2"]["gdp"]},
-        "scatter": {"pts": pts, "level": level, "fastest": fastest[0], "level_fastest": level_fastest[0] if level_fastest else -1},
+        "scatter": {"pts": pts, "level": level, "pair": pair, "level_year": sc["years"][k25], "fastest": fastest[0],
+                    "level_fastest": level_fastest[0] if level_fastest else -1},
         "weda": {"box": wbox, "lon": wb["lon"], "lat": wb["lat"]},
         "dark": {"provinces": provdark, "people_by_province": darkpeople, "low3": low3, "highlands": highlands},
         "sky": {"levels": levels, "credit": skyj["credit"], "maps": {"box": list(SKY_GRID), "colours": sky_maps["colours"], "labels": sky_maps["labels"],

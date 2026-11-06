@@ -19,8 +19,7 @@ from story import Script
 
 s = Script(__file__)
 s.pace(lead=2.8, tail=1.0, gap=0.5)
-s.length(780, 910)                 # the cap was 15:00 with the opening (the owner, 2026-10-27); 15:10 since the
-                                   # owner-approved corrections from the review panel, 2026-11-06
+s.length(780, 892)                 # the cap is 15:00 with the 8-second opening (the owner, 2026-10-27): 892 s here
 n, pct, about, word, year, text, lit = s.n, s.pct, s.about, s.word, s.year, s.text, s.lit
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -100,9 +99,8 @@ s.claim(0.23 < s.f("atlas_no_mw") / 100 < 0.27 and s.f("atlas_polluted") > 50, "
 s.claim(abs(s.f("timau_mag") - 22.0) < 0.15, "Timau is no longer 'nearly as dark as nature makes it' on the map")
 s.claim(round(s.f("bosscha_times")) == 6, "Bosscha's sky is no longer about six times the natural sky on the study's map")
 s.claim(s.f("bosscha_meter_lo") > s.f("bosscha_times"), "the observatory's own readings are no longer brighter than the study's map")
-s.claim(s.f("nat_dip_pct") < 0 and abs(s.f("nat_still_pct")) < 0.5, "the national trend no longer dipped in one year and held still in another")
 s.claim(s.f("r2_gdp_wo_ht") < 0.01, "without Central Halmahera, economic growth now explains more than almost none")
-s.claim(s.f("halteng_gdp") > 20 and s.f("halteng_light_yr") > 20, "Central Halmahera's economy and light no longer both soared")
+s.claim(s.f("halteng_gdp_times") > 10 and s.f("halteng_times") > 10, "Central Halmahera's economy and light no longer both soared (each over ten times its first year)")
 s.claim(has("turtles_text", "avoid nesting on lit beaches", "hatchlings die when lights draw them away from the sea"), "the turtle wording changed")
 s.claim(has("pollination_text", "Bernese Prealps", "street lamps") and abs((100 - s.f("pollination_pct")) / 100 - 3 / 8) < 0.02, "the pollination experiment changed, or 'three of every eight' no longer holds")
 s.claim(has("health_text", "link, not proof", "holds less blue light"), "the health wording changed")
@@ -155,11 +153,14 @@ s.chapter("seen", "Seen from space", screen=(
 
 s.chapter("brighter", "Getting brighter", screen=(
     "Indonesia in 3D relief at night, month by month from January 2018: regencies warm from amber to white as they "
-    "brighten, a date ticks in the corner; a doubling ruler marks twelve years. Six regency tiles, five of them brightening. "
-    "Then two clouds of dots, one a regency each: light growth against population growth, and against economic growth, both "
-    "shapeless; beside them the size of each economy against its brightness, a clear line. In short card."), lines=[
+    "brighten, a date ticks in the corner; a doubling ruler marks eleven years. Six regency tiles, five of them brightening. "
+    "Then one board at full width, a dot for each regency or city seen clearly enough: first only how fast its light grew; the "
+    "dots spread sideways by how fast their people grew, then by how fast their economy grew, and no slope appears either way "
+    "(Central Halmahera named, its economy and its light as times their first year's); then the dots, joined by every other "
+    "regency, regroup by the size of the economy against brightness, along a clear line, and go back. Beside the board, the "
+    "share of the differences each explains, as a hundred squares. In short card."), lines=[
     "So is Indonesia getting brighter? Yes, in most places.",
-    f"The study behind this video reads the Black Marble maps month by month, from {month('first_month')}. Since then, Indonesia's light at night has grown by {about('national_pct', sig=1)} percent a year on average: it dipped in {year('nat_dip_year')} and held still in {year('nat_still_year')}.",
+    f"The study behind this video reads the Black Marble maps month by month, from {month('first_month')}. Since then, Indonesia's light at night has grown by {about('national_pct', sig=1)} percent a year on average.",
     (f"That means at this pace, the light doubles about every {word(double_years)} years.", 0.4),
     f"Indonesia has {n('regencies')} regencies and cities, the areas each province is divided into. In {n('growth_n')} of them, the satellite saw clearly enough to measure, and about {lit(str(up_pct), 'growth_up, rounded')} percent of those got brighter.",
     s.line("Is that because there are more people, or because the economy grew? For almost every regency, neither explains which ones brightened faster.", pays="money"),
@@ -245,23 +246,26 @@ s.chapter("rules", "Rules for the night", screen=(
 s.chapter("nyepi", "One night a year", screen=(
     "Bali from space on an ordinary night, Lombok and East Java lit on either side. The Nyepi night of 2016 replaces it: Bali "
     "almost vanishes while its neighbours stay lit. A hundred lights, of which fewer than ten stay on; the five years marked. "
-    "Then a power meter for Bali that drops only about a third. In short card."), lines=[
+    "Then two bars fall: Bali's light seen from space as the lights go out, and Bali's peak electricity use on an average "
+    "Nyepi, by PLN's figure, as the electricity does not; under them PLN's forecast for Nyepi 2024 against the year's highest "
+    "peak by then. In short card."), lines=[
     "What does Bali look like from space on Nyepi? It almost vanishes.",
     "On Nyepi, the Hindu day of silence in Bali, the island keeps its lights off.",
     f"From space, Bali's light falls to between {pct('nyepi_min')} and {pct('nyepi_max')} of a normal night. That means more than {lit('90', 'one minus nyepi_max, floored to the tens')} percent of its light goes out.",
     f"It happens in every year clear enough to see it: {word('nyepi_years')} times, from {year('nyepi_first')} to {year('nyepi_last')}.",
     "Lombok and East Java, across the straits, stay lit, so the darkness is Bali's own, not the weather's.",
-    s.line(f"Yet the power stays on: PLN's forecast for Nyepi in {year('pln_nyepi_year')} was {pct('pln_nyepi_share', about=True)} of that year's peak. The lights go out; the electricity does not.", pays="nyepi", hold=0.6),
+    s.line("Yet the power stays on. The lights go out; the electricity does not.", pays="nyepi", hold=1.4),
     ("In short: for one holy night a year, a whole island goes dark, with its power still on.", 1.0),
 ])
 
 s.chapter("find", "Where to see the stars", screen=(
-    "Indonesia's sky map in deep blues; the patches where the Milky Way still shows glow softly. A ring of seven kilometres "
-    "around a town. From each big city a glowing arc reaches its nearest truly dark sky: Jakarta west to Pandeglang, "
+    "Indonesia's sky map in deep blues; the patches where the Milky Way still shows glow softly. A small town at night in 3D "
+    "under its own glow; the camera draws back as a line of seven kilometres runs out and draws a ring round it, and the "
+    "Milky Way shows over the dark beyond. From each big city a glowing arc reaches its nearest truly dark sky: Jakarta west to Pandeglang, "
     "Yogyakarta far east to Situbondo, the distances counting up. Bali and Madura flash: none left. A strip with the dry "
     "season and the new moon marked. In short card."), lines=[
     "That leaves one question: where can you still see the Milky Way? Often nearby.",
-    f"About {lit(str(see_pct), 'one minus mw_lost_last, rounded')} percent of Indonesians can still see it from home, at least faintly. To see it clearly, {lit('50', 'the median: half of the people')} percent of Indonesians have such a sky within {about('mw_median_km', sig=1)} kilometres of their town.",
+    (f"About {lit(str(see_pct), 'one minus mw_lost_last, rounded')} percent of Indonesians can still see it from home, at least faintly. To see it clearly, {lit('50', 'the median: half of the people')} percent of Indonesians have such a sky within {about('mw_median_km', sig=1)} kilometres of their town.", 1.0),
     f"A truly dark sky, almost untouched by artificial light, is further. Only {pct('dark_within_100', about=True)} of Indonesians have one within {lit('100', 'the distance the share is counted within, not a measurement')} kilometres.",
     s.line(f"From central Jakarta, the nearest is {about('jkt_dark_km')} kilometres away, in {text('jkt_dark_in')}, at the western tip of Java. From Yogyakarta, it is {about('yog_dark_km')} kilometres, in {text('yog_dark_in')}, at the island's eastern end.", pays="trip"),
     "On Bali and on Madura, the study's map finds no truly dark sky at all.",
@@ -270,13 +274,11 @@ s.chapter("find", "Where to see the stars", screen=(
 ])
 
 s.chapter("close", "So, is your night getting brighter?", screen=(
-    "Indonesia at night from orbit; the questions come back on a board, each with its plain answer. Then Bali on Nyepi, the "
-    "hopeful fact. Then what the record can miss. Then a regency card from the finder, and the address. End card with the "
+    "Indonesia at night from orbit; the questions come back on a board, each with its plain answer: the first spoken, the "
+    "three middle ones as text only, then the Nyepi question spoken. Then the hopeful fact: Bali on an ordinary night and on "
+    "Nyepi, its light falling as a bar. Then what the record can miss. Then a regency card from the finder, and the address. End card with the "
     "built date, the data window and the credits."), lines=[
     f"So, is your night getting brighter? In most places, yes: the light grows by {about('national_pct', sig=1)} percent a year, while the stars fade.",
-    f"Does everyone have electricity? Not quite. Almost every home is counted as having power, yet in Papua's highlands only about {pct('hl_pln', unit='percent')} are on PLN's grid. From space, about {pct('dark_share')} of people live where no light is seen; on Java, that is faint lights, not missing power.",
-    "Is Indonesia brighter because people are richer? Not as far as the light can show. Bigger economies are brighter, but, nickel aside, faster-growing ones did not brighten faster. Why it brightens, the light can't say.",
-    f"Where can you still see the Milky Way? About {lit(str(see_pct), 'one minus mw_lost_last, rounded')} percent of Indonesians, from home; for a clear view, {lit('50', 'the median: half of the people')} percent within {about('mw_median_km', sig=1)} kilometres. A truly dark sky is often much further.",
     ("What does Bali look like on Nyepi? It almost vanishes.", 2.4),
     (f"One hopeful fact: the dark can come back in a single night. On Nyepi, Bali's light falls below {lit('10', 'nyepi_max, ceiled to the tens')} percent of a normal night, and its power stays on.", 0.6),
     (f"What the record can miss: lights already off when the satellites pass at half past one, lamps too faint to show, the blue light of white LEDs, and nights under cloud. The monthly record runs to {month('latest_month')}.", 0.6),

@@ -65,27 +65,30 @@
     src(t0, t1, "NASA Black Marble, daily, " + NY.year + " · the study's Nyepi checks · relief: ETOPO 2022");
   }
   {
-    // the power stays on: from space Bali's light falls to 5 to 9% of an ordinary night; PLN's forecast for Nyepi 2024 was about
-    // 83% of that year's peak
-    const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tP = word("nyepi.6", "PLN", -0.3), W = 760;
+    // the power stays on: as the lights go out, Bali's light seen from space falls to 5 to 9% of an ordinary night; as the
+    // electricity does not, the island's peak electricity use falls only about 35%, by PLN, the state power company, on an
+    // average Nyepi; under it, PLN's forecast for one Nyepi against that year's highest peak
+    const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tL = word("nyepi.6", "lights", -0.2), tE = word("nyepi.6", "electricity", -0.1), W = 760;
     tl.to(RL, { dim: 0.55, duration: 0.6 }, t0);
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, t1 - 0.4);
     reliefOff(t1 + 0.1);
-    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), ps = F("pln_nyepi_share");
+    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), left = 1 - F("pln_peak_drop_pct") / 100;
     svgEl("rect", { x: 0, y: 60, width: 1120, height: 840, fill: "url(#g-panel)" }, g);
-    const bar = (y, v, cls, t, label, val, vt) => {
-      say(g, X, y - 16, label, "sh-lab", "start", t - 0.6);
-      on(block(g, X, y, W, 44, "track", { depth: 6 }), t - 0.6, null, { in: 0.3 });
+    const bar = (y, v, cls, t, d, label, val, vt) => {
+      say(g, X, y - 16, label, "sh-lab", "start", t0 + 0.2);
+      on(block(g, X, y, W, 44, "track", { depth: 6 }), t0 + 0.2, null, { in: 0.3 });
       const r = svgEl("rect", { x: X, y, width: W, height: 44, rx: 4, class: "dropbar " + cls }, g); V.origin(r, X + " " + (y + 22));
-      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, t - 0.6);
-      tl.fromTo(r, { scaleX: 1 }, { scaleX: v, duration: 1.4, ease: "power2.inOut", immediateRender: false }, t);
+      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, t0 + 0.2);
+      tl.fromTo(r, { scaleX: 1 }, { scaleX: v, duration: d, ease: "power2.inOut", immediateRender: false }, t);
       say(g, X + W * v + 18, y + 34, val, "sh-val " + cls, "start", vt);
       return r;
     };
-    bar(260, hi, "amber", at("nyepi.6", 0.4), "The light seen from space (100%: an ordinary night)", lo * 100 > 0 ? pc(lo) + "% to " + pc(hi) + "%" : "", at("nyepi.6", 1.6));
-    bar(420, ps, "cy", word("nyepi.6", "forecast", -0.2), "PLN's forecast peak for Nyepi " + F("pln_nyepi_year") + " (100%: that year's peak)", "about " + pc(ps) + "%", word("nyepi.6", "83", -0.1));
-    headline(m, "The lights go out; *the electricity does not*", LX, 560, { size: 54, w: 940, accent: COL.accent, step: 0.05 }, word("nyepi.6", "lights", -0.3), null);
-    src(t0, t1, "PLN's forecast for Nyepi " + F("pln_nyepi_year") + ", via detikBali (5 March 2024) · the study's measurements of Nyepi nights");
+    bar(200, hi, "amber", tL, 1.2, "Bali's light, seen from space", pc(lo) + "% to " + pc(hi) + "% of an ordinary night", tL + 1.0);
+    bar(360, left, "cy", tE, 0.9, "Bali's peak electricity use, on an average Nyepi (PLN)", "down about " + F("pln_peak_drop_pct") + "%", tE + 0.7);
+    tag(m, "PLN, the state power company", "For Nyepi " + F("pln_nyepi_year") + " it expected a peak of " + nf(F("pln_nyepi_mw")) + " MW, against " + nf(F("pln_year_mw")) + " MW at the year's highest by then",
+      LX, 450, t0 + 0.6, null, { w: 760, cls: "small-tag" });
+    tag(m, "", F("nusa_penida_text"), LX, 572, t0 + 1.0, null, { w: 800, cls: "small-tag" });     // the one island where it is switched off (same article)
+    src(t0, t1, "PLN, via detikBali (" + F("pln_article_date") + ") · the study's measurements of Nyepi nights");
   }
   {
     const { t0, t1 } = inShort("nyepi.7", { em: ["holy", "dark,", "power", "still"], w: 860 });
@@ -120,14 +123,40 @@
     B.light(B.first(nH), word("find.2", "50", -0.2), 0.012);
     hero(m2, LX + 430, 120, Math.round(F("mw_median_km")) + " km", { pre: "Within about", sub: "a sky where it shows clearly, for " + nH + "% of Indonesians", size: 84, color: "cy", w: 420 }, word("find.2", "within", -0.4), null);
     say(g2, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t2 + 0.4);
+    // the ring of seven kilometres: a small town at night under its own glow; a line of seven kilometres runs out from it and
+    // draws the ring round it; as the camera draws back past the ring (and widens, so more of the sky is in view), the town's glow
+    // falls away and the Milky Way shows, arching from beyond the ring over the town. The camera keeps the town clear of the source
+    // line and the subtitles; each label has its own place: the town's above it, the distance under the line, "out here" above the
+    // ring, on a leader down to the point where the line meets the ring
+    const tR = word("find.2", "To", -0.4), t3 = at("find.3", -0.3), tOut = word("find.2", "have", -0.2), tLn = word("find.2", "within", -0.4), R7 = 10, DIR = -12;
+    tl.to(RL, { on: 0, duration: 0.45, ease: "sine.in" }, tR - 0.45);
+    tl.to(RL, { on: 1, duration: 0.6, ease: "sine.out" }, t3 - 0.05);
+    const SKY7 = addU({ kind: "skydome", r: 90, ratio: 5, mw: 1, keep: 1, t: 0, on: 1, size: 2.4, band: [-0.355, -0.881, -0.312] }, tR, t3 - 0.05);
+    const TOWN7 = addU({ kind: "village", n: 12, cols: 4, gap: 1.35, x: 0, z: 0, seed: 17, lit: 1, kits: [], outK: 0, t: 0 }, tR, t3 - 0.05);
+    const LINE7 = addU({ kind: "bars", x: 0, y: 0, z: 0, rot: DIR, bars: [{ x: 0, z: 0, axis: "x", t: 0.12, d: 0.12, y: 0.04, h: R7, style: "cyan", laser: true, zap: 0, grow: 0 }] }, tR, t3 - 0.05);
+    const RING7 = [-0.16, 0, 0.16].map((d) => addU({ kind: "model", name: "zonering", x: 0, y: 0.06, z: 0, r: R7 + d, rot: -90 - DIR, k: 0, on: 1 }, tR, t3 - 0.05));
+    tick([SKY7, TOWN7], tR, t3);
+    tl.to(SKY7, { ratio: 0.8, duration: 2.4, ease: "sine.inOut" }, tOut);
+    tl.to(LINE7.bars[0], { grow: 1, duration: 0.9, ease: "power2.out" }, tLn); zap3(LINE7.bars[0], tLn, 0.9);
+    tl.to(RING7, { k: 1, duration: 1.2, ease: "power1.inOut" }, tLn + 0.5);
+    shot(tR, t3 - 0.05, { tx: 0, ty: 0.6, tz: 0, dist: 19, az: -24, el: 15, fov: 36, shiftX: 0.24, shiftY: 0.06, night: 1 });
+    tl.to(U, { az: -20, duration: Math.max(0.5, tOut - tR), ease: "sine.inOut" }, tR);                     // a slow turn round the town as it is named
+    tl.to(U, { dist: 30, el: 13, fov: 50, az: DIR + 4, ty: 0.3, shiftY: 0.11, duration: 2.4, ease: "sine.inOut" }, tOut);
+    tl.to(U, { az: DIR + 7, duration: Math.max(0.5, t3 - 0.05 - tOut - 2.4), ease: "sine.inOut" }, tOut + 2.4);
+    const rad = (DIR * Math.PI) / 180, ex = Math.cos(rad), ez = -Math.sin(rad);
+    lab("a town at night", 0, 2.2, 0, tR + 0.8, t3 - 0.3, "node-c tag amber", { w: 220, dy: -40 });
+    lab("about " + Math.round(F("mw_median_km")) + " km", 0.62 * R7 * ex, 0.2, 0.62 * R7 * ez, word("find.2", "7", -0.2), t3 - 0.3, "node-c tag", { w: 170, dy: 14 });
+    lab(lead(-420, -240, 410) + "out here, the Milky Way shows clearly", R7 * ex, 0.2, R7 * ez, tLn + 1.6, t3 - 0.3, "node-c tag", { w: 410, dx: -420, dy: -240 });
     // a truly dark sky is further: within 100 km for about 45%
-    const t3 = at("find.3", -0.3), m3 = scene(t3, t1), g3 = layer(t3, t1), nD = pc(F("dark_within_100"));
+    const m3 = scene(t3, t1), g3 = layer(t3, t1), nD = pc(F("dark_within_100"));
     gloss(m3, "A truly dark sky", "almost untouched by artificial light", LX, 120, word("find.3", "truly", -0.2), null, { w: 560 });
     const C = hundred(g3, LX, 400, { kind: "dot", step: 34, acc: OPEN.find, t0: t3 + 0.3, st: 0.003 });
     C.light(C.first(nD), word("find.3", "45", -0.2), 0.012);
     hero(m3, LX + 430, 400, "about " + nD + "%", { sub: "of Indonesians have one within " + F("dark_km") + " km", size: 84, color: "cy", w: 520 }, word("find.3", "45", -0.4), null);
     say(g3, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t3 + 0.4);
-    src(t0, t1, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
+    src(t0, tR, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
+    src(tR, t3, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · a town, its glow and the ring: illustration, not to scale");
+    src(t3, t1, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
   }
   {
     // two journeys on Java to the nearest truly dark sky: from central Jakarta, west; from Yogyakarta, all the way east

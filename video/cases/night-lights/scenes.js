@@ -486,10 +486,6 @@
     const yA = box(m2, "datebox", "<small>Night lights, the yearly picture</small>" + BM0, 1430, 120), yB = box(m2, "datebox", "<small>Night lights, the yearly picture</small>" + BM1, 1430, 120);
     gsap.set([yA, yB], { autoAlpha: 0 }); tl.set(yA, { autoAlpha: 1 }, tZ - 0.6); tl.set(yA, { autoAlpha: 0 }, tZ + 1.6); tl.set(yB, { autoAlpha: 1 }, tZ + 1.6);
     hero(m2, LX, 652, "+" + Math.round(F("national_pct")) + "%", { sub: "a year on average: Indonesia's light at night, since " + MON[m0 - 1] + " " + y0, size: 110, color: "hot", w: 760 }, word("brighter.2", "6", -0.4), null);
-    // the two years the line names, beside their rows of the calendar: the one full year it fell, and the one it held still
-    const rowY = (yy) => CY + (yy - y0) * (CS + 4) + 26, sgn = (v) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
-    say(g2, CX + 12 * (CS + 4) + 16, rowY(F("nat_dip_year")), "dipped: " + sgn(F("nat_dip_pct")) + " on the year before", "cal-note", "start", word("brighter.2", "dipped", -0.2));
-    say(g2, CX + 12 * (CS + 4) + 16, rowY(F("nat_still_year")), "held still: " + sgn(F("nat_still_pct")), "cal-note", "start", word("brighter.2", "held", -0.2));
     src(t0, t1, "NASA Black Marble (Román et al. 2018), monthly and yearly, via the study · relief: ETOPO 2022");
   }
   {
@@ -538,53 +534,91 @@
     src(t0, t1, "The study's own analysis: regencies seen clearly enough · NASA Black Marble · regency outlines: geoBoundaries");
   }
   {
-    // people or money? Three flat boards, each regency or city a dot: how fast its light grew against how fast its people, then
-    // its economy, grew; then the size of each economy against how bright it is (both on log scales). A regency off a board's
-    // scale is pinned to its edge with an arrow; Central Halmahera is named. Under each board, how much of the differences it
-    // explains, as a hundred squares
-    const t0 = at("brighter.5", -0.3), t1 = at("brighter.9", -0.3), t8 = at("brighter.8", -0.3), g = layer(t0, t1), m = scene(t0, t1);
-    const P = D.scatter.pts, LV = D.scatter.level, PW = 500, PH = 290, PY = 238, GAP = 100;
+    // people or money? One board at a time, at full width. Each regency or city seen clearly enough is a dot, and stays that dot
+    // through every state: first only how fast its light grew (its height on the board); then the dots spread sideways by how fast
+    // their people grew, then by how fast their economy grew, and no slope appears either way. Then the same regencies, and every
+    // other one, by the size of the economy against brightness: there they fall along a line; and back to the shapeless cloud as the
+    // line says that faster growth does not show. A regency off a board's scale sits on its edge; Central Halmahera is named.
+    // Beside the board, how much of the differences each explains, as a hundred squares.
+    const t0 = at("brighter.5", -0.3), t7 = at("brighter.7", -0.3), t8 = at("brighter.8", -0.3), t1 = at("brighter.9", -0.3), g = layer(t0, t1), m = scene(t0, t1);
+    const P = D.scatter.pts, LV = D.scatter.level, PAIR = D.scatter.pair, HI = D.scatter.fastest, n = P.length;
+    const BX = 700, BY = 150, BW = 1110, BH = 600, EDGE = 9, AMB = "#FFB547", CYN = "#7FE9FF";
+    const scl = (r, a0, a1) => (v) => a0 + ((v - r[0]) / (r[1] - r[0])) * (a1 - a0);
     const pad = (a, k) => { const s2 = a.slice().sort((u, v) => u - v), lo = s2[Math.floor(s2.length * 0.01)], hi = s2[Math.floor(s2.length * 0.99)], d = (hi - lo) * k; return [lo - d, hi + d]; };
-    const B = [
-      { xr: [-0.5, 3], yr: [-16, 26], pts: P.map((p) => [p[0], p[2]]), hl: D.scatter.fastest, kick: "More people?", title: "Population growth and light growth",
-        xl: "people, % a year", yl: "light, % a year", zero: true, t: t0 + 0.3, tk: word("brighter.5", "people,", 0), v: F("r2_pop"), tv: word("brighter.6", "none", -0.2) },
-      { xr: [-1, 14], yr: [-16, 26], pts: P.map((p) => [p[1], p[2]]), hl: D.scatter.fastest, kick: "Economic growth?", title: "Economic growth and light growth",
-        xl: "economy, % a year", yl: "light, % a year", zero: true, t: t0 + 0.6, tk: word("brighter.5", "people,", 0.5), v: F("r2_gdp"), tv: word("brighter.7", "explains", -0.2) },
-      { xr: pad(LV.map((p) => p[1]), 0.06), yr: pad(LV.map((p) => p[0]), 0.06), pts: LV.map((p) => [p[1], p[0]]), hl: D.scatter.level_fastest, kick: "Bigger economies",
-        title: "Size of the economy and brightness", xl: "size of the economy, log scale", yl: "brightness, log scale", zero: false, t: t8 + 0.2, tk: at("brighter.8", 0.3), v: F("lv_2025"), tv: word("brighter.8", "size", -0.2), cy: true },
-    ];
-    B.forEach((b, k) => {
-      const X0 = LX + k * (PW + GAP), gb = svgEl("g", {}, g), X = (v) => X0 + ((v - b.xr[0]) / (b.xr[1] - b.xr[0])) * PW, Y = (v) => PY + PH - ((v - b.yr[0]) / (b.yr[1] - b.yr[0])) * PH;
-      on(gb, b.t, null, { in: 0.5 });
-      svgEl("rect", { x: X0, y: PY, width: PW, height: PH, rx: 12, class: "brd" }, gb);
-      T(gb, X0, PY - 62, b.kick, "brd-k" + (b.cy ? " cy-t" : ""), "start"); T(gb, X0, PY - 22, b.title, "brd-t", "start");
-      if (b.zero) {                                                                       // where nothing changed: no change
-        svgEl("line", { x1: X(0), x2: X(0), y1: PY, y2: PY + PH, class: "brd-zero" }, gb); svgEl("line", { x1: X0, x2: X0 + PW, y1: Y(0), y2: Y(0), class: "brd-zero" }, gb);
-        T(gb, X0 + PW - 10, Y(0) - 10, "no change", "brd-z", "end");
-      }
-      T(gb, X0 + PW - 12, PY + PH - 14, b.xl + " →", "brd-ax", "end"); T(gb, X0 + 14, PY + 30, "↑ " + b.yl, "brd-ax", "start");
-      // the dots, arriving in the order given; off the scale: pinned to the edge, an arrow pointing the way it went
-      const dots = svgEl("g", {}, gb), n = b.pts.length;
-      b.pts.forEach(([x, y], i) => {
-        const cx = Math.min(X0 + PW - 7, Math.max(X0 + 7, X(x))), cy = Math.min(PY + PH - 7, Math.max(PY + 7, Y(y))), out = cx !== X(x) || cy !== Y(y), isH = i === b.hl;
-        let e;
-        if (out) { const ax = X(x) > X0 + PW ? 1 : X(x) < X0 ? -1 : 0, ay = Y(y) < PY ? -1 : Y(y) > PY + PH ? 1 : 0, an = Math.atan2(ay, ax) * 180 / Math.PI;
-          e = svgEl("path", { d: "M8 0L-5 -6L-5 6Z", transform: "translate(" + cx.toFixed(1) + " " + cy.toFixed(1) + ") rotate(" + an.toFixed(0) + ")", class: "brd-out" + (isH ? " hl" : "") + (b.cy ? " cy" : "") }, dots); }
-        else e = svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isH ? 6 : 3.6, class: "brd-dot" + (isH ? " hl" : "") + (b.cy ? " cy" : "") }, dots);
-        tl.fromTo(e, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, b.tk + (i / n) * 1.6);
-        if (isH && k) { const lx = Math.min(cx, X0 + PW - 12), ly = cy < PY + 40 ? cy + 34 : cy - 16, l = T(gb, lx - 4, ly, "Central Halmahera", "brd-hl", "end"); on(l, b.tk + 1.8, null, { in: 0.4 });
-          if (k === 1) say(gb, lx - 4, ly + 28, "economy +" + Math.round(F("halteng_gdp")) + "% a year, light +" + Math.round(F("halteng_light_yr")) + "%", "brd-hl", "end", word("brighter.7", "soared.", -0.4)); }
-      });
-      // how much of the differences it explains: a hundred squares, that many bright (a part of one for 0.5%)
-      const GX = X0, GY = PY + PH + 92, H = hundred(g, GX, GY, { kind: "sq", step: 16, acc: b.cy ? "#7FE9FF" : OPEN.brighter, t0: b.tv - 0.6, st: 0.002 });
-      const whole = Math.floor(b.v * 100 + 1e-9), fr = b.v * 100 - whole;
-      H.light(H.first(whole), b.tv, 0.01); if (fr > 0.05) H.part(whole, fr, b.tv + whole * 0.01);
-      say(g, GX + 186, GY + 44, (b.v < 0.01 ? (b.v * 100).toFixed(1) : Math.round(b.v * 100)) + "%", "big-c " + (b.cy ? "cy-t" : "hot"), "start", b.tv + 0.2);
-      say(g, GX + 186, GY + 86, "of the differences", "small-c", "start", b.tv + 0.3); say(g, GX + 186, GY + 118, "explained", "small-c", "start", b.tv + 0.3);
-      if (k === 1) say(g, GX + 186, GY + 154, "without Central Halmahera: " + (F("r2_gdp_wo_ht") * 100).toFixed(1) + "%", "small-c hot", "start", word("brighter.7", "exception", -0.2));
+    const inX = (x) => Math.min(BX + BW - EDGE, Math.max(BX + EDGE, x)), inY = (y) => Math.min(BY + BH - EDGE, Math.max(BY + EDGE, y));
+    const YG = scl([-16, 26], BY + BH, BY), XPOP = scl([-0.5, 3], BX, BX + BW), XGDP = scl([-1, 14], BX, BX + BW);
+    const XSZ = scl(pad(LV.map((q) => q[1]), 0.06), BX, BX + BW), YBR = scl(pad(LV.map((q) => q[0]), 0.06), BY + BH, BY);
+    // when each state begins
+    const tArr = word("brighter.5", "more", -0.2), tPop = word("brighter.6", "regency", -0.2), tGdp = word("brighter.7", "Economic", -0.1);
+    const tLv = word("brighter.8", "Bigger", -0.1), tBk = word("brighter.8", "But", -0.2), tHT = word("brighter.7", "Central", -0.2);
+    const show = (e, list) => { gsap.set(e, { autoAlpha: 0 }); return win(e, list, { in: 0.4, out: 0.35 }); };
+    const GROW = [[t0 + 0.3, tLv + 0.2], [tBk + 0.5, t1]];                                  // while the board shows how fast things grew
+    // the board, its lines of no change, and what each direction means
+    on(svgEl("rect", { x: BX, y: BY, width: BW, height: BH, rx: 14, class: "brd" }, g), t0 + 0.1, null, { in: 0.5 });
+    const zh = svgEl("g", {}, g);
+    svgEl("line", { x1: BX, x2: BX + BW, y1: YG(0), y2: YG(0), class: "brd-zero" }, zh); T(zh, BX + BW - 16, YG(0) - 12, "no change", "brd-z", "end");
+    show(zh, GROW);
+    show(svgEl("line", { x1: XPOP(0), x2: XPOP(0), y1: BY, y2: BY + BH, class: "brd-zero" }, g), [[tPop, tGdp + 0.2]]);
+    show(svgEl("line", { x1: XGDP(0), x2: XGDP(0), y1: BY, y2: BY + BH, class: "brd-zero" }, g), [[tGdp + 0.3, tLv + 0.2], [tBk + 0.5, t1]]);
+    const dots = svgEl("g", {}, g), front = svgEl("g", {}, g);
+    show(T(front, BX + 18, BY + 42, "↑ light grew faster", "brd-ax", "start"), GROW);
+    show(T(front, BX + 18, BY + 42, "↑ brighter", "brd-ax cy-t", "start"), [[tLv + 0.5, tBk + 0.1]]);
+    show(T(front, BX + BW - 18, BY + BH - 22, "population grew faster →", "brd-ax", "end"), [[tPop, tGdp + 0.2]]);
+    show(T(front, BX + BW - 18, BY + BH - 22, "economy grew faster →", "brd-ax", "end"), [[tGdp + 0.3, tLv + 0.2], [tBk + 0.5, t1]]);
+    show(T(front, BX + BW - 18, BY + BH - 22, "bigger economy →", "brd-ax cy-t", "end"), [[tLv + 0.5, tBk + 0.1]]);
+    show(T(g, BX, BY + BH + 36, "Each dot: one regency or city seen clearly enough (" + n + "). A dot on the edge is off the scale", "u-key", "start"), [[tArr + 0.4, tLv + 0.2], [tBk + 0.5, t1]]);
+    show(T(g, BX, BY + BH + 36, "Each dot: one regency or city, " + LV.length + " in all, in " + D.scatter.level_year + ". A dot on the edge is off the scale", "u-key", "start"), [[tLv + 0.5, tBk + 0.1]]);
+    // the dots: each arrives at its height in a loose column, then moves with the states, the fastest-brightening first
+    const rank = new Array(n); P.map((q, i) => i).sort((u, v) => P[v][2] - P[u][2]).forEach((i, k) => (rank[i] = k / n));
+    const jit = V.rng(376), used = new Set();
+    P.forEach((q, i) => {
+      const y0 = inY(YG(q[2])), xs = BX + BW / 2 + (jit() - 0.5) * 150, xp = inX(XPOP(q[0])), xg = inX(XGDP(q[1])), j = PAIR[i];
+      const e = svgEl("circle", { cx: xs.toFixed(1), cy: y0.toFixed(1), r: i === HI ? 7 : 5, class: "brd-dot" }, dots);
+      tl.fromTo(e, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, tArr + (i / n) * 1.6);
+      tl.fromTo(e, { x: 0 }, { x: xp - xs, duration: 0.8, ease: "power2.inOut", immediateRender: false }, tPop + rank[i] * 1.0);
+      tl.fromTo(e, { x: xp - xs }, { x: xg - xs, duration: 0.8, ease: "power2.inOut", immediateRender: false }, tGdp + rank[i] * 0.7);
+      if (j >= 0) {                                                                       // the same regency, by the size of its economy and its brightness
+        used.add(j);
+        const xl = inX(XSZ(LV[j][1])), yl = inY(YBR(LV[j][0]));
+        tl.fromTo(e, { x: xg - xs, y: 0, fill: AMB }, { x: xl - xs, y: yl - y0, fill: CYN, duration: 1.0, ease: "power2.inOut", immediateRender: false }, tLv + rank[i] * 0.5);
+        tl.fromTo(e, { x: xl - xs, y: yl - y0, fill: CYN }, { x: xg - xs, y: 0, fill: AMB, duration: 0.9, ease: "power2.inOut", immediateRender: false }, tBk + rank[i] * 0.4);
+      } else { tl.to(e, { autoAlpha: 0, duration: 0.3 }, tLv); tl.to(e, { autoAlpha: 1, duration: 0.3 }, tBk + 0.9); }
     });
-    // the dot key, under the boards
-    say(g, LX, PY + PH + 50, "Each dot: one regency or city seen clearly enough (" + F("growth_n") + "); on the right, every regency and city. Each square: 1% of the differences", "u-key", "start", t0 + 1.2);
+    // the regencies and cities not seen clearly enough to measure growth: they join for the picture of size against brightness
+    const more = LV.map((q, j) => j).filter((j) => !used.has(j));
+    more.forEach((j, k) => { const e = svgEl("circle", { cx: inX(XSZ(LV[j][1])).toFixed(1), cy: inY(YBR(LV[j][0])).toFixed(1), r: 5, class: "brd-dot cy" }, dots);
+      gsap.set(e, { autoAlpha: 0 }); tl.to(e, { autoAlpha: 1, duration: 0.3 }, tLv + 0.9 + (k / more.length) * 0.6); tl.to(e, { autoAlpha: 0, duration: 0.3 }, tBk); });
+    // Central Halmahera, off the scale both ways: its economy and its light, each in the last year against the first
+    { const hx = inX(XGDP(P[HI][1])), hy = inY(YG(P[HI][2])), hg = svgEl("g", {}, front), HTW = [[tHT, t8 + 0.1], [tBk + 1.3, t1]];
+      svgEl("circle", { cx: hx, cy: hy, r: 9, class: "brd-dot hl" }, hg);
+      const ring = svgEl("circle", { cx: hx, cy: hy, r: 9, class: "brd-ring" }, hg);
+      [tHT, tHT + 0.7].forEach((t) => tl.fromTo(ring, { attr: { r: 9 }, opacity: 0.9 }, { attr: { r: 40 }, opacity: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, t));
+      T(hg, hx - 26, hy + 50, "Central Halmahera", "brd-hl", "end");
+      show(hg, HTW);
+      show(T(front, hx - 26, hy + 88, "economy about " + Math.round(F("halteng_gdp_times")) + " times, light about " + Math.round(F("halteng_times")) + " times, " + F("halteng_y0") + " to " + F("halteng_y1"), "brd-hl sub", "end"),
+        [[word("brighter.7", "economy", -0.2), t8 + 0.1], [tBk + 1.5, t1]]); }
+    // beside the board: what is compared, and how much of the differences it explains (a hundred squares, that many bright)
+    const say0 = (kick, title, cls, list) => { const b = box(m, "pic-tag " + cls, "<small>" + kick + "</small>" + title, LX, 130, 540); show(b, list); return b; };
+    say0(n + " regencies and cities", "How fast each one's light grew", "amber", [[t0 + 0.2, tPop + 0.1]]);
+    say0("More people?", "Population growth against light growth", "amber", [[tPop + 0.1, t7 + 0.1]]);
+    say0("A growing economy?", "Economic growth against light growth", "amber", [[t7 + 0.1, t8 + 0.1], [tBk + 0.3, t1]]);
+    say0("A bigger economy", "Size of the economy against brightness", "", [[t8 + 0.1, tBk + 0.3]]);
+    headline(m, "For almost every regency, *neither*", LX, 340, { size: 54, w: 540, accent: COL.hot, line: "brighter.5" }, word("brighter.5", "For", -0.2), tPop + 0.1);
+    const GX = LX, GY = 350;
+    const result = (v, what, cy, tIn, tLit, list, extra) => {
+      const rg = svgEl("g", {}, g), H = hundred(rg, GX, GY, { kind: "sq", step: 22, acc: cy ? CYN : OPEN.brighter, t0: tIn, st: 0.002 });
+      const whole = Math.floor(v * 100 + 1e-9), fr = v * 100 - whole;
+      H.light(H.first(whole), tLit, 0.01); if (fr > 0.05) H.part(whole, fr, tLit + whole * 0.01);
+      say(rg, GX + 246, GY + 72, (v < 0.01 ? (v * 100).toFixed(1) : Math.round(v * 100)) + "%", "big-c " + (cy ? "cy-t" : "hot"), "start", tLit + 0.2);
+      ["of the differences in", what, "explained"].forEach((tx, k) => say(rg, GX + 246, GY + 116 + k * 34, tx, "small-c", "start", tLit + 0.3));
+      say(rg, GX, GY + 256, "Each square: 1% of the differences", "u-key", "start", tIn + 0.3);
+      if (extra) say(rg, GX, GY + 304, extra[0], "small-c hot", "start", extra[1]);
+      show(rg, list); return rg;
+    };
+    result(F("r2_pop"), "how fast the light grew", false, word("brighter.6", "almost", -0.4), word("brighter.6", "none", -0.2), [[word("brighter.6", "almost", -0.4), t7 + 0.1]]);
+    result(F("r2_gdp"), "how fast the light grew", false, word("brighter.7", "almost", -0.4), word("brighter.7", "none", -0.2), [[word("brighter.7", "almost", -0.4), t8 + 0.1], [tBk + 0.6, t1]],
+      ["without Central Halmahera: " + (F("r2_gdp_wo_ht") * 100).toFixed(1) + "%", word("brighter.7", "exception", -0.2)]);
+    result(F("lv_2025"), "brightness", true, word("brighter.8", "roughly", -0.4), word("brighter.8", "size", -0.2), [[word("brighter.8", "roughly", -0.4), tBk + 0.3]]);
     src(t0, t1, "The study's own analysis: regencies and cities seen clearly enough · light, NASA Black Marble · people and the economy, BPS");
   }
   {
@@ -633,7 +667,7 @@
     hero(m, LX, 410, F("elec_ratio").toFixed(2) + "%", { pre: "Officially", sub: "of homes have electricity, by the energy ministry's count, " + F("elec_asof").split(" (")[0], size: 110, color: "hot", w: 700 }, word("dark.1", "99.83", -0.4), null);
     const m2 = scene(tK, t1);
     tag(m2, "Solar lamp kits", "handed out from " + F("kits_years").replace("-", " to "), LX, 150, tK + 0.3, null, { w: 640, cls: "amber" });
-    tag(m2, "", "The energy ministry says most no longer work", LX, 290, word("dark.2", "most", -0.2), null, { w: 640 });
+    tag(m2, "", "The ministry estimates most no longer work", LX, 290, word("dark.2", "most", -0.2), null, { w: 640 });
     lab(lead(-420, -130, 360) + "a solar lamp kit: its lamp fading", KX + 0.82, 1.55, KZ + 0.1, tK + 2.2, t1, "node-c tag amber", { w: 360, dx: -420, dy: -130 });
     tag(m2, "", "<b>" + nf(F("kit_households")) + "</b> homes still relied on one in 2024: about <b>" + F("kit_pct").toFixed(2) + "%</b> of all homes", LX, 420, word("dark.2", "340,000", -0.3), null, { w: 640, cls: "kit-size" });
     src(t0, t1, "Ministry of Energy and Mineral Resources (ESDM): electrification, end of 2024; solar lamp kits, performance report 2024 · illustration");
@@ -1305,27 +1339,30 @@
     src(t0, t1, "NASA Black Marble, daily, " + NY.year + " · the study's Nyepi checks · relief: ETOPO 2022");
   }
   {
-    // the power stays on: from space Bali's light falls to 5 to 9% of an ordinary night; PLN's forecast for Nyepi 2024 was about
-    // 83% of that year's peak
-    const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tP = word("nyepi.6", "PLN", -0.3), W = 760;
+    // the power stays on: as the lights go out, Bali's light seen from space falls to 5 to 9% of an ordinary night; as the
+    // electricity does not, the island's peak electricity use falls only about 35%, by PLN, the state power company, on an
+    // average Nyepi; under it, PLN's forecast for one Nyepi against that year's highest peak
+    const t0 = at("nyepi.6", -0.3), t1 = at("nyepi.7", -0.3), tL = word("nyepi.6", "lights", -0.2), tE = word("nyepi.6", "electricity", -0.1), W = 760;
     tl.to(RL, { dim: 0.55, duration: 0.6 }, t0);
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, t1 - 0.4);
     reliefOff(t1 + 0.1);
-    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), ps = F("pln_nyepi_share");
+    const m = scene(t0, t1), g = layer(t0, t1), X = LX, lo = F("nyepi_min"), hi = F("nyepi_max"), left = 1 - F("pln_peak_drop_pct") / 100;
     svgEl("rect", { x: 0, y: 60, width: 1120, height: 840, fill: "url(#g-panel)" }, g);
-    const bar = (y, v, cls, t, label, val, vt) => {
-      say(g, X, y - 16, label, "sh-lab", "start", t - 0.6);
-      on(block(g, X, y, W, 44, "track", { depth: 6 }), t - 0.6, null, { in: 0.3 });
+    const bar = (y, v, cls, t, d, label, val, vt) => {
+      say(g, X, y - 16, label, "sh-lab", "start", t0 + 0.2);
+      on(block(g, X, y, W, 44, "track", { depth: 6 }), t0 + 0.2, null, { in: 0.3 });
       const r = svgEl("rect", { x: X, y, width: W, height: 44, rx: 4, class: "dropbar " + cls }, g); V.origin(r, X + " " + (y + 22));
-      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, t - 0.6);
-      tl.fromTo(r, { scaleX: 1 }, { scaleX: v, duration: 1.4, ease: "power2.inOut", immediateRender: false }, t);
+      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, t0 + 0.2);
+      tl.fromTo(r, { scaleX: 1 }, { scaleX: v, duration: d, ease: "power2.inOut", immediateRender: false }, t);
       say(g, X + W * v + 18, y + 34, val, "sh-val " + cls, "start", vt);
       return r;
     };
-    bar(260, hi, "amber", at("nyepi.6", 0.4), "The light seen from space (100%: an ordinary night)", lo * 100 > 0 ? pc(lo) + "% to " + pc(hi) + "%" : "", at("nyepi.6", 1.6));
-    bar(420, ps, "cy", word("nyepi.6", "forecast", -0.2), "PLN's forecast peak for Nyepi " + F("pln_nyepi_year") + " (100%: that year's peak)", "about " + pc(ps) + "%", word("nyepi.6", "83", -0.1));
-    headline(m, "The lights go out; *the electricity does not*", LX, 560, { size: 54, w: 940, accent: COL.accent, step: 0.05 }, word("nyepi.6", "lights", -0.3), null);
-    src(t0, t1, "PLN's forecast for Nyepi " + F("pln_nyepi_year") + ", via detikBali (5 March 2024) · the study's measurements of Nyepi nights");
+    bar(200, hi, "amber", tL, 1.2, "Bali's light, seen from space", pc(lo) + "% to " + pc(hi) + "% of an ordinary night", tL + 1.0);
+    bar(360, left, "cy", tE, 0.9, "Bali's peak electricity use, on an average Nyepi (PLN)", "down about " + F("pln_peak_drop_pct") + "%", tE + 0.7);
+    tag(m, "PLN, the state power company", "For Nyepi " + F("pln_nyepi_year") + " it expected a peak of " + nf(F("pln_nyepi_mw")) + " MW, against " + nf(F("pln_year_mw")) + " MW at the year's highest by then",
+      LX, 450, t0 + 0.6, null, { w: 760, cls: "small-tag" });
+    tag(m, "", F("nusa_penida_text"), LX, 572, t0 + 1.0, null, { w: 800, cls: "small-tag" });     // the one island where it is switched off (same article)
+    src(t0, t1, "PLN, via detikBali (" + F("pln_article_date") + ") · the study's measurements of Nyepi nights");
   }
   {
     const { t0, t1 } = inShort("nyepi.7", { em: ["holy", "dark,", "power", "still"], w: 860 });
@@ -1360,14 +1397,40 @@
     B.light(B.first(nH), word("find.2", "50", -0.2), 0.012);
     hero(m2, LX + 430, 120, Math.round(F("mw_median_km")) + " km", { pre: "Within about", sub: "a sky where it shows clearly, for " + nH + "% of Indonesians", size: 84, color: "cy", w: 420 }, word("find.2", "within", -0.4), null);
     say(g2, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t2 + 0.4);
+    // the ring of seven kilometres: a small town at night under its own glow; a line of seven kilometres runs out from it and
+    // draws the ring round it; as the camera draws back past the ring (and widens, so more of the sky is in view), the town's glow
+    // falls away and the Milky Way shows, arching from beyond the ring over the town. The camera keeps the town clear of the source
+    // line and the subtitles; each label has its own place: the town's above it, the distance under the line, "out here" above the
+    // ring, on a leader down to the point where the line meets the ring
+    const tR = word("find.2", "To", -0.4), t3 = at("find.3", -0.3), tOut = word("find.2", "have", -0.2), tLn = word("find.2", "within", -0.4), R7 = 10, DIR = -12;
+    tl.to(RL, { on: 0, duration: 0.45, ease: "sine.in" }, tR - 0.45);
+    tl.to(RL, { on: 1, duration: 0.6, ease: "sine.out" }, t3 - 0.05);
+    const SKY7 = addU({ kind: "skydome", r: 90, ratio: 5, mw: 1, keep: 1, t: 0, on: 1, size: 2.4, band: [-0.355, -0.881, -0.312] }, tR, t3 - 0.05);
+    const TOWN7 = addU({ kind: "village", n: 12, cols: 4, gap: 1.35, x: 0, z: 0, seed: 17, lit: 1, kits: [], outK: 0, t: 0 }, tR, t3 - 0.05);
+    const LINE7 = addU({ kind: "bars", x: 0, y: 0, z: 0, rot: DIR, bars: [{ x: 0, z: 0, axis: "x", t: 0.12, d: 0.12, y: 0.04, h: R7, style: "cyan", laser: true, zap: 0, grow: 0 }] }, tR, t3 - 0.05);
+    const RING7 = [-0.16, 0, 0.16].map((d) => addU({ kind: "model", name: "zonering", x: 0, y: 0.06, z: 0, r: R7 + d, rot: -90 - DIR, k: 0, on: 1 }, tR, t3 - 0.05));
+    tick([SKY7, TOWN7], tR, t3);
+    tl.to(SKY7, { ratio: 0.8, duration: 2.4, ease: "sine.inOut" }, tOut);
+    tl.to(LINE7.bars[0], { grow: 1, duration: 0.9, ease: "power2.out" }, tLn); zap3(LINE7.bars[0], tLn, 0.9);
+    tl.to(RING7, { k: 1, duration: 1.2, ease: "power1.inOut" }, tLn + 0.5);
+    shot(tR, t3 - 0.05, { tx: 0, ty: 0.6, tz: 0, dist: 19, az: -24, el: 15, fov: 36, shiftX: 0.24, shiftY: 0.06, night: 1 });
+    tl.to(U, { az: -20, duration: Math.max(0.5, tOut - tR), ease: "sine.inOut" }, tR);                     // a slow turn round the town as it is named
+    tl.to(U, { dist: 30, el: 13, fov: 50, az: DIR + 4, ty: 0.3, shiftY: 0.11, duration: 2.4, ease: "sine.inOut" }, tOut);
+    tl.to(U, { az: DIR + 7, duration: Math.max(0.5, t3 - 0.05 - tOut - 2.4), ease: "sine.inOut" }, tOut + 2.4);
+    const rad = (DIR * Math.PI) / 180, ex = Math.cos(rad), ez = -Math.sin(rad);
+    lab("a town at night", 0, 2.2, 0, tR + 0.8, t3 - 0.3, "node-c tag amber", { w: 220, dy: -40 });
+    lab("about " + Math.round(F("mw_median_km")) + " km", 0.62 * R7 * ex, 0.2, 0.62 * R7 * ez, word("find.2", "7", -0.2), t3 - 0.3, "node-c tag", { w: 170, dy: 14 });
+    lab(lead(-420, -240, 410) + "out here, the Milky Way shows clearly", R7 * ex, 0.2, R7 * ez, tLn + 1.6, t3 - 0.3, "node-c tag", { w: 410, dx: -420, dy: -240 });
     // a truly dark sky is further: within 100 km for about 45%
-    const t3 = at("find.3", -0.3), m3 = scene(t3, t1), g3 = layer(t3, t1), nD = pc(F("dark_within_100"));
+    const m3 = scene(t3, t1), g3 = layer(t3, t1), nD = pc(F("dark_within_100"));
     gloss(m3, "A truly dark sky", "almost untouched by artificial light", LX, 120, word("find.3", "truly", -0.2), null, { w: 560 });
     const C = hundred(g3, LX, 400, { kind: "dot", step: 34, acc: OPEN.find, t0: t3 + 0.3, st: 0.003 });
     C.light(C.first(nD), word("find.3", "45", -0.2), 0.012);
     hero(m3, LX + 430, 400, "about " + nD + "%", { sub: "of Indonesians have one within " + F("dark_km") + " km", size: 84, color: "cy", w: 520 }, word("find.3", "45", -0.4), null);
     say(g3, LX, 790, "Each dot: 1% of Indonesians", "u-key", "start", t3 + 0.4);
-    src(t0, t1, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
+    src(t0, tR, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
+    src(tR, t3, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · a town, its glow and the ring: illustration, not to scale");
+    src(t3, t1, "The study's sky map, " + F("map_last") + ", and where people live (BPS) · relief: ETOPO 2022");
   }
   {
     // two journeys on Java to the nearest truly dark sky: from central Jakarta, west; from Yogyakarta, all the way east
@@ -1437,32 +1500,35 @@
   // ═════════════ 11 · so, is your night getting brighter? ═════════════
   {
     // the questions come back, each with its plain answer and the reason, over Indonesia at night
-    const t0 = at("close.1", -0.3), t1 = at("close.6", -0.3);
+    const t0 = at("close.1", -0.3), t1 = at("close.3", -0.3);
     spaceOn(t0, { camLon: 128, camLat: 0, camDist: 3.6, lookLon: 118, lookLat: -2, sunLon: NIGHTSUN(118), shiftX: 0.3, clouds: 0.3 });
     tl.to(SP, { camLon: 117, camLat: -3, camDist: 3.1, cloudShift: 0.008, duration: t1 - t0, ease: "sine.inOut" }, t0);
     spaceOff(t1 + 0.2);
     const m = scene(t0, t1), g = layer(t0, t1);
     svgEl("rect", { x: 0, y: 60, width: 1180, height: 820, fill: "url(#g-panel)" }, g);
+    // the three middle answers, no longer spoken, come up as text in turn while the first line and the Nyepi line play
+    const tMid = (k) => word("close.1", "light", 0.9) + k * 1.1;
     const rows = [
       { q: "Is your night getting brighter?", a: "In most places, yes.", cls: "hot", tq: at("close.1", -0.2), ta: word("close.1", "yes:", -0.3), tw: word("close.1", "light", -0.2), why: "About " + Math.round(F("national_pct")) + "% more light a year, while the stars fade" },
-      { q: "Does everyone have electricity?", a: "Not quite.", cls: "blue", tq: at("close.2", -0.2), ta: word("close.2", "Not", -0.2), tw: word("close.2", "Papua's", -0.3), why: Math.round(F("hl_pln")) + "% on PLN's grid in Papua's highlands; " + pc(F("dark_share")) + "% where no light is seen, faint lights on Java" },
-      { q: "Is Indonesia brighter because people are richer?", a: "Not as far as the light can show.", cls: "hot", tq: at("close.3", -0.2), ta: word("close.3", "richer", 0.25), tw: word("close.3", "Bigger", -0.2), why: "Bigger economies are brighter; nickel aside, faster-growing ones did not brighten faster" },
-      { q: "Where can you still see the Milky Way?", a: "From home, for about " + pc(F("mw_see")) + "%.", cls: "cy", tq: at("close.4", -0.2), ta: word("close.4", "About", -0.2), tw: word("close.4", "for", -0.2), why: "Clearly, within about " + Math.round(F("mw_median_km")) + " km for " + F("mw_median_share") + "%; a truly dark sky is often much further" },
-      { q: "What does Bali look like on Nyepi?", a: "It almost vanishes.", cls: "hot", tq: at("close.5", -0.2), ta: word("close.5", "It", -0.2) },
+      { q: "Does everyone have electricity?", a: "Not quite.", cls: "blue", tq: tMid(0), ta: tMid(0) + 0.15, tw: tMid(0) + 0.3, why: Math.round(F("hl_pln")) + "% on PLN's grid in Papua's highlands; " + pc(F("dark_share")) + "% where no light is seen, faint lights on Java" },
+      { q: "Is Indonesia brighter because people are richer?", a: "Not as far as the light can show.", cls: "hot", tq: tMid(1), ta: tMid(1) + 0.15, tw: tMid(1) + 0.3, why: "Bigger economies are brighter; nickel aside, faster-growing ones did not brighten faster" },
+      { q: "Where can you still see the Milky Way?", a: "From home, for about " + pc(F("mw_see")) + "%.", cls: "cy", tq: tMid(2), ta: tMid(2) + 0.15, tw: tMid(2) + 0.3, why: "Clearly, within about " + Math.round(F("mw_median_km")) + " km for " + F("mw_median_share") + "%; a truly dark sky is often much further" },
+      { q: "What does Bali look like on Nyepi?", a: "It almost vanishes.", cls: "hot", tq: at("close.2", -0.2), ta: word("close.2", "It", -0.2) },
     ];
     const Y = [92, 238, 384, 530, 676], made = [];
     rows.forEach((r, i) => {
       const y = Y[i], a = box(m, "ask-q small", LENS("#9fdbe8") + "<span>" + curly(r.q) + "</span>", LX, y), b = box(m, "ask-a small " + r.cls, r.a, LX, y + 54, 1000);
       on(a, r.tq, null, { y: 8, in: 0.3 }); on(b, r.ta, null, { y: 10, in: 0.35 }); const set = [a, b];
       if (r.why) { const c = box(m, "ask-why", r.why, LX, y + 110, 1100); on(c, r.tw, null, { y: 8, in: 0.35 }); set.push(c); }
-      made.push(set); if (i) tl.to(made[i - 1], { autoAlpha: 0.55, duration: 0.3 }, r.tq);
+      made.push(set);
     });
-    tl.to(made.flat(), { autoAlpha: 1, duration: 0.4 }, end("close.5", 0.15));
+    tl.to(made.slice(0, 4).flat(), { autoAlpha: 0.55, duration: 0.3 }, at("close.2", -0.2));      // the spoken Nyepi line stands out
+    tl.to(made.flat(), { autoAlpha: 1, duration: 0.4 }, end("close.2", 0.15));
     src(t0, t1, "The study's own records: NASA Black Marble, BPS, the study's sky map · Earth at night: NASA Black Marble");
   }
   {
     // one hopeful fact: the dark can come back in a single night; Bali on an ordinary night and on Nyepi, the power on
-    const t0 = at("close.6", -0.3), t1 = at("close.7", -0.3), m = scene(t0, t1), tN = word("close.6", "Nyepi,", -0.3);
+    const t0 = at("close.3", -0.3), t1 = at("close.4", -0.3), m = scene(t0, t1), tN = word("close.3", "Nyepi,", -0.3);
     headline(m, "One hopeful fact: *the dark can come back* in a single night", LX, 150, { size: 58, w: 760, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
     [[NY.map_before, "an ordinary night", t0 + 0.6], [NY.map_during, "Nyepi", tN]].forEach(([s2, l, t], i) => {
       const fr = box(m, "photo nyp", "", 1060, 150 + i * 330, 750); fr.style.height = "300px";
@@ -1470,19 +1536,26 @@
       on(box(m, "nyp-tag", "Bali, " + l + ", " + NY.year, 1076, 162 + i * 330), t + 0.2, null, { in: 0.3 });
     });
     tag(m, "On Nyepi", "Bali's light falls to " + pc(F("nyepi_min")) + "% to " + pc(F("nyepi_max")) + "% of an ordinary night, and its power stays on", LX, 480, tN, null, { w: 760, cls: "amber" });
+    { const g = layer(t0, t1), tF = word("close.3", "falls", -0.2), y = 740, W = 760, hi = F("nyepi_max");          // the fall itself, as it is said (its foot level with the photo's)
+      say(g, LX, y - 16, "Bali's light, seen from space (100%: an ordinary night)", "sh-lab", "start", tF - 0.5);
+      on(block(g, LX, y, W, 40, "track", { depth: 6 }), tF - 0.5, null, { in: 0.3 });
+      const r = svgEl("rect", { x: LX, y, width: W, height: 40, rx: 4, class: "dropbar amber" }, g); V.origin(r, LX + " " + (y + 20));
+      tl.fromTo(r, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, tF - 0.5);
+      tl.fromTo(r, { scaleX: 1 }, { scaleX: hi, duration: 1.2, ease: "power2.inOut", immediateRender: false }, tF);
+      say(g, LX + W * hi + 18, y + 31, pc(F("nyepi_min")) + "% to " + pc(hi) + "%", "sh-val amber", "start", tF + 1.0); }
     src(t0, t1, "NASA Black Marble, daily, " + NY.year + " (grey: no clear view that night) · PLN, via detikBali");
   }
   {
     // what the record can miss; the blue light of white LEDs, on the band of colours the satellite sees
-    const t0 = at("close.7", -0.3), t1 = at("close.8", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
+    const t0 = at("close.4", -0.3), t1 = at("close.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
     headline(m, "What the record *can miss*", LX, 120, { size: 62, w: 900, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
     const lim = [["Lights already off when the satellites pass, at about " + F("pass_time") + " at night", "lights"], ["Lamps too faint to show", "lamps"], ["The blue light of white LEDs", "blue"], ["Nights under cloud", "nights"]];
-    lim.forEach(([txt, w], i) => on(box(m, "limit", "<i>✕</i>" + txt, LX, [240, 346, 424, 502][i], 840), word("close.7", w, -0.2), null, { y: 12 }));
+    lim.forEach(([txt, w], i) => on(box(m, "limit", "<i>✕</i>" + txt, LX, [240, 346, 424, 502][i], 840), word("close.4", w, -0.2), null, { y: 12 }));
     const [y0, m0] = F("first_month").split("-").map(Number), [y1, m1] = F("latest_month").split("-").map(Number);
-    tag(m, "The monthly record", MON[m0 - 1] + " " + y0 + " to " + MON[m1 - 1] + " " + y1, LX, 610, word("close.7", "monthly", -0.2), null, { w: 760, cls: "amber" });
+    tag(m, "The monthly record", MON[m0 - 1] + " " + y0 + " to " + MON[m1 - 1] + " " + y1, LX, 610, word("close.4", "monthly", -0.2), null, { w: 760, cls: "amber" });
     // the colours of light: the satellite sees from about 500 nanometres (the record's own figure) into the near infrared; the blue below
     // it, where white LEDs shine most, it misses
-    const X0 = 1040, W = 760, NM = (n) => X0 + ((n - 380) / (900 - 380)) * W, YS = 420, tB = word("close.7", "blue", -0.3), sp = svgEl("g", {}, g);
+    const X0 = 1040, W = 760, NM = (n) => X0 + ((n - 380) / (900 - 380)) * W, YS = 420, tB = word("close.4", "blue", -0.3), sp = svgEl("g", {}, g);
     const N5 = +F("stars_text").match(/bluer than (\d+) nanometres/)[1];
     on(sp, tB, null, { in: 0.5 });
     svgEl("rect", { x: X0, y: YS, width: NM(700) - X0, height: 54, rx: 6, fill: "url(#g-spec)" }, sp);
@@ -1496,23 +1569,23 @@
   }
   {
     // on the website: your own regency
-    const t0 = at("close.8", -0.3), t1 = at("close.9", -0.4), m = scene(t0, t1);
+    const t0 = at("close.5", -0.3), t1 = at("close.6", -0.4), m = scene(t0, t1);
     reliefOn(t0, Object.assign({}, NIGHT, WIDE, { shiftX: 0.22, lightsK: 0.9 }));
     tl.to(RL, { camLon: 119.4, duration: t1 - t0, ease: "sine.inOut" }, t0);
     reliefOff(t1 + 0.2);
     const g = layer(t0, t1);
     svgEl("rect", { x: 0, y: 60, width: 1100, height: 820, fill: "url(#g-panel)" }, g);
-    tag(m, "On openstudy.id/nightlights", "find your own regency", LX, 130, word("close.8", "find", -0.3), null, { w: 760, cls: "big-tag" });
+    tag(m, "On openstudy.id/nightlights", "find your own regency", LX, 130, word("close.5", "find", -0.3), null, { w: 760, cls: "big-tag" });
     const bar = box(m, "ask-q", LENS("#9fdbe8") + "<span>Your regency or city</span>", LX, 290);
-    on(bar, word("close.8", "regency:", -0.2), null, { y: 10 });
+    on(bar, word("close.5", "regency:", -0.2), null, { y: 10 });
     [["How many of its people live where no light is seen", "how"], ["How bright its sky is", "bright"], ["The nearest place to see the Milky Way", "nearest"]].forEach(([s2, w], i) =>
-      on(box(m, "find-row", "<i>" + (i + 1) + "</i>" + s2, LX, 410 + i * 100, 900), word("close.8", w, -0.2), null, { x: -16 }));
+      on(box(m, "find-row", "<i>" + (i + 1) + "</i>" + s2, LX, 410 + i * 100, 900), word("close.5", w, -0.2), null, { x: -16 }));
     src(t0, t1, "NASA Black Marble · relief: ETOPO 2022");
   }
   {
-    V.nosub("close.9");
-    V.endCard(at("close.9", -0.4), { asof: false, credits: D.credits });
-    on(box(V.$("#end"), "asof-end", ASOF, 116, 730, 1700), at("close.9", 1.6), null, { y: 8 });
+    V.nosub("close.6");
+    V.endCard(at("close.6", -0.4), { asof: false, credits: D.credits });
+    on(box(V.$("#end"), "asof-end", ASOF, 116, 730, 1700), at("close.6", 1.6), null, { y: 8 });
   }
 
   V.finish();
