@@ -101,9 +101,12 @@ const forestAnswer = () => {
     + `${Math.round((1 - v[last] / v[peak]) * 100)}% less than at the ${ys[peak]} peak.`;
 };
 // Night lights, in its main page's own short-answer words
-const nightAnswer = () => `Almost everywhere, yes. Indonesia's light at night has grown by about `
-  + `${NIGHT.change.national_pct.toFixed(0)}% a year since ${NIGHT.firstMonth.slice(0, 4)}, and it grew in `
-  + `${NIGHT.change.n_up.toLocaleString("en-US")} of its ${NIGHT.n_regencies.toLocaleString("en-US")} regencies and cities.`;
+// (the owner, 6 November 2026: "in most places", "on average", and the share of the regencies seen clearly enough, as the
+// corrected video and the main page say it; the share comes from revamp.json's growth record)
+const nightAnswer = () => `In most places, yes. Indonesia's light at night has grown by about `
+  + `${NIGHT.change.national_pct.toFixed(0)}% a year on average since ${NIGHT.firstMonth.slice(0, 4)}, and about `
+  + `${Math.round(NIGHT_RV.growth.share_brightening * 100)}% of the ${NIGHT_RV.growth.regencies.toLocaleString("en-US")} regencies and cities `
+  + `the satellite saw clearly enough got brighter.`;
 // Rice Season Watch: the question and the two-sentence answer are assembled by the case's pipeline from
 // its check records (wording.answer, exported to web/src/data/checks.json), so they cannot drift from its pages.
 import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
@@ -116,6 +119,7 @@ import CAR from "../../../cases/energy-transition/web/src/data/car.json";
 import CAR_EFF from "../../../cases/energy-transition/web/src/data/efficiency.json";
 // Night lights, as its main page's short answer says it (plain.json: the national change and the regencies it grew in)
 import NIGHT from "../../../cases/nightlights-pulse/web/src/data/plain.json";
+import NIGHT_RV from "../../../cases/nightlights-pulse/web/src/data/revamp.json";
 // Ready for the Energy Transition?: the question and the answer are composed by the case's exporter from its check
 // records and the figures added after the results (summary.question, summary.lead.answer), so they cannot drift.
 
