@@ -46,11 +46,13 @@ const elninoAnswer = () => {
 };
 // The electric car, as its main page asks and answers it (November 2026, re-centred from "Is Indonesia's electricity getting
 // cleaner?"): the ICCT's life-cycle comparison, and coal's share of the electricity on the grid that charges it.
+// (6 November 2026, after the review: the answer first, as the main page now opens, and each range at its full width:
+// the low end is a car the Brio's size with its making scaled up, efficiency.json chain.scaled_making)
 const carAnswer = () => {
-  const coal = Math.round(CAR.grid.coal_share * 100), ratio = CAR_EFF.twin_summary.median.toFixed(1);
-  const ss = Math.round(CAR_EFF.chain.stress_same_size.frozen.pct_less), wul = Math.round(CAR.stress.frozen.pct_less);
-  return `On the US government's official figures, a petrol car used about ${ratio} times the energy of the same model built electric. At Indonesia's power plants, where ${coal}% of the electricity came from coal in ${CAR.grid.year}, most of that lead goes. `
-    + `Over its life: about half the climate-warming gas if the grid improves, ${ss}–${wul}% less if it stays as it was.`;
+  const coal = Math.round(CAR.grid.coal_share * 100);
+  const ss = Math.round(CAR_EFF.chain.scaled_making.frozen), wul = Math.round(CAR.stress.frozen.pct_less);
+  return `Cleaner than petrol, yes. Clean, no. Over its life: ${CAR.icct.base_lo}–${CAR.icct.net_hi}% less climate-warming gas than a petrol car if the grid improves, `
+    + `${ss}–${wul}% less if it stays as it was in ${CAR.grid.year}, when ${coal}% of the electricity came from coal.`;
 };
 // Air quality, as its October 2026 main page opens: whether anyone can check the app's number against an open
 // reference-grade monitor (the OpenAQ inventory the page reads, exported to web/src/data/revamp/monitors.json)
@@ -65,8 +67,8 @@ const airAnswer = () => {
     : `${capWord(numWord(c.reporting_reference))} reference-grade monitors around Jakarta publish open readings, and ${numWord(c.reporting_lowcost)} low-cost sensors.`;
 };
 const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-// Fire and haze, as its October 2026 main page opens: 2026's season against the record (season.json) and peat at the
-// same dryness as in 2015 (PR-2 in results.json), both written by the case's pipeline
+// The fire case, as its main page opens: 2026's season against the record (season.json) and what differed from 2015 on
+// the land that holds peat (PR-2 in results.json), both written by the case's pipeline
 import HZS from "../../../cases/fire-haze/web/src/data/season.json";
 import HZR from "../../../cases/fire-haze/web/src/data/results.json";
 const hazeAnswer = () => {
@@ -76,9 +78,14 @@ const hazeAnswer = () => {
     : rank === 2 && ranked[0] === "2015" ? "the most fire detections since 2015"
     : `fewer fire detections than ${numWord(rank - 1)} earlier seasons since ${Object.keys(by)[0]}`;
   const pr2 = Array.isArray(HZR.checks) ? HZR.checks.find((c) => c.id === "PR-2") : HZR.checks["PR-2"];
-  const peat = pr2?.status !== "pass" ? ""
-    : ` Yet at the same dryness, peat had ${Math.abs(pr2.value - 0.5) <= 0.05 ? "about half as many fire detections"
-      : `about ${Math.round(pr2.value * 100)} fire detections for every 100`} as in 2015.`;
+  // (6 November 2026, after the review: say what differed from the base year, in the words the page and video use, but
+  // only while the record bears them out: dry days nearly twice as often, detections about level)
+  const u = pr2?.by_unit?.["all peat"], base = pr2?.metric?.base ?? 2015;
+  const days = u ? u.cell_days_2026 / u.cell_days_2015 : NaN, dets = u ? u.detections_2026 / u.detections_2015 : NaN;
+  const peat = pr2?.status !== "pass" || !u ? ""
+    : days >= 1.6 && days < 2 && Math.abs(dets - 1) <= 0.1
+      ? ` One thing differed from ${base}: the land that holds peat was past the dryness mark nearly twice as often, and had about the same number of fire detections.`
+      : ` On each day the land that holds peat was past the dryness mark, 2026 had about ${Math.round(pr2.value * 100)}% as many fire detections as ${base}.`;
   return `${rank <= 2 ? "Not so far: " : ""}2026 had ${most}.${peat}`;
 };
 // Transport, in the fixed wordings its spec set for "winning" (riders, the share of trips, reach), with the latest
