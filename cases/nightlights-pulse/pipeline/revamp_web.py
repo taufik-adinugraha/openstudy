@@ -5,6 +5,10 @@ VM steps wrote (spec/revamp-2026-10.md): people where no light is seen beside th
 fast the light grew (D-R5), how bright the sky is where its people live and the nearest sky at each level, with the way
 there (D-R7). Figures are the tables' own, rounded for the page; nothing is computed afresh.
 
+Growth comes in two units (revamp_growth.py): growth_pct_yr, pop_pct_yr and gdp_pct_yr are true percentages a year, what
+a page prints; growth_log_yr, pop_log_yr and gdp_log_yr are 100 x the slope of the natural logarithm, what the study's
+fits are run on (and what the three *_pct_yr fields held until 6 November 2026).
+
     uv run --no-project --with pandas --with pyarrow python pipeline/revamp_web.py
 """
 from __future__ import annotations
@@ -49,6 +53,9 @@ def main() -> int:
             e["growth_pct_yr"] = r(g["light_pct_yr"], 1)
             e["pop_pct_yr"] = r(g["pop_pct_yr"], 2)
             e["gdp_pct_yr"] = r(g["gdp_pct_yr"], 2)
+            e["growth_log_yr"] = r(g["light_log_yr"], 1)
+            e["pop_log_yr"] = r(g["pop_log_yr"], 2)
+            e["gdp_log_yr"] = r(g["gdp_log_yr"], 2)
             e["well_observed"] = bool(g["well_observed"])
         if code in sky.index:
             s = sky.loc[code]

@@ -106,7 +106,11 @@ def main() -> int:
     ctrl = [v[k] for v in years.values() for k in ("Lombok", "East Java coast") if v.get(k) is not None]
     nyepi_out = {"usable_years": nyepi["usable_years"], "bali_ratio_by_year": {y: v["bali_ratio"] for y, v in years.items()},
                  "bali_ratio_min": min(ratios), "bali_ratio_max": max(ratios),
-                 "controls_min": min(ctrl), "controls_max": max(ctrl), "picture": nyepi["picture"]}
+                 "controls_min": min(ctrl), "controls_max": max(ctrl), "picture": nyepi["picture"],
+                 # each usable year's two neighbours (None: not clear enough to measure that year), and its pairs of nights
+                 "controls_by_year": {y: {"Lombok": v.get("Lombok"), "East Java coast": v.get("East Java coast")}
+                                      for y, v in years.items()},
+                 "pairs_by_year": {y: v["pairs"] for y, v in years.items()}}
 
     # light at sea (D-R9)
     by_sea = {s["sea"]: s for s in sea["by_sea"]}
@@ -142,12 +146,30 @@ def main() -> int:
          "result": max(ratios), "verdict": "pass" if nyepi["passed"] else "fail"},
     ]
 
+    # Two faults fixed after first runs, before any pass mark changed (spec/revamp-2026-10.md, "Corrections" K1 and K2).
+    # Each first run's results are kept in data/revamp/ beside the result (run1-misaligned-*, run2-before-k2-*), so the
+    # technical page can say what changed and by how much.
+    k1, k2 = j("run1-misaligned-checks_sky.json"), j("run2-before-k2-checks_dark.json")
+    first_runs = {
+        "K1": {"fault": "the atlas grid sat half a cell (about 460 m) north of the light grid",
+               "first": {"C-R5": k1["checks"]["C-R5"]["median"], "C-R6": k1["checks"]["C-R6"]["timau_minus_bosscha_mag"]},
+               "result": {"C-R5": sky["checks"]["C-R5"]["median"], "C-R6": sky["checks"]["C-R6"]["timau_minus_bosscha_mag"]}},
+        "K2": {"fault": "the building map has holes over Aceh and the Bird's Head of Papua",
+               "first": {"share": k2["national"]["dark_share"], "people": k2["national"]["dark_pop"]},
+               "result": {"share": nat["dark_share"], "people": nat["dark_pop"]}},
+    }
+
     out = {"people_dark": people_dark,
+           # median_pct_yr is in true percent a year; the fits (r2) are run on the slopes of the logarithm (median_log_yr),
+           # as revamp_growth.py explains. gdp_without_fastest is the fit on GRDP growth with the fastest-brightening
+           # regency left out; all_regencies counts every regency, well observed or not.
            "growth": {"window": growth["window"], "regencies": growth["used"], "median_pct_yr": growth["median_pct_yr"],
-                      "share_brightening": growth["share_brightening"], "r2": growth["r2"]},
+                      "share_brightening": growth["share_brightening"], "r2": growth["r2"],
+                      "units": growth["units"], "median_log_yr": growth["median_log_yr"],
+                      "all_regencies": growth["all_regencies"], "fastest": growth["fastest"]},
            "sky": {"people": sky["people_share_at_or_above"], "sites": sky["sites"], "fit_cells": sky["fit"]["cells"],
                    "years": sorted({int(k.split("_")[1]) for k in sky["people_share_at_or_above"]})},
-           "darksky": darksky, "nyepi": nyepi_out, "sea": sea_out, "checks": checks}
+           "darksky": darksky, "nyepi": nyepi_out, "sea": sea_out, "checks": checks, "first_runs": first_runs}
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float) + "\n")
     print(f"[export] wrote {OUT.relative_to(config.CASE_DIR)}: {len(provinces)} provinces, {len(cities)} cities, "
           f"{len(checks)} checks ({sum(c['verdict'] == 'pass' for c in checks)} passed)")

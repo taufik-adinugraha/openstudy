@@ -2,10 +2,18 @@
 
 Every number the article prints comes from here, so the prose can never drift from
 the pipeline. The article pins a data vintage the way a paper pins its sample.
+
+Cities are told from regencies by BPS's code (regions.py). The first run marked a city
+by a name beginning with "Kota" and so counted three regencies with the cities (101
+where Indonesia has 98). The city and rural fits are made on the corrected marking;
+the same fits on the first marking are written under "levelsFirstRun", so the size of
+the correction is in the record.
 """
 import json
 import statistics as st
 import sys
+
+from regions import FIRST_MARKER, MARKER, is_city, named_kota
 
 
 def ols(x, y):
@@ -24,27 +32,37 @@ def main() -> int:
 
     # ── 1. levels, split the way Gibson et al. (2021) split Indonesia ──────────
     sc = d["scatter"]; years = sc["years"]; pts = sc["points"]
-    levels = []
+    levels, first = [], []
     for i, yr in enumerate(years):
         g = {"all": [], "kota": [], "kabupaten": []}
+        gf = {"kota": [], "kabupaten": []}                   # the first run's marking, for "levelsFirstRun" only
         for p in pts:
             if p["x"][i] is None or p["y"][i] is None:
                 continue
             rec = (p["x"][i], p["y"][i])
             g["all"].append(rec)
-            g["kota" if p["name"].startswith("Kota") else "kabupaten"].append(rec)
-        row = {"year": yr}
+            g["kota" if is_city(p["code"]) else "kabupaten"].append(rec)
+            gf["kota" if named_kota(p["name"]) else "kabupaten"].append(rec)
+        row, frow = {"year": yr}, {"year": yr}
         for k, rows in g.items():
             f = ols([r[0] for r in rows], [r[1] for r in rows])
             row[k] = {"slope": round(f["slope"], 4), "r2": round(f["r2"], 4), "n": f["n"]}
+        for k, rows in gf.items():
+            f = ols([r[0] for r in rows], [r[1] for r in rows])
+            frow[k] = {"slope": round(f["slope"], 4), "r2": round(f["r2"], 4), "n": f["n"]}
         levels.append(row)
+        first.append(frow)
     out["levels"] = levels
+    out["cities"] = {"marker": MARKER, "n": sum(1 for p in pts if is_city(p["code"]))}
+    out["levelsFirstRun"] = {"marker": FIRST_MARKER, "n_cities": sum(1 for p in pts if named_kota(p["name"])),
+                             "miscounted": sorted(p["name"] for p in pts if is_city(p["code"]) != named_kota(p["name"])),
+                             "levels": first}
 
     # the scatter itself, latest year, for the figure
     li = len(years) - 1
     out["scatterLatest"] = {"year": years[li], "points": [
         {"x": round(p["x"][li], 3), "y": round(p["y"][li], 3),
-         "kota": p["name"].startswith("Kota"), "flare": p.get("flare", False),
+         "kota": is_city(p["code"]), "flare": p.get("flare", False),
          "name": p["name"]}
         for p in pts if p["x"][li] is not None and p["y"][li] is not None]}
 

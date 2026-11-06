@@ -6,6 +6,15 @@ as the case's calibration holds it). Well-observed regencies only: at least 24 o
 the regency's peak coverage. The check is the R² of light growth on population growth, unweighted; the R² on GRDP
 growth, and on both together, are reported beside it.
 
+TWO UNITS, KEPT APART. A growth rate is fitted as a least-squares slope of the natural logarithm per year (A10). The
+fits and the check are run on that slope, here times 100 (the *_log_yr columns: log points a year). A slope of a
+logarithm is not a percentage: 39.6 log points a year is 48.6% a year. So every rate that is published as "% a year"
+is the slope converted, (e^slope - 1) x 100 (the *_pct_yr columns, and median_pct_yr). Until 6 November 2026 the
+*_pct_yr columns held the slopes themselves; the fits have not changed, only what is printed as a percentage.
+
+Also reported: the same fit on GRDP growth without the regency whose light grew fastest (one regency carries almost all
+of that fit), and the share of all the regencies, well observed or not, whose light slope is above zero.
+
 Reads the case's published web data and data/bps_people.parquet; writes data/revamp/growth_regency.parquet and
 data/revamp/checks_growth.json. Light enough for the laptop.
 
@@ -32,6 +41,11 @@ PASS_R2 = 0.25
 def slope(y: np.ndarray, x: np.ndarray) -> float:
     x = x - x.mean()
     return float((x * (y - y.mean())).sum() / (x * x).sum())
+
+
+def pct(log_slope: float) -> float:
+    """A slope of the natural logarithm per year, as a true percentage a year."""
+    return float(np.expm1(log_slope) * 100) if np.isfinite(log_slope) else np.nan
 
 
 def r2(y: np.ndarray, *xs: np.ndarray) -> float:
@@ -66,28 +80,42 @@ def main() -> int:
         gy = [yr for yr in GDP_YEARS if yr in g]
         code = r["bps"]
         py = [yr for yr in POP_YEARS if code in pop.index and np.isfinite(pop.loc[code].get(yr, np.nan))]
+        s_light = slope(y, t)                                           # slopes of the natural logarithm, a year
+        s_pop = slope(np.log(pop.loc[code, py].to_numpy(dtype="float64")), np.array(py, float)) if len(py) >= 2 else np.nan
+        s_gdp = slope(np.array([g[yr] for yr in gy]), np.array(gy, float)) if len(gy) >= 2 else np.nan
         rows.append({
             "id": rid, "name": r["name"], "xw_code": code, "obs": obs, "well_observed": obs >= WELL_OBSERVED,
-            "light_pct_yr": slope(y, t) * 100,
-            "pop_pct_yr": slope(np.log(pop.loc[code, py].to_numpy(dtype="float64")), np.array(py, float)) * 100
-            if len(py) >= 2 else np.nan,
-            "gdp_pct_yr": slope(np.array([g[yr] for yr in gy]), np.array(gy, float)) * 100 if len(gy) >= 2 else np.nan,
+            # what the fits are run on: 100 x the slope of the logarithm (log points a year)
+            "light_log_yr": s_light * 100, "pop_log_yr": s_pop * 100, "gdp_log_yr": s_gdp * 100,
+            # what is published as "% a year": the same slopes as true percentages
+            "light_pct_yr": pct(s_light), "pop_pct_yr": pct(s_pop), "gdp_pct_yr": pct(s_gdp),
             "pop_years": len(py), "gdp_years": len(gy),
         })
     df = pd.DataFrame(rows)
     df.to_parquet(REV / "growth_regency.parquet", index=False)
 
-    w = df[df["well_observed"] & df[["light_pct_yr", "pop_pct_yr", "gdp_pct_yr"]].notna().all(axis=1)]
-    y = w["light_pct_yr"].to_numpy()
+    LOGS = ["light_log_yr", "pop_log_yr", "gdp_log_yr"]
+    w = df[df["well_observed"] & df[LOGS].notna().all(axis=1)]
+    y = w["light_log_yr"].to_numpy()
+    # the one regency that carries the fit on GRDP growth: the one whose light grew fastest, left out and the fit run again
+    fastest = w.loc[w["light_log_yr"].idxmax()]
+    rest = w[w["id"] != fastest["id"]]
     out = {
         "window": {"light": list(LIGHT), "population": [POP_YEARS[0], POP_YEARS[-1]], "gdp": [GDP_YEARS[0], GDP_YEARS[-1]]},
         "regencies": len(df), "well_observed": int(df["well_observed"].sum()), "used": len(w),
+        "units": {"pct_yr": "percent a year: (e^slope - 1) x 100", "log_yr": "100 x the slope of the natural logarithm, a year; "
+                  "the fits (r2, spearman) are run on these"},
         "median_pct_yr": {k: float(w[k].median()) for k in ("light_pct_yr", "pop_pct_yr", "gdp_pct_yr")},
-        "share_brightening": float((w["light_pct_yr"] > 0).mean()),
-        "r2": {"population": r2(y, w["pop_pct_yr"].to_numpy()), "gdp": r2(y, w["gdp_pct_yr"].to_numpy()),
-               "both": r2(y, w["pop_pct_yr"].to_numpy(), w["gdp_pct_yr"].to_numpy())},
-        "spearman": {"population": float(w["light_pct_yr"].rank().corr(w["pop_pct_yr"].rank())),
-                     "gdp": float(w["light_pct_yr"].rank().corr(w["gdp_pct_yr"].rank()))},
+        "median_log_yr": {k: float(w[k].median()) for k in LOGS},
+        "share_brightening": float((w["light_log_yr"] > 0).mean()),
+        "all_regencies": {"n": len(df), "brightening": int((df["light_log_yr"] > 0).sum()),
+                          "share_brightening": float((df["light_log_yr"] > 0).mean())},
+        "fastest": {"code": str(fastest["xw_code"]), "name": str(fastest["name"])},
+        "r2": {"population": r2(y, w["pop_log_yr"].to_numpy()), "gdp": r2(y, w["gdp_log_yr"].to_numpy()),
+               "both": r2(y, w["pop_log_yr"].to_numpy(), w["gdp_log_yr"].to_numpy()),
+               "gdp_without_fastest": r2(rest["light_log_yr"].to_numpy(), rest["gdp_log_yr"].to_numpy())},
+        "spearman": {"population": float(w["light_log_yr"].rank().corr(w["pop_log_yr"].rank())),
+                     "gdp": float(w["light_log_yr"].rank().corr(w["gdp_log_yr"].rank()))},
     }
     out["checks"] = {"C-R4": {"r2_population": out["r2"]["population"], "r2_gdp_beside": out["r2"]["gdp"],
                               "n": len(w), "pass_mark": PASS_R2, "passed": bool(out["r2"]["population"] >= PASS_R2)}}

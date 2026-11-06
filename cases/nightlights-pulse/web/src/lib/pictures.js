@@ -65,6 +65,20 @@ export function tiles(items, { cols, aria, size = 14, gap = 3 }) {
   return svg("tb-svg", W, H, aria, s);
 }
 
+// One street lamp, drawn three ways for the three things other countries' laws ask of a lamp: hooded, so that all of its light
+// falls on the ground ("down"); warm-coloured ("warm"); and switched off late at night ("off"). The stars above it are the
+// point of each rule; the lamp that is off shows the most of them. Colours come from classes in styles/magazine.css. The words
+// of each rule stay in HTML beside the picture.
+export function lampRules(kind, aria) {
+  const W = 120, H = 110, off = kind === "off";
+  const stars = [[14, 14], [34, 8], [52, 18], [88, 10], [104, 22], [112, 42], [96, 34]];
+  let s = `<line class="lr-ground" x1="6" x2="${W - 6}" y1="100" y2="100"/>`;
+  if (!off) s += `<path class="lr-cone${kind === "warm" ? " warm" : ""}" d="M50 32H84L106 100H28Z"/>`;
+  s += `<path class="lr-pole" d="M26 100V36Q26 28 34 28H56"/><path class="lr-head${off ? " dim" : ""}" d="M54 24H80L84 32H50Z"/>`;
+  for (const [x, y] of stars) s += `<circle class="lr-star${off ? " big" : ""}" cx="${x}" cy="${y}" r="${off ? 1.8 : 1.3}"/>`;
+  return svg("lr-svg", W, H, aria, s, false);
+}
+
 // One or more shares on one 0 to 100 scale, in plain boxes so the words keep their size. rows: [{label, say, v, hi?, cls}];
 // with `hi`, the stretch from v to hi is the range between the lowest and the highest reading.
 export function meters(rows) {

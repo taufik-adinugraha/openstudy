@@ -16,6 +16,11 @@ B · THE SCALE HORSE-RACE. log(total PDRB) on log(sum of lights) puts an extensi
 C · DENSITY FORM. The same relationship per km², which removes area scale entirely.
 
 Reads only annual rasters already on disk; never touches the monthly ledger.
+
+CITIES ARE MARKED FROM BPS'S CODES (regions.py). The first run, of 31 August 2026, marked a city by a name beginning with
+"Kota" and so counted three regencies (Kota Baru, Kotawaringin Barat, Kotawaringin Timur) with the cities: 101 where
+Indonesia has 98. Tests A and C split cities from regencies, so they are fitted on the corrected marking; the same fits
+on the first marking are written beside them under "firstRun", so the size of the correction is in the record.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 import config
+from regions import FIRST_MARKER, MARKER, is_city, named_kota
 
 YEARS = list(range(2012, 2026))
 POP_VAR, POP_TOTAL = 2790, 23          # Jumlah Penduduk menurut Kab/Kota — turvar 23 = TOTAL
@@ -120,19 +126,29 @@ def main() -> int:
 
     d = sol.merge(annual, on=["bps_code", "year"], how="inner")
     d = d[(d["sol"] > 0) & (d["pdrb"] > 0) & (d["area_km2"] > 0)].copy()
-    d["kota"] = d["region_name"].str.startswith("Kota")
+    d["kota"] = d["bps_code"].map(is_city)                  # a city by BPS's code (regions.py)
+    d["kota_first"] = d["region_name"].map(named_kota)      # the first run's marker, for the "firstRun" block only
     d["lL"], d["lP"] = np.log(d["sol"]), np.log(d["pdrb"])
     d["lA"] = np.log(d["area_km2"])
     print(f"[rep] merged panel: {len(d)} regency-years, {d['year'].nunique()} years")
+    units = d.drop_duplicates("region_id")
+    miscounted = sorted(units.loc[units["kota"] != units["kota_first"], "region_name"])
+    print(f"[rep] cities: {int(units['kota'].sum())} by BPS code, {int(units['kota_first'].sum())} by the first run's "
+          f"name marker; counted differently: {', '.join(miscounted) or 'none'}")
 
     # ── A · levels by year and group, on one consistent product family ──────────
-    testA = []
+    testA, firstA = [], []
     for y, g in d.groupby("year"):
         row = {"year": int(y), "product": g["product"].iloc[0]}
         for name, sub in (("all", g), ("kota", g[g["kota"]]), ("kabupaten", g[~g["kota"]])):
             f = ols(sub[["lL"]].to_numpy(), sub["lP"].to_numpy())
             row[name] = {"slope": round(f["coef"][1], 4), "r2": round(f["r2"], 4), "n": f["n"]}
         testA.append(row)
+        first = {"year": int(y)}
+        for name, sub in (("kota", g[g["kota_first"]]), ("kabupaten", g[~g["kota_first"]])):
+            f = ols(sub[["lL"]].to_numpy(), sub["lP"].to_numpy())
+            first[name] = {"slope": round(f["coef"][1], 4), "r2": round(f["r2"], 4), "n": f["n"]}
+        firstA.append(first)
         print(f"[rep] A {y} {row['product']}: all R² {row['all']['r2']:.3f} "
               f"β {row['all']['slope']:.3f} | kab R² {row['kabupaten']['r2']:.3f} "
               f"β {row['kabupaten']['slope']:.3f} | kota R² {row['kota']['r2']:.3f}")
@@ -161,7 +177,7 @@ def main() -> int:
               f"(increment {row['increment']:+.4f}, β {row['beta_lights_full']:.3f})")
 
     # ── C · density form: per km², which removes area scale on both sides ───────
-    testC = []
+    testC, firstC = [], []
     for y, g in d.groupby("year"):
         dl = np.log(g["sol"] / g["area_km2"]).to_numpy()
         dp_ = np.log(g["pdrb"] / g["area_km2"]).to_numpy()
@@ -171,6 +187,11 @@ def main() -> int:
             f = ols(dl[mask].reshape(-1, 1), dp_[mask])
             row[name] = {"slope": round(f["coef"][1], 4), "r2": round(f["r2"], 4), "n": f["n"]}
         testC.append(row)
+        first = {"year": int(y)}
+        for name, mask in (("kota", g["kota_first"].to_numpy()), ("kabupaten", ~g["kota_first"].to_numpy())):
+            f = ols(dl[mask].reshape(-1, 1), dp_[mask])
+            first[name] = {"slope": round(f["coef"][1], 4), "r2": round(f["r2"], 4), "n": f["n"]}
+        firstC.append(first)
         print(f"[rep] C {y} density: all R² {row['all']['r2']:.3f} β {row['all']['slope']:.3f} "
               f"| kab R² {row['kabupaten']['r2']:.3f}")
 
@@ -180,8 +201,14 @@ def main() -> int:
         "sensorSplit": 2018,
         "gibson": {"years": [2015, 2016], "all": {"b": 0.179, "r2": 0.05},
                    "kabupaten": {"b": 0.086, "r2": 0.01}, "kota": {"b": 0.936, "r2": 0.68},
-                   "source": "Gibson, Olivia, Boe-Gibson & Li (2021) JDE 149:102602, Table 1, VIIRS columns"},
+                   # the table as read: Table 1 of the 2019 working paper (the later journal version was not opened)
+                   "source": "Gibson, Olivia & Boe-Gibson (2019), MPRA Paper No. 97582, Table 1, VIIRS columns, pooled "
+                             "regressions; a later version, with Li, is JDE 149:102602 (2021)"},
         "testA": testA, "testB": testB, "testC": testC,
+        # how cities are told from regencies, and the same split fits as first run (31 August 2026) on the first marker
+        "cities": {"marker": MARKER, "n": int(units["kota"].sum())},
+        "firstRun": {"marker": FIRST_MARKER, "n_cities": int(units["kota_first"].sum()), "miscounted": miscounted,
+                     "testA": firstA, "testC": firstC},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     json.dump(out, open(OUT, "w"), indent=1)

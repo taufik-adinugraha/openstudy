@@ -1,6 +1,7 @@
 """Facts from outside the study, set beside its night-light measurements on the main page. They answer the
 questions the satellite pictures raise but cannot answer alone:
   - what Indonesia does about light pollution (the Bosscha Observatory's rules, the planned Timau dark-sky park);
+  - how bright the sky over Bosscha and over Mount Timau measures on the ground (the sky map's ground truth);
   - what other countries do (laws in Europe, Chile, Spain's La Palma, South Korea);
   - where the certified dark-sky places are;
   - what light pollution does (sea turtles, insects, pollination, corals, health, the stars we can see, star lore);
@@ -9,13 +10,16 @@ questions the satellite pictures raise but cannot answer alone:
   - how dark Bali goes on Nyepi while the power stays on;
   - what the official electrification ratio counts;
   - why lit fishing boats come and go with the moon;
-  - the electricity-access dataset the study is checked against.
+  - when the satellites pass over (the main page's "about half past one");
+  - how the data service behind the technical page's economics comparison is reached since June 2026;
+  - what earlier work found, for the technical page to set beside the study's own results.
 
 Each figure is quoted from its source, with the link, here and nowhere else. The page prints from the JSON this
 writes; the few shares, totals and ratios it prints (street lighting's part of PLN's sales, the number of certified
-dark-sky places, dark-moon boats against bright-moon boats, the stars a child still sees at 18 against those at birth,
-PLN's Nyepi forecast against the year's highest peak) are worked out below from quoted figures, and every share is said
-as a percentage, never as a fraction. None of these facts is a check of the study, and none is in its freeze.
+dark-sky places, dark-moon boats against bright-moon boats, the stars a child still sees at 18 against those at birth)
+are worked out below from quoted figures, and every share is said as a percentage, never as a fraction. None of these
+facts is a check of the study, and none is in its freeze. Each fact is cited to the first-hand source wherever it
+could be opened: the paper, the law or the statistics book itself, not a report about it.
 
 QUOTES holds every quote verbatim, with an English translation when the source is not in English, and the name of
 the saved copy of the source text in data/raw/sources/ (git-ignored; the copies are on the laptop). Each fact points
@@ -71,7 +75,8 @@ SOURCES = [
      "T. Djamaluddin & F. Nuraeni (eds.), Keantariksaan untuk Masyarakat dan Kemajuan Bangsa: Konsep dan Kebijakan, pp. 97-122, "
      "Penerbit BRIN, doi:10.55981/brin.1592.c1498",
      "url": "https://penerbit.brin.go.id/press/catalog/download/1592/1336/33850?inline=1",
-     "what": "Sky brightness at Bosscha and at Mount Timau, the planned Timau dark-sky park, and the Kuaha'in stars", "terms": "Cited"},
+     "what": "The planned Timau dark-sky park, and the Kuaha'in stars (which the chapter cites to a 2018 book on the observatory, "
+             "Mumpuni et al.)", "terms": "Cited"},
     {"id": "brin-nuraeni-2025", "name": "Nuraeni, F. (2025), Konsep dan kebijakan keantariksaan Indonesia menuju kemandirian antariksa "
      "untuk kemajuan masyarakat dan bangsa, in the same BRIN book, pp. 259-273, doi:10.55981/brin.1592.c1504",
      "url": "https://penerbit.brin.go.id/press/catalog/download/1592/1342/33856?inline=1",
@@ -88,6 +93,17 @@ SOURCES = [
     {"id": "cnn-timau-2026", "name": "CNN Indonesia, BRIN kebut Observatorium Timau, diklaim terbesar di Asia Tenggara, May 2026",
      "url": "https://www.cnnindonesia.com/teknologi/20260508134302-199-1356520/brin-kebut-observatorium-timau-diklaim-terbesar-di-asia-tenggara",
      "what": "How far the Timau telescope's construction had got in May 2026", "terms": "Cited"},
+    # The sky measured on the ground at the two observatories: the sky map's only ground truth (check C-R6)
+    {"id": "priyatikanto-2023", "name": "Priyatikanto, R., Mumpuni, E. S., Hidayat, T., Saputra, M. B., Murti, M. D., Rachman, A. & "
+     "Yatini, C. Y. (2023), Characterization of Timau National Observatory using limited in situ measurements, Monthly Notices "
+     "of the Royal Astronomical Society 518(3): 4073-4083, doi:10.1093/mnras/stac3349 (published online 6 December 2022; "
+     "abstract read on arXiv:2211.08918)", "url": "https://arxiv.org/abs/2211.08918",
+     "what": "The night sky's brightness over Mount Timau, measured on the ground with a sky meter", "terms": "Cited"},
+    {"id": "herdiwijaya-2020", "name": "Herdiwijaya, D., Satyaningsih, R., Luthfiandari, Prastyo, H. A., Arumaningtyas, E. P., "
+     "Sulaeman, M., Setiawan, A. & Yulianti, Y. (2020), Measurements of sky brightness at Bosscha Observatory, Indonesia, "
+     "Heliyon 6(8): e04635, doi:10.1016/j.heliyon.2020.e04635", "url": "https://doi.org/10.1016/j.heliyon.2020.e04635",
+     "what": "The night sky's brightness over the Bosscha Observatory, measured on the ground with sky meters from 2011 to 2018",
+     "terms": "CC BY 4.0"},
     # Laws abroad
     {"id": "slovenia-2007", "name": "Government of Slovenia, Uredba o mejnih vrednostih svetlobnega onesnaževanja okolja (decree on "
      "limit values for light pollution), Uradni list RS 81/2007, consolidated text, via Tax-Fin-Lex, read 17 October 2026",
@@ -100,9 +116,16 @@ SOURCES = [
      "des nuisances lumineuses, as published by AIDA (INERIS), read 17 October 2026",
      "url": "https://aida.ineris.fr/reglementation/arrete-271218-relatif-a-prevention-a-reduction-a-limitation-nuisances-lumineuses",
      "what": "France's switch-off hours, upward-light and colour-temperature limits", "terms": "Law; cited"},
-    {"id": "chile-ds1-2022", "name": "Chile, Ministry of the Environment (J. Salas Castillo), Nueva norma lumínica D.S. N°1/2022 MMA, "
-     "presentation, September 2024", "url": "https://luminica.mma.gob.cl/wp-content/uploads/2024/09/01-Nueva-Norma-Luminica.pdf",
-     "what": "Chile's national standard on outdoor lighting", "terms": "Cited"},
+    {"id": "chile-ds1-2022-decree", "name": "Chile, Ministry of the Environment, Decreto Supremo No. 1 of 5 January 2022, "
+     "establishing the emission standard for artificial light from outdoor lighting (Establece norma de emisión de luminosidad "
+     "artificial generada por alumbrados de exteriores), Diario Oficial No. 43.679, 18 October 2023 (CVE 2391423)",
+     "url": "https://www.diariooficial.interior.gob.cl/publicaciones/2023/10/18/43679/01/2391423.pdf",
+     "what": "Chile's national standard on outdoor lighting: where it applies, and which lighting must be off from midnight "
+             "to 7 a.m.", "terms": "Law; cited"},
+    {"id": "chile-ds1-2022", "name": "Ministry of the Environment of Chile (J. Salas Castillo), Nueva norma lumínica D.S. N°1/2022 "
+     "MMA, presentation, September 2024", "url": "https://luminica.mma.gob.cl/wp-content/uploads/2024/09/01-Nueva-Norma-Luminica.pdf",
+     "what": "The ministry's own summary of the standard: its limits on upward and blue light, and when the time limit began",
+     "terms": "Cited"},
     {"id": "spain-ley-31-1988", "name": "Spain, Ley 31/1988 sobre protección de la calidad astronómica de los observatorios del "
      "Instituto de Astrofísica de Canarias, Boletín Oficial del Estado no. 264, 3 November 1988",
      "url": "https://www.boe.es/boe/dias/1988/11/03/pdfs/A31451-31455.pdf",
@@ -145,10 +168,14 @@ SOURCES = [
      "Conservation 241: 108259, doi:10.1016/j.biocon.2019.108259",
      "url": "https://sites.warnercnr.colostate.edu/wp-content/uploads/sites/146/2020/11/biologicalconservation2020.pdf",
      "what": "How many insects drawn to a lamp die", "terms": "Cited"},
-    {"id": "knop-2017", "name": "University of Bern, Light pollution as a new threat to pollination, media release on Knop, E. et al. "
-     "(2017), Artificial light at night as a new threat to pollination, Nature, doi:10.1038/nature23288, August 2017",
+    {"id": "knop-2017", "name": "Knop, E., Zoller, L., Ryser, R., Gerpe, C., Hörler, M. & Fontaine, C. (2017), Artificial light at "
+     "night as a new threat to pollination, Nature 548: 206-209, doi:10.1038/nature23288 (abstract, and Nature's summary on the "
+     "paper's page)", "url": "https://doi.org/10.1038/nature23288",
+     "what": "Lamps at night cut night-time visits by pollinators, and a plant's fruit", "terms": "Cited"},
+    {"id": "unibe-2017", "name": "University of Bern, Light pollution as a new threat to pollination, media release on Knop et al. "
+     "(2017), August 2017",
      "url": "https://mediarelations.unibe.ch/media_releases/2017_e/media_releases_2017/light_pollution_as_a_new_threat_to_pollination/index_eng.html",
-     "what": "Street lamps cut night-time pollination and fruit", "terms": "Cited"},
+     "what": "Where the pollination experiment was run, with which lamps and on which plant", "terms": "Cited"},
     {"id": "davies-2023", "name": "Davies, T. W., Levy, O., Tidau, S., de Barros Marangoni, L. F., Wiedenmann, J., D'Angelo, C. & "
      "Smyth, T. (2023), Global disruption of coral broadcast spawning associated with artificial light at night, Nature "
      "Communications 14: 2511, doi:10.1038/s41467-023-38070-y", "url": "https://www.nature.com/articles/s41467-023-38070-y",
@@ -170,7 +197,7 @@ SOURCES = [
      "what": "What IARC's 2019 classification is about", "terms": "Cited"},
     {"id": "kyba-2023", "name": "Kyba, C. C. M., Altıntaş, Y. Ö., Walker, C. E. & Newhouse, M. (2023), Citizen scientists report "
      "global rapid reductions in the visibility of stars from 2011 to 2022, Science 379: 265-268, doi:10.1126/science.abq7781 "
-     "(accepted manuscript, GFZpublic)", "url": "https://gfzpublic.gfz.de/pubman/item/item_5014827_3/component/file_5014851/5014827.pdf",
+     "(quoted from the accepted manuscript on GFZpublic)", "url": "https://doi.org/10.1126/science.abq7781",
      "what": "How fast the night sky is brightening, from people's star counts", "terms": "Cited"},
     {"id": "noirlab-2023", "name": "NSF NOIRLab, Stars disappear before our eyes, citizen scientists report (noirlab2302), "
      "19 January 2023", "url": "https://noirlab.edu/public/news/noirlab2302/",
@@ -179,12 +206,14 @@ SOURCES = [
      "century Central Java, International Astronomical Union Colloquium 91: 249-252, doi:10.1017/S0252921100106128",
      "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/5167ED17B010FCC85DBE5B4398B0A017/S0252921100106128a.pdf/astronomical-aspects-of-pranotomongso-of-the-19th-century-central-java.pdf",
      "what": "Stars in the Javanese farming calendar (pranata mangsa)", "terms": "Cited"},
-    {"id": "bucur-2022", "name": "Bucur, D. (2022), The network signature of constellation line figures, arXiv:2110.12329v4",
-     "url": "https://arxiv.org/pdf/2110.12329", "what": "Mandar star lore fading from memory", "terms": "Cited"},
-    {"id": "goodstats-2024", "name": "GoodStats Data, Penjualan listrik Indonesia menurut jenis pelanggan 2024, from BPS, Neraca "
-     "Energi Indonesia 2020-2024 (31 December 2025)",
-     "url": "https://data.goodstats.id/statistic/penjualan-listrik-indonesia-menurut-jenis-pelanggan-2024-Q8uKA",
-     "what": "Electricity sold for public street lighting in 2024", "terms": "Cited"},
+    {"id": "rasyid-2021", "name": "Rasyid, A. A., Hidayat, T. & Orchiston, W. (2021), Star patterns in Mandar navigation, in "
+     "Exploring the History of Southeast Asian Astronomy, Springer, pp. 549-564, doi:10.1007/978-3-030-62777-5_18 (abstract)",
+     "url": "https://link.springer.com/chapter/10.1007/978-3-030-62777-5_18",
+     "what": "The stars Mandar seafarers steered by, and that most young seafarers no longer know them", "terms": "Cited"},
+    {"id": "bps-neraca-energi-2025", "name": "BPS (Statistics Indonesia), Neraca Energi Indonesia 2020-2024 (Energy Balances of "
+     "Indonesia 2020-2024), catalogue 6204001, 31 December 2025, Table 20",
+     "url": "https://www.bps.go.id/id/publication/2025/12/31/08fbe1e409d6fe8a83688144/energy-balances-of-indonesia-2020-2024.html",
+     "what": "Electricity sold for public street lighting in 2024 (a preliminary figure)", "terms": "Cited"},
     {"id": "esdm-statistik-2024", "name": "Ministry of Energy and Mineral Resources (ESDM), Directorate General of Electricity, "
      "Statistik Ketenagalistrikan 2024 (edition 38)",
      "url": "https://gatrik.esdm.go.id/gatrik/gatrik-api//storage/migrasi/download_index/files/91fa8-buku-statistik-ketenagalistrikan-2024.pdf",
@@ -220,18 +249,39 @@ SOURCES = [
      "what": "The 2024 electrification ratio and the solar lamp kits it counts", "terms": "Cited"},
     {"id": "lumban-gaol-2019", "name": "Lumban-Gaol, J., Arhatin, R. E., Syah, A. F., Kushardono, D., Lubis, J. T., Amanda, N. D., "
      "Amanda, Y. & Octavia, W. (2019), Distribusi kapal ikan pada fase bulan gelap dan terang berdasarkan data sensor VIIRS di "
-     "Laut Jawa, Jurnal Kelautan Nasional 14(3), doi:10.15578/jkn.v14i3.7569 (abstract from the Crossref record)",
-     "url": "https://doi.org/10.15578/jkn.v14i3.7569", "what": "Lit fishing boats in the Java Sea on dark and bright moon nights",
-     "terms": "Cited"},
-    {"id": "hrea", "name": "Min, B., O'Keeffe, Z. P., Abidoye, B., Gaba, K. M., Monroe, T., Stewart, B. P., Baugh, K. & "
-     "Sánchez-Andrade Nuño, B. (2024), Lost in the dark: a survey of energy poverty from space, Joule, "
-     "doi:10.1016/j.joule.2024.05.001; and the High Resolution Electricity Access (HREA) site, University of Michigan, "
-     "Internet Archive copies of 6 April and 28 August 2025", "url": "https://hrea.isr.umich.edu/",
-     "what": "Settlement-level estimates of electricity access from nightly satellite images, the study's benchmark",
-     "terms": "CC BY 4.0"},
-    {"id": "hrea-catalog", "name": "HREA version 1.1 catalog (World Bank Light Every Night repository on AWS), read 17 October 2026",
-     "url": "https://globalnightlight.s3.amazonaws.com/HREAv1.1_COGs/catalog.json",
-     "what": "The countries in HREA version 1.1, Indonesia among them", "terms": "CC BY 4.0"},
+     "Laut Jawa, Jurnal Kelautan Nasional 14(3), doi:10.15578/jkn.v14i3.7569 (abstract from the Crossref record; the journal's "
+     "own page for the paper no longer answers)",
+     "url": "https://api.crossref.org/works/10.15578/jkn.v14i3.7569",
+     "what": "Lit fishing boats in the Java Sea on dark and bright moon nights, by the paper's abstract", "terms": "Cited"},
+    # When the satellites pass, and how the economics comparison's data service is reached
+    {"id": "nasa-eo-night-lights-2012", "name": "NASA Earth Observatory, Night Lights 2012 Map, read 6 November 2026",
+     "url": "https://science.nasa.gov/earth/earth-observatory/night-lights-2012-map-79765/",
+     "what": "When the Suomi NPP satellite, which carries the VIIRS instrument, passes over each place: at roughly 1:30 a.m. and "
+             "1:30 p.m.", "terms": "Cited"},
+    {"id": "eog-register", "name": "Earth Observation Group (EOG), Payne Institute, Colorado School of Mines, EOG Account Registration, "
+     "read 6 November 2026", "url": "https://eogdata.mines.edu/products/register/",
+     "what": "Since 1 June 2026, programmatic access to EOG's data only for paid subscribers", "terms": "Cited"},
+    # Earlier work the technical page sets beside the study's own results
+    {"id": "kyba-2017", "name": "Kyba, C. C. M., Kuester, T., Sánchez de Miguel, A., Baugh, K., Jechow, A., Hölker, F., Bennie, J., "
+     "Elvidge, C. D., Gaston, K. J. & Guanter, L. (2017), Artificially lit surface of Earth at night increasing in radiance and "
+     "extent, Science Advances 3(11): e1701528, doi:10.1126/sciadv.1701528 (full text read on PubMed Central)",
+     "url": "https://doi.org/10.1126/sciadv.1701528",
+     "what": "How the world's lit area and its light grew from 2012 to 2016, measured by the same kind of instrument, and how "
+             "light and its change rank with GDP across countries", "terms": "CC BY-NC; cited"},
+    {"id": "duriscoe-2018", "name": "Duriscoe, D. M., Anderson, S. J., Luginbuhl, C. B. & Baugh, K. E. (2018), A simplified model of "
+     "all-sky artificial sky glow derived from VIIRS Day/Night band data, Journal of Quantitative Spectroscopy and Radiative "
+     "Transfer 214: 133-145, doi:10.1016/j.jqsrt.2018.04.028 (the published version, read in NOAA's repository)",
+     "url": "https://repository.library.noaa.gov/view/noaa/21007",
+     "what": "A sky-glow model of the same kind as the study's sky map: the satellite's light around a place, weighted by distance",
+     "terms": "CC BY 4.0; cited"},
+    {"id": "prastyo-2019", "name": "Prastyo, H. A. & Herdiwijaya, D. (2019), Spatial analysis of light pollution dynamics around "
+     "Bosscha Observatory and Timau National Observatory based on VIIRS-DNB satellite images, Journal of Physics: Conference "
+     "Series 1231: 012002, doi:10.1088/1742-6596/1231/1/012002", "url": "https://doi.org/10.1088/1742-6596/1231/1/012002",
+     "what": "The light around the same two observatories, from the same kind of satellite data, 2013 to 2017",
+     "terms": "CC BY 3.0; cited"},
+    {"id": "rossi-hansberg-2025", "name": "Rossi-Hansberg, E. & Zhang, J. (2025), Local GDP estimates around the world, NBER Working "
+     "Paper 33458, doi:10.3386/w33458 (the paper's abstract)", "url": "https://www.nber.org/papers/w33458",
+     "what": "Yearly GDP estimates on a global grid from 2012, from many indicators besides night lights", "terms": "Cited"},
 ]
 
 
@@ -337,15 +387,26 @@ QUOTES = [
       "serta pengaturan arah pencahayaan agar tidak mengarah ke langit.",
       "Some of them are using warm-coloured light, limiting searchlights to 10 p.m., and aiming lighting so that it does not "
       "point at the sky."),
-    # --- Bosscha's sky, the 2024 searchlights, Timau
-    q("bosscha-sky", "brin-wibowo-2025", "brin-wibowo-2025.txt",
-      "Hasil pengukuran selama 400 malam pada tahun 2011–2012 menunjukkan bahwa rata-rata kadar kecerahan langit malam di "
-      "Observatorium Bosscha sebesar 17,75±0,86 mag/arcsec sq dan angka tertingginya sebesar 19,14±0,79 mag/arcsec sq.",
-      "Measurements over 400 nights in 2011-2012 show that the average night-sky brightness at the Bosscha Observatory was "
-      "17.75±0.86 mag/arcsec² and its highest value 19.14±0.79 mag/arcsec²."),
-    q("timau-sky", "brin-wibowo-2025", "brin-wibowo-2025.txt",
-      "Gunung Timau, yang memiliki nilai kecerahan langit malam lebih dari 21 mpsas.",
-      "Mount Timau, whose night-sky brightness is more than 21 mag/arcsec²."),
+    # --- Bosscha's sky and Timau's, measured on the ground (first-hand: the two papers)
+    q("bosscha-sky-moonless", "herdiwijaya-2020", "herdiwijaya-2020.txt",
+      "From 1692 nightly records, we found that the average brightness on moonless nights reached the 19.70 ± 0.84 and 19.01 ± "
+      "0.88 astronomical magnitudes per square arcsecond (mpass), with median values of 19.73 mpass and 19.03 mpass for the AM "
+      "and PM periods, respectively."),
+    q("bosscha-sky-years", "herdiwijaya-2020", "herdiwijaya-2020.txt",
+      "for seven years from 2011 to 2018, using a portable photometer pointed at the zenith."),
+    q("bosscha-sky-am-pm", "herdiwijaya-2020", "herdiwijaya-2020.txt",
+      "We then divided every night into PM and AM periods and determined the average sky brightness within 4 h before (PM) and "
+      "after (AM) local midnight."),
+    q("bosscha-sky-new-moon", "herdiwijaya-2020", "herdiwijaya-2020.txt",
+      "After selecting data for the 3 days before and after the new-Moon phase"),
+    q("timau-sky-sqm", "priyatikanto-2023", "priyatikanto-2023.txt",
+      "Based on the data acquired in 470 nights, we obtain a background sky brightness of $\\mu_0=21.86\\pm0.38$ "
+      "magnitude/arcsec$^2$."),
+    q("timau-sky-meter", "priyatikanto-2023", "priyatikanto-2023.txt",
+      "sky brightness data from the Sky Quality Meter (SQM) have been available for almost two years."),
+    q("timau-sky-title", "priyatikanto-2023", "priyatikanto-2023.txt",
+      "Characterisation of Timau National Observatory using limited in-situ measurements"),
+    # --- the 2024 searchlights, Timau
     q("searchlight-venue", "detik-bosscha-2024", "detik-bosscha-2024.txt",
       "Lampu sorot dari salah satu pusat hiburan masyarakat di kawasan Lembang membuat pengamatan bintang di Observatorium "
       "Bosscha lumpuh",
@@ -453,21 +514,41 @@ QUOTES = [
     q("fr-colour", "france-2018", "france-2018.txt",
       "la température de couleur ne dépasse pas la valeur maximale de 3 000 K en agglomération et hors agglomération.",
       "the colour temperature does not exceed 3,000 K, inside and outside built-up areas."),
-    q("cl-decree", "chile-ds1-2022", "chile-ds1-2022.txt",
-      "Norma de Emisión de Luminosidad Artificial Generada por Alumbrados de Exteriores Publicada en el Diario Oficial el 18 de "
-      "Octubre de 2023",
-      "Emission standard for artificial light from outdoor lighting, published in the Official Gazette on 18 October 2023"),
-    q("cl-number", "chile-ds1-2022", "chile-ds1-2022.txt", "D.S.N°1/2022 MMA",
-      "Supreme Decree No. 1/2022, Ministry of the Environment"),
-    q("cl-scope", "chile-ds1-2022", "chile-ds1-2022.txt", "Ámbito Territorial: Todo el territorio nacional",
-      "Territorial scope: the whole country"),
+    q("cl-title", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "ESTABLECE NORMA DE EMISIÓN DE LUMINOSIDAD ARTIFICIAL GENERADA POR ALUMBRADOS DE EXTERIORES",
+      "Establishes the emission standard for artificial light from outdoor lighting"),
+    q("cl-number", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt", "Núm. 1.- Santiago, 5 de enero de 2022.",
+      "No. 1. Santiago, 5 January 2022."),
+    q("cl-published", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt", "Núm. 43.679 | Miércoles 18 de Octubre de 2023",
+      "No. 43,679 | Wednesday 18 October 2023"),
+    q("cl-scope", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "Artículo 2. Ámbito Territorial. La presente norma de emisión se aplicará en todo el territorio nacional.",
+      "Article 2. Territorial scope. This emission standard applies to the whole of the national territory."),
+    q("cl-hours-decorative", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "4. Límite horario. El alumbrado ornamental y decorativo deberá ser apagado entre las 00:00 horas y las 07:00 horas. "
+      "Excepcionalmente, el alumbrado ornamental y decorativo podrá mantenerse encendido, por más del tiempo señalado, durante "
+      "el desarrollo de actividades debidamente autorizadas por el Delegado Presidencial Regional",
+      "4. Time limit. Ornamental and decorative lighting must be switched off between 00:00 and 07:00. Exceptionally, it may "
+      "stay on for longer during activities duly authorised by the Regional Presidential Delegate"),
+    q("cl-hours-sports", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "El alumbrado deportivo y recreacional deberá ser apagado entre las 00:00 horas y las 07:00 horas. Excepcionalmente, "
+      "durante el desarrollo de actividades tales como eventos masivos desarrollados en los recintos deportivos y recreacional, "
+      "debidamente autorizados por el Delegado Presidencial Regional o el municipio respectivo",
+      "Sports and recreational lighting must be switched off between 00:00 and 07:00. Exceptionally, during activities such as "
+      "mass events at sports and recreational venues, duly authorised by the Regional Presidential Delegate or the "
+      "municipality"),
+    q("cl-hours-advertising", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "Adicionalmente, todos los avisos y letreros luminosos e iluminados deberán ser apagados a partir de las 00:00 horas y "
+      "hasta las 07:00 horas.",
+      "In addition, all luminous and lit advertisements and signs must be switched off from 00:00 until 07:00."),
+    q("cl-in-force", "chile-ds1-2022-decree", "chile-ds1-2022-decree.txt",
+      "Artículo 20. La presente norma entrará en vigencia una vez transcurridos 12 meses desde su publicación en el Diario "
+      "Oficial.",
+      "Article 20. This standard comes into force 12 months after its publication in the Official Gazette."),
     q("cl-upward", "chile-ds1-2022", "chile-ds1-2022.txt", "Restricción emisión al hemisferio superior",
       "Limit on light sent into the upper hemisphere"),
     q("cl-blue", "chile-ds1-2022", "chile-ds1-2022.txt", "Restricción al espectro azul 7% nacional 1% APE",
       "Limit on blue light: 7% nationally, 1% in special protection areas"),
-    q("cl-hours", "chile-ds1-2022", "chile-ds1-2022.txt",
-      "Deben apagarse desde las 00:00 hrs. hasta las 07:00 hrs. Excepto si tiene permiso",
-      "Must be switched off from 00:00 to 07:00, unless permitted"),
     q("cl-hours-from", "chile-ds1-2022", "chile-ds1-2022.txt", "Restricción Horaria Desde el 19 de Octubre de 2024",
       "Time limit: from 19 October 2024"),
     q("cl-1999", "chile-ds1-2022", "chile-ds1-2022.txt",
@@ -491,7 +572,7 @@ QUOTES = [
       "outside of its illumination field disturbs the healthy and pleasant lives of citizens or causes harm to the environment"),
     q("cz-first", "czech-mzp", "czech-mzp.txt",
       "čímž se ČR stala první zemí světa s celostátní zákonnou úpravou týkající se světelného znečištění",
-      "making the Czech Republic the first country in the world with a national law on light pollution"),
+      "making the Czech Republic the first country in the world with a nationwide legal rule on light pollution"),
     q("cz-never", "czech-mzp", "czech-mzp.txt",
       "Konkrétní opatření měla být součástí zvláštního prováděcího předpisu, k jehož vydání ovšem nikdy nedošlo.",
       "The specific measures were to be set in a separate implementing regulation, which was never issued."),
@@ -532,13 +613,8 @@ QUOTES = [
       "The International Dark Sky Places Program was founded in 2001 as a non-regulatory and voluntary program to encourage "
       "communities, parks, and protected areas around the world to preserve and protect dark sites through responsible "
       "lighting practices and public education."),
-    q("ds-places-200", "darksky-places", "darksky-places-2026-10-04.txt",
-      "DarkSky has certified more than 200 Places since Flagstaff, Arizona, was named the first International Dark Sky City in "
-      "2001."),
     q("ds-places-22", "darksky-places", "darksky-places-2026-10-04.txt",
       "There are now over 160,000 square kilometers of protected land and night skies in 22 countries on 6 continents"),
-    q("ds-nps-400", "nps-organ-pipe-2026", "nps-organ-pipe-2026.txt", "Organ Pipe now joins the 400+ locations around the world"),
-    q("ds-nps-date", "nps-organ-pipe-2026", "nps-organ-pipe-2026.txt", "News Release Date: May 15, 2026"),
     # --- Effects: sea turtles
     q("turtle-title", "kkp-ran-penyu", "kkp-ran-penyu.txt", "RENCANA AKSI NASIONAL (RAN) KONSERVASI PENYU",
       "National Action Plan (RAN) for Sea Turtle Conservation"),
@@ -561,12 +637,20 @@ QUOTES = [
     q("insects-third", "owens-2020", "owens-2020.txt",
       "third of insects attracted to stationary artificial light sources die before morning, either through exhaustion or "
       "predation"),
-    q("pollination-visits", "knop-2017", "knop-2017-unibe.txt",
+    q("pollination-paper-visits", "knop-2017", "knop-2017-nature.txt",
+      "In artificially illuminated plant–pollinator communities, nocturnal visits to plants were reduced by 62% compared to "
+      "dark areas."),
+    q("pollination-paper-fruits", "knop-2017", "knop-2017-nature.txt",
+      "Notably, this resulted in an overall 13% reduction in fruit set of a focal plant even though the plant also received "
+      "numerous visits by diurnal pollinators."),
+    q("pollination-paper-where", "knop-2017", "knop-2017-nature.txt",
+      "Eva Knop and colleagues put this theory to the test in a field experiment in Switzerland."),
+    q("pollination-visits", "unibe-2017", "knop-2017-unibe.txt",
       "on meadows with experimentally set up street lights, the nocturnal pollination visits were 62% lower than in the unlit "
       "areas"),
-    q("pollination-fruits", "knop-2017", "knop-2017-unibe.txt", "the average number of fruits per plants was around 13% lower"),
-    q("pollination-where", "knop-2017", "knop-2017-unibe.txt", "as the study in the Bernese Prealps shows"),
-    q("pollination-plant", "knop-2017", "knop-2017-unibe.txt",
+    q("pollination-fruits", "unibe-2017", "knop-2017-unibe.txt", "the average number of fruits per plants was around 13% lower"),
+    q("pollination-where", "unibe-2017", "knop-2017-unibe.txt", "as the study in the Bernese Prealps shows"),
+    q("pollination-plant", "unibe-2017", "knop-2017-unibe.txt",
       "The team investigated a total of 100 cabbage thistles, which were growing on five meadows experimentally illuminated with "
       "LED street lamps, and five meadows without artificial light."),
     q("coral-title", "davies-2023", "davies-2023.txt",
@@ -596,6 +680,7 @@ QUOTES = [
       "Participants in the highest LAN exposure category were associated with higher risk of breast cancer in reference to those "
       "in the lowest (SRR: 1.12; 95% CI: 1.06-1.18; I2 = 39% for outdoor LAN"),
     q("lai-studies", "lai-2021", "lai-2021.txt", "A total 14 studies"),
+    q("lai-countries", "lai-2021", "lai-2021.txt", "across seven countries"),
     q("lai-grade", "lai-2021", "lai-2021.txt",
       "The final rate of confidence in the body of evidence generated was graded as 'moderate' based on GRADE guideline."),
     q("iarc-2a", "iarc-2019", "iarc-2019-qa.txt",
@@ -649,22 +734,22 @@ QUOTES = [
     q("timau-kuahain-stars", "brin-wibowo-2025", "brin-wibowo-2025.txt",
       "Keempat bintang ini diduga adalah bintang Capella, Betelgeuse, Sirius, dan Procyon",
       "These four stars are thought to be Capella, Betelgeuse, Sirius and Procyon"),
-    q("mandar-fading", "bucur-2022", "bucur-2022.txt",
-      "The Mandar constellations are fading from memory: the data was collected “through interviews with retired fishermen. We "
-      "noted that the younger fishermen did not use star patterns for their navigation”"),
-    q("mandar-where", "bucur-2022", "bucur-2022.txt",
-      "are two neighbouring ethnic groups on the island of Sulawesi in Indonesia."),
+    q("mandar-where", "rasyid-2021", "rasyid-2021.txt",
+      "A neighbouring ethnic group in West Sulawesi, the Mandar, also had a strong seafaring tradition. Like their Bugis "
+      "counterparts, they relied upon the stars in their navigation."),
+    q("mandar-ten", "rasyid-2021", "rasyid-2021.txt",
+      "In this chapter, we identify and describe ten different stars or star patterns that were used in Mandar navigation"),
+    q("mandar-fading", "rasyid-2021", "rasyid-2021.txt", "They are presently unknown to most young Mandar seafarers."),
     # --- Street lighting's electricity
-    q("pju-gwh", "goodstats-2024", "goodstats-2024.txt",
-      "Penjualan listrik untuk gedung kantor pemerintah mencapai 5.412 GWh, sedangkan penerangan jalan umum (PJU) tercatat "
-      "sebesar 3.528 GWh.",
-      "Electricity sold to government office buildings reached 5,412 GWh, while public street lighting (PJU) took 3,528 GWh."),
-    q("pju-year", "goodstats-2024", "goodstats-2024.txt",
-      "Pada 2024, penjualan listrik nasional didominasi oleh pelanggan rumah tangga.",
-      "In 2024 the country's electricity sales were dominated by households."),
-    q("pju-bps", "goodstats-2024", "goodstats-2024.txt",
-      "Badan Pusat Statistik (BPS) merilis Laporan Neraca Energi Indonesia pada 31 Desember 2025.",
-      "Statistics Indonesia (BPS) released the Indonesia Energy Balance report on 31 December 2025."),
+    q("pju-table", "bps-neraca-energi-2025", "bps-neraca-energi-2020-2024.txt",
+      "Listrik yang Dijual Menurut Jenis Pelanggan (GWh), 2022–2024 20 Table Electricity Sold by Type of Customer (GWh), "
+      "2022–2024"),
+    q("pju-gwh", "bps-neraca-energi-2025", "bps-neraca-energi-2020-2024.txt",
+      "4. Penerangan Jalan Umum / 3 582 3 615 3 528 Street Lighting",
+      "4. Public street lighting: 3,582 (2022), 3,615 (2023), 3,528 (2024)"),
+    q("pju-columns", "bps-neraca-energi-2025", "bps-neraca-energi-2020-2024.txt", "2022 2023 2024* Type of Power Plant"),
+    q("pju-preliminary", "bps-neraca-energi-2025", "bps-neraca-energi-2020-2024.txt",
+      "* Angka Sementara/ Preliminary Figures"),
     q("pln-sales", "esdm-statistik-2024", "esdm-statistik-2024.txt", "Penjualan tenaga listrik PLN tahun 2024 sebesar 306.219.424 MWh",
       "PLN's electricity sales in 2024 were 306,219,424 MWh"),
     # --- Sky atlas
@@ -778,19 +863,80 @@ QUOTES = [
       "A t-test shows a statistically significant difference between the average numbers of fishing boats in the bright-moon and "
       "dark-moon phases."),
     q("boats-published", "lumban-gaol-2019", "crossref-lumban-gaol-2019.txt", "Published: 2019-10-16"),
-    # --- Benchmark
-    q("hrea-years", "hrea", "hrea-data-2025.txt",
-      "We provide HREA data for 115 countries that were not identified as fully electrified by the World Bank's Global "
-      "Electrification Database by 2015. Data are currently available at the annual level from 2013 to 2020"),
-    q("hrea-version", "hrea", "hrea-data-2025.txt",
-      "On AWS, the latest HREA data (version 1.1) are stored in a top-level directory named HREAv1.1_COGs."),
-    q("hrea-licence", "hrea", "hrea-home-2025.txt", "High Resolution Electricity Access by Brian Min is licensed under CC BY 4.0"),
-    q("hrea-paper", "hrea", "hrea-home-2025.txt", "Joule (2024), https://doi.org/10.1016/j.joule.2024.05.001."),
-    q("hrea-lightscore", "hrea", "hrea-home-2025.txt",
-      "Predicted likelihood that a settlement is electrified, based on night-by-night comparisons of each settlement against "
-      "matched uninhabited areas over a calendar year."),
-    q("hrea-indonesia", "hrea-catalog", "hrea-v11-catalog.txt",
-      '"href": "./IDN/catalog.json", "type": "application/json", "title": "IDN Catalog"'),
+    # --- When the satellites pass
+    q("eo-overpass", "nasa-eo-night-lights-2012", "nasa-eo-night-lights-2012-2026-11-06.txt",
+      "NPP flies over any given point on Earth’s surface twice each day at roughly 1:30 a.m. and 1:30 p.m."),
+    q("eo-npp", "nasa-eo-night-lights-2012", "nasa-eo-night-lights-2012-2026-11-06.txt",
+      "Suomi National Polar-orbiting Partnership (Suomi NPP) satellite"),
+    q("eo-viirs", "nasa-eo-night-lights-2012", "nasa-eo-night-lights-2012-2026-11-06.txt",
+      "the “day-night band” of the Visible Infrared Imaging Radiometer Suite"),
+    # --- The economics comparison's data service, in its own notice
+    q("eog-paid", "eog-register", "eog-register-2026-11-06.txt",
+      "Effective June 1 2026 EOG is limiting programmatic access via OpenID Client to paid subscribers."),
+    q("eog-free-account", "eog-register", "eog-register-2026-11-06.txt",
+      "Users will need to register a free account with verified e-mail address to access EOG's resources."),
+    q("eog-fee", "eog-register", "eog-register-2026-11-06.txt",
+      "Non-commercial users can request programmatic access to the global data for a nominal fee."),
+    # --- Earlier work
+    q("kyba17-radiometer", "kyba-2017", "kyba-2017.txt",
+      "We use the first-ever calibrated satellite radiometer designed for night lights"),
+    q("kyba17-viirs", "kyba-2017", "kyba-2017.txt",
+      "The Visible Infrared Imaging Radiometer Suite Day-Night Band (VIIRS DNB) came online just as outdoor use of "
+      "light-emitting diode (LED) lighting began in earnest"),
+    q("kyba17-growth", "kyba-2017", "kyba-2017.txt",
+      "from 2012 to 2016, Earth’s artificially lit outdoor area grew by 2.2% per year, with a total radiance growth of 1.8% per "
+      "year. Continuously lit areas brightened at a rate of 2.2% per year."),
+    q("kyba17-asia", "kyba-2017", "kyba-2017.txt",
+      "With few exceptions, growth in lighting occurred throughout South America, Africa, and Asia."),
+    q("kyba17-threshold", "kyba-2017", "kyba-2017.txt",
+      "The area change analysis measured the total area that was lit above a certain radiance threshold in 2012 and 2016."),
+    q("kyba17-cut", "kyba-2017", "kyba-2017.txt", "based on a cut of 5 nWcm −2 sr −1"),
+    q("kyba17-october", "kyba-2017", "kyba-2017.txt",
+      "The DNB cloud-free monthly composites for the month of October in 2012–2016 were downloaded from NOAA"),
+    q("kyba17-annual", "kyba-2017", "kyba-2017.txt",
+      "Annual rates are calculated based on changes over the four year period, that is, A 2016 / A 2012 4 , where A 2016 is the "
+      "lit area observed in 2016."),
+    q("kyba17-levels", "kyba-2017", "kyba-2017.txt",
+      "are correlated with per capita and national GDP (Spearman rank-order correlation coefficient of 0.76 and 0.85, "
+      "respectively"),
+    q("kyba17-change", "kyba-2017", "kyba-2017.txt",
+      "However, the Spearman rank-order correlation between GDP and light change ( Fig. 4D ) was only 0.17 ( P = 0.05)."),
+    q("duriscoe-method", "duriscoe-2018", "duriscoe-2018.txt",
+      "The result, distanceweighted neighborhood sums of upward radiance around each observation point, have been calibrated "
+      "with contemporaneous sky brightness measurements"),
+    q("duriscoe-hemisphere", "duriscoe-2018", "duriscoe-2018.txt",
+      "luminance over the hemisphere of the night sky, expressed as a ratio to the natural condition"),
+    q("duriscoe-camera", "duriscoe-2018", "duriscoe-2018.txt",
+      "Field data was collected with the U.S. National Park Service all-sky mosaicking CCD camera system"),
+    q("duriscoe-sites", "duriscoe-2018", "duriscoe-2018.txt",
+      "weighted sums were computed for each of the 24 observing sites from the contemporaneous monthly cloud-free composites. "
+      "A linear regression of observed vs. predicted reveals an excellent correlation"),
+    q("duriscoe-west", "duriscoe-2018", "duriscoe-2018.txt",
+      "Observational data from 24 locations throughout the western United States were selected for model"),
+    q("duriscoe-best", "duriscoe-2018", "duriscoe-2018.txt",
+      "The model works best in protected areas distant from major cities"),
+    q("duriscoe-led", "duriscoe-2018", "duriscoe-2018.txt",
+      "namely white LED, this effect may lead to an under prediction of ALR for sites remote from the sources."),
+    q("prastyo-area", "prastyo-2019", "prastyo-2019.txt",
+      "light pollution in a radius of 20 km from Bosscha Observatory and at a radius of 90 km from the Timau National Observatory "
+      "in 2013-2017 using VIIRS-DNB satellite imagery"),
+    q("prastyo-south", "prastyo-2019", "prastyo-2019.txt",
+      "The rate of increase in the extent of light pollution for the medium, high, and very high categories occurs south of the "
+      "Bosscha Observatory, which is towards the city of Bandung."),
+    q("prastyo-timau", "prastyo-2019", "prastyo-2019.txt",
+      "the Timau National Observatory is still relatively ideal as a location for observing astronomical objects, but it is "
+      "necessary to monitor the dynamics of light pollution in the direction of 207-215 degrees azimuth which leads to Kupang "
+      "City."),
+    q("rh-grid", "rossi-hansberg-2025", "rossi-hansberg-2025.txt",
+      "We use high-resolution spatial data to build a novel global annual gridded GDP dataset at 1°, 0.5°, and 0.25° resolutions "
+      "from 2012 onward."),
+    q("rh-r2", "rossi-hansberg-2025", "rossi-hansberg-2025.txt",
+      "Our random forest model trained on local and national GDP achieves an R² above 0.92 for GDP levels and above 0.62 for "
+      "annual changes in regions left out of the training sample."),
+    q("rh-indicators", "rossi-hansberg-2025", "rossi-hansberg-2025.txt",
+      "By incorporating diverse indicators beyond population and nighttime lights"),
+    q("rh-wp", "rossi-hansberg-2025", "rossi-hansberg-2025.txt",
+      "Working Paper 33458 DOI 10.3386/w33458 Issue Date February 2025"),
 ]
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -844,24 +990,36 @@ INDONESIA_RULES = {
 # cahaya" and "bosscha", and a web search, on 17 October 2026. None of the hits is a light-pollution rule; West Bandung's
 # own legal database lists regent regulations up to No. 43 of 2026 but shows its search results only in a browser.
 
+# The sky over the two observatories as meters on the ground read it. Bosscha's is one account, from the paper that
+# reports it first-hand: averages on moonless nights (three days either side of new moon), after midnight (the
+# satellite passes at about half past one) and before it, over the records of 2011 to 2018.
 BOSSCHA = {
     "sky": {
-        "nights": 400, "years": "2011-2012", "unit": "magnitudes per square arcsecond",
-        "figures": {"mean_mag": 17.75, "mean_sd": 0.86, "darkest_mag": 19.14, "darkest_sd": 0.79, "nights": 400,
-                    "timau_more_than_mag": 21},
-        "wording": "Over 400 nights in 2011-2012, Bosscha's sky measured 17.75 on average (19.14 on its darkest nights), in "
-                   "magnitudes per square arcsecond, where a bigger number means a darker sky. The sky over Mount Timau, where "
-                   "the new national observatory stands, measures more than 21.",
-        "source": "brin-wibowo-2025", "quotes": ["bosscha-sky", "timau-sky"]},
+        "years": "2011-2018", "unit": "magnitudes per square arcsecond", "moonless": "three days either side of new moon",
+        "after_midnight": "the four hours after local midnight", "before_midnight": "the four hours before it",
+        "figures": {"after_midnight_mag": 19.70, "after_midnight_sd": 0.84, "before_midnight_mag": 19.01,
+                    "before_midnight_sd": 0.88, "nights": 1692},
+        "written": {"after_midnight_mag": "19.70"},
+        "wording": "Meters at the Bosscha Observatory averaged 19.70 ± 0.84 after midnight and 19.01 ± 0.88 before it, on "
+                   "moonless nights from 2011 to 2018, in magnitudes per square arcsecond, where a bigger number means a darker "
+                   "sky.",
+        "source": "herdiwijaya-2020",
+        "quotes": ["bosscha-sky-moonless", "bosscha-sky-years", "bosscha-sky-am-pm", "bosscha-sky-new-moon"]},
     "searchlights_2024": {
         "night": "13 July 2024", "reported": "18 July 2024",
         "wording": "On the night of 13 July 2024, searchlights from one entertainment venue in Lembang made almost all of the "
-                   "telescope's data from that night unusable.",
+                   "data from the Bosscha Observatory's telescope that night unusable.",
         "source": "detik-bosscha-2024",
         "quotes": ["searchlight-venue", "searchlight-night", "searchlight-data", "searchlight-date"]},
 }
 
 TIMAU = {
+    "sky": {
+        "unit": "magnitudes per square arcsecond",
+        "figures": {"mag": 21.86, "sd": 0.38, "nights": 470},
+        "wording": "Over Mount Timau, a sky meter gave a background sky brightness of 21.86 ± 0.38 magnitudes per square "
+                   "arcsecond, from 470 nights of records.",
+        "source": "priyatikanto-2023", "quotes": ["timau-sky-sqm", "timau-sky-meter", "timau-sky-title"]},
     "park": {
         "announced": "12 November 2019", "still_planned_in": 2025,
         "wording": "In 2019, while the space agency LAPAN was building a national observatory on Mount Timau, in Kupang "
@@ -873,7 +1031,7 @@ TIMAU = {
     "telescope": {
         "first_light": "27 March 2026", "science_light_expected": "June-July 2026", "built_said": "7 May 2026",
         "figures": {"mirror_m": 3.8, "built_pct": 95},
-        "wording": "The observatory's 3.8 m telescope, which LAPAN's head called the largest in Southeast Asia, took its first "
+        "wording": "Timau's 3.8 m telescope, which LAPAN's head called the largest in Southeast Asia, took its first "
                    "test images, of the Moon and Jupiter, on 27 March 2026. In May 2026 BRIN's head said it was about 95% "
                    "built.",
         "sources": ["itb-timau-2026", "cnn-timau-2026", "detik-timau-2019"],
@@ -883,7 +1041,7 @@ TIMAU = {
 
 LAWS_ABROAD = [
     {"country": "Czech Republic", "year": 2002, "status": "ended 2012",
-     "wording": "In 2002 the Czech Republic became the first country to write light pollution into a national law, its air "
+     "wording": "In 2002 the Czech Republic became the first country with a nationwide rule on light pollution, in its air "
                 "protection act. The detailed rules were never issued, later amendments cut the provisions back, and what was "
                 "left ended when a new air protection act replaced the old one in September 2012.",
      "sources": ["czech-mzp", "czech-201-2012"],
@@ -908,11 +1066,12 @@ LAWS_ABROAD = [
     {"country": "Chile", "year": 2022, "status": "published 18 October 2023; time limit from 19 October 2024",
      "figures": {"blue_pct_national": 7, "blue_pct_protected": 1},
      "wording": "Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. It limits light sent upward, "
-                "above the horizon, and blue light (7% nationally, 1% in special protection areas), and lighting it "
-                "covers must be off from midnight to 7 a.m. unless permitted. Chile first regulated lighting in 1999, to "
-                "protect astronomy.",
-     "source": "chile-ds1-2022",
-     "quotes": ["cl-decree", "cl-number", "cl-scope", "cl-upward", "cl-blue", "cl-hours", "cl-hours-from", "cl-1999"]},
+                "above the horizon, and blue light (7% nationally, 1% in special protection areas), and decorative, sports and "
+                "advertising lighting must be off from midnight to 7 a.m. unless permitted. Chile first regulated lighting in "
+                "1999, to protect astronomy.",
+     "sources": ["chile-ds1-2022-decree", "chile-ds1-2022"],
+     "quotes": ["cl-title", "cl-number", "cl-published", "cl-scope", "cl-hours-decorative", "cl-hours-sports",
+                "cl-hours-advertising", "cl-in-force", "cl-upward", "cl-blue", "cl-hours-from", "cl-1999"]},
     {"country": "Spain (La Palma, Canary Islands)", "year": 1988, "status": "law of 31 October 1988",
      "wording": "Spain's 1988 law protecting the Canary Islands' observatories requires outdoor lights on the island of La "
                 "Palma not to send light above the horizon.",
@@ -947,16 +1106,13 @@ QUOTES += [q(f"ds-country-{k}", "darksky-directory", "darksky-directory-2026-10-
 
 DARKSKY = {
     "as_of": "6 October 2026", "types": DARKSKY_TYPES, "countries": DARKSKY_COUNTRIES,
-    "other_counts": {"darksky_places_page": "more than 200 places, 22 countries (4 October 2026)",
-                     "nps_2026": "400+ locations (15 May 2026)"},
-    "figures": {"programme_founded": 2001, "places_page_more_than": 200, "places_page_countries": 22, "nps_more_than": 400},
+    "other_counts": {"darksky_places_page": "22 countries (4 October 2026)"},
+    "figures": {"programme_founded": 2001, "places_page_countries": 22},
     "wording": "DarkSky International certifies places that protect their night sky, in a voluntary programme begun in 2001. "
                "In October 2026 its directory listed {n} certified places (and {lodging} approved lodgings) in {n_countries} "
-               "countries and territories. None is in Southeast Asia. The organisation's own totals disagree: its main page on "
-               "these places said more than 200 places in 22 countries, and the US National Park Service wrote of 400+ in May "
-               "2026.",
+               "countries and territories (its summary page counted 22 countries). None is in Southeast Asia.",
     "sources": ["darksky-directory", "darksky-places", "nps-organ-pipe-2026"],
-    "quotes": ["ds-archive", "ds-programme", "ds-places-200", "ds-places-22", "ds-nps-400", "ds-nps-date"]
+    "quotes": ["ds-archive", "ds-programme", "ds-places-22"]
               + [f"ds-type-{k}" for k in DARKSKY_TYPES] + [f"ds-country-{k}" for k in DARKSKY_COUNTRIES],
 }
 
@@ -968,7 +1124,7 @@ EFFECTS = {
         "wording": "Six of the world's seven sea-turtle species live in Indonesian waters, and four of them nest on its coasts. "
                    "Turtles avoid nesting on lit beaches, and hatchlings die when lights draw them away from the sea. Indonesia "
                    "signed the Indian Ocean and South-East Asia marine turtle memorandum (IOSEA) in 2005. The Convention on "
-                   "Migratory Species' guidelines on light pollution were last revised in March 2026.",
+                   "Migratory Species re-adopted its guidelines on light pollution in March 2026.",
         "sources": ["kkp-ran-penyu", "cms-res-13-5", "iosea-2008"],
         "quotes": ["turtle-title", "turtle-species", "turtle-nesting", "turtle-light", "turtle-cms-adopted", "turtle-iosea",
                    "turtle-iosea-name"]},
@@ -979,10 +1135,14 @@ EFFECTS = {
         "source": "owens-2020", "quotes": ["insects-estimate", "insects-third"]},
     "pollination": {
         "figures": {"night_visits_lower_pct": 62, "fruits_lower_pct": 13, "thistles": 100},
-        "wording": "In an experiment in the Bernese Prealps, meadows lit by LED street lamps got 62% fewer night-time visits from "
-                   "pollinating insects than dark meadows, and the cabbage thistles growing there set about 13% fewer fruits.",
-        "source": "knop-2017",
-        "quotes": ["pollination-visits", "pollination-fruits", "pollination-where", "pollination-plant"]},
+        "wording": "In an experiment in the Bernese Prealps, in Switzerland, meadows lit by LED street lamps got 62% fewer "
+                   "night-time visits from pollinating insects than dark meadows, and the cabbage thistles growing there set "
+                   "about 13% fewer fruits.",
+        # the figures are the paper's own; where the experiment was run, with which lamps and on which plant are in the
+        # university's release. `source` is the paper, for a page that cites one source; `sources` lists both.
+        "source": "knop-2017", "sources": ["knop-2017", "unibe-2017"],
+        "quotes": ["pollination-paper-visits", "pollination-paper-fruits", "pollination-paper-where", "pollination-visits",
+                   "pollination-fruits", "pollination-where", "pollination-plant"]},
     "coral": {
         "figures": {"days_min": 1, "days_max": 3, "spawning_records": 2135},
         "written": {"days_min": "one", "days_max": "three"},
@@ -992,11 +1152,11 @@ EFFECTS = {
                    "reports a link in the records, not a tested cause.",
         "source": "davies-2023", "quotes": ["coral-title", "coral-what", "coral-spawning", "coral-records", "coral-risk"]},
     "health": {
-        "figures": {"relative_risk": 1.12, "ci_low": 1.06, "ci_high": 1.18, "studies": 14, "ama_max_kelvin": 3000,
+        "figures": {"relative_risk": 1.12, "ci_low": 1.06, "ci_high": 1.18, "studies": 14, "countries": 7, "ama_max_kelvin": 3000,
                     "blue_share_3000k_pct": 21, "blue_share_4000k_pct": 29},
-        "written": {"blue_share_4000k_pct": "Twenty-nine"},
+        "written": {"blue_share_4000k_pct": "Twenty-nine", "countries": "seven"},
         "wording": "Bright outdoor light at night is linked with a slightly higher risk of breast cancer. A 2021 review of 14 "
-                   "studies found that women exposed to the most outdoor light at night had about 12% higher risk than those "
+                   "studies from seven countries found that women exposed to the most outdoor light at night had about 12% higher risk than those "
                    "exposed to the least (relative risk 1.12; with 95% confidence, between 6% and 18% higher), and graded its "
                    "confidence in the evidence as moderate. This is a link, not proof that light causes cancer. The "
                    "International Agency for Research on Cancer found in 2019 that night shift work probably causes cancer; "
@@ -1004,7 +1164,7 @@ EFFECTS = {
                    "Association advised outdoor lighting of 3000 K or lower, which looks warmer and holds less blue light: "
                    "about 21% of it is blue, against 29% for 4000 K LEDs.",
         "sources": ["lai-2021", "iarc-2019", "ama-2016-report", "ama-2016-release"],
-        "quotes": ["lai-rr", "lai-studies", "lai-grade", "iarc-2a", "iarc-defined", "ama-3000k",
+        "quotes": ["lai-rr", "lai-studies", "lai-countries", "lai-grade", "iarc-2a", "iarc-defined", "ama-3000k",
                    "ama-blue-policy", "ama-warmer", "ama-4000k-blue", "ama-adopted", "ama-adopted-date"]},
     "stars_fading": {
         "years": "2011-2022", "regions": "mostly Europe and North America",
@@ -1015,7 +1175,7 @@ EFFECTS = {
                    "age of 18, down to about {kept:.0%} of them. The counts come mostly from Europe and North America; the authors expect skies in developing "
                    "countries to be brightening faster. Satellites measure a slower rise, about 2% a year, perhaps partly "
                    "because no satellite watching the whole Earth can see light bluer than 500 nanometres, where white LEDs "
-                   "shine most. The satellite instrument behind this study's night-light maps is one of them: it misses blue "
+                   "have a peak. The satellite instrument behind this study's night-light maps is one of them: it misses blue "
                    "and violet light.",
         "sources": ["kyba-2023", "noirlab-2023", "falchi-2016"],
         "quotes": ["kyba-rate", "kyba-years", "noirlab-child", "noirlab-where", "noirlab-developing", "noirlab-satellites",
@@ -1026,16 +1186,19 @@ EFFECTS = {
                    "began; when Orion's belt could not be seen, work in the fields stopped, and its rising in the morning sky in "
                    "December began the farming year. Around Mount Timau, local people know when to start planting by watching "
                    "four stars they call Kuaha'in rise, thought to be Capella, Betelgeuse, Sirius and Procyon. Star knowledge "
-                   "like this is fading in places: among the Mandar of Sulawesi, younger fishermen no longer steer by star patterns. None "
-                   "of these sources blames light pollution for that.",
-        "sources": ["daldjoeni-1987", "brin-wibowo-2025", "bucur-2022"],
+                   "like this is fading in places: the ten stars and star patterns that Mandar seafarers of West Sulawesi "
+                   "steered by are now unknown to most young Mandar seafarers. None of these sources blames light pollution for "
+                   "that.",
+        "figures": {"mandar_star_patterns": 10}, "written": {"mandar_star_patterns": "ten"},
+        "sources": ["daldjoeni-1987", "brin-wibowo-2025", "rasyid-2021"],
         "quotes": ["java-guide", "java-1855", "java-luku", "java-stars", "java-season", "java-fields", "timau-kuahain",
-                   "timau-kuahain-stars", "mandar-fading", "mandar-where"]},
+                   "timau-kuahain-stars", "mandar-where", "mandar-ten", "mandar-fading"]},
     "street_lighting": {
-        "year": 2024, "figures": {"street_gwh": 3528, "pln_sold_mwh": 306219424},
-        "wording": "Street lights used {gwh:,} GWh of PLN's electricity in {year}, about {share:.1%} of the {total:,.0f} GWh "
-                   "PLN sold.",
-        "sources": ["goodstats-2024", "esdm-statistik-2024"], "quotes": ["pju-gwh", "pju-year", "pju-bps", "pln-sales"]},
+        "year": 2024, "preliminary": True, "figures": {"street_gwh": 3528, "pln_sold_mwh": 306219424},
+        "wording": "Street lights used {gwh:,} GWh of PLN's electricity in {year} (BPS's preliminary figure), about {share:.1%} "
+                   "of the {total:,.0f} GWh PLN sold.",
+        "sources": ["bps-neraca-energi-2025", "esdm-statistik-2024"],
+        "quotes": ["pju-table", "pju-columns", "pju-gwh", "pju-preliminary", "pln-sales"]},
 }
 
 # Falchi et al. 2016, Table 2, Indonesia's row: shares of people and of land under each level of artificial sky glow at
@@ -1064,12 +1227,14 @@ SKY_ATLAS = {
 NYEPI = {
     "figures": {"light_drop_pct": 100, "pln_peak_drop_pct": 35, "pln_2024_forecast_mw": 919, "pln_2024_highest_mw": 1107},
     "light": "close to 100%",
-    # The owner, 6 November 2026: the Hindu day of silence, and PLN's 2024 forecast against the year's peak said instead of the
-    # "around 35%" (the same article's own figures, 919 MW against 1,107 MW, imply about 83%); the 35% stays in figures only.
+    # Both of PLN's statements in the one article, as PLN gave them: the peak falls by about 35% on an average Nyepi, and for
+    # Nyepi 2024 it expected 919 MW against the year's highest by then, 1,107 MW (decisions of 6 November 2026, item 42).
+    # The video and the main page read the three figures below; keep their keys.
     "wording": "On Nyepi, the Hindu day of silence in Bali, the island's light seen from space falls by close to 100%, measured "
-               "against other islands as a yardstick. The power stays on: only street lights go off, usually switched off by the "
-               "local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common agreement. For Nyepi 2024 PLN expected a "
-               "peak of 919 MW, about {share:.0%} of the year's highest peak by then (1,107 MW).",
+               "against other islands as a yardstick. Yet the power is not cut: only street lights go off, usually switched off "
+               "by the local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common "
+               "agreement. PLN says Bali's peak electricity use falls by about 35% on an average Nyepi; for 2024 it expected "
+               "919 MW, against 1,107 MW at the year's highest.",
     "sources": ["karang-2021", "detik-bali-pln-2024"],
     "quotes": ["nyepi-drop", "nyepi-title", "nyepi-crossref-title", "nyepi-authors", "nyepi-pln-drop", "nyepi-pln-who",
                "nyepi-power-on", "nyepi-nusa-penida", "nyepi-2024-forecast", "nyepi-pln-date"],
@@ -1115,14 +1280,58 @@ MOON = {
     "quotes": ["moon-new-unlit", "moon-percent", "moon-reflected", "moon-new-night-side"],
 }
 
-BENCHMARK = {
-    "name": "High Resolution Electricity Access (HREA)", "licence": "CC BY 4.0",
-    "figures": {"version": 1.1, "first_year": 2013, "last_year": 2020, "countries": 115},
-    "wording": "HREA estimates how likely each settlement is to have electricity, by comparing its night-time light with "
-               "matched uninhabited land, night after night through the year. It covers 2013-2020 for 115 countries that were "
-               "not fully electrified by 2015, Indonesia among them, and is free to reuse (CC BY 4.0).",
-    "sources": ["hrea", "hrea-catalog"],
-    "quotes": ["hrea-years", "hrea-version", "hrea-licence", "hrea-paper", "hrea-lightscore", "hrea-indonesia"],
+# When the satellites pass over: the main page's "about half past one", in NASA's words
+OVERPASS = {
+    "wording": "Suomi NPP, whose VIIRS instrument has the day-night band that sees lights at night, flies over any given point on "
+               "Earth's surface twice each day, at roughly 1:30 a.m. and 1:30 p.m.",
+    "source": "nasa-eo-night-lights-2012", "quotes": ["eo-overpass", "eo-npp", "eo-viirs"]}
+
+# The data service behind Gibson et al.'s night lights (the technical page's comparison with them), in its own notice: since
+# 1 June 2026 programmatic access is for paid subscribers only, and other access needs a free account
+EOG_ACCESS = {
+    "since": "1 June 2026",
+    "wording": "Since 1 June 2026, the Earth Observation Group has limited programmatic access to its data to paid subscribers; "
+               "other access needs a free account.",
+    "source": "eog-register", "quotes": ["eog-paid", "eog-free-account", "eog-fee"]}
+
+# Earlier work the technical page engages, each finding as its paper gives it. The page writes its own sentences from these
+# figures and fields; each wording says the same in full.
+PRIOR_WORK = {
+    "kyba_2017": {
+        "years": "2012-2016", "month": "October",
+        "figures": {"lit_area_pct_yr": 2.2, "radiance_pct_yr": 1.8, "stable_pct_yr": 2.2, "threshold_nw": 5,
+                    "rho_levels": 0.85, "rho_change": 0.17},
+        "wording": "Measured with the VIIRS day-night band, Earth's artificially lit outdoor area grew by 2.2% a year from 2012 to "
+                   "2016, its total light by 1.8% a year, and areas lit throughout brightened by 2.2% a year; with few exceptions, "
+                   "lighting grew throughout South America, Africa and Asia. The rates compare the cloud-free composites of October "
+                   "2012 and October 2016, counting light above 5 nW/cm²/sr. Across countries, total light ranked closely with GDP "
+                   "(Spearman 0.85), but the change in light only loosely with the change in GDP (0.17).",
+        "source": "kyba-2017",
+        "quotes": ["kyba17-radiometer", "kyba17-viirs", "kyba17-growth", "kyba17-asia", "kyba17-threshold", "kyba17-cut",
+                   "kyba17-october", "kyba17-annual", "kyba17-levels", "kyba17-change"]},
+    "duriscoe_2018": {
+        "figures": {"sites": 24},
+        "wording": "A simplified model of sky glow, for the brightness averaged over the whole sky, sums the satellite's upward light "
+                   "around a place, weighted by distance, and is calibrated against all-sky camera measurements at 24 sites in the "
+                   "western United States, with an excellent correlation. It works best in protected areas far from major cities, "
+                   "and a switch to white LEDs may make it under-predict the glow at sites far from the lights.",
+        "source": "duriscoe-2018",
+        "quotes": ["duriscoe-method", "duriscoe-hemisphere", "duriscoe-camera", "duriscoe-sites", "duriscoe-west", "duriscoe-best",
+                   "duriscoe-led"]},
+    "prastyo_2019": {
+        "years": "2013-2017",
+        "figures": {"bosscha_km": 20, "timau_km": 90},
+        "wording": "Mapped from VIIRS day-night band images within 20 km of the Bosscha Observatory and 90 km of Timau from 2013 to "
+                   "2017, the brighter classes of light spread to the south of Bosscha, towards Bandung, while Timau's sky "
+                   "was still relatively ideal for observing, with the direction of Kupang to be watched.",
+        "source": "prastyo-2019", "quotes": ["prastyo-area", "prastyo-south", "prastyo-timau"]},
+    "rossi_hansberg_2025": {
+        "from_year": 2012,
+        "figures": {"r2_levels": 0.92, "r2_changes": 0.62},
+        "wording": "A random-forest model, trained on local and national GDP and fed many indicators besides population and night "
+                   "lights, estimates GDP every year from 2012 on a global grid; on regions left out of its training, it reaches R² "
+                   "above 0.92 for GDP levels and above 0.62 for yearly changes.",
+        "source": "rossi-hansberg-2025", "quotes": ["rh-grid", "rh-r2", "rh-indicators", "rh-wp"]},
 }
 
 # Plain meanings of the units the facts use, each from a source.
@@ -1141,8 +1350,8 @@ GLOSSARY = {
 
 GROUPS = {"indonesia_rules": INDONESIA_RULES, "bosscha": BOSSCHA, "timau": TIMAU, "laws_abroad": LAWS_ABROAD,
           "darksky": DARKSKY, "effects": EFFECTS, "sky_atlas": SKY_ATLAS, "nyepi": NYEPI,
-          "electrification": ELECTRIFICATION, "boats": BOATS, "benchmark": BENCHMARK, "glossary": GLOSSARY,
-          "industry": INDUSTRY, "moon": MOON}
+          "electrification": ELECTRIFICATION, "boats": BOATS, "glossary": GLOSSARY,
+          "industry": INDUSTRY, "moon": MOON, "overpass": OVERPASS, "eog_access": EOG_ACCESS, "prior_work": PRIOR_WORK}
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -1286,9 +1495,7 @@ def main() -> None:
 
     sf = EFFECTS["stars_fading"]
     effects["stars_fading"]["wording"] = sf["wording"].format(kept=sf["figures"]["stars_at_18"] / sf["figures"]["stars_at_birth"])
-    ny = NYEPI["figures"]
     nyepi = _resolve(NYEPI)
-    nyepi["wording"] = NYEPI["wording"].format(share=ny["pln_2024_forecast_mw"] / ny["pln_2024_highest_mw"])
 
     b = BOATS["figures"]
     ratio = b["dark_moon_boats"] / b["bright_moon_boats"]
@@ -1309,7 +1516,9 @@ def main() -> None:
         "boats": boats,
         "industry": _resolve(INDUSTRY),
         "moon": _resolve(MOON),
-        "benchmark": _resolve(BENCHMARK),
+        "overpass": _resolve(OVERPASS),
+        "eog_access": _resolve(EOG_ACCESS),
+        "prior_work": _resolve(PRIOR_WORK),
         "glossary": _resolve(GLOSSARY),
         "sources": SOURCES,
     }

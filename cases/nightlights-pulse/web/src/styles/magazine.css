@@ -131,3 +131,39 @@
 
 /* on a phone the figures give their padding back to the picture */
 @media (max-width: 48rem) { .mag .pfig { padding: 12px 12px 10px; } }
+
+/* ── what the light does: one line per finding, and the two shares as dots ─────────────────────────────────── */
+.mag ul.harmlist { padding-left: 1.2rem; margin: 0 0 1.2rem; display: grid; gap: 0.55rem; }
+.mag ul.harmlist li b { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; }
+
+/* the link on to the technical page's detail, at the end of a part */
+.mag p.onward-in { font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; margin: 0.8rem 0 0; }
+
+/* ── one lamp, three rules ──────────────────────────────────────────────────────────────────────────────────── */
+.rules3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 3vw, 24px); font-family: "IBM Plex Sans", sans-serif; margin: 0.4rem 0 0.2rem; }
+.rules3 svg { display: block; width: 100%; max-width: 10rem; height: auto; }
+.rules3 b { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(0.92rem, 0.8rem + 0.5vw, 1.1rem); line-height: 1.2; color: var(--ink); margin-top: 6px; }
+.rules3 .nt { display: block; font-size: 0.8rem; line-height: 1.35; color: var(--ink-muted); margin-top: 2px; }
+@media (max-width: 30rem) {
+  .rules3 { grid-template-columns: 1fr; }
+  .rules3 > div { display: grid; grid-template-columns: 5rem 1fr; gap: 0 12px; align-items: center; }
+  .rules3 > div > svg { grid-row: 1 / span 2; }
+  .rules3 > div > b { grid-column: 2; margin-top: 0; }
+  .rules3 > div > .nt { grid-column: 2; }
+}
+.chart .lr-ground { stroke: var(--hairline); stroke-width: 2; }
+.chart .lr-pole { fill: none; stroke: color-mix(in srgb, var(--ink-muted) 85%, var(--surface)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart .lr-head { fill: var(--ink); }
+.chart .lr-head.dim { fill: color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); }
+.chart .lr-cone { fill: color-mix(in srgb, var(--ink) 38%, transparent); }
+.chart .lr-cone.warm { fill: color-mix(in srgb, var(--light) 55%, transparent); }
+.chart .lr-star { fill: var(--ink); opacity: 0.75; }
+.chart .lr-star.big { opacity: 1; }
+
+/* ── the finder's card opens on the page's question, answered for the regency ──────────────────────────────────── */
+.mag .fc-answer { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--hairline); border-left: 3px solid var(--light); border-radius: 6px; background: var(--ground); }
+.mag .fc-answer.no { border-left-color: var(--ink-muted); }
+.mag .fc-answer.unsure { border-left-color: var(--hairline); }
+.col .fd-card .fc-answer p { margin: 0; }
+.col .fd-card p.fc-q { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.col .fd-card p.fc-a { font-size: 1rem; line-height: 1.5; color: var(--ink); }

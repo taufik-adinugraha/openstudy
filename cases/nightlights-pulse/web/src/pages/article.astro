@@ -13,6 +13,7 @@
 import "../styles/tokens.css";
 import "../styles/case.css";
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
@@ -49,14 +50,9 @@ const CH = P.change, JV = P.java;
 // Java's share of the land and of the light on one full-area base (pipeline/plain_extract.py: the regencies' own outlines,
 // equal-area); JV's grid shares count only the squares the satellite saw clearly, which favours less-cloudy Java.
 const JL = P.java.land;
-// The trend averaged over each whole year, and each year's change on the year before: the years it fell, and the years it
-// held still (within half a percent either way). The current year is left out until it is complete.
-const YEARS_TR = Object.entries(P.national.reduce((o: any, x: any) => ((o[x.m.slice(0, 4)] ??= []).push(x.tr), o), {}))
-  .filter(([, v]: any) => v.length === 12).map(([y, v]: any) => ({ y, avg: v.reduce((a: number, b: number) => a + b, 0) / v.length }));
-const YCH = YEARS_TR.slice(1).map((r, i) => ({ y: r.y, pct: (r.avg / YEARS_TR[i].avg - 1) * 100 }));
-const DIPS = YCH.filter((r) => r.pct < -0.5), FLATS = YCH.filter((r) => Math.abs(r.pct) <= 0.5);
-const YEARLY_SAID = [DIPS.length ? `it dipped in ${join(DIPS.map((r) => `${r.y} (${spct(r.pct, 1)})`))}` : "",
-  FLATS.length ? `held still in ${join(FLATS.map((r) => `${r.y} (${spct(r.pct, 1)})`))}` : ""].filter(Boolean).join(" and ");
+// Single years are not read: the year-to-year steps follow the clouds (section 2, with the measured steps against how much
+// of the country the satellite saw). Said once wherever the yearly rate is given.
+const ROUGH = "Single years are rough, because cloud hides a different part of the country each year";
 const FIRST = mlabel(P.firstMonth), LAST = mlabel(P.latestMonth), Y0 = P.firstMonth.slice(0, 4);
 const COV_LAST = P.national[P.national.length - 1].cov, COV_MAX = Math.max(...P.national.map((x) => x.cov));
 const lastIsClearest = COV_LAST === COV_MAX;
@@ -81,6 +77,34 @@ const FELL_SAID = fellAlone
 const Y2020_SAID = together2020
   ? `In ${y2020.year}, BPS's real GDP fell by ${pc(Math.abs(y2020.bps), 1)} and measured light by ${pc(Math.abs(y2020.lights), 1)}, almost exactly together. But coverage fell that year too, so the agreement cannot be read as the satellite seeing the recession: the signal and the cloud moved the same way and cannot be separated.`
   : "";
+
+// ── how the trend and the growth rates are made (section 1) ──────────────────────────────────────────────────────────
+// The seasonal adjustment's weights as the run recorded them (article.json deseason.weights: full weight from a coverage of
+// 0.6, none below 5%, and a month below 30% flagged as low-coverage), the regency rates' window (revamp.json growth.window),
+// and the share of regency-months filled from the trend. The trend smoother's half-width, in months, is held by no record:
+// it is read from the code that fits it, at build time, and the sentence goes without it if the code cannot be read.
+const WTS = String(A.deseason.weights ?? "");
+const W_FULL = Number((WTS.match(/coverage\/(\d*\.?\d+)/) ?? [])[1]);
+const W_ZERO = Number((WTS.match(/zero below (\d*\.?\d+)%/) ?? [])[1]);
+const COV_OK = Number((WTS.match(/flag < (\d*\.?\d+)%/) ?? [])[1]);
+const WEIGHT_SAID = Number.isFinite(W_FULL) && Number.isFinite(W_ZERO)
+  ? `Each month counts by its coverage: fully from ${pc(W_FULL)}, less below that, in proportion to the square of its coverage, and not at all below ${W_ZERO}%.`
+  : "Each month counts by its coverage.";
+// internal-ok: the code is read at build time for one setting; its file name is never shown to a reader
+const MODELS_SRC = (() => { try { return readFileSync("../pipeline/models.py", "utf8"); } catch { return ""; } })();
+const TREND_HALF = Number((MODELS_SRC.match(/^BW = (\d+(?:\.\d+)?)/m) ?? [])[1]);
+const TREND_HALF_SAID = Number.isFinite(TREND_HALF) && TREND_HALF > 0 ? `, within ${word(TREND_HALF)} months either side, or wider where few months were seen` : "";
+const KEPT_SAID = Number.isFinite(COV_OK)
+  ? `A regency's rate is used only where its coverage was at least ${COV_OK}% in at least ${CH.well_observed_months} of those months: in ${int(G.regencies)} of the ${int(G.all_regencies.n)} regencies and cities.`
+  : `A regency's rate is used only where the satellite saw it clearly in at least ${CH.well_observed_months} of those months: in ${int(G.regencies)} of the ${int(G.all_regencies.n)} regencies and cities.`;
+
+// ── earlier work (context.json prior_work), each finding as its paper gives it ──────────────────────────────────────────
+const PW = CX.prior_work, KY = PW.kyba_2017, DU = PW.duriscoe_2018, PR = PW.prastyo_2019, RH = PW.rossi_hansberg_2025;
+const [KY_Y0, KY_Y1] = KY.years.split("-"), [PR_Y0, PR_Y1] = PR.years.split("-");
+// a paper named as the subject of a sentence, from its source record: "Kyba et al. (2017)"
+const named = (id) => cite(SRC[id]).replace(/ ((?:19|20)\d\d)$/, " ($1)");
+// the data service behind Gibson et al.'s night lights, in its own notice
+const EOG = CX.eog_access;
 
 // ── light and the economy ─────────────────────────────────────────────────────────────────────────────────────────
 const last = A.levels[A.levels.length - 1];
@@ -121,6 +145,9 @@ const javaOut = outJava / outAll;
 
 // ── people where no light is seen ─────────────────────────────────────────────────────────────────────────────────
 const D = RV.people_dark, E = CX.electrification, HL = D.highlands;
+// the count's whole range: the three maps of where people live, and two fixed levels of where "no light" begins
+const DARK_SHARES = [D.share, D.share_ghs, D.share_hrsl, D.share_at_0_5nW, D.share_at_1_0nW];
+const DARK_LO = Math.min(...DARK_SHARES), DARK_HI = Math.max(...DARK_SHARES);
 const LOW = D.lowest_electricity.slice(0, 3);
 const KITS_Q = E.figures.solar_kit_households_q3;
 const PROV = [...D.provinces].sort((a, b) => b.dark_share - a.dark_share);
@@ -130,20 +157,23 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
 // ── light with no one under it ────────────────────────────────────────────────────────────────────────────────────
 const FL = A.flares;
-const WO = Object.values(RR).filter((e: any) => e.well_observed && e.growth_pct_yr != null) as any[];
-// The money test without its one outlier: R² of light growth on economic growth (a straight line through the regencies'
-// published rates, as the study fits it) once Central Halmahera, where nickel made both soar, is left out.
-const R2_OF = (rows: any[]) => {
-  const xs = rows.map((e) => e.gdp_pct_yr), ys = rows.map((e) => e.growth_pct_yr), n = rows.length;
-  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
-  const sxy = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0), syy = ys.reduce((a, y) => a + (y - my) ** 2, 0);
-  return (sxy * sxy) / (sxx * syy);
-};
-const HT = WO.find((e) => e.name === "Halmahera Tengah");
-const R2_NO_HT = R2_OF(WO.filter((e) => e.gdp_pct_yr != null && e !== HT));
-// PLN's forecast of Bali's peak on Nyepi 2024 against the year's highest peak (said instead of the "around 35%")
-const PLN_PEAK = CX.nyepi.figures.pln_2024_forecast_mw / CX.nyepi.figures.pln_2024_highest_mw;
-const FAST = [...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr);
+// How much of the light is gas flames depends on how wide a ring round each flare is counted as its light: the record keeps
+// the share for a narrower and a wider ring beside the one used. And the flare sites come from a survey whose years are in
+// its own title, so a flare first lit after its last year is not removed from the light record.
+const FL_RINGS = [FL.national_share_15km, FL.national_share, FL.national_share_5km];
+const FL_LO = Math.min(...FL_RINGS), FL_HI = Math.max(...FL_RINGS);
+const [FL_Y0, FL_Y1] = (String(FL.source).match(/((?:19|20)\d\d)\D((?:19|20)\d\d)/) ?? []).slice(1);
+const WO =Object.values(RR).filter((e: any) => e.well_observed && e.growth_pct_yr != null) as any[];
+// The money test without its one outlier: R² of light growth on economic growth once the fastest-brightening regency,
+// Central Halmahera, where nickel made both soar, is left out. The record holds it (revamp_growth.py runs the fit on the
+// slopes of the logarithm, the *_log_yr fields; the *_pct_yr fields are true percentages, for printing).
+const HT = WO.find((e) => e.code === G.fastest.code);
+const R2_NO_HT = G.r2.gdp_without_fastest;
+// Central Halmahera's economy and light in the last year against the first, as times, from the study's yearly record
+const HTC = CAL.scatter.points.find((p: any) => p.code === HT.code);
+const HT_Y0 = CAL.scatter.years[0], HT_Y1 = CAL.scatter.years.at(-1);
+const HT_GDP_TIMES = Math.exp(HTC.y.at(-1) - HTC.y[0]), HT_LIGHT_TIMES = Math.exp(HTC.x.at(-1) - HTC.x[0]);
+const FAST =[...WO].sort((a, b) => b.growth_pct_yr - a.growth_pct_yr);
 const SEA = RV.sea, BOATS = CX.boats;
 
 // ── the sky ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -152,7 +182,16 @@ const LVL = { polluted: ATF.polluted_above / ATF.natural, mw_lost: ATF.milky_way
 const SK = RV.sky, [SY0, SY1] = SK.years;
 const M0 = SK.people[`model_${SY0}`], M1 = SK.people[`model_${SY1}`], MN = SK.people[`model_${SY1}_noaa20`], AP = SK.people[`atlas_${SY0}`];
 const TIM = SK.sites.Timau, BOS = SK.sites.Bosscha;
-const CK = Object.fromEntries(RV.checks.map((c) => [c.id, c]));
+// The sky over the two observatories as meters on the ground read it, quoted from the two papers (context.json), and how far
+// the map's reading at Bosscha sits from the meters' two averages, in magnitudes (a positive gap: the map reads darker)
+const TIM_M = CX.timau.sky, BOS_M = CX.bosscha.sky;
+const BOS_GAPS = [BOS[`${SY1}_mag`] - BOS_M.figures.after_midnight_mag, BOS[`${SY1}_mag`] - BOS_M.figures.before_midnight_mag]
+  .sort((a, b) => a - b);
+// Like for like on the study's own map: the share of Indonesians under a polluted sky (the record's "8%" level) in both
+// years; and the brightest level, where eyes cannot adapt to the dark, on the study's map and on the atlas, both read with
+// the study's map of where people live
+const POLL0 = M0["8%"], POLL1 = M1["8%"];
+const CK =Object.fromEntries(RV.checks.map((c) => [c.id, c]));
 const C3_MAX = Number(CK["C-R3"].pass_mark.match(/[\d.]+/)[0]);
 const C5 = CK["C-R5"].pass_mark.match(/\d+\.\d+/g);
 const SF = CX.effects.stars_fading;
@@ -162,8 +201,25 @@ const NAT_MAG = CX.glossary.sky_brightness.figures.natural_mag;
 const magOf = (ratio) => NAT_MAG - 2.5 * Math.log10(1 + ratio);
 
 // ── Nyepi ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-const NY = RV.nyepi, NYC = CX.nyepi;
+const NY = RV.nyepi, NYC = CX.nyepi, NYF = NYC.figures;
+// the record's wording after its first sentence: the power is not cut, and PLN's two statements
 const NY_REST = NYC.wording.split(/(?<=\.) (?=[A-Z])/).slice(1).join(" ");
+// The neighbours across the straits, year by year: the clear years in which at least one of them could be measured, those in
+// which neither could, and the years that rest on a single pair of nights
+const NCY = NY.controls_by_year ?? {};
+const CTRL_YEARS = NY.usable_years.filter((y) => Object.values(NCY[y] ?? {}).some((v) => v != null));
+const NO_CTRL_YEARS = NY.usable_years.filter((y) => !CTRL_YEARS.includes(y));
+const ONE_PAIR = NY.usable_years.filter((y) => (NY.pairs_by_year ?? {})[y] === 1);
+const sameYears = (a, b) => a.length === b.length && a.every((y) => b.includes(y));
+const NEIGHBOURS_SAID = [
+  `A neighbour, Lombok or East Java's coast, could be measured in ${word(CTRL_YEARS.length)} of those years, and stayed between ${pc(NY.controls_min)} and ${pc(NY.controls_max)} of its own nights.`,
+  NO_CTRL_YEARS.length ? `In ${join(NO_CTRL_YEARS.map(String))} neither could be measured${ONE_PAIR.length && sameYears(ONE_PAIR, NO_CTRL_YEARS) ? `, and ${NO_CTRL_YEARS.length === 1 ? "that year rests" : "those years rest"} on a single pair of nights` : ""}.` : "",
+  ONE_PAIR.length && !sameYears(ONE_PAIR, NO_CTRL_YEARS) ? `${join(ONE_PAIR.map(String))} ${ONE_PAIR.length === 1 ? "rests" : "rest"} on a single pair of nights.` : "",
+].filter(Boolean).join(" ");
+// PLN's two statements in one article: the average fall on Nyepi, and one year's forecast against that year's highest by
+// then (the forecast's year is read from the record's own key, pln_<year>_forecast_mw)
+const PLN_YEAR = (Object.keys(NYF).join(" ").match(/pln_(\d{4})_forecast_mw/) ?? [])[1];
+const PLN_SAID = `PLN says Bali's peak electricity use falls by about ${NYF.pln_peak_drop_pct}% on an average Nyepi; for ${PLN_YEAR} it expected ${int(NYF[`pln_${PLN_YEAR}_forecast_mw`])} MW, against ${int(NYF[`pln_${PLN_YEAR}_highest_mw`])} MW at the year's highest`;
 
 // ── where to see the stars ────────────────────────────────────────────────────────────────────────────────────────
 const DS = RV.darksky, DSS = DS.summary;
@@ -178,41 +234,125 @@ const LEVEL_ROWS = [["A sky where the Milky Way shows clearly", "milky_way"], ["
 
 // ── rules ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const IR = CX.indonesia_rules;
+// The dated rules and events around the two observatories, in order: each from its record, with its sources (the main page's
+// "The rules in full, with dates" links here)
+const TL = [
+  { date: IR.west_java_2016.enacted, text: IR.west_java_2016.wording, src: IR.west_java_2016.sources },
+  { date: IR.presidential_2018.enacted, text: IR.presidential_2018.wording, src: IR.presidential_2018.sources },
+  { date: CX.timau.park.announced, text: CX.timau.park.wording, src: CX.timau.park.sources },
+  { date: CX.bosscha.searchlights_2024.night, text: CX.bosscha.searchlights_2024.wording, src: [CX.bosscha.searchlights_2024.source] },
+  { date: IR.west_bandung_2024.enacted, text: IR.west_bandung_2024.wording, src: [IR.west_bandung_2024.source] },
+  { date: IR.west_bandung_promise.date, text: IR.west_bandung_promise.wording, src: [IR.west_bandung_promise.source] },
+  { date: CX.timau.telescope.first_light, text: CX.timau.telescope.wording, src: CX.timau.telescope.sources },
+].map((t) => ({ ...t, t: Date.parse(t.date) || 0 })).sort((a, b) => a.t - b.t);
 const ABROAD = [...CX.laws_abroad].sort((a, b) => a.year - b.year);
 const DSK = CX.darksky;
 const FX = [["Sea turtles", CX.effects.turtles], ["Insects", CX.effects.insects], ["Night pollinators", CX.effects.pollination],
   ["Corals", CX.effects.coral], ["People", CX.effects.health], ["The stars as a calendar", CX.effects.star_lore]];
 
-// ── the checks, in the main page's order ──────────────────────────────────────────────────────────────────────────
+// ── the plans, and when they were written ─────────────────────────────────────────────────────────────────────────
+// Two plans set the checks: the August 2026 plan (checks 8 to 11) and the October 2026 plan (checks 1 to 7). When each was
+// first committed, and when the record of each plan's results was, is read from git at build time, as the "Built" line is
+// (the build runs in the case's web folder). If git cannot say, the times are left out.
+const REPO = OPS.report.repo;
+const PLAN_AUG = { rel: "../../../docs/spec-nightlights-pulse.html", path: "docs/spec-nightlights-pulse.html" };
+const PLAN_OCT = { rel: "../spec/revamp-2026-10.md", path: "cases/nightlights-pulse/spec/revamp-2026-10.md" };
+const gitOut = (args) => { try { return execSync(`git ${args}`, { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return ""; } };
+// a file's first commit, as the committer's own clock read it: { day: "2026-10-17", hm: "09:20", zone: "+07:00" }
+const firstCommit = (rel) => {
+  const iso = gitOut(`log --diff-filter=A --format=%cI -- ${rel}`).split("\n").filter((l) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(l)).at(-1);
+  return iso ? { day: iso.slice(0, 10), hm: iso.slice(11, 16), zone: iso.slice(19) } : null;
+};
+const AUG_AT = firstCommit(PLAN_AUG.rel), OCT_AT = firstCommit(PLAN_OCT.rel);
+const OCT_RESULTS_AT = firstCommit("src/data/revamp.json"), AUG_RESULTS_AT = firstCommit("src/data/article.json");
+const zoneSaid = (z) => (z === "+07:00" ? "Jakarta time" : `UTC${z}`);
+// The August plan's own words for the two checks no record holds a result for (read from the plan at build time)
+const PLAN_AUG_HTML = (() => { try { return readFileSync(PLAN_AUG.rel, "utf8"); } catch { return ""; } })();
+const planGate = (id) => (PLAN_AUG_HTML.match(new RegExp(`<b>${id} — [^<]*</b>([^<]*)`)) ?? [])[1] ?? "";
+const GA4_MARKS = [...planGate("G-A4").matchAll(/≥\s*(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+// how checks 8 and 9 were run differently from the plan: the record's own notes give the planned windows
+const GA1_PLANNED_FROM = (String(GA1.note).match(/spec says ((?:19|20)\d\d)/) ?? [])[1];
+const GA2_PLANNED = (String(GA2.note).match(/((?:19|20)\d\d)\D((?:19|20)\d\d) rolling/) ?? []).slice(1);
+// what the record says about two of check 10's four events: the fall in the pandemic year cannot be told apart from cloud
+// (section 2), and how much Ramadan moves the national light (plain.json, the seasonal adjustment's Ramadan term)
+const KNOWN_SAID = [together2020 ? `the record cannot tell the fall in ${y2020.year} apart from cloud (section 2)` : "",
+  P.ramadan ? `Ramadan moves the national light by ${spct(P.ramadan.national_pct, 1)}` : ""].filter(Boolean);
+
+// ── the checks, in the main page's order; the August plan's two unreported checks last ────────────────────────────
 const CHECKS = [
-  { name: "Dark regencies are where homes lack electricity", mark: CK["C-R1"].pass_mark, res: `ρ ${f(CK["C-R1"].result, 2)}`, ok: CK["C-R1"].verdict === "pass", at: "#dark" },
-  { name: "Dark provinces are where homes are not on PLN", mark: CK["C-R2"].pass_mark, res: `ρ ${f(CK["C-R2"].result, 2)}`, ok: CK["C-R2"].verdict === "pass", at: "#dark" },
-  { name: "The count holds with another population map", mark: CK["C-R3"].pass_mark, res: `${f(CK["C-R3"].result, 1)} points apart; rankings at ρ ${f(CK["C-R3"].result_rho, 2)}`, ok: CK["C-R3"].verdict === "pass", at: "#dark" },
-  { name: "More people explain more light", mark: CK["C-R4"].pass_mark, res: `R² ${f(CK["C-R4"].result, 3)} (economic growth ${f(CK["C-R4"].result_gdp, 3)})`, ok: CK["C-R4"].verdict === "pass", at: "#richer" },
-  { name: "The sky map matches the atlas where it was not fitted", mark: CK["C-R5"].pass_mark, res: `median ${f(CK["C-R5"].result, 2)}, 90th percentile ${f(CK["C-R5"].result_p90, 2)} mag/arcsec²`, ok: CK["C-R5"].verdict === "pass", at: "#sky" },
-  { name: "The sky map agrees with astronomers' measurements", mark: CK["C-R6"].pass_mark, res: `Timau ${f(CK["C-R6"].result, 2)} mag/arcsec² darker`, ok: CK["C-R6"].verdict === "pass", at: "#sky" },
-  { name: "Bali goes dark on Nyepi, its neighbours do not", mark: CK["C-R7"].pass_mark, res: `Bali at most ${f(NY.bali_ratio_max, 3)}; neighbours ${f(NY.controls_min, 2)} to ${f(NY.controls_max, 2)}`, ok: CK["C-R7"].verdict === "pass", at: "#nyepi" },
-  { name: "Light shows where the economy is", mark: `R² at least ${f(GA1.threshold, 2)} in every year`, res: `lowest R² ${f(GA1.min_r2, 3)}`, ok: GA1.pass, at: "#richer" },
-  { name: "Growth in light tracks growth in the economy", mark: `the light's forecast beats repeating last year's growth in at least ${pc(GA2.threshold)} of provinces`, res: `${pc(GA2.prov_win_rate)} of provinces`, ok: GA2.pass, at: "#richer" },
+  { name: "Regencies with more people in the dark tend to have fewer homes with electricity", mark: CK["C-R1"].pass_mark, res: `ρ ${f(CK["C-R1"].result, 2)}`, ok: CK["C-R1"].verdict === "pass", at: "#dark", plan: OCT_AT, p: "oct" },
+  { name: "Provinces with more people in the dark tend to have fewer homes on PLN", mark: CK["C-R2"].pass_mark, res: `ρ ${f(CK["C-R2"].result, 2)}`, ok: CK["C-R2"].verdict === "pass", at: "#dark", plan: OCT_AT, p: "oct" },
+  { name: "The count holds with another population map", mark: CK["C-R3"].pass_mark, res: `${f(CK["C-R3"].result, 1)} points apart; rankings at ρ ${f(CK["C-R3"].result_rho, 2)}`, ok: CK["C-R3"].verdict === "pass", at: "#dark", plan: OCT_AT, p: "oct" },
+  { name: "More people explain more light", mark: CK["C-R4"].pass_mark, res: `R² ${f(CK["C-R4"].result, 3)} (economic growth ${f(CK["C-R4"].result_gdp, 3)})`, ok: CK["C-R4"].verdict === "pass", at: "#richer", plan: OCT_AT, p: "oct" },
+  { name: "The sky map matches the atlas where it was not fitted", mark: CK["C-R5"].pass_mark, res: `median ${f(CK["C-R5"].result, 2)}, 90th percentile ${f(CK["C-R5"].result_p90, 2)} mag/arcsec²`, ok: CK["C-R5"].verdict === "pass", at: "#sky", plan: OCT_AT, p: "oct" },
+  { id: "C-R6", name: "The sky map puts Timau far darker than Bosscha, as meters do", mark: CK["C-R6"].pass_mark, res: `Timau ${f(CK["C-R6"].result, 2)} mag/arcsec² darker`, ok: CK["C-R6"].verdict === "pass", at: "#sky", plan: OCT_AT, p: "oct" },
+  { name: "Bali goes dark on Nyepi, its neighbours do not", mark: CK["C-R7"].pass_mark, res: `Bali at most ${f(NY.bali_ratio_max, 3)}; neighbours ${f(NY.controls_min, 2)} to ${f(NY.controls_max, 2)}, measured in ${word(CTRL_YEARS.length)} of the ${word(NY.usable_years.length)} years`, ok: CK["C-R7"].verdict === "pass", at: "#nyepi", plan: OCT_AT, p: "oct" },
+  { name: "Light shows where the economy is", mark: `R² at least ${f(GA1.threshold, 2)} in every year`, res: `lowest R² ${f(GA1.min_r2, 3)}`, ok: GA1.pass, id: "G-A1", at: "#richer", plan: AUG_AT, p: "aug" },
+  { name: "Growth in light tracks growth in the economy", mark: `the light's forecast beats repeating last year's growth in at least ${pc(GA2.threshold)} of provinces`, res: `${pc(GA2.prov_win_rate)} of provinces`, ok: GA2.pass, id: "G-A2", at: "#richer", plan: AUG_AT, p: "aug" },
+  { name: "The record shows known events: the pandemic's fall and recovery, Morowali's smelters, the building of the new capital, Ramadan", mark: "each shows in the record unprompted; an absence is a fault until explained",
+    res: `Not scored.${KNOWN_SAID.length ? ` Of its four events, ${join(KNOWN_SAID)}.` : ""}`, ok: null, at: "#brighter", plan: AUG_AT, p: "aug" },
+  { name: "A second light product agrees with this one", mark: GA4_MARKS.length === 2
+      ? `the two satellites' monthly records correlate at least ${f(GA4_MARKS[0], 2)} where they overlap; yearly national totals correlate at least ${f(GA4_MARKS[1], 2)} with a second product`
+      : "the two satellites' monthly records agree where they overlap, and yearly national totals agree with a second product",
+    res: "—", ok: null, at: "#checks", plan: AUG_AT, p: "aug" },
 ];
-const nPass = CHECKS.filter((c) => c.ok).length, nFail = CHECKS.length - nPass;
+const nPass = CHECKS.filter((c) => c.ok === true).length, nFail = CHECKS.filter((c) => c.ok === false).length;
+const nNotRun = CHECKS.filter((c) => c.ok == null).length;
+const CHECKS_SAID = `${Word(nPass)} passed, ${word(nFail)} failed${nNotRun ? ` and ${word(nNotRun)} ${nNotRun === 1 ? "was" : "were"} not run` : ""}`;
+// a check's number in the table, and the numbers of the checks each plan set ("8 to 11")
+const numOf = (id) => CHECKS.findIndex((c) => c.id === id) + 1;
+const numsOf = (p) => { const ix = CHECKS.map((c, i) => (c.p === p ? i + 1 : 0)).filter(Boolean); return ix.length > 1 ? `${ix[0]} to ${ix.at(-1)}` : String(ix[0] ?? ""); };
+const RUN_SAID = [
+  GA1_PLANNED_FROM ? `Check ${numOf("G-A1")} was planned for every year from ${GA1_PLANNED_FROM} and run for ${GA1.years[0]} to ${GA1.years[1]}, when the monthly record starts.` : "",
+  GA2_PLANNED.length === 2 ? `Check ${numOf("G-A2")} was planned as a rolling test over ${GA2_PLANNED[0]} to ${GA2_PLANNED[1]} and run on one year, ${A.oos.annual.year}.` : "",
+].filter(Boolean).join(" ");
+// Code, data and plan: each plan, the checks it set, when it was first committed and when the record of its results was
+const atSaid = (c, ref) => (!c ? "" : ref && c.day === ref.day ? "the same day" : "on " + said(c.day));
+const PLAN_LINES = [
+  { plan: PLAN_OCT, checks: numsOf("oct"), at: OCT_AT, res: OCT_RESULTS_AT },
+  { plan: PLAN_AUG, checks: numsOf("aug"), at: AUG_AT, res: AUG_RESULTS_AT },
+].map((l) => ({ ...l,
+  when: l.at ? `first committed at ${l.at.hm} ${zoneSaid(l.at.zone)} on ${said(l.at.day)}` : "",
+  after: l.at && l.res ? `the record of their results was first committed at ${l.res.hm} ${atSaid(l.res, l.at)}` : "" }));
+
+// ── faults fixed after first runs: what was wrong, what changed, and by how much ──────────────────────────────────
+// The two found during the October checks are in the plan (spec/revamp-2026-10.md, corrections K1 and K2), with each first
+// run's results kept beside the result (revamp.json first_runs). The two fixed after the first results were published: cities
+// marked by name (article.json levelsFirstRun, replication.json firstRun), and growth rates printed as logarithm slopes.
+const FR = RV.first_runs ?? {};
+const K1_SAID = FR.K1 ? `${FR.K1.fault}, which moved Timau's lead over Bosscha on the map from ${f(FR.K1.first["C-R6"], 2)} to ${f(FR.K1.result["C-R6"], 2)} magnitudes` : "";
+const K2_SAID = FR.K2 ? `${FR.K2.fault}, which moved the share of people where no light is seen from ${pc(FR.K2.first.share, 1)} to ${pc(FR.K2.result.share, 1)}` : "";
+// the largest move of any fit printed here, cities and rural regencies apart, over the yearly levels and the yearly composites
+const movedMost = (now, first, grp) => Math.max(...now.map((r) => {
+  const s = first.find((x) => x.year === r.year);
+  return s ? Math.abs(r[grp].r2 - s[grp].r2) : 0;
+}));
+const CITY_FIX = A.levelsFirstRun && R.firstRun ? {
+  first: A.levelsFirstRun, n: A.cities.n,
+  kota: Math.max(movedMost(A.levels, A.levelsFirstRun.levels, "kota"), movedMost(R.testA, R.firstRun.testA, "kota")),
+  kab: Math.max(movedMost(A.levels, A.levelsFirstRun.levels, "kabupaten"), movedMost(R.testA, R.firstRun.testA, "kabupaten")),
+} : null;
+const CITY_SAID = CITY_FIX ? `Cities were first marked by ${CITY_FIX.first.marker}, which counted ${word(CITY_FIX.first.miscounted.length)} regencies (${join(CITY_FIX.first.miscounted)}) as cities: ${int(CITY_FIX.first.n_cities)} where BPS's codes give ${int(CITY_FIX.n)}. Marked by the codes, the city and rural fits of section 3 moved by at most ${f(CITY_FIX.kota, 4)} in R² for cities and ${f(CITY_FIX.kab, 4)} for rural regencies.` : "";
+// said around the formula, which the markup writes with a superscript
+const UNITS_BEFORE = "Growth rates were first printed as 100 times the slope of the logarithm and called percentages. They are now true percentages,";
+const UNITS_AFTER = `which for fast growth are higher: the typical regency's light grew ${f(G.median_log_yr.light_log_yr, 1)}% a year as first printed and ${f(G.median_pct_yr.light_pct_yr, 1)}% as a true rate, and ${place(HT.name)}'s ${f(HT.growth_log_yr, 1)}% and ${f(HT.growth_pct_yr, 1)}%. The fits are unchanged, since they are run on the slopes.`;
 
 // ── the opening ───────────────────────────────────────────────────────────────────────────────────────────────────
 const BUILT = builtISO();
 const D_FROM = Math.min(Number(Y0), SY0, NY.usable_years[0]);
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${D_FROM} to ${LAST}`;
-const STANDFIRST = `We read NASA's Black Marble night lights for each of Indonesia's ${int(P.n_regencies)} regencies and cities, the areas its provinces are divided into, and asked the questions people ask about them: is the night getting brighter, and is that because people are getting richer; does everyone have electricity; where can the Milky Way still be seen; and what does Bali look like on Nyepi. ${Word(CHECKS.length)} checks, each written down with its pass mark before it ran, test the answers. ${Word(nPass)} passed and ${word(nFail)} failed, and each failure limits what is claimed.`;
+const STANDFIRST = `We read NASA's Black Marble night lights for each of Indonesia's ${int(P.n_regencies)} regencies and cities, the areas its provinces are divided into, and asked the questions people ask about them: is the night getting brighter, and is that because people are getting richer; does everyone have electricity; where can the Milky Way still be seen; and what does Bali look like on Nyepi. ${Word(CHECKS.length)} checks, each written down with its pass mark before it ran, test the answers. ${CHECKS_SAID}, and each failure limits what is claimed.`;
 const GL_WHAT = `The methods and full results behind the story on the main page: the monthly light record from ${FIRST} to ${LAST}, a count of people living where no light is seen, maps of the night sky's brightness in ${SY0} and ${SY1}, Bali's light on Nyepi, the nearest dark sky to every regency, and how the light compares with the economy.`;
 const GL_WHY = "Light at night is the most direct record there is of where people have electricity, and of how much of the night sky they have lost. It is also often offered as a stand-in for the economy: this shows where that works and where it does not.";
 const QA = [
-  { q: QUESTION, a: `In most places, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year on average since ${Y0}${YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and about ${pc(G.share_brightening)} of the ${int(G.regencies)} regencies and cities the satellite saw clearly enough got brighter.` },
-  { q: "Does everyone in Indonesia have electricity?", a: `Officially, almost every home does (${pct(E.figures.ratio_pct, 2)}). Yet about ${mil(D.people, 0)} people, about ${pc(D.share)} of Indonesians, live where the satellite sees no light at night (${pc(D.share_ghs)} to ${pc(D.share_hrsl)} on other maps of where people live). On Java, where nearly every home has power, their lights are too faint, too few, or already off when the satellites pass; in ${place(HL.name)}, ${pct(HL.households_with_electricity_pct, 0)} of homes have electricity and only ${pct(HL.households_with_pln_pct, 0)} are connected to the state power company.` },
+  { q: QUESTION, a: `In most places, yes. Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year on average since ${Y0}, and about ${pc(G.share_brightening)} of the ${int(G.regencies)} regencies and cities the satellite saw clearly enough got brighter. ${ROUGH}, so the study reads the whole record.` },
+  { q: "Does everyone in Indonesia have electricity?", a: `Not quite, and the satellite cannot count who. Officially, ${pct(E.figures.ratio_pct, 2)} of homes have electricity. From space, about ${pc(D.share)} of Indonesians live where no light is seen (${pc(DARK_LO)} to ${pc(DARK_HI)}, depending on the map of where people live and on how faint a light counts). That is not the same as no electricity: ${pc(D.java.share_of_all_dark)} of them live on Java, where nearly every home has power. In ${place(HL.name)} it does mean little power from the grid: only ${pct(HL.households_with_pln_pct, 0)} of homes are on PLN, the state power company.` },
   { q: "Is Indonesia getting brighter because people are getting richer?", a: "Not as far as the light can show. Bigger economies are brighter, but, nickel aside, faster-growing ones did not brighten faster: neither growth in people nor growth in the economy explains which regencies brightened faster." },
-  { q: "Where can I still see the Milky Way?", a: `Often nearby. About ${pc(1 - M1.milky_way_lost)} of Indonesians can still see it from home, at least faintly; for a clear view, 50% have such a sky within about ${f(DSS.milky_way.median_km_by_people, 0)} km. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km.` },
-  { q: "What does Bali look like from space on Nyepi?", a: `It almost vanishes. On Nyepi, the Hindu day of silence in Bali, the island's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night while Lombok and East Java stay lit, and its power stays on: the state power company's forecast for Nyepi in 2024 was about ${pc(PLN_PEAK)} of that year's peak. The dark can come back in a single night.` },
+  { q: "Where can I still see the Milky Way?", a: `Often nearby, on the study's map. About ${pc(1 - M1.milky_way_lost)} of Indonesians can still see it from home, at least faintly; for a clear view, the map puts such a sky within about ${f(DSS.milky_way.median_km_by_people, 0)} km of the centre of their regency or city for 50% of them. A truly dark sky is further: ${pc(DSS.truly_dark.people_within_100km)} have one within 100 km.` },
+  { q: "What does Bali look like from space on Nyepi?", a: `It almost vanishes. On Nyepi, the Hindu day of silence in Bali, the island's light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night, and the power is not cut: ${PLN_SAID}. The dark can come back in a single night.` },
 ];
 const CLOSE_ANSWER = `Indonesia's light at night has grown by about ${f(CH.national_pct, 0)}% a year on average, and as it spreads, the stars fade: about ${pc(M1.milky_way_lost)} of Indonesians can no longer see the Milky Way from home.`;
-const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And its power stays on: PLN's forecast for Nyepi in 2024 was about ${pc(PLN_PEAK)} of that year's peak.`;
+const CLOSE_SILVER = `On Nyepi, Bali almost vanishes from space: its light falls to between ${pc(NY.bali_ratio_min)} and ${pc(NY.bali_ratio_max)} of a normal night. And the power is not cut: ${PLN_SAID}.`;
 
 // ── figures drawn here ────────────────────────────────────────────────────────────────────────────────────────────
 const base0 = P.national[0].tr;
@@ -222,13 +362,19 @@ const natAria = `Indonesia's light at night, month by month from ${FIRST} to ${L
 const natW = monthly(natPts, { W: 640, H: 250, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much of the country the satellite saw clearly, each month", aria: natAria });
 const natN = monthly(natPts, { W: 360, H: 220, l: 40, cls: "k-L", yfmt: (v) => f(v, 0), cov: "how much it saw clearly", aria: natAria });
 
-const scPts = (key) => WO.filter((e) => e[key] != null).map((e) => ({ x: e[key], y: e.growth_pct_yr, emph: e.name === FAST[0].name,
-  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year\n${key === "pop_pct_yr" ? "people" : "economy (real GRDP)"} ${spct(e[key], 1)} a year` }));
-const scPop = scatter(scPts("pop_pct_yr"), { W: 340, H: 300, xmin: -1, xmax: 4, ymin: -32, ymax: 40, xt: [-1, 0, 1, 2, 3, 4], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
-  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "people, a year", ylab: "light, a year", cls: "k-L",
+// Figure 3 plots each regency's slopes of the logarithm (the *_log_yr fields: 100 × the slope a year), the scale the fits are
+// run on, so the R² in each panel belongs to the dots as drawn. The axes are labelled in true percent a year, each label at
+// the slope its rate gives; the tooltips give the true rates.
+const LOGPOS = (p: number) => 100 * Math.log1p(p / 100);            // a true rate, % a year -> 100 × the slope of the logarithm
+const PCTLAB = (v: number) => `${f(100 * Math.expm1(v / 100), 0)}%`;
+const scPts = (key) => WO.filter((e) => e[`${key}_log_yr`] != null).map((e) => ({ x: e[`${key}_log_yr`], y: e.growth_log_yr, emph: e.name === FAST[0].name,
+  tip: `${e.name}, ${e.province}\nlight ${spct(e.growth_pct_yr)} a year\n${key === "pop" ? "people" : "economy (real GRDP)"} ${spct(e[`${key}_pct_yr`], 1)} a year` }));
+const SC_YT = [-20, -10, 0, 10, 20, 30, 40].map(LOGPOS);
+const scPop = scatter(scPts("pop"), { W: 340, H: 300, xmin: LOGPOS(-1), xmax: 4, ymin: -32, ymax: 40, xt: [-1, 0, 1, 2, 3, 4].map(LOGPOS), yt: SC_YT,
+  xfmt: PCTLAB, yfmt: PCTLAB, xlab: "people, a year", ylab: "light, a year", cls: "k-L",
   note: `R² ${f(G.r2.population, 3)}`, aria: `Each regency's light growth against its population growth, ${G.window.population[0]} to ${G.window.population[1]}: no pattern` });
-const scGdp = scatter(scPts("gdp_pct_yr"), { W: 340, H: 300, xmin: -2, xmax: 16, ymin: -32, ymax: 40, xt: [0, 4, 8, 12, 16], yt: [-30, -20, -10, 0, 10, 20, 30, 40],
-  xfmt: (v) => `${f(v, 0)}%`, yfmt: (v) => `${f(v, 0)}%`, xlab: "economy, a year", ylab: "light, a year", cls: "k-L",
+const scGdp = scatter(scPts("gdp"), { W: 340, H: 300, xmin: -2, xmax: 16, ymin: -32, ymax: 40, xt: [0, 4, 8, 12, 16].map(LOGPOS), yt: SC_YT,
+  xfmt: PCTLAB, yfmt: PCTLAB, xlab: "economy, a year", ylab: "light, a year", cls: "k-L",
   note: `R² ${f(G.r2.gdp, 3)}`, aria: `Each regency's light growth against its economic growth, ${G.window.gdp[0]} to ${G.window.gdp[1]}: no clear pattern` });
 
 const provRows = PROV.slice(0, 10).map((p) => ({ label: p.name, v: p.dark_share * 100, lab: `${pc(p.dark_share)} · ${f(p.households_with_pln_pct, 0)}% on PLN`,
@@ -321,7 +467,7 @@ function figProduct() {
     <circle cx="${xs(gi).toFixed(1)}" cy="${gy.toFixed(1)}" r="5" fill="${CORAL}"/>
     <circle cx="${xs(gj).toFixed(1)}" cy="${gy.toFixed(1)}" r="5" fill="${CORAL}"/>
     <line x1="${xs(gi).toFixed(1)}" y1="${(gy - 8).toFixed(1)}" x2="${xs(gi).toFixed(1)}" y2="${(ys(rows[gi].kabupaten.r2) + 8).toFixed(1)}" stroke="${CORAL}" stroke-width="1.3" stroke-dasharray="3 3"/>
-    <text x="${(xs(gj) + 14).toFixed(1)}" y="${(gy + 4).toFixed(1)}" fill="${CORAL}" font-size="11" font-family="var(--font-data)">Gibson 2021 · same years · R² ${GB.kabupaten.r2}</text>
+    <text x="${(xs(gj) + 14).toFixed(1)}" y="${(gy + 4).toFixed(1)}" fill="${CORAL}" font-size="11" font-family="var(--font-data)">Gibson et al. 2019 · same years · R² ${GB.kabupaten.r2}</text>
     <g><circle cx="${W - Rr + 20}" cy="${T + 14}" r="4" fill="${AMBER}"/><text x="${W - Rr + 32}" y="${T + 18}" fill="${MUTED}" font-size="11">rural regencies</text>
        <circle cx="${W - Rr + 20}" cy="${T + 36}" r="4" fill="${TEAL}"/><text x="${W - Rr + 32}" y="${T + 40}" fill="${MUTED}" font-size="11">cities</text>
        <circle cx="${W - Rr + 20}" cy="${T + 58}" r="4" fill="${CORAL}"/><text x="${W - Rr + 32}" y="${T + 62}" fill="${MUTED}" font-size="11">same years,</text>
@@ -439,9 +585,13 @@ const F_LEVELS = figLevels(), F_PRODUCT = figProduct(), F_SCALE = figScale(), F_
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) => [x.q, x.a]), CLOSE_ANSWER, CLOSE_SILVER, AHEAD_SAID, FELL_SAID, Y2020_SAID,
   DARK_ON_PLN, CHECKS.map((c) => [c.name, c.mark, c.res]), FX.map(([, e]) => e.wording), ABROAD.map((a) => a.wording), E.wording, NYC.wording, BOATS.wording,
-  AT.wording, CX.bosscha.sky.wording, DSK.wording, IR.national.wording, IR.west_java_2016.wording, CX.timau.park.wording, SF.wording)
-  // "La Palma", the island in Spain's lighting law, is not the Palma ratio the shared word list matches on its first word
-  .filter((g) => g.term !== "Palma ratio");
+  AT.wording, CX.bosscha.sky.wording, CX.timau.sky.wording, DSK.wording, IR.national.wording, TL.map((t) => t.text), SF.wording, ROUGH, PLN_SAID,
+  RUN_SAID, K1_SAID, K2_SAID, CITY_SAID, UNITS_BEFORE, UNITS_AFTER, NEIGHBOURS_SAID, PLAN_LINES.map((l) => [l.when, l.after]),
+  WEIGHT_SAID, TREND_HALF_SAID, KEPT_SAID)
+  // "La Palma", the island in Spain's lighting law, is not the Palma ratio the shared word list matches on its first word. The
+  // shared entry for "nanometres" explains radio frequencies (GHz), and the one for "NOAA" its El Niño indices: this article
+  // uses neither, so both are left out.
+  .filter((g) => !["Palma ratio", "nm, µm and GHz", "NOAA"].includes(g.term));
 ---
 <html lang="en" data-case="nightlights" data-theme="dark">
   <head>
@@ -518,18 +668,19 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p><b>Data.</b> NASA Black Marble: monthly composites from {FIRST} to {LAST}, yearly composites for {SY0} and {SY1}, and the
           daily nights around Nyepi. BPS population, household electricity and regional GDP; Google Open Buildings; the {AT.data_year} world
           atlas of night-sky brightness, to calibrate a sky map. Every check's pass mark was written down before it ran.</p>
-        <p><b>Findings.</b> Indonesia's light grew by about {f(CH.national_pct, 0)}% a year on average{YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and
-          {" "}{pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got brighter. Neither population
+        <p><b>Findings.</b> Indonesia's light grew by about {f(CH.national_pct, 0)}% a year on average, and
+          {" "}{pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got brighter; {ROUGH[0].toLowerCase()}{ROUGH.slice(1)}. Neither population
           growth (R² {f(G.r2.population, 3)}) nor economic growth (R² {f(G.r2.gdp, 3)}; {f(R2_NO_HT, 3)} without Central Halmahera, where
           nickel made both soar) explains which regencies brightened faster. Light tracks the size of a regency's economy (R² {f(minR2, 2)} to {f(maxR2, 2)} in
           every year) but not its growth: forecasts of growth from the light lost to simply repeating last year's growth. About
-          {" "}{mil(D.people, 1)} people, {pc(D.share, 1)} ({pc(D.share_ghs, 1)} to {pc(D.share_hrsl, 1)} on other population maps), live
-          where no light is seen; dark regencies are where homes lack electricity (rank correlation ρ {f(CK["C-R1"].result, 2)}), and dark
-          provinces where homes are not connected to PLN, the state power company (ρ {f(CK["C-R2"].result, 2)}). On the sky map, the share of Indonesians who cannot see the Milky Way from
+          {" "}{mil(D.people, 1)} people, {pc(D.share, 1)} ({pc(DARK_LO, 1)} to {pc(DARK_HI, 1)}, depending on the map of where people live and
+          on how faint a light counts), live where no light is seen. Regencies with more people in the dark tend to have fewer homes with
+          electricity (rank correlation ρ {f(CK["C-R1"].result, 2)}), and provinces with more people in the dark fewer homes on PLN, the state
+          power company (ρ {f(CK["C-R2"].result, 2)}). On the sky map, the share of Indonesians who cannot see the Milky Way from
           home rose from {pc(M0.milky_way_lost, 1)} in {SY0} to {pc(M1.milky_way_lost, 1)} in {SY1}. On Nyepi, Bali's light fell to
           {" "}{pc(NY.bali_ratio_min, 1)} to {pc(NY.bali_ratio_max, 1)} of nearby clear nights in all {word(NY.usable_years.length)} clear
-          years, while its neighbours stayed lit. For 50% of Indonesians, a sky where the Milky Way shows clearly is within
-          {" "}{f(DSS.milky_way.median_km_by_people, 1)} km.</p>
+          years, and in the {word(CTRL_YEARS.length)} of them in which a neighbour could be measured, it stayed lit. For 50% of Indonesians, the map puts a sky where the
+          Milky Way shows clearly within {f(DSS.milky_way.median_km_by_people, 1)} km of the centre of their regency or city.</p>
         <p><b>Conclusion.</b> Night lights are a good record of where light is and a poor one of why it grew. Read for what they measure,
           they show who lives where no light is seen, how much of the sky is lost, and that a whole island can go dark in a single night.</p>
       </section>
@@ -541,23 +692,36 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <a href="#harm">7 · What the light does</a><a href="#nyepi">8 · Nyepi</a>
         <a href="#find">9 · Where to see the Milky Way</a><a href="#checks">10 · How sure we are</a>
         <a href="#limits">11 · What this does not show</a><a href="#answer">12 · The answer</a>
-        <a href="#refs">Sources</a>
+        <a href="#code">13 · Code, data and plan</a><a href="#refs">Sources</a>
       </nav>
 
       <section id="s1">
         <h2><span class="num">1</span> What the satellites see</h2>
-        <p>Every night, at about half past one, satellites carrying the VIIRS instrument pass over Indonesia and measure its lights. NASA's
+        <p>Every night, at about half past one, satellites carrying the VIIRS instrument pass over Indonesia and measure its lights
+          <span class="srcin">({cites([CX.overpass.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>. NASA's
           Black Marble products clean those measurements of moonlight, cloud, the atmosphere, terrain and stray light. This study uses three
           of them: the monthly composites from {FIRST} ({P.product}) for the light record, the yearly composites for the sky map and the
           people count, and the daily nights for Nyepi (<a href="#ref-roman">Román et al. 2018</a>).</p>
         <p><b>Places.</b> The study reads the light for each of Indonesia's {int(P.n_regencies)} regencies and cities ({int(P.n_kota)} of them
           cities), on geoBoundaries' lines fixed at their 2020 vintage. A crosswalk carries later splits, so a regency divided in two
           (<i>pemekaran</i>) never shows up as growth.</p>
-        <p><b>Flares.</b> {int(FL.n_sites)} persistent gas-flare sites from the VIIRS Nightfire survey, each with a {f(FL.buffer_km, 0)} km
-          buffer, are removed from the light record before any statistic.</p>
+        <p><b>Flares.</b> {int(FL.n_sites)} persistent gas-flare sites from the VIIRS Nightfire survey{FL_Y0 ? ` of ${FL_Y0} to ${FL_Y1}` : ""}, each
+          with a {f(FL.buffer_km, 0)} km buffer, are removed from the light record before any statistic.</p>
         <p><b>Cloud.</b> Indonesia is cloudy: {pc(A.deseason.regency_months_no_data)} of regency-months have no usable composite, and
-          {" "}{A.deseason.national_low_coverage_months} of {A.deseason.months} national months are low-coverage. Each month is weighted by
-          how much of the place the satellite saw clearly, and the series is seasonally adjusted.</p>
+          {" "}{A.deseason.national_low_coverage_months} of {A.deseason.months} national months are low-coverage{Number.isFinite(COV_OK) ? `, with less than ${COV_OK}% of the country seen clearly` : ""}.</p>
+        <p><b>The trend.</b> For each regency, each month's light, with gas flares taken out, is divided by its coverage that month: the
+          number of its cells the satellite saw clearly, against the most it ever saw there. The logarithm of that is split into a smooth
+          trend, an effect for each month of the calendar, and an effect for the share of the month that fell in Ramadan, which moves
+          through the calendar from year to year. {WEIGHT_SAID} The trend at each month is a straight line fitted through the months around
+          it{TREND_HALF_SAID}, nearer months counting more. The trend and the month effects are fitted in turn, each on what the other leaves,
+          and each regency's Ramadan effect is drawn towards the national one. Where a month has no usable composite, the trend there rests
+          on the months around it. The country's trend is the sum of the regencies' trends.</p>
+        <p><b>Growth rates.</b> A yearly growth rate is the slope of a least-squares straight line through the logarithm of the trend, one
+          point a month: for the country, every month from {FIRST} to {LAST}; for each regency, every month from
+          {" "}{mlabel(G.window.light[0])} to {mlabel(G.window.light[1])}. The slope, in logarithm units a year, is printed as a true
+          percentage, (e<sup>slope</sup> − 1) × 100. {KEPT_SAID} Fitted only on the months with a usable composite, without the months the
+          trend fills, the regencies' slopes over the whole record correlate {f(CH.observed_only_corr, 2)} with the slopes through the
+          trend ({int(CH.observed_only_n)} regencies).</p>
         <p>The light is far from even. Java sends up {pc(JL.light_share)} of the country's light from {pc(JL.share)} of its land, about
           {" "}{word(Math.round(JL.ratio))} times its share: land from the {int(P.n_regencies)} regencies' own outlines on an equal-area map,
           light on the same base. Counted only on the squares the satellite saw clearly, which favours less-cloudy Java, it is
@@ -567,10 +731,11 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       <section id="brighter">
         <h2><span class="num">2</span> Getting brighter, in most places</h2>
         <p class="pull"><b>Is your night getting brighter? In most places, yes:</b> since {FIRST}, Indonesia's light at night has grown by
-          about {f(CH.national_pct, 0)}% a year on average{YEARLY_SAID ? ` (${YEARLY_SAID})` : ""}, and {pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got
-          brighter ({pc(CH.share_up)} of all {int(P.n_regencies)}, counting those often under cloud).</p>
-        <p>The rate is the slope through every month of the national trend, seasonally adjusted and on a logarithmic scale:
-          {" "}{f(CH.national_pct, 2)}% a year. The ratio of the trend's last month to its first is not used, because both ends are the
+          about {f(CH.national_pct, 0)}% a year on average, and {pc(G.share_brightening)} of the {int(G.regencies)} regencies and cities seen clearly enough got
+          brighter ({pc(G.all_regencies.share_brightening)} of all {int(G.all_regencies.n)}, counting those often under cloud, over the same years). {ROUGH}, so
+          the study reads the whole record.</p>
+        <p>The rate comes from the slope of a straight line through the logarithm of every month of the national trend, seasonally
+          adjusted: {f(CH.national_log, 4)} a year, which is {f(CH.national_pct, 2)}% a year. The ratio of the trend's last month to its first is not used, because both ends are the
           trend's least certain points.{lastIsClearest ? ` ${LAST} was the clearest month since the record began (${pc(COV_LAST)} of the country seen), and the trend's last months rise with it.` : ""}</p>
         <figure>
           <div class="chartbox"><div class="cw"><Fragment set:html={natW} /></div><div class="cn"><Fragment set:html={natN} /></div></div>
@@ -590,22 +755,33 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         {Y2020_SAID && <p>{Y2020_SAID}</p>}
         <p>So the yearly steps are not read as growth, and the rate over the whole record is. The light that is measured also undercounts
           the newest lamps: no satellite that watches the whole Earth sees light bluer than about {SF.figures.satellite_blind_below_nm}
-          {" "}nanometres, where white LEDs shine most, so the real rise may be faster than the record shows
+          {" "}nanometres, where white LEDs have a peak, so the real rise may be faster than the record shows
           {" "}(<a href={SRC["kyba-2023"]?.url}>Kyba et al. 2023</a>).</p>
+        <p><b>Earlier work.</b> With the same kind of instrument, the VIIRS day-night band, <a href={SRC[KY.source]?.url} title={SRC[KY.source]?.name}>{named(KY.source)}</a>
+          {" "}found the Earth's artificially lit outdoor area growing by {f(KY.figures.lit_area_pct_yr, 1)}% a year from {KY_Y0} to {KY_Y1}
+          {" "}and its total light by {f(KY.figures.radiance_pct_yr, 1)}% a year, while areas lit throughout brightened by
+          {" "}{f(KY.figures.stable_pct_yr, 1)}% a year; with few exceptions, lighting grew throughout South America, Africa and Asia. Their
+          rates compare the cloud-free composites of {KY.month} {KY_Y0} and {KY.month} {KY_Y1}, counting light above
+          {" "}{KY.figures.threshold_nw} nW/cm²/sr; the rate here is the slope through every month of a trend corrected for cloud (section 1),
+          so the two are not the same measure. Across countries, they found total light ranked closely with GDP (Spearman ρ
+          {" "}{f(KY.figures.rho_levels, 2)}) and the change in light only loosely with the change in GDP (ρ {f(KY.figures.rho_change, 2)}), as
+          section 3 finds among Indonesia's regencies.</p>
       </section>
 
       <section id="richer">
         <h2><span class="num">3</span> Brighter is not richer</h2>
         <p>Is Indonesia getting brighter because there are more people, or because people are getting richer? The study compared the two,
           regency by regency, for the {int(G.regencies)} regencies the satellite saw clearly in at least {CH.well_observed_months} months.
-          Each growth rate is a slope on a logarithmic scale: light from {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
+          Each growth rate comes from the slope of a straight line through the logarithm of the values: light from {G.window.light[0].slice(0, 4)} to {G.window.light[1].slice(0, 4)},
           people from BPS's yearly figures for {G.window.population[0]} to {G.window.population[1]}, and real regional GDP (GRDP, PDRB in
-          Indonesian) from {G.window.gdp[0]} to {G.window.gdp[1]}.</p>
+          Indonesian) from {G.window.gdp[0]} to {G.window.gdp[1]}. The fits below are run on these slopes. The rates printed are true
+          percentages a year, (e<sup>slope</sup> − 1) × 100, which for fast growth are well above 100 times the slope: {place(HT.name)}'s
+          light has a slope of {f(HT.growth_log_yr / 100, 3)} a year, a rate of {f(HT.growth_pct_yr, 1)}% a year.</p>
         <p class="pull"><b>For almost every regency, no.</b> Population growth explains {r2pop} of the differences in how fast the light grew
           (R² {f(G.r2.population, 3)}), economic growth {pc(G.r2.gdp, 1)}, and the two together {pc(G.r2.both, 1)}.</p>
         <p>Almost all of economic growth's share comes from one regency. Without {place(HT.name)} ({HT.name}), home of the Weda Bay nickel
-          industrial park, where the economy grew about {f(HT.gdp_pct_yr, 0)}% a year and the light about {f(HT.growth_pct_yr, 0)}%,
-          economic growth explains {pc(R2_NO_HT, 1)} (R² {f(R2_NO_HT, 3)}). Nickel is the exception. <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+          industrial park, where by {HT_Y1} the economy was about {f(HT_GDP_TIMES, 0)} times its {HT_Y0} size and the light about
+          {" "}{f(HT_LIGHT_TIMES, 0)} times, economic growth explains {pc(R2_NO_HT, 1)} (R² {f(R2_NO_HT, 3)}). Nickel is the exception. <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
         <p>The pass mark asked population growth to explain at least 25% of the differences ({CK["C-R4"].pass_mark}); the check failed. In the typical
           regency the light grew {f(G.median_pct_yr.light_pct_yr, 1)}% a year, the number of people {f(G.median_pct_yr.pop_pct_yr, 1)}% and
           the economy {f(G.median_pct_yr.gdp_pct_yr, 1)}%; {pc(G.share_brightening)} of these regencies brightened.</p>
@@ -615,7 +791,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
             <div><p class="sc-h">Light growth and economic growth</p><Fragment set:html={scGdp} /></div>
           </div>
           <figcaption><b>Figure 3.</b> One dot for each of the {int(G.regencies)} regencies seen clearly enough. If either explained the
-            light, the dots would line up. Points beyond the edges are drawn as arrows on the edge; the ringed mark is
+            light, the dots would line up. Each axis is spaced by the slope of the logarithm, the scale the fits use, and labelled in true
+            percent a year. Points beyond the edges are drawn as arrows on the edge; the ringed mark is
             {" "}{place(FAST[0].name)}.</figcaption>
         </figure>
 
@@ -626,20 +803,21 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           {" "}{pc(javaOut)} of the regencies' real output in {CY} was made there.</p>
         <figure>
           <Fragment set:html={F_LEVELS} />
-          <figcaption><b>Figure 4.</b> The cross-section in {A.scatterLatest.year}. Each dot is one regency or city; teal are cities, amber
-            rural regencies. Fitted separately, cities give a slope of {sig(last.kota.slope)} and rural regencies
+          <figcaption><b>Figure 4.</b> The cross-section in {A.scatterLatest.year}. Each dot is one regency or city; teal are the
+            {" "}{int(A.cities.n)} cities, as BPS's codes mark them, amber the rural regencies. Fitted separately, cities give a slope of {sig(last.kota.slope)} and rural regencies
             {" "}{sig(last.kabupaten.slope)}. Hover any dot.</figcaption>
         </figure>
         <p>This is where the study meets the literature. <a href="#ref-hsw">Henderson, Storeygard &amp; Weil (2012)</a> set out the method
           for whole countries, and <a href="#ref-cn">Chen &amp; Nordhaus (2011)</a> showed that light adds most where official data are
-          weakest. For Indonesia, <a href="#ref-gibson">Gibson, Olivia, Boe-Gibson &amp; Li (2021)</a> found that VIIRS composites for
-          {" "}{GB.years.join(" and ")} predicted city GDP well (R² {GB.kota.r2}) and rural GDP hardly at all (R² {GB.kabupaten.r2}). The same
-          regression here repeats their city result: a mean elasticity (the percentage change in output that comes with a 1% change in
-          light) of {sig(mean(kotaB), 2)} against their {GB.kota.b}. For rural
-          regencies it does not: R² {sig(mean(kabR2), 2)} against their {GB.kabupaten.r2}.</p>
+          weakest. For Indonesia, <a href="#ref-gibson">Gibson, Olivia &amp; Boe-Gibson (2019)</a> found that VIIRS composites for
+          {" "}{GB.years.join(" and ")} predicted city GDP well (R² {GB.kota.r2}) and rural GDP hardly at all (R² {GB.kabupaten.r2}; their
+          Table 1). The same regression here repeats their city result: a mean elasticity (the percentage change in output that comes with
+          a 1% change in light) of {sig(mean(kotaB), 2)} over {A.levels[0].year} to {last.year}, against their {GB.kota.b}. For rural
+          regencies it does not: R² {sig(mean(kabR2), 2)} on average over {A.levels[0].year} to {last.year} ({sig(last.kabupaten.r2, 2)} in
+          {" "}{last.year}), against their {GB.kabupaten.r2}.</p>
         <div class="tablewrap">
         <table>
-          <thead><tr><th></th><th>Gibson et al. (2021), {GB.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
+          <thead><tr><th></th><th>Gibson et al. (2019), {GB.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
           <tbody>
             <tr><td>Cities</td><td>R² {GB.kota.r2}</td><td>R² {sig(last.kota.r2, 2)}</td></tr>
             <tr><td>Rural regencies</td><td>R² {GB.kabupaten.r2}</td><td>R² {sig(last.kabupaten.r2, 2)}</td></tr>
@@ -647,15 +825,15 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           </tbody>
         </table>
         </div>
-        <p>The gap is the satellite product, not the decade. If rural light had only become visible as villages got electricity, the rural
-          fit would be poor early on and rise over time. Run on Black Marble's yearly composites for every year from {R.testA[0].year} to
+        <p>The gap is not the decade. If rural light had only become visible as villages got electricity, the rural fit would be poor
+          early on and rise over time. Run on Black Marble's yearly composites for every year from {R.testA[0].year} to
           {" "}{R.testA[R.testA.length - 1].year}, it stays between {sig(rkMin, 2)} and {sig(rkMax, 2)}, and in {GB.years.join(" and ")},
-          the years they used, it is {sig(g15.kabupaten.r2, 2)} and {sig(g16.kabupaten.r2, 2)}. Black Marble corrects for moonlight, the
-          atmosphere, terrain, vegetation and stray light, and those errors matter most where light is dim.</p>
+          the years they used, it is {sig(g15.kabupaten.r2, 2)} and {sig(g16.kabupaten.r2, 2)}. Whether the gap comes from the satellite
+          product, the sample or the way the regression was set up is not tested here: their pipeline was not re-run.</p>
         <figure>
           <Fragment set:html={F_PRODUCT} />
-          <figcaption><b>Figure 5.</b> The fit in each year on one family of yearly composites. The coral marks are Gibson et al.'s
-            published rural result for the same two years, on another product.</figcaption>
+          <figcaption><b>Figure 5.</b> The fit in each year on one family of yearly composites. The coral marks are Gibson et al.'s rural
+            result for the same two years, on another product (Table 1 of their working paper).</figcaption>
         </figure>
         <p>Nor is the fit only a matter of size, though both sides grow with it. Population alone explains {sig(hr.r2.pop)} of the
           differences in output and population with area {sig(hr.r2.pop_area)}; adding light lifts that to {sig(hr.r2.pop_area_lights)}, an
@@ -668,15 +846,14 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         </figure>
         <p>Even so, it is rough for any one place. In {last.year}, the typical regency's output differs from what its light predicts by a
           factor of about {typicalFactor.toFixed(1)}, up or down, and {pc(offTwice)} are off by more than a factor of two. The places that
-          earn most above their light are {richerThanList}: office and banking districts, and oil and gas produced offshore or at a few
-          sealed sites. {join(brighterThanOutput.map((q) => place(q.name)))} show far more light than their recorded output.{BRIGHT_NOTE} A place where the
+          earn most above their light are {richerThanList}. {join(brighterThanOutput.map((q) => place(q.name)))} show far more light than their recorded output.{BRIGHT_NOTE} A place where the
           satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
 
         <h3 class="sub">Growth, no</h3>
         <p>The link fades as soon as a place is compared with itself. Allowing every regency its own level cuts the elasticity from
           {" "}{sig(A.ladder[0].b)} to {sig(A.ladder[2].b)}; allowing every year its own level as well leaves {sig(withinYear.b)}, with an
           interval that includes zero; in growth rates it is {sig(growthRow.b)}. Studies elsewhere do find light and growth moving together
-          for whole countries and after big shocks (<a href="#ref-martinez">Martinez 2022</a>; <a href="#ref-beyer">Beyer et al. 2021</a>),
+          for whole countries and after big shocks (<a href="#ref-hsw">Henderson et al. 2012</a>; <a href="#ref-beyer">Beyer et al. 2021</a>),
           but within a country the link differs a great deal from region to region (<a href="#ref-bickenbach">Bickenbach et al. 2016</a>),
           and Indonesia's regencies fall there.</p>
         <figure>
@@ -687,6 +864,11 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p>Tested on {A.oos.annual.year}, a year held back from the fit, growth estimates from the light were on average {pctWorse}% further
           off than simply repeating last year's growth. Quarterly estimates beat that simple guess in {pc(GA2.prov_win_rate)} of provinces,
           against a pass mark of {pc(GA2.threshold)}: failed.</p>
+        <p><a href={SRC[RH.source]?.url} title={SRC[RH.source]?.name}>{named(RH.source)}</a>, in a working paper, estimate GDP every year from
+          {" "}{RH.from_year} on a global grid with a random-forest model trained on local and national GDP and fed many indicators besides
+          population and night lights. On regions left out of the training, it reaches R² above {f(RH.figures.r2_levels, 2)} for GDP levels
+          and above {f(RH.figures.r2_changes, 2)} for yearly changes. The study here tests light alone, and finds that it tracks the size of a
+          regency's economy but not its growth.</p>
         <p class="pull"><b>Bigger economies shine brighter, but economies that grow faster do not brighten faster.</b> Light shows how big an
           economy is, roughly; it does not show how fast it grows.</p>
       </section>
@@ -727,7 +909,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
             household survey (Susenas) {D.year}.</figcaption>
         </figure>
         <p><b>Checked against the household survey.</b> Regency by regency, the share of people where no light is seen follows the share
-          of homes the national household survey finds without electricity: they put the regencies in much the same order (Spearman ρ {f(CK["C-R1"].result, 2)}, where 1 is the same
+          of homes the national household survey finds without electricity: the two orders agree, loosely (Spearman ρ {f(CK["C-R1"].result, 2)}, where 1 is the same
           order exactly; pass mark
           {" "}{CK["C-R1"].pass_mark.replace(/^Spearman ρ /, "")}: passed). Province by province it follows the share of homes not on PLN more
           closely (ρ {f(CK["C-R2"].result, 2)}, pass mark {CK["C-R2"].pass_mark.replace(/^Spearman ρ /, "")}: passed). Dark is still not
@@ -743,7 +925,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       <section id="nopeople">
         <h2><span class="num">5</span> Light with no one under it</h2>
         <p>And just as dark does not always mean no power, light does not always mean homes. Gas flares, burning off unwanted gas at oil and
-          gas fields, make {pc(FL.national_share, 1)} of the light seen over Indonesia. In {FL.n_regencies_flagged} regencies they are a
+          gas fields, make {pc(FL.national_share, 1)} of the light seen over Indonesia when a ring of {f(FL.buffer_km, 0)} km round each
+          flare is counted as its light, and {pc(FL_LO, 1)} to {pc(FL_HI, 1)} with a narrower or a wider ring. In {FL.n_regencies_flagged} regencies they are a
           meaningful share of all the light; in {place(FL.top[0].name)}, {pc(FL.top[0].share)} of it.</p>
         <figure>
           <Fragment set:html={F_FLARES} />
@@ -751,13 +934,13 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
             Nightfire flare sites (<a href="#ref-elvidge">Elvidge &amp; Zhizhin 2021</a>).</figcaption>
         </figure>
         <p>Industry adds its own light. Since {Y0}, no regency the satellite saw clearly has brightened faster than {place(FAST[0].name)}
-          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>: its light grew about {f(FAST[0].growth_pct_yr, 0)}% a year.</p>
+          {" "}({FAST[0].name}), home of the Weda Bay nickel industrial park <span class="srcin">({cites([CX.industry.weda_bay.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>: its light in {HT_Y1} was about {f(HT_LIGHT_TIMES, 0)} times its light in {HT_Y0}.</p>
         <p>At sea, {f(SEA.lit_sea_km2, 0)} km² more than 3 km offshore was lit above 1 nW/cm²/sr in {D.year}, inside the study's frame. Only
           {" "}{f(SEA.lit_sea_in_eez_km2, 0)} km² of it is inside Indonesia's exclusive economic zone, {f(SEA.java_sea_km2, 0)} km² of that in
           the Java Sea; {pc(SEA.south_china_sea_share_of_sea_light)} of the sea's light is in the South China Sea outside it, and the records
           do not say what it is. Boats that fish with lamps move from night to night, so a year's picture barely shows them; on dark-moon
           nights from {BOATS.years.replace("-", " to ")}, satellites counted on average {int(BOATS.figures.dark_moon_boats)} lit boats in the
-          Java Sea, against {int(BOATS.figures.bright_moon_boats)} with a bright moon. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+          Java Sea, against {int(BOATS.figures.bright_moon_boats)} with a bright moon, by the paper's abstract. <span class="srcin">({cites([BOATS.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
       </section>
 
       <section id="sky">
@@ -774,17 +957,33 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           elevation, on {int(SK.fit_cells)} land cells of Java and Sumatra, and tested on Sulawesi, Kalimantan and Nusa Tenggara, which the
           fit never saw. The {SY1} map applies the same fit to the {SY1} pictures of the same satellite; the other satellite's pictures are
           the cross-check.</p>
+        <p><a href={SRC[DU.source]?.url} title={SRC[DU.source]?.name}>{named(DU.source)}</a> built a simpler model of the same kind, for the
+          brightness averaged over the whole sky: the satellite's upward light around a place, weighted by distance and summed, calibrated
+          against all-sky camera measurements at {int(DU.figures.sites)} sites in the western United States, with what they call an excellent
+          correlation. They found it works best in protected areas far from major cities, and that a switch to white LEDs may make it
+          under-predict the glow at sites far from the lights. Near cities, the map here reads the brightest skies too dark (section 11).</p>
         <p><b>Checks.</b> Sky brightness is measured in magnitudes per square arcsecond, which run the other way from brightness: the
           bigger the number, the darker the sky. On the islands it was not fitted on, the map's typical gap from the atlas is {f(CK["C-R5"].result, 2)} magnitudes
           and 90% of cells are within {f(CK["C-R5"].result_p90, 2)} (pass marks: a typical gap of at most {C5[0]}, and 90% of cells
           within {C5[1]}): passed. On the ground, it puts Mount Timau {f(CK["C-R6"].result, 2)} magnitudes darker than the Bosscha Observatory (pass mark
-          {" "}{CK["C-R6"].pass_mark}): passed. Over Timau the map reads {f(TIM[`${SY1}_mag`], 2)}, and astronomers measured {TIM.measured}. Over
-          Bosscha it reads {f(BOS[`${SY1}_mag`], 2)}, darker than astronomers measure there: {BOS.measured}.</p>
+          {" "}{CK["C-R6"].pass_mark}): passed. On the {SY1} map, Timau reads {f(TIM[`${SY1}_mag`], 2)}; a sky meter there gave
+          {" "}{f(TIM_M.figures.mag, 2)} ± {f(TIM_M.figures.sd, 2)}, from {int(TIM_M.figures.nights)} nights of records <span class="srcin">({cites([TIM_M.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>.
+          {" "}Over Bosscha it reads {f(BOS[`${SY1}_mag`], 2)}. Meters there averaged {f(BOS_M.figures.after_midnight_mag, 2)} ±
+          {" "}{f(BOS_M.figures.after_midnight_sd, 2)} after midnight and {f(BOS_M.figures.before_midnight_mag, 2)} ± {f(BOS_M.figures.before_midnight_sd, 2)} before
+          it, on moonless nights from {BOS_M.years.replace("-", " to ")} <span class="srcin">({cites([BOS_M.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>:
+          {" "}at Bosscha the map reads {f(BOS_GAPS[0], 1)} to {f(BOS_GAPS[1], 1)} magnitudes darker than the meters.</p>
+        <p>From the same kind of satellite images, <a href={SRC[PR.source]?.url} title={SRC[PR.source]?.name}>{named(PR.source)}</a> mapped
+          the light within {int(PR.figures.bosscha_km)} km of Bosscha and {int(PR.figures.timau_km)} km of Timau from {PR_Y0} to {PR_Y1}:
+          around Bosscha, the brighter classes of light spread to the south, towards Bandung, while Timau's sky was still relatively
+          ideal for observing, with the direction of Kupang to be watched. The study's map puts the two observatories in the same order
+          (check {numOf("C-R6")}).</p>
         <p class="pull"><b>On the study's map, the share of Indonesians who cannot see the Milky Way from home grew from {pc(M0.milky_way_lost)} in {SY0}
-          to {pc(M1.milky_way_lost)} in {SY1}</b>, and {pc(M1["8%"])} now live under a polluted sky.</p>
-        <p>Its count starts a little below the atlas's. Read with this study's map of where people live, the atlas itself gives
-          {" "}{pc(AP.milky_way_lost, 1)} for {SY0}, and the study's own map {pc(M0.milky_way_lost, 1)}. The change from {SY0} to {SY1} is read
-          on the study's two maps, built the same way; from the other satellite's {SY1} pictures it is {pc(MN.milky_way_lost, 1)}.</p>
+          to {pc(M1.milky_way_lost)} in {SY1}.</b></p>
+        <p>On the study's own map, the share under a polluted sky rose from {pc(POLL0)} in {SY0} to {pc(POLL1)} in {SY1}; the atlas's figure for
+          {" "}{SY0} was {pct(ATF.people_polluted_pct, 1)}. For the Milky Way, the study's count starts a little below the atlas's: read with this
+          study's map of where people live, the atlas itself gives {pc(AP.milky_way_lost, 1)} for {SY0}, and the study's own map
+          {" "}{pc(M0.milky_way_lost, 1)}. The change from {SY0} to {SY1} is read on the study's two maps, built the same way; from the other
+          satellite's {SY1} pictures it is {pc(MN.milky_way_lost, 1)}.</p>
         <figure>
           <div class="chartbox"><div class="cw"><Fragment set:html={mwW} /></div><div class="cn"><Fragment set:html={mwN} /></div></div>
           <figcaption><b>Figure 10.</b> Share of Indonesians who cannot see the Milky Way from where they live. Grey bars are the atlas and
@@ -806,10 +1005,12 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           ))}
         </ul>
         <p>What protects the night sky? {IR.national.wording} <span class="srcin">({cites([IR.national.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
-        <p>A regional rule does exist. {IR.west_java_2016.wording} <span class="srcin">({cites(IR.west_java_2016.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
-          {" "}Yet {CX.bosscha.searchlights_2024.wording[0].toLowerCase()}{CX.bosscha.searchlights_2024.wording.slice(1)} <span class="srcin">({cites([CX.bosscha.searchlights_2024.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
-        <p>Under a far darker sky, {CX.timau.park.wording[0].toLowerCase()}{CX.timau.park.wording.slice(1)} <span class="srcin">({cites(CX.timau.park.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span>
-          {" "}{CX.timau.telescope.wording} <span class="srcin">({cites(CX.timau.telescope.sources).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p>
+        <p>The rules and events around Indonesia's two observatories, Bosscha near Bandung and the new one on Mount Timau, in order:</p>
+        <ol class="tline" aria-label="Rules and events around Indonesia's dark skies, in order">
+          {TL.map((t) => (
+            <li><span class="tl-d">{t.date}</span><p>{t.text} <span class="srcin">({cites(t.src).map((s, i) => <>{i ? "; " : ""}<a href={s.url} title={s.name}>{cite(s)}</a></>)})</span></p></li>
+          ))}
+        </ol>
         <p>Other countries write rules into law:</p>
         <ul class="abroad">
           {ABROAD.map((a) => (
@@ -826,7 +1027,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           lights off.</p>
         <p class="pull"><b>What does Bali look like from space on Nyepi? It almost vanishes:</b> its light falls to between
           {" "}{pc(NY.bali_ratio_min, 1)} and {pc(NY.bali_ratio_max, 1)} of a normal night, while Lombok and East Java, across the straits,
-          stay lit.</p>
+          stayed lit whenever the clouds let them be measured.</p>
         <p><b>Method.</b> The daily nights from all three satellites (VNP46A2, VJ146A2, VJ246A2), on the layer corrected for viewing angle
           and moonlight, not the gap-filled one. A pixel counts only on a night its cloud mask calls clear or probably clear, with no
           cirrus. Each Nyepi night is compared with clear nights two to seven days either side from the same satellite, as pairs, over the
@@ -839,18 +1040,18 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
             measure. Source: NASA Black Marble daily nights, clear nights only.</figcaption>
         </figure>
         <p><b>Check.</b> It happened in every year clear enough to see it: {word(NY.usable_years.length)} times, from
-          {" "}{NY.usable_years[0]} to {NY.usable_years.at(-1)}. Lombok and East Java measured between {pc(NY.controls_min)} and
-          {" "}{pc(NY.controls_max)} of their own nights, so the darkness is Bali's own, not the weather's (pass mark: {CK["C-R7"].pass_mark}):
-          passed. A 2021 study, measuring Bali against other islands, found its light falls by "{NYC.light}" on Nyepi
+          {" "}{NY.usable_years[0]} to {NY.usable_years.at(-1)}. {NEIGHBOURS_SAID} So the darkness is Bali's own, not the weather's (pass
+          mark: {CK["C-R7"].pass_mark}): passed. A 2021 study, measuring Bali
+          against other islands, found its light falls by "{NYC.light}" on Nyepi
           {" "}<span class="srcin">({cites(NYC.sources.slice(0, 1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>.</p>
-        <p>Yet {NY_REST[0].toLowerCase()}{NY_REST.slice(1)} <span class="srcin">({cites(NYC.sources.slice(1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
+        <p>{NY_REST} <span class="srcin">({cites(NYC.sources.slice(1)).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span></p>
       </section>
 
       <section id="find">
         <h2><span class="num">9</span> Where to see the Milky Way</h2>
         <p>That leaves one question: where can you still see the Milky Way?</p>
-        <p class="pull"><b>Often nearby:</b> for a clear view, 50% of Indonesians have a sky where the Milky Way still shows clearly within
-          about {f(DSS.milky_way.median_km_by_people, 0)} km of where they live.</p>
+        <p class="pull"><b>Often nearby, on the study's map:</b> for 50% of Indonesians, the map puts a sky where the Milky Way shows clearly
+          within about {f(DSS.milky_way.median_km_by_people, 0)} km of the centre of their regency or city.</p>
         <p><b>Method.</b> Three levels of darkness are read off the {SY1} sky map. A destination must be land, part of a dark patch at least
           about 3 km across, and on the same island as the start; the start is the centre of where each regency's people live; the distance is a straight
           line, with a link to the route. The best months come from how often the satellite saw each destination clearly, month by month,
@@ -876,20 +1077,23 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
 
       <section id="checks">
         <h2><span class="num">10</span> How sure we are</h2>
-        <p>Each check was written down, with the result that would count as a pass, before it was run. {Word(nPass)} passed and
-          {" "}{word(nFail)} failed. The passes show the satellite data do what this article uses them for: they find where homes lack
-          electricity, map the sky's glow, and see Bali go dark on Nyepi. The failures set limits: the count of people where no light is seen
-          depends on the population map, so it is given as a range, and the light's growth says little about growth in people or money, so
-          nothing here reads it that way.</p>
+        <p>Each check was written down, with the result that would count as a pass, before it was run. {CHECKS_SAID}. The passes show
+          three things. Regencies and provinces with more people in the dark tend to be the ones where the household survey finds fewer
+          homes with electricity; the two orders agree, loosely. The sky map matches the atlas it was built on. And Bali goes dark on
+          Nyepi. The failures set limits: the count of people where no light is seen depends on the population map, so it is given as a
+          range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
         <div class="tablewrap">
         <table>
-          <thead><tr><th>Check</th><th>Pass mark</th><th>Result</th><th></th></tr></thead>
+          <thead><tr><th>Check</th><th>Planned</th><th>Pass mark</th><th>Result</th><th></th></tr></thead>
           <tbody>{CHECKS.map((c, i) => (
-            <tr><td><a href={c.at}>{i + 1}. {c.name}</a></td><td>{c.mark}</td><td>{c.res}</td>
-              <td class={c.ok ? "ok" : "no"}>{c.ok ? "Passed" : "Failed"}</td></tr>
+            <tr><td><a href={c.at}>{i + 1}. {c.name}</a></td><td>{c.plan ? said(c.plan.day.slice(0, 7)) : "—"}</td><td>{c.mark}</td><td>{c.res}</td>
+              <td class={c.ok === true ? "ok" : c.ok === false ? "no" : "na"}>{c.ok === true ? "Passed" : c.ok === false ? "Failed" : "Not run"}</td></tr>
           ))}</tbody>
         </table>
         </div>
+        <p><b>How the checks were run.</b> {RUN_SAID}{K1_SAID && K2_SAID ? ` Two faults were found and fixed after first runs, before any pass mark changed: ${K1_SAID}; and ${K2_SAID}.` : ""}</p>
+        <p>Two more faults were fixed after the first results were published. {CITY_SAID} {UNITS_BEFORE} (e<sup>slope</sup> − 1) × 100,
+          {" "}{UNITS_AFTER}</p>
       </section>
 
       <section id="limits">
@@ -898,15 +1102,25 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           <li>The satellites pass at about half past one at night. Light that is off by then, such as a generator that runs only in the
             evening, is not seen, and solar lamps and faint bulbs may not show.</li>
           <li>The count of people where no light is seen depends on the population map and on where "no light" begins (section 4).</li>
+          <li>The yearly rate for the country, {f(CH.national_pct, 2)}%, the rate for each regency, and the share of people where no light
+            is seen, {pc(D.share, 1)}, come without a statistical interval: the study computed none for them. The range of that share,
+            {" "}{pc(DARK_LO, 1)} to {pc(DARK_HI, 1)}, is how far it moves with the map of where people live and with where "no light"
+            begins; it is not a margin of error.</li>
           <li>Highland Papua and the rainy season are often under cloud. Growth is given only for the {int(G.regencies)} regencies seen
             clearly in at least {CH.well_observed_months} months, and the year-to-year steps follow the clouds (section 2).</li>
-          <li>The satellite cannot see blue light, where white LEDs shine most. As towns switch to white LEDs, it undercounts their light, and
+          <li>The satellite cannot see blue light, where white LEDs have a peak. As towns switch to white LEDs, it undercounts their light, and
             a town can look dimmer while its sky glows more.</li>
-          <li>The sky map is a model fitted to the {AT.data_year} atlas; at Bosscha it reads darker than astronomers measure there.</li>
+          {FL_Y1 && <li>The gas-flare sites come from a survey of {FL_Y0} to {FL_Y1}, so a flare first lit after {FL_Y1} is not removed from the
+            light record.</li>}
+          <li>The sky map is a model fitted to the {AT.data_year} atlas; at Bosscha it reads darker than the meters there (section 6).</li>
+          <li>The map reads the brightest city skies too dark: for {SY0} it puts {pc(M0.no_dark_adaptation, 1)} of Indonesians under a sky too
+            bright for eyes to adapt, where the atlas puts {pc(AP.no_dark_adaptation, 1)}.</li>
           <li>Only {word(NY.usable_years.length)} Nyepi nights were clear enough to measure; in the other years cloud hid Bali.</li>
           <li>Distances to dark skies are straight lines on the same island. Roads, terrain, access and safety are not considered.</li>
-          <li>The comparison with Gibson et al. uses their published table: their pipeline was not re-run, because the data service they
-            used became paid in June 2026. Their result is peer reviewed; this one is not.</li>
+          <li>The comparison with Gibson et al. uses Table 1 of their 2019 working paper. Their pipeline was not re-run: the Earth Observation
+            Group, whose VIIRS composites they used, has limited programmatic access to its data to paid subscribers since
+            {" "}{EOG.since} <span class="srcin">({cites([EOG.source]).map((s) => <a href={s.url} title={s.name}>{cite(s)}</a>)})</span>. A later
+            version of their paper was published in a peer-reviewed journal; this study is not peer reviewed.</li>
         </ul>
         <p>Two questions stay open. The cleaner test of the product against the decade processes both products over the same years and
           units. And year-to-year change measured only on pixels seen clearly in both years would remove the effect of the clouds at its
@@ -921,13 +1135,31 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p class="pull"><b>Still, the dark can come back in a single night.</b> {CLOSE_SILVER}</p>
       </section>
 
+      <section id="code">
+        <h2><span class="num">13</span> Code, data and plan</h2>
+        <p>The code of every step, from the downloads to this page, is in a public repository, <a href={REPO}>{REPO.replace(/^https?:\/\//, "")}</a>,
+          in the folder <code>cases/nightlights-pulse</code>, under the MIT licence. Data taken from the sources listed below keep their
+          sources' own terms. The public copy is updated from time to time, so it can lag behind this page.</p>
+        <p>The checks were set in two plans, each written before the results it judges:</p>
+        <ul class="limits">
+          {PLAN_LINES.map((l) => (
+            <li><a href={`${REPO}/blob/main/${l.plan.path}`}><code>{l.plan.path}</code></a> set checks {l.checks}{l.when ? `; it was ${l.when}` : ""}{l.after ? `, and ${l.after}` : ""}.
+              {" "}Its <a href={`${REPO}/commits/main/${l.plan.path}`}>history</a> shows every later change.</li>
+          ))}
+        </ul>
+        <p>In the repository: the code, the two plans with their history, the page sources, and every record this page reads, in
+          {" "}<code>cases/nightlights-pulse/web/src/data</code> and <code>cases/nightlights-pulse/web/public/data</code>. Not in it: the files
+          downloaded from the sources and the tables made from them, which are kept in a private archive, and the saved copies of the outside
+          sources quoted here.</p>
+      </section>
+
       <section id="refs">
         <h2>Sources</h2>
         <h3 class="sub">Data</h3>
         <ul class="srclist">
           <li id="ref-roman"><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a>: monthly ({P.product}), yearly (VJ146A4, VNP46A4) and daily
             (VNP46A2, VJ146A2, VJ246A2) night lights. Román, M.O. et al. (2018). NASA's Black Marble nighttime lights product suite.
-            <i>Remote Sensing of Environment</i> 210, 113–143. doi:10.1016/j.rse.2018.03.017</li>
+            <i>Remote Sensing of Environment</i> 210, 113–143. <a href="https://doi.org/10.1016/j.rse.2018.03.017">doi:10.1016/j.rse.2018.03.017</a></li>
           <li id="ref-bps"><a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia) WebAPI</a>: population {D.year}, households using
             electricity {D.year} (Susenas), homes on PLN by province, and real GRDP by regency, constant prices (tables
             {" "}{A.bps.annual_var} and {A.bps.quarterly_var}).</li>
@@ -944,21 +1176,20 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <ol class="refs">
           <li id="ref-hsw">Henderson, J.V., Storeygard, A. &amp; Weil, D.N. (2012). Measuring Economic
           Growth from Outer Space. <i>American Economic Review</i> 102(2), 994–1028.
-          doi:10.1257/aer.102.2.994</li>
-          <li id="ref-gibson">Gibson, J., Olivia, S., Boe-Gibson, G. &amp; Li, C. (2021). Which night lights
-          data should we use in economics, and where? <i>Journal of Development Economics</i> 149, 102602.
-          doi:10.1016/j.jdeveco.2020.102602</li>
+          <a href="https://doi.org/10.1257/aer.102.2.994">doi:10.1257/aer.102.2.994</a></li>
+          <li id="ref-gibson">Gibson, J., Olivia, S. &amp; Boe-Gibson, G. (2019). Which night lights data should we use in economics,
+          and where? Munich Personal RePEc Archive, paper 97582, Table 1. <a href="https://mpra.ub.uni-muenchen.de/97582/">mpra.ub.uni-muenchen.de/97582</a>.
+          A later version, with C. Li: <i>Journal of Development Economics</i> 149, 102602 (2021),
+          {" "}<a href="https://doi.org/10.1016/j.jdeveco.2020.102602">doi:10.1016/j.jdeveco.2020.102602</a>.</li>
           <li id="ref-cn">Chen, X. &amp; Nordhaus, W.D. (2011). Using luminosity data as a proxy for economic
-          statistics. <i>PNAS</i> 108(21), 8589–8594. doi:10.1073/pnas.1017031108</li>
-          <li id="ref-martinez">Martinez, L.R. (2022). How Much Should We Trust the Dictator's GDP Growth
-          Estimates? <i>Journal of Political Economy</i> 130(10). doi:10.1086/720458</li>
+          statistics. <i>PNAS</i> 108(21), 8589–8594. <a href="https://doi.org/10.1073/pnas.1017031108">doi:10.1073/pnas.1017031108</a></li>
           <li id="ref-bickenbach">Bickenbach, F., Bode, E., Nunnenkamp, P. &amp; Söder, M. (2016). Night
-          lights and regional GDP. <i>Review of World Economics</i> 152, 425–447. doi:10.1007/s10290-016-0246-0</li>
-          <li id="ref-beyer">Beyer, R., Franco-Bedoya, S. &amp; Galdo, V. (2021). Examining the economic
+          lights and regional GDP. <i>Review of World Economics</i> 152, 425–447. <a href="https://doi.org/10.1007/s10290-016-0246-0">doi:10.1007/s10290-016-0246-0</a></li>
+          <li id="ref-beyer">Beyer, R.C.M., Franco-Bedoya, S. &amp; Galdo, V. (2021). Examining the economic
           impact of COVID-19 in India through daily electricity consumption and nighttime light intensity.
-          <i>World Development</i> 140.</li>
+          <i>World Development</i> 140, 105287. <a href="https://doi.org/10.1016/j.worlddev.2020.105287">doi:10.1016/j.worlddev.2020.105287</a></li>
           <li id="ref-cinzano">Cinzano, P. &amp; Falchi, F. (2012). The propagation of light pollution in the atmosphere.
-          <i>Monthly Notices of the Royal Astronomical Society</i> 427(4).</li>
+          <i>Monthly Notices of the Royal Astronomical Society</i> 427(4), 3337–3357. <a href="https://doi.org/10.1111/j.1365-2966.2012.21884.x">doi:10.1111/j.1365-2966.2012.21884.x</a></li>
         </ol>
         <h3 class="sub">Also cited</h3>
         <ul class="srclist">
@@ -1075,6 +1306,8 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       .tablewrap td a:hover { color: var(--accent); }
       .tablewrap td.ok { color: var(--pass); font-weight: 600; }
       .tablewrap td.no { color: var(--fail); font-weight: 600; }
+      .tablewrap td.na { color: var(--ink-muted); font-weight: 600; }
+      ol.tline p { margin: 2px 0 0; }
       .tablewrap .tdef { display: block; font-size: 0.8rem; color: var(--ink-muted); }
 
       ul.fx, ul.limits { padding-left: 20px; }

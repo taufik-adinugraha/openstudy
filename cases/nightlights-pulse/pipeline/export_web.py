@@ -8,27 +8,64 @@ Writes into web/:
   src/styles/tokens.css           copy of the shared design tokens
 
 Rerun any time — the dashboard grows as the backfill fills the ledger.
+
+Java's share of the land (summary.javaLandShare) is computed, not typed: the regency outlines this step publishes,
+summed equal-area by plain_extract.py's own function, so it is the same value as plain.json's java.land.share. Until
+6 November 2026 it was a typed constant, 0.066, with no source.
+
+    python pipeline/export_web.py               the full export (needs the ledger and the boundary file)
+    python pipeline/export_web.py --java-land   rewrite only summary.javaLandShare, from the outlines already published
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import shutil
 import sys
-
-import geopandas as gpd
-import numpy as np
-import pandas as pd
-import shapely
 
 import config
 
 WEB = config.CASE_DIR / "web"
 JAVA_PROVINCES = {"31", "32", "33", "34", "35", "36"}
-JAVA_LAND_SHARE = 0.066  # Java ≈ 6.6% of Indonesia's land area
+
+
+def java_land_share() -> float:
+    """Java's share of Indonesia's land, from the published regency outlines (web/public/data/regencies.geojson): each
+    outline's own area on an equal-area map, Java's regencies over all of them. plain_extract.py makes java.land.share
+    from the same outlines with the same function and the same rounding, so the two records hold one value."""
+    from plain_extract import land_km2, sig                 # pure stdlib
+
+    with open(config.CROSSWALK.parent / "region_crosswalk.csv", newline="") as fh:
+        java = {r["shapeID"] for r in csv.DictReader(fh)
+                if r["match"] != "EXCLUDED" and r["bps_code"][:2] in JAVA_PROVINCES}
+    feats = json.loads((WEB / "public" / "data" / "regencies.geojson").read_text())["features"]
+    km2 = {f["properties"]["id"]: land_km2(f) for f in feats}
+    if not java or not java <= set(km2):
+        sys.exit(f"[export] {len(java - set(km2))} of Java's {len(java)} regencies have no published outline")
+    return sig(sum(v for k, v in km2.items() if k in java) / sum(km2.values()), 4)
+
+
+def refresh_java_land() -> int:
+    """Rewrite summary.javaLandShare alone. The rest of the summary needs the ledger; this needs only the outlines."""
+    path = WEB / "src" / "data" / "summary.json"
+    summary = json.loads(path.read_text())
+    was = summary.get("javaLandShare")
+    summary["javaLandShare"] = java_land_share()
+    path.write_text(json.dumps(summary, indent=1, allow_nan=False))
+    print(f"[export] summary.javaLandShare {was} -> {summary['javaLandShare']} (computed from the published outlines)")
+    return 0
 
 
 def main() -> int:
+    if "--java-land" in sys.argv[1:]:
+        return refresh_java_land()
+
+    import geopandas as gpd
+    import numpy as np
+    import pandas as pd
+    import shapely
+
     (WEB / "public" / "data").mkdir(parents=True, exist_ok=True)
     (WEB / "src" / "data").mkdir(parents=True, exist_ok=True)
     (WEB / "src" / "styles").mkdir(parents=True, exist_ok=True)
@@ -78,7 +115,7 @@ def main() -> int:
         "latestMonth": latest,
         "monthCount": len(months),
         "javaShareSOL": round(float(java["sol"].sum() / latest_rows["sol"].sum()), 3),
-        "javaLandShare": JAVA_LAND_SHARE,
+        "javaLandShare": java_land_share(),               # from the outlines written above
         "national": [
             {"month": m, "sol": round(float(v.sol), 0),
              "coverage": round(float(v.n_px / peak_px), 3)}

@@ -51,11 +51,16 @@ cov)), so this quantity is coverage-corrected and flare-corrected, and it comes 
 the same units as the ledger's own mean radiance — Kota Jakarta Pusat lands at 62.4
 against the ledger's 62.7 median, which is the check that the derivation is right.
 
-The trend is an ordinary least-squares slope of log(tr) over all 103 months, converted
-to percent per year. Because a regency's area is constant, the slope of its total light
-is the slope of its light per unit area, so one number serves both. Refitting on the
-observed-only series instead of the gap-filled trend gives slopes correlated 0.860
-across 507 regencies, which is why the gap filling is not what produces the result.
+The trend is an ordinary least-squares slope of log(tr) over all 103 months, in log
+units per year. Every figure this extract labels "percent per year" is that slope
+converted, (e^slope - 1) x 100: a slope of a logarithm is not a percentage, and for a
+fast-growing regency the two are far apart (0.407 a year is 50%, not 41%). Until
+6 November 2026 the slope times 100 was written out as the percentage. The national
+slope itself is kept as change.national_log, for the doubling time (ln 2 / slope).
+Because a regency's area is constant, the slope of its total light is the slope of its
+light per unit area, so one number serves both. Refitting on the observed-only series
+instead of the gap-filled trend gives slopes correlated 0.860 across 507 regencies,
+which is why the gap filling is not what produces the result.
 
 WHAT IS LEFT OUT, AND WHY
 -------------------------
@@ -93,6 +98,8 @@ import json
 import math
 import pathlib
 import sys
+
+from regions import is_city
 
 CASE = pathlib.Path(__file__).resolve().parent.parent
 PUB = CASE / "web/public/data"
@@ -140,6 +147,11 @@ def slope_per_year(logs: list[float]) -> float:
     sxx = sum((i - mx) ** 2 for i in range(n))
     sxy = sum((i - mx) * (y - my) for i, y in enumerate(logs))
     return (sxy / sxx) * 12.0 if sxx else 0.0
+
+
+def pct_per_year(log_slope: float) -> float:
+    """A slope of the natural logarithm per year, as a true percentage per year."""
+    return math.expm1(log_slope) * 100.0
 
 
 def quantile(sorted_vals: list[float], p: float) -> float:
@@ -262,16 +274,18 @@ def main() -> int:
         if not area or not tr or any(v is None or v <= 0 for v in tr):
             raise SystemExit(f"[plain] {r['name']} has no usable trend series")
         logs = [math.log(v) for v in tr]
+        slope = slope_per_year(logs)
         rows[rid] = {
             "id": rid,
             "name": r["name"],
             "bps": r["bps"],
-            "kota": r["name"].lower().startswith("kota"),
+            "kota": is_city(r["bps"]),               # by BPS's code, not by a name beginning with "Kota" (regions.py)
             "java": r["bps"][:2] in JAVA_PROVINCES,
             "area": area,
             "tr_last": tr[-1],
             "bright": tr[-1] / area,
-            "change": slope_per_year(logs) * 100.0,
+            "slope": slope,                          # log units per year: what is fitted
+            "change": pct_per_year(slope),           # percent per year: what is published
             "total": s.get(months[-1], [0.0])[0],
             "ram": sidereg.get(rid, {}).get("ram"),
             "flare": sidereg.get(rid, {}).get("flare") or 0.0,
@@ -386,7 +400,8 @@ def main() -> int:
 
     nat = idx["national"]
     nat_logs = [math.log(d["tr"]) for d in nat]
-    nat_change = slope_per_year(nat_logs) * 100.0
+    nat_slope = slope_per_year(nat_logs)             # log units per year
+    nat_change = pct_per_year(nat_slope)             # percent per year
 
     # Is the national brightening just the satellite seeing more of the country?
     # Correlate coverage against the raw monthly total and against the corrected one,
@@ -419,8 +434,8 @@ def main() -> int:
         sxy = sum((i - mx) * (math.log(v) - my) for i, v in pts)
         if not sxx:
             continue
-        obs_slopes.append((sxy / sxx) * 1200.0)
-        filled_slopes.append(r["change"])
+        obs_slopes.append((sxy / sxx) * 12.0)        # both sides in log units per year
+        filled_slopes.append(r["slope"])
     obs_corr = pearson(filled_slopes, obs_slopes)
 
     for r in R:
@@ -502,6 +517,8 @@ def main() -> int:
 
         "change": {
             "national_pct": sig(nat_change),
+            "rate_unit": "percent",                  # national_pct and every rate below are true percentages per year
+            "national_log": sig(nat_slope, 4),       # the slope of the logarithm, per year (doubling time: ln 2 / this)
             "national_first": round(nat[0]["tr"]),
             "national_last": round(nat[-1]["tr"]),
             "national_ratio": sig(nat[-1]["tr"] / nat[0]["tr"]),
