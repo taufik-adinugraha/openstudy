@@ -52,13 +52,11 @@ def cues(cue, series):
     cue("rain", "hook.5:rain", -0.2, 0.08, ln=t("hook.5", "late") - t("hook.5", "rain") + 3.2, fin=0.6, fout=1.2)   # the rain clouds, drifting away
     cue("laser-beam", "hook.6", 0.2, 0.08, ln=1.4, fout=0.4)          # three rulers shoot up
     rise("hook.6:official", 0.2, 1.0)                      # they change to the official index
-    cue("sonar", "hook.6:Why", -0.1, 0.1)
     rise("hook.7", 0.0, 1.0)                               # 2023's months stand
     rise("hook.7:fell", -0.15, 0.9)                        # January to April sink
     count("hook.7:fell", 0.0, 1.0)
     rise("hook.7:Yet", -0.05, 1.0)
     count("hook.7:Yet", 0.1, 1.0)
-    cue("sonar", "hook.7:So", -0.1, 0.1)
     cue("whoosh", "hook.8", -0.4, 0.1)                     # down to Java
     cue("laser-draw", "hook.8", 0.2, 0.08, ln=2.2, fout=0.4)          # the farmers' line drawn
     cue("blip", "hook.8", 1.5, 0.12)                       # its peak
@@ -77,10 +75,10 @@ def cues(cue, series):
     rise("strength.5", 0.0, 1.2)                           # August to October
     cue("whoosh", "strength.6", -0.4, 0.1)                 # back to the globe
     cue("whoosh", "strength.6:warmer", -0.2, 0.08)         # 1997 to 2026
-    rise("strength.6:traditional", -0.1, 1.2)              # the column and its glass
-    cue("rumble", "strength.6:takes", 0.1, 0.06, ln=1.0, fout=0.4)    # the warming taken out
-    rise("strength.7:pass", -0.2, 0.8)                     # the line at +2.5
-    count("strength.7:83", -0.3, 1.1)
+    cue("rumble", "strength.6:takes", 0.1, 0.06, ln=1.0, fout=0.4)    # the warming taken out: the sea against the whole tropics
+    cue("whoosh", "strength.7:yet", 0.0, 0.1)             # the studio, once the sea has rested
+    rise("strength.7:yet", 0.4, 1.0)                       # the column and its glass
+    count("strength.7:83", -0.3, 1.1)                      # NOAA's chance, beside the line at +2.5
     cue("whoosh", "strength.8", -0.4, 0.1)                 # to the Indian Ocean
     cue("blip", "strength.8:Sumatra", -0.2, 0.12)
     cue("blip", "strength.8:positive", -0.2, 0.12)
@@ -133,7 +131,7 @@ def cues(cue, series):
     rattle("rains.3:By", 0.3, 0.6, 0.08)                   # the few that had begun
     cue("whoosh", "rains.3:Java,", -0.6, 0.08)             # to Bogor
     cue("rain", "rains.4:outlook", 0.2, 0.05, ln=t("rains.4", "come") - t("rains.4", "outlook"), fin=0.6, fout=0.8)   # the season runs along the ribbon
-    count("rains.4:typical", 0.0, 1.0)
+    count("rains.4:52", -0.3, 1.0)                         # the delay rolls on its arrow
     cue("blip", "rains.4:usually", -0.2, 0.12)
 
     # 6 will rice cost more?
@@ -146,7 +144,7 @@ def cues(cue, series):
     cue("laser-draw", "prices.3", 0.0, 0.07, ln=2.4, fout=0.4)        # the two lines drawn
     count("prices.3:cost", -0.1, 0.9)
     rise("prices.3:Yet", -0.2, 1.1)
-    count("prices.3:Yet", 0.3, 0.9)
+    count("prices.3:Yet", 0.4, 0.9)
 
     # 7 can the government soften the blow?
     rattle("buffers.1:But", -0.15, 0.9)                    # 2023's rice
@@ -154,7 +152,6 @@ def cues(cue, series):
     count("buffers.2:two", -0.3, 1.0)
     cue("whoosh", "buffers.3", -0.4, 0.1)
     rise("buffers.3", 0.1, 1.0)
-    cue("water", "buffers.3", 0.0, 0.04, ln=t("buffers.4") - t("buffers.3") - 0.4, fin=0.8, fout=1.0)   # ships at sea
     cue("whoosh", "buffers.4", -0.4, 0.1)                  # to Java
     count("buffers.4:reports", -0.2, 1.4)
     cue("blip", "buffers.4:staff", -0.2, 0.12)             # Temanggung lit
@@ -170,8 +167,8 @@ def cues(cue, series):
     cue("blip", "who.5:peaked", -0.3, 0.12)
     cue("whoosh", "who.6", -0.4, 0.1)
     rattle("who.6", 0.0, 1.2, 0.08)
-    cue("fill", "who.6:with", -0.2, 0.06, ln=1.2, fout=0.3)
-    cue("fill", "who.6:without", -0.2, 0.06, ln=1.2, fout=0.3)
+    cue("fill", "who.6:about", -0.15, 0.06, ln=0.8, fout=0.25)       # each grid fills as its number is said
+    cue("fill", "who.6:almost", -0.15, 0.06, ln=0.8, fout=0.25)
     cue("whoosh", "who.8", -0.4, 0.08)
 
     # 9 watching from space

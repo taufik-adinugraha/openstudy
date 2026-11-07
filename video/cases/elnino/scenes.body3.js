@@ -3,27 +3,26 @@
     const c0 = START("buffers") + 0.3, t2 = at("buffers.2", -0.3), t3 = at("buffers.3", -0.3), t4 = at("buffers.4", -0.3), t6 = at("buffers.6", -0.3), tE = END("buffers") + 0.1;
     const tNb = word("buffers.1", "Nobody", -0.15), tBut = word("buffers.1", "But", -0.15), t23 = word("buffers.2", "September", -0.3), t26 = word("buffers.2", "October", -0.3);
     const tTw = word("buffers.2", "two", -0.3), tJu = word("buffers.2", "June", -0.3);
-    const n23 = Math.round(F("bulog_2023") * 10), n26 = Math.round(F("bulog_oct") * 10), XA = -2.7, XB = 2.4, WCOLS = 6;
+    const n23 = Math.round(F("bulog_2023") * 10), n26 = Math.round(F("bulog_oct") * 10), XA = -3.3, XB = 3.0, WCOLS = 6;
     // Bulog's rice, a block for each 100,000 tonnes: late September 2023 against early October 2026
-    shot(c0, t3 + 0.1, { tx: 0.6, ty: 1.0, tz: -0.6, dist: 18.5, az: -24, el: 30, shiftX: 0.12, shiftY: 0.0 }, { fin: 0.8, fout: 0.45 });
-    move(c0, t2 - c0, { az: -14, dist: 16.6 }); move(t2, t3 - t2, { az: 2, el: 26, dist: 16.2 });
+    shot(c0, t3 + 0.1, { tx: 0.0, ty: 1.0, tz: -1.4, dist: 19.5, az: -18, el: 30, shiftX: 0.12, shiftY: -0.06 }, { fin: 0.8, fout: 0.45 });
+    move(c0, t2 - c0, { az: -10, dist: 18.2 }); move(t2, t3 - t2, { az: 0, el: 26, dist: 17.8 });
     const WA = addU({ kind: "waffle", n: n23, cols: WCOLS, size: 0.56, gap: 0.1, x: XA, z: 0, show: 0, style: "rkSteel" }, c0, t3 + 0.1);
     const WB = addU({ kind: "waffle", n: n26, cols: WCOLS, size: 0.56, gap: 0.1, x: XB, z: 0, show: 0, style: "rkAmber" }, c0, t3 + 0.1);
     tl.to(WA, { show: n23, duration: 0.9, ease: "none" }, tBut);
     tl.to(WB, { show: n26, duration: 1.6, ease: "none" }, t26 + 0.2);
-    lab("<small>Bulog, " + longDate(F("bulog_2023_date")) + "</small>" + F("bulog_2023").toFixed(1) + " million tonnes", XA, 0.6, -1.2, t23, t3, "lab34", { w: 340, dy: -130 });
+    lab("<small>Bulog, " + longDate(F("bulog_2023_date")) + "</small>" + F("bulog_2023").toFixed(1) + " million tonnes<em>one block: 100,000 tonnes</em>", XA, 0.6, -1.2, t23, t3, "lab34", { w: 340, dy: -150 });
     lab("<small>Bulog, " + longDate(F("bulog_oct_date")) + "</small>about " + F("bulog_oct").toFixed(1) + " million tonnes", XB, 0.6, -2.9, t26 + 0.6, t3, "lab34 hot", { w: 360, dy: -130 });
     const m = scene(c0, t3, "cut");
     kinPart(m, "buffers.1", 0, 6, { x: LX, y: 190, w: 760, size: 66, em: ["soften"], out: tNb - 0.05 });
     kinPart(m, "buffers.1", 6, 10, { x: LX, y: 190, w: 760, size: 66, em: ["Nobody"], out: t23 - 0.2 });
-    qk(m, "Rice held by Bulog · one block: 100,000 tonnes", LX, 190, 720, t23, t3);
-    const c = counter1(m, "", "0 times", "as much rice in store, early October 2026 against late September 2023", LX, 250); c.style.maxWidth = "560px";
-    on(c, tTw - 0.1, t3, { in: 0.3, y: 10 }); roll(c.querySelector(".cnt-n"), F("stock_times"), tTw, 1.0, (v) => v.toFixed(1) + " times");
-    note(m, "The agriculture minister, " + monthYear(F("stock_to_may_date")) + ": the rice in stock would last until <em>May 2027</em>.", LX, 400, 420, tJu, t3);
+    const c = lab("<b>0 times</b><em>as much rice in store</em>", (XA + XB) / 2, 0.2, -0.6, tTw - 0.1, t3, "val hot", { w: 240, dy: -40 });
+    roll(c.querySelector("b"), F("stock_times"), tTw, 1.0, (v) => v.toFixed(1) + " times");
+    void tJu;
     CRED1(c0 + 0.4, t3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); Fortune Indonesia (" + longDate(F("bulog_oct_date")) + ") · the minister: Metro TV (" + longDate("2026-06-24") + ")");
     // imports by year (BPS), and none planned for eating in 2026; ships pass behind
     const I = D.imports, YS = Object.keys(I), KI = 0.75, xs = (i) => -3.6 + i * 1.35, tNo = word("buffers.3", "government", -0.2);
-    shot(t3, t4 + 0.1, { tx: 0, ty: 2.0, tz: 0, dist: 17.5, az: -18, el: 12, shiftX: 0.22, shiftY: -0.04 }, { fin: 0.5, fout: 0.45 });
+    shot(t3, t4 + 0.1, { tx: 0, ty: 2.0, tz: 0, dist: 17.5, az: -18, el: 12, shiftX: 0.1, shiftY: -0.04 }, { fin: 0.5, fout: 0.45 });
     move(t3, t4 - t3, { az: -4, dist: 16.2 });
     const IB = addU({ kind: "bars", bars: YS.map((y, i) => ({ x: xs(i), z: 0, w: 1.0, d: 1.0, h: Math.max(0.05, I[y] * KI), style: y === "2023" || y === "2024" ? "rkAmber" : "rkSteel", grow: 0 })) }, t3, t4 + 0.1);
     IB.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.8, ease: "power3.out" }, t3 + 0.4 + i * 0.12));
@@ -31,11 +30,8 @@
     const OL = addU({ kind: "outline", x: xs(YS.length), y: 0, z: 0, w: 1.0, h: 1.2, d: 1.0, on: 0, color: 0x9fe6c8 }, t3, t4 + 0.1);
     tl.to(OL, { on: 1, duration: 0.6 }, tNo);
     lab("2026", xs(YS.length), 0, 0.8, tNo, t4, "lab34 soft", { w: 120, dy: 8 });
-    lab("none planned for eating", xs(YS.length), 1.3, 0, tNo + 0.3, t4, "lab34 soft side-r", { w: 260, dx: -250, dy: -70 });
-    const SH = addU({ kind: "ships", lanes: [[[-12, 0, -6], [-2, 0, -7.5], [12, 0, -6]], [[12, 0, -9], [0, 0, -10.5], [-12, 0, -9]]], per: 2, speed: 0.05, t: 0, on: 0, scale: 0.3 }, t3, t4 + 0.1);
-    tl.to(SH, { on: 1, duration: 0.6 }, t3 + 0.3); tl.fromTo(SH, { t: 0 }, { t: t4 - t3, duration: t4 - t3, ease: "none", immediateRender: false }, t3);
-    const m3 = scene(t3, t4, "cut");
-    qk(m3, "Rice imported each year, million tonnes", LX, 190, 700, t3 + 0.3, t4);
+    lab("none planned<em>for eating, the government says</em>", xs(YS.length), 1.2, 0, tNo + 0.3, t4, "lab34 soft", { w: 380, dy: -120 });
+    lab("Rice imported each year, million tonnes", (xs(0) + xs(YS.length)) / 2, Math.max(...YS.map((y) => I[y])) * KI + 1.1, 0, t3 + 0.4, t4, "lab34 soft small", { w: 600 });
     CRED1(t3 + 0.2, t4, "BPS, rice imports by year · CNBC Indonesia (" + longDate("2025-01-16") + ") · the government on 2026: Metro TV");
     // the pumps: on Java, where the President's staff office found some in highlands with almost no rice fields
     const tKs = word("buffers.4", "staff", -0.3), tWh = word("buffers.5", "Where", -0.2), tRs = word("buffers.5", "Whether", -0.2, 2);
@@ -49,17 +45,15 @@
     const m4 = scene(t4, t6, "cut");
     const cpn = counter1(m4, "cy", "0", "water pumps handed out in 2024, by the agriculture ministry's report", LX, 190); cpn.style.maxWidth = "600px";
     on(cpn, word("buffers.4", "reports", -0.3), t6, { in: 0.3, y: 10 }); roll(cpn.querySelector(".cnt-n"), F("pumps"), word("buffers.4", "reports", -0.2), 1.4, (v) => nf(v));
-    on(counter1(m4, "cy sm", nf(F("pumps_ha")) + " ha", "of fields they irrigate, by the same report", LX, 350), word("buffers.4", "irrigate", -0.3), t6, { in: 0.3, y: 10 });
-    note(m4, "Where they all went has not been made public.", LX, 490, 560, tWh, t6);
-    note(m4, "Whether the reserves softened prices: checked once this season is over.", LX, 545, 560, tRs, t6);
+    void tWh; void tRs;
     CRED1(t4 + 0.2, t6, "Ministry of Agriculture (" + longDate("2025-02-28") + ") · the President's staff office, via Kontan (" + longDate("2024-08-05") + ") · " + CREDREL);
     reliefOff(t6 + 0.3);
     tl.set(RL, { hotK: 0, hot: [] }, t6 + 0.35);
     // In short, over the rice in store
-    shot(t6, tE, { tx: 1.0, ty: 1.0, tz: -0.6, dist: 21, az: 10, el: 30, shiftX: 0.23, shiftY: 0.0 }, { fin: 0.6, fout: 0.45 });
-    move(t6, tE - t6, { az: 0, dist: 20 });
-    const WC = addU({ kind: "waffle", n: n23, cols: WCOLS, size: 0.56, gap: 0.1, x: XA + 1.4, z: 0, show: n23, style: "rkSteel" }, t6, tE);
-    const WD = addU({ kind: "waffle", n: n26, cols: WCOLS, size: 0.56, gap: 0.1, x: XB + 0.6, z: 0, show: n26, style: "rkAmber" }, t6, tE);
+    shot(t6, tE, { tx: 1.0, ty: 1.0, tz: -1.4, dist: 22, az: 6, el: 30, shiftX: 0.16, shiftY: 0.02 }, { fin: 0.6, fout: 0.45 });
+    move(t6, tE - t6, { az: -2, dist: 21.4 });
+    const WC = addU({ kind: "waffle", n: n23, cols: WCOLS, size: 0.56, gap: 0.1, x: -1.3, z: 0, show: n23, style: "rkSteel" }, t6, tE);
+    const WD = addU({ kind: "waffle", n: n26, cols: WCOLS, size: 0.56, gap: 0.1, x: 3.0, z: 0, show: n26, style: "rkAmber" }, t6, tE);
     void WC; void WD;
     inShort("buffers.6", { em: ["far", "more", "never"], w: 800 });
     CRED1(t6 + 0.2, tE - 0.1, "Bulog, via Investortrust and Fortune Indonesia · Ministry of Agriculture · the President's staff office, via Kontan");
@@ -93,44 +87,45 @@
     place("<small>The rest of Indonesia</small><b>" + sgn(D.java_vs_rest.rest * 100, 1) + "%</b>", ck[0], ck[1], tRest + 0.4, t4, { w: 280 });
     const m = scene(c0, t5, "cut");
     kinPart(m, "who.1", 0, 99, { x: LX, y: 190, w: 760, size: 70, em: ["loses"], out: t2 + 0.6 });
-    note(m, "Provinces that rely more on rain did not clearly lose more from January to April 2024 (" + F("e3_n") + " provinces; rain-fed shares of " + F("rainfed_year") + ").", LX, 190, 560, tPr, t4);
+    note(m, F("e3_n") + " provinces, with their rain-fed shares of " + F("rainfed_year") + ".", LX, 200, 460, tPr, t4);
     kinPart(m, "who.4", widx("who.4", "a"), 99, { x: LX, y: 190, w: 760, size: 58, em: ["rice", "sell."], out: t5 });
     CRED1(c0 + 0.4, t3, "Ministry of Agriculture (" + longDate("2025-02-28") + "): rain-fed rice fields · " + CREDREL);
     CRED1(t3, t5, "BPS, rice production by province, 2023 and 2024 · province outlines: geoBoundaries, © OpenStreetMap contributors (ODbL) · " + CREDREL);
     tl.to(RL, { camLon: INDO.camLon + 1.5, duration: t5 - t4, ease: "sine.inOut" }, t4);
-    reliefOff(t5 + 0.3);
-    tl.set(HP, { k: 0 }, t5 + 0.35);
+    // who.5 stays on the world: Java at dusk, the farmers' line over it
+    tl.to(HP, { k: 0, duration: 0.6 }, t5 - 0.2);
+    tl.to(RL, Object.assign({}, JAVA, { camAlt: 6.4, camLat: -16.0, camLon: JAVA.camLon - 1.4, tgtLon: JAVA.tgtLon - 1.2, night: 0.42, duration: 2.4, ease: "sine.inOut" }), t5 - 0.1);
+    tl.to(RL, { camLon: JAVA.camLon + 0.2, tgtLon: JAVA.tgtLon + 0.2, duration: t6 - t5 - 2.3, ease: "sine.inOut" }, t5 + 2.3);
+    reliefOff(t6 + 0.3);
     // who.5: farmers' terms of trade through 2024 above that year's harvest, month by month: the peak in February, the thinnest month
+    svgEl("rect", { x: 620, y: 0, width: 1300, height: 1080, fill: "url(#pp-right)" }, layer(t5, t6 + 0.1, "cut"));
     const g5 = layer(t5, t6 + 0.1), N = D.ntp24, H = D.harvest.months["2024"], X0 = 880, X1 = 1760, px = (i) => X0 + (i / 11) * (X1 - X0), lo = 98, hi = 124, py = (v) => 520 - ((v - lo) / (hi - lo)) * 330;
     pan(g5, t5, t6 + 0.1, 1300, 560, 1.07, -40);
     const tFb = word("who.5", "peaked", -0.3), tHv = word("who.5", "harvested", -0.4), tLt = word("who.5", "late", -0.3);
-    H.forEach((v, i) => { vb(g5, px(i) - 22, 800, 44, v * 22, i === 1 ? "warm" : "steel", t5 + 0.3 + i * 0.05, 0.6); if (i % 2 === 0) say(g5, px(i), 836, MON[i].slice(0, 3), "tick-s", "middle", t5 + 0.4); });
-    say(g5, X0 - 34, 790, "rice harvested each month, 2024", "rib-soft", "end", t5 + 0.6);
+    H.forEach((v, i) => { vb(g5, px(i) - 22, 768, 44, v * 22, i === 1 ? "warm" : "steel", t5 + 0.3 + i * 0.05, 0.6); if (i % 2 === 0) say(g5, px(i), 800, MON[i].slice(0, 3), "tick-s", "middle", t5 + 0.4); });
+    say(g5, X0 - 34, 758, "rice harvested each month, 2024", "rib-soft", "end", t5 + 0.6);
     const ln = svgEl("path", { d: "M" + N.map((v, i) => px(i).toFixed(1) + " " + py(v).toFixed(1)).join("L"), class: "ntp-line" }, g5);
     draw(ln, t5 + 0.6, 1.8, "power1.inOut");
-    say(g5, X0 - 30, py(hi) - 20, "farmers' terms of trade, food crops (2018 = 100)", "rib-lab", "start", t5 + 0.6);
+    say(g5, X0 - 30, py(hi) - 48, "farmers' terms of trade, food crops: what they get against what they pay", "rib-lab", "start", t5 + 0.6);
+    say(g5, X0 - 30, py(hi) - 20, "above 100: better than in 2018", "rib-soft", "start", t5 + 0.8);
     const pk = svgEl("circle", { cx: px(1), cy: py(N[1]), r: 9, class: "rib-dot" }, g5); on(pk, tFb, null, { in: 0.3 });
     say(g5, px(1) + 18, py(N[1]) - 14, N[1].toFixed(2) + ", February 2024", "rib-hot", "start", tFb + 0.1);
-    say(g5, X0 - 34, 740, "February: about " + (F("feb_2024_t") / 1e6).toFixed(1) + " million tonnes", "tick-s hot", "end", tHv);
+    say(g5, X0 - 34, 708, "February: about " + (F("feb_2024_t") / 1e6).toFixed(1) + " million tonnes", "tick-s hot", "end", tHv);
     const mk = svgEl("circle", { cx: px(4), cy: py(N[4]), r: 8, class: "rib-dot cy" }, g5); on(mk, tLt, null, { in: 0.3 });
     say(g5, px(4) + 16, py(N[4]) + 30, N[4].toFixed(2) + ", May 2024", "rib-cy", "start", tLt + 0.1);
-    const m5 = scene(t5, t6, "cut");
-    qk(m5, "The late harvest of 2024", LX, 190, 640, t5 + 0.3, t6);
-    note(m5, "Farmers' terms of trade: what farmers get for their crop against what they pay. Above 100, better than in 2018.", LX, 240, 600, t5 + 0.8, t6);
-    CRED1(t5 + 0.2, t6, "BPS, farmers' terms of trade for food crops, and rice production by month, 2024");
+    CRED1(t5 + 0.2, t6, "BPS, farmers' terms of trade for food crops (2018 = 100), and rice production by month, 2024 · " + CREDREL);
     // who.6 and who.7: farm families who buy more rice than they sell, as two hundreds of blocks
-    const tL = word("who.6", "with", -0.2), tNl = word("who.6", "without", -0.2), WX = [-2.9, 2.9];
-    shot(t6, t8 + 0.1, { tx: 0.6, ty: 0.4, tz: 0.4, dist: 20, az: -16, el: 36, shiftX: 0.1, shiftY: 0.06 }, { fin: 0.6, fout: 0.45 });
-    move(t6, t8 - t6, { az: -2, dist: 17.6 });
+    const tL = word("who.6", "about", -0.15), tNl = word("who.6", "almost", -0.15), WX = [-3.0, 3.0];
+    shot(t6, t8 + 0.1, { tx: 0, ty: 0.4, tz: -1.5, dist: 20.5, az: 0, el: 34, shiftX: 0.1, shiftY: -0.05 }, { fin: 0.6, fout: 0.45 });
+    move(t6, t8 - t6, { dist: 19.6 });
     const NA = addU({ kind: "waffle", n: 100, cols: 10, size: 0.42, gap: 0.08, x: WX[0], z: 0, show: 0, style: "rkSteel", paint: [{ from: 0, to: F("net_land"), k: 0, style: "rkAmber", lift: 0.08 }] }, t6, t8 + 0.1);
     const NB = addU({ kind: "waffle", n: 100, cols: 10, size: 0.42, gap: 0.08, x: WX[1], z: 0, show: 0, style: "rkSteel", paint: [{ from: 0, to: F("net_landless"), k: 0, style: "rkAmber", lift: 0.08 }] }, t6, t8 + 0.1);
     tl.to([NA, NB], { show: 100, duration: 1.2, ease: "none" }, t6 + 0.3);
-    tl.to(NA.paint[0], { k: 1, duration: 1.2, ease: "none" }, tL); tl.to(NB.paint[0], { k: 1, duration: 1.2, ease: "none" }, tNl);
-    lab("<small>Farm families with land</small>about " + F("net_land") + "%", WX[0], 0.3, -2.9, tL + 0.2, t7 + 0.2, "lab34 hot", { w: 340, dy: -120 });
-    lab("<small>Without land</small>almost " + F("net_landless") + "%", WX[1], 0.3, -2.9, tNl + 0.2, t7 + 0.2, "lab34 hot", { w: 300, dy: -120 });
+    tl.to(NA.paint[0], { k: 1, duration: 0.8, ease: "none" }, tL); tl.to(NB.paint[0], { k: 1, duration: 0.8, ease: "none" }, tNl);
+    lab("<small>Farm families with land</small>about " + F("net_land") + "%", WX[0], 0.3, -3.0, tL + 0.8, t7, "lab34 hot", { w: 340, dy: -110 });
+    lab("<small>Without land</small>almost " + F("net_landless") + "%", WX[1], 0.3, -3.0, tNl + 0.8, t7, "lab34 hot", { w: 300, dy: -110 });
+    lab("Buy more rice than they sell (lit) · one block: 1% of families", 0, 0.3, -3.0, t6 + 0.5, t7, "lab34 soft small", { w: 640, dy: -190 });
     const m6 = scene(t6, t8, "cut");
-    qk(m6, "Buy more rice than they sell · one block: 1%", LX, 190, 700, t6 + 0.3, t7);
-    note(m6, "From the 2003 Agricultural Census, the latest such count found (Dartanto, 2010).", LX, 240, 560, word("who.6", "census", -0.3), t7);
     kinPart(m6, "who.7", 0, 99, { x: LX, y: 190, w: 700, size: 64, em: ["cost,"], out: t8 });
     CRED1(t6 + 0.2, t8, "Dartanto (2010), Economics and Finance in Indonesia, from the 2003 Agricultural Census");
     // In short: Java's provinces again, over the moving map
@@ -149,8 +144,8 @@
     const tCr = word("space.2", "crop", -0.3), tLost = word("space.4", "One", -0.2), tGr = word("space.4", "And", -0.2);
     // a pass over Java at dusk: the satellite (an illustration), its beam and its strip
     const pass = (tA, tB, o) => { o = o || {};
-      const A0 = -6, A1 = 6, alongAt = (t) => A0 + ((A1 - A0) * (t - tA)) / (tB - tA + 0.6);
-      tl.set(ST, { lon0: 109, lat0: -7, heading: -12, alt: 693, size: 0.0026, swathKm: 250, veil: 0.25, from: alongAt(tA + 0.4), frame: 0, paint: 0, beam: 0 }, tA - 0.02);
+      const A0 = -1.6, A1 = 5.2, alongAt = (t) => A0 + ((A1 - A0) * (t - tA)) / (tB - tA + 0.6);
+      tl.set(ST, { lon0: 109, lat0: -7, heading: -12, alt: 693, size: 0.012, swathKm: 250, veil: 0.5, from: alongAt(tA + 0.4), frame: 0, paint: 0, beam: 0 }, tA - 0.02);
       tl.set(SP, { rot: 0, chase: 0, lookLon: 110, lookLat: -7, lookR: 1, camLon: 116, camLat: -28, camDist: 1.62, shiftX: 0.12, shiftY: -0.04, fov: 40, sunLon: 120, sunLat: -3, clouds: 0.62, cloudShift: 0.01, land: 0 }, tA - 0.02);
       tl.set(SP.drape, { k: 0 }, tA - 0.02);
       tl.fromTo(SP, { on: 0 }, { on: 1, duration: 0.8, ease: "sine.out", immediateRender: false }, tA);
@@ -163,13 +158,12 @@
       return alongAt; };
     const along1 = pass(c0, tCr + 0.2);
     { const tN = c0 + 1.2, h = (-12 * Math.PI) / 180, pos = (t) => { const a = along1(t); return { lon: 109 + a * Math.sin(h), lat: -7 + a * Math.cos(h) }; }, p0 = pos(tN), p1 = pos(tCr);
-      label3d("space", "<small>Radar satellite</small>Sentinel-1", { lon: p0.lon, lat: p0.lat, alt: 693, dx: 26, dy: -26 }, tN, tCr, { cls: "place", w: 260 });
+      label3d("space", "<small>Radar satellite</small>Sentinel-1", { lon: p0.lon, lat: p0.lat, alt: 693, dx: 110, dy: -96 }, tN, tCr, { cls: "place nodot", w: 260 });
       const A = V.d3().anchors[V.d3().anchors.length - 1];
       tl.fromTo(A, { lon: p0.lon, lat: p0.lat }, { lon: p1.lon, lat: p1.lat, duration: tCr - tN, ease: "none", immediateRender: false }, tN); }
     const m = scene(c0, tCr, "cut");
     kinPart(m, "space.1", 0, 99, { x: LX, y: 190, w: 760, size: 70, em: ["watch"], out: t2 + 0.3 });
-    note(m, "<em>The rain, yes, month by month:</em> rain measured from space agrees fairly well with rain gauges over Indonesia, month by month (Ramadhan et al., 2022).", LX, 190, 600, word("space.2", "rain", 0.3), tCr);
-    CRED1(c0 + 0.4, tCr, "Earth: NASA Blue Marble, Black Marble · the satellite: an illustration, not to scale");
+    CRED1(c0 + 0.4, tCr, "Earth: NASA Blue Marble, Black Marble · the satellite: an illustration, not to scale · rain from space against rain gauges: Ramadhan et al. 2022");
     // the clouds: how many ordinary satellite pictures were clear enough to use, month by month, over six of Java's rice regencies
     const CL = D.radar.cloud, KC = 6.0, xs = (i) => -5.5 + i;
     shot(tCr, t4 + 0.1, { tx: 1.2, ty: 1.9, tz: 0, dist: 19.5, az: -18, el: 13, shiftX: 0.2, shiftY: -0.07 }, { fin: 0.6, fout: 0.45 });
@@ -178,11 +172,11 @@
     const CB = addU({ kind: "bars", bars: CL.map(([mo, u]) => ({ x: xs(mo - 1), z: 0, w: 0.72, d: 0.72, h: Math.max(0.05, u * KC), style: wet(mo) ? "rkCoral" : dry(mo) ? "rkBlue" : "rkSteel", grow: 0 })) }, tCr, t3 + 0.1);
     CB.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.7, ease: "power3.out" }, tCr + 0.3 + i * 0.05));
     ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].forEach((c, i) => lab(c, xs(i), 0, 0.75, tCr + 0.4 + i * 0.03, t3, "lab34 soft", { w: 60, dy: 6 }));
-    const m2 = scene(tCr, t3, "cut");
-    qk(m2, "Ordinary satellite pictures clear enough to use (under " + F("cloud_max") + "% cloud)", LX, 190, 640, tCr + 0.3, t3);
-    const cw = counter1(m2, "bad", "0%", "December to March", LX, 270); on(cw, word("space.2", "only", -0.2), t3, { in: 0.3, y: 10 });
-    roll(cw.querySelector(".cnt-n"), F("cloud_wet") * 100, word("space.2", "only", -0.1), 0.8, (v) => Math.round(v) + "%");
-    on(counter1(m2, "cy sm", Math.round(F("cloud_dry") * 100) + "%", "June to September", LX, 430), word("space.2", "clear", -0.3), t3, { in: 0.3, y: 10 });
+    lab("Ordinary satellite pictures clear enough to use (under " + F("cloud_max") + "% cloud), each month", xs(5.5), 0, 1.5, tCr + 0.3, t3, "lab34 soft", { w: 760, dy: 34 });
+    const hiW = Math.max(...CL.filter(([mo]) => wet(mo)).map(([, u]) => u)) * KC, hiD = Math.max(...CL.filter(([mo]) => dry(mo)).map(([, u]) => u)) * KC;
+    const cw = lab("<small>December to March</small><b>0%</b>", xs(1), hiW, 0, word("space.2", "only", -0.2), t3, "val", { w: 260, dy: -110 });
+    roll(cw.querySelector("b"), F("cloud_wet") * 100, word("space.2", "only", -0.1), 0.8, (v) => Math.round(v) + "%");
+    lab("<small>June to September</small>" + Math.round(F("cloud_dry") * 100) + "%", xs(6.5), hiD, 0, word("space.2", "clear", -0.3), t3, "val cy", { w: 260, dy: -110 });
     CRED1(tCr + 0.2, t3, "Copernicus Sentinel-2 scene counts (Earth Search), " + D.radar.years[0].year + " to " + D.radar.years[D.radar.years.length - 1].year + ": the study's arithmetic");
     // what the radar found: BPS's rice area as a glass column, the radar's share of it solid, year by year
     const RY = D.radar.years, KR = 4.2, rx = (i) => -2.6 + i * 2.6, tFd = word("space.3", "found", -0.2);
@@ -193,10 +187,8 @@
     RB.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.9, ease: "power2.out" }, tFd + i * 0.2));
     RY.forEach((r, i) => { lab(String(r.year), rx(i), 0, 1.0, t3 + 0.6, t4, "lab34 soft", { w: 120, dy: 8 }); lab(Math.round(r.found_share * 100) + "%", rx(i), r.found_share * KR, 0, tFd + 0.4 + i * 0.2, t4, "val hot", { w: 120, dy: -60 }); });
     lab("BPS's rice area: 100%", rx(1), KR, 0, t3 + 1.0, t4, "lab34 soft", { w: 300, dy: -96 });
-    const m3 = scene(t3, t4, "cut");
-    note(m3, "Elsewhere in Asia, radar mapped rice at 13 sites in six countries with " + F("riice_lo") + " to " + F("riice_hi") + "% accuracy (Nelson et al., 2014).", LX, 190, 560, word("space.3", "Asia", -0.2), t4);
-    qk(m3, "Rice area the study's radar found, against BPS's count", LX, 330, 560, tFd, t4);
-    CRED1(t3 + 0.2, t4, "The study's radar test: Copernicus Sentinel-1 (via Microsoft Planetary Computer), " + F("radar_regencies") + " regencies · BPS harvested area");
+    lab("Rice area the study's radar found (lit), against BPS's count (the glass)", rx(1), 0, 1.6, tFd, t4, "lab34 soft", { w: 720, dy: 34 });
+    CRED1(t3 + 0.2, t4, "The study's radar test: Copernicus Sentinel-1 (via Microsoft Planetary Computer), " + F("radar_regencies") + " regencies · BPS harvested area · elsewhere in Asia: Nelson et al. 2014");
     // three reasons: one 100-metre cell holds many small fields, planted on different days; one of the two satellites lost; no ground examples
     const tCe = word("space.4", "cells,", -0.3);
     shot(t4, tLost + 0.2, { tx: 0, ty: 0.6, tz: 0, dist: 12.5, az: -30, el: 38, shiftX: 0.22, shiftY: 0.04 }, { fin: 0.5, fout: 0.4 });
@@ -209,20 +201,17 @@
     tl.to(OC, { on: 1, duration: 0.5 }, t4 + 0.8);
     lab("<small>One cell of the radar's map</small>" + F("radar_cell") + " metres across", 0, 1.0, -1.9, tCe, tLost, "lab34 cy", { w: 360, dy: -110 });
     spot("small fields, planted on different days: flooded, green, ripening", 1.95, 0.3, 0, tCe + 1.4, tLost, { w: 320 });
-    const m4 = scene(t4, tLost, "cut");
-    qk(m4, "Three reasons", LX, 190, 600, t4 + 0.2, tLost);
+
     // the lost satellite, then newer ones: the pass again
     const along2 = pass(tLost, t6 + 0.2, { lon1: 105 });
     { const tN = tLost + 1.0, h = (-12 * Math.PI) / 180, pos = (t) => { const a = along2(t); return { lon: 109 + a * Math.sin(h), lat: -7 + a * Math.cos(h) }; }, p0 = pos(tN), p1 = pos(t5);
-      label3d("space", "<small>Sentinel-1B</small>lost " + (F("s1b_text").match(/\d{1,2} [A-Z][a-z]+ \d{4}/) || ["?"])[0] + "; one satellite left", { lon: p0.lon, lat: p0.lat, alt: 693, dx: 26, dy: -26 }, tN, tGr, { cls: "place", w: 340 });
+      label3d("space", "<small>Sentinel-1B</small>lost " + (F("s1b_text").match(/\d{1,2} [A-Z][a-z]+ \d{4}/) || ["?"])[0] + "; one satellite left", { lon: p0.lon, lat: p0.lat, alt: 693, dx: 110, dy: -96 }, tN, tGr, { cls: "place nodot", w: 340 });
       const A = V.d3().anchors[V.d3().anchors.length - 1];
-      tl.fromTo(A, { lon: p0.lon, lat: p0.lat }, { lon: p1.lon, lat: p1.lat, duration: t5 - tN, ease: "none", immediateRender: false }, tN); }
-    const m5 = scene(tLost, t6, "cut");
-    panel(tLost, t6, 1000);
-    note(m5, "Each place seen half as often.", LX, 190, 560, word("space.4", "half", -0.3), t5);
-    note(m5, "No examples from the ground to learn from.", LX, 236, 560, tGr, t5);
-    note(m5, "Since 2025, Sentinel-1C and 1D fly in tandem (ESA).", LX, 190, 560, word("space.5", "newer", -0.3), t6);
-    note(m5, "<em>Even then:</em> a satellite sees area and timing, not tonnes.", LX, 236, 560, word("space.5", "Even", -0.2), t6);
+      tl.fromTo(A, { lon: p0.lon, lat: p0.lat }, { lon: p1.lon, lat: p1.lat, duration: t6 - tN, ease: "none", immediateRender: false }, tN);
+      const tNw = word("space.5", "newer", -0.3);
+      label3d("space", "<small>Newer satellites</small>Sentinel-1C and 1D (ESA)", { lon: pos(tNw).lon, lat: pos(tNw).lat, alt: 693, dx: 110, dy: -20 }, tNw, t6, { cls: "place nodot", w: 340 });
+      const A2 = V.d3().anchors[V.d3().anchors.length - 1];
+      tl.fromTo(A2, { lon: pos(tNw).lon, lat: pos(tNw).lat }, { lon: pos(t6).lon, lat: pos(t6).lat, duration: t6 - tNw, ease: "none", immediateRender: false }, tNw); }
     CRED1(tLost + 0.2, t6, "ESA (Sentinel-1B, Sentinel-1C and 1D) · Earth: NASA Blue Marble, Black Marble · the satellite: an illustration, not to scale");
     // In short, over the Earth from space
     globeOn(t6, { camLon: 128, camLat: -6, camDist: 3.2, sunLon: 136, clouds: 0.6, shiftX: 0.32 }, { fin: 0.7 });
@@ -239,14 +228,17 @@
     const c0 = START("decades") + 0.3, t2 = at("decades.2", -0.3), t3 = at("decades.3", -0.3), tE = END("decades") + 0.1, DC = D.decades;
     const tNo = word("decades.2", "No.", -0.15), tSw = word("decades.2", "With", -0.2), tRg = word("decades.2", "range,", -0.4), tAz = word("decades.2", "almost", -0.2);
     const tWo = word("decades.3", "Worked", -0.2), tLo = word("decades.3", "left", -0.3), tSo = word("decades.3", "So", -0.15);
-    shot(c0, tE, { tx: 0.6, ty: 2.6, tz: 0, dist: 15.5, az: -14, el: 6, shiftX: 0.2, shiftY: 0.0 }, { fin: 0.8, fout: 0.45 });
+    shot(c0, tE, { tx: 0.6, ty: 2.4, tz: 0, dist: 15.8, az: -14, el: 6, shiftX: 0.2, shiftY: -0.1 }, { fin: 0.8, fout: 0.45 });
     move(c0, tRg - c0, { az: 4, dist: 14.8 });
     const s0 = DC.trend[0], s1 = DC.trend[1], sl = (s1[1] - s0[1]) / (s1[0] - s0[0]);
     const P = addU({ kind: "scatter", pts: DC.seasons.map((s) => [s[0], s[1]]), xr: [1979, 2027], yr: [-50, 40], w: 7.2, h: 4.6, x: 0.6, y: 0, z: 0, k: 0, line: [sl, s0[1] - sl * s0[0]], lineK: 0, color: 0x9fc4ff, size: 0.08, on: 1 }, c0, tRg + 0.4);
     tl.to(P, { k: 1, duration: 2.4, ease: "none" }, c0 + 0.6);
     tl.to(P, { lineK: 1, duration: 1.4, ease: "power2.inOut" }, tSw);
-    lab("<small>Across</small>" + DC.seasons[0][0] + " to " + DC.seasons[DC.seasons.length - 1][0], 0.6, -0.15, 0, c0 + 0.8, tRg, "lab34 soft", { w: 360, dy: 22 });
-    lab("<small>Up</small>days later than usual, El Niño and the Dipole taken out", 4.2, 4.7, 0, c0 + 0.9, tRg, "lab34 soft side-r", { w: 420, dx: -420, dy: -80 });
+    const dxr = [1979, 2027], dyr = [-50, 40], DW = 7.2, DH = 4.6, DX = 0.6;
+    const XD = (v) => DX + ((v - dxr[0]) / (dxr[1] - dxr[0])) * DW - DW / 2, YD = (v) => ((v - dyr[0]) / (dyr[1] - dyr[0])) * DH;
+    [1981, 1990, 2000, 2010, 2025].forEach((y) => lab(String(y), XD(y), 0, 0, c0 + 0.7, tRg, "lab34 soft small", { w: 80, dy: 6 }));
+    [-40, 0, 40].forEach((v) => lab(v === 0 ? "usual 0" : (v > 0 ? "+" : "−") + Math.abs(v), DX - DW / 2, YD(v), 0, v > 0 ? t2 - 0.2 : c0 + 0.8, tRg, "lab34 soft small side-r", { w: 120, dx: -132, dy: -16 }));
+    lab("days later than usual, El Niño and the Dipole taken out", DX - DW / 2, DH, 0, t2 - 0.1, tRg, "lab34 soft small side", { w: 620, dx: 0, dy: -44 });
     // the trend's 95% range on a ruler of days a decade: earlier to the left, later to the right, no change at zero
     const KD = 0.42, X0 = 0.4, zx = (v) => X0 + v * KD, lo = DC.ci[0], hi = DC.ci[1];
     move(tRg - 0.2, tE - tRg, { tx: 0.2, ty: 1.4, dist: 13.5, az: -8, el: 18 });
@@ -256,18 +248,15 @@
     tl.to(RB.bars[2], { grow: 1, duration: 0.6 }, tRg);
     tl.to(RB.bars[0], { grow: 1, duration: 1.0, ease: "power2.out" }, tRg + 0.3);
     tl.to(RB.bars[1], { grow: 1, duration: 1.0, ease: "power2.out" }, tLo);
-    lab("no change", zx(0), 2.4, 0, tRg + 0.2, tE, "lab34", { w: 200, dy: -56 });
-    lab("← earlier", zx(-9.6), 1.2, 0, tRg + 0.4, tE, "lab34 soft", { w: 180, dy: -40 }); lab("later →", zx(4.2), 1.2, 0, tRg + 0.4, tE, "lab34 soft", { w: 160, dy: -40 });
-    lab("about " + Math.abs(DC.value).toFixed(1) + " days a decade earlier", zx(DC.value), 1.4, 0, tRg + 0.8, tWo, "val cy", { w: 300, dx: -150, dy: -110 });
-    lab(sgn(lo, 2), zx(lo), 0.9, 0.5, tRg + 1.2, tE, "lab34 cy", { w: 120, dx: -130, dy: -20 });
-    lab(sgn(hi, 2) + "<em>almost zero</em>", zx(hi), 0.9, 0.5, tAz, tE, "lab34 cy", { w: 200, dx: 12, dy: -30 });
-    lab("<small>With the Indian Ocean left out</small>" + sgn(DC.nodip.ci[0], 2) + " to " + sgn(DC.nodip.ci[1], 2) + ": no trend", zx((DC.nodip.ci[0] + DC.nodip.ci[1]) / 2), 0.15, 0.4, tLo + 0.6, tE, "lab34 soft", { w: 380, dx: -190, dy: 24 });
+    lab("<small>days a decade</small>no change", zx(0), 2.4, 0, tRg + 0.2, tE, "lab34", { w: 220, dy: -78 });
+    lab("later →", zx(0), 2.4, 0, tRg + 0.4, tE, "lab34 soft side", { w: 160, dx: 120, dy: -44 });
+    lab("<small>The trend</small>about " + Math.round(Math.abs(DC.value)) + " days a decade earlier", zx(DC.value), 1.4, 0, tRg + 0.8, tWo, "val cy", { w: 420, dx: -380, dy: -240 });
+    lab("<small>Its 95% range, from</small>about " + Math.abs(lo).toFixed(1) + " earlier", zx(lo), 1.15, 0.5, tRg + 1.2, tE, "lab34 cy side-r", { w: 240, dx: -252, dy: -30 });
+    lab("to almost zero", zx(hi), 1.4, 0.5, tAz, tE, "lab34 cy side-r", { w: 220, dx: -262, dy: -92 });
+    lab("<small>With the Indian Ocean left out</small>no trend", zx((DC.nodip.ci[0] + DC.nodip.ci[1]) / 2) + 0.9, 0, 0.4, tLo + 0.6, tE, "lab34 soft", { w: 300, dy: 14 });
     const m = scene(c0, tE, "cut");
     kinPart(m, "decades.1", widx("decades.1", "are"), 99, { x: LX, y: 190, w: 760, size: 64, em: ["later"], out: t2 });
     kinPart(m, "decades.2", 0, 1, { x: LX, y: 190, w: 400, size: 120, em: ["No."], out: tRg });
-    qk(m, "The trend's 95% range, days a decade", LX, 190, 640, tRg, tWo - 0.1);
-    note(m, F("e4_detect_text"), LX, 240, 520, tRg + 1.0, tWo - 0.1);
-    note(m, "Worked out slightly differently, the range reaches zero.", LX, 240, 520, tWo, tSo);
     kinPart(m, "decades.3", widx("decades.3", "So"), 99, { x: LX, y: 190, w: 700, size: 60, em: ["nothing"] });
     CRED1(c0 + 0.4, tE - 0.1, "The study's dates from CHIRPS rain, " + F("oj_first") + " to " + F("oj_last") + ", with NOAA's relative index and NOAA PSL's Dipole index held fixed");
     void tNo; void t3;
@@ -286,19 +275,16 @@
     const m = scene(c0, cE + 0.1, "cut");
     panel(c0, k3, 1160);
     kinPart(m, "you.1", 0, 99, { x: LX, y: 190, w: 760, size: 66, em: ["you?"], out: t2 });
-    qk(m, "If you buy rice", LX, 190, 700, t2, t3);
-    kinPart(m, "you.2", widx("you.2", "last"), 99, { x: LX, y: 240, w: 720, size: 50, em: ["smaller", "later,"], out: t3 });
-    qk(m, "If you farm rain-fed land", LX, 190, 700, t3, t4);
-    kinPart(m, "you.3", widx("you.3", "planting"), 99, { x: LX, y: 240, w: 720, size: 50, em: ["rain,", "official"], out: t4 });
-    qk(m, "What this cannot tell you", LX, 190, 700, t4, cE + 0.1);
-    kinPart(m, "you.4", widx("you.4", "how"), 99, { x: LX, y: 240, w: 720, size: 50, em: ["2027", "abroad."], out: cE + 0.1 });
+    // each line set big as it is said, its opening words as well (no heading repeating them)
+    kinPart(m, "you.2", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["buy", "smaller", "later,"], out: t3 });
+    kinPart(m, "you.3", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["rain-fed", "official"], out: t4 });
+    note(m, "BMKG's outlook: <em>" + F("bmkg_outlook_title") + "</em> (" + longDate(F("bmkg_when_date")) + "), at " + F("bmkg_outlook_site") + ".", LX, 470, 600, word("you.3", "BMKG's", 0.4), t4);
+    kinPart(m, "you.4", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["cannot", "2027", "abroad."], out: cE + 0.1 });
     CRED1(c0 + 0.4, cE, "Java's rice regencies, lit at the outlook's dates (a research test) · BMKG · " + CREDREL);
     // the close: the question from the start, and its answer
     const mc = scene(k0, k4, "cut");
     kinPart(mc, "close.1", widx("close.1", "will"), 99, { x: LX, y: 200, w: 760, size: 64, em: ["shrink,", "late?"], out: k2 });
     kinPart(mc, "close.2", widx("close.2", "mostly"), widx("close.2", "Last", 2), { x: LX, y: 200, w: 760, size: 84, em: ["later,", "less."], out: k3 });
-    note(mc, "Last time: by December " + (F("f24_season") + 1) + ", about " + Math.round(F("f24_back") * 100) + "% of the January to April fall was made up.", LX, 420, 600, word("close.2", "Last", -0.2, 2), k3);
-    note(mc, "The tests set for 2027 start to tell in " + monthYear(F("e1a_when")) + ".", LX, 490, 600, word("close.2", "tests", -0.3), k3);
     // close.3: on the website, a regency's own page: when its rains usually start, the outlook's date, its rice land outside irrigation
     const R = REG["3212"];
     tl.to(RL, { camLon: R.lon + 0.4, camLat: -11.6, camAlt: 2.6, tgtLon: R.lon, tgtLat: R.lat, duration: 2.0, ease: "sine.inOut" }, k3 - 0.2);

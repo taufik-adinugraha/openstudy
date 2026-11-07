@@ -86,8 +86,16 @@ def build(video_dir, assets, F, cfg):
         assert meta["centre"] == d0, f"the {y} picture is not the week the video names ({d0})"
         assert abs(meta["box_mean"] - v0) < 0.45, f"the {y} picture's Niño 3.4 mean ({meta['box_mean']}) is far from the weekly index ({v0})"
         shutil.copyfile(here / folder / "sst-anom.png", assets / f"sst-{y}.png")
+        # the same week against the whole tropics' average (20°S to 20°N): the idea behind NOAA's relative index
+        shutil.copyfile(here / folder / "sst-rel.png", assets / f"sst-rel-{y}.png")
         sst[y] = {"from": meta["days"][0], "to": meta["days"][-1], "centre": d0, "value": v0, "prelim": "preliminary" in meta["source"],
-                  "iod_west": meta["iod_west"], "iod_east": meta["iod_east"], "base": meta["base"]}
+                  "iod_west": meta["iod_west"], "iod_east": meta["iod_east"], "base": meta["base"],
+                  "tropics": meta["tropics_mean"], "rel": meta["rel"]}
+    # the relative picture must show what the voice says over it: the Niño 3.4 box the warmest, the box off Sumatra and Java cooler
+    # than the tropics' average and than the western box
+    r26 = sst["2026"]["rel"]
+    assert r26["box"] > 1.5 and r26["iod_east"] < 0 < r26["box"] and r26["iod_east"] < r26["iod_west"], "the relative sea no longer reads as the voice says"
+    assert sst["2026"]["tropics"] > sst["1997"]["tropics"] + 0.3, "the whole tropics are no longer clearly warmer in 2026 than in 1997"
     nb = rd(web / "src/data/hero.json")["sst"]["nino34_box"]
     dmi = next(i["version"] for i in e4["inputs"] if "50E" in i.get("version", ""))
     m = re.search(r"(\d+)S:(\d+)N,(\d+)E-(\d+)E minus (\d+)S:(\d+),(\d+)E-(\d+)E", dmi)

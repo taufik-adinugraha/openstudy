@@ -12,6 +12,11 @@ Sources (assets-src/oisst-*/, not in git; SOURCE.txt in each folder says how eac
 The anomalies are the files' own, against the 1971-2000 climatology (the dataset's metadata); each map's Niño 3.4 mean is written beside
 it so visuals.py can check it against NOAA's weekly index (1991-2020 base) within 0.45 °C.
 
+A second picture, sst-rel.png, shows the same week relative to the whole tropics: each cell's anomaly minus that week's mean anomaly
+over the sea from 20°S to 20°N (area-weighted), the idea behind NOAA's relative index ("the average SST anomaly of the global tropics
+(20 degrees N to 20 degrees S)" subtracted from the Niño 3.4 anomaly; NOAA's statement of 13 January 2026 in the case's context.json).
+The same ramp, so the two read alike; that mean and the boxes' relative values are written beside it.
+
     uv run --no-project --with numpy --with scipy --with h5py --with pillow python -I video/cases/elnino/prep_sst.py
 (unset the CONDA_* variables first on the laptop). visuals.py copies the pictures; it never needs the raw files.
 """
@@ -99,7 +104,17 @@ def read_ncei(files):
     return days, lat, lon_pm, np.stack(an), np.stack(ic)
 
 
-def texture(days, lat, lon, an, ic, out_png):
+def paint(v, sea, clear, out_png):
+    rgb, a = ramp(v)
+    a = a * sea * (1 - clear)
+    rgb, a = rgb[::-1], a[::-1]
+    H = SST_W // 2
+    up = lambda ch: np.asarray(Image.fromarray(ch.astype(np.float32), "F").resize((SST_W, H), Image.BICUBIC))
+    out = np.dstack([up(rgb[..., k]) for k in range(3)] + [up(a)])
+    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(out_png, optimize=True)
+
+
+def texture(days, lat, lon, an, ic, out_png, rel_png):
     from scipy.ndimage import distance_transform_edt, label
     assert lat[0] < lat[-1] and abs(lon[0] + 179.875) < 1e-3 and len(days) == 7, "not the grid or the week this expects"
     with warnings.catch_warnings():
@@ -119,18 +134,20 @@ def texture(days, lat, lon, an, ic, out_png):
     v = np.where(has, mean, 0.0)
     idx = distance_transform_edt(~has, return_distances=False, return_indices=True)
     v = v[tuple(idx)]
-    rgb, a = ramp(v)
-    a = a * sea * (1 - clear)
-    rgb, a = rgb[::-1], a[::-1]
-    H = SST_W // 2
-    up = lambda ch: np.asarray(Image.fromarray(ch.astype(np.float32), "F").resize((SST_W, H), Image.BICUBIC))
-    out = np.dstack([up(rgb[..., k]) for k in range(3)] + [up(a)])
-    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(out_png, optimize=True)
+    paint(v, sea, clear, out_png)
+    # the whole tropics' mean anomaly that week: the sea from 20S to 20N, area-weighted, ice-free cells only
+    tr = (lat >= -20) & (lat <= 20)
+    sub, wt = mean[tr], np.cos(np.radians(lat[tr]))[:, None] * np.ones((int(tr.sum()), len(lon)))
+    ok = ~np.isnan(sub)
+    trop = float((sub * wt)[ok].sum() / wt[ok].sum())
+    paint(v - trop, sea, clear, rel_png)
     # the Dipole's two boxes (NOAA PSL's definition): west 10S-10N, 50-70E; east 10S-0, 90-110E
     def m(la0, la1, lo0, lo1):
         b = mean[np.ix_((lat >= la0) & (lat <= la1), (lon >= lo0) & (lon <= lo1))]
         return round(float(np.nanmean(b)), 2)
-    return {"box_mean": round(box_mean, 3), "iod_west": m(-10, 10, 50, 70), "iod_east": m(-10, 0, 90, 110)}
+    w_, e_ = m(-10, 10, 50, 70), m(-10, 0, 90, 110)
+    return {"box_mean": round(box_mean, 3), "iod_west": w_, "iod_east": e_, "tropics_mean": round(trop, 3),
+            "rel": {"box": round(box_mean - trop, 3), "iod_west": round(w_ - trop, 2), "iod_east": round(e_ - trop, 2)}}
 
 
 def main():
@@ -144,10 +161,12 @@ def main():
             nc = next(d.glob("oisst-v21-anom-ice-*.nc"))
             days, lat, lon, an, ic = read_erddap(nc); src = "NOAA CoastWatch ERDDAP, " + ("preliminary" if "prelim" in nc.name else "final")
         assert days[3] == centre, f"{yr}: the week is not centred on {centre}"
-        meta = texture(days, lat, lon, an, ic, d / "sst-anom.png")
-        meta.update({"params": params, "days": days, "centre": centre, "source": src, "base": "1971–2000"})
+        meta = texture(days, lat, lon, an, ic, d / "sst-anom.png", d / "sst-rel.png")
+        meta.update({"params": params, "days": days, "centre": centre, "source": src, "base": "1971–2000",
+                     "rel_base": "that week's mean over the sea, 20°S to 20°N"})
         (d / "sst-anom.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
-        print(yr, centre, src, "Niño 3.4 mean", meta["box_mean"], "Dipole west", meta["iod_west"], "east", meta["iod_east"])
+        print(yr, centre, src, "Niño 3.4 mean", meta["box_mean"], "Dipole west", meta["iod_west"], "east", meta["iod_east"],
+              "| tropics", meta["tropics_mean"], "relative:", meta["rel"])
 
 
 if __name__ == "__main__":

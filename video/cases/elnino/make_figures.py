@@ -75,5 +75,73 @@ assert abs(V["world_share"] - V["world_ratio"]) < 0.005
 
 # ── the In-short line of the strength chapter says the official index's rank as a word ──
 assert V["roni_rank"] == 2 and V["roni_above_n"] == 1
+
+# ── on screen only (the review of 7 November 2026): what the pictures need beside the spoken figures ──
+SER = json.loads((ROOT / "cases/el-nino-rice/web/src/data/revamp/series.json").read_text())
+ES = SER["enso_seasonal"]
+jas, aso = ES["seasons"].index("JAS"), ES["seasons"].index("ASO")
+assert ES["relative"]["2026"][jas] == V["roni_2026"] and ES["relative"]["2026"][aso] == V["roni_aso_2026"]
+add("trad_jas_2026", ES["traditional"]["2026"][jas], "NOAA's traditional index, July–September 2026, °C",
+    "NOAA CPC oni.ascii.txt, as the case's series has it (revamp/series.json enso_seasonal)")
+add("trad_aso_2026", ES["traditional"]["2026"][aso], "NOAA's traditional index, August–October 2026, °C",
+    "NOAA CPC oni.ascii.txt, as the case's series has it (revamp/series.json enso_seasonal)")
+# strength.7: the official index of August to October against the traditional one, the warming the official index takes out
+assert V["trad_aso_2026"] > V["roni_aso_2026"] and V["trad_jas_2026"] > V["roni_2026"]
+
+# rains.4 to rains.6 (ST-4): the outlook was issued on September's estimates of July to September; the measured values came in lower
+ISS = json.loads((ROOT / "cases/el-nino-rice/web/public/data/outlook_onset_issues.json").read_text())
+last = ISS[-1]
+assert last["issued"][:10] == V["outlook_issued"] and abs(last["beyond"]["median_days_later"] - V["outlook_later"]) < 0.06
+NB = last["nino_bases"]
+add("out_est_roni", round(NB["roni"]["estimate"], 2), "The outlook's September estimate of July–September 2026 on NOAA's official (relative) index, °C",
+    f"the study's outlook issue of {last['issued']} (web/public/data/outlook_onset_issues.json, nino_bases.roni), weekly data to {NB['roni']['through']}")
+add("out_est_trad", round(NB["cpc_v6"]["estimate"], 2), "The same estimate on NOAA CPC's traditional index, °C",
+    f"the same issue, nino_bases.cpc_v6, weekly data to {NB['cpc_v6']['through']}")
+add("out_est_through", NB["roni"]["through"], "The weekly data those estimates were made from ran to", "the same issue")
+assert V["out_est_roni"] > V["roni_2026"] and V["out_est_trad"] > V["trad_jas_2026"], "the estimates no longer came in higher than measured"
+
+# rains.4 to rains.6 (ST-5): the outlook's 80% range for the typical regency: the medians of each regency's low and high ends,
+# in days after its usual start
+d = datetime.date.fromisoformat
+lo_d = sorted((d(r["lo"]) - d(r["normal"])).days for r in RG["regencies"] if r["st"] == "outlook" and r.get("lo"))
+hi_d = sorted((d(r["hi"]) - d(r["normal"])).days for r in RG["regencies"] if r["st"] == "outlook" and r.get("hi"))
+assert len(lo_d) == len(hi_d) == V["outlook_regencies"]
+med = lambda xs: (xs[len(xs) // 2] + xs[(len(xs) - 1) // 2]) / 2
+add("typ_lo_days", med(lo_d), "The outlook's 80% range for the typical regency: its low end, days after the usual start (the median of the 96 regencies' low ends)",
+    "the study's outlook (revamp/regencies.json, lo and normal); the range is 'the 80% range if the straight line holds'")
+add("typ_hi_days", med(hi_d), "Its high end, days after the usual start (the median of the 96 regencies' high ends)",
+    "the study's outlook (revamp/regencies.json, hi and normal)")
+assert V["typ_lo_days"] < V["outlook_later"] < V["typ_hi_days"]
+add("typ_lo", (typ + datetime.timedelta(days=round(V["typ_lo_days"]))).isoformat(), "The typical regency's usual start plus that low end",
+    "the study's outlook, the same arithmetic as typ_expected")
+add("typ_hi", (typ + datetime.timedelta(days=round(V["typ_hi_days"]))).isoformat(), "The typical regency's usual start plus that high end",
+    "the study's outlook, the same arithmetic as typ_expected")
+
+# harvest.6 (ST-6): September 2026 against every September in BPS's monthly table, 2018 to 2025
+HM = {p["ym"]: p for p in SER["harvest_monthly"]["points"]}
+sep = {y: HM[f"{y}-09"]["t"] for y in range(2018, 2027)}
+assert all(sep.values()) and not HM["2026-09"].get("potential") and sep[2026] == V["sep26_t"] and abs(sep[2025] - V["act25_sep"]) < 1
+avg = sum(sep[y] for y in range(2018, 2026)) / 8
+add("sep_avg_1825_mt", avg / 1e6, "The average September, 2018 to 2025, million tonnes of grain",
+    "BPS's monthly production (revamp/series.json harvest_monthly), the eight Septembers 2018–2025 averaged")
+add("sep26_vs_avg", (sep[2026] / avg - 1) * 100, "September 2026 against that average, percent", "the same table")
+add("sep25_biggest_since", min(sep), "September 2025 is the biggest September in BPS's monthly table since this year (the table's first)",
+    "the same table")
+assert sep[2025] == max(sep.values()), "September 2025 is no longer the biggest September in the table"
+add("sep26_rank", sorted(sep.values(), reverse=True).index(sep[2026]) + 1, "September 2026's rank among the Septembers 2018–2026 (1 the biggest)",
+    "the same table")
+add("sep_n", len(sep), "Septembers in the table, 2018 to 2026", "the same table")
+
+# rains.2 and you.3 (TV-3): BMKG's own words for a season zone and the title of its rainy-season outlook, from the hand-checked
+# quotes in the case's context.json (BMKG's terms forbid scraping, so nothing is fetched here)
+import re
+CTX = {f["id"]: f for f in json.loads((ROOT / "cases/el-nino-rice/web/src/data/revamp/context.json").read_text())["facts"]}
+zq = re.search(r"Zona Musim \(ZOM\)", " ".join(CTX["bmkg_zom"]["quotes"]))
+assert zq, "BMKG's quote no longer names the Zona Musim (ZOM)"
+add("bmkg_zom_term", zq.group(0), "BMKG's own term for a season zone", CTX["bmkg_zom"]["source"] + ", " + CTX["bmkg_zom"]["url"])
+tq = re.search(r"'([^']+)'", CTX["bmkg_when"]["source"])
+assert tq and CTX["bmkg_when"]["url"].startswith("https://www.bmkg.go.id/") and tq.group(1).lower().replace(" ", "-").replace("/", "-") in CTX["bmkg_when"]["url"]
+add("bmkg_outlook_title", tq.group(1), "The title of BMKG's rainy-season outlook, as BMKG published it", CTX["bmkg_when"]["source"] + ", " + CTX["bmkg_when"]["url"])
+add("bmkg_outlook_site", "bmkg.go.id", "Where BMKG publishes it", CTX["bmkg_when"]["url"])
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False) + "\n")
 print(len(figs), "figures")
