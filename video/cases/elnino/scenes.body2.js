@@ -10,38 +10,43 @@
     const setYear = (y, t, from, to, style, d) => MB.bars.slice(from, to).forEach((b, k) => { const i = from + k;
       tl.set(b, { style }, t + k * 0.03); tl.to(b, { h: H[y][i] * K, duration: d || 0.9, ease: "power2.inOut" }, t + k * 0.03); });
     const mlab = (t1) => ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].forEach((c, i) => lab(c, xs(i), 0, 0.75, word("harvest.2", "every", -0.2) + i * 0.03, t1, "lab34 soft", { w: 60, dy: 6 }));
-    // harvest.1: the question; harvest.2: the answer first, then 2024 against 2023
-    const tAns = word("harvest.2", "BPS", -0.2), t24 = word("harvest.2", "January", -0.2), tTn = word("harvest.2", "about", -0.2), tYr = word("harvest.2", "But", -0.1);
-    const tMo = word("harvest.2", "about", -0.2, 2), tPc = word("harvest.2", "about", -0.2, 3);
+    // harvest.1: the question; harvest.2: the answer first, then 2024 against 2023 over two windows: the calendar year, January to
+    // December, and the crop year, October to September (October to December 2023 join on the left for it)
+    const tAns = word("harvest.2", "BPS", -0.2), t24 = word("harvest.2", "January", -0.2), tTn = word("harvest.2", "about", -0.2);
+    const tCal = word("harvest.2", "calendar", -0.3), tCrop = word("harvest.2", "crop", -0.3), tOc = word("harvest.2", "October", -0.1);
     move(c0, t2 - c0, { az: -12, dist: 20 });
-    move(t2, t3 - t2, { az: 2, dist: 19.4 });
+    move(t2, tCrop - 0.4 - t2, { az: 2, dist: 19.4 });
     const m1 = scene(c0, t3, "cut");
     kinPart(m1, "harvest.1", 0, 99, { x: LX, y: 190, w: 760, size: 70, em: ["less", "later"], out: t2 + 0.2 });
     kinPart(m1, "harvest.2", 0, 4, { x: LX, y: 190, w: 760, size: 70, em: ["later,", "less."], out: tAns + 0.6 });
     mlab(t5);
     // which year is which, on the floor in front of the months
-    const yl = lab("<small>Rice harvested each month</small>2023", (xs(0) + xs(11)) / 2, 0, 1.5, tAns + 0.7, t24 + 0.1, "lab34 soft", { w: 520, dy: 44 });
-    const yl2 = lab("<small>Rice harvested each month</small>2024 (amber) against 2023", (xs(0) + xs(11)) / 2, 0, 1.5, t24 + 0.1, t3, "lab34 soft", { w: 620, dy: 44 });
-    void yl; void yl2;
+    lab("<small>Rice harvested each month</small>2023", (xs(0) + xs(11)) / 2, 0, 1.5, tAns + 0.7, t24 + 0.1, "lab34 soft", { w: 520, dy: 44 });
+    lab("<small>Rice harvested each month</small>2024 (amber) against 2023", (xs(0) + xs(11)) / 2, 0, 1.5, t24 + 0.1, tCrop, "lab34 soft", { w: 620, dy: 44 });
+    lab("<small>Rice harvested each month</small>October 2023 to December 2024", (xs(-3) + xs(11)) / 2, 0, 1.5, tCrop, t3, "lab34 soft", { w: 620, dy: 44 });
     setYear("2024", t24 + 0.1, 0, 4, "rkAmber");
-    const top23 = Math.max(...H["2023"]) * K;
-    const ja = lab("<small>January to April 2024</small><b>0%</b><em>against 2023</em>", (xs(0) + xs(3)) / 2, top23, 0, t24 + 0.2, tYr + 0.1, "val", { w: 320, dy: -150 });
+    const top23 = Math.max(...H["2023"]) * K, BY = top23 + 0.5, BK = top23 + 2.05;
+    const ja = lab("<small>January to April 2024</small><b>0%</b><em>against 2023</em>", (xs(0) + xs(3)) / 2, top23, 0, t24 + 0.2, tCal + 0.1, "val", { w: 320, dy: -150 });
     roll(ja.querySelector("b"), Math.abs(F("f24_janapr")) * 100, t24 + 0.3, 1.1, (v) => "−" + v.toFixed(2) + "%");
     tl.set(ja.querySelector("em"), { textContent: "about " + F("loss_janapr_2024_mt").toFixed(1) + " million tonnes of grain" }, tTn);
-    setYear("2024", tYr + 0.1, 4, 12, "rkAmber");
-    const yr = lab("<small>The whole year 2024</small><b>0%</b><em>against 2023</em>", xs(6), top23, 0, tYr, t3, "val cy", { w: 300, dy: -150 });
-    roll(yr.querySelector("b"), Math.abs(F("f24_year")) * 100, tYr + 0.1, 1.0, (v) => "−" + v.toFixed(2) + "%");
-    tl.set(yr.querySelector("em"), { textContent: "about " + F("loss_year_2024_mt").toFixed(2) + " million tonnes" }, tMo);
-    // one average month of 2024, beside the year, and the year's loss in it
-    tl.to(U, { tx: 2.2, dist: 22.5, az: -6, duration: 1.4, ease: "sine.inOut" }, tMo - 0.4);
-    const AV = addU({ kind: "column", x: AX, z: 0, w: 1.1, d: 1.1, h: F("avg_month_2024_mt") * K, grow: 0, on: 1, color: 0xdce6f0 }, tMo, t3 + 0.1);
-    const LS = addU({ kind: "bars", bars: [{ x: AX, z: 0, w: 0.86, d: 0.86, h: F("loss_year_2024_mt") * K, style: "rkCoral", grow: 0 }] }, tMo, t3 + 0.1);
-    tl.to(AV, { grow: 1, duration: 0.8, ease: "power2.out" }, tMo + 0.1); tl.to(LS.bars[0], { grow: 1, duration: 0.8, ease: "power2.out" }, tPc);
-    lab("<small>One average month, 2024</small>about " + F("avg_month_2024_mt").toFixed(1) + " million tonnes<em>in red, the year's loss: about " + Math.round(F("loss_year_month_share") * 100) + "% of it</em>", AX, F("avg_month_2024_mt") * K, 0, tMo + 0.5, t3, "lab34", { w: 300, dx: -250, dy: -260 });
-    CRED1(c0 + 0.4, t3, "BPS, rice production by month, tonnes of dry unhusked grain (GKG) · BPS national totals, 2023 and 2024");
+    // the calendar year: May to December join 2024; a bracket over January to December
+    setYear("2024", tCal + 0.1, 4, 12, "rkAmber");
+    const BC = bracket3(xs(0) - 0.42, xs(11) + 0.42, BY, 0, tCal + 0.3, t3);
+    const cl = lab("<small>Calendar year</small><b>0%</b><em>2024 against 2023</em>", xs(10.2), BY, 0, tCal + 0.3, t3, "val cy", { w: 250, dy: -122 });
+    roll(cl.querySelector("b"), Math.abs(F("f24_year")) * 100, tCal + 0.4, 1.0, (v) => "−" + v.toFixed(2) + "%");
+    // the crop year: October to December 2023 join on the left; a bracket over October 2023 to September 2024
+    tl.to(U, { tx: -0.9, dist: 23.5, az: -2, shiftX: 0.14, duration: 1.3, ease: "sine.inOut" }, tCrop - 0.4);
+    const PB = addU({ kind: "bars", bars: [9, 10, 11].map((mo, k) => ({ x: xs(k - 3), z: 0, w: 0.72, d: 0.72, h: H["2023"][mo] * K, style: "rkSteel", grow: 0 })) }, tCrop - 0.2, t3 + 0.1);
+    PB.bars.forEach((b, k) => tl.to(b, { grow: 1, duration: 0.7, ease: "power3.out" }, tCrop + k * 0.08));
+    ["O", "N", "D"].forEach((c, k) => lab(c, xs(k - 3), 0, 0.75, tCrop + 0.1 + k * 0.05, t3, "lab34 soft", { w: 60, dy: 6 }));
+    const BR = bracket3(xs(-3) - 0.42, xs(8) + 0.42, BK, 0, tCrop + 0.5, t3);
+    const cy = lab("<small>Crop year</small><b>0%</b><em>October 2023 to September 2024</em>", xs(-3) - 0.42, BK, 0, tCrop + 0.5, t3, "val side-r", { w: 300, dx: -316, dy: -50 });
+    roll(cy.querySelector("b"), Math.abs(F("cy24_fall")) * 100, tOc + 0.4, 1.0, (v) => "−" + v.toFixed(1) + "%");
+    tl.to(PB.bars.concat(BC, BR), { grow: 0, duration: 0.35, ease: "power2.in" }, t3 - 0.35);
+    CRED1(c0 + 0.4, t3, "BPS, rice production by month, tonnes of unhusked grain · crop year: BPS's months added up");
     // harvest.3: 2020 against 2019, faster
     const m3 = scene(t3, t4, "cut");
-    tl.to(U, { tx: 0.9, dist: 20, az: -16, duration: 1.0, ease: "sine.inOut" }, t3);
+    tl.to(U, { tx: 0.9, dist: 20, az: -16, shiftX: 0.2, duration: 1.0, ease: "sine.inOut" }, t3);
     setYear("2019", t3 + 0.1, 0, 12, "rkSteel", 0.7);
     void m3;
     lab("<small>Rice harvested each month</small>2020 (amber) against 2019", (xs(0) + xs(11)) / 2, 0, 1.5, t3 + 0.2, t4, "lab34 soft", { w: 620, dy: 44 });
@@ -52,21 +57,32 @@
     roll(j3.querySelector("b"), Math.abs(F("f20_janapr")) * 100, tF3 + 0.1, 0.9, (v) => "−" + v.toFixed(1) + "%");
     lab("<small>The whole year 2020</small>" + sgn(F("f20_year") * 100, 2) + "%<em>flat</em>", (xs(4) + xs(11)) / 2, top19, 0, tY3, t4, "val cy", { w: 320, dy: -150 });
     CRED1(t3 + 0.2, t4, "BPS, rice production by month, tonnes of dry unhusked grain");
-    // harvest.4: where the rice went: back to 2024; in most years March is the biggest month; in 2024, April. Then the January to
-    // April fall as an empty column, filling to what May to December made up
+    // harvest.4: where the rice went. In most years March is the biggest month (2023's months); in 2024 April overtook it. The study's
+    // own check, in weeks: the main harvest about a week later, against the two weeks it required. Over the crop year, the January to
+    // April fall as an empty column, filling to the fifth that was made up
     const m4 = scene(t4, t5, "cut");
-    const tMr = word("harvest.4", "March", -0.2), tAp = word("harvest.4", "April", -0.2), tDe = word("harvest.4", "December", -0.2);
+    const tMr = word("harvest.4", "March", -0.2), tAp = word("harvest.4", "April", -0.2), tCk = word("harvest.4", "check", -0.3);
+    const tTw = word("harvest.4", "two", -0.2), tCy = word("harvest.4", "crop", -0.4), tFi = word("harvest.4", "fifth", -0.2);
     setYear("2023", t4 + 0.1, 0, 12, "rkSteel", 0.6);
-    setYear("2024", tMr - 0.4, 0, 12, "rkAmber", 0.8);
-    kinPart(m4, "harvest.4", 0, 9, { x: LX, y: 190, w: 760, size: 64, em: ["later."], out: tMr - 0.2 });
-    lab("March", xs(2), H["2024"][2] * K, 0, tMr, tDe, "lab34 soft", { w: 160, dy: -60 });
-    lab("April<em>" + F("apr_mar_2024").toFixed(2) + " times March, 2024</em>", xs(3), H["2024"][3] * K, 0, tAp + 0.2, tDe, "lab34 hot", { w: 300, dx: 30, dy: -70 });
-    tl.to(U, { tx: 2.2, dist: 22.5, az: -4, duration: 1.4, ease: "sine.inOut" }, tDe - 0.6);
-    const FG = addU({ kind: "column", x: AX, z: 0, w: 1.1, d: 1.1, h: F("loss_janapr_2024_mt") * K, grow: 0, on: 1, color: 0xffb27a }, tDe - 0.3, t5 + 0.1);
-    const FB = addU({ kind: "bars", bars: [{ x: AX, z: 0, w: 0.86, d: 0.86, h: F("loss_janapr_2024_mt") * F("f24_back") * K, style: "rkAmber", grow: 0 }] }, tDe - 0.3, t5 + 0.1);
-    tl.to(FG, { grow: 1, duration: 0.7, ease: "power2.out" }, tDe - 0.2); tl.to(FB.bars[0], { grow: 1, duration: 1.6, ease: "power1.inOut" }, tDe + 0.6);
-    lab("<small>January to April's fall, 2024</small>about " + F("loss_janapr_2024_mt").toFixed(1) + " million tonnes<em>filled: about " + Math.round(F("f24_back") * 100) + "% made up by December</em>", AX, F("loss_janapr_2024_mt") * K, 0, tDe, t5, "lab34", { w: 300, dx: -250, dy: -250 });
-    CRED1(t4 + 0.2, t5, "BPS, rice production by month, 2023 and 2024, tonnes of dry unhusked grain");
+    setYear("2024", tAp, 0, 12, "rkAmber", 0.9);
+    kinPart(m4, "harvest.4", 0, 11, { x: LX, y: 190, w: 760, size: 64, em: ["later."], out: tMr - 0.2 });
+    const hM = Math.max(H["2023"][2], H["2024"][2]) * K, hA = Math.max(H["2023"][3], H["2024"][3]) * K;
+    lab("March", xs(2), hM, 0, tMr, tCy, "lab34 soft side-r", { w: 160, dx: -176, dy: -60 });
+    lab("April<em>" + F("apr_mar_2024").toFixed(2) + " times March, 2024</em>", xs(3), hA, 0, tAp + 0.6, tCy, "lab34 hot side", { w: 300, dx: 16, dy: -70 });
+    // the study's own check: how much later the main harvest came, in weeks, against what it required
+    const g4 = layer(tCk - 0.1, t5 + 0.1), KW = 170, wy = 330;
+    say(g4, LX, wy - 34, "The study's check: how much later the main harvest came", "rib-lab", "start", tCk);
+    hb(g4, LX, wy, F("g2_shift_weeks") * KW, 34, "gas", tCk + 0.3, 0.8);
+    say(g4, LX + F("g2_shift_weeks") * KW + 26, wy + 26, "about " + Math.round(F("g2_shift_weeks")) + " week", "rib-hot", "start", tCk + 0.9);
+    const gh = block(g4, LX, wy + 62, F("g2_weeks_needed") * KW, 34, "ghost"); on(gh, tTw, null, { in: 0.4 });
+    say(g4, LX + F("g2_weeks_needed") * KW + 26, wy + 88, Math.round(F("g2_weeks_needed")) + " weeks: what it required", "rib-soft", "start", tTw + 0.1);
+    // over the crop year: the January to April fall, and the part of it made up
+    tl.to(U, { tx: 2.2, dist: 22.5, az: -4, duration: 1.4, ease: "sine.inOut" }, tCy - 0.8);
+    const FG = addU({ kind: "column", x: AX, z: 0, w: 1.1, d: 1.1, h: F("loss_janapr_2024_mt") * K, grow: 0, on: 1, color: 0xffb27a }, tCy - 0.5, t5 + 0.1);
+    const FB = addU({ kind: "bars", bars: [{ x: AX, z: 0, w: 0.86, d: 0.86, h: F("loss_janapr_2024_mt") * F("cy24_made_up") * K, style: "rkAmber", grow: 0 }] }, tCy - 0.5, t5 + 0.1);
+    tl.to(FG, { grow: 1, duration: 0.7, ease: "power2.out" }, tCy - 0.4); tl.to(FB.bars[0], { grow: 1, duration: 1.2, ease: "power1.inOut" }, tFi);
+    lab("<small>January to April's fall, 2024</small>about " + F("loss_janapr_2024_mt").toFixed(1) + " million tonnes<em>filled: about " + Math.round(F("cy24_made_up") * 100) + "% made up over the crop year</em>", AX, F("loss_janapr_2024_mt") * K, 0, tCy, t5, "lab34", { w: 300, dx: -250, dy: -250 });
+    CRED1(t4 + 0.2, t5, "BPS, rice production by month · the study's check of the 2023/24 harvest · crop year: BPS's months added up");
     // harvest.5: 1997/98, the only El Niño higher than this one on the official index: the fall in rice as a hundred blocks, ninety lit
     const tUn = word("harvest.5", "unplanted", -0.2), tOv = word("harvest.5", "Over", -0.2);
     shot(t5, t6 + 0.1, { tx: 0, ty: 0.9, tz: 0, dist: 19, az: -30, el: 36, shiftX: 0.22, shiftY: -0.02 }, { fin: 0.5, fout: 0.4 });

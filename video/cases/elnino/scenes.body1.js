@@ -125,9 +125,9 @@
     note(m, "Not yet a positive Dipole: on " + longDate(F("iod_date")) + ", the Bureau called it neutral.", LX, 380, 460, tBu, t9);
     seaKey(t8 + 0.3, tE, "rel");
     CRED1(t8 + 0.3, t9, "Earth: NASA Blue Marble · " + SSTR("2026") + " · Dipole boxes: NOAA PSL · Bureau of Meteorology");
-    tl.to(SP, { camLon: 150, camLat: 0, camDist: 3.6, sunLon: 164, shiftX: 0.34, duration: tE - t9, ease: "sine.inOut" }, t9);
+    tl.to(SP, { camLon: 150, camLat: 0, camDist: 3.7, sunLon: 164, shiftX: 0.42, duration: tE - t9, ease: "sine.inOut" }, t9);
     tl.to([SP.regions[1], SP.regions[2]], { k: 0, duration: 0.6 }, t9);
-    inShort("strength.9", { em: ["strongest", "record;", "second"], w: 860 });
+    inShort("strength.9", { em: ["highest", "second", "83"], w: 860, size: 50, y: 190 });
     CRED1(t9 + 0.2, tE - 0.1, "Earth: NASA Blue Marble · " + SSTR("2026") + " · NOAA Climate Prediction Center");
     globeOff(tE + 0.2);
   }

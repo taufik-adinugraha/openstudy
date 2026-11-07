@@ -150,6 +150,9 @@ FIGS = {
         ("act25_oct", "The same, October 2025", CX, FX("bps_sepnov_2025", "values.oct"), BPS),
         ("act25_nov", "The same, November 2025", CX, FX("bps_sepnov_2025", "values.nov"), BPS),
         ("g4_years", "The simple rule the study's forecast lost to: the average of the last … years", CK, "earlier.G-K4.climatology_years", STUDY),
+        # harvest.4 (approved 8 November 2026): the study's own check of when the 2023/24 harvest came
+        ("g2_shift_weeks", "The study's check of the 2023/24 harvest: how much later the main harvest came, the regencies' median, weeks", CK, "earlier.G-K2.median_shift_weeks", STUDY),
+        ("g2_weeks_needed", "The shift that check required, weeks", CK, "earlier.G-K2.weeks_needed", STUDY),
         ("scen_like24", "January–April 2027 if it fell as January–April 2024 did, tonnes of grain (a scenario)", SR, "national.scenarios.rows[like=2024].jan_apr_t", STUDY),
         ("scen_like20", "January–April 2027 if it fell as January–April 2020 did (a scenario)", SR, "national.scenarios.rows[like=2020].jan_apr_t", STUDY),
         ("scen_from", "January–April 2026, tonnes of grain", SR, "national.scenarios.from_t", BPS),

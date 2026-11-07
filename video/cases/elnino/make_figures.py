@@ -132,6 +132,19 @@ add("sep26_rank", sorted(sep.values(), reverse=True).index(sep[2026]) + 1, "Sept
     "the same table")
 add("sep_n", len(sep), "Septembers in the table, 2018 to 2026", "the same table")
 
+# harvest.2 and harvest.4 (approved 8 November 2026): the crop year, October to September, from BPS's monthly table (the spec's
+# "seen before" list gives 2023/24 as -4.9%); and how much of January to April's fall the crop year made up
+months = lambda y: [f"{y}-{m:02d}" for m in (10, 11, 12)] + [f"{y + 1}-{m:02d}" for m in range(1, 10)]
+assert all(HM[m]["t"] and not HM[m].get("potential") for m in months(2022) + months(2023)), "a month of the two crop years is missing or projected"
+c22, c23 = (sum(HM[m]["t"] for m in months(y)) for y in (2022, 2023))
+add("cy24_fall", (c23 - c22) / c22, "The crop year 2023/24 (October 2023 to September 2024) against 2022/23, production",
+    f"BPS's monthly production (revamp/series.json harvest_monthly): {c23:,} against {c22:,} tonnes of grain")
+add("cy24_loss_t", c22 - c23, "The grain the crop year 2023/24 lost against 2022/23, tonnes", "the same table")
+ja_loss = V["jan_apr_2023_t"] - V["jan_apr_2024_t"]
+assert abs(ja_loss / 1e6 - V["loss_janapr_2024_mt"]) < 1e-9 and ja_loss == sum(HM[f"2023-0{m}"]["t"] - HM[f"2024-0{m}"]["t"] for m in range(1, 5))
+add("cy24_made_up", 1 - (c22 - c23) / ja_loss, "Share of the January–April 2024 fall that the crop year 2023/24 made up",
+    f"BPS's monthly production: 1 − {c22 - c23:,} ÷ {ja_loss:,} tonnes")
+
 # rains.2 and you.3 (TV-3): BMKG's own words for a season zone and the title of its rainy-season outlook, from the hand-checked
 # quotes in the case's context.json (BMKG's terms forbid scraping, so nothing is fetched here)
 import re

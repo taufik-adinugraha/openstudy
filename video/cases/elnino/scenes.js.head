@@ -122,6 +122,12 @@
     return label3d("studio", html, { x, y, z, dx: o.dx == null ? -w / 2 : o.dx, dy: o.dy == null ? -96 : o.dy }, t0, t1 == null ? null : Math.max(t1, t0 + 1.0), { cls: cls || "", w }); };
   const spot = (html, x, y, z, t0, t1, o) => lab(html, x, y, z, t0, t1, "place side " + ((o && o.cls) || ""), Object.assign({ w: 320, dx: 18, dy: -18 }, o));
   // a dashed line of light at a height across the studio's columns (from x0 to x1, just in front of them), to read heights against
+  // a bracket of light over a run of columns, from x0 to x1 at height y, its ends turned down; returned so a scene can take it away
+  const bracket3 = (x0, x1, y, z, t0, t1) => { const S = { kind: "bars", bars: [{ x: x0, y: y - 0.02, z, h: x1 - x0, t: 0.04, d: 0.04, style: "rkSteel", grow: 0, axis: "x" }] };
+    const E = { kind: "bars", y: y - 0.3, bars: [{ x: x0, z, w: 0.04, d: 0.04, h: 0.3, style: "rkSteel", grow: 0 }, { x: x1, z, w: 0.04, d: 0.04, h: 0.3, style: "rkSteel", grow: 0 }] };
+    addU(S, t0, t1); addU(E, t0, t1);
+    tl.to(E.bars, { grow: 1, duration: 0.3, ease: "power2.out" }, t0); tl.to(S.bars[0], { grow: 1, duration: 0.6, ease: "power2.out" }, t0 + 0.1);
+    return [S.bars[0]].concat(E.bars); };
   // (gaps: [[a, b], ...] x-ranges left clear, so the line passes behind the columns and never through their labels)
   const dashLine = (x0, x1, y, z, t0, t1, gaps) => { const n = Math.max(2, Math.round((x1 - x0) / 0.42)), L = (x1 - x0) / n;
     const keep = (i) => !(gaps || []).some(([a, b]) => x0 + i * L < b && x0 + i * L + L * 0.62 > a);

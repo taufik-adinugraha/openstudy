@@ -276,15 +276,52 @@
     panel(c0, k3, 1160);
     kinPart(m, "you.1", 0, 99, { x: LX, y: 190, w: 760, size: 66, em: ["you?"], out: t2 });
     // each line set big as it is said, its opening words as well (no heading repeating them)
-    kinPart(m, "you.2", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["buy", "smaller", "later,"], out: t3 });
+    kinPart(m, "you.2", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["buy", "late", "smaller,", "10.5"], out: t3 });
+    // you.2: what premium rice costs at the mill now, against a year before, as the prices chapter showed it
+    { const tPm = word("you.2", "premium", -0.3), P = D.prices, mA = P.mill[P.mill_prev][0], mB = P.mill[F("mill_date")][0];
+      const gy = layer(tPm - 0.2, t3 + 0.1), KPy = 0.024, by = 760, gxy = (i) => 1300 + i * 200;
+      svgEl("rect", { x: 700, y: 0, width: 1220, height: 1080, fill: "url(#pp-right)" }, gy);
+      say(gy, gxy(0), by - mB * KPy - 150, "Premium rice at the mill, rupiah a kilogram", "rib-lab", "start", tPm + 0.1);
+      vb(gy, gxy(0), by, 150, mA * KPy, "steel", tPm + 0.1, 0.7); vb(gy, gxy(1), by, 150, mB * KPy, "warm", tPm + 0.4, 0.8);
+      say(gy, gxy(0) + 75, by - mA * KPy - 26, "Rp " + nf(mA), "tick-s", "middle", tPm + 0.6); say(gy, gxy(1) + 75, by - mB * KPy - 26, "Rp " + nf(mB), "tick-s hot", "middle", tPm + 0.9);
+      say(gy, gxy(0) + 75, by + 36, monthYear(P.mill_prev), "tick-s", "middle", tPm + 0.3); say(gy, gxy(1) + 75, by + 36, monthYear(F("mill_date")), "tick-s hot", "middle", tPm + 0.6);
+      const pv = say(gy, gxy(0.5) + 75, by - mB * KPy - 74, "+0.0%", "big-v hot", "middle", tPm + 0.8);
+      roll(pv, F("mill_premium_yoy"), tPm + 0.9, 0.9, (v) => "+" + v.toFixed(1) + "%"); }
     kinPart(m, "you.3", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["rain-fed", "official"], out: t4 });
     note(m, "BMKG's outlook: <em>" + F("bmkg_outlook_title") + "</em> (" + longDate(F("bmkg_when_date")) + "), at " + F("bmkg_outlook_site") + ".", LX, 470, 600, word("you.3", "BMKG's", 0.4), t4);
     kinPart(m, "you.4", 0, 99, { x: LX, y: 190, w: 720, size: 50, em: ["cannot", "2027", "abroad."], out: cE + 0.1 });
-    CRED1(c0 + 0.4, cE, "Java's rice regencies, lit at the outlook's dates (a research test) · BMKG · " + CREDREL);
+    CRED1(c0 + 0.4, t3, "Java's rice regencies, lit at the outlook's dates (a research test) · rice at the mill: BPS (" + longDate("2026-10-01") + ") · " + CREDREL);
+    CRED1(t3, cE, "Java's rice regencies, lit at the outlook's dates (a research test) · BMKG · " + CREDREL);
     // the close: the question from the start, and its answer
     const mc = scene(k0, k4, "cut");
     kinPart(mc, "close.1", widx("close.1", "will"), 99, { x: LX, y: 200, w: 760, size: 64, em: ["shrink,", "late?"], out: k2 });
-    kinPart(mc, "close.2", widx("close.2", "mostly"), widx("close.2", "Last", 2), { x: LX, y: 200, w: 760, size: 84, em: ["later,", "less."], out: k3 });
+    // close.2: the answer; then why this season may not follow it: this El Niño against the last on NOAA's official index, as two
+    // columns of light seen low and straight on; then the hopeful fact: Bulog's rice, late September 2023 against early October 2026
+    const tTh = word("close.2", "This", -0.3), tHo = word("close.2", "hopeful", -0.6), tTwo = word("close.2", "two", -0.2);
+    kinPart(mc, "close.2", 0, widx("close.2", "This"), { x: LX, y: 200, w: 760, size: 76, em: ["later,", "less."], out: tTh });
+    kinPart(mc, "close.2", widx("close.2", "This"), widx("close.2", "so"), { x: LX, y: 200, w: 760, size: 64, em: ["stronger,"], out: tHo - 0.1 });
+    kinPart(mc, "close.2", widx("close.2", "hopeful") - 1, widx("close.2", "Bulog"), { x: LX, y: 200, w: 760, size: 64, em: ["hopeful"], out: k3 });
+    reliefOff(tTh + 0.3);
+    shot(tTh, k3 + 0.1, { tx: 1.2, ty: 1.7, tz: 0, dist: 15.5, az: 0, el: 5, shiftX: 0.2, shiftY: -0.04 }, { fin: 0.5, fout: 0.45 });
+    const X2 = [-0.2, 2.6], C2 = addU({ kind: "bars", bars: [{ x: X2[0], z: 0, w: 1.3, d: 1.3, h: F("roni_2023") * 1.45, style: "rkSteel", grow: 0, laser: true, zap: 0 },
+      { x: X2[1], z: 0, w: 1.3, d: 1.3, h: F("roni_2026") * 1.45, style: "rkAmber", grow: 0, laser: true, zap: 0 }] }, tTh, tHo + 0.5);
+    C2.bars.forEach((b, i) => { tl.to(b, { grow: 1, duration: 0.9, ease: "power3.out" }, tTh + 0.3 + i * 0.35); zap3(b, tTh + 0.3 + i * 0.35, 0.9); });
+    tl.to(C2.bars, { grow: 0, duration: 0.4, ease: "power2.in" }, tHo);
+    ["2023", "2026"].forEach((y, i) => { lab(y, X2[i], 0, 1.1, tTh + 0.5 + i * 0.35, tHo + 0.2, "lab34", { w: 150, dy: 10 });
+      lab(sgn(F("roni_" + y), 2), X2[i], F("roni_" + y) * 1.45, 0, tTh + 1.0 + i * 0.35, tHo + 0.2, "val" + (i ? " hot" : ""), { w: 150, dy: -64 }); });
+    note(mc, "NOAA's official index, July to September, °C", LX, 380, 500, tTh + 0.5, tHo);
+    // the hopeful fact: the rice Bulog held, a block for each 100,000 tonnes
+    move(tHo - 0.2, 1.4, { tx: 0.8, ty: 1.0, tz: -1.4, dist: 20.5, el: 28, az: -6, shiftX: 0.14, shiftY: -0.06 });
+    const n23 = Math.round(F("bulog_2023") * 10), n26 = Math.round(F("bulog_oct") * 10);
+    const WA2 = addU({ kind: "waffle", n: n23, cols: 6, size: 0.56, gap: 0.1, x: -2.3, z: 0, show: 0, style: "rkSteel" }, tHo, k3 + 0.1);
+    const WB2 = addU({ kind: "waffle", n: n26, cols: 6, size: 0.56, gap: 0.1, x: 3.7, z: 0, show: 0, style: "rkAmber" }, tHo, k3 + 0.1);
+    tl.to(WA2, { show: n23, duration: 0.6, ease: "none" }, tHo + 0.4); tl.to(WB2, { show: n26, duration: 1.2, ease: "none" }, tHo + 0.8);
+    lab("<small>Bulog, " + longDate(F("bulog_2023_date")) + "</small>" + F("bulog_2023").toFixed(1) + " million tonnes<em>one block: 100,000 tonnes</em>", -2.3, 0.6, -1.2, tHo + 0.6, k3, "lab34", { w: 340, dy: -150 });
+    lab("<small>Bulog, " + longDate(F("bulog_oct_date")) + "</small>about " + F("bulog_oct").toFixed(1) + " million tonnes", 3.7, 0.6, -2.9, tHo + 1.0, k3, "lab34 hot", { w: 340, dy: -130 });
+    const s2 = lab("<b>0 times</b><em>the rice in store</em>", 0.45, 0.2, -0.6, tTwo - 0.1, k3, "val hot", { w: 240, dy: -40 });
+    roll(s2.querySelector("b"), F("stock_times"), tTwo, 1.0, (v) => v.toFixed(1) + " times");
+    // back to Java for close.3
+    reliefOn(k3 - 0.3, Object.assign({}, JAVA, { camLon: JAVA.camLon + 1.4, tgtLon: JAVA.tgtLon + 1.2, night: 0.42, lightsK: 0.12 }), { fin: 0.6 });
     // close.3: on the website, a regency's own page: when its rains usually start, the outlook's date, its rice land outside irrigation
     const R = REG["3212"];
     tl.to(RL, { camLon: R.lon + 0.4, camLat: -11.6, camAlt: 2.6, tgtLon: R.lon, tgtLat: R.lat, duration: 2.0, ease: "sine.inOut" }, k3 - 0.2);
@@ -295,7 +332,10 @@
     place("<small>" + R.n + ", on the website</small>rains usually start about " + dayMonth(R.normal) + "<em>the outlook: about " + longDate(R.central) + " · " +
       Math.round(R.rainfed * 100) + "% of its rice land outside an irrigation scheme</em>", R.lon, R.lat, word("close.3", "find", -0.2), k4, { w: 400, dy: -190 });
     panel(k0, k3, 1100);
-    CRED1(k0 + 0.2, k4 - 0.1, "The study's outlook (a research test) and record · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
+    CRED1(k0 + 0.2, tTh, "The study's outlook (a research test) and record · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
+    CRED1(tTh, tHo, "NOAA Climate Prediction Center: the relative Oceanic Niño Index, July to September 2023 and 2026");
+    CRED1(tHo, k3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); Fortune Indonesia (" + longDate(F("bulog_oct_date")) + ")");
+    CRED1(k3, k4 - 0.1, "The study's outlook (a research test) and record · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
     reliefOff(k4 + 0.6);
     V.nosub("close.4");
     V.endCard(k4, { asof: false, credits: D.credits });

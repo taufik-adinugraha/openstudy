@@ -103,14 +103,16 @@ def cues(cue, series):
     rise("@harvest", 0.7, 1.4)                             # twelve months stand
     rise("harvest.2:January", -0.1, 0.9)                   # January to April shrink
     count("harvest.2:January", 0.1, 1.1)
-    rise("harvest.2:But", 0.0, 1.0)
-    count("harvest.2:But", 0.1, 1.0)
-    rise("harvest.2:about", -0.2, 0.8, gain=0.08)          # one average month
+    rise("harvest.2:calendar", -0.2, 1.0)                  # May to December join: the calendar year
+    count("harvest.2:calendar", 0.1, 1.0)
+    rise("harvest.2:crop", -0.2, 0.9, gain=0.08)           # October to December 2023 join: the crop year
+    count("harvest.2:October", 0.3, 1.0)
     rise("harvest.3", 0.0, 0.8)
     count("harvest.3:fell", -0.1, 0.9)
-    rise("harvest.4:March", -0.4, 0.9)
-    cue("blip", "harvest.4:April", 0.0, 0.12)
-    cue("fill", "harvest.4:December", 0.6, 0.07, ln=1.6, fout=0.4)    # the fall made up
+    rise("harvest.4:April", -0.2, 0.9)                     # April overtakes March
+    cue("blip", "harvest.4:April", 0.4, 0.12)
+    rise("harvest.4:check", 0.0, 0.8, gain=0.08)           # the check's week against the two required
+    cue("fill", "harvest.4:fifth", -0.2, 0.07, ln=1.2, fout=0.4)      # the fifth made up
     cue("whoosh", "harvest.5", -0.4, 0.1)
     rattle("harvest.5", 0.1, 1.4)                          # a hundred blocks
     cue("fill", "harvest.5:Over", 0.0, 0.07, ln=1.4, fout=0.3)
@@ -192,5 +194,11 @@ def cues(cue, series):
 
     # 11-12 for you; the close
     cue("rain", "@you", 0.3, 0.04, ln=C["you"]["end"] - C["you"]["start"] - 0.4, fin=1.2, fout=1.5)   # Java at dusk, waiting for the rain
+    rise("you.2:premium", -0.2, 0.9, gain=0.08)            # rice at the mill, a year apart
+    count("you.2:premium", 0.6, 0.9)
+    cue("whoosh", "close.2:This", -0.3, 0.08)              # to the studio: this El Niño against the last
+    cue("laser-beam", "close.2:This", 0.0, 0.07, ln=1.3, fout=0.4)
+    rattle("close.2:hopeful", -0.2, 1.4, 0.08)             # Bulog's rice, block by block
+    count("close.2:two", -0.1, 1.0)
     cue("whoosh", "close.3", -0.4, 0.08)                   # to one regency
     cue("blip", "close.3:find", -0.2, 0.12)

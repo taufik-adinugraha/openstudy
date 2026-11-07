@@ -27,7 +27,9 @@ Warnings left in place, because they are right: every month named is a dated fac
 check's scoring month, a span such as "January to April"), never a stand-in for a season.
 
 Numbers said as words, each backed by a claim below: "more than two and a half times", "more than one and a half times",
-"nearly every one", "almost zero", "second" (the official index's rank), "two months" (the published delay, naylor_months).
+"nearly every one", "almost zero", "second" (the official index's rank), "two months" (the published delay, naylor_months),
+"about a week" and "two weeks" (the study's check G-K2), "about a fifth" (the crop year's make-up), "stronger" (the official index,
+2026 against 2023).
 
 History: the wording review of 27 October 2026 (33 changes, approved as a whole: bridges between chapters, plainer words, and
 one hopeful thread from the case's own records, "late, mostly not lost", set up in harvest.4 and landed in close.2); then the
@@ -35,7 +37,9 @@ November review (docs/elnino-rice/review-2026-11.md): 20 lines changed or added,
 for word as the direction words them (strength.3, the new strength.5 [the direction's 4b], the new In-short lines, harvest.2,
 harvest.4's ending, the new harvest.6 [5b], rains.3, rains.4, prices.2, prices.3, buffers.1, buffers.2, decades.2). The kit
 numbers lines by their place in a chapter, so the two optional lines shift the later strength and harvest lines by one; their
-recorded takes moved with them (voice/, same text, same voice and settings).
+recorded takes moved with them (voice/, same text, same voice and settings). On 8 November 2026 the owner approved six more,
+word for word, after the reviewer panel: strength.9, harvest.2, harvest.4, harvest.9, you.2 and close.2 ("partly later, partly
+less", with the crop year and the study's own check; the hopeful fact now Bulog's stock); harvest.8 waits for a 2027-test amendment.
 """
 from story import Script
 
@@ -43,7 +47,7 @@ s = Script(__file__)
 s.pace(lead=2.8, tail=1.2, gap=0.5)  # the owner's pauses (2026-11-05): never squeezed to meet the cap
 # Recorded 27 October 2026 as approved, and the November changes line by line with the same voice and settings (Patrick reads
 # the many dates and figures at about 13.5 characters a second).
-s.length(780, 892)                                  # 15:00 with the opening at most (the user, 2026-10-27)
+s.length(780, 967)                                  # about 16:15 with the 8 s opening, as the owner allowed (2026-11-07)
 about, n, pct, lit, word, year, text = s.about, s.n, s.pct, s.lit, s.word, s.year, s.text
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -105,6 +109,7 @@ s.expect("G-K8", "pending")          # pumps: may not be possible to check
 s.expect("G-K9", "pending")          # reserves: checked once this season's prices and harvest are in
 s.expect("E-3_2024", "no sign")      # rain-fed provinces did not clearly lose more in January–April 2024
 s.expect("E-4", "earlier")           # with El Niño and the Dipole held fixed, slightly earlier, not later
+s.expect("G-K2", "fail")             # the 2023/24 main harvest came only about a week later, short of the two weeks required
 
 # ── wording the lines rest on ──
 s.claim(year24 == 2024 and s.f("f20_season") + 1 == 2020, "the two late-season harvests are no longer 2024 and 2020")
@@ -158,6 +163,15 @@ s.claim(has("riice_text", "six Asian countries"), "the radar maps are no longer 
 s.claim(has("s1b_text", "23 December 2021") and has("s1d_text", "in tandem"), "the radar satellites' wording changed")
 s.claim(s.f("e4_ci_hi") < 0 and abs(s.f("e4_ci_hi")) < 0.2 and s.f("e4_touches") is True, "the decades' interval no longer ends 'almost at zero'")
 s.claim(s.f("e4_nodip_lo") < 0 < s.f("e4_nodip_hi"), "without the Dipole there is now a trend")
+# the six lines approved on 8 November 2026
+s.claim(s.f("weekly_record") is True and str(s.f("weekly_first")).startswith("1981"), "the weekly index's high is no longer the highest since 1981")
+s.claim(s.f("roni_rank") == 2 and s.f("roni_above") == 1997, "July–September 2026 is no longer second only to 1997 on the official index")
+s.claim(round(abs(s.f("cy24_fall")) * 100, 1) == 4.9 and s.f("cy24_fall") < 0, "the crop year 2023/24 no longer fell 4.9 percent")
+s.claim(round(s.f("g2_shift_weeks")) == 1 and s.f("g2_shift_weeks") < s.f("g2_weeks_needed") == 2, "the check no longer found 'about a week', short of two")
+s.claim(0.175 <= s.f("cy24_made_up") <= 0.225, "the crop year no longer made up 'about a fifth' of the January–April fall")
+s.claim(s.f("mill_date") == "2026-09" and round(s.f("mill_premium_yoy"), 1) == 10.5, "premium rice at the mill this September is no longer 10.5 percent dearer")
+s.claim(s.f("f24_season") == 2023 and s.f("roni_2026") > s.f("roni_2023") and s.f("roni_aso_2026") > s.f("roni_aso_2023"),
+        "this El Niño is no longer stronger than the last one (2023) on the official index")
 
 s.chapter("hook", "The question", screen=("The real Earth (NASA Blue Marble) turning from Indonesia to the Pacific, NOAA OISST's measured sea warmth for the week of 28 October 2026 on it, the Niño 3.4 box lit; the questions as kinetic type, one at a time; the premise over rain clouds drifting east. Three glimpses: three columns of light that change order when the index changes (1997, 2015, 2026); 2023's months as 3D columns, January to April sinking to 2024's; farmers' terms of trade through 2024 over Java at dusk. The promise: Java's rice regencies lighting as their rains usually begin, the three questions listed. 'Built <month> · data 1981 to October 2026' from git and the records."), lines=[
     "Is this El Niño the strongest ever?",
@@ -194,8 +208,9 @@ s.chapter("strength", "How strong is this El Niño?", screen=("The globe over th
     f"{year('roni_first')}.",
     (f"The Indian Ocean matters too. When the sea off Sumatra and Java turns cool, called a positive Indian Ocean "
      f"Dipole, Indonesia tends to be drier. On {date('iod_date')}, Australia's weather bureau expected one to develop.", 0.8),
-    (f"In short: on the traditional index this El Niño is the strongest on record; on NOAA's official index it is the "
-     f"{s._mark('second' if s.f('roni_rank') == 2 else '?')} since {year('roni_first')}, and NOAA expects it to pass every one by December.", 1.0),
+    (f"In short: on NOAA's traditional weekly index, the highest reading since {year('weekly_first')}. On its official "
+     f"index, second only to {year('roni_above')} for July to September, and NOAA gives an "
+     f"{pct('noaa_chance', unit='percent')} chance that October to December passes every El Niño since {year('roni_first')}.", 1.0),
 ])
 
 s.chapter("reach", "From the Pacific to the paddy", screen=("The globe: rain clouds over Indonesia drift east with the warm water. Down to Java in relief at dusk: planting and harvest on a ribbon of months, sliding two months on; one regency's season (Indramayu, 2020/21) as ten-day rain blocks against BMKG's 50 mm line, three in a row lighting; Java's 96 rice regencies lighting as a date cursor runs; the 45 seasons as points on a board, the line rising about 25 days a degree. In short over the lit map."), lines=[
@@ -215,18 +230,19 @@ s.chapter("reach", "From the Pacific to the paddy", screen=("The globe: rain clo
      f"{n('g1_regencies')} rice regencies: {about('slope')} days for each degree.", 1.0),
 ])
 
-s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve months as 3D columns, 2023, then 2024 (January to April sinking, May to December rising) with rolling counts; one average month of 2024 with the year's loss in it; 2020 against 2019; March and April named; January to April's fall as glass filling to 75%; 1997/98 as a hundred blocks, ninety lit; September 2026 beside September 2025; the 2027 scenarios as three columns ('arithmetic, not a forecast'); the two tests as two dates on a ribbon. In short over 2024's months."), lines=[
+s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve months as 3D columns, 2023, then 2024 (January to April sinking, May to December rising) with rolling counts; a bracket over the calendar year, then October to December 2023 joining on the left and a bracket over the crop year, October 2023 to September 2024; 2020 against 2019; March and April named as April overtakes March; the study's check as about one week against the two weeks required; January to April's fall as glass filling to the fifth made up over the crop year; 1997/98 as a hundred blocks, ninety lit; September 2026 beside September 2025; the 2027 scenarios as three columns ('arithmetic, not a forecast'); the two tests as two dates on a ribbon. In short over 2024's months."), lines=[
     "Does late rain mean less rice, or later rice?",
-    f"Mostly later, partly less. BPS, Indonesia's statistics agency, counts the harvest every month. In {year24}, after the "
+    f"Partly later, partly less. BPS, Indonesia's statistics agency, counts the harvest every month. In {year24}, after the "
     f"late rains of {year('f24_season')}, January to April fell by {pct('f24_janapr', 2, absolute=True)}: "
-    f"{about('loss_janapr_2024_mt', 2)} million tonnes of grain. But the whole year fell by only "
-    f"{pct('f24_year', 2, absolute=True)}: {about('loss_year_2024_mt', 2)} million tonnes, "
-    f"{pct('loss_year_month_share', 0, about=True)} of one average month's harvest that year.",
+    f"{about('loss_janapr_2024_mt', 2)} million tonnes of grain. Over the calendar year the fall was only "
+    f"{pct('f24_year', 2, absolute=True)}; over the crop year, October to September, it was "
+    f"{pct('cy24_fall', 1, absolute=True)}.",
     f"In 2020, after the late rains of {year('f20_season')}, January to April fell by "
     f"{pct('f20_janapr', 1, absolute=True)}, and the year was flat.",
-    s.line(f"So where did the rice go? Mostly, it came later. In most years, March brings the biggest harvest. In 2020 and "
-     f"2024, April did, with more than one and a half times March's harvest. By December {year24}, "
-     f"{pct('f24_back', 0, about=True)} of the January to April fall was made up.", 0.8, pays="where"),
+    s.line(f"So where did the rice go? Some of it came later. In most years, March brings the biggest harvest. In 2020 and "
+     f"2024, April did, with more than one and a half times March's harvest. But the study's own check found the main "
+     f"harvest only about a week later, short of the {word('g2_weeks_needed')} weeks it required, and over the crop year "
+     f"only about a fifth of the January to April fall was made up.", 0.8, pays="where"),
     f"Late can also mean less. In 1997 and 1998, under the only El Niño that stood higher than this one on the official "
     f"index, the late rains left fields unplanted. Over {pct('fao_share', unit='percent')} of the fall in rice came from them.",
     f"This season's first dry month came in short: {ym('sep26_month')}'s harvest was {n('sep26_mt', 2)} million tonnes, "
@@ -237,7 +253,7 @@ s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve mo
     (f"Two tests were set before this season. Will April 2027 beat March? And will the crop year, October to "
      f"September, fall by less than half as much as January to April? That would mean later, not much less. The answers are "
      f"due around {ym('e1a_when')} and {ym('e1b_when')}. Both depend on this season's rains.", 0.8),
-    ("In short: after the last two late seasons the rice came mostly later, partly less, and two tests set before this "
+    ("In short: after the last two late seasons the rice came partly later, partly less, and two tests set before this "
      "season will say what 2027 does.", 1.0),
 ])
 
@@ -331,19 +347,21 @@ s.chapter("decades", "Over the decades", screen=("The studio: the 45 seasons as 
      "all. So nothing shows the rains drifting later.", 0.8),
 ])
 
-s.chapter("you", "What it means for you", screen=("Java at dusk, each regency glowing at the outlook's date; the three short answers as kinetic type, each with its kicker."), lines=[
+s.chapter("you", "What it means for you", screen=("Java at dusk, each regency glowing at the outlook's date; the three short answers set big as they are said; premium rice at the mill a year apart beside you.2 (+10.5%); BMKG's outlook named under you.3."), lines=[
     "Put together, what does this mean for you?",
-    "If you buy rice: last time, the harvest came smaller and later, early in the year.",
+    f"If you buy rice: last time, the harvest early in the year came late and smaller, and this September premium rice "
+    f"at the mill cost {pct('mill_premium_yoy', 1, unit='percent')} more than a year before.",
     "If you farm rain-fed land: planting waits for the rain, and BMKG's outlook for your zone is the official guide.",
     ("What this cannot tell you: how big the 2027 harvest will be, or how much of a price rise comes from abroad.", 1.0),
 ])
 
 q = s.title.split(". ", 1)[1]
-s.chapter("close", "See it yourself", screen=("The question and its answer set big over Java; one regency (Indramayu) as the website shows it: its usual start, the outlook's date, its rice land outside irrigation. End card: the mark with its laser, openstudy.id/elnino, 'Built <month> · data 1981 to October 2026', credits with BPS's sentence."),
+s.chapter("close", "See it yourself", screen=("The question and its answer set big over Java; this El Niño against the last on NOAA's official index as two columns of light; the hopeful fact, Bulog's rice of 2023 against 2026 as blocks, '2.6 times' rolling; one regency (Indramayu) as the website shows it: its usual start, the outlook's date, its rice land outside irrigation. End card: the mark with its laser, openstudy.id/elnino, 'Built <month> · data 1981 to October 2026', credits with BPS's sentence."),
     lines=[
     f"And the question from the start: {q[0].lower()}{q[1:]}",
-    f"If this season follows the last one: mostly later, partly less. Last time, most of the rice missing early in the "
-    f"year came in before the year was out. The tests set for 2027 start to tell in {ym('e1a_when')}.",
+    f"Last time, the rice came partly later, partly less. This El Niño is stronger, so this season may not follow the "
+    f"last one. One hopeful fact: Bulog went into it holding more than two and a half times the rice it held last time. "
+    f"The tests set for 2027 start to tell in {ym('e1a_when')}.",
     "On the website, find your regency on Java: when its rains usually start, when the study's outlook expects them, and how "
     "much of its rice land waits for the rain.",
     (f"{s.url_spoken}.", 3.0),
