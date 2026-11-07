@@ -22,6 +22,7 @@ import R from "../data/replication.json";
 import P from "../data/plain.json";
 import RV from "../data/revamp.json";
 import CX from "../data/context.json";
+import GA4 from "../data/ga4.json";
 import { builtISO, said } from "../lib/asof.js";
 import { f, pc, pct, int, spct, mil, word, Word, join, cap, mlabel, yearIn, place } from "../lib/fmt.js";
 import { hbars, monthly, scatter } from "../lib/charts.js";
@@ -264,6 +265,13 @@ const firstCommit = (rel) => {
   return iso ? { day: iso.slice(0, 10), hm: iso.slice(11, 16), zone: iso.slice(19) } : null;
 };
 const AUG_AT = firstCommit(PLAN_AUG.rel), OCT_AT = firstCommit(PLAN_OCT.rel);
+// a check changed before it ran: the commit that added its amendment to the October plan (A13, for check 11), and the first commit
+// of its result's record
+const commitAdding = (rel, needle) => {
+  const iso = gitOut(`log -S "${needle}" --format=%cI -- ${rel}`).split("\n").filter((l) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(l)).at(-1);
+  return iso ? { day: iso.slice(0, 10), hm: iso.slice(11, 16), zone: iso.slice(19) } : null;
+};
+const A13_AT = commitAdding(PLAN_OCT.rel, "A13, the August plan's G-A4"), GA4_RESULTS_AT = firstCommit("src/data/ga4.json");
 const OCT_RESULTS_AT = firstCommit("src/data/revamp.json"), AUG_RESULTS_AT = firstCommit("src/data/article.json");
 const zoneSaid = (z) => (z === "+07:00" ? "Jakarta time" : `UTC${z}`);
 // The August plan's own words for the two checks no record holds a result for (read from the plan at build time)
@@ -291,11 +299,12 @@ const CHECKS = [
   { name: "Growth in light tracks growth in the economy", mark: `the light's forecast beats repeating last year's growth in at least ${pc(GA2.threshold)} of provinces`, res: `${pc(GA2.prov_win_rate)} of provinces`, ok: GA2.pass, id: "G-A2", at: "#richer", plan: AUG_AT, p: "aug" },
   { name: "The record shows known events: the pandemic's fall and recovery, Morowali's smelters, the building of the new capital, Ramadan", mark: "each shows in the record unprompted; an absence is a fault until explained",
     res: `Not scored.${KNOWN_SAID.length ? ` Of its four events, ${join(KNOWN_SAID)}.` : ""}`, ok: null, at: "#brighter", plan: AUG_AT, p: "aug" },
-  { name: "A second light product agrees with this one", mark: GA4_MARKS.length === 2
-      ? `the two satellites' monthly records correlate at least ${f(GA4_MARKS[0], 2)} where they overlap; yearly national totals correlate at least ${f(GA4_MARKS[1], 2)} with a second product`
-      : "the two satellites' monthly records agree where they overlap, and yearly national totals agree with a second product",
-    res: "—", ok: null, at: "#checks", plan: AUG_AT, p: "aug" },
+  { name: "A second satellite agrees with this one", mark: `the country's yearly light in this record and in Suomi NPP's own yearly composite correlate at least ${f(GA4.pass_mark, 2)}, ${GA4.years[0]} to ${GA4.years.at(-1)}`,
+    res: `r ${f(GA4.result, 3)}; year-to-year changes r ${f(GA4.vnp46a4.r_changes, 2)}`, ok: GA4.verdict === "pass", id: "G-A4", at: "#ga4", plan: A13_AT, p: "a13" },
 ];
+// check 11's last year: whether the record and Suomi NPP's composite moved the same way
+const GA4_Y1 = GA4.years.at(-1), GA4_REC = GA4.record.change_pct.at(-1), GA4_SNPP = GA4.vnp46a4.change_pct.at(-1);
+const GA4_LAST = Math.sign(GA4_REC) !== Math.sign(GA4_SNPP) ? ` In the last year, ${GA4_Y1}, they moved apart: the record changed by ${spct(GA4_REC, 1)}, Suomi NPP's composite by ${spct(GA4_SNPP, 1)}.` : "";
 const nPass = CHECKS.filter((c) => c.ok === true).length, nFail = CHECKS.filter((c) => c.ok === false).length;
 const nNotRun = CHECKS.filter((c) => c.ok == null).length;
 const CHECKS_SAID = `${Word(nPass)} passed, ${word(nFail)} failed${nNotRun ? ` and ${word(nNotRun)} ${nNotRun === 1 ? "was" : "were"} not run` : ""}`;
@@ -305,12 +314,14 @@ const numsOf = (p) => { const ix = CHECKS.map((c, i) => (c.p === p ? i + 1 : 0))
 const RUN_SAID = [
   GA1_PLANNED_FROM ? `Check ${numOf("G-A1")} was planned for every year from ${GA1_PLANNED_FROM} and run for ${GA1.years[0]} to ${GA1.years[1]}, when the monthly record starts.` : "",
   GA2_PLANNED.length === 2 ? `Check ${numOf("G-A2")} was planned as a rolling test over ${GA2_PLANNED[0]} to ${GA2_PLANNED[1]} and run on one year, ${A.oos.annual.year}.` : "",
+  A13_AT ? `Check ${numOf("G-A4")} could not run as the August plan set it. It asked that the two NASA satellites' monthly records agree where they overlap${GA4_MARKS[0] ? ` (at least ${f(GA4_MARKS[0], 2)})` : ""}, but this record uses NOAA-20 alone from ${GA4.years[0]}, so there is nothing to join; and that yearly totals agree with the Earth Observation Group's product${GA4_MARKS[1] ? ` (at least ${f(GA4_MARKS[1], 2)})` : ""}, whose files need an account with it. On ${said(A13_AT.day)}, before it was run, it was changed to this record against Suomi NPP's own yearly composite (amendment A13 in the October plan).` : "",
 ].filter(Boolean).join(" ");
 // Code, data and plan: each plan, the checks it set, when it was first committed and when the record of its results was
 const atSaid = (c, ref) => (!c ? "" : ref && c.day === ref.day ? "the same day" : "on " + said(c.day));
 const PLAN_LINES = [
   { plan: PLAN_OCT, checks: numsOf("oct"), at: OCT_AT, res: OCT_RESULTS_AT },
   { plan: PLAN_AUG, checks: numsOf("aug"), at: AUG_AT, res: AUG_RESULTS_AT },
+  ...(A13_AT ? [{ plan: PLAN_OCT, checks: numsOf("a13"), at: A13_AT, res: GA4_RESULTS_AT, amend: "A13" }] : []),
 ].map((l) => ({ ...l,
   when: l.at ? `first committed at ${l.at.hm} ${zoneSaid(l.at.zone)} on ${said(l.at.day)}` : "",
   after: l.at && l.res ? `the record of their results was first committed at ${l.res.hm} ${atSaid(l.res, l.at)}` : "" }));
@@ -1078,9 +1089,9 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
       <section id="checks">
         <h2><span class="num">10</span> How sure we are</h2>
         <p>Each check was written down, with the result that would count as a pass, before it was run. {CHECKS_SAID}. The passes show
-          three things. Regencies and provinces with more people in the dark tend to be the ones where the household survey finds fewer
-          homes with electricity; the two orders agree, loosely. The sky map matches the atlas it was built on. And Bali goes dark on
-          Nyepi. The failures set limits: the count of people where no light is seen depends on the population map, so it is given as a
+          four things. Regencies and provinces with more people in the dark tend to be the ones where the household survey finds fewer
+          homes with electricity; the two orders agree, loosely. The sky map matches the atlas it was built on. Bali goes dark on Nyepi.
+          And the other NASA satellite's yearly pictures rise with this record. The failures set limits: the count of people where no light is seen depends on the population map, so it is given as a
           range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
         <div class="tablewrap">
         <table>
@@ -1091,6 +1102,11 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
           ))}</tbody>
         </table>
         </div>
+        <p id="ga4"><b>Check {numOf("G-A4")}, against the other satellite.</b> Year by year, the country's light in this record and in Suomi
+          NPP's own yearly composite correlate at {f(GA4.result, 3)} over {GA4.years[0]} to {GA4.years.at(-1)}, above the {f(GA4.pass_mark, 2)} the
+          check asked for. A shared rise alone can lift that number, so the year-to-year changes were reported too: they correlate at
+          {" "}{f(GA4.vnp46a4.r_changes, 2)}.{GA4_LAST} Against NOAA-20's own yearly composite, the same two numbers are {f(GA4.vj146a4.r_levels, 3)}
+          {" "}and {f(GA4.vj146a4.r_changes, 2)}, a check on the monthly processing rather than on the satellite.</p>
         <p><b>How the checks were run.</b> {RUN_SAID}{K1_SAID && K2_SAID ? ` Two faults were found and fixed after first runs, before any pass mark changed: ${K1_SAID}; and ${K2_SAID}.` : ""}</p>
         <p>Two more faults were fixed after the first results were published. {CITY_SAID} {UNITS_BEFORE} (e<sup>slope</sup> − 1) × 100,
           {" "}{UNITS_AFTER}</p>
@@ -1143,6 +1159,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p>The checks were set in two plans, each written before the results it judges:</p>
         <ul class="limits">
           {PLAN_LINES.map((l) => (
+            l.amend ? <li>Its amendment {l.amend} changed check {l.checks} before it was run{l.when ? `; the amendment was ${l.when.replace(/^first /, "")}` : ""}{l.after ? `, and ${l.after.replace("their results", "its result")}` : ""}.</li> :
             <li><a href={`${REPO}/blob/main/${l.plan.path}`}><code>{l.plan.path}</code></a> set checks {l.checks}{l.when ? `; it was ${l.when}` : ""}{l.after ? `, and ${l.after}` : ""}.
               {" "}Its <a href={`${REPO}/commits/main/${l.plan.path}`}>history</a> shows every later change.</li>
           ))}

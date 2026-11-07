@@ -30,6 +30,7 @@ import P from "../data/plain.json";
 import RV from "../data/revamp.json";
 import CX from "../data/context.json";
 import AR from "../data/article.json";
+import GA4 from "../data/ga4.json";
 import Hero from "../components/Hero.astro";
 import SkySlider from "../components/SkySlider.astro";
 import SkyMaps from "../components/SkyMaps.astro";
@@ -449,7 +450,8 @@ const nyN = hbars(nyRows, { W: 360, lw: 46, r: 50, small: true, cls: "k-L", max:
 // ── how sure we are: each check against its pass mark ──────────────────────────────────────────────────────────
 const CK = Object.fromEntries(RV.checks.map((c) => [c.id, c]));
 const num = (s) => Number((String(s).match(/[\d.]+/) ?? [NaN])[0]);
-// The August plan's two other checks have no result in any record: they are shown as not run, as the technical page shows
+// The August plan's check G-A3 has no result in any record: it is shown as not run, as the technical page shows it. G-A4 was
+// changed before it ran (amendment A13) and reads ga4.json.
 // them. What the records say about two of the first one's four events, as the technical page says it: the fall in 2020 moved
 // with the cloud (article.json coverage), and how much Ramadan moves the national light (plain.json).
 const COV_ROWS = AR.coverage.rows.filter((r) => r.bps != null);
@@ -478,8 +480,8 @@ const CHECKS = [
     plain: `It does not: a forecast of economic growth from the light beat simply repeating last year's growth in only ${pc(GA2.prov_win_rate)} of the provinces.` },
   { id: "G-A3", name: "The record shows known events: the pandemic's fall and recovery, Morowali's smelters, the building of the new capital, Ramadan", status: "notrun",
     plain: `It was not scored.${KNOWN_SAID.length ? ` Of its four events, ${join(KNOWN_SAID)}.` : ""}` },
-  { id: "G-A4", name: "A second light product agrees with this one", status: "notrun",
-    plain: "It was not run, so it has no result." },
+  { id: "G-A4", name: "A second satellite agrees with this one", v: GA4.result, ref: GA4.pass_mark, dir: ">=", status: GA4.verdict, o: { min: 0, max: 1, fmt: (v) => f(v, 2) }, unit: "how closely the two satellites' yearly totals for the country move together, from 0 (not at all) to 1 (exactly)",
+    plain: `Year by year, the country's light in this record and in the other NASA satellite's own yearly pictures rise together: ${f(GA4.result, 2)}, where 1 would be exact. Their steps from one year to the next agree less closely.` },
 ].map((c) => ({ ...c, status: c.status ?? CK[c.id]?.verdict }));
 const bulletOf = (c) => bullet([{ title: c.name, v: c.v, ref: c.ref, dir: c.dir, status: c.status }], { W: 300, ...c.o, aria: `${c.name}: the result against its pass mark` });
 const nPass = CHECKS.filter((c) => c.status === "pass").length, nFail = CHECKS.filter((c) => c.status === "fail").length;
@@ -981,9 +983,9 @@ const __glossary = mainGlossaryFor([__text, RENDERED], glossaryFor(__text, ...RE
 
         <h2 id="checks">How sure we are</h2>
         <p>Each check was written down, with the result that would count as a pass, before it was run. {CHECKS_SAID}.
-          The passes show three things. Regencies and provinces with more people in the dark tend to be the ones where the household survey
-          finds fewer homes with electricity; the two orders agree, loosely. The sky map matches the atlas it was built on. And Bali goes dark
-          on Nyepi. The failures set limits: the count of people where no light is seen depends on the population map, so it is
+          The passes show four things. Regencies and provinces with more people in the dark tend to be the ones where the household survey
+          finds fewer homes with electricity; the two orders agree, loosely. The sky map matches the atlas it was built on. Bali goes dark
+          on Nyepi. And the other NASA satellite's yearly pictures rise with this record. The failures set limits: the count of people where no light is seen depends on the population map, so it is
           given as a range, and the light's growth says little about growth in people or money, so nothing here reads it that way.</p>
         <p class="kmarks" aria-label="The checks: passed, failed or not run">{CHECKS.map((c, i) => <a class={"km " + STATUS_CLASS[c.status]} href={`#check-card-${i + 1}`} title={`${c.name} (${STATUS_SAID[c.status].toLowerCase()})`} aria-label={`${c.name}: ${STATUS_SAID[c.status].toLowerCase()}`}><span aria-hidden="true">{ICON[c.status] ?? ""}</span></a>)}</p>
         <ul class="legend" aria-label="Key"><li><i class="k-passzone"></i>where a result passes</li><li><i class="k-passmark"></i>pass mark</li><li><i class="k-pass"></i>result, passed</li><li><i class="k-fail"></i>result, failed</li></ul>
