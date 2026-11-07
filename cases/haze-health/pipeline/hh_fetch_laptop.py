@@ -360,16 +360,105 @@ def bps() -> int:
     return c.OK
 
 
+# ── Singapore's public holidays (Q4-2; Amendment 2, item 3) ────────────────────────────────────────────────────
+# MOM's live page lists only the current years. For 2014-2019 the list is read from MOM's own public-holidays page as
+# the Internet Archive captured it: one capture for each year, made after that year's list was final. The 2014 list is
+# on the capture of 12 May 2015 (the page then listed 2013-2015), the 2015 list on 3 January 2016, the 2016 list on
+# 1 July 2017 (2016-2018), the 2017 list on 3 January 2018, the 2018 list on 16 April 2019, and the 2019 list on
+# 17 November 2019, by when every 2019 date had been confirmed. The reading is checked by hand against the page once.
+WAYBACK = "https://web.archive.org/web/{ts}id_/{url}"
+MOM_PH = "mom.gov.sg/employment-practices/public-holidays"
+MOM_CAPTURES = {2014: ("20150512003228", "http://www." + MOM_PH), 2015: ("20160103151342", "http://www." + MOM_PH),
+                2016: ("20170701005403", "http://www." + MOM_PH), 2017: ("20180103023523", "http://www." + MOM_PH),
+                2018: ("20190416185526", "https://www." + MOM_PH), 2019: ("20191117203034", "https://www." + MOM_PH)}
+MONTHS_EN = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+             "november", "december")
+HOLIDAY_RULE = ("a holiday day is a date MOM's list gives, including each Monday (or next weekday) that MOM names as a "
+                "public holiday after a Sunday holiday (spec Amendment 2, item 3)")
+
+
+def _month_no(name: str) -> int | None:
+    n = name.lower()[:3]
+    for i, m in enumerate(MONTHS_EN):
+        if m[:3] == n:
+            return i + 1
+    return None
+
+
+def parse_mom_holidays(html_text: str, year: int) -> list[dict]:
+    """The rows of MOM's holiday tables that fall in `year`: the listed dates, and the weekday MOM names as a public
+    holiday after a Sunday holiday ('Monday, 6 Oct 2014 will be a public holiday', with or without the 'if your rest
+    day' condition)."""
+    import html as _html
+    out = []
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html_text, re.S):
+        cells = [_html.unescape(re.sub(r"<[^>]+>", "", x)).strip()
+                 for x in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S)]
+        if len(cells) < 4 or cells[0] == "Date":
+            continue
+        name = re.split(r"\d", cells[3], 1)[0].strip() or cells[3][:40]
+        for d, m, y in re.findall(r"(\d{1,2}) ([A-Z][a-z]+) (\d{4})", cells[0]):
+            mo = _month_no(m)
+            if mo and int(y) == year:
+                out.append({"date": date(year, mo, int(d)).isoformat(), "name": name, "kind": "listed"})
+        for wd, d, m, y in re.findall(r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),? (\d{1,2}) ([A-Z][a-z]+) "
+                                      r"(\d{4}),? will be a public holiday", cells[3]):
+            mo = _month_no(m)
+            if mo and int(y) == year:
+                out.append({"date": date(year, mo, int(d)).isoformat(), "name": f"{name} (holiday on {wd})",
+                            "kind": "weekday_after_sunday"})
+    seen, uniq = set(), []
+    for h in sorted(out, key=lambda x: x["date"]):
+        if h["date"] not in seen:
+            seen.add(h["date"])
+            uniq.append(h)
+    return uniq
+
+
+def sg_holidays() -> int:
+    raw = c.RAW / "sg_holidays"
+    raw.mkdir(parents=True, exist_ok=True)
+    by_year, captures = {}, {}
+    for year, (ts, url) in sorted(MOM_CAPTURES.items()):
+        dest = raw / f"mom_public_holidays_{year}_wb{ts}.html"
+        wb = WAYBACK.format(ts=ts, url=url)
+        if not dest.exists():
+            r = c.polite_get(wb, min_interval=3.0, timeout=120)
+            dest.write_bytes(r.content)
+            c.add_to_manifest(raw, dest.name, wb, capture_of=url, capture_utc=ts, for_year=year)
+        hs = parse_mom_holidays(dest.read_text(errors="replace"), year)
+        by_year[year] = hs
+        captures[year] = {"capture": ts, "page": url, "archive_url": wb, "file": dest.name}
+        c.log(f"  sg-holidays {year}: {len(hs)} holiday days from the capture of {ts[:8]}")
+        for h in hs:
+            c.log(f"    {h['date']}  {h['name']}  [{h['kind']}]")
+    c.manifest_meta(raw, dataset="Ministry of Manpower (Singapore), 'Public holidays' page, Internet Archive captures",
+                    licence="Singapore Government pages; dates only are used", rule=HOLIDAY_RULE, spec_use="Q4-2")
+    inp = c.INPUTS / "sg_public_holidays"
+    inp.mkdir(parents=True, exist_ok=True)
+    out = {"source": "Ministry of Manpower, Singapore: the 'Public holidays' page as the Internet Archive captured it "
+                     "(one capture per year, named below)", "rule": HOLIDAY_RULE, "years": sorted(by_year),
+           "captures": captures, "by_year": by_year,
+           "days": sorted(h["date"] for hs in by_year.values() for h in hs), "written_utc": c.utc_now()}
+    c.write_json(inp / "holidays.json", out)
+    c.add_to_manifest(inp, "holidays.json", "parsed from data/raw/sg_holidays (hh_fetch_laptop.py sg-holidays)",
+                      days=len(out["days"]), years=out["years"])
+    c.manifest_meta(inp, dataset="Singapore public holidays 2014-2019, from MOM's lists", rule=HOLIDAY_RULE,
+                    spec_use="Q4-2 (the number of public holidays from Monday to Saturday in each epi week)")
+    return c.OK
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["nea-history", "nea-october", "polyclinic", "aeronet", "pky2019", "wpp", "ghe",
-                                     "bps", "all"])
+                                     "bps", "sg-holidays", "all"])
     ap.add_argument("--until", type=date.fromisoformat)
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
     c.setup_log(f"fetch_{a.step}")
     steps = {"nea-history": nea_history, "nea-october": lambda: nea_october(a.until), "polyclinic": polyclinic,
-             "aeronet": lambda: aeronet(a.refresh), "pky2019": pky2019, "wpp": wpp, "ghe": ghe, "bps": bps}
+             "aeronet": lambda: aeronet(a.refresh), "pky2019": pky2019, "wpp": wpp, "ghe": ghe, "bps": bps,
+             "sg-holidays": sg_holidays}
     todo = list(steps) if a.step == "all" else [a.step]
     for s in todo:
         c.log(f"== {s}")

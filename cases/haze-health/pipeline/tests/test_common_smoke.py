@@ -51,10 +51,15 @@ def test_rng_is_per_check_and_reproducible():
     assert c.CHECK_ORDER.index("G-1") == 0 and c.CHECK_ORDER.index("Q8-1") == 29
 
 
-def test_pending_points_stop_until_amended():
+def test_pending_points_stop_until_amended(monkeypatch):
+    monkeypatch.setitem(c.PENDING["under-18 people"], "value", None)      # as it stood before Amendment 1
     with pytest.raises(c.StopForAmendment):
         c.pending("under-18 people")
     assert c.pending("under-18 people", 0.6) == 0.6
+    monkeypatch.undo()
+    assert c.pending("under-18 people") == 0.6                            # Amendment 1's value, carried into the code
+    assert c.pending("cell day offset") == 8 and c.pending("Q2-1 ties") == "other-then-code"
+    assert len(c.pending("Q7-3 area")) == 38 and c.pending("PKY network PM2.5")["scale"] == 0.49
     assert set(c.PENDING) >= {"Q7-3 area", "cell day offset", "under-18 people", "Q2-1 ties", "province population",
                               "PKY network PM2.5", "week-26 days"}
 

@@ -185,14 +185,21 @@ def singapore_clinics() -> None:
     haze_days = gr.psi_haze_days(psi)
     poly = gr.polyclinic(c.RAW / "sg_polyclinic" / "average_daily_polyclinic_attendances.csv")
     first = c.epi_week_of(c.Q42["first_day"])
-    rows = []
+    rows, left_out = [], []
     for (y, w), v in sorted(poly.items()):
         if (y, w) < first or y > c.Q42["last_free_year"]:
+            continue
+        if not all(ill in v for ill in c.Q42["illnesses"]):        # Amendment 2, item 5: a week with a missing row
+            left_out.append(f"{y}-W{w:02d}")
             continue
         haze = any(d in haze_days for d in c.epi_week_days(y, w))
         rows.append({"year": y, "week": w, "holidays": gr.holidays_mon_sat(holidays, y, w), "flu": None,
                      "h2015": int(haze and y == 2015), "c": int(haze and y == 2019), **v})
     r = h.q4_2(rows, c.rng("Q4-2"))
+    r["haze_weeks"] = {y: sorted(rr["week"] for rr in rows if rr["year"] == y and (rr["h2015"] or rr["c"]
+                                                                                   or any(d in haze_days for d in c.epi_week_days(y, rr["week"]))))
+                       for y in sorted({rr["year"] for rr in rows})}
+    r["weeks_left_out_missing_row"] = left_out
     c.record("Q4-2", "The Singapore clean test", "c_URTI > 0, above diarrhoea, chickenpox interval includes 0",
              r["status"], detail=r, cda="the CDA's 2023-2026 bulletins are not used until it permits in writing",
              attribution=c.LICENCE_SG.format(name="Average Daily Polyclinic Attendances for Selected Diseases",

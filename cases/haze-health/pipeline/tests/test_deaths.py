@@ -60,12 +60,14 @@ def test_band_rate_contained_and_straddling():
                                + 31000 * 900 / 31000) / 111000)
 
 
-def test_worldpop_band_people():
+def test_worldpop_band_people(monkeypatch):
     wp = {b: np.array([float(i + 1)]) for i, b in enumerate(dt.WORLDPOP_BANDS)}
     assert dt.worldpop_band_people(wp, (80, 101))[0] == wp["t_80"][0] + wp["t_85"][0] + wp["t_90"][0]
     assert dt.worldpop_band_people(wp, (0, 5))[0] == wp["t_00"][0] + wp["t_01"][0]
-    with pytest.raises(c.StopForAmendment):
-        dt.worldpop_band_people(wp, (0, 18))
+    with monkeypatch.context() as m:                       # before Amendment 1 set the under-18 share, it stopped
+        m.setitem(c.PENDING["under-18 people"], "value", None)
+        with pytest.raises(c.StopForAmendment):
+            dt.worldpop_band_people(wp, (0, 18))
     v = dt.worldpop_band_people(wp, (0, 18), under18_t15_share=0.6)[0]
     assert v == pytest.approx(sum(wp[b][0] for b in ("t_00", "t_01", "t_05", "t_10")) + 0.6 * wp["t_15"][0])
     with pytest.raises(ValueError):

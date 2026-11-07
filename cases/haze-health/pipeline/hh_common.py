@@ -323,32 +323,33 @@ LICENCE_WORLDPOP = "WorldPop R2025A (DOI 10.5258/SOTON/WP00842), CC BY 4.0"
 LICENCE_WPP = "2024 United Nations, DESA, Population Division. Licensed under Creative Commons license CC BY 3.0 IGO"
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# Points the spec leaves open. Each is None until an amendment fixes it; a step that needs one stops before any
-# value is read (StopForAmendment), and the synthetic tests pass explicit values. Written 30 October 2026, before
-# any result; the lead writes the amendments.
+# Points the spec left open on 30 October 2026. Each was None until an amendment fixed it; a step that needs one stops
+# before any value is read (StopForAmendment), and the synthetic tests pass explicit values. The values below are the
+# ones Amendment 1 (30 October 2026) set, carried into the code on 7 November 2026 (Amendment 2, item 4).
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 PENDING: dict[str, dict] = {
-    "Q7-3 area": dict(value=None, why=(
+    "Q7-3 area": dict(value=[r["bps_prov_code"] for r in provinces()], why=(
         "Q7-3 runs 'over CREA's 15 provinces as its saved methodology lists them', but the saved methodology's "
         "appendix lists all 34 (pre-2022) provinces, and its national row (fire 1,662, total 3,735) is the 1,700; "
         "the '15 most impacted provinces' appear only in the article and press text, unlisted, and attach to the "
         "3,700. As written Q7-3 is undecidable."),
         fix="Q7-3's area is all of Indonesia (the appendix's 34 provinces, whose fire total is CREA's 1,700); "
             "marks unchanged."),
-    "cell day offset": dict(value=None, why=(
+    "cell day offset": dict(value=8, why=(
         "Days are defined for regencies (their province's offset), Singapore (+8) and AERONET (UTC), not for product "
         "cells outside the regency tables: G-3's box totals and cell medians, Q7-1's and Q7-2's domains (eleven "
         "countries, several zones) and M-5's Malaysia and Brunei need one."),
         fix="A product cell's day is the UTC+8 day (the box's middle zone; Malaysia's, Brunei's and Singapore's own); "
             "the VM keeps daily cell fields for +7, +8 and +9, so any choice needs no new pull."),
-    "under-18 people": dict(value=None, why=(
+    "under-18 people": dict(value=0.6, why=(
         "Xue's line (C) applies to deaths under 18, but WorldPop's bands are 15-19 (t_15); the People section "
         "defines under-fives, over-65s and 5-14 only."),
         fix="Under-18 people = t_00 + t_01 + t_05 + t_10 + 3/5 of t_15."),
-    "Q2-1 ties": dict(value=None, why=(
+    "Q2-1 ties": dict(value="other-then-code", why=(
         "Q2-1's top-10 lists (especially the days list, whole numbers) can tie at the tenth place; no tie rule."),
         fix="Ties at the tenth place are broken by the other list's measure, then by BPS code."),
-    "PKY network PM2.5": dict(value=None, why=(
+    "PKY network PM2.5": dict(value={"scale": 0.49, "channels": ["pm25a", "pm25b"], "min_per_hour": 23,
+                                     "above_500": "hourly mean"}, why=(
         "The 2019 network's file holds only raw 2-minute Plantower channels (pm25a/pm25b 'outdoor' and "
         "pm2_5_cf_1/_b 'indoor' assumptions) and calibration data; it has no calibrated PM2.5 and no equation, so "
         "'the dataset's own best PM2.5 (calibrated where it provides calibration)' cannot be applied as written; "
@@ -358,14 +359,15 @@ PENDING: dict[str, dict] = {
             "own paper fitted against MiniVol filters (Grosvenor et al. 2024, Fig. 3b, intercept 0); an hour is "
             "valid with at least 23 of its 30 two-minute readings (the 75% rule); 'read above 500' means an hourly "
             "mean above 500."),
-    "week-26 days": dict(value=None, why=(
+    "week-26 days": dict(value="pulls of 2025 and 2026 start on the first day of data week 26 (22 June 2025, 28 June 2026)",
+                         why=(
         "2026's season data weeks start with week 26 (28 June-4 July 2026); its 2025 counterpart, the same week "
         "number, is 22-28 June 2025, wholly before the pulls' first day (29 June). G-6 (c) and the placebo filter "
         "('no smoke-driven day above 55 in 2025 within W_p's data weeks') cannot see those days, and 28 June 2026 "
         "is missing from week 26's own smoke-week count."),
         fix="Pulls of 2025 and 2026 start on the first day of data week 26 (22 June 2025, 28 June 2026); those days "
             "take their medians from window days only, as every other day near the window's ends."),
-    "province population": dict(value=None, why=(
+    "province population": dict(value="BPS var 2790, province rows (TOTAL), 2026", why=(
         "s_p and Q7-4 use 'BPS population of p' without naming the table or year (var 2790's province rows, "
         "the sum of its regencies, or another projection year)."),
         fix="The province rows of BPS var 2790 (SP2020 projection, TOTAL) for 2026, the year G-4 uses (var 1975, "
