@@ -118,7 +118,7 @@ const basisDays = Object.values(NB).map((v: any) => v.median_days_later_central 
 // its sub-clauses. Only a check added after the others says when, in neutral words.
 const RULE = (id: string, gloss = "") => ({
   id, name: CL.NAME[id], cls: STATUS[G[id].status].cls, word: STATUS[G[id].status].word, glyph: STATUS[G[id].status].glyph,
-  rule: G[id].rule, clauses: G[id].clauses, gloss,
+  rule: G[id].rule, clauses: G[id].clauses, gloss, verdict: CL.verdict({ status: G[id].status }),
   added: G[id].added ? `Added ${day(G[id].added.slice(0, 10), { year: true })}${G[id].added.slice(10)}.` : "",
 });
 
@@ -445,7 +445,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {cites(["noaa_relative", "noaa_relative_why"]).map((x: any) => <>{" "}{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></>)}</p>
         {F("roni_jas") && <p>On the relative index, July–September 2026 stood at {sg(V("roni_jas", "jas_2026"), 2)} °C: behind 1997
           ({sg(V("roni_jas", "jas_1997"), 2)}), ahead of 2015 ({sg(V("roni_jas", "jas_2015"), 2)}) and 2023 ({sg(V("roni_jas", "jas_2023"), 2)}) at the same point of the
-          season. {F("roni_estimate")?.claim} {F("noaa_historic")?.claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a></p>}
+          season.{F("roni_aso") && ` August–October 2026 stood at ${sg(V("roni_aso", "aso_2026"), 2)} °C, again behind 1997 (${sg(V("roni_aso", "aso_1997"), 2)}) and ahead of 2015 (${sg(V("roni_aso", "aso_2015"), 2)}) and 2023 (${sg(V("roni_aso", "aso_2023"), 2)}).`} {F("roni_estimate")?.claim} {F("noaa_historic")?.claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a></p>}
         {EW && <p>On the traditional weekly index, the Pacific read {sg(EW.latest.v, 1)} °C in the week centred on {said(EW.latest.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sg(EW.previous_max.v, 1)} °C, in ${ymS(EW.previous_max.d)}`}.
           {" "}BMKG reads it on yet another basis: from its press release of {day(BM.date, { year: true })}, a July–September ENSO index of
           {" "}{sg(BM.enso_index_jas, 2)}, and a Niño 3.4 sea-temperature anomaly of {sg(BM.nino34_sst_end_august, 2)} at the end of August, a single reading
@@ -646,7 +646,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           +{fix(BY.java_line_vs_quadratic_days.line, 1)}; the curve is descriptive only. Onset cannot move past the end of the
           season, and a very late start may not behave like a late one.</p>
         </div>
-        <p>The median regency's central estimate is {Math.round(O.median_days_later)} days later than normal, and eight regencies in ten lie between
+        <p>The median regency's central estimate is {Math.round(O.median_days_later)} days later than normal, and 80% of the regencies lie between
         {" "}{Math.round(O.p10_days_later)} and {Math.round(O.p90_days_later)} days later. The ranges are
         {" "}{BY.range_days.min} to {BY.range_days.max} days wide (median {Math.round(BY.range_days.median)}). On the record to
         {" "}{day(O.rain_through, { year: true })}, final CHIRPS to {day(finalEnd)} and preliminary from {day(prelimFrom)}, no regency's
@@ -654,7 +654,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         the next {word(T.onset_following)} ten-day periods to reach {n(T.onset_dasarian_mm)} mm.</p>
         <CheckRule {...RULE("G-K10", "[The issue log is the published file of every outlook issue; “its freeze” is the fingerprint of the code and data the issue was made under.]")} />
         <p>Beside the outlook, a daily watch was set up to call each regency's start of the rains as soon as the rain data allowed.</p>
-        <CheckRule id="G-R10" name={CL.NAME["G-R10"]} cls="disclosed" word="Not run" glyph="–" rule={GR10_RULE} />
+        <CheckRule id="G-R10" name={CL.NAME["G-R10"]} cls="disclosed" word="Not run" glyph="–" verdict={CL.verdict(WCK)} rule={GR10_RULE} />
         <p>{CL.watchEnded(WCK, said)} The watch ended on {said(WCK.ended)}.</p>
       </section>
 
@@ -694,7 +694,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {" "}{F("rainfed_area").claim} That is {pct(V("rainfed_area", "rainfed_ha") / V("rainfed_area", "total_ha"))}.{java23 && java24 && ` In 2024 the loss fell on Java: its rice production fell ${pct(Math.abs(java24 / java23 - 1), 1)} while the rest of Indonesia's ${rest24 >= rest23 ? "rose" : "fell"} ${pct(Math.abs(rest24 / rest23 - 1), 1)}.`}</p>}
         <p>Did the provinces that rely more on rain lose more? The rule and what could mislead were set down before the test was computed.</p>
         {(EXP["E-3"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-3"].join(" ")}{RFY && ` Here "rain-fed" counts all rice land outside an irrigation scheme, tidal and swamp rice included; the shares are from ${RFY}, the latest year with an irrigation split by province.`}</p></div>}
-        {E3 && <CheckRule id="E-3 (2024)" name={CL.NAME["E-3_2024"]} {...outcomeBadge(E3)} rule={E3_RULE} />}
+        {E3 && <CheckRule id="E-3 (2024)" name={CL.NAME["E-3_2024"]} {...outcomeBadge(E3)} verdict={CL.verdict(E3)} rule={E3_RULE} />}
         {E3 && <p>{CL.rainfedProvinces(E3, RFY)} Its 95% interval runs from {sg(E3.ci[0], 2)} to {sg(E3.ci[1], 2)}.{E3.others?.length > 0 && ` On other sets of provinces (${E3.others.map((o: any) => `${o.n} provinces, ρ = ${sg(o.rho, 2)}`).join("; ")}), the outcome is the same.`}</p>}
         <CheckRule id="E-3 (2027)" name={CL.NAME["E-3_2027"]} {...pend} rule="The same test on January–April 2027 against 2026, from BPS's annual rice publication for 2027." added={`Expected in ${ymS(NEW["E-3_2027"].expected)}.`} />
         <p>The value of the rice crop tells the same story as the harvest.</p>
@@ -734,7 +734,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <p>Last, a longer view. Late seasons have bunched in recent years, so it is fair to ask whether Java's rains are drifting later on their own. To
           see that, El Niño and the Indian Ocean have to be held fixed first.</p>
         {(EXP["E-4"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-4"].join(" ")}</p></div>}
-        {E4 && <CheckRule id="E-4" name={CL.NAME["E-4"]} {...outcomeBadge(E4)} rule={E4_RULE} />}
+        {E4 && <CheckRule id="E-4" name={CL.NAME["E-4"]} {...outcomeBadge(E4)} verdict={CL.verdict(E4)} rule={E4_RULE} />}
         {E4 && <p class="pull">{CL.decades(E4, ojFirst, ojLast)}</p>}
         {E4 && <p>In plain words: once El Niño and the Indian Ocean are held fixed, Java's rains have come slightly earlier, not later, and the range only
           just excludes zero.{E4.interval_touches_zero_elsewhere && " Worked out with slightly different conventions, it touches zero."}
@@ -795,7 +795,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <li id="ref-naylor07">Naylor, R. L. et al. (2007). Assessing risks of climate variability and climate change for Indonesian rice agriculture. <i>PNAS</i>. <a href="https://doi.org/10.1073/pnas.0701825104">doi:10.1073/pnas.0701825104</a>.</li>
           <li>Conley, T. G. (1999). GMM estimation with cross sectional dependence. <i>Journal of Econometrics</i>. <a href="https://doi.org/10.1016/S0304-4076(98)00084-0">doi:10.1016/S0304-4076(98)00084-0</a>.</li>
           <li>Wagner, H. H. and Dray, S. (2015). Generating spatially constrained null models for irregularly spaced data using Moran spectral randomization. <i>Methods in Ecology and Evolution</i>. <a href="https://doi.org/10.1111/2041-210X.12407">doi:10.1111/2041-210X.12407</a>.</li>
-          <li>The rules as written down, and the definitions, are kept in the case's repository (not yet public).</li>
+          <li>The rules as written down, and the definitions, are in the case's public repository: the September checks in
+            {" "}<a href="https://github.com/taufik-adinugraha/openstudy/blob/main/cases/el-nino-rice/pipeline/config.py"><code>pipeline/config.py</code></a>, the October
+            checks and their claim table in <a href="https://github.com/taufik-adinugraha/openstudy/blob/main/cases/el-nino-rice/spec/revamp-2026-10.md"><code>spec/revamp-2026-10.md</code></a>,
+            and the plan in <a href="https://github.com/taufik-adinugraha/openstudy/blob/main/docs/proposal-elnino-rice-revamp.md"><code>docs/proposal-elnino-rice-revamp.md</code></a>.</li>
         </ul>
         {(CX.facts ?? []).length > 0 && <h3>Also cited</h3>}
         {(CX.facts ?? []).length > 0 && <ul class="refs">
@@ -902,7 +905,12 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
       .check.disclosed { border-left-color: var(--disclosed); }
       .check h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 10px 0 4px; }
       .cid { font-family: var(--font-data); font-size: 0.85rem; color: var(--ink-muted); }
-      .badge { margin-left: auto; font-family: var(--font-data); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 500; }
+      .badges { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+      .badge { font-family: var(--font-data); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 500; }
+      /* the reader's verdict beside each outcome: Good, Mixed, Failed; a check still waiting carries none */
+      .vd { font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; padding: 2px 7px; border-radius: 4px; color: var(--ground); background: var(--disclosed); }
+      .vd.good { background: var(--pass); } .vd.bad { background: var(--fail); } .vd.mixed { background: var(--disclosed); }
+      .vd.wait { background: transparent; color: var(--ink-muted); border: 1px dashed var(--ink-muted); }
       .badge.pass { color: var(--pass); } .badge.fail { color: var(--fail); } .badge.pending { color: var(--pending); } .badge.disclosed { color: var(--disclosed); }
       .rh { font-size: 1.05rem; margin-top: 34px; }
       .added { font-size: 0.84rem; color: var(--disclosed); margin: 2px 0 4px; }

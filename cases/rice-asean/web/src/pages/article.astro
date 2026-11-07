@@ -418,7 +418,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
 
           {g.id === "G-R10" && (<>
             <p>{R10.calls === 0 ? "No early start date has been recorded yet, so none can be scored" : `${R10.calls} early start date${R10.calls === 1 ? "" : "s"} recorded; ${R10.scorable} can be scored`};
-            {" "}{R10.min_regencies} are needed, by {day(R10.deadline, { year: true })} at the latest.{FC.paused_since ? ` The daily check last ran on ${day(FC.paused_since, { year: true })} and is paused: while it is paused no call is logged, and the check can be scored only if it resumes in time to make enough calls.` : ""} The daily record is kept in a
+            {" "}{R10.min_regencies} are needed, by {day(R10.deadline, { year: true })} at the latest.{FC.ended ? ` The daily check last ran on ${day(FC.last_run, { year: true })} and was ended on ${day(FC.ended, { year: true })}, when all daily data collection stopped (the El Niño and rice case's spec, Amendment 1); no further call will be logged, so the ${R10.min_regencies} cannot be reached and the check counts as not run.` : FC.paused_since ? ` The daily check last ran on ${day(FC.paused_since, { year: true })} and is paused: while it is paused no call is logged, and the check can be scored only if it resumes in time to make enough calls.` : ""} The daily record is kept in a
             dated, version-controlled log. When this page was published ({FC.as_of ? `${day(FC.as_of, { year: true })}, ${hhmm(FC.as_of)} UTC` : "—"})
             the log's SHA-256 fingerprint was <code>{FC.log_sha256 ?? "—"}</code> and its latest version-control commit was
             {" "}<code>{FC.log_commit ?? "—"}</code>; anyone given the log later can check it against these.</p>

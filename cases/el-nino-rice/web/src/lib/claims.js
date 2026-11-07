@@ -30,6 +30,14 @@ export const OUTCOME_PILL = {
   "Later over the decades": { cls: "agree", word: "Later", icon: "↗" },
 };
 export const outcomePill = (c) => (c ? OUTCOME_PILL[c.outcome] ?? (String(c.outcome).startsWith("no trend") ? { cls: "unsure", word: "No trend detectable", icon: "~" } : pill(c.status)) : PILL.pending);
+// The verdict a non-specialist can read beside every result (the owner, 8 October and 6 November 2026: say what is good and
+// what is bad, with the reason): Good when the check passed, Failed when it did not, Mixed when it cannot tell, and no
+// verdict yet for a check still waiting for its data or never run. The reason is the result sentence beside it.
+export const VERDICT = {
+  pass: { cls: "good", word: "Good" }, fail: { cls: "bad", word: "Failed" }, disclosed: { cls: "mixed", word: "Mixed" },
+  inconclusive: { cls: "mixed", word: "Mixed" }, pending: { cls: "wait", word: "Waiting" }, not_run: { cls: "wait", word: "Not run" },
+};
+export const verdict = (c) => (c ? VERDICT[c.status] ?? VERDICT.pending : VERDICT.pending);
 
 // ── 3. Less rice, or later rice? ───────────────────────────────────────────────────────────────────────────────────
 // E-1a: did the peak move? Before 2027's figures exist the page shows the scenarios and the check, with its date.

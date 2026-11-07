@@ -3,8 +3,9 @@
 // as it was written down before it ran, and, where the check has sub-clauses, each one's value against its pass mark.
 // The page passes every string; nothing here is a figure or a result.
 interface Clause { clause: string; value: number | null; threshold: number | null; p?: number | null; p_holm?: number | null; pass: boolean }
-const { id, name, cls, word, glyph, rule, added = "", gloss = "", clauses = [] } = Astro.props as {
+const { id, name, cls, word, glyph, rule, added = "", gloss = "", clauses = [], verdict = null } = Astro.props as {
   id: string; name: string; cls: string; word: string; glyph: string; rule: string; added?: string; gloss?: string; clauses?: Clause[];
+  verdict?: { cls: string; word: string } | null;      // the reader's verdict beside the outcome: Good, Mixed, Failed (none while waiting)
 };
 const fix = (x: number, d = 2) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
 const p4 = (x: number | null | undefined) => (x == null ? "" : x < 0.001 ? x.toFixed(4) : x.toFixed(3));
@@ -12,7 +13,7 @@ const p4 = (x: number | null | undefined) => (x == null ? "" : x < 0.001 ? x.toF
 <div class={`check ${cls}`} id={id.replace(/\s*\((\d+)\)/, "-$1")}>
   <h3>
     <span class="cid">{id}</span> {name}
-    <span class={`badge ${cls}`}><span aria-hidden="true">{glyph}</span> {word}</span>
+    <span class="badges">{verdict && <span class={`vd ${verdict.cls}`}>{verdict.word}</span>}<span class={`badge ${cls}`}><span aria-hidden="true">{glyph}</span> {word}</span></span>
   </h3>
   {added && <p class="added">{added}</p>}
   <blockquote>{rule}</blockquote>

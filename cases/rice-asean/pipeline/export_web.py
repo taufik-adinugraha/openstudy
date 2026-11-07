@@ -13,6 +13,7 @@ import csv
 import json
 import re
 import shutil
+import sys
 
 import pandas as pd
 
@@ -108,10 +109,12 @@ def short(d: str) -> str:
 
 
 NO_LICENCE = "no licence stated; cited"
-# The owner stopped the research server on 2026-09-26 for weeks or longer, so live.py's daily Java check last ran
-# that morning and no new first calls are logged. The pages say so while this is set; set it to None when the
-# daily check runs again.
-LIVE_PAUSED_SINCE = "2026-09-26"
+# The daily Java check (live.py) ran on the research server until 20 October 2026 and logged one first call (Kota
+# Bogor). On 26 October 2026 the owner ended all periodic data collection (the El Niño and rice case's spec, Amendment
+# 1), so the check is ended, not paused: no new call will be logged, and G-R10, which needs 60 scorable regencies,
+# cannot be scored. LIVE_ENDED is the date of that decision; the last run and the calls are read from the live log.
+LIVE_ENDED = "2026-10-26"
+LIVE_PAUSED_SINCE = None       # kept for older templates: None means "not paused"
 SOURCES = [
     {"key": "chirps", "what": "Rainfall: CHIRPS v3, 5-day and daily, final and preliminary; the daily fields split each "
                               "5-day total by ERA5's daily ratios (final) or IMERG Late's (preliminary)",
@@ -317,6 +320,26 @@ def calls() -> list:
         return list(csv.DictReader(fh))
 
 
+def first_calls_record(jv: dict) -> list:
+    """web/src/data/first_calls.json: the daily check's calls and its state. The log's commit, fingerprint and last run
+    come from the monitor's Java block when the monitor has one, else from the live log's own last record
+    (data/live/java_now.json), so this file can be rewritten from the live log alone (--first-calls)."""
+    c = calls()
+    now = jl(DATA / "live" / "java_now.json") or {}
+    last_run = jv.get("run") or now.get("run")
+    (WEB / "first_calls.json").write_text(json.dumps({
+        "calls": c, "n": len(c), "log_commit": jv.get("log_commit") or now.get("log_commit"),
+        "log_sha256": jv.get("log_sha256") or now.get("log_sha256"), "as_of": last_run,
+        "ended": LIVE_ENDED, "last_run": (last_run or "")[:10] or None, "regencies": now.get("regencies"),
+        "paused_since": LIVE_PAUSED_SINCE}, indent=1, ensure_ascii=False))
+    src = DATA / "live" / "first_calls.csv"
+    if src.exists():
+        shutil.copy(src, WEB / "first_calls.csv")
+        PUB.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, PUB / "first_calls.csv")
+    return c
+
+
 # The bins the rule-behaviour diagnostic uses (checks.daily_variant), restated for the pages and checked
 # against that function's source, so the words on the page cannot drift from the computation.
 BEHAVIOUR_BINS = {"wet_mm": 1.0, "light_mm": [10, 25], "heavy_mm": [25, 50]}
@@ -423,17 +446,7 @@ def main() -> None:
     })
     (WEB / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str))
     (WEB / "monitor.json").write_text(json.dumps(mon, indent=1, ensure_ascii=False))
-    c = calls()
-    jv = mon.get("java") or {}
-    (WEB / "first_calls.json").write_text(json.dumps({"calls": c, "n": len(c), "log_commit": jv.get("log_commit"),
-                                                      "log_sha256": jv.get("log_sha256"), "as_of": jv.get("run"),
-                                                      "paused_since": LIVE_PAUSED_SINCE},
-                                                     indent=1, ensure_ascii=False))
-    src = DATA / "live" / "first_calls.csv"
-    if src.exists():
-        shutil.copy(src, WEB / "first_calls.csv")
-        PUB.mkdir(parents=True, exist_ok=True)
-        shutil.copy(src, PUB / "first_calls.csv")
+    c = first_calls_record(mon.get("java") or {})
     left = sorted(set(re.findall(r"[\w/-]+\.(?:py|parquet|pt|npz)\b|phase[- ]A|\bV[123]\b|research VM|"
                                  r"\b4[0-9]{3}'s\b", json.dumps([checks, summary], ensure_ascii=False))))
     print(f"  exported checks ({len(gates)}), summary, monitor, {len(c)} first calls -> {WEB.relative_to(ROOT)}")
@@ -442,4 +455,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if "--first-calls" in sys.argv:
+        # only the daily check's record, from the live log alone (the full export needs the research server's data)
+        WEB.mkdir(parents=True, exist_ok=True)
+        n = len(first_calls_record({}))
+        print(f"  exported {n} first call(s), ended {LIVE_ENDED} -> {WEB.relative_to(ROOT)}/first_calls.json")
+    else:
+        main()

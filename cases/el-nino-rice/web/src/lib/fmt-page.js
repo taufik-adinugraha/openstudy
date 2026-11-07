@@ -26,20 +26,9 @@ export const Word = (k) => { const w = word(k); return w[0].toUpperCase() + w.sl
 export const join = (xs) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-// A share said as a plain fraction when one is close: "about a fifth" within a point, else "just over a fifth" or
-// "just under a quarter" within three points (over is preferred, so a share is never made to sound bigger than it is);
-// otherwise as a percentage.
-const FRAC = [[1, 2, "half"], [1, 3, "a third"], [2, 3, "two-thirds"], [1, 4, "a quarter"], [3, 4, "three-quarters"],
-  [1, 5, "a fifth"], [2, 5, "two-fifths"], [3, 5, "three-fifths"], [1, 10, "a tenth"]];
-export const aboutFrac = (v, tol = 0.03) => {
-  const c = FRAC.map(([a, b, w]) => ({ w, d: v - a / b }));
-  const near = c.filter((x) => Math.abs(x.d) <= 0.01).sort((x, y) => Math.abs(x.d) - Math.abs(y.d))[0];
-  if (near) return `about ${near.w}`;
-  const over = c.filter((x) => x.d > 0 && x.d <= tol).sort((x, y) => x.d - y.d)[0];
-  if (over) return `just over ${over.w}`;
-  const under = c.filter((x) => x.d < 0 && -x.d <= tol).sort((x, y) => y.d - x.d)[0];
-  return under ? `just under ${under.w}` : pc(v);
-};
+// A share said as a rounded percentage: 0.7479 -> "about 75%". (Until 6 November 2026 this said "about three-quarters";
+// the owner's rule since then: fractions such as a third, half of, two-fifths become percentages on pages and articles.)
+export const aboutFrac = (v) => (v == null || !isFinite(v) ? "—" : `about ${pc(v)}`);
 // "n times" said plainly: 1.97 -> "nearly doubled"; 2.46 -> "about 2.5 times"; 71.4 -> "about 71 times"
 export const times = (k) => (k >= 10 ? `about ${int(k)} times` : k >= 2.05 ? `about ${f(k, 1)} times` : k >= 1.9 ? "about doubled" : `${f(k, 2)} times`);
 // the decile said as a reader would: 1 -> "the poorest tenth", 10 -> "the richest tenth", 8 -> "the eighth tenth"

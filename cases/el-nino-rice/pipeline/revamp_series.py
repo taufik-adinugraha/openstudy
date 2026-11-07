@@ -148,18 +148,21 @@ def harvest_monthly() -> tuple[pd.DataFrame, dict]:
         else:
             area = month_values(2504, year, 9999)
             area_src = f"BPS WebAPI var 2504 (national row), last_update {bps(2504, year)['last_update']}"
-        pot = month_values(2506, year, 9999) if year == 2026 else {}
+        # The latest year's status follows the tables themselves, never a typed month: a month that var 2345 (the
+        # national production table) reports is measured; a month it does not yet hold is filled from var 2506's
+        # national row, which BPS marks "angka potensi" (a projection). On 2 November 2026 BPS's release made
+        # September 2026 measured while the provincial table still carried the 1 October projections for the
+        # months after it, so the two tables can disagree by a month and the rule above keeps them straight.
+        pot = month_values(2506, year, 9999) if year == max(range(2018, 2027)) else {}
         for m in range(1, 13):
             p, status = prod.get(m), "final"
-            src = f"BPS WebAPI var 2345 (padi), last_update {prod_vintage}"
-            if p is None and m in pot and m >= 9:
+            src = f"BPS WebAPI var 2345 (padi), last_update {bps(2345, year)['last_update']}"
+            if p is None and m in pot:
                 p, status = pot[m], "potential"
                 src = f"BPS WebAPI var 2506 (national row), last_update {bps(2506, year)['last_update']}: angka potensi"
             a = area.get(m)
             if a is None and p is None:
                 continue
-            if year == 2026 and m >= 9:
-                status = "potential"
             rows.append({"year": year, "month": m, "harvested_area_ha": a, "production_t_gkg": p, "status": status,
                          "source_vintage": src, "area_source_vintage": area_src,
                          "production_in_publication_t": pub_prod.get(m)})
@@ -430,15 +433,15 @@ def main() -> None:
     h, hchecks = harvest_monthly()
     info["harvest_monthly.csv"] = {**write("harvest_monthly.csv", h),
         "coverage": f"{h['year'].min()}-{h['month'].iloc[0]:02d} to {h['year'].iloc[-1]}-{h['month'].iloc[-1]:02d}",
-        "source": "BPS: production from WebAPI var 2345 (national, padi, t GKG); Sep-Nov 2026 production and area "
-                  "from var 2504/2506 national rows (angka potensi, a projection); harvested area 2018-2024 from the "
-                  "annual publications' appendix tables (INDONESIA rows), 2025-2026 from var 2504",
+        "source": "BPS: production from WebAPI var 2345 (national, padi, t GKG); months var 2345 does not yet hold "
+                  "from var 2506's national row (angka potensi, a projection; status 'potential'); harvested area "
+                  "2018-2024 from the annual publications' appendix tables (INDONESIA rows), 2025-2026 from var 2504",
         "url": "https://webapi.bps.go.id (vars 2345, 2504, 2506; publications 21930121d1e4d09459f7e195, "
                "c52d5cebe530c363d0ea4198, a78164ccd3ad09bdc88e70a2, c9aa01258cbe8b4b0b974baf)",
         "licence": "BPS: free to use with attribution to BPS (formal licence not checked)",
         "checks": hchecks,
-        "note": "var 2345 calls January-August 2026 final while var 2506 calls January-November 2026 provisional; "
-                "status follows var 2345 for January-August"}
+        "note": "status follows var 2345 for every month it holds (measured) and is 'potential' for a month filled "
+                "from var 2506, which BPS marks angka potensi; the two tables are updated on different days"}
     p = prices_monthly()
     info["prices_monthly.csv"] = {**write("prices_monthly.csv", p),
         "coverage": f"{p['month'].min()} to {p['month'].max()} (Thai 5% to "
