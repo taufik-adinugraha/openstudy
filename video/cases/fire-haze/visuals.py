@@ -420,8 +420,8 @@ def build(video_dir, assets, F, cfg):
                     lit.append(i * 8 + j)
         pdays.append({"date": (_dt2.date(2026, m0, dd0) + _dt2.timedelta(days=d)).isoformat(), "lit": lit})
     present = [i * 8 + j for i in range(8) for j in range(8) if (round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3)) in cidx]
-    provs = sorted({prov_of.get((round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3))) for i in range(8) for j in range(8)} - {None})
-    patch = {"lat": bla, "lon": blo, "present": present, "days": pdays, "provinces": provs}
+    patch_provs = sorted({prov_of.get((round(bla + 0.25 * i, 3), round(blo + 0.25 * j, 3))) for i in range(8) for j in range(8)} - {None})   # (its own name: "provs" is the map's shapes, written below)
+    patch = {"lat": bla, "lon": blo, "present": present, "days": pdays, "provinces": patch_provs}
     # one day of the next-day fire-risk map, as the site shows it first: the day with the most fire detections on the map (a blind
     # replay: its season was never used to fit the forecast), with the fires detected on the day it was for
     DY = rd(case / "public/data/days.json")

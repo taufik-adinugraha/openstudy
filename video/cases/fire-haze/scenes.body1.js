@@ -106,9 +106,10 @@
     tl.to(RL.sparks, { k: 0, duration: 0.4 }, t0); tl.to(RL, { dim: 0.42, duration: 0.5 }, t0);
     tl.set(HP, { fill: { "61": lin(255, 140, 70, 0.75) }, k: 0, key: "wkal" }, t0);
     tl.to(HP, { k: 1, duration: 0.8, ease: "sine.out" }, tN);
-    tl.to(HP, { k: 0, duration: 0.5 }, t1 - 0.5);
+    tl.to(HP, { k: 0, duration: 0.5 }, tW);                       // the province lit while it is named; gone before the worst week
     tl.to(RL, { camLon: 108.6, camLat: -12.5, camAlt: 7.5, tgtLon: 110.6, tgtLat: 0.0, duration: 2.6, ease: "sine.inOut" }, tN);
-    place("<small>West Kalimantan</small>2015: " + nf(F("wkal_2015")) + "<br><b>2026: " + nf(F("wkal_2026")) + "</b>", D.centres["61"][0], D.centres["61"][1], tN + 0.7, tW - 0.1, { w: 300 });
+    // the label beside the lit province, over the sea to its west, not on the orange (2026's figure is orange too)
+    label3d("relief", "<small>West Kalimantan</small>2015: " + nf(F("wkal_2015")) + "<br><b>2026: " + nf(F("wkal_2026")) + "</b>", { lon: 108.9, lat: -0.2, alt: 0.1, dx: -318, dy: -18 }, tN + 0.7, tW - 0.1, { cls: "place side rt", w: 300 });
     reliefOff(t1 + 0.15);
     const m = scene(t0, t1), g = layer(tW, t1), x0 = LX, y = 480, wk = 9;
     headline(m, "West Kalimantan passed *its own 2015 count*", LX, 118, { size: 50, w: 900, accent: HOT, step: 0.04 }, word("season.5", "passed", -0.3), tW);
