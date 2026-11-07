@@ -156,5 +156,31 @@ tq = re.search(r"'([^']+)'", CTX["bmkg_when"]["source"])
 assert tq and CTX["bmkg_when"]["url"].startswith("https://www.bmkg.go.id/") and tq.group(1).lower().replace(" ", "-").replace("/", "-") in CTX["bmkg_when"]["url"]
 add("bmkg_outlook_title", tq.group(1), "The title of BMKG's rainy-season outlook, as BMKG published it", CTX["bmkg_when"]["source"] + ", " + CTX["bmkg_when"]["url"])
 add("bmkg_outlook_site", "bmkg.go.id", "Where BMKG publishes it", CTX["bmkg_when"]["url"])
+
+# harvest.8 (approved 8 November 2026): E-1b as its Amendment 2 (spec, 8 November 2026) words it. The record's parameters
+# (checks.json new.E-1b, through the pack) are checked word for word against the amendment's own text, the way the fire video
+# checks its quotes: the reference year, the two windows, the pass mark (half) and the scoring release
+SPEC = (ROOT / "cases/el-nino-rice/spec/revamp-2026-10.md").read_text()
+a0 = SPEC.index("**Amendment 2, 8 November 2026: E-1b")
+ends = [i for i in (SPEC.find("\n**", a0 + 10), SPEC.find("\n#", a0 + 10)) if i > 0]
+AM2 = SPEC[a0:min(ends) if ends else len(SPEC)]                  # the amendment's block, to the next heading (or the spec's end)
+norm = lambda t: " ".join(t.split())
+MON = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+ry, ty = V["e1b_ref_year"], int(str(V["e1b_needs"])[:4])
+sf, st, bf, bt = (MON[V[k] - 1] for k in ("e1b_short_from", "e1b_short_to", "e1b_back_from", "e1b_back_to"))
+for q in (f"**Reference:** {ry}, the last calendar year before this El Niño's dry season",
+          f"**A** = {sf}–{st} {ry} minus {sf}–{st} {ty}: the shortfall",
+          f"**B** = {bf}–{bt} {ty} minus {bf}–{bt} {ry}: what came later",
+          "A > 0 and B ≥ A/2 (at least half of the shortfall made up by December 2027)",
+          f"reports {MON[int(str(V['e1b_needs'])[5:7]) - 1]} {ty} as measured",
+          f"expected about 1 {MON[int(str(V['e1b_when'])[5:7]) - 1]} {str(V['e1b_when'])[:4]}"):
+    assert norm(q) in norm(AM2), f"the spec's Amendment 2 no longer says: {q}"
+assert V["e1b_pass_share"] == 0.5 and "B ≥ A/2" in AM2, "the pass mark is no longer half of the shortfall"
+assert V["e1b_when"] == "2028-02" and V["e1b_needs"] == "2027-12" and V["e1b_amended"] == "2026-11-08", "E-1b's dates changed"
+assert V["e1a_when"] == "2027-06" and V["e1a_needs"] == "2027-04", "E-1a's dates changed"
+assert V["e1b_ref_year"] == 2025, "the reference year changed: the pack's ref25_* figures read 2025's row"
+# the tally on the home page reads the same month
+GATES = json.loads((ROOT / "openstudy/src/data/gates.json").read_text())
+assert json.dumps(GATES).count('"E-1b": "2028-02"') == 1, "the home tally's month for E-1b is no longer February 2028"
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False) + "\n")
 print(len(figs), "figures")

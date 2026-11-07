@@ -21,7 +21,7 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 
 **Answer** (cases/el-nino-rice/web/src/pages/index.astro, STANDFIRST, its first two sentences, rebuilt here from series.json national.falls.2024 with the page's own rounding. The register's answer in openstudy/src/data/cases.js still gives the case's September 2026 answer (the 2023/24 harvest about 7 days late): it is not used here.):
 
-> If this season follows the last one, mostly later, partly less. In 2024 the January–April harvest fell by 15%, but the whole year by under 2%: the rice came later, not much less.
+> If this season follows the last one, partly later, partly less. In 2024 the January–April harvest fell by 15%; counted over the crop year, October to September, the fall was 4.9%, and the rest of that crop year made up only about 20% of the January–April shortfall.
 
 ## Word rules for this case
 
@@ -146,7 +146,18 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | scen_from | January–April 2026, tonnes of grain | 24,357,140 | `series.json` → `national.scenarios.from_t` | statistics: BPS, as the case's pipeline reads them |
 | scen_from_year | The year the scenarios start from | 2026 | `series.json` → `national.scenarios.from_year` | statistics: BPS, as the case's pipeline reads them |
 | e1a_when | When the 2027 peak-month check is expected to be scored (BPS's first release with April 2027 measured) | 2027-06 | `checks.json` → `new.E-1a.expected` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
-| e1b_when | When the 2027 later-or-less check is expected to be scored (the first release with September 2027 measured) | 2027-11 | `checks.json` → `new.E-1b.expected` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1a_needs | The month the 2027 peak-month check needs measured | 2027-04 | `checks.json` → `new.E-1a.needs_month` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_when | When the 2027 later-or-less check is expected to be scored (BPS's first release with December 2027 measured; Amendment 2) | 2028-02 | `checks.json` → `new.E-1b.expected` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_needs | The month that check needs measured | 2027-12 | `checks.json` → `new.E-1b.needs_month` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_amended | When the check was amended (spec Amendment 2) | 2026-11-08 | `checks.json` → `new.E-1b.amended` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_ref_year | The check's reference year: January–April and May–December 2027 are set against this year's | 2025 | `checks.json` → `new.E-1b.reference_year` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_pass_share | Its pass mark: the share of January–April's shortfall that May–December must bring back | 0.5 | `checks.json` → `new.E-1b.pass_share` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_short_from | The shortfall's months: from | 1 | `checks.json` → `new.E-1b.shortfall_months[0]` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_short_to | The shortfall's months: to | 4 | `checks.json` → `new.E-1b.shortfall_months[1]` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_back_from | The months that bring it back: from | 5 | `checks.json` → `new.E-1b.made_up_months[0]` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| e1b_back_to | The months that bring it back: to | 12 | `checks.json` → `new.E-1b.made_up_months[1]` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| ref25_janapr_t | January–April 2025 production, tonnes of grain (the check's reference) | 24,328,375 | `series.json` → `national.years[year=2025].jan_apr_t` | statistics: BPS, as the case's pipeline reads them |
+| ref25_maydec_t | May–December 2025 production, tonnes of grain (the check's reference) | 35,878,725 | `series.json` → `national.years[year=2025].may_dec_t` | statistics: BPS, as the case's pipeline reads them |
 | fao_share | Share of the 1997/98 fall in paddy that came from area left unplanted after the late rains, percent (more than) | 90 | `context.json` → `facts[id=fao_1998].values.share_pct` | outside source, quoted and checked word for word in context.json |
 | fao_text | 1997/98, in FAO and WFP's words | In 1997/98, planting was delayed by up to two months, and over 90% of the fall in paddy came from the area left unplanted after the late rains. | `context.json` → `facts[id=fao_1998].claim` | outside source, quoted and checked word for word in context.json |
 
@@ -327,7 +338,7 @@ What each may say is fixed in `lib/claims.js` and the spec's claim table; no che
 | G-K9 | Reserves soften the price rise | the case's earlier checks | pending | {} |
 | G-K10 | This season's onset outlook | the case's earlier checks | pending | {"score_by": "2027-04-30", "added": "2026-09-26"} |
 | E-1a | Does the 2027 harvest peak move to April? | set before the 2026/27 season (spec/revamp-2026-10.md) | pending | {"needs_month": "2027-04", "expected": "2027-06"} |
-| E-1b | 2027: later, or less? | set before the 2026/27 season (spec/revamp-2026-10.md) | pending | {"needs_month": "2027-09", "expected": "2027-11"} |
+| E-1b | 2027: later, or less? | set before the 2026/27 season (spec/revamp-2026-10.md) | pending | {"needs_month": "2027-12", "expected": "2028-02", "amended": "2026-11-08", "reference_year": 2025, "shortfall_months": [1, 4], "made_up_months": [5, 12], "pa… |
 | E-3_2027 | Do rain-fed provinces lose more in 2027? | set before the 2026/27 season (spec/revamp-2026-10.md) | pending | {"needs_month": "2027-04", "expected": "2028-08"} |
 | E-3_2024 | Did rain-fed provinces lose more in 2024? | set before the 2026/27 season (spec/revamp-2026-10.md) | No sign | {"rho": 0.22, "n": 34, "ci": [-0.132, 0.522], "rainfed_source": "Kementerian Pertanian (Pusdatin), Statistik Lahan Pertanian 2015-2019: paddy land and irriga… |
 | E-4 | Are Java's rains drifting over the decades? | set before the 2026/27 season (spec/revamp-2026-10.md) | Earlier | {"value": -3.81, "ci": [-7.48, -0.14], "half_width": 3.67, "n": 45, "roni_days_per_degree": 14.1, "dmi_days_per_degree": 33.8, "resid_sd_days": 15.9, "tradit… |
@@ -353,7 +364,7 @@ What each may say is fixed in `lib/claims.js` and the spec's claim table; no che
 - **BMKG's own El Niño index value (+2.63 for July–September, on BMKG's basis)**: in summary.json, but the page does not quote it.
 - **Retail rice prices**: PIHPS's terms forbid republishing; the page shows world, wholesale and mill-gate prices only.
 - **Whether the pumps or the reserves helped**: checks set for 2026/27; where the pumps went has not been made public.
-- **Any 2027 result (the peak month, later or less, rain-fed provinces)**: not scored until BPS publishes: about June 2027, November 2027 and August 2028.
+- **Any 2027 result (the peak month, later or less, rain-fed provinces)**: not scored until BPS publishes: about June 2027, February 2028, August 2028.
 - **The daily watch on the rains**: ended on 26 October 2026 (spec Amendment 1); its check was not run. Process, not story.
 
 ## Assets and credits

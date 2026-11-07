@@ -127,21 +127,49 @@
     const m7 = scene(t7, t8, "cut");
     note(m7, "<em>Arithmetic, not a forecast:</em> January to April 2026, cut as in 2024 or in 2020.", LX, 200, 460, tSc + 1.2, t8);
     CRED1(t7 + 0.2, t8, "BPS, rice production by month · the study's arithmetic (scenarios, not forecasts), million tonnes of dry unhusked grain");
-    // harvest.8: the two tests set before the season, as two dates on a ribbon through 2027
-    const RIB = { x0: LX, x1: RX, y: 660 };                            // (higher than the other ribbons: the studio is empty under it)
-    const g8 = layer(t8 + 0.1, t9), Y0 = Date.UTC(2027, 0, 1), Y1 = Date.UTC(2028, 0, 1), X = (y, mo) => RIB.x0 + ((Date.UTC(y, mo - 1, 1) - Y0) / (Y1 - Y0)) * (RIB.x1 - RIB.x0);
-    move(t8, t9 - t8, { az: 6, dist: 18 });
+    // harvest.8: the two tests set before the season (E-1b as amended on 8 November 2026). First April against March in 2027, as two
+    // empty columns still to be measured; then January to April 2027 against 2025's (steel, BPS) with the gap marked (coral), and
+    // May to December 2027 against 2025's bringing back at least half of it (amber). 2027's columns are outlines: nothing measured, the
+    // gap's size drawn only to show the rule. Then the two due dates on a ribbon to February 2028
+    const tWi = word("harvest.8", "Will", -0.2), tIf = word("harvest.8", "if", -0.2), tLe = word("harvest.8", "less", -0.2);
+    const tMa = word("harvest.8", "May", -0.2), tHa = word("harvest.8", "half", -0.2), tAn = word("harvest.8", "answers", -0.3);
+    move(t8, tWi + 0.4 - t8, { tx: -0.4, ty: 2.0, dist: 19, az: -4, el: 12, shiftX: 0.08, shiftY: -0.05 });
     tl.to(SC.bars, { grow: 0, duration: 0.6, ease: "power2.in" }, t8);
+    const OLC = 0xdce6f0, ol = (x, y, h, t0, t1, color) => { const o = addU({ kind: "outline", x, y, z: 0, w: 1.4, h, d: 1.4, on: 0, color: color || OLC }, t0, t1);
+      tl.to(o, { on: 1, duration: 0.5 }, t0); tl.to(o, { on: 0, duration: 0.4 }, t1 - 0.45); return o; };
+    // test 1: April against March, 2027
+    ol(-1.5, 0, 2.6, tWi, tIf + 0.2); ol(0.7, 0, 2.6, tWi + 0.15, tIf + 0.2);
+    lab("<small>March " + year("e1a_needs") + "</small>to be measured", -1.5, 2.6, 0, tWi + 0.2, tIf, "lab34 soft small", { w: 200, dy: -110 });
+    lab("<small>April " + year("e1a_needs") + "</small>to be measured", 0.7, 2.6, 0, tWi + 0.35, tIf, "lab34 soft small", { w: 200, dy: -110 });
+    // test 2: the reference year's two windows, and 2027's
+    const SK2 = 0.11, jaH = F("ref25_janapr_t") / 1e6 * SK2, mdH = F("ref25_maydec_t") / 1e6 * SK2, gp = 0.55, XJ = [-4.6, -2.2], XM = [1.4, 3.8];
+    const R25 = addU({ kind: "bars", bars: [{ x: XJ[0], z: 0, w: 1.4, d: 1.4, h: jaH, style: "rkSteel", grow: 0 }, { x: XM[0], z: 0, w: 1.4, d: 1.4, h: mdH, style: "rkSteel", grow: 0 }] }, tIf, t9 + 0.1);
+    tl.to(R25.bars[0], { grow: 1, duration: 0.8, ease: "power3.out" }, tIf + 0.2); tl.to(R25.bars[1], { grow: 1, duration: 0.8, ease: "power3.out" }, tMa);
+    tl.to(R25.bars, { grow: 0, duration: 0.45, ease: "power2.in" }, tAn - 0.1);
+    ol(XJ[1], 0, jaH - gp, tIf + 0.5, tAn + 0.4); ol(XJ[1], jaH - gp, gp, tLe, tAn + 0.4, 0xf26d5b);
+    ol(XM[1], 0, mdH, tMa + 0.3, tAn + 0.4);
+    const HB = addU({ kind: "bars", y: mdH, bars: [{ x: XM[1], z: 0, w: 1.4, d: 1.4, h: gp * F("e1b_pass_share"), style: "rkAmber", grow: 0 }] }, tHa - 0.2, t9 + 0.1);
+    tl.to(HB.bars[0], { grow: 1, duration: 0.7, ease: "power2.out" }, tHa); tl.to(HB.bars[0], { grow: 0, duration: 0.4, ease: "power2.in" }, tAn - 0.1);
+    lab("<small>January to April " + year("e1b_ref_year") + "</small>" + (F("ref25_janapr_t") / 1e6).toFixed(1) + "<em>million tonnes</em>", XJ[0], jaH, 0, tIf + 0.4, tAn, "lab34", { w: 220, dy: -150 });
+    const lj = lab("<small>January to April " + year("e1b_needs") + "</small>to be measured<em>&nbsp;</em>", XJ[1], jaH, 0, tIf + 0.7, tAn, "lab34 soft small", { w: 220, dy: -150 });
+    tl.set(lj.querySelector("em"), { textContent: "if less: the gap, in red" }, tLe + 0.2);
+    lab("<small>May to December " + year("e1b_ref_year") + "</small>" + (F("ref25_maydec_t") / 1e6).toFixed(1) + "<em>million tonnes</em>", XM[0], mdH, 0, tMa + 0.2, tAn, "lab34", { w: 220, dy: -150 });
+    const lm = lab("<small>May to December " + year("e1b_needs") + "</small>to be measured<em>&nbsp;</em>", XM[1], mdH + gp * F("e1b_pass_share"), 0, tMa + 0.5, tAn, "lab34 soft small", { w: 220, dy: -150 });
+    tl.set(lm.querySelector("em"), { textContent: "at least half of the gap back, in amber" }, tHa + 0.3);
+    // the two due dates, on a ribbon from January 2027 to March 2028
+    const RIB = { x0: LX, x1: RX, y: 660 };                            // (higher than the other ribbons: the studio is empty under it)
+    const g8 = layer(tAn - 0.1, t9), Y0 = Date.UTC(2027, 0, 1), Y1 = Date.UTC(2028, 3, 1), X = (y, mo) => RIB.x0 + ((Date.UTC(y, mo - 1, 1) - Y0) / (Y1 - Y0)) * (RIB.x1 - RIB.x0);
     svgEl("rect", { x: 0, y: 560, width: 1920, height: 520, fill: "url(#pp-low)" }, g8);
     svgEl("line", { x1: RIB.x0, x2: RIB.x1, y1: RIB.y, y2: RIB.y, class: "rib-track" }, g8);
-    for (let mo = 1; mo <= 12; mo++) { const xx = X(2027, mo); svgEl("line", { x1: xx, x2: xx, y1: RIB.y - 7, y2: RIB.y + 7, class: "rib-tick" }, g8); if (mo % 2 === 1) T(g8, xx + 8, RIB.y + 30, MON[mo - 1].slice(0, 3), "rib-mo"); }
-    T(g8, RIB.x0, RIB.y - 22, "2027", "rib-mo");
-    const pin = (ym, txt, t) => { const [y, mo] = ym.split("-").map(Number), xx = X(y, mo) + (X(y, mo + 1 > 12 ? 1 : mo + 1) - X(y, mo)) / 2, p = svgEl("g", {}, g8);
+    for (let k = 0; k < 15; k++) { const y = k < 12 ? 2027 : 2028, mo = (k % 12) + 1, xx = X(y, mo); svgEl("line", { x1: xx, x2: xx, y1: RIB.y - 7, y2: RIB.y + 7, class: "rib-tick" }, g8);
+      if (mo % 2 === 1) T(g8, xx + 8, RIB.y + 30, MON[mo - 1].slice(0, 3) + (mo === 1 ? " " + y : ""), "rib-mo"); }
+    const pin = (ym, txt, t) => { const [y, mo] = ym.split("-").map(Number), xx = (X(y, mo) + X(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1)) / 2, p = svgEl("g", {}, g8);
       svgEl("line", { x1: xx, x2: xx, y1: RIB.y, y2: RIB.y - 108, class: "mark" }, p); svgEl("circle", { cx: xx, cy: RIB.y, r: 8, class: "rib-dot" }, p);
       const a = xx > 1400 ? "end" : "start", dx = xx > 1400 ? -12 : 12; T(p, xx + dx, RIB.y - 112, monthYear(ym), "rib-hot", a); T(p, xx + dx, RIB.y - 84, txt, "rib-soft", a); tl.fromTo(p, { autoAlpha: 0, y: -20 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "back.out(1.6)" }, t); };
-    pin(F("e1a_when"), "Will April 2027 beat March?", word("harvest.8", "Will", -0.2));
-    pin(F("e1b_when"), "The crop year: later, or less?", word("harvest.8", "crop", -0.2));
-    CRED1(t8 + 0.2, t9, "The study's checks, set before the 2026/27 season (its plan, October 2026), scored on BPS's releases");
+    pin(F("e1a_when"), "Will April " + year("e1a_needs") + " beat March?", word("harvest.8", "June", -0.3));
+    pin(F("e1b_when"), "May to December: at least half of the gap back?", word("harvest.8", "February", -0.3));
+    CRED1(t8 + 0.2, tAn, "The study's checks, set before the 2026/27 season (the second in tonnes since " + longDate(F("e1b_amended")) + ") · " + year("e1b_ref_year") + ": BPS, production by month · the gap drawn to show the rule, not measured");
+    CRED1(tAn, t9, "The study's checks, scored on BPS's first releases with April " + year("e1a_needs") + " and with December " + year("e1b_needs") + " measured");
     // In short: the twelve months of 2024 again
     shot(t9, tE, { tx: 0.9, ty: 2.0, tz: 0, dist: 20.5, az: 14, el: 13, shiftX: 0.24, shiftY: 0.02 }, { fin: 0.5, fout: 0.45 });
     move(t9, tE - t9, { az: 2, dist: 19.5 });

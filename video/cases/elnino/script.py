@@ -29,7 +29,7 @@ check's scoring month, a span such as "January to April"), never a stand-in for 
 Numbers said as words, each backed by a claim below: "more than two and a half times", "more than one and a half times",
 "nearly every one", "almost zero", "second" (the official index's rank), "two months" (the published delay, naylor_months),
 "about a week" and "two weeks" (the study's check G-K2), "about a fifth" (the crop year's make-up), "stronger" (the official index,
-2026 against 2023).
+2026 against 2023), "half" (E-1b's pass mark, Amendment 2).
 
 History: the wording review of 27 October 2026 (33 changes, approved as a whole: bridges between chapters, plainer words, and
 one hopeful thread from the case's own records, "late, mostly not lost", set up in harvest.4 and landed in close.2); then the
@@ -39,7 +39,8 @@ harvest.4's ending, the new harvest.6 [5b], rains.3, rains.4, prices.2, prices.3
 numbers lines by their place in a chapter, so the two optional lines shift the later strength and harvest lines by one; their
 recorded takes moved with them (voice/, same text, same voice and settings). On 8 November 2026 the owner approved six more,
 word for word, after the reviewer panel: strength.9, harvest.2, harvest.4, harvest.9, you.2 and close.2 ("partly later, partly
-less", with the crop year and the study's own check; the hopeful fact now Bulog's stock); harvest.8 waits for a 2027-test amendment.
+less", with the crop year and the study's own check; the hopeful fact now Bulog's stock); then harvest.8 with E-1b's Amendment 2 (in
+tonnes, against 2025: does May to December bring back at least half of January to April's gap?).
 """
 from story import Script
 
@@ -125,7 +126,11 @@ s.claim(has("noaa_text", "October–December", "since 1950"),
 s.claim(has("stock_to_may_text", "until May 2027") and str(s.f("stock_to_may_date")).startswith("2026-06"), "the minister's 'until May 2027' of June 2026 changed")
 s.claim(s.f("sep26_month") == "2026-09" and s.f("sep26_mt") < s.f("sep25_mt"), "September 2026 no longer came in below September 2025")
 s.claim(s.f("outlook_weeks") == 7, "the outlook's delay is no longer about seven weeks")
-s.claim(s.f("e1a_when") > "2027" and s.f("e1b_when") > "2027", "the two tests are no longer due in 2027")
+s.claim(s.f("e1a_when") == "2027-06" and s.f("e1b_when") == "2028-02", "the two tests are no longer due in June 2027 and February 2028")
+s.claim(s.f("e1b_amended") == "2026-11-08" and s.f("e1b_pass_share") == 0.5 and s.f("e1b_ref_year") == 2025,
+        "E-1b is no longer Amendment 2's test: half of the gap against 2025")
+s.claim((s.f("e1b_short_from"), s.f("e1b_short_to"), s.f("e1b_back_from"), s.f("e1b_back_to")) == (1, 4, 5, 12),
+        "E-1b no longer sets January–April's shortfall against what May–December brings back")
 s.claim(s.f("roni_rank") == 2 and s.f("roni_above_n") == 1 and s.f("roni_above") == 1997, "1997 is no longer the one July–September higher than 2026's on the official index")
 s.claim(max(s.f("roni_2015"), s.f("roni_2023")) < s.f("roni_2026") < s.f("roni_1997"), "2015 and 2023 are no longer below 2026 on the official index, or 1997 above it")
 s.claim(has("relative_text", "1 February 2026", "minus the average over the whole tropics"), "NOAA's official index is no longer the relative one, from February 2026")
@@ -230,7 +235,7 @@ s.chapter("reach", "From the Pacific to the paddy", screen=("The globe: rain clo
      f"{n('g1_regencies')} rice regencies: {about('slope')} days for each degree.", 1.0),
 ])
 
-s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve months as 3D columns, 2023, then 2024 (January to April sinking, May to December rising) with rolling counts; a bracket over the calendar year, then October to December 2023 joining on the left and a bracket over the crop year, October 2023 to September 2024; 2020 against 2019; March and April named as April overtakes March; the study's check as about one week against the two weeks required; January to April's fall as glass filling to the fifth made up over the crop year; 1997/98 as a hundred blocks, ninety lit; September 2026 beside September 2025; the 2027 scenarios as three columns ('arithmetic, not a forecast'); the two tests as two dates on a ribbon. In short over 2024's months."), lines=[
+s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve months as 3D columns, 2023, then 2024 (January to April sinking, May to December rising) with rolling counts; a bracket over the calendar year, then October to December 2023 joining on the left and a bracket over the crop year, October 2023 to September 2024; 2020 against 2019; March and April named as April overtakes March; the study's check as about one week against the two weeks required; January to April's fall as glass filling to the fifth made up over the crop year; 1997/98 as a hundred blocks, ninety lit; September 2026 beside September 2025; the 2027 scenarios as three columns ('arithmetic, not a forecast'); the two tests: April against March in 2027, then January to April 2027 against 2025's with the gap marked and May to December bringing back at least half of it (2027 still to be measured), and the two due dates on a ribbon. In short over 2024's months."), lines=[
     "Does late rain mean less rice, or later rice?",
     f"Partly later, partly less. BPS, Indonesia's statistics agency, counts the harvest every month. In {year24}, after the "
     f"late rains of {year('f24_season')}, January to April fell by {pct('f24_janapr', 2, absolute=True)}: "
@@ -250,9 +255,10 @@ s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve mo
     f"For the 2027 harvest, after this season's rains, there is no forecast: tested on past years, the study's own did worse than a simple "
     f"{word('g4_years')}-year average. As a scenario, if January to April fell as in {year24}, it would bring "
     f"{about('scen_like24', 3)} tonnes of unhusked rice, against {about('scen_from', 3)} in {year('scen_from_year')}.",
-    (f"Two tests were set before this season. Will April 2027 beat March? And will the crop year, October to "
-     f"September, fall by less than half as much as January to April? That would mean later, not much less. The answers are "
-     f"due around {ym('e1a_when')} and {ym('e1b_when')}. Both depend on this season's rains.", 0.8),
+    (f"Two tests were set before this season. Will April {year('e1a_needs')} beat March? And if January to April "
+     f"{year('e1b_needs')} brings less rice than in {year('e1b_ref_year')}, will May to December bring back at least "
+     f"{s._mark('half' if s.f('e1b_pass_share') == 0.5 else '?')} of the gap? The answers are due around {ym('e1a_when')} and "
+     f"{ym('e1b_when')}. Both depend on this season's rains.", 0.8),
     ("In short: after the last two late seasons the rice came partly later, partly less, and two tests set before this "
      "season will say what 2027 does.", 1.0),
 ])

@@ -62,6 +62,7 @@ BPS = "statistics: BPS, as the case's pipeline reads them"
 OUT = "outside source, quoted and checked word for word in context.json"
 BMKG = "BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json"
 FX = lambda i, k: f"facts[id={i}].{k}"         # a quoted fact's value, claim or date in context.json
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 # id, label, record, key, basis; grouped by the chapter that says them
 FIGS = {
@@ -158,7 +159,20 @@ FIGS = {
         ("scen_from", "January–April 2026, tonnes of grain", SR, "national.scenarios.from_t", BPS),
         ("scen_from_year", "The year the scenarios start from", SR, "national.scenarios.from_year", BPS),
         ("e1a_when", "When the 2027 peak-month check is expected to be scored (BPS's first release with April 2027 measured)", CK, "new.E-1a.expected", STUDY),
-        ("e1b_when", "When the 2027 later-or-less check is expected to be scored (the first release with September 2027 measured)", CK, "new.E-1b.expected", STUDY),
+        ("e1a_needs", "The month the 2027 peak-month check needs measured", CK, "new.E-1a.needs_month", STUDY),
+        # E-1b as amended on 8 November 2026 (spec Amendment 2): in tonnes, January–April 2027 against the reference year's, and
+        # what May–December 2027 brings back of that gap; scored on the first release with December 2027 measured
+        ("e1b_when", "When the 2027 later-or-less check is expected to be scored (BPS's first release with December 2027 measured; Amendment 2)", CK, "new.E-1b.expected", STUDY),
+        ("e1b_needs", "The month that check needs measured", CK, "new.E-1b.needs_month", STUDY),
+        ("e1b_amended", "When the check was amended (spec Amendment 2)", CK, "new.E-1b.amended", STUDY),
+        ("e1b_ref_year", "The check's reference year: January–April and May–December 2027 are set against this year's", CK, "new.E-1b.reference_year", STUDY),
+        ("e1b_pass_share", "Its pass mark: the share of January–April's shortfall that May–December must bring back", CK, "new.E-1b.pass_share", STUDY),
+        ("e1b_short_from", "The shortfall's months: from", CK, "new.E-1b.shortfall_months[0]", STUDY),
+        ("e1b_short_to", "The shortfall's months: to", CK, "new.E-1b.shortfall_months[1]", STUDY),
+        ("e1b_back_from", "The months that bring it back: from", CK, "new.E-1b.made_up_months[0]", STUDY),
+        ("e1b_back_to", "The months that bring it back: to", CK, "new.E-1b.made_up_months[1]", STUDY),
+        ("ref25_janapr_t", "January–April 2025 production, tonnes of grain (the check's reference)", SR, "national.years[year=2025].jan_apr_t", BPS),
+        ("ref25_maydec_t", "May–December 2025 production, tonnes of grain (the check's reference)", SR, "national.years[year=2025].may_dec_t", BPS),
         ("fao_share", "Share of the 1997/98 fall in paddy that came from area left unplanted after the late rains, percent (more than)", CX, FX("fao_1998", "values.share_pct"), OUT),
         ("fao_text", "1997/98, in FAO and WFP's words", CX, FX("fao_1998", "claim"), OUT),
     ],
@@ -328,9 +342,10 @@ def main():
                    "source": CK, "key": "watch.status", "record": {k: v for k, v in w.items() if k != "status"}})
 
     f24 = docs[SR]["national"]["falls"]["2024"]
-    answer = (f"If this season follows the last one, mostly later, partly less. In {f24['season'] + 1} the January–April harvest "
-              f"fell by {round(abs(f24['jan_apr_change']) * 100)}%, but the whole year by under "
-              f"{math.ceil(abs(f24['whole_year_change']) * 100)}%: the rice came later, not much less.")
+    answer = (f"If this season follows the last one, partly later, partly less. In {f24['season'] + 1} the January–April harvest "
+              f"fell by {round(abs(f24['jan_apr_change']) * 100)}%; counted over the crop year, October to September, the fall was "
+              f"{abs(f24['crop_year_change']) * 100:.1f}%, and the rest of that crop year made up only about "
+              f"{round(f24['rest_of_crop_year_made_up_share'] * 100)}% of the January–April shortfall.")
     pack = {
         "slug": "elnino", "dir": "el-nino-rice",
         "title": "El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?",
@@ -375,7 +390,8 @@ def main():
             {"what": "BMKG's own El Niño index value (+2.63 for July–September, on BMKG's basis)", "why": "in summary.json, but the page does not quote it"},
             {"what": "Retail rice prices", "why": "PIHPS's terms forbid republishing; the page shows world, wholesale and mill-gate prices only"},
             {"what": "Whether the pumps or the reserves helped", "why": "checks set for 2026/27; where the pumps went has not been made public"},
-            {"what": "Any 2027 result (the peak month, later or less, rain-fed provinces)", "why": "not scored until BPS publishes: about June 2027, November 2027 and August 2028"},
+            {"what": "Any 2027 result (the peak month, later or less, rain-fed provinces)", "why": "not scored until BPS publishes: about " +
+             ", ".join(f"{MONTHS[int(docs[CK]['new'][k]['expected'][5:7]) - 1]} {docs[CK]['new'][k]['expected'][:4]}" for k in ("E-1a", "E-1b", "E-3_2027"))},
             {"what": "The daily watch on the rains", "why": "ended on 26 October 2026 (spec Amendment 1); its check was not run. Process, not story"},
         ],
         "assets": [

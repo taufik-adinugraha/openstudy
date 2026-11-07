@@ -122,8 +122,11 @@ def cues(cue, series):
     cue("whoosh", "harvest.7", -0.4, 0.1)
     rise("harvest.7", 0.5, 0.9)                            # January to April 2026 stands
     rise("harvest.7:scenario", 0.3, 1.6)                   # the two scenario columns
-    cue("blip", "harvest.8:Will", -0.2, 0.12)              # the first test's date
-    cue("blip", "harvest.8:crop", -0.2, 0.12)              # the second's
+    rise("harvest.8:Will", 0.0, 0.8, gain=0.07)           # March and April 2027, still to be measured
+    rise("harvest.8:if", 0.0, 0.9, gain=0.07)             # 2025's January to April against 2027's
+    cue("fill", "harvest.8:half", -0.2, 0.06, ln=0.8, fout=0.3)       # at least half of the gap back
+    cue("blip", "harvest.8:June", -0.3, 0.1)              # the two due dates
+    cue("blip", "harvest.8:February", -0.3, 0.1)
     cue("whoosh", "harvest.9", -0.4, 0.08)
     rise("harvest.9", -0.1, 1.0, gain=0.08)
 
