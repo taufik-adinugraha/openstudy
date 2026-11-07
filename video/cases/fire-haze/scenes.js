@@ -241,7 +241,7 @@
     tl.fromTo(SP, { on: 0 }, { on: 1, duration: 1.0, ease: "power1.out" }, 0);
     tl.fromTo(SP, { camLon: 82, camLat: -6, camDist: 4.2, sunLon: 96, cloudShift: 0 }, { camLon: 108, camLat: -1, camDist: 3.05, sunLon: 118, cloudShift: 0.008, duration: tGo, ease: "sine.inOut" }, 0);
     tl.to(SP, { on: 0, duration: 0.8, ease: "sine.in" }, tGo - 0.5);
-    T(layer(0, tGo, "cut"), LX, 1000, ASOF + " · Earth: NASA Blue Marble", "credit-svg");
+    T(layer(0, tGo, "cut"), LX, 870, ASOF + " · Earth: NASA Blue Marble", "credit-svg");
     const hz = scene(3.2, tGo + 0.1, "cut");
     [[1230, 380, 560, 320, 0.8], [1120, 470, 520, 270, 0.7], [1290, 480, 500, 290, 0.62]].forEach(([x, y, w, h, a], i) => { const b = box(hz, "hazeveil", "", x, y, w); b.style.height = h + "px"; tl.fromTo(b, { x: 90 + i * 30, opacity: 0 }, { x: -110, opacity: a, duration: tGo - 3.2, ease: "sine.out" }, 3.2); });
     const m = scene(0, tGo + 0.1);
@@ -261,7 +261,7 @@
   const counter1 = (parent, cls, num, cap, x, y) => box(parent, "cnt " + cls, '<div class="cnt-n">' + num + '</div><div class="cnt-c">' + cap + "</div>", x, y, 860);
   // a number rolling up to its value in steps, eased, written as the narration writes it
   const roll = (numEl, value, t0, d, fmt) => { const n = 24; for (let k = 1; k <= n; k++) { const e = 1 - Math.pow(1 - k / n, 3); tl.set(numEl, { textContent: fmt(k === n ? value : Math.round(value * e)) }, t0 + ((k - 1) / (n - 1)) * d); } };
-  const CRED1 = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 914 });
+  const CRED1 = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 870 });     // (above the subtitles)
   // part of a line set big, each word rising as it is said (words i0 to i1 - 1)
   const kkey = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const kinPart = (parent, id, i0, i1, o) => {
@@ -271,6 +271,7 @@
       tl.fromTo(sp, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.32, ease: "power3.out" }, w[1] - 0.06); });
     tl.set(b, { autoAlpha: 1 }, ws[0][1] - 0.1);
     if (o.out != null) off(b, o.out, 0.45);
+    V.nosubWords(id, i0, i1);                                       // (words set big are not subtitled as well)
     return b; };
   {
   const STEEL = 0x9fb4cc, PLAIN = 0x6c7a89, Y0 = 2012, Y1 = 2026, YRS = [];
@@ -300,7 +301,7 @@
     on(box(m, "qkick", "NASA, on Indonesia's worst drought years", LX, 452, 900), word("hook.5", "NASA", -0.2), t26 - 0.1, { in: 0.35, y: 8 });
     kinPart(m, "hook.5", 7, 25, { x: LX, y: 500, w: 1020, size: 62, cls: "quote", em: ["blankets", "weeks", "millions"], out: t26 - 0.1 });
     kinPart(m, "hook.5", 25, 31, { x: LX, y: 540, w: 1240, size: 112, cls: "quote", em: ["2026"], out: t1 + 0.3 });
-    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · red dots: NASA's own fire detections · NASA Earth Observatory image by Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview", LX, 896, 1700), tP + 0.4, t1 + 0.1, { in: 0.35 });
+    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · red dots: NASA's own fire detections · NASA Earth Observatory image by Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview", LX, 868, 1700), tP + 0.4, t1 + 0.1, { in: 0.35 });
   }
   {
     // the schools, on the map: the provinces where schools sent pupils home light up, and most of the schools were in West
@@ -379,7 +380,7 @@
     tl.to(RL.sparks, { k: 0, duration: 0.6 }, t0 - 0.1);
     tl.to(RL, { camLon: WEST.camLon - 0.4, camLat: WEST.camLat + 0.6, camAlt: WEST.camAlt - 0.8, tgtLon: WEST.tgtLon, tgtLat: WEST.tgtLat, shiftX: 0, shiftY: -0.02, duration: 2.6, ease: "sine.inOut" }, t0);
     tl.to(RL, { camLon: WEST.camLon + 0.8, camAlt: WEST.camAlt - 1.4, duration: t1 - t0 - 3.1, ease: "sine.inOut" }, t0 + 2.6);      // (ends where the dive begins)
-    const g = layer(t0 + 0.1, t1 + 0.3), RY = 836, M0 = Date.UTC(2026, 2, 1), M1 = Date.UTC(2026, 10, 1), DAYW = ((RX - LX) * 86400000) / (M1 - M0);
+    const g = layer(t0 + 0.1, t1 + 0.3), RY = 796, M0 = Date.UTC(2026, 2, 1), M1 = Date.UTC(2026, 10, 1), DAYW = ((RX - LX) * 86400000) / (M1 - M0);
     const X = (iso) => { const [yy, mm, dd] = iso.split("-").map(Number); return LX + ((Date.UTC(yy, mm - 1, dd) - M0) / (M1 - M0)) * (RX - LX); };
     on(svgEl("line", { x1: LX, x2: RX, y1: RY, y2: RY, class: "rib-track" }, g), t0 + 0.2, null, { in: 0.4 });
     MON.slice(2, 10).forEach((mo, i) => { const xx = X("2026-" + String(i + 3).padStart(2, "0") + "-01"), tk = svgEl("g", {}, g);
@@ -435,7 +436,7 @@
     const blk = { w: 4.2, d: 3.2, h: 3, cx: 0, cw: 0.01, n: 7, wet: 0.5, lawD: 1.0, on: 0 };
     const PA = peatU(Object.assign({ x: -2.55, seed: 7 }, blk), t1, tEnd + 0.1), PB = peatU(Object.assign({ x: 2.55, seed: 9 }, blk), t1, tEnd + 0.1);
     tl.to(PA, { on: 1, duration: 0.9, ease: "power2.out" }, t1 + 0.35); tl.to(PB, { on: 1, duration: 0.9, ease: "power2.out" }, t1 + 0.5);
-    move(t1, 1.4, { tx: 0, ty: 2.6, dist: 24, az: -12, el: 14 });
+    move(t1, 1.4, { tx: 0, ty: 2.6, dist: 24, az: -12, el: 14, shiftY: -0.02 });     // (lifted: the subtitles sit under it)
     move(t1 + 1.4, tEnd - t1 - 1.4, { az: -4, dist: 23 });
     [PA, PB].forEach((Q) => tl.to(Q, { table: 1.2, drop: 1.2, dry: 1, wet: 1, duration: 1.4, ease: "power2.inOut" }, tDy));
     tl.to(PA, { fire: 1, fx0: -1.6, fx: 1.4, smoke: 1, duration: 1.6, ease: "power2.out" }, tBn);
@@ -476,11 +477,11 @@
   // photograph of the smoke opens it, the question set big as it is said. The camera goes through the photograph to the
   // satellite's pass, then down to one relief map that carries the rest: the counts stand on the map, 2015 and 2026 stand in
   // the Java Sea as two columns, a date ribbon along the bottom carries the season's days. The camera never stops.
-  const RIB = { x0: LX, x1: RX, y: 836, days: 92 }, DX = (RIB.x1 - RIB.x0) / RIB.days;        // 1 August to 31 October
+  const RIB = { x0: LX, x1: RX, y: 796, days: 92 }, DX = (RIB.x1 - RIB.x0) / RIB.days;        // 1 August to 31 October
   const dOf = (iso) => { const [yy, mm, dd] = iso.split("-").map(Number); return Math.round((Date.UTC(yy, mm - 1, dd) - Date.UTC(yy, 7, 1)) / 86400000); };
   const TA = at("season.1", -2.6), T2 = at("season.2", -0.3), TM = word("season.2", "marks", -0.2), TEND = END("season") + 0.1;
   const PCT = Math.round((100 * F("y2026")) / F("y2015"));                                       // as the voice works it out
-  const CRED = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 914 });
+  const CRED = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 870 });     // (above the subtitles)
 
   // ── the 2026 season in NASA's daily satellite pictures, and the question ──
   // A real clip: the season's smoke day by day (D.gibs: 73 of the 77 days from 1 August to 16 October; NASA has no picture for
@@ -496,7 +497,7 @@
     G.days.forEach((d, k) => tl.set(st, { textContent: longDate(d) }, C.start + k / G.fps));
     on(st, TA + 0.1, T2 + 0.4, { in: 0.3 });
     kinetic(m, "season.1", { x: LX, y: 300, w: 1180, size: 108, em: ["worst", "since", "2015."] });
-    on(box(m, "pcredit photocredit", "NASA's satellite pictures, one a day, " + dayMonth(G.days[0]) + " to " + longDate(G.days[n - 1]) + " (VIIRS on Suomi NPP; no picture on " + (ND - n) + " of the " + ND + " days) · NASA Worldview", LX, 896, 1500), TA + 0.3, T2 + 0.4, { in: 0.35 });
+    on(box(m, "pcredit photocredit", "NASA's satellite pictures, one a day, " + dayMonth(G.days[0]) + " to " + longDate(G.days[n - 1]) + " (VIIRS on Suomi NPP; no picture on " + (ND - n) + " of the " + ND + " days) · NASA Worldview", LX, 868, 1500), TA + 0.3, T2 + 0.4, { in: 0.35 });
   }
 
   // ── satellites see heat: the pass at night, its marks appearing where the instrument's strip has passed ──
@@ -685,13 +686,13 @@
     tl.to(TR[1], { grow: 1, duration: 0.6, ease: "power2.out" }, tN);
     tl.to(B.bars[1], { grow: 1, duration: 1.2, ease: "power2.out" }, tJ);
     tl.to(REF.bars[1], { grow: 1, duration: 0.6, ease: "power2.out" }, tBh);
-    lab("The traditional weekly index<em>early October 2026, as NOAA's table stood on " + longDate(F("nino_read_d")) + "</em>", X1, 0, 1.3, tS + 0.3, t1 - 0.05, "lab34", { w: 420, dy: 22 });
+    lab("The traditional weekly index<em>early October 2026, as NOAA's table stood on " + longDate(F("nino_read_d")) + "</em>", X1, 0, 1.3, tS + 0.3, t1 - 0.05, "lab34", { w: 470, dy: 8 });
     lab("+" + F("nino_wk_v").toFixed(1) + " °C", X1, F("nino_wk_v") * K, 0, tS + 1.7, t1 - 0.05, "amberword", { w: 240, dy: -96 });
     lab("its 2015 high", X1 - 1.5, F("nino_prev_v") * K, 0, word("season.7", "2015", -0.2), t1 - 0.05, "side-r reflab", { w: 300, dx: -312, dy: -22 });
     lab("NOAA's official index<em>July to September 2026; it allows for the whole tropical ocean's warming</em>", X2, 0, 1.3, tN, t1 - 0.05, "lab34", { w: 440, dy: 22 });
     lab("+" + F("roni_2026").toFixed(2) + " °C", X2 - 0.85, F("roni_2026") * K, 0, tJ + 1.0, t1 - 0.05, "side-r cyword", { w: 240, dx: -284, dy: 8 });
     lab("1997: +" + F("roni_1997").toFixed(2) + " °C", X2 + 1.5, F("roni_1997") * K, 0, tBh + 0.2, t1 - 0.05, "side reflab", { w: 300, dx: 12, dy: -22 });
-    src(tS, t1, "NOAA Climate Prediction Center: weekly Niño 3.4 and the relative Oceanic Niño Index", { x: LX, anchor: "start", y: 1006 });   // (below the columns' names)
+    src(tS, t1, "NOAA Climate Prediction Center: weekly Niño 3.4 and the relative Oceanic Niño Index", { y: 132 });   // (top right: the columns' names and the subtitles share the bottom)
   }
 
   // ── in short: the season again as its two columns in the Java Sea, the line set big over the moving map ──
@@ -970,7 +971,7 @@
       say(rg, Math.max(xF, xC) + 14, (yC + yS) / 2 + 9, (A.err_cal - A.err_sig) + " days better", "gap-lab hot", "start", tLe + 0.6);
       const wkR = block(rg, xF, yS + 22, F("an3_days") * px, 16, "", { tone: ["#FFE7C2", "#FFF4DE", "#C9B48E"], depth: 6 }); grow(wkR, xF, yS + 30, tWk, 0.5);
       say(rg, xF + F("an3_days") * px + 18, yS + 37, "a week: what it had to gain", "therm-reflab", "start", tWk + 0.3);
-      on(counter1(m, "c15", "about " + F("an3_gain").toFixed(1) + " days", "better than the calendar, over " + F("an3_n") + " province-seasons: not a week", LX, 760), tCa, t1 - 0.1, { in: 0.3, y: 10 }); }
+      on(counter1(m, "c15", "about " + F("an3_gain").toFixed(1) + " days", "better than the calendar, over " + F("an3_n") + " province-seasons: not a week", LX, 740), tCa, t1 - 0.1, { in: 0.3, y: 10 }); }
     src(t0, t1, "The study's own tests: forecasts and dryness from Copernicus (CC BY 4.0); fire from NASA FIRMS");
   }
   {
@@ -1490,7 +1491,7 @@
     kinPart(m, "close.7", 0, 5, { x: LX, y: 140, w: 960, size: 66, cls: "quote", em: ["miss"] });
     const lim = [["Small fires", "small"], ["Fires under thick cloud, smoke or underground. So read every count, and the difference too, as what the satellites saw", "cloud"], ["The 2026 season: counted to " + longDate(F("as_of")), "season"], ["Papua: not in this study", "Papua"], ["The air itself: this study counts fire, not the smoke people breathe", "Papua"]];
     lim.forEach(([txt, w], i) => on(box(m, "limit", "<i>✕</i>" + txt, LX, 262 + [0, 78, 200, 278, 356][i], 960), word("close.7", w, -0.2) + (i === 4 ? 0.9 : 0), null, { y: 12 }));
-    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · NASA Earth Observatory image by Lauren Dauphin", LX, 896, 1500), t0 + 0.4, null, { in: 0.35 });
+    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · NASA Earth Observatory image by Lauren Dauphin", LX, 868, 1500), t0 + 0.4, null, { in: 0.35 });
     src(t0, t1, "NASA, September 2026 · the study's limits");
   }
   {

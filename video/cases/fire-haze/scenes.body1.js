@@ -5,11 +5,11 @@
   // photograph of the smoke opens it, the question set big as it is said. The camera goes through the photograph to the
   // satellite's pass, then down to one relief map that carries the rest: the counts stand on the map, 2015 and 2026 stand in
   // the Java Sea as two columns, a date ribbon along the bottom carries the season's days. The camera never stops.
-  const RIB = { x0: LX, x1: RX, y: 836, days: 92 }, DX = (RIB.x1 - RIB.x0) / RIB.days;        // 1 August to 31 October
+  const RIB = { x0: LX, x1: RX, y: 796, days: 92 }, DX = (RIB.x1 - RIB.x0) / RIB.days;        // 1 August to 31 October
   const dOf = (iso) => { const [yy, mm, dd] = iso.split("-").map(Number); return Math.round((Date.UTC(yy, mm - 1, dd) - Date.UTC(yy, 7, 1)) / 86400000); };
   const TA = at("season.1", -2.6), T2 = at("season.2", -0.3), TM = word("season.2", "marks", -0.2), TEND = END("season") + 0.1;
   const PCT = Math.round((100 * F("y2026")) / F("y2015"));                                       // as the voice works it out
-  const CRED = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 914 });
+  const CRED = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 870 });     // (above the subtitles)
 
   // ── the 2026 season in NASA's daily satellite pictures, and the question ──
   // A real clip: the season's smoke day by day (D.gibs: 73 of the 77 days from 1 August to 16 October; NASA has no picture for
@@ -25,7 +25,7 @@
     G.days.forEach((d, k) => tl.set(st, { textContent: longDate(d) }, C.start + k / G.fps));
     on(st, TA + 0.1, T2 + 0.4, { in: 0.3 });
     kinetic(m, "season.1", { x: LX, y: 300, w: 1180, size: 108, em: ["worst", "since", "2015."] });
-    on(box(m, "pcredit photocredit", "NASA's satellite pictures, one a day, " + dayMonth(G.days[0]) + " to " + longDate(G.days[n - 1]) + " (VIIRS on Suomi NPP; no picture on " + (ND - n) + " of the " + ND + " days) · NASA Worldview", LX, 896, 1500), TA + 0.3, T2 + 0.4, { in: 0.35 });
+    on(box(m, "pcredit photocredit", "NASA's satellite pictures, one a day, " + dayMonth(G.days[0]) + " to " + longDate(G.days[n - 1]) + " (VIIRS on Suomi NPP; no picture on " + (ND - n) + " of the " + ND + " days) · NASA Worldview", LX, 868, 1500), TA + 0.3, T2 + 0.4, { in: 0.35 });
   }
 
   // ── satellites see heat: the pass at night, its marks appearing where the instrument's strip has passed ──
@@ -214,13 +214,13 @@
     tl.to(TR[1], { grow: 1, duration: 0.6, ease: "power2.out" }, tN);
     tl.to(B.bars[1], { grow: 1, duration: 1.2, ease: "power2.out" }, tJ);
     tl.to(REF.bars[1], { grow: 1, duration: 0.6, ease: "power2.out" }, tBh);
-    lab("The traditional weekly index<em>early October 2026, as NOAA's table stood on " + longDate(F("nino_read_d")) + "</em>", X1, 0, 1.3, tS + 0.3, t1 - 0.05, "lab34", { w: 420, dy: 22 });
+    lab("The traditional weekly index<em>early October 2026, as NOAA's table stood on " + longDate(F("nino_read_d")) + "</em>", X1, 0, 1.3, tS + 0.3, t1 - 0.05, "lab34", { w: 470, dy: 8 });
     lab("+" + F("nino_wk_v").toFixed(1) + " °C", X1, F("nino_wk_v") * K, 0, tS + 1.7, t1 - 0.05, "amberword", { w: 240, dy: -96 });
     lab("its 2015 high", X1 - 1.5, F("nino_prev_v") * K, 0, word("season.7", "2015", -0.2), t1 - 0.05, "side-r reflab", { w: 300, dx: -312, dy: -22 });
     lab("NOAA's official index<em>July to September 2026; it allows for the whole tropical ocean's warming</em>", X2, 0, 1.3, tN, t1 - 0.05, "lab34", { w: 440, dy: 22 });
     lab("+" + F("roni_2026").toFixed(2) + " °C", X2 - 0.85, F("roni_2026") * K, 0, tJ + 1.0, t1 - 0.05, "side-r cyword", { w: 240, dx: -284, dy: 8 });
     lab("1997: +" + F("roni_1997").toFixed(2) + " °C", X2 + 1.5, F("roni_1997") * K, 0, tBh + 0.2, t1 - 0.05, "side reflab", { w: 300, dx: 12, dy: -22 });
-    src(tS, t1, "NOAA Climate Prediction Center: weekly Niño 3.4 and the relative Oceanic Niño Index", { x: LX, anchor: "start", y: 1006 });   // (below the columns' names)
+    src(tS, t1, "NOAA Climate Prediction Center: weekly Niño 3.4 and the relative Oceanic Niño Index", { y: 132 });   // (top right: the columns' names and the subtitles share the bottom)
   }
 
   // ── in short: the season again as its two columns in the Java Sea, the line set big over the moving map ──

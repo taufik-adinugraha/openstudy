@@ -386,7 +386,7 @@
     kinPart(m, "close.7", 0, 5, { x: LX, y: 140, w: 960, size: 66, cls: "quote", em: ["miss"] });
     const lim = [["Small fires", "small"], ["Fires under thick cloud, smoke or underground. So read every count, and the difference too, as what the satellites saw", "cloud"], ["The 2026 season: counted to " + longDate(F("as_of")), "season"], ["Papua: not in this study", "Papua"], ["The air itself: this study counts fire, not the smoke people breathe", "Papua"]];
     lim.forEach(([txt, w], i) => on(box(m, "limit", "<i>✕</i>" + txt, LX, 262 + [0, 78, 200, 278, 356][i], 960), word("close.7", w, -0.2) + (i === 4 ? 0.9 : 0), null, { y: 12 }));
-    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · NASA Earth Observatory image by Lauren Dauphin", LX, 896, 1500), t0 + 0.4, null, { in: 0.35 });
+    on(box(m, "pcredit photocredit", "Smoke over Borneo, 1 September 2026 · NASA Earth Observatory image by Lauren Dauphin", LX, 868, 1500), t0 + 0.4, null, { in: 0.35 });
     src(t0, t1, "NASA, September 2026 · the study's limits");
   }
   {

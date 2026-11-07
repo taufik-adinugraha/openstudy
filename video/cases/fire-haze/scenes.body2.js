@@ -142,7 +142,7 @@
       say(rg, Math.max(xF, xC) + 14, (yC + yS) / 2 + 9, (A.err_cal - A.err_sig) + " days better", "gap-lab hot", "start", tLe + 0.6);
       const wkR = block(rg, xF, yS + 22, F("an3_days") * px, 16, "", { tone: ["#FFE7C2", "#FFF4DE", "#C9B48E"], depth: 6 }); grow(wkR, xF, yS + 30, tWk, 0.5);
       say(rg, xF + F("an3_days") * px + 18, yS + 37, "a week: what it had to gain", "therm-reflab", "start", tWk + 0.3);
-      on(counter1(m, "c15", "about " + F("an3_gain").toFixed(1) + " days", "better than the calendar, over " + F("an3_n") + " province-seasons: not a week", LX, 760), tCa, t1 - 0.1, { in: 0.3, y: 10 }); }
+      on(counter1(m, "c15", "about " + F("an3_gain").toFixed(1) + " days", "better than the calendar, over " + F("an3_n") + " province-seasons: not a week", LX, 740), tCa, t1 - 0.1, { in: 0.3, y: 10 }); }
     src(t0, t1, "The study's own tests: forecasts and dryness from Copernicus (CC BY 4.0); fire from NASA FIRMS");
   }
   {
