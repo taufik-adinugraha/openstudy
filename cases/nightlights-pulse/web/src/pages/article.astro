@@ -314,7 +314,7 @@ const numsOf = (p) => { const ix = CHECKS.map((c, i) => (c.p === p ? i + 1 : 0))
 const RUN_SAID = [
   GA1_PLANNED_FROM ? `Check ${numOf("G-A1")} was planned for every year from ${GA1_PLANNED_FROM} and run for ${GA1.years[0]} to ${GA1.years[1]}, when the monthly record starts.` : "",
   GA2_PLANNED.length === 2 ? `Check ${numOf("G-A2")} was planned as a rolling test over ${GA2_PLANNED[0]} to ${GA2_PLANNED[1]} and run on one year, ${A.oos.annual.year}.` : "",
-  A13_AT ? `Check ${numOf("G-A4")} could not run as the August plan set it. It asked that the two NASA satellites' monthly records agree where they overlap${GA4_MARKS[0] ? ` (at least ${f(GA4_MARKS[0], 2)})` : ""}, but this record uses NOAA-20 alone from ${GA4.years[0]}, so there is nothing to join; and that yearly totals agree with the Earth Observation Group's product${GA4_MARKS[1] ? ` (at least ${f(GA4_MARKS[1], 2)})` : ""}, whose files need an account with it. On ${said(A13_AT.day)}, before it was run, it was changed to this record against Suomi NPP's own yearly composite (amendment A13 in the October plan).` : "",
+  A13_AT ? `Check ${numOf("G-A4")} could not run as the August plan set it. It asked that the two NASA satellites' monthly records agree where they overlap${GA4_MARKS[0] ? ` (at least ${f(GA4_MARKS[0], 2)})` : ""}, but this record uses NOAA-20 alone from ${GA4.years[0]}, so there is nothing to join; and that yearly totals agree with the Earth Observation Group's product${GA4_MARKS[1] ? ` (at least ${f(GA4_MARKS[1], 2)})` : ""}, whose files need an account with it. On ${said(A13_AT.day)}, before it was run, it was changed, by an amendment to the October plan, to this record against Suomi NPP's own yearly composite.` : "",
 ].filter(Boolean).join(" ");
 // Code, data and plan: each plan, the checks it set, when it was first committed and when the record of its results was
 const atSaid = (c, ref) => (!c ? "" : ref && c.day === ref.day ? "the same day" : "on " + said(c.day));
@@ -1159,7 +1159,7 @@ const __glossary = glossaryFor(__text, STANDFIRST, GL_WHAT, GL_WHY, QA.map((x) =
         <p>The checks were set in two plans, each written before the results it judges:</p>
         <ul class="limits">
           {PLAN_LINES.map((l) => (
-            l.amend ? <li>Its amendment {l.amend} changed check {l.checks} before it was run{l.when ? `; the amendment was ${l.when.replace(/^first /, "")}` : ""}{l.after ? `, and ${l.after.replace("their results", "its result")}` : ""}.</li> :
+            l.amend ? <li>An amendment to it changed check {l.checks} before it was run{l.when ? `; the amendment was ${l.when.replace(/^first /, "")}` : ""}{l.after ? `, and ${l.after.replace("their results", "its result")}` : ""}.</li> :
             <li><a href={`${REPO}/blob/main/${l.plan.path}`}><code>{l.plan.path}</code></a> set checks {l.checks}{l.when ? `; it was ${l.when}` : ""}{l.after ? `, and ${l.after}` : ""}.
               {" "}Its <a href={`${REPO}/commits/main/${l.plan.path}`}>history</a> shows every later change.</li>
           ))}
