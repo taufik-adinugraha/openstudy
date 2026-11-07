@@ -456,7 +456,11 @@ def build(video_dir, assets, F, cfg):
                     tpts.append([round(q[st][1] + (q[st + 1][1] - q[st][1]) * f, 3), round(q[st][0] + (q[st + 1][0] - q[st][0]) * f, 3)])
     trace = {"city": city.replace("_", " ").title(), "day": ep["day"], "lon": REC[city]["lon"], "lat": REC[city]["lat"], "pts": tpts,
              "hours": (max(len(q) for q in P) - 1) * BK["step_hours"], "parcels": len(P), "per_step": sub}
+    # the style test's real layer: NASA's daily true-colour pictures of the season (assets-src/gibs-2026, SOURCE.txt), one date per
+    # picture; the clip media/smoke-2026-timelapse.mp4 is made from them in date order at 8.5 pictures a second
+    gibs = sorted(q.stem for q in (here / "assets-src" / "gibs-2026").glob("2026-*.jpg"))
     return {
+        "gibs": {"days": gibs, "fps": 8.5},
         "map": {"vb": list(VB), "provinces": provs},
         "centres": centres,
         "season": {"y26": sea["2026"], "y15": sea["2015"], "from": S["season_window"]["from"], "to": S["season_window"]["to"],

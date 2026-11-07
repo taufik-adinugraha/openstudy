@@ -4,7 +4,7 @@ Numbers are written the way the voice should say them. **Nothing is recorded unt
 
 ## 1. How bad was 2026?
 
-*On screen:* Style test. NASA's photograph of the smoke over Borneo, the title as kinetic type. The satellite's pass at night, the marks falling where it scans, then one world: the relief, the season's detections falling day by day under a date ribbon, the counts on the map, 2026 and 2015 as two columns standing in the Java Sea, the days of the season run again; West Kalimantan lit, its two counts as columns; the worst weeks on the ribbon. No subtitles burned in, no headline strip.
+*On screen:* Style test. NASA's photograph of the smoke over Borneo, the title as kinetic type. The satellite's pass at night, the marks falling where it scans, then one world: the relief, the season's detections falling day by day under a date ribbon, the counts on the map, 2026 and 2015 as two columns standing in the Java Sea, the days of the season run again; West Kalimantan lit, its two counts as columns; the worst weeks on the ribbon. Then El Niño on the globe, the two rulers as columns of light, and the season again as its two columns. No subtitles burned in, no headline strip.
 
 | Line | At | Narration |
 | --- | ---: | --- |
@@ -13,10 +13,13 @@ Numbers are written the way the voice should say them. **Nothing is recorded unt
 | season.3 | 0:22.5 | The study counts them over the same days every year, 1 August to 16 October, so the years compare fairly. |
 | season.4 | 0:31.6 | In 2026, there were 304,013 fire detections over western Indonesia, from Sumatra to Kalimantan. In 2015, the worst season in this record, there were 428,952. So 2026 had about 71 percent of 2015's count. That's about four thousand new marks of heat every day, for eleven weeks. |
 | season.5 | 1:01.8 | Of the provinces that burned most, West Kalimantan passed its own 2015 count. And the worst week came early: 28 August to 3 September 2026, eleven days earlier in the year than 2015's. |
+| season.6 | 1:17.9 | Behind the dry season was El Niño: a warming of the Pacific along the equator that pushes rain away from Indonesia. |
+| season.7 | 1:27.6 | How strong? It depends on the ruler. On the traditional weekly index, the Pacific stood more than 3 degrees above normal in early October, past that index's 2015 high. On NOAA's official index, which allows for the warming of the whole tropical ocean, July to September was strong, but behind 1997. |
+| season.8 | 1:51.2 | In short: a strong El Niño dried the ground, and 2026 became the worst fire season since 2015. |
 
-Chapter runs 0:00.0 to 1:18.9.
+Chapter runs 0:00.0 to 2:01.0.
 
-**5 lines, 143 words, 800 characters, 1:18 (timed from the recorded voice).**
+**8 lines, 233 words, 1,307 characters, 2:00 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -154,3 +157,5 @@ Chapter runs 0:00.0 to 1:18.9.
 
 - season.3: warning: a month: fine for a dated fact, not as a stand-in for a season: August
 - season.5: warning: a month: fine for a dated fact, not as a stand-in for a season: August
+- season.7: warning: a month: fine for a dated fact, not as a stand-in for a season: October
+- video: warning: estimated 2:00, past the aim of 1:50

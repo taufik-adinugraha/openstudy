@@ -51,3 +51,15 @@ def cues(cue, series):
     cue("blip", "season.5:worst", 0.0, 0.18)             # the worst week on the ribbon
     embers("season.5:worst", 0.0, 2.0, 0.1)              # its fires flare on the map
     cue("blip", "season.5:eleven", -0.2, 0.16)           # 2015's week, and the gap
+    # El Niño, the rulers, in short (as the fire video cues them)
+    cue("whoosh", "season.6", -0.4, 0.18)                # up and away from the map, to the globe
+    cue("sonar", "season.6:warming", -0.2, 0.12)         # the sea's warmth fades in on the globe
+    cue("ripple", "season.6:pushes", -0.3, 0.07, ln=2.0, fout=0.6)   # the rain clouds drift east
+    cue("blip", "season.7:more", -0.2, 0.16)             # the week's value on Niño 3.4
+    rise("season.7:past", 0.05, 1.4)                     # the weekly index's column rises past its 2015 mark
+    cue("tick", "season.7:that", -0.15, TICK)            # the mark
+    cue("blip", "season.7:NOAA's", -0.25, 0.14)          # the official index's track
+    rise("season.7:July", -0.2, 1.1)                     # its column
+    cue("tick", "season.7:behind", -0.3, TICK)           # 1997's mark
+    cue("chime", "season.8", -0.1, 0.09)                 # in short, on one quiet note
+    rise("season.8", 0.2, 0.9, gain=0.08)                # the two seasons stand again

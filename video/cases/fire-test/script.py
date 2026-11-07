@@ -12,7 +12,7 @@ from story import Script
 
 s = Script(__file__)
 s.pace(lead=2.8, tail=1.0, gap=0.5)
-s.length(80, 120)                 # the cap is 15:00 with the opening (the owner, 2026-10-27)
+s.length(110, 160)                 # the cap is 15:00 with the opening (the owner, 2026-10-27)
 n, pct, about, word, year, text, lit = s.n, s.pct, s.about, s.word, s.year, s.text, s.lit
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -161,12 +161,15 @@ s.chapter("season", "How bad was 2026?", screen=(
     "Style test. NASA's photograph of the smoke over Borneo, the title as kinetic type. The satellite's pass at night, the marks falling "
     "where it scans, then one world: the relief, the season's detections falling day by day under a date ribbon, the counts on the map, "
     "2026 and 2015 as two columns standing in the Java Sea, the days of the season run again; West Kalimantan lit, its two counts as "
-    "columns; the worst weeks on the ribbon. No subtitles burned in, no headline strip."), lines=[
+    "columns; the worst weeks on the ribbon. Then El Niño on the globe, the two rulers as columns of light, and the season again as its two columns. No subtitles burned in, no headline strip."), lines=[
     "First, how bad was 2026? The worst since 2015.",
     ("Satellites do not see flames. They see heat: twice a day, an instrument on a NASA weather satellite marks every spot hotter than the ground around it. Each mark is called a fire detection.", 1.0),
     (f"The study counts them over the same days every year, {md('win_from')} to {md('win_to')}, so the years compare fairly.", 0.6),
     (f"In 2026, there were {n('y2026')} fire detections over western Indonesia, from Sumatra to Kalimantan. In 2015, the worst season in this record, there were {n('y2015')}. So 2026 had about {calc(100 * s.f('y2026') / s.f('y2015'), 0, 'y2026 over y2015, as a percentage')} percent of 2015's count. That's about four thousand new marks of heat every day, for eleven weeks.", 0.9),
     (f"Of the provinces that burned most, West Kalimantan passed its own 2015 count. And the worst week came early: {week('wk26_from', 'wk26_to')}, {word(earlier)} days earlier in the year than 2015's.", 0.6),
+    ("Behind the dry season was El Niño: a warming of the Pacific along the equator that pushes rain away from Indonesia.", 1.4),
+    (f"How strong? It depends on the ruler. On the traditional weekly index, the Pacific stood more than {calc(int(s.f('nino_wk_v')), 0, 'nino_wk_v rounded down to a whole degree')} degrees above normal in early October, past that index's 2015 high. On NOAA's official index, which allows for the warming of the whole tropical ocean, July to September was strong, but behind 1997.", 1.4),
+    ("In short: a strong El Niño dried the ground, and 2026 became the worst fire season since 2015.", 1.0),
 ])
 
 s.done()
