@@ -89,7 +89,12 @@ const reserveTimes = V("bulog_oct7", "mt") && V("bulog_2023", "mt") ? V("bulog_o
 // lost over the whole of 2024, set against one average month of that year's harvest
 const yearLossT = F("bps_java_2023") && F("bps_java_2024") ? V("bps_java_2023", "indonesia") - V("bps_java_2024", "indonesia") : null;
 const avgMonthT = F("bps_java_2024") ? V("bps_java_2024", "indonesia") / 12 : null;
-const LOSS_MEANS = yearLossT && avgMonthT ? `That means the whole of ${F24.season + 1} lost about ${f(yearLossT / 1e6, 2)} million tonnes of grain: about ${pctOf(yearLossT / avgMonthT)} of one average month's harvest that year.` : "";
+const LOSS_MEANS = F24.crop_year_loss_t && avgMonthT ? `That means the crop year ${F24.crop_year} lost about ${f(F24.crop_year_loss_t / 1e6, 2)} million tonnes of grain: about ${pctOf(F24.crop_year_loss_t / avgMonthT)} of one average month's harvest in ${F24.season + 1}.` : "";
+// the crop year (October to September, the spec's unit) beside the calendar year, and the main harvest's own timing check
+const CYF = F24.crop_year_change != null ? f(Math.abs(F24.crop_year_change) * 100, 1) : null;
+const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
+const K2 = E["G-K2"];
+const WEEK_LATER = K2 ? `${K2.median_shift_weeks < 1.5 ? "about a week" : `about ${f(K2.median_shift_weeks, 1)} weeks`} later, short of the ${word(K2.weeks_needed)} weeks our check required` : "";
 // the outlook's delay in weeks, and the date it points to for the typical regency: the median usual start among the
 // regencies in the outlook, plus the median delay
 const liveNormals = RG.regencies.filter((x) => x.st === "outlook" && x.normal).map((x) => Date.parse(`${x.normal}T00:00:00Z`)).sort((a, b) => a - b);
@@ -97,10 +102,10 @@ const medNormal = liveNormals.length ? liveNormals[Math.floor(liveNormals.length
 const medExpected = medNormal ? new Date(medNormal + Math.round(O.median_days_later) * 86400000).toISOString().slice(0, 10) : null;
 const DELAY_MEANS = medExpected ? `That is about ${word(Math.round(O.median_days_later / 7))} weeks: rains usually due around ${dm(new Date(medNormal).toISOString().slice(0, 10))} would come around ${dm(medExpected)}.` : "";
 // the opening answers the title question; the other questions people ask get one short answer each in the glance box
-const STANDFIRST = `If this season follows the last one, mostly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%, but the whole year by under ${yearUnder}%: the rice came later, not much less.`;
+const STANDFIRST = `If this season follows the last one, partly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%${CYF ? `; counted over the crop year, October to September, the fall was ${CYF}%, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall` : `, but the whole year by under ${yearUnder}%`}.`;
 const NOAA_83 = F("noaa_historic") ? `NOAA puts an ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
 const ANSWERS = [
-  { q: "Will the harvest shrink, or arrive late?", a: `Mostly later, partly less, if this season follows the last one: by December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up.`, href: "#harvest" },
+  { q: "Will the harvest shrink, or arrive late?", a: `Partly later, partly less, if this season follows the last one: in ${F24.season + 1} the main harvest came ${WEEK_LATER || "later"}${RESTUP ? `, and the rest of the crop year made up only ${RESTUP} of the January–April shortfall` : ""}.`, href: "#harvest" },
   (EW?.record || rank) && { q: "Is this El Niño the strongest ever?", href: "#strength", a: [
     EW?.record ? `Yes on NOAA's traditional weekly index (${sign(EW.latest.v, 1)}\u00a0°C in the week centred on ${said(EW.latest.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)})` : "",
     rank ? `${EW?.record ? "; " : ""}${rank === 1 ? "yes" : "not yet"} on its official index (July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}).` : ".",
@@ -111,8 +116,8 @@ const ANSWERS = [
   F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
 ].filter(Boolean);
 // the close: the answer, then what this cannot tell you, then the hopeful fact from the case's own record (2024; nothing about 2027)
-const SILVER = "One hopeful fact: last time, most of the rice missing early in the year came in before the year was out.";
-const SILVER_FIG = `By December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up, and the whole year fell only ${f(Math.abs(F24.whole_year_change) * 100, 2)}%.`;
+const SILVER = "One hopeful fact: last time, the rice that was planted grew as well as ever.";
+const SILVER_FIG = F("bps_yield_2023") && F("bps_yield_2024") ? `BPS counted ${f(V("bps_yield_2023", "yield"), 2)} quintals a hectare in 2023 and ${f(V("bps_yield_2024", "yield"), 2)} in 2024: the loss was in the area harvested, not in the yield.` : "";
 const GL_WHAT = `How El Niño moves Indonesia's rains, and with them the rice harvest, prices and farmers. Measured on ${int(NSEAS)} seasons of rain from space and the monthly harvests of BPS, the statistics agency, with tests set before the 2027 harvest is known.`;
 const GL_WHY = `Rice is the staple food, and its price moves with the harvest.${F("ntp_2024") ? ` After the last late rains, food-crop farmers' terms of trade peaked at ${f(V("ntp_2024", "feb"), 2)} in February 2024, when little had been harvested, and fell to ${f(V("ntp_2024", "may"), 2)} by May, when the late harvest came in (BPS): when the harvest moves, so does who gains and who pays.` : ""}`;
 const GL_USE = "See when the rains are expected in your regency, and whether they had begun on our latest rain record.";
@@ -314,7 +319,7 @@ const EXP = MT.explanations ?? {};
 // ── the checks ─────────────────────────────────────────────────────────────────────────────────────────────────
 const NEWROWS = [
   { id: "E-1a", c: NEW["E-1a"], text: `Scored on BPS's first release that reports both March and April 2027 as measured, not projected: ${CL.scoreWhen(NEW["E-1a"])}.` },
-  { id: "E-1b", c: NEW["E-1b"], text: `Scored on the first release that reports September 2027 as measured, comparing January–April 2027 with the whole crop year: ${CL.scoreWhen(NEW["E-1b"])}.` },
+  { id: "E-1b", c: NEW["E-1b"], text: `Amended on ${said(NEW["E-1b"].amended)}, before any 2027 month existed, to count in tonnes: whether May–December 2027 makes up at least ${pctOf(NEW["E-1b"].pass_share)} of January–April 2027's shortfall, both against ${NEW["E-1b"].reference_year}, the last year before this El Niño's dry season. Scored on BPS's first release that reports December 2027 as measured: ${CL.scoreWhen(NEW["E-1b"])}.` },
   E3 && { id: "E-3_2024", c: E3, text: CL.rainfedProvinces(E3, RFY) },
   { id: "E-3_2027", c: NEW["E-3_2027"], text: `The same test on January–April 2027 against 2026, from BPS's annual rice book for 2027: ${CL.scoreWhen(NEW["E-3_2027"])}.` },
   E4 && { id: "E-4", c: E4, text: CL.decades(E4, ojFirst, ojLast) },
@@ -464,13 +469,18 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <!-- ── 3 ──────────────────────────────────────────────────────────────────────────────── -->
         <span id="national"></span><h2 id="harvest"><span class="chn">3</span>Less rice, or later rice?</h2>
-        <p class="result"><b>Mostly later, partly less: that is what the last two late seasons did.</b></p>
+        <p class="result"><b>Partly later, partly less: that is what the last two late seasons did.</b></p>
         {LOSS_MEANS && <p class="means">{LOSS_MEANS}</p>}
         <p>In {F24.season + 1}, after the late rains of {F24.season}, January–April production fell
-          {" "}{f(Math.abs(F24.jan_apr_change) * 100, 2)}%, but the whole year only {f(Math.abs(F24.whole_year_change) * 100, 2)}%: May to December made up
-          {" "}{aboutFrac(F24.recovered_share)} of the gap. In {F20.season + 1}, after the late rains of {F20.season}, January–April fell {f(Math.abs(F20.jan_apr_change) * 100, 1)}% and the
-          year {Math.abs(F20.whole_year_change) < 0.005 ? `was flat (${sign(F20.whole_year_change * 100, 2)}%)` : `${sign(F20.whole_year_change * 100, 1)}%`}.</p>
-        {marApr.length > 0 && <p>The harvest's peak moved. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by {join(aprBig.map((x) => `${f(x.r * 100, 0)}%`))}.
+          {" "}{f(Math.abs(F24.jan_apr_change) * 100, 2)}%{F24.jan_apr_loss_t && `, ${f(F24.jan_apr_loss_t / 1e6, 2)} million tonnes of grain`}.
+          {CYF && <> Counted over the crop year, October {F24.season} to September {F24.season + 1}, the fall was {CYF}%, {f(F24.crop_year_loss_t / 1e6, 2)} million tonnes: the rest of that
+          crop year made up only {RESTUP} of the January–April shortfall.</>}
+          {" "}Counted over the calendar year, {F24.season + 1} fell only {f(Math.abs(F24.whole_year_change) * 100, 2)}%, and May to December made up {aboutFrac(F24.recovered_share)} of the
+          January–April fall{F24.oct_dec_gain_t && F24.oct_dec_prior_change_t < 0 && <>; but {f(F24.oct_dec_gain_t / 1e6, 2)} million tonnes of that came in October–December {F24.season + 1},
+          months that El Niño's {F24.season} dry season had cut by {f(Math.abs(F24.oct_dec_prior_change_t) / 1e6, 2)} million the year before: a recovery from a low base, not rice that came later</>}.
+          {" "}In {F20.season + 1}, after the late rains of {F20.season}, January–April fell {f(Math.abs(F20.jan_apr_change) * 100, 1)}%{F20.crop_year_change != null && `, the crop year ${F20.crop_year} ${f(Math.abs(F20.crop_year_change) * 100, 1)}%`}{F20.rest_of_crop_year_made_up_share != null && `, and the rest of that crop year made up ${aboutFrac(F20.rest_of_crop_year_made_up_share)} of the shortfall`}.</p>
+        {K2 && <p class="result differ"><span class={`vd ${CL.verdict(K2).cls}`}>{CL.verdict(K2).word}</span><b>{CL.NAME["G-K2"]}: failed.</b> {ear("G-K2")}</p>}
+        {marApr.length > 0 && <p>Some of the rice did come later. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by {join(aprBig.map((x) => `${f(x.r * 100, 0)}%`))}.
           {level.length > 0 && ` In ${join(level.map((x) => String(x.y)))} the two months were level, within ${f(Math.max(...level.map((x) => Math.abs(x.r))) * 100, 1)}% of each other.`}
           {" "}In {join(marBig.map((x) => String(x.y)))}, March was the larger.</p>}
         {yld23 && yld24 && <p>The loss was in the area harvested, not in the yield: BPS counted {f(V("bps_yield_2023", "yield"), 2)} quintals a hectare in 2023 (a quintal is a hundred kilograms) and
@@ -509,13 +519,14 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <div><b>{f(SC.from_t / 1e6, 1)} Mt</b><span>January–April {SC.from_year}, for comparison. Mt: million tonnes of grain.</span></div>
         </div>
         <p>Two checks were written down before the season, to tell which way 2027 goes. Each is scored on BPS's first release that reports the months it needs as
-          measured rather than projected, because BPS revises its figures later.</p>
+          measured rather than projected, because BPS revises its figures later.{NEW["E-1b"].amended && ` The second was amended on ${said(NEW["E-1b"].amended)}, before any 2027 month existed, to count in tonnes.`}</p>
         <div class="ccards">
           {["E-1a", "E-1b"].map((id) => (
             <div class="ccard unsure">
               <span class="pill pending"><span class="ic" aria-hidden="true">…</span>Waiting for data</span>
               <h4>{CL.NAME[id]}</h4>
-              <p>{id === "E-1a" ? "If April 2027's harvest is larger than March's, the peak moved, as after the late seasons of 2020 and 2024." : "Later, not much less: January–April falls, but the whole crop year falls by less than 50% as much."}</p>
+              <p>{id === "E-1a" ? "If April 2027's harvest is larger than March's, the peak moved, as after the late seasons of 2020 and 2024." : `Later, not much less: January–April 2027 falls short of January–April ${NEW["E-1b"].reference_year}, and May–December 2027 comes in at least ${pctOf(NEW["E-1b"].pass_share)} of that shortfall above May–December ${NEW["E-1b"].reference_year}. Less, not only later: it comes in under that. No shortfall: nothing to compare.`}</p>
+              {id === "E-1b" && NEW["E-1b"].amended && <p class="cm">Amended on {said(NEW["E-1b"].amended)}, before any 2027 month existed: the test written in October compared percentages, which January–April's share of a crop year ({NAT.jan_apr_share_of_crop_year ? `about ${pctOf(NAT.jan_apr_share_of_crop_year.share)} in ${NAT.jan_apr_share_of_crop_year.crop_year}` : "well under half"}) lets pass even if nothing comes later. The October rule is still reported, and decides nothing.</p>}
               <p class="when">{cap(CL.scoreWhen(NEW[id]))}</p>
               {(EXP[id] ?? []).length > 0 && <><p class="ch">What could mislead</p><ul>{EXP[id].map((t) => <li>{t}</li>)}</ul></>}
             </div>
@@ -700,11 +711,11 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <!-- ── the answer ─────────────────────────────────────────────────────────────────────── -->
         <h2 id="answer">Will Indonesia's rice harvest shrink, or just arrive late?</h2>
-        <p class="result"><b>If this season follows the last one: mostly later, partly less.</b></p>
+        <p class="result"><b>If this season follows the last one: partly later, partly less.</b>{CYF && ` Last time the crop year fell ${CYF}%, the main harvest came ${WEEK_LATER}, and the rest of the crop year made up only ${RESTUP} of the January–April shortfall.`}</p>
         <p>El Niño delays Java's rains, and this season they are late again: on our rain record to {dm(OR.rain_through)}, {nBegun === 0 ? `none of the ${nLive} regencies in our outlook had begun` : `${word(nBegun)} of the ${nLive} regencies in our outlook had begun`}.
           The harvest those rains shape comes in January–April {SC.from_year + 1}. Two checks set before the season will say which way it went: whether April
-          out-harvests March, from BPS's release expected in {ym(NEW["E-1a"].expected)}, and whether the whole crop year falls by less than half as much as
-          January–April, expected in {ym(NEW["E-1b"].expected)}.</p>
+          out-harvests March, from BPS's release expected in {ym(NEW["E-1a"].expected)}, and whether May–December 2027 makes up at least {pctOf(NEW["E-1b"].pass_share)} of
+          January–April's shortfall against {NEW["E-1b"].reference_year}, in tonnes, expected in {ym(NEW["E-1b"].expected)}.</p>
         <h3 id="limits">What this cannot tell you</h3>
         <p class="misuse"><b>This page does not forecast the {SC.from_year + 1} harvest, and it cannot say how much of a price rise comes from abroad.</b> The
           scenarios show a size, not a likelihood, and the outlook's dates are a research test, not BMKG's forecast.</p>

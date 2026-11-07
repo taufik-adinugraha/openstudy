@@ -292,12 +292,32 @@ def e3_2024() -> dict | None:
             "rho_mark": -0.3, "n_needed": 25}
 
 
+# E-1b as amended on 8 November 2026 (spec, Amendment 2): measured in tonnes, before any 2027 month existed. The
+# scorer, when the release exists, reads these parameters and nothing else; the pages describe the test from them.
+E1B_AMENDED = {
+    "amended": "2026-11-08",
+    "reference_year": 2025,                                  # the last calendar year before this El Niño's dry season
+    "shortfall_months": [1, 4],                              # A = January–April 2025 minus January–April 2027
+    "made_up_months": [5, 12],                               # B = May–December 2027 minus May–December 2025
+    "pass_share": 0.5,                                       # pass if A > 0 and B >= A/2; fail if A > 0 and B < A/2; inconclusive if A <= 0
+    "needs_month": "2027-12",                                # the first release that reports December 2027 as measured
+    "source": "BPS, Berita Resmi Statistik \"Luas Panen dan Produksi Padi di Indonesia (Hasil KSA Amatan Desember 2027)\"",
+    "not_run_after": "2028-06-30",
+    "superseded": {"rule": "the crop year's percentage fall against January–April's, scored on the first release that "
+                           "reports September 2027 as measured; reported, decides nothing",
+                   "needs_month": "2027-09"},
+}
+
+
 def new_checks() -> dict:
     out = {
         "E-1a": {"status": "pending", "kind": "prospective", "needs_month": "2027-04",
                  "expected": first_release_month("2027-04")},
-        "E-1b": {"status": "pending", "kind": "prospective", "needs_month": "2027-09",
-                 "expected": first_release_month("2027-09")},
+        "E-1b": {"status": "pending", "kind": "prospective", "needs_month": E1B_AMENDED["needs_month"],
+                 "expected": first_release_month(E1B_AMENDED["needs_month"]),
+                 **{k: v for k, v in E1B_AMENDED.items() if k != "needs_month"},
+                 "superseded": {**E1B_AMENDED["superseded"],
+                                "expected": first_release_month(E1B_AMENDED["superseded"]["needs_month"])}},
         "E-3_2027": {"status": "pending", "kind": "prospective", "needs_month": "2027-04",
                      "expected": annual_book_month(2027)},
     }
@@ -380,8 +400,48 @@ def s_national() -> dict:
     last = [y for y in yrs if y["jan_apr_t"]][-1]
     scen = [{"like": yr, "jan_apr_change": f["jan_apr_change"], "jan_apr_t": round(last["jan_apr_t"] * (1 + f["jan_apr_change"]))}
             for yr, f in sorted(falls.items(), reverse=True)]
+    # The crop year (October to September, the spec's unit) beside the calendar year, from the monthly series: each
+    # fall's crop-year change and loss in tonnes, the January–April shortfall in tonnes, and how much of that shortfall
+    # the rest of the crop year made up (8 November 2026, after the video's reviewer panel: "mostly later" rested on
+    # the calendar year, and a third of its 75% was October–December recovering from the dry season's own cut).
+    hm = s_harvest_monthly()
+    pts = {p["ym"]: p for p in (hm or {}).get("points", []) if not p["potential"]}
+
+    def months(y0: int, m0: int, y1: int, m1: int):
+        tot, y, m = 0, y0, m0
+        while (y, m) <= (y1, m1):
+            p = pts.get(f"{y}-{m:02d}")
+            if p is None:
+                return None
+            tot += p["t"]
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        return tot
+
+    crop = {y: months(y, 10, y + 1, 9) for y in range(min(x["year"] for x in yrs), last["year"])}
+    crop_years = [{"crop_year": f"{y}/{str(y + 1)[2:]}", "from_year": y, "t": t,
+                   "change": (round(t / crop[y - 1] - 1, 6) if crop.get(y - 1) else None)}
+                  for y, t in crop.items() if t]
+    for yr, f in falls.items():
+        s = f["season"]                                  # the fall year's crop year began in October of the season year
+        cy, prev = crop.get(s), crop.get(s - 1)
+        ja, ja_prev = months(yr, 1, yr, 4), months(yr - 1, 1, yr - 1, 4)
+        if not (cy and prev and ja and ja_prev):
+            continue
+        short = ja_prev - ja
+        f.update({"crop_year": f"{s}/{str(s + 1)[2:]}", "crop_year_t": cy, "crop_year_prev_t": prev,
+                  "crop_year_change": round(cy / prev - 1, 6), "crop_year_loss_t": prev - cy, "jan_apr_loss_t": short,
+                  "rest_of_crop_year_made_up_share": round(1 - (prev - cy) / short, 4) if short > 0 else None,
+                  "may_sep_gain_t": months(yr, 5, yr, 9) - months(yr - 1, 5, yr - 1, 9),
+                  "may_dec_gain_t": months(yr, 5, yr, 12) - months(yr - 1, 5, yr - 1, 12),
+                  "oct_dec_gain_t": months(yr, 10, yr, 12) - months(yr - 1, 10, yr - 1, 12),
+                  "oct_dec_prior_change_t": months(yr - 1, 10, yr - 1, 12) - months(yr - 2, 10, yr - 2, 12)})
+    latest_cy = crop_years[-1] if crop_years else None
+    ja_share = (round(months(latest_cy["from_year"] + 1, 1, latest_cy["from_year"] + 1, 4) / latest_cy["t"], 4)
+                if latest_cy and months(latest_cy["from_year"] + 1, 1, latest_cy["from_year"] + 1, 4) else None)
     return {"years": yrs, "falls": falls, "scenarios": {"from_year": last["year"], "from_t": last["jan_apr_t"],
-                                                         "rows": scen}}
+                                                         "rows": scen},
+            "crop_years": crop_years,
+            "jan_apr_share_of_crop_year": {"crop_year": latest_cy["crop_year"], "share": ja_share} if latest_cy else None}
 
 
 def s_mechanism() -> dict:

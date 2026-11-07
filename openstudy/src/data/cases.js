@@ -38,11 +38,16 @@ const gdpAnswer = () => {
     + `${numWord(agree)} of ${numWord(cross.length)} other records move with them. Not a guide to pay: since ${mid}, real pay has ${pay}.`;
 };
 // El Niño, as its page's opening says it: the last late season, 2024's January-April against the whole year
+// (8 November 2026, after the video's reviewer panel: the crop year, October to September, is the study's unit, and the rest of
+// the 2023/24 crop year made up only about a fifth of January–April 2024's shortfall; "mostly later" rested on the calendar year)
 const elninoAnswer = () => {
   const f24 = ELR.national.falls["2024"];
-  return `If this season follows the last one, mostly later, partly less. In ${f24.season + 1} the January–April harvest fell by `
-    + `${Math.round(Math.abs(f24.jan_apr_change) * 100)}%, but the whole year by under ${Math.ceil(Math.abs(f24.whole_year_change) * 100)}%: `
-    + "the rice came later, not much less.";
+  const cy = f24.crop_year_change != null && f24.rest_of_crop_year_made_up_share != null;
+  return `If this season follows the last one, partly later, partly less. In ${f24.season + 1} the January–April harvest fell by `
+    + `${Math.round(Math.abs(f24.jan_apr_change) * 100)}%${cy
+      ? `; counted over the crop year, October to September, the fall was ${(Math.abs(f24.crop_year_change) * 100).toFixed(1)}%, and the rest of that `
+        + `crop year made up only about ${Math.round(f24.rest_of_crop_year_made_up_share * 100)}% of the January–April shortfall.`
+      : `, but the whole year by under ${Math.ceil(Math.abs(f24.whole_year_change) * 100)}%: the rice came later, not much less.`}`;
 };
 // The electric car, as its main page asks and answers it (November 2026, re-centred from "Is Indonesia's electricity getting
 // cleaner?"): the ICCT's life-cycle comparison, and coal's share of the electricity on the grid that charges it.

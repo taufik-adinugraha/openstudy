@@ -128,7 +128,7 @@ const E3 = NEW["E-3_2024"], E4 = NEW["E-4"];
 const EXP: Record<string, string[]> = MT.explanations ?? {};
 const ES = SR.enso_seasonal, EW = SR.enso_weekly;
 const rank = ES?.relative_jas_rank_2026;
-const F24 = SR.national.falls["2024"], SC = SR.national.scenarios;
+const F24 = SR.national.falls["2024"], F20 = SR.national.falls["2020"], SC = SR.national.scenarios;
 const HM = SR.harvest_monthly;
 const hBy: Record<string, any> = HM ? Object.fromEntries(HM.points.map((p: any) => [p.ym, p])) : {};
 const hYears = HM ? [...new Set(HM.points.map((p: any) => +p.ym.slice(0, 4)))].sort() as number[] : [];
@@ -158,10 +158,18 @@ const outcomeBadge = (c: any) => {
 const E1A_RULE = "In BPS's first monthly rice release that reports both March and April 2027 as measured, not projected, read from its chart of "
   + "harvested area by month (million hectares, two decimals): April larger than March is “the peak moved to April”; March larger is “the peak "
   + "stayed in March”; the two equal is “March and April were level”. Not run if no such release appears by the end of 2027.";
-const E1B_RULE = "From BPS's first release that reports September 2027 as measured, in tonnes of dry grain: A is January–April 2027 against "
-  + "January–April 2026, and Y is the crop year October 2026 to September 2027 against the one before. “Later, not much less” if A is below zero "
-  + "and Y falls by less than half as much as A, or if Y does not fall; “less, not only later” if both fall and Y falls by at least half as much "
-  + "as A; inconclusive if A does not fall.";
+const E1B = NEW["E-1b"];
+const E1B_RULE = E1B.amended
+  ? `As amended on ${said(E1B.amended)}, before any 2027 month existed. From BPS's first monthly rice release that reports December 2027 as measured `
+    + `(${E1B.source}, expected about 1 ${ymS(E1B.expected)}), every month read from its monthly production chart (million tonnes of dry grain, GKG, as printed). `
+    + `The reference is ${E1B.reference_year}, the last calendar year before this El Niño's dry season. A = January–April ${E1B.reference_year} minus January–April 2027, the shortfall; `
+    + `B = May–December 2027 minus May–December ${E1B.reference_year}, what came later. “Later, not much less” if A > 0 and B ≥ A/2; “less, not only later” if A > 0 and B < A/2; `
+    + `inconclusive if A ≤ 0. Not run if no such release appears by ${said(E1B.not_run_after)}. The October rule, ${E1B.superseded.rule} (expected ${ymS(E1B.superseded.expected)}), is superseded: `
+    + `it compared percentages, and January–April is ${SR.national.jan_apr_share_of_crop_year ? `about ${pct(SR.national.jan_apr_share_of_crop_year.share)} of a crop year (${SR.national.jan_apr_share_of_crop_year.crop_year})` : "well under half of a crop year"}, so it passed even if nothing came later.`
+  : "From BPS's first release that reports September 2027 as measured, in tonnes of dry grain: A is January–April 2027 against "
+    + "January–April 2026, and Y is the crop year October 2026 to September 2027 against the one before. “Later, not much less” if A is below zero "
+    + "and Y falls by less than half as much as A, or if Y does not fall; “less, not only later” if both fall and Y falls by at least half as much "
+    + "as A; inconclusive if A does not fall.";
 const E3_RULE = E3 ? "The rank correlation (Spearman's ρ) across provinces between the share of rice land that is rain-fed, from the latest year "
   + "with a split by province, and the change in January–April production: 2024 against 2023, and 2027 against 2026, each scored on its own. "
   + `“Rain-fed provinces lost more” at ρ of ${sg(E3.rho_mark, 1)} or below with at least ${E3.n_needed} provinces; “no sign” at ρ of zero or above; `
@@ -193,13 +201,16 @@ const ANSWERS = [
   F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ymS(F("mill_prices").as_of)} premium rice cost ${V("mill_prices", "premium_yoy_pct").toFixed(1)}% more than a year earlier, and medium rice ${V("mill_prices", "medium_yoy_pct").toFixed(1)}% more. How much of a rise comes from abroad cannot be told.` },
   F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
 ].filter(Boolean) as { q: string; a: string; href: string }[];
-const SILVER = "One hopeful fact: last time, most of the rice missing early in the year came in before the year was out.";
-const SILVER_FIG = `By December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up, and the whole year fell only ${pct(-F24.whole_year_change, 2)}.`;
+const SILVER = "One hopeful fact: last time, the rice that was planted grew as well as ever.";
+const SILVER_FIG = F("bps_yield_2023") && F("bps_yield_2024") ? `BPS counted ${V("bps_yield_2023", "yield").toFixed(2)} quintals a hectare in 2023 and ${V("bps_yield_2024", "yield").toFixed(2)} in 2024: the loss was in the area harvested, not in the yield.` : "";
 
+const CYF = F24.crop_year_change != null ? pct(-F24.crop_year_change, 1) : null;
+const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
+const WEEK_LATER = `${g2.median_shift_weeks < 1.5 ? "about a week" : `about ${fix(g2.median_shift_weeks, 1)} weeks`} later, short of the ${word(th("G-K2").weeks_late)} weeks the check required`;
 const STANDFIRST = `We tested how El Niño moves Java's rains, and with them Indonesia's rice harvest, prices and farmers, writing down each check `
   + `and its pass mark before it ran. A warm Pacific delays Java's rains: that check passed on ${seasons.length} seasons. After the last two late `
-  + `seasons the rice came mostly later, partly less: in ${F24.season + 1} January–April production fell ${pct(-F24.jan_apr_change, 2)}, but the whole `
-  + `year only ${pct(-F24.whole_year_change, 2)}. Our own harvest forecast failed its test, so ${SC.from_year + 1} is shown as scenarios, with two `
+  + `seasons the rice came partly later, partly less: in ${F24.season + 1} January–April production fell ${pct(-F24.jan_apr_change, 2)}${CYF ? `, the crop year ${F24.crop_year} fell ${CYF}, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall` : `, but the whole year only ${pct(-F24.whole_year_change, 2)}`}; `
+  + `the main harvest came ${WEEK_LATER}. Our own harvest forecast failed its test, so ${SC.from_year + 1} is shown as scenarios, with two `
   + `checks set to score it from BPS's releases.`;
 
 // every sentence built from the records, so the word list can see the words a reader meets in them
@@ -214,7 +225,7 @@ const LOCAL_SENSE: Record<string, string> = {
 const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)) + " " + C.gates.map((g: any) => g.rule).join(" "), ...RENDERED)
   .map((g: any) => (LOCAL_SENSE[g.term] ? { ...g, plain: LOCAL_SENSE[g.term] } : g));
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `${QUESTION} The method and every check: El Niño delays Java's rains; after the last two late seasons the rice came mostly later, `
+const DESC = `${QUESTION} The method and every check: El Niño delays Java's rains; after the last two late seasons the rice came partly later, `
   + `partly less; the harvest forecast failed its test, so ${SC.from_year + 1} is shown as scenarios, with checks scored in `
   + `${ymS(NEW["E-1a"].expected)} and ${ymS(NEW["E-1b"].expected)}.`;
 const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
@@ -299,10 +310,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           down a month later, before any of them was computed. The data: rain onset per Java and Bali regency from five-day CHIRPS rainfall under BMKG's
           rule, {lab(first)} to {lab(last)}; a regency panel of BPS harvested area for West and East Java; BPS's national and provincial production; a
           pseudo-real-time backtest of a January–April harvest forecast; world and domestic rice prices; and a radar test of rice mapping.</p>
-        <p><b>Findings.</b> <b>Mostly later, partly less.</b> El Niño delays Java's rains: across {seasons.length} seasons the rank correlation with
+        <p><b>Findings.</b> <b>Partly later, partly less.</b> El Niño delays Java's rains: across {seasons.length} seasons the rank correlation with
           July–September Niño 3.4 (NOAA PSL's traditional index) is {fix(cl("G-K1", 0).value, 2)}, where {fix(th("G-K1").rho, 1)} was needed. After the
-          late rains of {F24.season}, January–April {F24.season + 1} production fell {pct(-F24.jan_apr_change, 2)} and the whole year {pct(-F24.whole_year_change, 2)}:
-          May–December made up {aboutFrac(F24.recovered_share)} of the early fall. In the regency records the {EVENT} harvest came about a week later, short of
+          late rains of {F24.season}, January–April {F24.season + 1} production fell {pct(-F24.jan_apr_change, 2)}{CYF && `, the crop year ${F24.crop_year} fell ${CYF}, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall`}; over the calendar year, which
+          includes a recovery of October–December from the dry season's own cut, the fall was {pct(-F24.whole_year_change, 2)}. In the regency records the {EVENT} harvest came about a week later, short of
           the {word(th("G-K2").weeks_late)} weeks the timing check required, and within a year later rains did not go with a smaller harvested area. The
           harvest forecast did worse than a {word(g4.climatology_years)}-year average (skill {fix(cl("G-K4", 0).value, 2)}), so none is issued and
           {" "}{SC.from_year + 1} is shown as scenarios.{E3 && ` Provinces that rely more on rain showed no clear sign of losing more in 2024 (ρ = ${sg(E3.rho, 2)}).`}
@@ -433,7 +444,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           on where El Niño bites across all of Indonesia, was dropped before it was computed: it needs rain data for the whole country. Seen before
           these were written: BPS's national monthly harvest for {hYears[0]}–{hYears[hYears.length - 1]}, Java against the rest of Indonesia in 2024,
           Java's onset for {ojFirst}–{ojLast}, and NOAA's indices to {ymS(MT.window.to)}. Computed by no one before then: the {SC.from_year + 1} harvest,
-          the provincial relation between rain-fed share and the January–April change, and the onset trend with El Niño and the Dipole held fixed.</p>
+          the provincial relation between rain-fed share and the January–April change, and the onset trend with El Niño and the Dipole held fixed.
+          {E1B.amended && ` The "later, or less" check was amended on ${said(E1B.amended)}, before any 2027 month existed, to count in tonnes (section 7): the October rule compared percentages and could pass even if nothing came later. Already public when it was written: BPS's measured months to September 2026 and its projections of 1 October 2026 for October and November 2026.`}</p>
         <p>The national January–April falls were therefore known in advance. They motivated the question and are
         shown as context (section 7), never as evidence for a check.</p>
       </section>
@@ -507,16 +519,21 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
       <section id="harvest">
         <h2><span class="num">7</span> Less rice, or later rice?</h2>
-        <p class="pull"><b>After the last two late seasons, the rice came mostly later, partly less.</b></p>
+        <p class="pull"><b>After the last two late seasons, the rice came partly later, partly less.</b></p>
         <p>BPS's national monthly production, in {NAT.unit.replace(/\s*\(BPS var \d+\)/, "")}, is descriptive here and was seen before the
-        checks. In {f24.year}, after the late rains of {f24.season}, January–April fell {pct(-f24.jan_apr_change, 2)} and May–December rose
-        {" "}{pct(f24.may_dec_change, 1)}, making up {aboutFrac(f24.may_dec_recovered_share)} of the early loss; the whole year was {pct(-f24.whole_year_change, 2)}
-        lower. January–April {f20.year} fell by as much, {pct(-f20.jan_apr_change, 1)}, after a season whose July–September Niño 3.4
+        checks. In {f24.year}, after the late rains of {f24.season}, January–April fell {pct(-f24.jan_apr_change, 2)}{F24.jan_apr_loss_t && `, ${mt(F24.jan_apr_loss_t)}`}.
+        {CYF && <> Over the crop year {F24.crop_year}, October to September, the spec's unit, the fall was {CYF}, {mt(F24.crop_year_loss_t)}: the rest of that crop year made up
+          only {RESTUP} of the January–April shortfall{F24.may_sep_gain_t && ` (May–September ${f24.year} came in ${mt(F24.may_sep_gain_t)} above the same months of ${f24.season})`}.</>}
+        {" "}Over the calendar year, May–December rose {pct(f24.may_dec_change, 1)}, making up {aboutFrac(f24.may_dec_recovered_share)} of the early loss, and the year was {pct(-f24.whole_year_change, 2)}
+        lower{F24.oct_dec_gain_t && F24.oct_dec_prior_change_t < 0 && <>; {mt(F24.oct_dec_gain_t)} of that rise fell in October–December {f24.year}, months El Niño's {f24.season} dry season had cut by
+          {" "}{mt(Math.abs(F24.oct_dec_prior_change_t))} on the year before, so part of the calendar-year recovery is a rebound from a low base, not rice that came later</>}.
+        January–April {f20.year} fell by as much, {pct(-f20.jan_apr_change, 1)}, after a season whose July–September Niño 3.4
         was {f20.season_nino > 0 ? "+" : ""}{fix(f20.season_nino, 2)}, not an El Niño, although the rains on Java came
-        {" "}{Math.round(f20.season_java_onset_anomaly_days)} days later than normal; the whole year was flat ({spct(f20.whole_year_change, 2)}).</p>
+        {" "}{Math.round(f20.season_java_onset_anomaly_days)} days later than normal; the crop year {F20.crop_year} fell {pct(-F20.crop_year_change, 1)}, the rest of it made up
+        {" "}{aboutFrac(F20.rest_of_crop_year_made_up_share)} of the shortfall, and the calendar year was flat ({spct(f20.whole_year_change, 2)}).</p>
         <div class="v-dk chart-only"><NationalChart NAT={NAT} idp="art-nat" W={640} /></div>
         <div class="v-ph"><NationalChart NAT={NAT} idp="art-nat-ph" W={360} /></div>
-        {marApr.length > 0 && <p>The harvest's peak moved. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by
+        {marApr.length > 0 && <p>Some of the rice did come later. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by
           {" "}{join(aprBig.map((x) => `${(x.r * 100).toFixed(0)}%`))}.{level.length > 0 && ` In ${join(level.map((x) => String(x.y)))} the two months were level, within ${(Math.max(...level.map((x) => Math.abs(x.r))) * 100).toFixed(1)}% of each other.`}
           {" "}In {join(marBig.map((x) => String(x.y)))}, March was the larger.{F("bps_yield_2023") && F("bps_yield_2024") && ` The loss was in the area harvested, not in the yield: ${V("bps_yield_2023", "yield").toFixed(2)} quintals a hectare in 2023 and ${V("bps_yield_2024", "yield").toFixed(2)} in 2024, while the area harvested fell from ${(V("bps_yield_2023", "area_ha") / 1e6).toFixed(2)} to ${(V("bps_yield_2024", "area_ha") / 1e6).toFixed(2)} million hectares.`}</p>}
         {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
@@ -601,7 +618,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           the months it needs as measured rather than projected. What could mislead is set out before each result can exist.</p>
         <CheckRule id="E-1a" name={CL.NAME["E-1a"]} {...pend} rule={E1A_RULE} added={`Expected in ${ymS(NEW["E-1a"].expected)}.`} />
         {(EXP["E-1a"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-1a"].join(" ")}</p></div>}
-        <CheckRule id="E-1b" name={CL.NAME["E-1b"]} {...pend} rule={E1B_RULE} added={`Expected in ${ymS(NEW["E-1b"].expected)}.`} />
+        <CheckRule id="E-1b" name={CL.NAME["E-1b"]} {...pend} rule={E1B_RULE} added={`${E1B.amended ? `Amended ${said(E1B.amended)}, before any 2027 month existed. ` : ""}Expected in ${ymS(E1B.expected)}.`} />
         {(EXP["E-1b"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-1b"].join(" ")}</p></div>}
         <p>Both depend on when this season's rains arrive.</p>
       </section>
@@ -746,9 +763,9 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
       <section id="answer">
         <h2><span class="num">14</span> Will Indonesia's rice harvest shrink, or just arrive late?</h2>
-        <p class="pull"><b>If this season follows the last one: mostly later, partly less.</b></p>
+        <p class="pull"><b>If this season follows the last one: partly later, partly less.</b></p>
         <p>Late rains follow a warm Pacific on Java, strongly and almost everywhere, and this season they are late again. After the last two late
-          seasons, January–April fell and the rest of the year made up most or all of it. In {EVENT}, the typical West or East Java regency harvested about a week later
+          seasons, January–April fell{CYF ? `; the crop year ${F24.crop_year} fell ${CYF}, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall` : " and the rest of the year made up most or all of it"}. In {EVENT}, the typical West or East Java regency harvested about a week later
           than normal, short of the check's mark, and the delay did not follow the rain's delay. Within that year, the regencies whose rains came later
           did not harvest a smaller area. A simple onset-driven forecast of national January–April production does worse than a
           {" "}{word(g4.climatology_years)}-year average, so {SC.from_year + 1} is shown as scenarios, and the two checks on it are scored in
