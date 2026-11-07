@@ -1,0 +1,224 @@
+---
+// Where the smoke came from: the smoke tracing for seven cities, built in the fire case's August 2026 dashboard and moved to
+// this case on 6 November 2026 (the owner's split: the fire case follows the fires, this one the haze). Files, as that
+// dashboard read them, copied with it: public/data/days.json (the smoky days offered for each city, and the days with a forward
+// run), back/<city>/<day>.json (air parcels traced back from a city, the fires beneath them, and each province's share of where
+// the air came from), fwd/<day>.json (parcels released over the strongest fires and traced forward), adm1.geo.json (outlines),
+// receptors.json (the cities). The two checks that tested the tracing in the fire case (G-J3, G-J4) and the tracing's settings
+// are read from data/tracer.json, a copy of the fire case's records made by the pipeline. Nothing is typed.
+//
+// What is tested and what is not: G-J3 asked whether tracing forward and backward agrees on the smoke's direction (failed);
+// G-J4 whether the traced smoke rises and falls with Singapore's measured haze (passed; the other cities are reported, not
+// part of the pass mark). No check tested the province shares, so they are "shown, not tested". The shares say where the
+// air passed, never who lit a fire.
+import TR from "../data/tracer.json";
+import DAYS from "../../public/data/days.json";
+import RC from "../../public/data/receptors.json";
+import { int, f, pc, join, word } from "../lib/fmt.js";
+import { said } from "../lib/asof.js";
+
+const ST = { gates: TR.gates };
+const AJ = { traj: TR.traj };
+const G3 = ST.gates["G-J3"], G4 = ST.gates["G-J4"];
+const T = AJ.traj;
+const NAME = { singapore: "Singapore", palembang: "Palembang", west_sumatra: "West Sumatra", medan: "Medan", pekanbaru: "Pekanbaru",
+  palangkaraya: "Palangkaraya", pontianak: "Pontianak" };
+const nm = (k) => NAME[k] ?? k;
+const REC = Object.fromEntries(Object.entries(RC.receptors).map(([k, v]) => [k, { name: nm(k), lat: v.lat, lon: v.lon }]));
+const EP = DAYS.episodes;
+const cities = Object.keys(REC).filter((k) => EP.some((e) => e.receptor === k));
+const sg = G4.per_receptor?.singapore;
+const hard = G4.threshold?.hard_at ?? "";
+const med72 = (T.ensemble ?? []).find((e) => e.h === T.hours)?.med;
+// each city's comparison with measured haze, as the check reported it
+const WITH = (v) => (v.kind === "instrument" ? (v.source === "nea" ? "Singapore's own monitors" : "an open ground monitor") : "another model; no open monitor there");
+const rows = Object.entries(G4.per_receptor ?? {}).map(([k, v]) => ({ k, name: nm(k), with: WITH({ ...v, source: RC.receptors[k]?.source }), n: v.n, rho: v.rho,
+  inMark: hard.startsWith(k) }));
+const G3_TXT = `Traced forward from the fires and backward from the cities, the smoke's direction agreed within ${int(G3.threshold.within_deg)}° on ${pc(G3.share_within)} of the bad-air days; the pass mark was ${pc(G3.threshold.min_share)}.`;
+const G4_TXT = sg ? `In Singapore the traced smoke rose and fell with the fine dust measured on the ground: a rank correlation (Spearman's ρ) of ${f(sg.rho, 2)} over ${int(sg.n)} days, against a pass mark of ${f(G4.threshold.spearman_rho, 1)}. The other cities are compared too, but they were not part of the pass mark.` : "";
+const SUMMARY = `Smoke tracing for ${word(cities.length)} cities on ${int(EP.length)} smoky days, from ${said([...EP].sort((a, b) => a.day.localeCompare(b.day))[0].day)} to ${said([...EP].sort((a, b) => a.day.localeCompare(b.day)).at(-1).day)}.`;
+const DATA = { rec: REC, cities, eps: EP.map((e) => [e.receptor, e.day, e.exposure]), fwd: DAYS.forward_days, hours: T.hours,
+  start: cities.includes("singapore") ? "singapore" : cities[0] };
+---
+<div class="xtool" id="smoke">
+  <h3 class="xh">Where the smoke came from</h3>
+  <p>Built for the fire case in August 2026 and checked there; it lives here since the two cases were split. On a smoky day, where had the air come from? Pick a city and one of its worst days: parcels of air are traced {int(T.hours)} hours
+    back along the winds, and the fires burning beneath them light up. Switch direction to follow the smoke forward from that day's
+    strongest fires. The tracing shows where the air passed, not who lit any fire.</p>
+  <ul class="xchecks" aria-label="What checked this tracing">
+    <li><span class={`pill ${G3.pass ? "pass" : "fail"}`}><span class="ic" aria-hidden="true">{G3.pass ? "✓" : "✕"}</span>{G3.pass ? "Passed" : "Failed"}</span>
+      <span><b>Do the two directions agree?</b> {G3_TXT}</span></li>
+    {sg && <li><span class={`pill ${G4.pass ? "pass" : "fail"}`}><span class="ic" aria-hidden="true">{G4.pass ? "✓" : "✕"}</span>{G4.pass ? "Passed" : "Failed"}</span>
+      <span><b>Does it match measured haze?</b> {G4_TXT}</span></li>}
+    <li><span class="pill aside"><span class="ic" aria-hidden="true">–</span>Not tested</span>
+      <span><b>Which provinces the air came from.</b> No check tested these shares.</span></li>
+  </ul>
+  <div class="xctl" role="group" aria-label="Smoke tracing controls">
+    <span class="xlab" id="sm-dirlab">Direction</span>
+    <div class="seg" role="group" aria-labelledby="sm-dirlab">
+      <button type="button" data-dir="back" aria-pressed="true">Where the air came from</button>
+      <button type="button" data-dir="fwd" aria-pressed="false">Where the smoke went</button>
+    </div>
+    <label class="xlab" for="sm-city">City</label>
+    <select id="sm-city">{cities.map((k) => <option value={k} selected={k === DATA.start}>{nm(k)}</option>)}</select>
+    <label class="xlab" for="sm-day">Day</label>
+    <select id="sm-day"></select>
+  </div>
+  <div class="xpair">
+    <div class="xmap" id="sm-map" role="img" aria-label={`${SUMMARY} Lines are parcels of air traced along the winds; dots are fires detected beneath them. The shares are in the list beside the map.`}>
+      <canvas id="sm-canvas" aria-hidden="true"></canvas>
+      <p class="xwait" id="sm-wait">The map loads when you reach it.</p>
+    </div>
+    <div class="xside" id="sm-side" aria-live="polite"><p class="xnote">Pick a city and a day.</p></div>
+  </div>
+  <div class="xlegend" aria-hidden="true"><span><i class="ln"></i>a parcel of air</span><span><i class="dot"></i>fire detected</span><span><i class="dot city"></i>the city</span></div>
+  <p class="xnote">{SUMMARY} The tracing follows the winds alone: it is not a model of smoke chemistry, and each line is one parcel of air,
+    not a plume.{med72 ? ` By ${int(T.hours)} hours the parcels have spread about ${int(med72)} km from their centre, so a province is near the edge of what it can tell.` : ""}
+    {T.gfas_height_share != null && ` How high the smoke rose came from the Copernicus fire service's satellite-based estimate for only ${pc(T.gfas_height_share, 0)} of the parcels; for the rest a simpler rule was used.`}</p>
+  <details class="xdata">
+    <summary>Each city's traced smoke against measured haze</summary>
+    <div class="tw"><table>
+      <caption>Rank correlation (Spearman's ρ) between the traced smoke and fine dust, day by day</caption>
+      <thead><tr><th scope="col">City</th><th scope="col">Compared with</th><th scope="col">Days</th><th scope="col">ρ</th><th scope="col">In the pass mark</th></tr></thead>
+      <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th><td class="t">{r.with}</td><td>{int(r.n)}</td><td>{f(r.rho, 2)}</td><td class="t">{r.inMark ? "Yes" : "No"}</td></tr>)}</tbody>
+    </table></div>
+  </details>
+  <script type="application/json" id="sm-data" set:html={JSON.stringify(DATA)}></script>
+</div>
+
+<script>
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const said = (iso: string) => { const [y, m, d] = iso.split("-"); return `${Number(d)} ${MON[Number(m) - 1]} ${y}`; };
+  const D = JSON.parse(document.getElementById("sm-data")!.textContent || "{}");
+  const host = document.getElementById("sm-map")!, cv = document.getElementById("sm-canvas") as HTMLCanvasElement;
+  const side = document.getElementById("sm-side")!, wait = document.getElementById("sm-wait")!;
+  const citySel = document.getElementById("sm-city") as HTMLSelectElement, daySel = document.getElementById("sm-day") as HTMLSelectElement;
+  const css = (n: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const fwdSet = new Set<string>(D.fwd);
+  let geo: any = null, dir = "back", city = D.start, day = "", paths: number[][][] = [], fires: number[][] = [], progress = 1, started = false;
+  const cache = new Map<string, any>();
+  const load = (f: string) => { if (!cache.has(f)) cache.set(f, fetch(`${base}/data/${f}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)); return cache.get(f); };
+
+  let W = 0, H = 0, k = 1, ox = 0, oy = 0, lonC = 1, dpr = 1;
+  const B = { w: 95, s: -9, e: 119, n: 6 };
+  const X = (lon: number) => ox + (lon - B.w) * lonC * k, Y = (lat: number) => oy - (lat - B.s) * k;
+  function layout() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = host.clientWidth || 640; H = host.clientHeight || 400;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    lonC = Math.cos((((B.n + B.s) / 2) * Math.PI) / 180);
+    k = Math.min((W - 16) / ((B.e - B.w) * lonC), (H - 16) / (B.n - B.s));
+    ox = (W - k * (B.e - B.w) * lonC) / 2; oy = (H + k * (B.n - B.s)) / 2;
+  }
+  function daysFor() {
+    if (dir === "fwd") return [...fwdSet].sort().map((d) => [d, `${said(d)}`]);
+    return D.eps.filter((e: any[]) => e[0] === city).sort((a: any[], b: any[]) => (b[2] ?? 0) - (a[2] ?? 0)).map((e: any[]) => [e[1], said(e[1])]);
+  }
+  function fillDays() {
+    const ds = daysFor();
+    daySel.innerHTML = ds.map(([d, l]: string[]) => `<option value="${d}">${esc(l)}</option>`).join("");
+    if (!ds.some((x: string[]) => x[0] === day)) day = ds[0]?.[0] ?? "";
+    daySel.value = day;
+    citySel.disabled = dir === "fwd";
+  }
+  function draw() {
+    const ctx = cv.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = css("--ground", "#12100F"); ctx.fillRect(0, 0, W, H);
+    if (geo) for (const ft of geo.features) {
+      const polys = ft.geometry.type === "Polygon" ? [ft.geometry.coordinates] : ft.geometry.coordinates;
+      ctx.beginPath();
+      for (const poly of polys) for (const ring of poly) ring.forEach(([lo, la]: number[], j: number) => (j ? ctx.lineTo(X(lo), Y(la)) : ctx.moveTo(X(lo), Y(la))));
+      ctx.fillStyle = css("--surface", "#1A1715"); ctx.fill("evenodd");
+      ctx.strokeStyle = css("--hairline", "#2C2724"); ctx.lineWidth = 0.7; ctx.stroke();
+    }
+    const fire = css("--fire", "#FF7A45");
+    for (const fr of fires) {
+      const lit = fr[3] ?? 0;
+      if (progress < lit) continue;
+      const age = Math.min(1, (progress - lit) * 6);
+      ctx.globalAlpha = 0.35 + 0.5 * age; ctx.fillStyle = fire;
+      ctx.beginPath(); ctx.arc(X(fr[1]), Y(fr[0]), Math.max(1.6, Math.min(5, Math.sqrt(fr[2] || 1) * 0.35)) * (0.4 + 0.6 * age), 0, 6.284); ctx.fill();
+    }
+    ctx.globalAlpha = 0.6; ctx.lineWidth = 1.1; ctx.lineJoin = "round";
+    const c0 = css("--ramp-4", "#F6C9DE"), c1 = css("--accent", "#E2569E");
+    for (const p of paths) {
+      const n = Math.max(2, Math.round(p.length * progress));
+      const g = ctx.createLinearGradient(X(p[0][1]), Y(p[0][0]), X(p[n - 1][1]), Y(p[n - 1][0]));
+      g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.strokeStyle = g;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) (i ? ctx.lineTo(X(p[i][1]), Y(p[i][0])) : ctx.moveTo(X(p[i][1]), Y(p[i][0])));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const r = D.rec[city];
+    if (dir === "back" && r) {
+      ctx.fillStyle = css("--clean", "#7FB2C9"); ctx.beginPath(); ctx.arc(X(r.lon), Y(r.lat), 5, 0, 6.284); ctx.fill();
+      ctx.strokeStyle = css("--ground", "#12100F"); ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  // each fire lights up when the parcels first pass within about 50 km of it
+  function ignition() {
+    for (const fr of fires) {
+      let best = 1;
+      for (const p of paths) for (let i = 0; i < p.length; i++) {
+        const dy = p[i][0] - fr[0], dx = p[i][1] - fr[1];
+        if (dy * dy + dx * dx < 0.2025) { best = Math.min(best, i / Math.max(1, p.length - 1)); break; }
+      }
+      fr[3] = best;
+    }
+  }
+  function animate() {
+    if (REDUCED) { progress = 1; draw(); return; }
+    progress = 0;
+    const t0 = performance.now();
+    const step = (t: number) => { progress = Math.min(1, (t - t0) / 900); draw(); if (progress < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function sideBack(d: any) {
+    const rows = Object.entries(d.attribution ?? {}).map(([p, v]: [string, any]) => [p, typeof v === "number" ? { share: v } : v]).sort((a: any, b: any) => b[1].share - a[1].share);
+    const nm = D.rec[city]?.name ?? city, nP = (d.parcels ?? []).length;
+    if (!rows.length || rows[0][0] === "no attributable source") {
+      side.innerHTML = `<h4>Where the air came from</h4><p class="xnote">${esc(nm)}, ${said(d.day)}: in the ${D.hours} hours before, the air passed over no fire the satellites detected.</p>`;
+      return;
+    }
+    const max = rows[0][1].share;
+    side.innerHTML = `<h4>Where the air came from</h4><p class="xnote">${esc(nm)}, ${said(d.day)}, ${D.hours} hours back, ${nP} parcels. Each province's share of the fires the air passed over. Shown, not tested.</p>`
+      + `<ul class="xbars">${rows.slice(0, 8).map(([p, v]: any) => `<li><span class="xb-l">${esc(p)}</span><span class="xb-v">${(v.share * 100).toFixed(0)}%</span>`
+        + `<span class="xb-t"><b style="width:${((v.share / max) * 100).toFixed(1)}%"></b></span>`
+        + (v.agreement != null && nP ? `<span class="xb-n">${Math.round(v.agreement * nP)} of ${nP} parcels passed over its fires</span>` : "") + `</li>`).join("")}</ul>`;
+  }
+  function sideFwd(d: any) {
+    side.innerHTML = `<h4>Where the smoke went</h4><p class="xnote">${said(d.day)}: ${(d.parcels ?? []).length} parcels released over the strongest fires of the day and followed ${D.hours} hours forward on the same winds. Shown, not tested.</p>`;
+  }
+  async function show() {
+    if (!started || !day) return;
+    side.innerHTML = `<p class="xnote">Loading…</p>`;
+    const d = dir === "back" ? await load(`back/${city}/${day}.json`) : await load(`fwd/${day}.json`);
+    if (!d) { paths = []; fires = []; side.innerHTML = `<p class="xnote">No tracing was saved for ${said(day)}.</p>`; draw(); return; }
+    if (dir === "back") { paths = d.parcels; fires = (d.fires ?? []).map((x: number[]) => [x[0], x[1], x[2], 1]); ignition(); sideBack(d); }
+    else { paths = d.parcels.map((p: any) => p.path); fires = d.parcels.map((p: any) => [p.src[0], p.src[1], p.w, 0]); sideFwd(d); }
+    animate();
+  }
+  async function start() {
+    if (started) return; started = true;
+    geo = await load("adm1.geo.json");
+    wait.hidden = true; layout(); fillDays(); await show();
+    addEventListener("resize", () => { layout(); draw(); }, { passive: true });
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#smoke [data-dir]")) {
+    b.addEventListener("click", () => {
+      dir = b.dataset.dir || "back";
+      for (const o of document.querySelectorAll("#smoke [data-dir]")) o.setAttribute("aria-pressed", String(o === b));
+      fillDays(); show();
+    });
+  }
+  citySel.addEventListener("change", () => { city = citySel.value; fillDays(); show(); });
+  daySel.addEventListener("change", () => { day = daySel.value; show(); });
+  fillDays();
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: "400px 0px" });
+  io.observe(host);
+</script>
