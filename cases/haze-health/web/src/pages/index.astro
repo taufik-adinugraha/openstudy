@@ -158,8 +158,8 @@ const heroSvg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" tabindex=
   + `<line class="grid" x1="${PD.l}" x2="${W - PD.r}" y1="${Y(TH.it3).toFixed(1)}" y2="${Y(TH.it3).toFixed(1)}" stroke-dasharray="3 4"/><text class="note" x="${PD.l + 4}" y="${(Y(TH.it3) - 5).toFixed(1)}">WHO interim target, ${TH.it3} µg/m³</text>`
   + monthTicks.map(([i, m]) => `<text class="tick" x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">1 ${m}</text>`).join("")
   + [0, 100, 200, 300].filter((v) => v < YMAX).map((v) => `<text class="tick" x="${PD.l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join("")
-  + SEASONS.filter((y) => y !== Y26).map((y) => `<path class="ln" d="${path(sgs(y).pm25)}" fill="none" stroke="${SEASON_COLOUR[y]}" stroke-width="${y === Y15 ? 1.6 : 1.1}" opacity="${y === Y15 ? 0.85 : 0.6}"/>`).join("")
-  + `<path class="ln" d="${path(sgs(Y26).pm25)}" fill="none" stroke="${SEASON_COLOUR[Y26]}" stroke-width="2.6"/>`
+  + SEASONS.filter((y) => y !== Y26).map((y) => `<path class="ln" d="${path(sgs(y).pm25)}" style="stroke:${SEASON_COLOUR[y]};stroke-width:${y === Y15 ? 1.6 : 1.1};opacity:${y === Y15 ? 0.85 : 0.6}"/>`).join("")
+  + `<path class="ln" d="${path(sgs(Y26).pm25)}" style="stroke:${SEASON_COLOUR[Y26]};stroke-width:2.6"/>`
   + sgs(Y26).pm25.map((v, i) => v == null ? "" : `<circle class="hit" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="7" fill="transparent" data-tip="${esc(`${said(sgs(Y26).dates[i])}\n${f(v, 0)} µg/m³ PM2.5, daily mean of Singapore's regions${sgs(Y26).psi_haze[i] ? "\na PSI haze day: the 24-hour index passed 100" : ""}`)}"/>`).join("")
   + `</svg>`;
 const LEGEND = SEASONS.map((y) => ({ y, colour: SEASON_COLOUR[y], days: d55(y) }));
@@ -178,8 +178,8 @@ for (let t = new Date(T0); t.getTime() <= T1; t = new Date(t.getFullYear(), t.ge
 const relSvg = `<svg class="chart" viewBox="0 0 ${RW} ${RH}" role="img" tabindex="0" aria-label="The ministry's cumulative ISPA counts for 2026, one dot per dated release, from ${int(FIRST_CUM?.cumulative_ispa)} to ${int(HEAD?.cumulative_ispa)}; hollow dots are the under-five counts. Lines join only releases that state the same start date and the same places.">`
   + [0, 100000, 200000, 300000].filter((v) => v < CMAX).map((v) => `<line class="grid" x1="${RP.l}" x2="${RW - RP.r}" y1="${RY(v).toFixed(1)}" y2="${RY(v).toFixed(1)}"/><text class="tick" x="${RP.l - 6}" y="${(RY(v) + 4).toFixed(1)}" text-anchor="end">${int(v / 1000)}k</text>`).join("")
   + relMonths.map((m) => `<text class="tick" x="${RX(m.getTime()).toFixed(1)}" y="${RH - 10}" text-anchor="middle">1 ${said(m.toISOString().slice(0, 10)).split(" ")[1]}</text>`).join("")
-  + joins.map(([a, b]) => `<line class="ln" x1="${RX(a.t).toFixed(1)}" y1="${RY(a.cumulative_ispa).toFixed(1)}" x2="${RX(b.t).toFixed(1)}" y2="${RY(b.cumulative_ispa).toFixed(1)}" stroke="var(--accent)" stroke-width="1.4" opacity="0.7"/>`).join("")
-  + pts.filter((p) => p.age_0_5).map((p) => `<circle class="pt hollow" cx="${RX(p.t).toFixed(1)}" cy="${RY(p.age_0_5).toFixed(1)}" r="4.5" fill="var(--ground)" stroke="var(--accent)" stroke-width="1.4" data-tip="${esc(`${said(p.released)}\n${int(p.age_0_5)} of the cases were children aged 0 to 5\n${p.who_where}`)}"/>`).join("")
+  + joins.map(([a, b]) => `<line class="ln" x1="${RX(a.t).toFixed(1)}" y1="${RY(a.cumulative_ispa).toFixed(1)}" x2="${RX(b.t).toFixed(1)}" y2="${RY(b.cumulative_ispa).toFixed(1)}" style="stroke:var(--accent);stroke-width:1.4;opacity:0.7"/>`).join("")
+  + pts.filter((p) => p.age_0_5).map((p) => `<circle class="pt hollow" cx="${RX(p.t).toFixed(1)}" cy="${RY(p.age_0_5).toFixed(1)}" r="4.5" style="fill:var(--ground);stroke:var(--accent);stroke-width:1.4" data-tip="${esc(`${said(p.released)}\n${int(p.age_0_5)} of the cases were children aged 0 to 5\n${p.who_where}`)}"/>`).join("")
   + pts.map((p) => `<circle class="pt" cx="${RX(p.t).toFixed(1)}" cy="${RY(p.cumulative_ispa).toFixed(1)}" r="5.5" fill="var(--accent)" data-tip="${esc(`${said(p.released)}: ${int(p.cumulative_ispa)} ISPA cases recorded\nwindow: ${p.window_start ? `${said(p.window_start)} to ${said(p.data_as_of)}` : p.window_text}${p.regencies_n ? `\n${int(p.regencies_n)} regencies and cities` : ""}\n${p.who_where}`)}"/>`).join("")
   + `</svg>`;
 
