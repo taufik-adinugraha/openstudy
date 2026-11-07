@@ -36,7 +36,7 @@ def cues(cue, series):
 
     # the openers sweep in
     for ch in ("cable", "twins", "heat", "plant", "cleaner", "bill", "house", "roof", "street", "battery", "close"):
-        cue("whoosh", "@" + ch, -0.1, 0.26)
+        cue("whoosh", "@" + ch, 0.3, 0.12)                # no chapter cards since 7 November 2026: each chapter's picture comes up quietly
     # each section's conclusion comes in on one quiet note
     for ln in ("cable.5", "twins.7", "heat.6", "plant.6", "cleaner.6", "bill.5", "house.5", "roof.5", "street.5", "battery.4"):
         cue("chime", ln, -0.1, 0.09)
