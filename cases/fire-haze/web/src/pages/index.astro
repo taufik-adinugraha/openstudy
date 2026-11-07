@@ -42,7 +42,6 @@ import GRID from "../../public/data/grid.json";
 import SeasonHero from "../components/SeasonHero.astro";
 import ProvinceFinder from "../components/ProvinceFinder.astro";
 import RiskMap from "../components/RiskMap.astro";
-import SmokeTrace from "../components/SmokeTrace.astro";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
 import { int, pc, f, join, inN, cap, word, MONTHS } from "../lib/fmt.js";
 import { hbars } from "../lib/charts.js";
@@ -932,13 +931,17 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
       <section class="xwrap" aria-labelledby="explore">
         <h2 id="explore">Explore</h2>
         <p class="xlede">Find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the
-          smoke over {word(nCities)} cities came from. The map and the tracing were built in August 2026, before the study above; each is shown with what checked it.</p>
+          smoke over {word(nCities)} cities came from, now in the haze case. The map and the tracing were built in August 2026, before the study above; each is shown with what checked it.</p>
         <div class="xtool">
           <h3 class="xh" id="find">Your province</h3>
           <ProvinceFinder provinces={FINDER} initial="Central Kalimantan" window={WIN} />
         </div>
         <RiskMap />
-        <SmokeTrace />
+        <div class="xtool" id="smoke">
+          <h3 class="xh">Where the smoke came from</h3>
+          <p>The smoke tracing for {word(nCities)} cities now lives in the haze case, which follows the smoke itself and the illness recorded under
+            it: <a href="/haze/#smoke-trace">trace where the smoke came from, at /haze</a>.</p>
+        </div>
       </section>
 
       <div class="col after">
