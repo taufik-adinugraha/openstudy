@@ -16,6 +16,8 @@ NEW = [
     ("pupils_2015", 4692537, "Pupils exposed to smoke, to 23 October 2015", "Republika, 2015", H / "republika-2015-46juta-pelajar/text.txt", "jumlah siswa terpapar kabut asap hingga 23 Oktober 2015 sebanyak 4.692.537 jiwa"),
     ("schools_2026", 12874, "Schools learning from home, to 2 September 2026", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "tercatat 12.874 satuan pendidikan"),
     ("pupils_2026_m", 1.43, "Their pupils, millions", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "sekitar 1,43 juta peserta didik"),
+    ("schools_wkal_2026", 9683, "Of those schools, the ones in West Kalimantan", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "sebanyak 9.683 satuan pendidikan berada di Kalimantan Barat"),
+    ("schools_where_2026", "Kalimantan Barat, Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, Jambi", "The provinces those schools were in", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "Sementara sekolah lainnya tersebar di Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, dan Jambi"),
     ("cost_2015_tn", 221, "Cost of the 2015 fires, Rp trillion", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "IDR 221 trillion"),
     ("cost_2015_gdp", 1.9, "That, as a share of 2015's GDP, percent", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "1.9 percent of 2015 GDP"),
     ("cost_text", "at least USD 16.1 billion (IDR 221 trillion)", "The World Bank's wording of that cost", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "at least USD 16.1 billion (IDR 221 trillion)"),

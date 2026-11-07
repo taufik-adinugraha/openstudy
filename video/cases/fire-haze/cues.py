@@ -36,33 +36,40 @@ def cues(cue, series):
     def embers(at, plus, ln, gain=0.12):                 # the season falling onto the map
         cue("crackle", at, plus, gain, ln=ln, fin=0.3, fout=0.5)
 
-    for ch in ("peat", "ahead", "who", "stop", "after", "close"):        # (chapter 2 has no opener card)
+    for ch in ("stop", "after", "close"):        # (chapters 2 to 5, restyled, have no opener card)
         cue("whoosh", "@" + ch, -0.1, 0.26)
     # each section's conclusion comes in on one quiet note
     for ln in ("peat.7", "ahead.9", "who.9", "stop.10", "after.6"):       # (season.8's chime is in its own block)
         cue("chime", ln, -0.1, 0.09)
 
-    # 1 the question
+    # 1 the question (restyled 7 November 2026: one moving world)
     for ln in ("hook.2", "hook.3"):
         cue("blip", ln, -0.12, 0.22)
-    rattle("hook.6:12,874", -0.2, 1.6)                   # the schools
+    cue("whoosh", "hook.6", -0.5, 0.14)                    # through the photograph, down to the map
+    cue("blip", "hook.6:12,874", -0.3, 0.16)               # the provinces light
+    cue("count", "hook.6:12,874", -0.3, 0.12, ln=1.4, fout=0.3)   # the schools counted up
     cue("count", "hook.6:1.43", -0.3, 0.14, ln=0.6, fout=0.3)
-    rattle("hook.6:World", 0.1, 1.2)                     # the coins
-    cue("chime", "hook.6:That's", -0.1, 0.12)
-    embers("hook.7", 0.2, t("hook.8") - t("hook.7") - 1.0)
-    cue("blip", "hook.8:warnings", -0.2, 0.16)               # the first warning's pin
+    embers("hook.6:2015", -0.3, 2.6, 0.1)                  # 2015's season falls onto the map
+    rattle("hook.6:221", 0.6, 1.6)                         # the hundred blocks drop in
+    cue("chime", "hook.6:1.9", -0.2, 0.12)                 # 1.9 of them lit
+    embers("hook.7", 0.2, t("hook.7", "It") - t("hook.7") - 0.4)   # 2026's season, day by day
+    rise("hook.7:fifteen", 0.0, 2.0)                       # the fifteen seasons stand up
+    cue("blip", "hook.8:warnings", -0.2, 0.16)             # the first warning's pin
     cue("laser-draw", "hook.8:months", -0.2, 0.12, ln=0.9, fout=0.3)   # months between it and the worst week
-    cue("blip", "hook.8:worst", -0.2, 0.16)                  # the worst week
+    cue("blip", "hook.8:worst", -0.2, 0.16)                # the worst week
+    embers("hook.8:worst", 0.0, 1.8, 0.1)                  # its fires fall onto the map
     series("tick", "hook.8:which", 5, 0.42, plus=-0.17, gain=TICK)   # a question mark searching the season's weeks
+    cue("whoosh", "hook.9", -0.8, 0.14)                    # down into the ground
     cue("thud", "hook.9:dams", -0.2, 0.16)                 # the canal block rises
     cue("blip", "hook.9:wells", -0.2, 0.14)                # the well
-    cue("water", "hook.9:wells", 0.6, 0.06, ln=t("hook.10") - t("hook.9", "wells") - 0.9, fout=0.4)   # its spray, to the scene's end
+    cue("water", "hook.9:wells", 0.6, 0.06, ln=t("hook.10") - t("hook.9", "wells") - 0.9, fout=0.4)   # its spray, until the block sinks
     embers("hook.9:fires", -0.3, t("hook.10") - t("hook.9", "fires") - 0.2, 0.1)                     # fire under the far side
     cue("sonar", "hook.9:Did", 0.0, 0.12)
-    rattle("hook.10:dry", -0.2, 1.2)
-    rattle("hook.10:same", -0.1, 0.8)
+    rise("hook.10", 0.05, 1.0, 0.1)                        # two blocks of the same ground rise
+    embers("hook.10:burn", -0.3, t("hook.11") - t("hook.10", "burn") - 0.3, 0.1)                     # both burn, 2026's less
     cue("sonar", "hook.10:measured", -0.2, 0.12)
-    series("blip", "hook.11", 4, 0.35, plus=0.0, gain=0.18)
+    series("blip", "hook.11", 4, 0.35, plus=0.0, gain=0.18)       # the questions come back
+    series("tick", "hook.11:each", 4, 0.45, plus=-0.2, gain=TICK)  # each lit in turn
     # 2 how bad was 2026? (restyled: one world)
     cue("whoosh", "season.1", -2.5, 0.2)                 # the photograph comes in
     cue("thud", "season.1:worst", -0.3, 0.2)
@@ -101,6 +108,7 @@ def cues(cue, series):
     cue("chime", "season.8", -0.1, 0.09)                 # in short, on one quiet note
     rise("season.8", 0.2, 0.9, gain=0.08)                # the two seasons stand again
     # 3 why peat burns
+    cue("whoosh", "@peat", 0.3, 0.12)                       # the block of peat comes up in the chapter's lead (no card)
     cue("blip", "peat.1:Much", -0.3, 0.18)
     cue("chime", "peat.1:peat", -0.15, 0.08)                # the layers light up
     cue("blip", "peat.2:dead", -0.3, 0.16)
@@ -119,6 +127,7 @@ def cues(cue, series):
     cue("blip", "peat.6:knee", -0.3, 0.16)
     cue("water", "peat.7:Kept", 0.05, 0.06, ln=2.4, fout=0.6)      # the water back up
     # 4 can a bad season be seen coming?
+    cue("whoosh", "@ahead", 0.3, 0.12)                      # the map comes up in the chapter's lead (no card)
     cue("blip", "ahead.1:The", -0.3, 0.18)
     cue("blip", "ahead.2:first", -0.2, 0.18)
     for w in ("On", "By", "and"):
@@ -143,6 +152,7 @@ def cues(cue, series):
     cue("tick", "ahead.8:week", -0.2, TICK)              # a week's ruler
     cue("thud", "ahead.8:calendar", -0.2, 0.14)          # over all province-seasons: not a week
     # 5 who is burning?
+    cue("whoosh", "@who", 0.3, 0.12)                        # the night map comes up in the chapter's lead (no card)
     cue("blip", "who.1:who", -0.2, 0.18)
     cue("thud", "who.1:Satellites", -0.2, 0.2)
     cue("sonar", "who.2:kilometre", -0.3, 0.12)
@@ -159,8 +169,7 @@ def cues(cue, series):
         cue("laser-zap", "who.7:" + w, -0.25, 0.12)
         cue("laser-zap", "who.7:" + w, 0.15, 0.12)
     cue("thud", "who.8:So", -0.1, 0.2)
-    for w in ("where", "kind", "Not"):
-        cue("blip", "who.9:" + w, -0.1, 0.16)
+    # (who.9: the three ticks and the cross it had are gone; its words come in over the map, quietly)
     # 6 didn't they fix this after 2015?
     cue("thud", "stop.1:Not", -0.3, 0.2)
     cue("blip", "stop.2", -0.2, 0.16)

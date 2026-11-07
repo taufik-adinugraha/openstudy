@@ -241,15 +241,17 @@
   }
   }
 
-  // ═════════════ 3 · why peat burns ═════════════
+  // ═════════════ 3 · why peat burns (one world, not slides: restyled 7 November 2026) ═════════════
+  // No chapter card: the block of peat comes up in the chapter's lead and the question is set big over it. No headline, tag or
+  // number cards: the voice carries the words; each label is pinned to what it names; counts as in chapter 2
   {
     // peatland in 3D: a block of swamp forest cut open, its peat in layers over grey clay, the water up at the surface; the camera comes
     // round it, and on "peat" the layers light up. peat.2: the same ground long before, a little peat under standing water; dead leaves
     // drop in and it piles up, layer on layer, as the line is said; on "water" the soaked peat shows
-    const t0 = at("peat.1", -0.5), t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "water", -0.3);
+    const t0 = END("season") + 0.3, t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "water", -0.3), tM = word("peat.1", "Much", -0.25), tDe = word("peat.2", "dead", -0.3);
     burnRnd(408);
     const P = peatU({ wet: 0.3 }, t0, t1 + 0.1), m = scene(t0, t1);
-    shot(t0, t1, { tx: 0.5, ty: 2.4, tz: 0, dist: 25, az: -36, el: 23, shiftX: 0.21, shiftY: 0.04 }, { fin: 0.7, fout: 0.45 });
+    shot(t0, t1, { tx: 0.5, ty: 2.4, tz: 0, dist: 26.5, az: -44, el: 25, shiftX: 0.21, shiftY: 0.04 }, { fin: 1.0, fout: 0.45 });
     move(t0, t2 - t0 - 0.3, { az: -20, el: 17, dist: 23 });
     tl.to(P, { hl: 1, duration: 0.5, ease: "sine.out" }, tP);
     tl.to(P, { hl: 0.3, duration: 0.55 }, tP + 0.75);              // (done before peat.2 resets it)
@@ -258,13 +260,15 @@
     // peat.2, after a short dip: the same ground long before
     tl.to(U, { on: 0, duration: 0.22, ease: "sine.in" }, t2 - 0.22);
     tl.set(P, { build: 0.3, pond: 0.16, fall: 1, hl: 0, wet: 0.35 }, t2);
-    tl.set(U, { tx: -0.3, ty: 2.1, dist: 21, az: -8, el: 10, shiftX: 0.21, shiftY: 0.03 }, t2);
+    tl.set(U, { tx: -0.3, ty: 2.1, dist: 21, az: -8, el: 10, shiftX: 0.04, shiftY: 0.03 }, t2);
     tl.to(U, { on: 1, duration: 0.3, ease: "sine.out" }, t2);
     tl.to(P, { build: 1, duration: t1 - t2 - 0.5, ease: "sine.inOut" }, t2 + 0.2);
     move(t2 + 0.3, t1 - t2 - 0.6, { az: -16, el: 13, dist: 21.5, ty: 2.4 });
     tl.to(P, { wet: 1, duration: 0.6 }, tWa);
-    ask(m, "Why does it burn so hard, and for so long?", "Much of it burns on peat.", LX, 140, t0 + 0.2, word("peat.1", "Much", -0.3), null, { w: 700, cls: "hot" });
-    tag(m, "Peat", "Soil made of dead plants that never rotted, because they lay under water", LX, 400, word("peat.2", "dead", -0.3), null, { w: 600, cls: "amber" });
+    panel(t0, t2);
+    kinPart(m, "peat.1", 0, 11, { x: LX, y: 250, w: 780, size: 66, cls: "quote", em: ["hard", "long"], out: tM });
+    kinPart(m, "peat.1", 11, 16, { x: LX, y: 330, w: 780, size: 66, cls: "quote", em: ["peat"], out: t2 - 0.1 });
+    spot("Dead plants<em>that never rotted: they lay under water</em>", -4.3, 1.15, 2.22, tDe, t1 - 0.2, { w: 360 });
     src(t0, t1, "Illustration");
   }
   {
@@ -274,22 +278,24 @@
     tl.set(RL.sparks, { k: 0, n: 0 }, t0 - 0.05);
     tl.set(RL.overlay, { a: "t-peat", b: "t-peat", box: D.peat_box, k: 0, wipe: 1, dark: 0.15, rep: 0 }, t0 - 0.05);
     tl.to(RL.overlay, { k: 1.3, duration: 1.2, ease: "sine.inOut" }, word("peat.3", "covers", -0.2));
-    tl.fromTo(RL, { camAlt: 13 }, { camAlt: 12.2, duration: tS - t0, ease: "sine.inOut", immediateRender: false }, t0);
+    tl.fromTo(RL, { camAlt: 13.4, camLon: WEST.camLon - 0.8 }, { camAlt: 12.2, camLon: WEST.camLon + 0.6, duration: tS - t0, ease: "sine.inOut", immediateRender: false }, t0);
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, tS - 0.2); reliefOff(tS + 0.2);
     const m = scene(t0, tS);
-    hero(m, LX, 170, pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "%", { pre: "Peat's share of the land in this study", sub: "the range: three different peat maps", size: 110, color: "hot", w: 760 }, word("peat.3", "12", -0.3), null);
+    on(counter1(m, "", pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "%", "of the land in this study is peat: the range of three peat maps", LX, 150), word("peat.3", "12", -0.3), tS - 0.1, { in: 0.3, y: 10 });
     src(t0, tS, "Lit: every square with any peat, " + F("peat_cells") + " of " + nf(F("land_cells")) + "; peat fills only part of most of them · PEATGRIDS (Widyastuti et al. 2025), CC BY 4.0 · relief: ETOPO 2022");
   }
   {
     // seven equal pieces; a hundred sparks fall one by one: about half on the one piece of peat
     const tS = word("peat.3", "Picture", -0.3), t1 = at("peat.5", -0.3), g = layer(tS, t1, "push"), m = scene(tS, t1, "push"), tF = word("peat.3", "one", -0.3), tD = word("peat.4", "drop", -0.1), tE = word("peat.4", "other", 0.6), tH = word("peat.4", "46", -0.2);
-    tag(m, "", "The land in this study, cut into seven equal pieces", LX, 104, tS + 0.1, null, { w: 1100 });
+    gsap.set(g, { y: -110 });                                     // (the picture higher in the frame, now it has no number card above it)
+    V.drift(g, tS, t1, 960, 420);
+    say(g, LX, PY + PH + PD + 34, "The land in this study, in seven equal pieces", "small-c", "start", tS + 0.3);
     for (let i = 0; i < 7; i++) on(block(g, pieceX(i), PY, PW, PH, "earth", { depth: PD }), tS + 0.2 + i * 0.14, null, { y: 18, in: 0.4 });
     on(block(g, pieceX(0), PY, PW, PH, "peat", { depth: PD }), tF, null, { in: 0.4 });
     say(g, pieceX(0) + PW / 2, PY + PH / 2 + 12, "Peat", "lbl2 ink", "middle", tF + 0.1);
     const NP = Math.round(((F("peat_det_lo") + F("peat_det_hi")) / 2) * 100), order = []; for (let i = 0; i < 100; i++) order.push(i < NP ? 1 : 0);   // the middle of the three peat maps' range
     for (let i = 99; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), tt = order[i]; order[i] = order[j]; order[j] = tt; }
-    const yL = 742, xR0 = 470, cL = T(g, pieceX(0), yL, "0", "big-c hot"), cR = T(g, xR0, yL, "0", "big-c soft");
+    const yL = 828, xR0 = 470, cL = T(g, pieceX(0), yL, "0", "big-c hot"), cR = T(g, xR0, yL, "0", "big-c soft");
     on(cL, tD, null, { in: 0.3 }); on(cR, tD, null, { in: 0.3 });
     say(g, pieceX(0), yL + 42, "on the one piece of peat", "small-c", "start", tD + 0.1); say(g, xR0, yL + 42, "on the other six pieces", "small-c", "start", tD + 0.1);
     // the sparks pile up on the piece they land on, so the height of each pile is its share: 8 to a row
@@ -297,9 +303,11 @@
     order.forEach((isPeat, i) => { const t = tD + (i / 100) * (tE - tD), pi = isPeat ? 0 : 1 + (nR % 6), [x, y] = slot(pi), c = svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 10, class: "sparkdot" }, g);
       tl.fromTo(c, { autoAlpha: 0, y: -(y - 350) }, { autoAlpha: 1, y: 0, duration: 0.36, ease: "power2.in" }, t);
       if (isPeat) { nL++; tl.set(cL, { textContent: String(nL) }, t + 0.36); } else { nR++; tl.set(cR, { textContent: String(nR) }, t + 0.36); } });
-    hero(m, LX, 150, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + " percent", { pre: "Fire detections since 2012, on that one piece of peat", sub: "on " + pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "% of the land", size: 84, color: "hot", w: 760 }, tH, null);
-    tag(m, "", "The other six pieces share the rest", 950, 230, word("peat.4", "other", -0.2), null, { w: 800 });
-    tag(m, "", "<em>Drawn at " + NP + "%. Three peat maps give " + pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "%</em>", 880, 720, tH + 0.4, null, { w: 920 });
+    const topOf = (n) => PY - PD / 2 - 14 - Math.floor((n - 1) / per) * sp;                 // the top of a pile of n
+    say(g, pieceX(0), topOf(NP) - 74, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + " percent", "gap-lab hot", "start", tH);
+    say(g, pieceX(0), topOf(NP) - 40, "of the fire detections since 2012", "small-c", "start", tH + 0.2);
+    say(g, pieceX(1) + 36, topOf(Math.ceil((100 - NP) / 6)) - 40, "The other six pieces share the rest", "small-c", "start", word("peat.4", "other", -0.2));
+    say(g, 960, yL + 84, "Drawn at " + NP + "%. Three peat maps give " + pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "%", "small-c", "start", tH + 0.4);
     src(tS, t1, "The study's own count: NASA FIRMS · three peat maps: the Forestry Ministry's peat units, Global Forest Watch, PEATGRIDS");
   }
   {
@@ -311,8 +319,7 @@
       tN = word("peat.6", "0.4", -0.3), tWt = word("peat.6", "water", -0.2), m = scene(t0, t1, "push");
     burnRnd(408 + 24);
     const P = peatU({ wet: 0.45 }, t0, t1 + 0.1), top = PEAT0.h, LW = PEAT0.cx - PEAT0.cw / 2 - 0.16;
-    panel(t0, t1);
-    shot(t0, t1, { tx: 0.6, ty: 2.3, tz: 0, dist: 23.5, az: -26, el: 20, shiftX: 0.21, shiftY: 0.03 }, { fin: 0.6, fout: 0.45 });
+    shot(t0, t1, { tx: 0.6, ty: 2.3, tz: 0, dist: 23.5, az: -26, el: 20, shiftX: 0.04, shiftY: 0.03 }, { fin: 0.6, fout: 0.45 });
     move(t0, tC - t0 - 0.1, { az: -18, dist: 22.5 });
     tl.to(P, { canal: 1, duration: 1.1, ease: "power2.inOut" }, tC);
     move(tC, 1.7, { az: 10, el: 25, tx: 1.1, dist: 20.5 });
@@ -326,32 +333,24 @@
     spot("Canal", PEAT0.cx + 0.6, top + 0.05, 2.2, tC + 0.8, tL + 1.6, { w: 200 });
     spot("Water table", -4.3, top - 0.84, 2.22, tL + 1.5, tR - 0.1, { w: 260 });
     spot("Dry peat", -4.3, top - 0.3, 2.22, tD + 0.5, tR - 0.1, { w: 220 });
-    spot("Fire, under the surface", -1.9, top - 0.45, 2.22, tB + 0.6, tR - 0.1, { w: 340, cls: "hotspot" });
+    spot("Fire, under the surface<em>out of sight, for weeks or even months</em>", -1.9, top - 0.45, 2.22, tB + 0.6, tR - 0.1, { w: 380, cls: "hotspot" });
     // peat.6: the law, on a staff at the canal's edge
     tl.to(P, { fire: 0.3, smoke: 0.15, duration: 1.2 }, tR);
     move(tR, 1.8, { tx: 0.9, ty: 2.3, dist: 13.5, az: 4, el: 7 });
     tl.to(P, { staff: 1, duration: 0.7, ease: "power2.out" }, tLaw);
     tl.to(P, { law: 1, duration: 0.5 }, tN);
-    spot(F("wt_limit").toFixed(1) + " m below the surface", LW + 0.08, top - F("wt_limit"), 2.25, tN + 0.2, t1 - 0.1, { w: 330 });
-    spot("The water: deeper than that", LW + 0.08, top - 1.53, 2.25, tWt, t1 - 0.1, { w: 360 });
-    headline(m, "Normally, peat is *too wet* for fire to spread underground", LX, 124, { w: 680, size: 48, accent: "#7FD4F0", step: 0.05 }, t0 + 0.2, tR);
-    tag(m, "", "Canals drain it, and the water drops", LX, 320, tC, tR, { w: 660 });
-    tag(m, "", "Dry peat can burn underground, out of sight, for weeks or even months", LX, 420, tD, tR, { w: 660, cls: "amber" });
+    spot("<small>The law, since 2014</small>" + F("wt_limit").toFixed(1) + " m below the surface<em>about knee deep</em>", LW + 0.08, top - F("wt_limit"), 2.25, tN + 0.2, t1 - 0.1, { w: 360 });
+    spot("The water: deeper than that<em>counted as damaged peat</em>", LW + 0.08, top - 1.53, 2.25, tWt, t1 - 0.1, { w: 440 });
     src(t0, tR, "Illustration · NASA Science, 2026 · Nikonovas et al. 2020");
-    tag(m, "", "Since 2014, Indonesian law on planted peat", LX, 120, tR + 0.1, null, { w: 720 });
-    hero(m, LX, 190, F("wt_limit").toFixed(1) + " metres", { pre: "Water deeper than this below the surface", sub: "counts as damaged peat", size: 96, color: "cy", w: 720 }, word("peat.6", "0.4", -0.4), null);
-    means(m, "About knee deep", LX, 470, word("peat.6", "knee", -0.3), null, { w: 660, kicker: "That's" });
     src(tR, t1, "Illustration · Government Regulation 71/2014");
   }
   {
     const { t0, t1 } = inShort("peat.7", { em: ["but", "wet,"], w: 830 });
-    const tK = word("peat.7", "Kept", -0.35), g = layer(t0, tK + 0.15, "cut"), x0 = 1040, w = 104, y = 420, h = 92;
-    for (let i = 0; i < 7; i++) on(block(g, x0 + i * (w + 8), y, w, h, i ? "earth" : "peat", { depth: 12 }), t0 + 0.3 + i * 0.05, null, { in: 0.3 });
-    { const NP = Math.round(((F("peat_det_lo") + F("peat_det_hi")) / 2) * 100), fill = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 100; i++) { const pi = i < NP ? 0 : 1 + ((i - NP) % 6), k = fill[pi]++, cx = x0 + pi * (w + 8) + 12 + (k % 8) * 12, cy = y - 22 - Math.floor(k / 8) * 12; on(svgEl("circle", { cx, cy, r: 4.8, class: "sparkdot" }, g), t0 + 0.7 + i * 0.012, null, { in: 0.2 }); } }
-    say(g, x0, y + h + 44, pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "% of the land", "small-c", "start", t0 + 0.6); say(g, x0, y + h + 78, pc(F("peat_det_lo")) + " to " + pc(F("peat_det_hi")) + "% of the fire detections", "small-c", "start", t0 + 1.1);
-    // "Kept wet": the drained block again, its water rising back to the surface and the top wet again
-    const P = peatU({ canal: 1, table: 0.8, drop: 1.6, dry: 1, wet: 0.8 }, tK, t1 + 0.1);
-    shot(tK, t1, { tx: 0.7, ty: 2.4, tz: 0, dist: 23, az: -22, el: 18, shiftX: 0.22, shiftY: 0.03 }, { fin: 0.6, fout: 0.5 });
-    move(tK, t1 - tK, { az: -9, dist: 22 });
-    tl.to(P, { table: 0.02, drop: 0.12, dry: 0, duration: 2.4, ease: "power2.inOut" }, tK + 0.4);
+    const tK = word("peat.7", "Kept", -0.35);
+    // the drained block, dry and smouldering, behind the words; "Kept wet": its water rises back to the surface and the fire goes out
+    panel(t0, t1);
+    const P = peatU({ canal: 1, table: 0.8, drop: 1.6, dry: 1, wet: 0.8, fire: 0.8, fx0: -2.8, fx: -1.4, smoke: 0.6 }, t0, t1 + 0.1);
+    shot(t0, t1, { tx: 0.7, ty: 2.4, tz: 0, dist: 23, az: -28, el: 18, shiftX: 0.22, shiftY: 0.03 }, { fin: 0.7, fout: 0.5 });
+    move(t0, t1 - t0, { az: -9, dist: 21.5 });
+    tl.to(P, { table: 0.02, drop: 0.12, dry: 0, fire: 0, smoke: 0, duration: 2.4, ease: "power2.inOut" }, tK + 0.4);
   }
