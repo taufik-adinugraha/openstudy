@@ -104,8 +104,15 @@ LOCATIONS = (
 
 PASS = {"pass", "passed", "ok", "true", "yes"}
 FAIL = {"fail", "failed", "false", "no"}
-PENDING = {"pending", "deferred", "undecided", "not_run", "not evaluated", "not_evaluated",
-           "skipped", "n/a", "na", "none", ""}
+PENDING = {"pending", "deferred", "undecided", "not_run", "not run", "not evaluated", "not_evaluated",
+           "not_testable", "not testable", "skipped", "n/a", "na", "none", ""}
+# A case's checks written down AFTER its first freeze, in a later spec, live beside the first
+# record rather than inside it: el-nino-rice's October 2026 spec (E-1a, E-1b, E-3 in 2024 and in
+# 2027, E-4) is exported to web/src/data/revamp/checks.json under "new", keyed by id, each with
+# its status and, for the ones still waiting, the month its data is expected. They are counted
+# WITH the case's canonical record (the owner, 7 November 2026), never instead of it, and they
+# do not enter the consistency comparison between the first spec's records.
+AMENDMENTS = ("web/src/data/revamp/checks.json",)
 # A fourth state, and a real one. poverty-map's G-F2 is a DISCLOSURE gate: "satisfied by
 # measuring and publishing both sides, and a red value below is a finding, not a gate
 # failure." Folding it into pass would overstate the threshold checks; folding it into
@@ -241,12 +248,52 @@ def case_report(case: str) -> dict:
     # export is sometimes a subset of what the pipeline computed.
     best = max(per_record, key=lambda r: len(per_record[r]["verdicts"])) if per_record else None
     tallies = {c for c in counts.values()}
+    # Checks written down in a later spec (AMENDMENTS): counted with the canonical record. An
+    # id already in the canonical record is a disagreement, not an addition.
+    amended: dict[str, str] = {}
+    expected: dict[str, str] = {}
+    for rel in AMENDMENTS:
+        f = d / rel
+        if not f.exists():
+            continue
+        try:
+            doc = json.loads(f.read_text())
+        except Exception:
+            continue
+        new = doc.get("new") if isinstance(doc, dict) else None
+        if not isinstance(new, dict) or not new:
+            continue
+        for gid, row in new.items():
+            if not isinstance(row, dict):
+                raise Unreadable(f"{rel}: new.{gid} is not an object")
+            if best and gid in per_record[best]["verdicts"]:
+                raise Unreadable(f"{rel}: {gid} is already in {best}")
+            try:
+                v = verdict_of(f"new.{gid}", row)
+            except Unreadable:
+                # another case's "new" block carries outcome sentences, not verdict words (forest-watch's
+                # L-3 says why a share rose): evidence beside the checks, reported and not counted
+                per_record.setdefault(f"{rel}:new", {"verdicts": {}, "evidence": []})["evidence"].append(gid)
+                continue
+            amended[str(gid)] = v
+            if v == "pending" and row.get("expected"):
+                expected[str(gid)] = str(row["expected"])
+    verdicts = {**(per_record[best]["verdicts"] if best else {}), **amended}
+    if amended and best:
+        n, fl, pd, ds = counts[best]
+        counts[f"{best} + {AMENDMENTS[0]}:new"] = (n + len(amended),
+                                                   fl + sum(1 for s in amended.values() if s == "fail"),
+                                                   pd + sum(1 for s in amended.values() if s == "pending"),
+                                                   ds + sum(1 for s in amended.values() if s == "disclosed"))
+        best = f"{best} + {AMENDMENTS[0]}:new"
     return {
         "case": case,
         "records": counts,
         "evidence": {r: x["evidence"] for r, x in per_record.items() if x["evidence"]},
         "canonical": best,
-        "verdicts": per_record[best]["verdicts"] if best else {},
+        "verdicts": verdicts,
+        "amended": amended,
+        "pending_expected": expected,
         "consistent": len(tallies) <= 1,
     }
 
@@ -272,6 +319,9 @@ def build() -> dict:
             continue
         n, fl, pd, ds = r["records"][r["canonical"]]
         out[case] = {"checks": n, "failed": fl, "pending": pd, "disclosed": ds}
+        if r.get("pending_expected"):
+            # the checks still waiting for their data, with the month each is expected (YYYY-MM)
+            out[case]["pending_expected"] = r["pending_expected"]
         total += n; failed += fl; pending += pd; disclosed += ds
         listed.append(case)
         if not r["consistent"]:

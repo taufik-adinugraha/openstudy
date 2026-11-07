@@ -138,6 +138,12 @@ DECISIONS = [
              "onset is either dated or known to be more than 10 days after the call; 'within 10 days' means an "
              "absolute difference of at most 10 calendar days. If fewer than 60 regencies are scorable on 30 April "
              "2027, the check is not testable."},
+    {"id": "D19", "date": "2026-10-26", "applies": ["G-R10"],
+     "text": "The daily check ended on 26 October 2026, when the owner ended all periodic data collection (the El "
+             "Niño and rice case's spec, Amendment 1). Its last run was on 20 October 2026, before Java's rains "
+             "began, with one regency called (Kota Bogor, 15 October 2026). No further call will be logged, so the "
+             "60 scorable regencies the rule needs cannot be reached: the check is not testable from that date, and "
+             "is recorded so without waiting for 30 April 2027. The rule, its pass marks and the one call stand."},
     {"id": "D17", "date": "2026-09-25", "applies": ["G-R1"],
      "text": "Viet Nam's southern station states one date for Nam Bo only in some years. A row counts when it "
              "declares the season for Nam Bo as a whole or for Tay Nam Bo (the Mekong Delta itself); statements for "
@@ -1181,17 +1187,24 @@ def g_r10() -> dict:
     score = live.score(calls)
     n_scorable = int(score["scorable"].sum()) if len(score) else 0
     today = dt.date.today()
+    # D19: the daily check ended on 26 October 2026 with one call logged; no further call can be logged, so
+    # fewer than the 60 regencies the rule needs will ever be scorable, and the check is not testable from
+    # that date (the same outcome the rule gives on 30 April 2027, reached earlier by that dated decision)
+    ended = next((d["date"] for d in DECISIONS if d["id"] == "D19"), None)
+    now_f = DATA / "live" / "java_now.json"                       # the live log's own last record
+    last_run = (json.loads(now_f.read_text()).get("run") or "")[:10] if now_f.exists() else None
     if n_scorable >= th["min_regencies"]:
         within = score.loc[score["scorable"], "within"].mean()
         outcome = ("agrees" if within >= th["agree_share"] else "disagrees" if within < th["disagree_share"]
                    else "inconclusive")
-    elif today > dt.date(2027, 4, 30):
+    elif today > dt.date(2027, 4, 30) or (ended and int(len(calls)) < th["min_regencies"]):
         outcome, within = "not_testable", None
     else:
         outcome, within = "pending", None
     return record("G-R10", {"outcome": outcome, "calls": int(len(calls)), "scorable": n_scorable,
                             "share_within": within, "min_regencies": th["min_regencies"],
                             "deadline": "2027-04-30", "log": "data/live/first_calls.csv",
+                            "ended": ended, "last_run": last_run if ended else None,
                             "scores": score.to_dict("records") if len(score) else []})
 
 
