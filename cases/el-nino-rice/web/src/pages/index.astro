@@ -52,7 +52,7 @@ const pctOf = (share, d = 0) => `${f(share * 100, d)}%`;
 const sign = (v, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${f(Math.abs(v), d)}`;
 // "about three times" when a ratio is within a quarter of a whole number, else the number
 const timesSaid = (k) => (Math.abs(k - Math.round(k)) <= 0.25 ? `about ${word(Math.round(k))} times` : `${f(k, 1)} times`);
-const fracSaid = (r) => `${pctOf(r)} of`;           // a share said as a percentage, never a fraction (the owner, 6 November 2026)
+const fracSaid = (r) => pctOf(r);                    // a share said as a percentage ("57% as much"), never a fraction (the owner, 6 November 2026)
 const rp = (v) => `Rp${int(v)}`;
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -496,7 +496,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
           {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}{" "}<a class="cite" href={F("bps_ksa").url} title={F("bps_ksa").source}>BPS</a></>}</p>}
         {ja26 && ja25 && <p>This year so far: January–August 2026 was level with 2025 ({sign((ja26 / ja25 - 1) * 100, 2)}%).{F("bps_sep_2026_release") && <> Then the first month of this season's
-          dry spell came in short: {F("bps_sep_2026_release").claim.charAt(0).toLowerCase() + F("bps_sep_2026_release").claim.slice(1)} <a class="cite" href={F("bps_sep_2026_release").url} title={F("bps_sep_2026_release").source}>BPS, {said(F("bps_sep_2026_release").source_date)}</a></>}{octNov26 && octNov25 && <> BPS's projection for
+          dry spell came in short. {F("bps_sep_2026_release").claim} <a class="cite" href={F("bps_sep_2026_release").url} title={F("bps_sep_2026_release").source}>BPS, {said(F("bps_sep_2026_release").source_date)}</a></>}{octNov26 && octNov25 && <> BPS's projection for
           October–November, published on {said(F("bps_potential_2026").source_date)}, is {f(Math.abs(octNov26 / octNov25 - 1) * 100, 0)}% {octNov26 < octNov25 ? "below" : "above"} the same months of 2025. <a class="cite" href={F("bps_potential_2026").url} title={F("bps_potential_2026").source}>BPS</a></>}</p>}
         <h3>2027: scenarios, not a prediction</h3>
         <p>The harvest this season's rains will shape comes in January–April {SC.from_year + 1}. We built a forecast for it, and it failed its own test, so the
