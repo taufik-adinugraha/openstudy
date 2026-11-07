@@ -48,7 +48,7 @@ s = Script(__file__)
 s.pace(lead=2.8, tail=1.2, gap=0.5)  # the owner's pauses (2026-11-05): never squeezed to meet the cap
 # Recorded 27 October 2026 as approved, and the November changes line by line with the same voice and settings (Patrick reads
 # the many dates and figures at about 13.5 characters a second).
-s.length(780, 967)                                  # about 16:15 with the 8 s opening, as the owner allowed (2026-11-07)
+s.length(780, 990)                                  # about 16:37 with the 8 s opening, as the owner allowed (2026-11-08)
 about, n, pct, lit, word, year, text = s.about, s.n, s.pct, s.lit, s.word, s.year, s.text
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

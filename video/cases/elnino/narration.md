@@ -384,4 +384,4 @@ Chapter runs 15:38.5 to 16:29.3.
 - space.4: warning: a month: fine for a dated fact, not as a stand-in for a season: December
 - you.2: warning: a month: fine for a dated fact, not as a stand-in for a season: September
 - close.2: warning: a month: fine for a dated fact, not as a stand-in for a season: June
-- video: ERROR: estimated 16:29, over the limit of 16:07
+- video: warning: estimated 16:29, past the aim of 13:00
