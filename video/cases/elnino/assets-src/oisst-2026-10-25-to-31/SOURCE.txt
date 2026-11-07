@@ -1,0 +1,11 @@
+NOAA OISST v2.1 (AVHRR-only), daily sea surface temperature anomalies and sea ice concentration, 25 to 31 October 2026, PRELIMINARY
+(the 7 days centred on 28 October 2026, the latest week on NOAA's traditional weekly Nino 3.4 index when the case's records were
+refreshed: figures.json weekly_d). NCEI's final files ended on 22 October 2026 when fetched, so these are the near-real-time files.
+
+Fetched 2026-11-07 with curl's own default user agent (and -g, so curl leaves the brackets alone) from NOAA CoastWatch ERDDAP
+(dataset ncdcOisst21NrtAgg_LonPM180): the query is in url.txt.
+File: oisst-v21-anom-ice-20261025-20261031-prelim.nc (NetCDF-3, 7 x 720 x 1440, 0.25 degree, longitude -180..180).
+Anomalies are against the 1971-2000 climatology (the dataset's own metadata: "Climatology is based on 1971-2000 OI.v2 SST").
+Data: NOAA NCEI, https://doi.org/10.25921/RE9P-PT57 (US government work, public domain).
+Check (prep_sst.py): the 7-day mean over the Nino 3.4 box (5S-5N, 170W-120W, cos-latitude weighted) is +3.60 C on this base; CPC's
+weekly index for the week of 28 October 2026 is +3.4 C (1991-2020 base). visuals.py asserts they agree within 0.45 C.

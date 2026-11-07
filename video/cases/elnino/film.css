@@ -1,0 +1,86 @@
+/* The El Niño video's own rules, added after the kit's (kit/engine/style.css). Restyled November 2026 after the fire video: one moving
+   world per chapter, no chapter strip or progress line, counts instead of cards, quiet notes, labels pinned to what they name. */
+#chapter, #progress { display: none !important; }
+:root { --green: var(--good); --coral: var(--bad); }
+
+/* credits and small words on pictures */
+#fx text.credit-svg { fill: #A3B2C4; paint-order: stroke; stroke: rgba(4, 8, 14, 0.8); stroke-width: 4px; stroke-linejoin: round; }
+#end .credits { color: #A3B2C4; top: 930px; font-size: 19px; line-height: 1.38; }
+/* subtitles stay readable over clouds and the Earth's limb, and do not hop when a 3D world comes on */
+.sub { text-shadow: 0 0 3px rgba(2, 5, 10, 0.98), 0 0 10px rgba(2, 5, 10, 0.95), 0 2px 22px rgba(2, 5, 10, 0.9); }
+:root.on3d .sub { padding: 0; width: auto; margin: 0; }
+
+/* words set big as they are said; a section's conclusion, with a short line of the chapter's colour and a small kicker */
+.kin span.em { color: #FFB27A; }
+.kin.short { line-height: 1.12; text-wrap: pretty; text-shadow: 0 2px 18px rgba(3, 6, 10, 0.85); }
+.kin.short::before { content: ""; display: block; width: 72px; height: 5px; margin-bottom: 26px; background: var(--accent); border-radius: 3px; }
+.kin.short span:nth-of-type(-n+2) { font-family: var(--sans); font-size: 24px; font-weight: 700; font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); line-height: 1.9; }
+.kin.short span.em { color: var(--accent); }
+.kin.quote { line-height: 1.14; text-wrap: pretty; text-shadow: 0 2px 18px rgba(3, 6, 10, 0.85); }
+.kin { text-shadow: 0 2px 18px rgba(3, 6, 10, 0.85); }
+.qkick { font-family: var(--sans); font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #FFD9B0; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9); }
+.qkick.cy { color: #A8E8FF; }
+/* a caveat or a note said on screen only: quiet text beside the picture, no box */
+.note { font-family: var(--sans); font-size: 22px; font-weight: 500; line-height: 1.38; color: #C9D6E3; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); visibility: hidden; opacity: 0; }
+.note em { font-style: normal; color: #FFD9B0; }
+.note b { color: #FFE6CC; }
+/* the three questions the opening promises to answer */
+.promise-q { font-family: var(--serif); font-size: 44px; line-height: 1.2; color: var(--ink); text-shadow: 0 2px 14px rgba(3, 6, 10, 0.9); }
+.promise-q::before { content: ""; display: inline-block; width: 12px; height: 12px; margin: 0 18px 6px 0; border-radius: 50%; background: #FFD27A; box-shadow: 0 0 12px 3px rgba(255, 190, 90, 0.6); }
+
+/* counts that roll up, as wide as their words */
+.cnt { color: var(--ink); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85); width: fit-content !important; max-width: 860px; }
+.cnt .cnt-n { font-family: var(--sans); font-size: 86px; font-weight: 700; line-height: 1.02; color: #FFB27A; font-variant-numeric: tabular-nums; }
+.cnt .cnt-c { font-family: var(--sans); font-size: 24px; color: #C9D6E3; }
+.cnt.sm .cnt-n { font-size: 64px; }
+.cnt.cy .cnt-n { color: #7FD8FF; } .cnt.bad .cnt-n { color: #FF9A88; } .cnt.good .cnt-n { color: #8FE0A8; } .cnt.gold .cnt-n { color: #FFD27A; }
+.datestamp { font-family: var(--sans); font-size: 30px; font-weight: 700; color: #FFE6CC; letter-spacing: 0.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9); font-variant-numeric: tabular-nums; }
+
+/* labels pinned to a place (relief, globe) or a thing (studio) */
+.lab3d.place { font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.22; text-shadow: 0 2px 14px rgba(4, 8, 14, 0.95), 0 0 4px rgba(4, 8, 14, 0.9); }
+.lab3d.place small { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+.lab3d.place b { color: #FFB27A; font-weight: 700; }
+.lab3d.place em { display: block; font-style: normal; font-size: 21px; font-weight: 500; color: #C9D6E3; margin-top: 2px; }
+.lab3d.place::before { content: ""; position: absolute; left: -22px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: #FFD27A; box-shadow: 0 0 12px 3px rgba(255, 190, 90, 0.7); }
+.lab3d.place.cyspot { color: #BDEFFF; } .lab3d.place.cyspot::before { background: #7FD8FF; box-shadow: 0 0 12px 3px rgba(127, 216, 255, 0.7); }
+.lab3d.place.rt { text-align: right; } .lab3d.place.rt::before { left: auto; right: -22px; }
+.lab3d.place.mid { text-align: center; } .lab3d.place.nodot::before { display: none; }
+.lab3d.lab34 { font-size: 32px; font-weight: 700; } .lab3d.lab34 em { font-size: 22px; }
+.lab3d.lab34.hot { color: #FFB27A; } .lab3d.lab34.cy { color: #7FD8FF; } .lab3d.lab34.soft { color: #C9D6E3; font-weight: 600; }
+.lab3d.val { font-size: 40px; font-weight: 700; color: #FFE6CC; } .lab3d.val.hot { color: #FFB27A; } .lab3d.val.cy { color: #7FD8FF; }
+.lab3d.val em { font-size: 21px; color: #C9D6E3; font-weight: 500; }
+.lab3d.qmark { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; color: rgba(255, 214, 170, 0.92); text-shadow: 0 0 24px rgba(255, 150, 60, 0.55), 0 2px 10px rgba(0, 0, 0, 0.8); }
+.lab3d.side-r { text-align: right; }
+
+/* lines and ribbons drawn in 2D */
+#fx path.ntp-line { fill: none; stroke: #FFB27A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(255, 140, 60, 0.55)); }
+#fx path.line-a { fill: none; stroke: #FFB27A; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255, 140, 60, 0.5)); }
+#fx path.line-b { fill: none; stroke: #7FD8FF; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(127, 216, 255, 0.45)); }
+#fx path.area-gap { fill: rgba(255, 210, 122, 0.10); }
+#fx line.axis { stroke: rgba(201, 214, 227, 0.32); stroke-width: 2; }
+#fx line.grid { stroke: rgba(201, 214, 227, 0.12); stroke-width: 1.5; }
+#fx line.mark { stroke: rgba(255, 230, 204, 0.55); stroke-width: 2; stroke-dasharray: 6 6; }
+#fx line.thr { stroke: #FFE6CC; stroke-width: 3; stroke-dasharray: 10 8; }
+#fx line.rib-track { stroke: rgba(201, 214, 227, 0.38); stroke-width: 2; }
+#fx line.rib-tick { stroke: rgba(201, 214, 227, 0.55); stroke-width: 2; }
+#fx text.rib-mo { font-size: 19px; fill: #9FB0C2; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+#fx text.rib-lab { font-size: 24px; fill: #FFD9B0; font-weight: 600; }
+#fx text.rib-lab.cy { fill: #BDEFFF; }
+#fx text.rib-curt { font-size: 22px; fill: #FFE6CC; font-weight: 600; font-variant-numeric: tabular-nums; }
+#fx circle.rib-dot { fill: #FFE6CC; filter: drop-shadow(0 0 8px rgba(255, 170, 90, 0.95)); }
+#fx circle.rib-dot.cy { fill: #DFF6FF; filter: drop-shadow(0 0 8px rgba(127, 216, 255, 0.95)); }
+#fx text.rib-hot { font-size: 24px; fill: #FFB27A; font-weight: 700; }
+#fx text.rib-cy { font-size: 24px; fill: #7FD8FF; font-weight: 700; }
+#fx text.rib-soft { font-size: 22px; fill: #C9D6E3; font-weight: 500; }
+#fx path.rib-arrow { stroke: #FFB27A; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#fx rect.rib-block { fill: #7FD8FF; opacity: 0.9; } #fx rect.rib-block.hot { fill: #FF9A4A; }
+#fx text.big-v { font-size: 46px; font-weight: 700; fill: #FFE6CC; font-variant-numeric: tabular-nums; } #fx text.big-v.hot { fill: #FFB27A; } #fx text.big-v.cy { fill: #7FD8FF; }
+#fx text.tick-s { font-size: 20px; fill: #9FB2C4; font-variant-numeric: tabular-nums; }
+#fx text.tick-s.hot { fill: #FFB27A; font-weight: 700; }
+
+/* bars as solid blocks (block()): a lit front, a top and a side */
+#fx .b-floor { fill: #000; opacity: 0.42; }
+#fx .b-edge { fill: #FFF; opacity: 0.4; }
+#fx .block.ghost .b-front { fill: rgba(255, 255, 255, 0.04); stroke: rgba(201, 214, 227, 0.45); stroke-width: 1.5; stroke-dasharray: 6 5; }
+#fx .block.ghost .b-top { fill: rgba(255, 255, 255, 0.06); stroke: rgba(201, 214, 227, 0.35); stroke-width: 1; }
+#fx .block.ghost .b-side { fill: rgba(255, 255, 255, 0.03); stroke: rgba(201, 214, 227, 0.3); stroke-width: 1; }

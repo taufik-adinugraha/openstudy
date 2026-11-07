@@ -1,0 +1,9 @@
+NOAA OISST v2.1 (AVHRR-only, Final), daily sea surface temperature anomalies and sea ice concentration, 14 to 20 December 1997
+(the 7 days centred on 17 December 1997, the 1997 peak on NOAA's traditional weekly Nino 3.4 index in the case's weekly series).
+
+NOAA CoastWatch ERDDAP's aggregation held only three of these days (erddap-url-3-days-only.txt), so the seven daily files were fetched
+on 2026-11-07 with curl's own default user agent from NCEI:
+https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/199712/oisst-avhrr-v02r01.199712DD.nc
+(ncei/, NetCDF-4, 0.25 degree, longitude 0..360, rolled to -180..180 by prep_sst.py; the files' own anom and ice, unpacked with their
+scale factor). Anomalies are against the 1971-2000 climatology. Data: NOAA NCEI, https://doi.org/10.25921/RE9P-PT57 (public domain).
+Check (prep_sst.py): Nino 3.4 7-day mean +2.38 C on this base; the weekly index for 17 December 1997 is +2.3 C (1991-2020 base).

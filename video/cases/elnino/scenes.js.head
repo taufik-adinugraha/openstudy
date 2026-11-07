@@ -1,0 +1,259 @@
+/* El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late? The pictures, rebuilt in November 2026 in the fire video's
+ * style (docs/elnino-rice/video-direction-2026-11.md, section 3): one moving world per chapter, no chapter cards, headline strips, tag
+ * boxes or number cards; each chapter opens on its own picture with a quiet whoosh; its question set big as it is said (kinPart);
+ * counts that roll (counter1, roll); short kickers (.qkick); caveats as quiet notes (.note); labels pinned to what they name
+ * (place, gpl, lab, spot); real layers (NOAA's measured sea-surface anomaly on the real globe, Java's regencies on the relief, 3D
+ * columns in the studio); the brand mark in every frame (the kit's brand.bug); credits above the subtitle band (CRED1).
+ * Every scene starts and ends on a line (V.at, V.end) or a spoken word (V.word); every figure comes from figures.json (V.F) or the
+ * case's records through visuals.py (V.D). Deterministic only: no clock, no Math.random, no callbacks while seeking.
+ * Word rules: the El Niño index named wherever a value is shown; "record" only of the traditional weekly index; BMKG's figures in
+ * BMKG's words with their dates; no retail prices; never "shortage", "crisis" or "failure" about supply; the 2027 checks as dates.
+ * RELIEF COLUMNS keep the colour they were first drawn with (the fire video's rule), so the video uses one list, fixed: 0-99 the
+ * waffle's plain blocks, 100-199 the same blocks lit amber, 200-299 lit cyan.
+ */
+(function () {
+  const V = window.V, S = V.S, tl = V.tl, D = V.D, $ = V.$;
+  const { at, end, word, F, nf, scene, layer, box, T, svgEl, el, on, off, win, fade, pop, grow, draw, kinetic, addU, label3d, COL, gmod, zap3 } = V;
+  const LX = 110, RX = 1810, END = (c) => V.chap(c).end, START = (c) => V.chap(c).start;
+  const D3 = V.d3(), U = D3.studio, SP = D3.space, ST = D3.sat, RL = D3.relief;
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dayMonth = (iso) => { const [, m, d] = iso.split("-").map(Number); return d + " " + MON[m - 1]; };
+  const longDate = (iso) => dayMonth(iso) + " " + iso.slice(0, 4);
+  const monthYear = (ym) => MON[Number(ym.slice(5, 7)) - 1] + " " + ym.slice(0, 4);
+  const sgn = (x, d) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+  const pc = (x, d) => (x * 100).toFixed(d || 0);
+  // when the video was made (git, through the kit) and when its data run (the case's records): the opening and the end card
+  const ASOF = "Built " + V.month(D.asof.made) + " · data " + D.window.from + " to " + monthYear(D.window.to);
+
+  // ── grounds; no chapter cards: every chapter opens on its own picture ──
+  V.atmosphere({
+    hook: { base: ["#02040B", "#08101E"], a: "#13305E", b: "#5A2A12", motes: "star" },
+    strength: { base: ["#03060D", "#0A1424"], a: "#1A3A66", b: "#6A3416", motes: "star" },
+    reach: { base: ["#03070C", "#0B1A22"], a: "#14506A", b: "#2A4A2A", motes: "dust" },
+    harvest: { base: ["#0B0905", "#1C160A"], a: "#6A4A16", b: "#2A3A1E", motes: "dust" },
+    rains: { base: ["#03060C", "#0A1626"], a: "#1A4A7A", b: "#3A3A2A", motes: "streak" },
+    prices: { base: ["#0C0806", "#1E140C"], a: "#6A3E16", b: "#2A2A3A", motes: "dust" },
+    buffers: { base: ["#05080D", "#101820"], a: "#2A4A6A", b: "#4A3A1A", motes: "dust" },
+    who: { base: ["#0A0806", "#1A140E"], a: "#5A3A1A", b: "#1E3A2A", motes: "dust" },
+    space: { base: ["#02040A", "#060C1A"], a: "#16306A", b: "#2A1A4A", motes: "star" },
+    decades: { base: ["#04050E", "#0C1022"], a: "#2A2A6A", b: "#163A4A", motes: "star" },
+    you: { base: ["#0A0806", "#18120C"], a: "#5A3A16", b: "#163A4A", motes: "dust" },
+    close: { base: ["#02040B", "#060E20"], a: "#5A3A16", b: "#164A72", motes: "star" },
+  });
+  const ACC = { hook: "#FFB27A", strength: "#FFB27A", reach: "#7FD8FF", harvest: "#FFD27A", rains: "#7FD8FF", prices: "#FFB27A", buffers: "#9FE6C8",
+    who: "#FFB27A", space: "#7FD8FF", decades: "#B9B2FF", you: "#FFD27A", close: "#FFD27A" };
+  V.openers({}, { skip: S.chapters.map((c) => c.id) });
+  const WARM = 0xff8a3d, GOLD = 0xffc06a, STEEL = 0x9fb4cc, CYAN = 0x7fd8ff, AMBER = 0xffb547;
+
+  // ── words on screen ──
+  // where a figure comes from, small (svg, so the audit counts it as a credit)
+  const src = (t0, t1, text, o) => { o = o || {}; const g = gmod(); tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 }, t0); tl.to(g, { autoAlpha: 0, duration: 0.35 }, t1 - 0.35);
+    T(g, o.x == null ? RX : o.x, o.y || 852, text, "credit-svg", o.anchor || "end"); return g; };
+  const CRED1 = (t0, t1, text) => src(t0, t1, text, { x: LX, anchor: "start", y: 870 });          // (above the subtitles)
+  const STAMP = (parent, x, y, w) => box(parent, "datestamp", "", x, y, w || 900);
+  const counter1 = (parent, cls, num, cap, x, y) => box(parent, "cnt " + cls, '<div class="cnt-n">' + num + '</div><div class="cnt-c">' + cap + "</div>", x, y, 860);
+  // a number rolling up to its value in steps, eased, written as fmt writes it
+  const roll = (numEl, value, t0, d, fmt, from) => { const n = 24, a = from || 0; for (let k = 1; k <= n; k++) { const e = 1 - Math.pow(1 - k / n, 3);
+    tl.set(numEl, { textContent: fmt(k === n ? value : a + (value - a) * e) }, t0 + ((k - 1) / (n - 1)) * d); } };
+  // part of a line set big, each word rising as it is said (words i0 to i1 - 1); those words are not subtitled as well
+  const kkey = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const kinPart = (parent, id, i0, i1, o) => {
+    const b = box(parent, "kin " + (o.cls || ""), "", o.x, o.y, o.w); if (o.size) b.style.fontSize = o.size + "px";
+    const em = new Set((o.em || []).map(kkey)), ws = V.L[id].words.slice(i0, i1);
+    ws.forEach((w) => { const sp = el("span", em.has(kkey(w[0])) ? "em" : "", b); sp.textContent = w[0] + " ";
+      tl.fromTo(sp, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.32, ease: "power3.out" }, w[1] - 0.06); });
+    tl.set(b, { autoAlpha: 1 }, ws[0][1] - 0.1);
+    if (o.out != null) off(b, o.out, 0.45);
+    V.nosubWords(id, i0, i1);
+    return b; };
+  const widx = (id, w, nth) => { const k = kkey(w); let n = 0; const ws = V.L[id].words; for (let i = 0; i < ws.length; i++) if (kkey(ws[i][0]).startsWith(k) && ++n === (nth || 1)) return i; throw new Error("no word " + w + " in " + id); };
+  const qk = (parent, text, x, y, w, t0, t1) => { const b = box(parent, "qkick", text, x, y, w || 900); on(b, t0, t1, { in: 0.35, y: 8 }); return b; };
+  const note = (parent, html, x, y, w, t0, t1) => { const b = box(parent, "note", html, x, y, w || 640); on(b, t0, t1, { in: 0.45, y: 8 }); return b; };
+  // a dark fall-off behind the words on the left, over a picture that runs behind them
+  const DEFS = $("#fx defs");
+  const grad = (id, stops, o) => { o = o || {};
+    const g = svgEl(o.radial ? "radialGradient" : "linearGradient", o.radial ? { id } : { id, x1: 0, y1: 0, x2: o.x2 == null ? 0 : o.x2, y2: o.y2 == null ? 1 : o.y2 }, DEFS);
+    stops.forEach(([off0, c, a]) => svgEl("stop", { offset: off0, "stop-color": c, "stop-opacity": a == null ? 1 : a }, g)); };
+  grad("pp-panel", [[0, "#04070D", 0.86], [0.66, "#04070D", 0.62], [1, "#04070D", 0]], { x2: 1, y2: 0 });
+  grad("pp-low", [[0, "#04070D", 0], [0.45, "#04070D", 0.62], [1, "#04070D", 0.82]]);
+  const panel = (t0, t1, w) => svgEl("rect", { x: 0, y: 0, width: w || 1160, height: 1080, fill: "url(#pp-panel)" }, layer(t0, t1, "cut"));
+  // the last word of a section: what it comes to, said and shown word by word over the picture, and left to rest before the next
+  const inShort = (id, o) => { o = o || {};
+    const ch = V.L[id].chapter, t0 = at(id, -0.3), t1 = END(ch) + 0.1, m = scene(t0, t1, "cut");
+    panel(t0, t1, o.panel || 1220);
+    const b = kinetic(m, id, { x: LX, y: o.y == null ? 230 : o.y, w: o.w || 900, size: o.size || 60, em: o.em || [], cls: "short" });
+    b.style.setProperty("--accent", o.accent || ACC[ch]);
+    b.children[1].textContent = "short ";
+    const first = b.children[2]; first.textContent = first.textContent[0].toUpperCase() + first.textContent.slice(1);
+    b.insertBefore(document.createElement("br"), b.children[2]);
+    return { t0, t1, m }; };
+  // a 2D picture never stands still: a slow push-in and a sideways glide, strong enough to read as a camera move
+  const pan = (g, t0, t1, cx, cy, k, dx) => { gsap.set(g, { svgOrigin: cx + " " + cy });
+    tl.fromTo(g, { scale: 1, x: 0 }, { scale: k || 1.07, x: dx == null ? -36 : dx, duration: Math.max(0.5, t1 - t0), ease: "sine.inOut" }, t0); };
+  const say = (g, x, y, text, cls, anchor, t, t1) => { const e = T(g, x, y, text, cls, anchor); on(e, t, t1, { y: 8, in: 0.35 }); return e; };
+
+  // ── bars drawn in 2D as solid blocks, lit from the upper left (the electric car's style: real depth, lit faces) ──
+  const FACE = { cy: ["#8AE6F6", "#35C6E0", "#1A7F99", "#BDF2FB", "#12677D"], gas: ["#FFD998", "#FFB547", "#C47C1C", "#FFE8BF", "#99601A"],
+    steel: ["#C8D3E0", "#8FA0B4", "#566577", "#E2E9F1", "#465465"], warm: ["#FFC79A", "#FF8A3D", "#B4541C", "#FFDDBF", "#8E4214"],
+    good: ["#9FF5D2", "#5BF0B0", "#2A9A6E", "#C7F9E3", "#1F8A62"], bad: ["#FFAB9C", "#F26D5B", "#AD3D2C", "#FFCABF", "#8E3020"] };
+  const fl0 = svgEl("filter", { id: "f-floor", x: "-5%", y: "-100%", width: "110%", height: "300%" }, DEFS); svgEl("feGaussianBlur", { stdDeviation: 7 }, fl0);
+  Object.keys(FACE).forEach((k) => { const lg = svgEl("linearGradient", { id: "face-" + k, x1: 0, x2: 0, y1: 0, y2: 1 }, DEFS); [0, 1, 2].forEach((i) => svgEl("stop", { offset: i * 50 + "%", "stop-color": FACE[k][i] }, lg)); });
+  const block = (g, x, y, w, h, cls, o) => { o = o || {};
+    const Dp = o.depth == null ? Math.max(6, Math.min(16, Math.round(w * 0.26))) : o.depth, tone = FACE[cls], b = svgEl("g", { class: "block " + cls }, g);
+    if (tone) svgEl("rect", { x: x + 4, y: y + h - 3, width: w + Dp, height: Math.min(22, Math.max(8, h * 0.3)), rx: 4, class: "b-floor", filter: "url(#f-floor)" }, b);
+    const top = svgEl("path", { d: "M" + x + " " + y + "L" + (x + Dp) + " " + (y - Dp) + "H" + (x + w + Dp) + "L" + (x + w) + " " + y + "Z", class: "b-top" }, b);
+    const side = svgEl("path", { d: "M" + (x + w) + " " + y + "L" + (x + w + Dp) + " " + (y - Dp) + "V" + (y + h - Dp) + "L" + (x + w) + " " + (y + h) + "Z", class: "b-side" }, b);
+    const front = svgEl("rect", { x, y, width: w, height: h, class: "b-front" }, b);
+    if (tone) { front.setAttribute("fill", "url(#face-" + cls + ")"); top.setAttribute("fill", tone[3]); side.setAttribute("fill", tone[4]); svgEl("rect", { x, y, width: w, height: Math.max(1.5, h * 0.03), class: "b-edge" }, b); }
+    return b; };
+  const vb = (g, x, base, w, h, cls, t, d) => { const r = block(g, x, base - h, w, Math.max(2, h), cls); grow(r, x, base, t, d || 0.9, "y"); return r; };
+  const hb = (g, x0, y, w, h, cls, t, d) => { const r = block(g, x0, y, Math.max(2, w), h, cls, { depth: Math.max(6, Math.min(16, Math.round(h * 0.26))) }); grow(r, x0, y + h / 2, t, d || 0.9); return r; };
+
+  // ── the studio: a shot fitted before it fades in, then moved in steps; labels on points ──
+  const shot = (t0, t1, cam0, o) => { o = o || {};
+    const fi = o.fin == null ? 0.6 : o.fin, fo = o.fout == null ? 0.45 : o.fout;
+    tl.set(U, Object.assign({ tx: 0, ty: 1, tz: 0, dist: 20, az: 0, el: 16, fov: 30, shiftX: 0, shiftY: 0 }, cam0), t0);
+    tl.fromTo(U, { on: 0 }, { on: 1, duration: fi, ease: "sine.out", immediateRender: false }, t0);
+    tl.to(U, { on: 0, duration: fo, ease: "sine.in" }, t1 - fo); };
+  const move = (t, d, cam, ease) => tl.to(U, Object.assign({}, cam, { duration: Math.max(0.3, d), ease: ease || "sine.inOut" }), t);
+  const lab = (html, x, y, z, t0, t1, cls, o) => { o = o || {}; const w = o.w || 300;
+    return label3d("studio", html, { x, y, z, dx: o.dx == null ? -w / 2 : o.dx, dy: o.dy == null ? -96 : o.dy }, t0, t1 == null ? null : Math.max(t1, t0 + 1.0), { cls: cls || "", w }); };
+  const spot = (html, x, y, z, t0, t1, o) => lab(html, x, y, z, t0, t1, "place side " + ((o && o.cls) || ""), Object.assign({ w: 320, dx: 18, dy: -18 }, o));
+
+  // ── the real Earth ──
+  // SP.regions: 0 the Niño 3.4 box, 1 and 2 the Dipole's two boxes; the drape: the sea's warmth against normal (three weeks); a storm
+  SP.regions = [{ box: [190, -5, 240, 5], k: 0, color: 0xffd27a }, { box: D.iod.west, k: 0, color: 0xffb27a }, { box: D.iod.east, k: 0, color: 0x7fd8ff }];
+  SP.drape = { tex: "t-sst26", k: 0, gain: 1.0, swath: 0 }; SP.land = 0; ST.moon = 0;
+  SP.storm = { lon: 118, lat: -2, r: 13, k: 0, seed: 3.1 };
+  const globeOn = (t0, cam, o) => { o = o || {};
+    tl.set(SP, Object.assign({ rot: 0, lookR: 0, chase: 0, shiftX: 0.28, shiftY: 0, fov: 30, sunLat: 2, clouds: 0.5, cloudShift: 0 }, cam), t0 - 0.02);
+    tl.fromTo(SP, { on: 0 }, { on: 1, duration: o.fin || 0.8, ease: "sine.out", immediateRender: false }, t0); };
+  const globeOff = (t) => tl.to(SP, { on: 0, duration: 0.5, ease: "sine.in" }, t - 0.5);
+  const gpl = (html, lon, lat, t0, t1, o) => { o = o || {}; const w = o.w || 320;
+    return label3d("space", html, { lon, lat, alt: o.alt == null ? 30 : o.alt, dx: o.dx == null ? 18 : o.dx, dy: o.dy == null ? -18 : o.dy }, t0, t1, { cls: "place side " + (o.cls || ""), w }); };
+  const span = (a, b) => (a.slice(0, 7) === b.slice(0, 7) ? Number(a.slice(8)) + " to " + longDate(b) : dayMonth(a) + " to " + longDate(b));
+  const SSTC = (y) => "sea surface against its " + D.sst[y].base + " normal: NOAA OISST v2.1 (NCEI), " + span(D.sst[y].from, D.sst[y].to) + (D.sst[y].prelim ? ", preliminary" : "");
+
+  // ── Indonesia in relief ──
+  const JAVA = { camLon: 110.4, camLat: -14.2, camAlt: 4.5, tgtLon: 110.4, tgtLat: -7.1, tgtAlt: 0, fov: 34, shiftX: 0.14, shiftY: 0.04 };
+  const INDO = { camLon: 116.5, camLat: -24.0, camAlt: 17.5, tgtLon: 116.5, tgtLat: -2.0, tgtAlt: 0, fov: 36, shiftX: 0.12, shiftY: -0.03 };
+  const DUSK = { night: 0.32, lightsK: 0.06, sweepLon: 200, dim: 0.22, glow: 0, lift: 0, exag: 7, borders: 0.42, hotK: 0, hotLift: 0, litK: 0, lowK: 0, fog: 0.006, lightsMix: 1 };
+  // Java's regencies on the relief: lit (cyan) in an order; the heat layer paints them (or the provinces) by a fill
+  const HJ = { map: { vb: D.map.vb, list: D.map.provinces }, fill: {}, order: D.java.order_central, n: 0, k: 0, mode: 0, key: "hj" };
+  const HP = { map: { vb: D.provs.vb, list: D.provs.list }, fill: {}, order: D.provs.list.map((p) => p.code), n: 0, k: 0, mode: 0, key: "hp" };
+  // the waffles' blocks: one list for the whole video (see the note at the top)
+  const RCOL = [], WS = 0.2, WZ = 0.15, W0 = [109.05, -5.95];
+  for (const [color, sc] of [[0x5d6b7c, 1], [AMBER, 1.08], [CYAN, 1.08]])
+    for (let i = 0; i < 100; i++) RCOL.push({ lon: W0[0] + (i % 10) * WS, lat: W0[1] + Math.floor(i / 10) * WS, h: WZ * sc, w: WZ * (sc > 1 ? 1.06 : 1), color, grow: 0 });
+  Object.assign(RL, { lightsMix: 1, map: D.map, litOrder: D.java.order_normal, litN: 0, low: "", heat: HJ, hot: [], rings: [], arcs: [], columns: RCOL, markers: [],
+    overlay: { a: "t-none", b: "t-none", box: [95, -11.5, 141.5, 6.5], k: 0, wipe: 0, dark: 0, rep: 0 }, sparks: { pts: [], n: 0, fallN: 30, h: 0.3, size: 0.05, color: CYAN, k: 0 } });
+  const lin = (r, g, b, a) => [r, g, b].map((c) => { const x = c / 255; return Math.round(255 * (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); }).concat([a]);
+  const reliefOn = (t0, cfg, o) => { tl.set(RL, Object.assign({}, DUSK, cfg), t0 - 0.05); tl.fromTo(RL, { on: 0 }, { on: 1, duration: (o && o.fin) || 0.7, ease: "sine.out", immediateRender: false }, t0); };
+  const reliefOff = (t) => tl.to(RL, { on: 0, duration: 0.5, ease: "sine.in" }, t - 0.5);
+  const place = (html, lon, lat, t0, t1, o) => { o = o || {}; const w = o.w || 300;
+    return label3d("relief", html, { lon, lat, alt: o.alt == null ? 0.1 : o.alt, dx: o.dx == null ? 18 : o.dx, dy: o.dy == null ? -18 : o.dy }, t0, t1, { cls: "place side " + (o.cls || ""), w }); };
+  const REG = Object.fromEntries(D.java.regs.map((r) => [r.c, r]));
+  const waffle = (set, n, t0, step) => { for (let i = 0; i < n; i++) tl.to(RCOL[set * 100 + i], { grow: 1, duration: 0.3, ease: "power2.out" }, t0 + i * (step || 0.012)); };
+  const waffleOff = (set, t) => tl.to(RCOL.slice(set * 100, set * 100 + 100), { grow: 0, duration: 0.4, ease: "power2.in" }, t);
+  const CREDREL = "relief: NASA Blue Marble on ETOPO 2022";
+
+  // ═════════════ 1 · the question (one moving world: the Earth, then the three teasers' glimpses, then Java) ═════════════
+  {
+    // the Earth turns from Indonesia to the Pacific as the questions are asked; NOAA's measured warmth of the sea lies on it
+    const t0 = 0, t5 = at("hook.5", -0.3), t6 = at("hook.6", -0.3);
+    globeOn(t0, { camLon: 112, camLat: -4, camDist: 3.35, sunLon: 128, clouds: 0.55 }, { fin: 1.0 });
+    tl.to(SP, { camLon: 214, camLat: 1, camDist: 3.05, sunLon: 222, cloudShift: 0.01, duration: t5 - 0.5, ease: "sine.inOut" }, 0.2);
+    tl.to(SP.drape, { k: 1, duration: 2.6, ease: "sine.inOut" }, 1.2);
+    tl.to(SP.regions[0], { k: 0.6, duration: 0.9, ease: "power2.out" }, word("hook.4", "Niño", -0.2));
+    gpl("<small>El Niño</small>the Pacific along the equator, warmer than normal", 214, 12, word("hook.4", "back", -0.1), t5 + 0.2, { w: 360, dx: -180, dy: -130, cls: "mid nodot" });
+    // the premise: it all comes back to the rain; rain clouds over Indonesia drift away east
+    tl.to(SP, { camLon: 152, camLat: -2, camDist: 3.45, sunLon: 168, duration: 3.2, ease: "sine.inOut" }, t5);
+    tl.to(SP, { camLon: 146, camDist: 3.3, duration: t6 - t5 - 3.2, ease: "sine.inOut" }, t5 + 3.2);
+    tl.set(SP.storm, { lon: 116, lat: -3, r: 13, k: 0 }, t5);
+    tl.to(SP.storm, { k: 0.95, duration: 1.0 }, word("hook.5", "rain", -0.2));
+    tl.to(SP.storm, { lon: 152, r: 15, duration: 3.4, ease: "power1.inOut" }, word("hook.5", "late", -0.1));
+    gpl("Indonesia", 112, 3, t5 + 0.4, t6, { w: 220 });
+    globeOff(t6 + 0.2);
+    tl.set(SP.storm, { k: 0 }, t6 + 0.25);
+    const m = scene(0, t6 + 0.1, "cut");
+    kinetic(m, "hook.1", { x: LX, y: 300, w: 980, size: 84, em: ["strongest", "ever?"], out: end("hook.1", 0.3) });
+    kinetic(m, "hook.2", { x: LX, y: 300, w: 980, size: 84, em: ["rain"], out: end("hook.2", 0.3) });
+    kinetic(m, "hook.3", { x: LX, y: 300, w: 980, size: 84, em: ["cost", "more?"], out: end("hook.3", 0.3) });
+    kinetic(m, "hook.4", { x: LX, y: 250, w: 900, size: 76, em: ["shrink,", "late?"], out: t5 - 0.1 });
+    kinPart(m, "hook.5", 0, 7, { x: LX, y: 260, w: 860, size: 64, em: ["rain."], out: word("hook.5", "Rice", -0.2) });
+    kinPart(m, "hook.5", widx("hook.5", "so"), 33, { x: LX, y: 260, w: 860, size: 60, em: ["harvest,", "price", "earn."], out: t6 + 0.1 });
+    CRED1(0.6, t5 - 0.2, ASOF + " · Earth: NASA Blue Marble · " + SSTC("2026"));
+    CRED1(t5, t6, "Earth: NASA Blue Marble · rain clouds drawn to show where the rain goes");
+  }
+  {
+    // teaser 1: three rulers. On the traditional weekly index (each El Niño's peak week) 2026 stands highest; on NOAA's official
+    // index (July to September) 1997 does. Why they disagree is held back for chapter 2
+    const t0 = at("hook.6", -0.3), t1 = at("hook.7", -0.3), tOf = word("hook.6", "official", -0.2), tWhy = word("hook.6", "Why", -0.1);
+    const pk = (y) => Math.max(...D.enso.weekly[y].map((p) => p[1])), K = 1.25, X = [-2.6, 0, 2.6], YS = ["1997", "2015", "2026"];
+    shot(t0, t1 + 0.1, { tx: 0, ty: 2.9, tz: 0, dist: 19, az: -22, el: 13, shiftX: 0.2, shiftY: -0.13 }, { fin: 0.6, fout: 0.4 });
+    move(t0, t1 - t0, { az: -6, dist: 17.8 });
+    const R = addU({ kind: "bars", bars: YS.map((y, i) => ({ x: X[i], z: 0, w: 1.5, d: 1.5, h: pk(y) * K, style: y === "2026" ? "rkAmber" : "rkSteel", grow: 0, laser: true, zap: 0 })) }, t0, t1 + 0.1);
+    R.bars.forEach((b, i) => { tl.to(b, { grow: 1, duration: 1.0, ease: "power3.out" }, t0 + 0.5 + i * 0.25); zap3(b, t0 + 0.5 + i * 0.25, 1.0); });
+    R.bars.forEach((b, i) => tl.to(b, { h: D.enso.rel[YS[i]] * K, duration: 1.0, ease: "power2.inOut" }, tOf + 0.2));
+    YS.forEach((y, i) => lab(y, X[i], 0, 1.2, t0 + 0.7 + i * 0.25, t1, "lab34", { w: 160, dy: 10 }));
+    const m = scene(t0, t1 + 0.1, "cut");
+    kinPart(m, "hook.6", 0, 3, { x: LX, y: 200, w: 760, size: 72, em: ["strongest"], out: t1 });
+    const k1 = qk(m, "Traditional weekly index · each year's peak week", LX, 340, 760, word("hook.6", "measure", -0.2), tOf + 0.1);
+    void k1; qk(m, "NOAA's official index · July to September", LX, 340, 760, tOf + 0.2, t1);
+    lab("?", 0, 4.6, 0, tWhy, t1, "qmark", { w: 120, dx: -60, dy: -70 });
+    CRED1(t0 + 0.4, t1, "NOAA Climate Prediction Center: the weekly Niño 3.4 index and the relative Oceanic Niño Index");
+  }
+  {
+    // teaser 2: the year's harvest month by month. 2023's months stand; January to April shrink to 2024's (March sinks, April rises);
+    // May to December rise to 2024's; where did the rice go?
+    const t0 = at("hook.7", -0.3), t1 = at("hook.8", -0.3), tF = word("hook.7", "fell", -0.2), tY = word("hook.7", "Yet", -0.1), tSo = word("hook.7", "So", -0.1);
+    const M23 = D.harvest.months["2023"], M24 = D.harvest.months["2024"], K = 0.44, xs = (i) => -5.06 + 0.92 * i;
+    shot(t0, t1 + 0.1, { tx: 0.3, ty: 2.5, tz: 0, dist: 18.8, az: 18, el: 14, shiftX: 0.12, shiftY: -0.05 }, { fin: 0.6, fout: 0.4 });
+    move(t0, t1 - t0, { az: 4, dist: 18.0 });
+    const B = addU({ kind: "bars", bars: M23.map((v, i) => ({ x: xs(i), z: 0, w: 0.72, d: 0.72, h: v * K, style: "rkSteel", grow: 0 })) }, t0, t1 + 0.1);
+    B.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.7, ease: "power3.out" }, t0 + 0.3 + i * 0.05));
+    B.bars.slice(0, 4).forEach((b, i) => { tl.set(b, { style: "rkAmber" }, tF); tl.to(b, { h: M24[i] * K, duration: 0.9, ease: "power2.inOut" }, tF + 0.05); });
+    B.bars.slice(4).forEach((b, i) => { tl.set(b, { style: "rkAmber" }, tY); tl.to(b, { h: M24[i + 4] * K, duration: 0.9, ease: "power2.inOut" }, tY + 0.05 + i * 0.03); });
+    lab("March", xs(2), 0, 0.9, t0 + 1.0, t1, "lab34 side-r", { w: 140, dx: -146, dy: 8 }); lab("April", xs(3), 0, 0.9, t0 + 1.1, t1, "lab34 side", { w: 140, dx: 6, dy: 8 });
+    lab("?", xs(3) + 0.5, 4.4, 0, tSo, t1, "qmark", { w: 120, dx: -20, dy: -70 });
+    const m = scene(t0, t1 + 0.1, "cut");
+    qk(m, "Rice harvested each month, 2023, then 2024", LX, 200, 760, t0 + 0.5, t1);
+    const c1 = counter1(m, "", "0%", "January to April 2024, against 2023", LX, 270); on(c1, tF - 0.1, t1, { in: 0.3, y: 10 });
+    roll(c1.querySelector(".cnt-n"), Math.abs(F("f24_janapr")) * 100, tF, 1.0, (v) => "−" + Math.round(v) + "%");
+    const c2 = counter1(m, "cy", "0%", "the whole year", LX, 440); on(c2, tY - 0.1, t1, { in: 0.3, y: 10 });
+    roll(c2.querySelector(".cnt-n"), Math.abs(F("f24_year")) * 100, tY, 1.0, (v) => "−" + v.toFixed(1) + "%");
+    CRED1(t0 + 0.4, t1, "BPS, rice production by month, tonnes of dry unhusked grain");
+  }
+  {
+    // teaser 3: farmers' terms of trade through 2024 (what farmers get against what they pay), peaking in February, over Java at dusk;
+    // then the promise: Java's rice regencies light up in the order their rains usually begin, and the three questions come back
+    const t0 = at("hook.8", -0.3), t9 = at("hook.9", -0.3), t1 = END("hook") + 0.2;
+    reliefOn(t0, Object.assign({}, JAVA, { camAlt: 7.0, camLat: -16.5, borders: 0.3 }));
+    tl.to(RL, { camAlt: JAVA.camAlt, camLat: JAVA.camLat, camLon: JAVA.camLon - 1.2, tgtLon: JAVA.tgtLon - 1.0, duration: t9 - t0, ease: "sine.inOut" }, t0);
+    tl.to(RL, { camLon: JAVA.camLon + 0.8, tgtLon: JAVA.tgtLon + 0.8, duration: t1 - t9 + 0.4, ease: "sine.inOut" }, t9);
+    const g = layer(t0 + 0.2, t9 + 0.2), N = D.ntp24.slice(0, 12), lo = 98, hi = 124, X0 = LX + 70, X1 = LX + 800, Y0 = 760, Y1 = 440;
+    const px = (i) => X0 + (i / 11) * (X1 - X0), py = (v) => Y0 - ((v - lo) / (hi - lo)) * (Y0 - Y1);
+    svgEl("rect", { x: 0, y: 0, width: 1100, height: 1080, fill: "url(#pp-panel)" }, g);
+    const pth = svgEl("path", { d: "M" + N.map((v, i) => px(i).toFixed(1) + " " + py(v).toFixed(1)).join("L"), class: "ntp-line" }, g);
+    draw(pth, t0 + 0.5, 2.2, "power1.inOut");
+    MON.forEach((mo, i) => { if (i % 2 === 0) say(g, px(i), Y0 + 40, mo.slice(0, 3), "rib-mo", "middle", t0 + 0.6 + i * 0.05); });
+    const dot = svgEl("circle", { cx: px(1), cy: py(N[1]), r: 9, class: "rib-dot" }, g); on(dot, t0 + 1.8, null, { in: 0.3 });
+    say(g, px(1) + 18, py(N[1]) - 22, "February 2024: the peak", "rib-hot", "start", t0 + 1.9);
+    say(g, X0, Y1 - 46, "Farmers' terms of trade, food crops, 2024", "rib-lab", "start", t0 + 0.4);
+    pan(g, t0 + 0.2, t9 + 0.2, 560, 560, 1.06, -14);
+    const m = scene(t0, t9, "cut");
+    kinPart(m, "hook.8", widx("hook.8", "Many"), 99, { x: LX, y: 170, w: 860, size: 56, em: ["not,"], out: t9 });
+    CRED1(t0 + 0.4, t9, "BPS, farmers' terms of trade for food crops (2018 = 100) · " + CREDREL);
+    // the promise
+    tl.set(RL, { litOrder: D.java.order_normal, litN: 0, litK: 0 }, t9 - 0.05);
+    tl.to(RL, { litK: 0.9, duration: 0.6 }, t9 + 0.2);
+    tl.to(RL, { litN: D.java.order_normal.length, duration: 4.4, ease: "none" }, t9 + 0.3);
+    const mp = scene(t9, t1, "cut");
+    panel(t9, t1, 1100);
+    qk(mp, "By the end", LX, 200, 600, t9 + 0.1, t1);
+    ["The strongest ever?", "Where did the rice go?", "Why do many farm families not gain?"].forEach((q, i) => on(box(mp, "promise-q", q, LX, 260 + i * 66, 820), word("hook.9", "three", -0.3) + i * 0.3, t1, { in: 0.35, y: 10 }));
+    const R0 = REG["3201"];
+    place("<small>Where you live</small>when the rains usually start", R0.lon, R0.lat, word("hook.9", "where", -0.2), t1, { w: 300 });
+    CRED1(t9, t1 - 0.1, "Java's rice regencies, lit as their rains usually begin: the study's record, CHIRPS rain · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
+    reliefOff(t1 + 0.3);
+  }
