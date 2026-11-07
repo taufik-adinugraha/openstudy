@@ -35,9 +35,10 @@ export const outcomePill = (c) => (c ? OUTCOME_PILL[c.outcome] ?? (String(c.outc
 // verdict yet for a check still waiting for its data or never run. The reason is the result sentence beside it.
 export const VERDICT = {
   pass: { cls: "good", word: "Good" }, fail: { cls: "bad", word: "Failed" }, disclosed: { cls: "mixed", word: "Mixed" },
-  inconclusive: { cls: "mixed", word: "Mixed" }, pending: { cls: "wait", word: "Waiting" }, not_run: { cls: "wait", word: "Not run" },
+  inconclusive: { cls: "mixed", word: "Mixed" },
 };
-export const verdict = (c) => (c ? VERDICT[c.status] ?? VERDICT.pending : VERDICT.pending);
+// null for a check still waiting for its data or never run: its pill already says so, and a verdict would double it
+export const verdict = (c) => (c && VERDICT[c.status]) || null;
 
 // ── 3. Less rice, or later rice? ───────────────────────────────────────────────────────────────────────────────────
 // E-1a: did the peak move? Before 2027's figures exist the page shows the scenarios and the check, with its date.

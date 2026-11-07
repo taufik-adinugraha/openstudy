@@ -735,7 +735,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <ul class="clist">
             {NEWROWS.map((r) => {
               const o = r.c.outcome ? CL.outcomePill(r.c) : CL.pill(r.c.status), v = CL.verdict(r.c);
-              return <li><span class={`vd ${v.cls}`}>{v.word}</span><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[r.id]}{/[?.]$/.test(CL.NAME[r.id]) ? "" : "."}</b> {r.text}</li>;
+              return <li>{v && <span class={`vd ${v.cls}`}>{v.word}</span>}<span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[r.id]}{/[?.]$/.test(CL.NAME[r.id]) ? "" : "."}</b> {r.text}</li>;
             })}
           </ul>
           <p class="small">One more check was planned, where El Niño bites across all of Indonesia. It was dropped before it was computed: it needs rain data for the
@@ -744,8 +744,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <div class="cgroup">
           <h3>The case's earlier checks</h3>
           <ul class="clist">
-            {EARLIER.map((id) => { const o = CL.pill(E[id].status), v = CL.verdict(E[id]); return <li><span class={`vd ${v.cls}`}>{v.word}</span><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[id]}.</b> {ear(id)}</li>; })}
-            {WCK && <li><span class={`vd ${CL.verdict(WCK).cls}`}>{CL.verdict(WCK).word}</span><span class={`pill ${CL.pill(WCK.status).cls}`}><span class="ic" aria-hidden="true">{CL.pill(WCK.status).icon}</span>{CL.pill(WCK.status).word}</span> <b>{CL.NAME["G-R10"]}.</b> {CL.watchEnded(WCK, said)}</li>}
+            {EARLIER.map((id) => { const o = CL.pill(E[id].status), v = CL.verdict(E[id]); return <li>{v && <span class={`vd ${v.cls}`}>{v.word}</span>}<span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[id]}.</b> {ear(id)}</li>; })}
+            {WCK && <li><span class={`pill ${CL.pill(WCK.status).cls}`}><span class="ic" aria-hidden="true">{CL.pill(WCK.status).icon}</span>{CL.pill(WCK.status).word}</span> <b>{CL.NAME["G-R10"]}.</b> {CL.watchEnded(WCK, said)}</li>}
           </ul>
         </div>
 
