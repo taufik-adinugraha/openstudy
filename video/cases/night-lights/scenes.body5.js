@@ -4,7 +4,7 @@
   {
     // Bali on an ordinary night, tagged so, then on Nyepi: as the line says it almost vanishes, its lights go out, west to east, while
     // East Java and Lombok keep theirs (grey: cloud that night)
-    const t0 = at("nyepi.1", -0.3), t1 = at("nyepi.4", -0.3), tW = word("nyepi.1", "vanishes.", -0.3);
+    const t0 = V.chap("nyepi").start + 0.3, t1 = at("nyepi.4", -0.3), tW = word("nyepi.1", "vanishes.", -0.3);
     reliefOn(t0, Object.assign({}, NIGHT, BALI));
     tl.set(RL.overlay, { a: "t-nyepi-before", b: "t-nyepi-during", box: NY.box, k: 1, wipe: 0, dark: 0, rep: 1 }, t0 - 0.05);
     tl.to(RL.overlay, { wipe: 1, duration: 2.2, ease: "power1.inOut" }, tW);
@@ -15,7 +15,7 @@
     locator(mL, 115.2, -8.4, "Bali", t0 + 0.6, t1, 1490, 110);
     cloudKey(mL, t0 + 0.8, at("nyepi.3", -0.3));
     const m = scene(t0, at("nyepi.3", -0.3));
-    ask(m, "What does Bali look like from space on Nyepi?", "It almost vanishes.", LX, 150, t0 + 0.2, word("nyepi.1", "It", -0.2), at("nyepi.2", -0.3), { cls: "hot", w: 800 });
+    askK(m, "nyepi.1", [0, 9], [9, 12], { y: 150, w: 820, size: 66, asize: 90, qem: ["Nyepi"], aem: ["vanishes"], cls: "hot", out: at("nyepi.2", -0.3) });
     const b0 = box(m, "datebox", "<small>Bali at night</small>an ordinary night, " + NY.year, LX, 420), b1 = box(m, "datebox", "<small>Bali at night</small>Nyepi, " + NY.year, LX, 420);
     gsap.set([b0, b1], { autoAlpha: 0 }); tl.set(b0, { autoAlpha: 1 }, t0 + 0.3); tl.set(b0, { autoAlpha: 0 }, tW + 1.1); tl.set(b1, { autoAlpha: 1 }, tW + 1.1);
     place("<small>Bali</small>its lights go out", 115.15, -8.4, tW + 0.4, at("nyepi.3", -0.3), { w: 260, dy: -70 });
@@ -91,27 +91,30 @@
     src(t0, t1, "PLN, via detikBali (" + F("pln_article_date") + ") · the study's measurements of Nyepi nights");
   }
   {
-    const { t0, t1 } = inShort("nyepi.7", { em: ["holy", "dark,", "power", "still"], w: 860 });
-    const m = scene(t0, t1, "cut");
-    [[NY.map_before, "an ordinary night"], [NY.map_during, "Nyepi"]].forEach(([s2, l], i) => {
-      const fr = box(m, "photo nyp", "", 1180, 190 + i * 300, 630); fr.style.height = "270px";
-      const im = el("img", "", fr); im.src = s2; on(fr, t0 + 0.4 + i * 0.4, null, { in: 0.4 });
-      on(box(m, "nyp-tag", l + ", " + NY.year, 1196, 200 + i * 300), t0 + 0.6 + i * 0.4, null, { in: 0.3 });
-    });
-    src(t0, t1, "NASA Black Marble, daily · grey: no clear view that night", { x: 1810 });
+    const { t0, t1, m } = inShort("nyepi.7", { em: ["holy", "dark,", "power", "still"], w: 860 });
+    // Bali in relief again, an ordinary night giving way to Nyepi's, west to east, behind the words
+    reliefOn(t0, Object.assign({}, NIGHT, BALI, { shiftX: 0.26 }));
+    tl.set(RL.overlay, { a: "t-nyepi-before", b: "t-nyepi-during", box: NY.box, k: 1, wipe: 0, dark: 0, rep: 1 }, t0 - 0.05);
+    tl.to(RL.overlay, { wipe: 1, duration: 2.4, ease: "power1.inOut" }, t0 + 1.2);
+    tl.to(RL, { camLon: BALI.camLon + 0.35, camAlt: BALI.camAlt - 0.2, duration: t1 - t0 + 0.4, ease: "sine.inOut" }, t0);
+    tl.set(RL.overlay, { k: 0 }, t1 + 0.3);
+    reliefOff(t1 + 0.05);
+    svgEl("rect", { x: 0, y: 0, width: 1160, height: 1080, fill: "url(#g-panel)" }, layer0(t0, t1, "cut"));
+    cloudKey(m, t0 + 0.8, t1 - 0.05);
+    src(t0, t1, "NASA Black Marble, daily, " + NY.year + " · grey: no clear view that night · relief: ETOPO 2022");
   }
 
   // ═════════════ 10 · where to see the stars ═════════════
   {
     // the 2025 sky map: often closer than you think
-    const t0 = at("find.1", -0.3), t1 = at("find.4", -0.3), MP = D.sky.maps;
+    const t0 = V.chap("find").start + 0.3, t1 = at("find.4", -0.3), MP = D.sky.maps;
     reliefOn(t0, Object.assign({}, NIGHT, WIDE, { night: 1, lightsK: 0.12, exag: 6, shiftX: 0.2, borders: 0.25 }));
     tl.set(RL.overlay, { a: "t-sky-2025", b: "t-sky-2025", box: MP.box, k: 0, wipe: 0, dark: 0.6, rep: 0 }, t0 - 0.05);
     tl.to(RL.overlay, { k: 1, duration: 1.0 }, t0 + 0.3);
     tl.to(RL, { camLon: 119.0, duration: t1 - t0, ease: "sine.inOut" }, t0);
     tl.to(RL, { dim: 0.35, duration: 0.6 }, at("find.2", -0.3));
     const m = scene(t0, at("find.2", -0.3));
-    ask(m, "Where can you still see the Milky Way?", "Often nearby.", LX, 150, t0 + 0.2, word("find.1", "Often", -0.2), null, { cls: "cy", w: 820 });
+    askK(m, "find.1", [4, 12], [12, 14], { y: 170, w: 860, size: 72, asize: 96, qem: ["Milky", "Way"], aem: ["nearby"], cls: "cy" });
     on(skyKey(m, 1180, 520, 660), t0 + 0.8, null, { y: 10 });
     // from home, at least faintly; clearly, within about 7 km
     svgEl("rect", { x: 0, y: 60, width: 1040, height: 840, fill: "url(#g-panel)" }, layer(at("find.2", -0.3), t1));
@@ -213,12 +216,11 @@
   }
   {
     const { t0, t1 } = inShort("find.7", { em: ["often", "near.", "long", "trip."], w: 840 });
-    const g = layer(t0, t1, "cut"), X = 1110, W = 440, mx = F("yog_dark_km"), km = (v) => Math.round(v / 10) * 10;
-    [[F("mw_median_km"), "a Milky Way sky, for " + F("mw_median_share") + "% of Indonesians", "about " + Math.round(F("mw_median_km")) + " km", "cy"],
-     [F("jkt_dark_km"), "a truly dark sky, from central Jakarta", "about " + km(F("jkt_dark_km")) + " km", "violet"],
-     [F("yog_dark_km"), "a truly dark sky, from Yogyakarta", "about " + km(F("yog_dark_km")) + " km", "violet"]].forEach(([v, l, val, cls], i) => {
-      const y = 290 + i * 150; say(g, X, y - 16, l, "sh-lab", "start", t0 + 0.4 + i * 0.3);
-      hb(g, X, y, Math.max(6, (v / mx) * W), 40, cls, t0 + 0.5 + i * 0.3, 0.9, { depth: 6, plain: true });
-      say(g, X + Math.max(6, (v / mx) * W) + 18, y + 31, val, "sh-val " + cls, "start", t0 + 1.0 + i * 0.3);
-    });
+    // the sky map over the islands again, drifting behind the words
+    reliefOn(t0, Object.assign({}, NIGHT, WIDE, { night: 1, lightsK: 0.12, exag: 6, shiftX: 0.22, borders: 0.25, camLon: WIDE.camLon - 2.0 }));
+    tl.set(RL.overlay, { a: "t-sky-2025", b: "t-sky-2025", box: D.sky.maps.box, k: 1, wipe: 0, dark: 0.6, rep: 0 }, t0 - 0.05);
+    tl.to(RL, { camLon: WIDE.camLon + 0.8, camAlt: WIDE.camAlt - 1.0, duration: t1 - t0 + 0.4, ease: "sine.inOut" }, t0);
+    tl.set(RL.overlay, { k: 0 }, t1 + 0.3);
+    reliefOff(t1 + 0.05);
+    svgEl("rect", { x: 0, y: 0, width: 1160, height: 1080, fill: "url(#g-panel)" }, layer0(t0, t1, "cut"));
   }

@@ -8,7 +8,7 @@
     tl.fromTo(SP, { camLon: 150, camLat: 6, camDist: 4.4, sunLon: NIGHTSUN(150), cloudShift: 0 }, { camLon: 118, camLat: -2, camDist: 3.2, sunLon: NIGHTSUN(118), cloudShift: 0.01, duration: tGo, ease: "sine.inOut", immediateRender: false }, 0);
     tl.to(SP, { camLon: 112, camDist: 2.9, cloudShift: 0.016, duration: t1 - tGo, ease: "sine.inOut" }, tGo);
     spaceOff(t1 + 0.2);
-    T(layer(0, tGo, "cut"), LX, 1000, ASOF + " · Earth at night: NASA Blue Marble and Black Marble", "credit-svg");
+    T(layer0(0, tGo, "cut"), LX, 870, ASOF + " · Earth at night: NASA Blue Marble and Black Marble", "credit-svg");     // (above the subtitles)
     const mQ = scene(0, tGo + 0.1);
     searchAsk(mQ, ["hook.1", "hook.2", "hook.3", "hook.4"], { x: LX, y: 170, w: 1180, size: 38, label: "What people ask", out: tGo });
     gloss(mQ, "Milky Way", "Bima Sakti, in Indonesian", 1380, 640, word("hook.3", "Milky", 0.2), tGo - 0.3, { w: 420 });
@@ -78,9 +78,21 @@
     spaceOn(t0, { camLon: 124, camLat: -1, camDist: 3.1, lookLon: 118, lookLat: -2, sunLon: NIGHTSUN(118), shiftX: 0.26, clouds: 0.38 });
     tl.to(SP, { camLon: 116, cloudShift: 0.006, duration: t1 - t0, ease: "sine.inOut" }, t0);
     spaceOff(t1 + 0.4);
-    const m = scene(t0, t1), Q = ["Does everyone in Indonesia have electricity?", "Is Indonesia getting brighter because people are getting richer?", "Where can I still see the Milky Way?", "What does Bali look like from space on Nyepi?"];
-    headline(m, "A *plain answer* for each, and the reason", LX, 140, { size: 60, w: 1100, accent: COL.hot, step: 0.05 }, word("hook.10", "plain", -0.3), null);
-    Q.forEach((q, i) => on(box(m, "q-chip", LENS("#9fdbe8") + "<span>" + curly(q) + "</span>", LX, 300 + i * 96), t0 + 0.3 + i * 0.3, null, { y: 12, in: 0.35 }));
+    const m = scene(t0, null, "cut"), Q = ["Does everyone in Indonesia have electricity?", "Is Indonesia getting brighter because people are getting richer?", "Where can I still see the Milky Way?", "What does Bali look like from space on Nyepi?"];
+    // the questions come back in the opening's search box, each lit in turn as the voice promises an answer for each
+    svgEl("rect", { x: 0, y: 0, width: 1240, height: 1080, fill: "url(#g-panel)" }, layer0(t0, t1 + 0.3, "cut"));
+    const k = 34 / 42, b = box(m, "sask", "", LX, 220, 940), tE = word("hook.10", "each", -0.2); b.style.setProperty("--k", k.toFixed(4));
+    el("div", "sask-lab", b, "<i></i><span>What people ask</span>");
+    const bar = el("div", "sask-bar", b, LENS("#9fdbe8")), caret = el("i", "sask-caret", el("div", "sask-q", bar)); blink(caret, t0, t1);
+    const pnl = el("div", "sask-panel", b), hl = el("div", "sask-hl", pnl), RH = 102 * k, PAD = 15 * k;
+    gsap.set(pnl, { height: 3 * k + 2 * PAD + Q.length * RH });
+    tl.fromTo(pnl, { autoAlpha: 0, y: -10 * k }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, t0 + 0.25);
+    Q.forEach((q, i) => { const r = el("div", "sask-row", pnl, LENS("#7d93a8") + "<span></span>"); r.lastChild.textContent = curly(q); r.style.top = (PAD + i * RH).toFixed(2) + "px";
+      tl.fromTo(r, { autoAlpha: 0, y: -14 * k }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }, at("hook.10") + i * 0.3); });
+    tl.fromTo(b, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out" }, t0 + 0.1);
+    tl.fromTo(hl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 }, tE);
+    [1, 2, 3].forEach((i) => tl.to(hl, { y: i * RH, duration: 0.3, ease: "power2.inOut" }, tE + i * 0.45));
+    tl.to(b, { autoAlpha: 0, y: -24, duration: 0.45, ease: "power2.in" }, t1 - 0.1);
   }
 
   // ═════════════ 2 · seen from space ═════════════
@@ -129,7 +141,7 @@
     spaceOff(tP1 + 0.1);
     tl.set(ST, { on: 0, beam: 0 }, tP1 + 0.3);
     const m = scene(at("seen.1", -0.2), tP1);
-    ask(m, "How does the satellite see it?", "Every night, as it passes over", LX, 130, at("seen.1", -0.1), word("seen.1", "Every", -0.2), null, { cls: "cy small", w: 900 });
+    askK(m, "seen.1", [0, 7], [7, 9], { y: 150, w: 900, size: 64, asize: 70, qem: ["see"], cls: "cy" });
     const clk = box(m, "clock-k", "<small>They pass at about</small>" + F("pass_time") + "<span>at night</span>", LX, 380, 560);
     on(clk, word("seen.1", "half", -0.3), null, { x: -24, in: 0.45 });
     src(tP0, tP1, "Earth at night: NASA Blue Marble and Black Marble · the satellite: Suomi NPP and NOAA-20 carry the night-light instrument (VIIRS)");
@@ -155,8 +167,7 @@
     tl.set(RL, { hot: JAVA }, tJ);
     tl.to(RL, { hotK: 0.12, borders: 0.5, duration: 0.8 }, word("seen.3", "glows", -0.2));
     reliefOff(t1 + 0.3);
-    const mJ = scene(tJ, t1);
-    tag(mJ, "", "Java", LX, 150, word("seen.3", "glows", -0.1), null, { w: 400, cls: "big-name" });
+    place("Java", 110.0, -7.35, word("seen.3", "glows", -0.1), t1, { w: 320, cls: "bigname" });
     src(tJ, t1, "NASA Black Marble (Román et al. 2018), " + BM1 + " · relief: ETOPO 2022");
   }
   {
@@ -198,10 +209,5 @@
   }
   {
     const { t0, t1 } = inShort("seen.5", { em: ["every", "night,", "Java."], w: 860 });
-    const g = layer(t0, t1, "cut"), X0 = 1180, Y0 = 250, STP = 46, jl = F("java_land") * 100, jw = Math.floor(jl), nJ = pc(F("java_light_land"));
-    for (let i = 0; i < 100; i++) { const x = X0 + (i % 10) * STP, y = Y0 + Math.floor(i / 10) * STP; on(svgEl("rect", { x: x + 3, y: y + 3, width: STP - 6, height: STP - 6, rx: 5, class: "piece" + (i < jw ? " java" : "") }, g), t0 + 0.3 + i * 0.004, null, { in: 0.2 }); }
-    const r = svgEl("rect", { x: X0 + jw * STP + 3, y: Y0 + 3, width: (STP - 6) * (jl - jw), height: STP - 6, class: "piece java" }, g); on(r, t0 + 0.6, null, { in: 0.2 });
-    // the hundred sparks, where they fell: 61 on Java's pieces
-    sparkDrops(X0, Y0, STP, jl, nJ).forEach(([x, y, j], i) => on(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: j ? 5 : 6, class: "sparkdot" + (j ? "" : " far") }, g), t0 + 0.7 + i * 0.006, null, { in: 0.2 }));
-    say(g, X0, Y0 + 500, "about " + nJ + "% of the light, on about " + Math.round(jl) + "% of the land", "small-c", "start", t0 + 0.8);
+    shortWorld(t0, t1);
   }

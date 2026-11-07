@@ -7,12 +7,12 @@
   // ═════════════ 3 · getting brighter ═════════════
   {
     // yes, almost everywhere: Indonesia at night
-    const t0 = at("brighter.1", -0.3), t1 = at("brighter.3", -0.3);
+    const t0 = V.chap("brighter").start + 0.3, t1 = at("brighter.3", -0.3);
     reliefOn(t0, Object.assign({}, NIGHT, WIDE, { lightsMix: 0, shiftX: 0.16 }));
     tl.to(RL, { camLon: 119.4, duration: t1 - t0, ease: "sine.inOut" }, t0);
     reliefOff(t1 + 0.2);
     const m = scene(t0, at("brighter.2", -0.3));
-    ask(m, "Is Indonesia getting brighter?", "Yes, in most places.", LX, 150, t0 + 0.15, word("brighter.1", "Yes,", -0.3), null, { cls: "hot", w: 900 });
+    askK(m, "brighter.1", [0, 5], [5, 9], { y: 170, w: 900, qem: ["brighter"], cls: "hot" });
     // the record, month by month: each month from the first to the latest, a square that lights as the study reads it
     const t2 = at("brighter.2", -0.3), m2 = scene(t2, t1), g2 = layer(t2, t1);
     wash(g2, 30, 90, 980, 760);
@@ -152,7 +152,6 @@
     say0("More people?", "Population growth against light growth", "amber", [[tPop + 0.1, t7 + 0.1]]);
     say0("A growing economy?", "Economic growth against light growth", "amber", [[t7 + 0.1, t8 + 0.1], [tBk + 0.3, t1]]);
     say0("A bigger economy", "Size of the economy against brightness", "", [[t8 + 0.1, tBk + 0.3]]);
-    headline(m, "For almost every regency, *neither*", LX, 340, { size: 54, w: 540, accent: COL.hot, line: "brighter.5" }, word("brighter.5", "For", -0.2), tPop + 0.1);
     const GX = LX, GY = 350;
     const result = (v, what, cy, tIn, tLit, list, extra) => {
       const rg = svgEl("g", {}, g), H = hundred(rg, GX, GY, { kind: "sq", step: 22, acc: cy ? CYN : OPEN.brighter, t0: tIn, st: 0.002 });
@@ -177,7 +176,7 @@
     tl.to(PX, { sweep: 1, duration: 2.2, ease: "none" }, t0 + 0.3);
     shot(t0, t1, { tx: 0, ty: 0, tz: 0.6, dist: 27, az: 0, el: 50, shiftX: 0.24, shiftY: 0.0 }, { az: 6 });
     const m = scene(t0, t1);
-    headline(m, "It measures *how much* light goes up, not *why*", LX, 140, { size: 60, w: 760, accent: COL.hot, step: 0.05 }, word("brighter.9", "measures", -0.3), null);
+    kinPart(m, "brighter.9", 8, 17, { y: 170, w: 760, size: 64, em: ["much", "why"] });     // (the spoken words, not a headline)
     tag(m, "", "<em>Each square: how bright one patch of ground is at night</em>", LX, 420, t0 + 1.2, null, { w: 700 });
     // one bright square: what could make it bright? Each cause one this video meets
     [["more homes?", -250, -150], ["industry?", 70, -150], ["gas flares?", -250, 80], ["lamp boats?", 70, 80]].forEach(([c, dx, dy], i) =>
@@ -186,21 +185,14 @@
   }
   {
     const { t0, t1 } = inShort("brighter.10", { em: ["yes,", "neither"], w: 860 });
-    const g = layer(t0, t1, "cut");
-    [[F("r2_pop"), "Population growth explains", 1120], [F("r2_gdp"), "Economic growth explains", 1480]].forEach(([v, l, x], i) => {
-      const H = hundred(g, x, 330, { kind: "sq", step: 28, acc: OPEN.brighter, t0: t0 + 0.4 + i * 0.3, st: 0.002 }), w = Math.floor(v * 100 + 1e-9);
-      H.light(H.first(w), t0 + 0.9 + i * 0.3, 0.01); if (v * 100 - w > 0.05) H.part(w, v * 100 - w, t0 + 0.9 + i * 0.3 + w * 0.01);
-      say(g, x, 300, l, "sh-lab", "start", t0 + 0.4 + i * 0.3);
-      say(g, x, 650, (v < 0.01 ? (v * 100).toFixed(1) : Math.round(v * 100)) + "%", "sh-val hot", "start", t0 + 1.0 + i * 0.3); });
-    say(g, 1120, 700, "of the differences in how fast the light grew", "small-c", "start", t0 + 1.2);
-    say(g, 1120, 742, "economic growth, without Central Halmahera: " + (F("r2_gdp_wo_ht") * 100).toFixed(1) + "%", "small-c hot", "start", word("brighter.10", "except", -0.2));
+    shortWorld(t0, t1);
   }
 
   // ═════════════ 4 · dark from space ═════════════
   {
     // officially, almost every home has electricity: a village at night, every window lit; one home with a solar lamp kit, its lamp
     // fading out (the kits: 338,569 homes in 2024, 0.39% of all, by the energy ministry's own count)
-    const t0 = at("dark.1", -0.4), t1 = at("dark.3", -0.3), tK = at("dark.2", -0.3);
+    const t0 = V.chap("dark").start + 0.3, t1 = at("dark.3", -0.3), tK = at("dark.2", -0.3);
     const KITS = [52];
     const VIL = addU({ kind: "village", n: 56, cols: 7, gap: 2.6, x: 0, z: 0, seed: 7, lit: 0, kits: KITS, outK: 0, t: 0 }, t0, t1);
     tl.to(VIL, { lit: 1, duration: 1.4, ease: "power1.out" }, t0 + 0.3);
@@ -212,7 +204,7 @@
     tl.to(U, { tx: KX - 0.5, ty: 0.85, tz: KZ, dist: 8.2, az: -10, el: 20, shiftX: 0.18, duration: 2.4, ease: "power2.inOut" }, tK);
     tl.to(U, { az: 2, duration: t1 - tK - 2.4 - 0.6, ease: "sine.inOut" }, tK + 2.4);
     const m = scene(t0, tK);
-    ask(m, "Does everyone in Indonesia have electricity?", "Not quite.", LX, 130, t0 + 0.2, word("dark.1", "Not", -0.2), null, { cls: "hot", w: 700 });
+    askK(m, "dark.1", [0, 6], [6, 8], { y: 150, w: 760, size: 66, asize: 84, qem: ["electricity"], aem: ["Not"], cls: "hot", out: word("dark.1", "Officially,", -0.25) });
     hero(m, LX, 410, F("elec_ratio").toFixed(2) + "%", { pre: "Officially", sub: "of homes have electricity, by the energy ministry's count, " + F("elec_asof").split(" (")[0], size: 110, color: "hot", w: 700 }, word("dark.1", "99.83", -0.4), null);
     const m2 = scene(tK, t1);
     tag(m2, "Solar lamp kits", "handed out from " + F("kits_years").replace("-", " to "), LX, 150, tK + 0.3, null, { w: 640, cls: "amber" });
@@ -362,8 +354,5 @@
   }
   {
     const { t0, t1 } = inShort("dark.10", { em: ["counted", "faint", "little"], w: 860, size: 58 });
-    const g = layer(t0, t1, "cut"), n = pc(F("dark_share"));
-    const H = hundred(g, 1240, 260, { kind: "dot", step: 44, acc: OPEN.dark, t0: t0 + 0.3, st: 0.003 });
-    H.light(H.first(n), t0 + 0.8, 0.02);
-    say(g, 1240, 730, n + "% of people where no light is seen", "small-c", "start", t0 + 0.8);
+    shortWorld(t0, t1);
   }

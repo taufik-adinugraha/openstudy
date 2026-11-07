@@ -2,7 +2,7 @@
   {
     // gas flares on an oil and gas field at night, the flat ground running to the horizon under the sky: the nearest catches and roars,
     // two more burn further off; of every hundred units of light seen over Indonesia, five are flames like these
-    const t0 = at("nopeople.1", -0.3), t1 = at("nopeople.3", -0.3), tF = word("nopeople.2", "flares,", -0.3), tN = word("nopeople.2", "5", -0.4);
+    const t0 = V.chap("nopeople").start + 0.3, t1 = at("nopeople.3", -0.3), tF = word("nopeople.2", "flares,", -0.3), tN = word("nopeople.2", "5", -0.4);
     const SKY = addU({ kind: "skydome", r: 90, ratio: 0.9, mw: 0.5, keep: 1, t: 0, on: 1, size: 2.2, band: [0.75, -0.55, 0.1] }, t0, t1);
     const FL = addU({ kind: "model", name: "flare", x: 0, y: 0, z: 0, rot: -20, scale: 1, on: 1, fire: 0, t: 0 }, t0, t1);
     const FAR = [[-3.5, -24, 1.0, 1.1], [7.5, -15, 0.9, 2.3]].map(([x, z, sc, s2]) => addU({ kind: "model", name: "flare", x, y: 0, z, rot: 30, scale: sc, on: 1, fire: 0, t: s2 }, t0, t1));
@@ -13,7 +13,7 @@
     tl.to(U, { ty: 5.2, tz: -8, dist: 30, el: 5, az: -12, duration: at("nopeople.2", 1.5) - t0, ease: "power2.inOut" }, t0);
     tl.to(U, { az: 2, duration: t1 - at("nopeople.2", 1.5) - 0.6, ease: "sine.inOut" }, at("nopeople.2", 1.5));
     const m = scene(t0, at("nopeople.2", -0.3));
-    ask(m, "Is all that light from homes?", "No.", LX, 150, t0 + 0.15, word("nopeople.1", "No.", -0.2), null, { cls: "hot", w: 700 });
+    askK(m, "nopeople.1", [0, 7], [7, 8], { y: 170, w: 760, size: 72, asize: 110, qem: ["homes"], aem: ["No"], cls: "hot" });
     const m2 = scene(at("nopeople.2", -0.3), t1), g2 = layer(at("nopeople.2", -0.3), t1), nF = pc(F("flare_share"));
     gloss(m2, "Gas flares", "burning off unwanted gas at oil and gas fields", LX, 120, tF, null, { w: 640 });
     const H = hundred(g2, LX, 330, { kind: "light", kindOf: (i) => (i < nF ? "flame" : "light"), step: 38, acc: OPEN.nopeople, t0: tN - 1.0, st: 0.004 });
@@ -66,17 +66,14 @@
   }
   {
     const { t0, t1 } = inShort("nopeople.5", { em: ["not", "always", "gas", "flames."], w: 860 });
-    const g = layer(t0, t1, "cut"), nF = pc(F("flare_share"));
-    const H = hundred(g, 1240, 250, { kind: "light", kindOf: (i) => (i < nF ? "flame" : "light"), step: 44, acc: OPEN.nopeople, t0: t0 + 0.3, st: 0.003 });
-    H.light(H.first(nF), t0 + 1.0, 0.1);
-    say(g, 1240, 720, "about " + nF + "% of the light: flames", "small-c hot", "start", t0 + 1.2);
+    shortWorld(t0, t1);
   }
 
   // ═════════════ 6 · the lost Milky Way ═════════════
   {
     // where did it go? Of every hundred Indonesians, about 32 can no longer see it from home
-    const t0 = at("stars.1", -0.3), t1 = at("stars.2", -0.3), g = layer(t0, t1), m = scene(t0, t1), n = pc(F("mw_lost_last"));
-    ask(m, "Where did the Milky Way go?", "Gone from the sky at home, for about " + n + "%", LX, 150, t0 + 0.15, word("stars.1", "For", -0.2), null, { cls: "violet small", w: 820 });
+    const t0 = V.chap("stars").start + 0.3, t1 = at("stars.2", -0.3), g = layer(t0, t1), m = scene(t0, t1), n = pc(F("mw_lost_last"));
+    askK(m, "stars.1", [0, 6], [6, 19], { y: 170, w: 900, size: 72, asize: 54, qem: ["Milky", "Way"], aem: ["32", "gone"], cls: "violet" });
     const H = hundred(g, 1180, 200, { kind: "dot", step: 52, acc: OPEN.stars, t0: t0 + 0.3, st: 0.004 });
     H.light(H.first(n), word("stars.1", "32", -0.1), 0.03);
     say(g, 1180, 750, "Each dot: 1% of Indonesians", "u-key", "start", t0 + 0.6);
@@ -213,8 +210,5 @@
   }
   {
     const { t0, t1 } = inShort("stars.11", { em: ["no", "longer", "growing."], w: 860 });
-    const g = layer(t0, t1, "cut"), n = pc(F("mw_lost_last"));
-    const H = hundred(g, 1240, 250, { kind: "dot", step: 44, acc: OPEN.stars, t0: t0 + 0.3, st: 0.003 });
-    H.light(H.first(n), t0 + 0.8, 0.02);
-    say(g, 1240, 720, n + "% can no longer see the Milky Way from home", "small-c violet-t", "start", t0 + 0.8);
+    shortWorld(t0, t1);
   }

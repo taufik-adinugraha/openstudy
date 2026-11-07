@@ -46,8 +46,9 @@ def cues(cue, series):
     def ticks(line, w, plus, n, step, gain=0.26):
         series("tick", at(line, w), n, step, plus=plus, gain=gain)
 
+    # no chapter cards since the restyle (7 November 2026): each chapter's own picture comes up in its lead, on a quiet whoosh
     for ch in ("seen", "brighter", "dark", "nopeople", "stars", "harm", "rules", "nyepi", "find", "close"):
-        cue("whoosh", "@" + ch, -0.1, 0.26)
+        cue("whoosh", "@" + ch, 1.0 if ch == "seen" else 0.3, 0.12)
     # each section's conclusion comes in on one quiet note
     for ln in ("seen.5", "brighter.10", "dark.10", "nopeople.5", "stars.11", "harm.6", "rules.8", "nyepi.7", "find.7"):   # (the close has no "In short" line)
         cue("chime", ln, -0.1, 0.09)

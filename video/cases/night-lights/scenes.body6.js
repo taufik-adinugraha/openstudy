@@ -1,7 +1,7 @@
   // ═════════════ 11 · so, is your night getting brighter? ═════════════
   {
     // the questions come back, each with its plain answer and the reason, over Indonesia at night
-    const t0 = at("close.1", -0.3), t1 = at("close.3", -0.3);
+    const t0 = V.chap("close").start + 0.3, t1 = at("close.3", -0.3);
     spaceOn(t0, { camLon: 128, camLat: 0, camDist: 3.6, lookLon: 118, lookLat: -2, sunLon: NIGHTSUN(118), shiftX: 0.3, clouds: 0.3 });
     tl.to(SP, { camLon: 117, camLat: -3, camDist: 3.1, cloudShift: 0.008, duration: t1 - t0, ease: "sine.inOut" }, t0);
     spaceOff(t1 + 0.2);
@@ -30,7 +30,7 @@
   {
     // one hopeful fact: the dark can come back in a single night; Bali on an ordinary night and on Nyepi, the power on
     const t0 = at("close.3", -0.3), t1 = at("close.4", -0.3), m = scene(t0, t1), tN = word("close.3", "Nyepi,", -0.3);
-    headline(m, "One hopeful fact: *the dark can come back* in a single night", LX, 150, { size: 58, w: 760, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
+    kinPart(m, "close.3", 0, 12, { y: 140, w: 820, size: 60, em: ["hopeful", "back"] });
     [[NY.map_before, "an ordinary night", t0 + 0.6], [NY.map_during, "Nyepi", tN]].forEach(([s2, l, t], i) => {
       const fr = box(m, "photo nyp", "", 1060, 150 + i * 330, 750); fr.style.height = "300px";
       const im = el("img", "", fr); im.src = s2; on(fr, t, null, { in: 0.5 });
@@ -49,7 +49,7 @@
   {
     // what the record can miss; the blue light of white LEDs, on the band of colours the satellite sees
     const t0 = at("close.4", -0.3), t1 = at("close.5", -0.3), m = scene(t0, t1, "push"), g = layer(t0, t1, "push");
-    headline(m, "What the record *can miss*", LX, 120, { size: 62, w: 900, accent: COL.hot, step: 0.05 }, t0 + 0.1, null);
+    kinPart(m, "close.4", 0, 5, { y: 120, w: 900, size: 66, em: ["miss"] });
     const lim = [["Lights already off when the satellites pass, at about " + F("pass_time") + " at night", "lights"], ["Lamps too faint to show", "lamps"], ["The blue light of white LEDs", "blue"], ["Nights under cloud", "nights"]];
     lim.forEach(([txt, w], i) => on(box(m, "limit", "<i>✕</i>" + txt, LX, [240, 346, 424, 502][i], 840), word("close.4", w, -0.2), null, { y: 12 }));
     const [y0, m0] = F("first_month").split("-").map(Number), [y1, m1] = F("latest_month").split("-").map(Number);

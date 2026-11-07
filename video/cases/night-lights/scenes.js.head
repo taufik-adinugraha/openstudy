@@ -7,7 +7,7 @@
  */
 (function () {
   const V = window.V, S = V.S, tl = V.tl, D = V.D, $ = V.$;
-  const { at, end, word, F, nf, scene, layer, box, T, svgEl, el, on, off, win, fade, pop, grow, draw, headline, hero, callout, image, kinetic, addU, label3d, laserBar, COL, gmod, zap3 } = V;
+  const { at, end, word, F, nf, scene, layer: layer0, box, T, svgEl, el, on, off, win, fade, pop, grow, draw, callout, image, kinetic, addU, label3d, laserBar, COL, gmod, zap3 } = V;
   const LX = 110, RX = 1810, END = (c) => V.chap(c).end;
   const D3 = V.d3(), U = D3.studio, SP = D3.space, ST = D3.sat, RL = D3.relief;
   const rnd = V.rng(20261106);
@@ -29,7 +29,40 @@
     close: { base: ["#02040B", "#060E20"], a: "#5A3A16", b: "#164A72", motes: "star" },
   });
   const OPEN = { seen: "#7FE9FF", brighter: "#FFB547", dark: "#9FB2FF", nopeople: "#FF8A3D", stars: "#C9A6FF", harm: "#5BF0B0", rules: "#FFD27A", nyepi: "#FFB547", find: "#9FE9FF", close: "#4FD8C0" };
-  V.openers(OPEN);
+  // restyled 7 November 2026, as the fire video: one moving world, not slides. No chapter card: each chapter opens on its own picture
+  // (from V.chap(id).start + 0.3) with its question set big over it; no headline strips; numbers as counts; notes quiet; 2D pictures drift
+  V.openers(OPEN, { skip: Object.keys(OPEN) });
+  // every 2D layer drifts while it is on (scale 1 to 1.035), so no picture is ever quite still
+  const layer = (t0, t1, how) => { const g = layer0(t0, t1, how); if (t1 != null && t1 - t0 > 1.5 && how !== "zoom") V.drift(g, t0, t1); return g; };   // (a "zoom" layer scales already)
+  // no headline strips: the voice carries the words
+  const headline = () => document.createElement("div");
+  // a number as a count, not a card: a small kicker (o.pre), the number, what it counts (o.sub)
+  const HUE = { hot: "", blue: "blue", steel: "steel", cy: "cy", violet: "violet", good: "good" };
+  const hero = (parent, x, y, value, o, t0, t1) => { o = o || {};
+    const b = box(parent, "cnt " + (HUE[o.color] == null ? "" : HUE[o.color]), (o.pre ? '<div class="cnt-k">' + o.pre + "</div>" : "") + '<div class="cnt-n">' + value + "</div>" + (o.sub ? '<div class="cnt-c">' + o.sub + "</div>" : ""), x, y, o.w || 760);
+    b.style.maxWidth = (o.w || 760) + "px"; on(b, t0, t1, { in: 0.3, y: 10 }); return b; };
+  // part of a line set big, each word rising as it is said (words i0 to i1 - 1); those words get no subtitle as well
+  const kkey = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const kinPart = (parent, id, i0, i1, o) => {
+    const b = box(parent, "kin quote " + (o.cls || ""), "", o.x == null ? LX : o.x, o.y == null ? 200 : o.y, o.w || 860); b.style.fontSize = (o.size || 70) + "px";
+    const em = new Set((o.em || []).map(kkey)), ws = V.L[id].words.slice(i0, i1);
+    ws.forEach((w) => { const sp = el("span", em.has(kkey(w[0])) ? "em" : "", b); sp.textContent = w[0] + " ";
+      tl.fromTo(sp, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.32, ease: "power3.out" }, w[1] - 0.06); });
+    tl.set(b, { autoAlpha: 1 }, ws[0][1] - 0.1);
+    if (o.out != null) off(b, o.out, 0.45);
+    V.nosubWords(id, i0, i1);
+    return b; };
+  // a chapter's question and its plain answer, set big one after the other (word ranges of the line)
+  const askK = (parent, id, q, a, o) => { o = o || {};
+    const W = V.L[id].words, tA = W[a[0]][1];
+    kinPart(parent, id, q[0], q[1], { x: o.x, y: o.y, w: o.w, size: o.size || 76, em: o.qem || [], out: tA - 0.2 });
+    return kinPart(parent, id, a[0], a[1], { x: o.x, y: o.y, w: o.w, size: o.asize || 76, em: o.aem || [], cls: "ans " + (o.cls || ""), out: o.out }); };
+  // In short, over the night map: Indonesia's lights, the camera drifting west to east behind the words
+  const shortWorld = (t0, t1) => {
+    reliefOn(t0, Object.assign({}, NIGHT, WIDE, { shiftX: 0.22, borders: 0.18, camLon: WIDE.camLon - 2.2 }));
+    tl.to(RL, { camLon: WIDE.camLon + 0.6, camAlt: WIDE.camAlt - 1.2, duration: t1 - t0 + 0.4, ease: "sine.inOut" }, t0);
+    reliefOff(t1 + 0.05);
+    svgEl("rect", { x: 0, y: 0, width: 1160, height: 1080, fill: "url(#g-panel)" }, layer0(t0, t1, "cut")); };
 
   // ── words on screen ──
   // where a figure comes from, small, at the bottom right of a picture (o.x / o.anchor to move it)

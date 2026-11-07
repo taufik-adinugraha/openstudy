@@ -10,7 +10,7 @@
   };
   {
     // a beach at night under a glowing sky: hatchlings leave their nests for the sea, then turn toward the lamp behind the beach
-    const t0 = at("harm.1", -0.6), t1 = at("harm.3", -0.3), tL = word("harm.2", "lights", -0.3), tH = at("harm.2", 0.2);
+    const t0 = V.chap("harm").start + 0.3, t1 = at("harm.3", -0.3), tL = word("harm.2", "lights", -0.3), tH = at("harm.2", 0.2);
     const SKY = addU({ kind: "skydome", r: 90, ratio: 2.6, mw: 0.3, keep: 1, t: 0, on: 1, size: 2.2, band: [0.75, -0.55, 0.1] }, t0, t1);
     const SAND = addU({ kind: "model", name: "sand", x: 0, y: 0, z: 0, w: 44, d: 14, on: 1, t: 0 }, t0, t1);
     const SEA = addU({ kind: "model", name: "water", x: 0, z: 37, w: 120, d: 60, t: 0, on: 1, lampK: 0, moon: 0.6 }, t0, t1);
@@ -22,7 +22,7 @@
     tl.to(HT, { lure: 1, duration: 1.0, ease: "power1.inOut" }, tL);
     shot(t0, t1, { tx: -0.6, ty: 0.5, tz: 3.6, dist: 12, az: 24, el: 12, fov: 36, shiftX: 0.16, shiftY: 0.04, night: 1 }, { az: 16, dist: 11, el: 13 });
     const m = scene(t0, at("harm.2", -0.3));
-    ask(m, "Does the light do harm?", "To wildlife, it can.", LX, 150, t0 + 0.3, word("harm.1", "To", -0.2), null, { cls: "good", w: 700 });
+    askK(m, "harm.1", [0, 5], [5, 9], { y: 170, w: 760, size: 76, qem: ["harm"], aem: ["wildlife"], cls: "good" });
     tag(m, "For people", "a link, not proof", LX, 430, word("harm.1", "For", -0.2), null, { w: 600, cls: "amber big-tag" });
     // six of the world's seven species of sea turtle live in Indonesian waters
     const t2 = at("harm.2", -0.3), m2 = scene(t2, t1), g2 = layer(t2, t1);
@@ -93,21 +93,18 @@
   }
   {
     const { t0, t1 } = inShort("harm.6", { em: ["turtles,", "insects", "pollinators.", "link,"], w: 860 });
-    const g = layer(t0, t1, "cut");
-    turtle(g, 1250, 300, 1.1, true); say(g, 1310, 312, F("turtle_species") + " of " + F("turtle_world") + " species in Indonesian waters", "small-c", "start", t0 + 0.4);
-    say(g, 1220, 412, F("insects_pct") + "%", "big-c hot", "start", t0 + 0.7); say(g, 1390, 404, "of insects at a lamp die", "small-c", "start", t0 + 0.7);
-    say(g, 1220, 512, F("pollination_pct") + "%", "big-c good-t", "start", t0 + 1.0); say(g, 1390, 504, "fewer pollinator visits", "small-c", "start", t0 + 1.0);
+    shortWorld(t0, t1);
   }
 
   // ═════════════ 8 · rules for the night ═════════════
   {
     // is anything protecting the night sky? Indonesia at night from orbit: no national rule
-    const t0 = at("rules.1", -0.3), t1 = at("rules.2", -0.3);
+    const t0 = V.chap("rules").start + 0.3, t1 = at("rules.2", -0.3);
     spaceOn(t0, { camLon: 124, camLat: -1, camDist: 3.1, lookLon: 118, lookLat: -2, sunLon: NIGHTSUN(118), shiftX: 0.24, clouds: 0.35 });
     tl.to(SP, { camLon: 116, cloudShift: 0.006, duration: t1 - t0, ease: "sine.inOut" }, t0);
     spaceOff(t1 + 0.2);
     const m = scene(t0, t1);
-    ask(m, "Is anything protecting the night sky?", "In Indonesia, no national rule", LX, 160, t0 + 0.2, word("rules.1", "no", -0.2), null, { cls: "hot", w: 1150 });
+    askK(m, "rules.1", [0, 6], [6, 16], { y: 150, w: 900, size: 72, asize: 58, qem: ["protecting"], aem: ["no", "national"], cls: "hot" });
     gloss(m, "Light pollution", "polusi cahaya, in Indonesian", LX, 380, word("rules.1", "light", -0.2), null, { w: 600 });
     src(t0, t1, "Bosscha Observatory's head, 2023 (detikJabar); none found since · Earth at night: NASA Black Marble");
   }
@@ -224,8 +221,5 @@
   }
   {
     const { t0, t1 } = inShort("rules.8", { em: ["down,", "warm", "off.", "plan."], w: 860, size: 58 });
-    const m = layer(t0, t1, "cut");
-    ["Point it down", "Keep it warm", "Switch it off"].forEach((s2, i) => say(m, 1260, 300 + i * 70, (i + 1) + "  " + s2, "lbl3", "start", t0 + 0.4 + i * 0.25));
-    say(m, 1260, 560, "Indonesia: rules round one observatory;", "small-c", "start", t0 + 1.4);
-    say(m, 1260, 596, "a dark-sky park, still a plan", "small-c", "start", t0 + 1.4);
+    shortWorld(t0, t1);
   }
