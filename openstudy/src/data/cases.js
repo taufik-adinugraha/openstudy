@@ -178,7 +178,7 @@ export const CASES = [
   },
   {
     // The fire case: the fire-and-haze case until 6 November 2026, when the owner split it (it measures the fires, not the haze
-    // itself) and moved it from /haze to /fire; /haze forwards here until the haze case takes that address.
+    // itself) and moved it from /haze to /fire. /haze is the haze case since 7 November 2026.
     slug: "fire", dir: "fire-haze",
     question: "The fires keep coming back. Can they be stopped?",
     audience: "If the haze reaches you",
@@ -193,6 +193,22 @@ export const CASES = [
       needs: "A data feed that updates every day. Today the data is loaded a whole season at a time, and a fault in that loading once lost three years of data before it was noticed.",
     },
     dash: "Explore the data",
+  },
+  {
+    // The haze case: the smoke itself and the illness it adds (ISPA), split from the fire case on 6 November 2026. Its plan was
+    // frozen before any result; the checks that rest on laptop data ran on 7 November, the rest run in December, when the
+    // satellite smoke products and the health counts arrive. Registered so the site's gates read it; not listed yet.
+    slug: "haze", dir: "haze-health",
+    question: "The smoke is back. How many people does it make sick?",
+    audience: "If you breathe the haze",
+    answer: "Not known yet: the checks that answer it run in December, when the satellite and health data for the 2026 season arrive.",
+    methods: "/haze/article/",
+    operational: {
+      verdict: "feasibility only",
+      scope: "none until the December checks are scored",
+      blocker: "Most checks wait for data that arrive in December: the satellite smoke products for October 2026 and the national health counts.",
+      needs: "The December scoring, in the order the plan sets, and the health ministry's counts by age.",
+    },
   },
   {
     slug: "poverty", dir: "poverty-map",
