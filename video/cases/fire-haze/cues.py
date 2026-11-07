@@ -36,8 +36,8 @@ def cues(cue, series):
     def embers(at, plus, ln, gain=0.12):                 # the season falling onto the map
         cue("crackle", at, plus, gain, ln=ln, fin=0.3, fout=0.5)
 
-    for ch in ("stop", "after", "close"):        # (chapters 2 to 5, restyled, have no opener card)
-        cue("whoosh", "@" + ch, -0.1, 0.26)
+    # (no chapter has an opener card since the restyle of 7 November 2026: each opens on its own picture, which comes up with a
+    #  quiet whoosh in its own block)
     # each section's conclusion comes in on one quiet note
     for ln in ("peat.7", "ahead.9", "who.9", "stop.10", "after.6"):       # (season.8's chime is in its own block)
         cue("chime", ln, -0.1, 0.09)
@@ -171,6 +171,7 @@ def cues(cue, series):
     cue("thud", "who.8:So", -0.1, 0.2)
     # (who.9: the three ticks and the cross it had are gone; its words come in over the map, quietly)
     # 6 didn't they fix this after 2015?
+    cue("whoosh", "@stop", 0.3, 0.12)                       # the map comes up in the chapter's lead (no card)
     cue("thud", "stop.1:Not", -0.3, 0.2)
     cue("blip", "stop.2", -0.2, 0.16)
     cue("water", "stop.2:drains", 0.0, 0.06, ln=1.1, fout=0.4)      # the canal's water dropping
@@ -209,8 +210,10 @@ def cues(cue, series):
     rattle("stop.9", -0.1, 0.8)
     cue("blip", "stop.9:2024", -0.4, 0.16)
     cue("blip", "stop.9:new", -0.2, 0.16)
-    rattle("stop.10", 0.0, 0.6)
+    rise("stop.10", 0.0, 1.0, 0.1)                         # the two blocks of the opening rise again
+    embers("stop.10", 0.8, 3.0, 0.08)                      # both burn, 2026's at about half
     # 7 after the fire
+    cue("whoosh", "@after", 0.3, 0.12)                      # the burned block comes up in the chapter's lead (no card)
     rise("after.1", -0.5, 0.8)
     cue("blip", "after.1:Slowly", -0.3, 0.16)
     embers("after.1:fire", -0.2, t("after.2") - t("after.1", "fire") - 0.3, 0.1)   # it burns again
@@ -229,6 +232,7 @@ def cues(cue, series):
     embers("after.5:the", -0.06, 2.4, 0.1)                            # the land that burned, burning once in a wave
     rattle("after.5:more", -0.4, 1.5)                                 # 28 flare again, one by one
     # 8 so, can the fires be stopped?
+    cue("whoosh", "@close", 0.3, 0.12)                      # the Earth comes up in the chapter's lead (no card)
     cue("thud", "close.1:Not", -0.2, 0.18)
     cue("blip", "close.2:strong", -0.3, 0.18)
     cue("thud", "close.3:Not", -0.2, 0.16)
