@@ -115,9 +115,10 @@ const ANSWERS = [
   F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ym(F("mill_prices").as_of)} premium rice cost ${f(V("mill_prices", "premium_yoy_pct"), 1)}% more than a year earlier; how much of a rise comes from abroad cannot be told.` },
   F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
 ].filter(Boolean);
-// the close: the answer, then what this cannot tell you, then the hopeful fact from the case's own record (2024; nothing about 2027)
-const SILVER = "One hopeful fact: last time, the rice that was planted grew as well as ever.";
-const SILVER_FIG = F("bps_yield_2023") && F("bps_yield_2024") ? `BPS counted ${f(V("bps_yield_2023", "yield"), 2)} quintals a hectare in 2023 and ${f(V("bps_yield_2024", "yield"), 2)} in 2024: the loss was in the area harvested, not in the yield.` : "";
+// the close: the answer, then what this cannot tell you, then the hopeful fact, the same as the video's close (the owner,
+// 8 November 2026): Bulog's whole stock, like for like (reserveTimes above). The yields stay in the harvest section.
+const SILVER = reserveTimes ? `One hopeful fact: Bulog, the state food company, went into this season holding ${timesSaid(reserveTimes)} the rice it held last time.` : "";
+const SILVER_FIG = reserveTimes ? `It held about ${f(V("bulog_oct7", "mt"), 1)} million tonnes on ${said(F("bulog_oct7").as_of)}, against ${f(V("bulog_2023", "mt"), 1)} million on ${said(F("bulog_2023").as_of)}, as the last El Niño took hold.` : "";
 const GL_WHAT = `How El Niño moves Indonesia's rains, and with them the rice harvest, prices and farmers. Measured on ${int(NSEAS)} seasons of rain from space and the monthly harvests of BPS, the statistics agency, with tests set before the 2027 harvest is known.`;
 const GL_WHY = `Rice is the staple food, and its price moves with the harvest.${F("ntp_2024") ? ` After the last late rains, food-crop farmers' terms of trade peaked at ${f(V("ntp_2024", "feb"), 2)} in February 2024, when little had been harvested, and fell to ${f(V("ntp_2024", "may"), 2)} by May, when the late harvest came in (BPS): when the harvest moves, so does who gains and who pays.` : ""}`;
 const GL_USE = "See when the rains are expected in your regency, and whether they had begun on our latest rain record.";
@@ -728,7 +729,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
           <li>The two El Niño indices tell different stories about how strong this one is, so each value on this page names its index.</li>
         </ul>
-        <p class="result"><b>{SILVER}</b> {SILVER_FIG}</p>
+        {SILVER && <p class="result"><b>{SILVER}</b> {SILVER_FIG}</p>}
 
         <h2 id="explore">Explore</h2>
         <div class="explore">

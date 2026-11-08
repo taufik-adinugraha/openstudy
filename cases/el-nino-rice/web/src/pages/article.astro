@@ -201,8 +201,10 @@ const ANSWERS = [
   F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ymS(F("mill_prices").as_of)} premium rice cost ${V("mill_prices", "premium_yoy_pct").toFixed(1)}% more than a year earlier, and medium rice ${V("mill_prices", "medium_yoy_pct").toFixed(1)}% more. How much of a rise comes from abroad cannot be told.` },
   F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
 ].filter(Boolean) as { q: string; a: string; href: string }[];
-const SILVER = "One hopeful fact: last time, the rice that was planted grew as well as ever.";
-const SILVER_FIG = F("bps_yield_2023") && F("bps_yield_2024") ? `BPS counted ${V("bps_yield_2023", "yield").toFixed(2)} quintals a hectare in 2023 and ${V("bps_yield_2024", "yield").toFixed(2)} in 2024: the loss was in the area harvested, not in the yield.` : "";
+// the hopeful fact, the same as the video's close (the owner, 8 November 2026): Bulog's whole stock, like for like
+// (reserveTimes above). The yields stay in the harvest section.
+const SILVER = reserveTimes ? `One hopeful fact: Bulog, the state food company, went into this season holding ${timesSaid(reserveTimes)} the rice it held last time.` : "";
+const SILVER_FIG = reserveTimes ? `It held about ${V("bulog_oct7", "mt").toFixed(1)} million tonnes on ${said(F("bulog_oct7").as_of)}, against ${V("bulog_2023", "mt").toFixed(1)} million on ${said(F("bulog_2023").as_of)}, as the last El Niño took hold.` : "";
 
 const CYF = F24.crop_year_change != null ? pct(-F24.crop_year_change, 1) : null;
 const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
@@ -791,7 +793,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
           <li>The two El Niño indices tell different stories about how strong this one is, so each value here names its index.</li>
         </ul>
-        <p class="pull"><b>{SILVER}</b> {SILVER_FIG}</p>
+        {SILVER && <p class="pull"><b>{SILVER}</b> {SILVER_FIG}</p>}
       </section>
 
       <section id="sources">
