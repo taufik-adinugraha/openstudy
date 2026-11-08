@@ -23,6 +23,7 @@ NEW = [
     ("cost_text", "at least USD 16.1 billion (IDR 221 trillion)", "The World Bank's wording of that cost", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "at least USD 16.1 billion (IDR 221 trillion)"),
     ("wet_text", "Normally, it's too wet for fires to spread through underground peat deposits", "NASA on why peat does not usually burn underground", "NASA Science, 2026", ROOT / "cases/fire-haze/data/research-2026-10-18/pinpoint/after_nasa_peatland_fires_2026.txt", "Normally, it's too wet for fires to spread through underground peat deposits"),
     ("brgm_end", 2024, "The year the peat restoration agency ended its term (31 December)", "DPR research centre, June 2025", ROOT / "cases/fire-haze/data/raw/sources/c46edbf7c78d_p1.txt", "Per 31 Desember 2024, BRGM resmi mengakhiri masa tugasnya"),
+    ("dc_mark", 400, "The dryness mark: the Drought Code level the fair test counts from (that level or more)", "the study's plan (spec/revamp-2026-10.md, PR-2)", ROOT / "cases/fire-haze/spec/revamp-2026-10.md", "detections per peat cell-day with DC ≥ 400"),
     ("reforecast_to", 2016, "The forecast archive: re-forecasts to this year, live forecasts after", "the study's plan (spec/revamp-2026-10.md, D-F4)", ROOT / "cases/fire-haze/spec/revamp-2026-10.md", "The forecast archive is re-forecasts to 2016 and live forecasts after"),
 ]
 # the peat-care villages in Papua, outside the study area (the case's PRIMS record, by province); the total must agree

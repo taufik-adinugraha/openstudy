@@ -88,12 +88,12 @@
   }
   {
     // the fair test: two columns of ground, dried to the same depth; 2015's embers, then 2026's, about half
-    const t0 = at("stop.4", -0.3), t1 = at("stop.6", -0.3), t5 = at("stop.5", -0.3), tB2 = word("stop.5", "But", -0.25), tTw = word("stop.5", "twice", -0.25), tTo = word("stop.5", "totals", -0.25), g = layer(t5, t1, "push"), m = scene(t0, t1, "push"), per = pc(F("pr2")), tot = Math.round((F("pr2_det26") / F("pr2_det15")) * 100), XA = 1010, XB = 1420, W = 300, base = 800, H = 180, dH = 96, tD = t5 + 0.1, tM = word("stop.4", "measured", -0.2), tDry = t5 + 0.15;
+    const t0 = at("stop.4", -0.3), t1 = at("stop.6", -0.3), t5 = at("stop.5", -0.3), tB2 = word("stop.5", "But", -0.25), tTw = word("stop.5", "twice", -0.25), tTo = word("stop.5", "totals", -0.25), g = layer(t5, t1, "push"), m = scene(t0, t1, "push"), per = pc(F("pr2")), tot = Math.round((F("pr2_det26") / F("pr2_det15")) * 100), XA = 1010, XB = 1420, W = 300, base = 800, H = 180, dH = 96, tD = t5 + 0.1, tM = word("stop.4", "level", -0.2), tDry = t5 + 0.15;
     [XA, XB].forEach((x, i) => { on(block(g, x, base - H, W, H, "peat", { depth: 16 }), tD + i * 0.15, null, { y: 16, in: 0.4 });
       const dry = svgEl("rect", { x, y: base - H, width: W, height: dH, fill: "#B08A52" }, g); V.origin(dry, x + " " + (base - H)); tl.fromTo(dry, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power2.out" }, tDry);
       T(g, x + W / 2, base - H + dH / 2 + 8, "dried this deep", "small-c", "middle").style.setProperty("fill", "#1F1408"); say(g, x + W / 2, base - 26, i ? "2026" : "2015", "heap-lab", "middle", tD + i * 0.15); });
-    on(box(m, "qkick", "The fair test: squares with peat, on days past the same dryness mark", LX, 140, 1500), word("stop.4", "The", -0.2), tB2, { in: 0.35, y: 8 });
-    on(box(m, "note", "Dryness here: how deep the drying has reached into the ground, worked out from the weather (the Drought Code), not measured in the peat", LX, 192, 760), tM, t5, { in: 0.35, y: 8 });
+    on(box(m, "qkick", "The fair test: squares with peat, on equally dry days", LX, 140, 1500), word("stop.4", "The", -0.2), tB2, { in: 0.35, y: 8 });
+    on(box(m, "note", "The dryness mark: " + F("dc_mark") + " or more on the Drought Code, a weather-based score of how deep the drying has reached. The same mark in 2015 and 2026; not measured in the peat", LX, 192, 760), tM, t5, { in: 0.35, y: 8 });
     hundredEmbers(g, XA + 15, 300, 30, 100, "pale", word("stop.5", "2015", -0.4));
     hundredEmbers(g, XB + 15, 300, 30, per, "", word("stop.5", "52", -0.5), 0.02);
     say(g, XA + W / 2, emberTop(300, 30, 100) - 26, "2015: 100", "heap-lab", "middle", word("stop.5", "2015", 0.2)); say(g, XB + W / 2, emberTop(300, 30, per) - 26, "2026: about " + per, "heap-lab hot", "middle", word("stop.5", "52", -0.2), tTo);

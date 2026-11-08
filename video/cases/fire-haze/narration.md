@@ -100,15 +100,15 @@ Chapter runs 6:49.6 to 8:36.2.
 | stop.1 | 8:39.0 | Didn't they fix this after 2015? Not fixed. Since peat holds so much of the fire, Indonesia set out to keep it wet. |
 | stop.2 | 8:48.7 | Rules on peat were tightened: no new clearing, no drains that dry it, no burning, and no new permits. From 2015 to 2024, 30,084 works were built to rewet it, among them 17,488 deep wells and 12,412 canal blocks. |
 | stop.3 | 9:10.8 | A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires. And 1,055 villages joined a peat-care programme, to plan their land and watch for fire. |
-| stop.4 | 9:30.3 | Did it make a difference? The fair test compares peat that was just as dry, measured by how deep the dryness had reached into the ground. |
-| stop.5 | 9:39.9 | In 2026, peat as dry as in 2015 had about 52 percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between 1 August and 16 October, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level. |
-| stop.6 | 10:09.7 | The drop was larger on Sumatra's peat, to about 31 percent of 2015's level, than on Kalimantan's, about 64 percent. West Kalimantan's peat showed no clear drop. |
-| stop.7 | 10:24.1 | But did the rewetting do it? Places near the dams and wells did not burn less in 2019 than similar drained peat without them. They had more fire, for reasons this comparison cannot separate. |
-| stop.8 | 10:38.3 | Another study of the same works found 22 percent fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages. |
-| stop.9 | 10:56.5 | Of the works whose condition was recorded, about 67 percent were in good repair, and about 12 percent badly damaged. The agency that built them ended its term in 2024, and a new peat and mangrove agency got its head in October 2026. |
-| stop.10 | 11:15.3 | In short: at the same dryness, peat had about 52 percent as many fire detections. What did it is still an open question. |
+| stop.4 | 9:30.3 | Did it make a difference? The fair test compares peat on equally dry days. Dryness is worked out from the weather: how deep the drying has reached into the ground. The test counts only days past one set level, the same in both years: the dryness mark. |
+| stop.5 | 9:48.4 | In 2026, peat as dry as in 2015 had about 52 percent as many fire detections as in 2015, for each square with peat, on each day it was that dry. But between 1 August and 16 October, peat was that dry nearly twice as often in 2026, so in those squares the two totals came out about level. |
+| stop.6 | 10:18.2 | The drop was larger on Sumatra's peat, to about 31 percent of 2015's level, than on Kalimantan's, about 64 percent. West Kalimantan's peat showed no clear drop. |
+| stop.7 | 10:32.7 | But did the rewetting do it? Places near the dams and wells did not burn less in 2019 than similar drained peat without them. They had more fire, for reasons this comparison cannot separate. |
+| stop.8 | 10:46.8 | Another study of the same works found 22 percent fewer hotspots near them in 2019, and no clear effect in 2023. And in the drought seasons, villages in the peat-care programme did not clearly have fewer fire detections than similar villages. |
+| stop.9 | 11:05.1 | Of the works whose condition was recorded, about 67 percent were in good repair, and about 12 percent badly damaged. The agency that built them ended its term in 2024, and a new peat and mangrove agency got its head in October 2026. |
+| stop.10 | 11:23.8 | In short: at the same dryness, peat had about 52 percent as many fire detections. What did it is still an open question. |
 
-Chapter runs 8:36.2 to 11:27.3.
+Chapter runs 8:36.2 to 11:35.9.
 
 ## 7. After the fire
 
@@ -116,14 +116,14 @@ Chapter runs 8:36.2 to 11:27.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| after.1 | 11:30.1 | And does burned land recover? Slowly, by other researchers' measures, and the fire keeps returning to the same places. |
-| after.2 | 11:40.3 | Picture the land as a grid of squares, each about 28 kilometres across. Now mark the 143 squares that burned most in 2015 and 2019: about 9 percent of them. |
-| after.3 | 11:54.1 | In 2026, 59 percent of the fire detections landed back in those same squares. |
-| after.4 | 12:01.9 | Nine years after a single fire, one study found, regrowing peat swamp forest held only 10 to 15 percent of its original wood. It put recovery at 60 years or more, and centuries after repeated fire. |
-| after.5 | 12:20.3 | And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about 28 percent burned more than once. |
-| after.6 | 12:32.8 | In short: fire keeps coming back to the same places, and, by other researchers' measures, recovery takes decades. |
+| after.1 | 11:38.7 | And does burned land recover? Slowly, by other researchers' measures, and the fire keeps returning to the same places. |
+| after.2 | 11:48.8 | Picture the land as a grid of squares, each about 28 kilometres across. Now mark the 143 squares that burned most in 2015 and 2019: about 9 percent of them. |
+| after.3 | 12:02.6 | In 2026, 59 percent of the fire detections landed back in those same squares. |
+| after.4 | 12:10.4 | Nine years after a single fire, one study found, regrowing peat swamp forest held only 10 to 15 percent of its original wood. It put recovery at 60 years or more, and centuries after repeated fire. |
+| after.5 | 12:28.9 | And burned land does burn again: of the land that burned in Indonesia from 2019 to 2024, about 28 percent burned more than once. |
+| after.6 | 12:41.3 | In short: fire keeps coming back to the same places, and, by other researchers' measures, recovery takes decades. |
 
-Chapter runs 11:27.3 to 12:43.6.
+Chapter runs 11:35.9 to 12:52.1.
 
 ## 8. So, can the fires be stopped?
 
@@ -131,19 +131,19 @@ Chapter runs 11:27.3 to 12:43.6.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 12:46.4 | So, can the fires be stopped? Not so far. |
-| close.2 | 12:51.1 | Why is the air smoky again? A strong El Niño dried the peat, and peat holds 46 to 49 percent of the fire detections. |
-| close.3 | 13:01.2 | Didn't they fix this after 2015? Not fixed: 2026 had the most fire detections since then. |
-| close.4 | 13:09.1 | Can't anyone see it coming? The dry year, yes. Which week a province's fires will take off, not yet. |
-| close.5 | 13:16.2 | Who is burning? Satellites cannot say. They show where, not who. |
-| close.6 | 13:24.5 | One hopeful fact: in 2026 the land that holds peat passed the dryness mark nearly twice as often as in 2015, and had about the same number of fire detections. One year against one year, so what made the difference is still open. |
-| close.7 | 13:41.8 | What the record can miss: small fires, and fires under thick cloud, smoke or underground. The 2026 season is counted to 16 October 2026, and Papua is not in this study. |
-| close.8 | 13:56.4 | On the website, find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the smoke over seven cities came from. |
-| close.9 | 14:14.3 | openstudy.id/fire. |
+| close.1 | 12:54.9 | So, can the fires be stopped? Not so far. |
+| close.2 | 12:59.6 | Why is the air smoky again? A strong El Niño dried the peat, and peat holds 46 to 49 percent of the fire detections. |
+| close.3 | 13:09.7 | Didn't they fix this after 2015? Not fixed: 2026 had the most fire detections since then. |
+| close.4 | 13:17.7 | Can't anyone see it coming? The dry year, yes. Which week a province's fires will take off, not yet. |
+| close.5 | 13:24.7 | Who is burning? Satellites cannot say. They show where, not who. |
+| close.6 | 13:33.0 | One hopeful fact: in 2026 the land that holds peat passed the dryness mark nearly twice as often as in 2015, and had about the same number of fire detections. One year against one year, so what made the difference is still open. |
+| close.7 | 13:50.3 | What the record can miss: small fires, and fires under thick cloud, smoke or underground. The 2026 season is counted to 16 October 2026, and Papua is not in this study. |
+| close.8 | 14:05.0 | On the website, find your own province: its fire seasons since 2012, and the rewetting recorded there. Replay a next-day fire-risk map of past seasons, and trace where the smoke over seven cities came from. |
+| close.9 | 14:22.8 | openstudy.id/fire. |
 
-Chapter runs 12:43.6 to 14:20.9.
+Chapter runs 12:52.1 to 14:29.5.
 
-**69 lines, 1786 words, 9,635 characters, 14:20 (timed from the recorded voice).**
+**69 lines, 1807 words, 9,749 characters, 14:29 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -309,4 +309,4 @@ Chapter runs 12:43.6 to 14:20.9.
 - stop.5: warning: a month: fine for a dated fact, not as a stand-in for a season: August
 - stop.9: warning: a month: fine for a dated fact, not as a stand-in for a season: October
 - close.7: warning: a month: fine for a dated fact, not as a stand-in for a season: October
-- video: warning: estimated 14:20, past the aim of 13:00
+- video: warning: estimated 14:29, past the aim of 13:00
