@@ -42,9 +42,12 @@ def schedule(plan: dict, credits: int, done: set) -> tuple[list, dict]:
     return todo, per_stack
 
 
-def retry(hyp3, do_submit: bool) -> None:
-    """Resubmit, unchanged, every recorded pair none of whose jobs succeeded or is still queued or running."""
+def retry(hyp3, do_submit: bool, only: list | None = None, limit: int | None = None) -> None:
+    """Resubmit, unchanged, every recorded pair none of whose jobs succeeded or is still queued or running; with
+    `only` (site/track,...) just those stacks, and with `limit` at most that many pairs (a first test)."""
     recs = [json.loads(ln) for ln in JOBS.read_text().splitlines()]
+    if only:
+        recs = [r for r in recs if f"{r['site']}/{r['track']}" in only]
     by_pair: dict = {}
     for r in recs:
         by_pair.setdefault((r["site"], r["track"], r["ref_date"], r["sec_date"]), []).append(r)
@@ -56,6 +59,8 @@ def retry(hyp3, do_submit: bool) -> None:
     pairs = {(st["site"], st["track"], p["ref_date"], p["sec_date"]): (st, p) for st in plan["stacks"] for p in st["pairs"]}
     failed = [k for k, rs in by_pair.items() if all(status.get(r["job_id"], (None, "?"))[1] == "FAILED" for r in rs)]
     todo = [k for k in failed if k in pairs and len(by_pair[k]) < 2]      # B4a: one more order only
+    if limit is not None:
+        todo = todo[:limit]
     gone = [k for k in failed if k not in pairs]
     if gone:
         print(f"{len(gone)} failed pairs are not in the current plan (a date lacks a burst of the valid group): "
@@ -96,7 +101,7 @@ def main() -> None:
     from hyp3_sdk import HyP3
     hyp3 = HyP3(token=os.environ["EARTHDATA_TOKEN"])
     if a.retry_failed:
-        retry(hyp3, a.submit)
+        retry(hyp3, a.submit, a.stacks.split(",") if a.stacks else None, a.limit)
         return
     credits = int(hyp3.check_credits())
     plan = json.loads(PLAN.read_text())
