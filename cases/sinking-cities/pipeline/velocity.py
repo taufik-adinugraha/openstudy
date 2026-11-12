@@ -3,6 +3,7 @@ on the referenced displacement series, mapped onto the analysis grid. Writes fil
 check is scored and nothing is compared.
 
     python velocity.py licsbas SITE TRACK
+    python velocity.py licsbas-units SITE TRACK      # LiCSAR's E/U unit vectors only, for decompose.py
     python velocity.py mintpy SITE TRACK [history|monitor]
 
 Outputs data/velocity/<site>_<track>_<window>_{los,vert1,valid,...}.tif on the analysis grid of the site's clip,
@@ -204,6 +205,29 @@ def licsbas(site: str, track: str) -> None:
     cov[f"{site}/{track}"] = rec
     write_json(COV, cov)
     print(json.dumps({k: rec[k] for k in ("dates", "span_years", "built_valid_share", "land_valid_share", "unreferenced")}), flush=True)
+    licsbas_units(site, track)
+
+
+def licsbas_units(site: str, track: str) -> None:
+    """LiCSAR's own line-of-sight unit vectors (E.geo, U.geo: ground to satellite, as config's 'vertical' definition
+    names them) on the analysis grid, kept where the HISTORY rate is valid: data/velocity/<site>_<track>_history_
+    {eunit,uunit}.tif for decompose.py. Added 2026-11-12, before any HISTORY vertical was computed: the step had
+    written only the one-look vertical for LiCSBAS stacks. Reads files only; no rate is refitted."""
+    root = config.DATA / "licsbas" / f"{site}_{track}"
+    with h5py.File(root / "TS_GEOCml1GACOS" / "cum.h5", "r") as h:
+        lat1, lon1 = float(h["corner_lat"][()]), float(h["corner_lon"][()])
+        dlat, dlon = float(h["post_lat"][()]), float(h["post_lon"][()])
+        L, W = h["cum"].shape[1:]
+        unit = {k: h[f"{k}.geo"][()] if f"{k}.geo" in h else
+                np.fromfile(root / "GEOCml1GACOS" / f"{k}.geo", np.float32).reshape(L, W) for k in ("E", "U")}
+    lat = lat1 + dlat * np.arange(L)
+    lon = lon1 + dlon * np.arange(W)
+    grids, gt = to_analysis_grid(site, lon, lat, {"eunit": unit["E"], "uunit": unit["U"]})
+    valid = gdal.Open(str(VEL / f"{site}_{track}_history_valid.tif")).ReadAsArray() == 1
+    for k, a in grids.items():
+        write_tif(VEL / f"{site}_{track}_history_{k}.tif", np.where(valid, a, np.nan).astype(np.float32), gt)
+    print(json.dumps({k: [round(float(np.nanmin(a[valid])), 3), round(float(np.nanmax(a[valid])), 3)]
+                      for k, a in grids.items()}), flush=True)
 
 
 def mintpy(site: str, track: str, window: str = "history") -> None:
@@ -330,5 +354,7 @@ def mintpy(site: str, track: str, window: str = "history") -> None:
 if __name__ == "__main__":
     if sys.argv[1] == "licsbas":
         licsbas(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "licsbas-units":
+        licsbas_units(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "mintpy":
         mintpy(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "history")
