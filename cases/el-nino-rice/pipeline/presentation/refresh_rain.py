@@ -136,11 +136,22 @@ def refresh_prelim(record: dict, year: int) -> list[str]:
         got.append(key)
         new.append(key)
         time.sleep(1)
+    # A pentad that is now final leaves this cube (2026-11-19). Like chirps_prelim.py, the cube holds only the
+    # preliminary pentads after the last final one; a superseded preliminary value left in it would be read by
+    # onset.py's provisional series and, last in the merge, would stand in for the final value on the pages.
+    now_final = sorted(k for k in have if k not in still_missing)
+    kept = {pentad_index(int(k.split(".")[1]), int(k.split(".")[2])) for k in got}
+    for i in range(cube.shape[0]):
+        if i not in kept:
+            cube[i] = np.nan
+    if now_final:
+        print(f"  preliminary: {len(now_final)} pentad(s) now final, removed from the preliminary cube: {now_final}")
     if not DRY:
         np.savez_compressed(f, rain=cube)
         log_f.write_text(json.dumps({"year": year, "preliminary": sorted(got),
                                      "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                      "reused_from_disk": sorted(have & set(got)), "added": new,
+                                     "now_final": now_final,
                                      "how": "laptop, byte-range reads one at a time (operation O-3); reused pentads as fetched before"},
                                     indent=1))
     print(f"  preliminary: {len(got)} pentad(s) for {year} ({len(new)} new): {got[:1]} .. {got[-1:]}")

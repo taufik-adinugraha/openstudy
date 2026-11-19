@@ -30,12 +30,21 @@ ANALYSIS_CODE = (
     "chirps_pentad.py", "chirps_prelim.py", "paddy.py", "regions.py", "onset.py", "irrigation.py",
     "zom_check.py", "mechanism.py", "calendar_shift.py", "harvest.py", "rainfed.py", "outlook.py",
     "onset_outlook.py", "prices.py", "farmers.py", "national.py",
+    # the October 2026 revamp (spec/revamp-2026-10.md), listed 2026-11-19: they fetch, build or compute E-3 and E-4
+    "revamp_fetch.py", "revamp_bpspub.py", "revamp_rebuild_onset.py", "revamp_e3.py", "revamp_e4.py",
 )
-PAGE_EXPORTERS = ("export_web.py",)          # read records, write view models; judge nothing
+PAGE_EXPORTERS = ("export_web.py",           # read records, write view models; judge nothing
+                  "revamp_series.py", "revamp_context.py", "revamp_export.py")
 REVISIONS = (
     {"date": "2026-09-26", "kind": "infrastructure",
      "change": "the fingerprint covers the analysis code listed in ANALYSIS_CODE, not README.md and every "
                "pipeline file; page exporters are excluded"},
+    {"date": "2026-11-19", "kind": "infrastructure",
+     "change": "the October 2026 revamp's pipeline files are listed, so the re-freeze for the owner's \"add\" (CHIRPS "
+               "v3's final October 2026 pentads) can be computed: revamp_fetch.py, revamp_bpspub.py, "
+               "revamp_rebuild_onset.py, revamp_e3.py and revamp_e4.py fetch, build or compute E-3 and E-4 and join "
+               "ANALYSIS_CODE; revamp_series.py, revamp_context.py and revamp_export.py read saved records and write "
+               "the page's series and view models, judge nothing, and join PAGE_EXPORTERS"},
 )
 
 

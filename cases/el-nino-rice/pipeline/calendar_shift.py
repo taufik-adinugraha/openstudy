@@ -36,6 +36,12 @@ RUN_HISTORY = [
     "2026-09-25 14:54 UTC: first real run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
     "2026-09-26 re-run after review under a new freeze; the descriptive peak-month shares and the share of "
     "regencies later than normal were added beside the verdict. Pass marks and definitions unchanged.",
+    "2026-11-19 re-run under a new freeze, after October 2026's final rain was added, on a different computer. The "
+    "onsets this check reads did not change, and neither did its outcome, but the second clause's probability moved "
+    "from 0.2783 to 0.2794. Four of the map patterns the surrogates are built from share one eigenvalue, so that set "
+    "is not unique, and another computer's linear-algebra library returns a different one; the same seed then draws "
+    "different surrogates. The move is within the test's own sampling error (about 0.0045 either way with 9,999 "
+    "surrogates). Pass marks, definitions and inputs unchanged.",
 ]
 TH = GATE["threshold"]
 WEEKS_PER_MONTH = 30.44 / 7
