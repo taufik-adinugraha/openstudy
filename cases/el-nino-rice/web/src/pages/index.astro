@@ -16,6 +16,7 @@
 // fixed in lib/claims.js. Nothing here is typed.
 import "../styles/tokens.css";
 import VideoEmbed from "../../../../../shared/components/VideoEmbed.astro";
+import VideoButton from "../../../../../shared/components/VideoButton.astro";
 import "../styles/case.css";
 import "../styles/main.css";
 import { readFileSync } from "node:fs";
@@ -372,6 +373,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <p class="standfirst output">{STANDFIRST}</p>
         {LOSS_MEANS && <p class="means">{LOSS_MEANS}</p>}
         <p class="asof">{ASOF}</p>
+        <VideoButton slug="elnino" />
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           {ANSWERS.length > 0 && <div><dt>The short answers</dt><dd><ul class="facts">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}

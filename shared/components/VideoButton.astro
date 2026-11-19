@@ -1,0 +1,103 @@
+---
+// "Watch the video", in the first screen of a study's main page. The owner, 20 November 2026, on where the video
+// should go "so people notice at first glance": a button under the page's summary, beside the opening picture rather
+// than in place of it. Pressing it opens the study's YouTube video in an overlay over the page, so the reader keeps
+// their place; closing it (the button, Escape, or a click outside the video) stops the video and returns focus here.
+//
+// As with VideoEmbed (the full block further down the page): nothing loads from YouTube until the reader presses the
+// button, the player is YouTube's privacy-enhanced one (youtube-nocookie.com), and a study whose entry in
+// shared/videos.json has no YouTube id renders nothing, so the button can sit on a page before the video is uploaded.
+import VIDEOS from "../videos.json";
+
+interface Props { slug: string }
+const { slug } = Astro.props;
+const v = (VIDEOS as Record<string, { youtube?: string; title?: string; length?: string }>)[slug];
+const id = typeof v?.youtube === "string" && /^[A-Za-z0-9_-]{11}$/.test(v.youtube) ? v.youtube : null;
+const title = v?.title ?? "";
+// "16:41" or "1:02:05" is said as whole minutes ("17 min"); any other wording is shown as it is written
+const len = (() => {
+  const s = (v?.length ?? "").trim();
+  const m = s.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+  if (!m) return s;
+  const secs = Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return `${Math.max(1, Math.round(secs / 60))} min`;
+})();
+---
+{id && (
+  <div class="vbtn-wrap">
+    <button type="button" class="vbtn" data-yt={id} data-title={title} aria-haspopup="dialog">
+      <span class="vbtn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+      <span>Watch the video{len && <span class="vbtn-len"> · {len}</span>}</span>
+    </button>
+    <dialog class="vdlg" aria-label={title ? `Video: ${title}` : "Video"}>
+      <div class="vdlg-box">
+        <button type="button" class="vdlg-x" aria-label="Close the video">×</button>
+        <div class="vdlg-frame"></div>
+        <p class="vdlg-note">It plays on YouTube, with captions.
+          <a href={`https://www.youtube.com/watch?v=${id}`} rel="noopener">Watch it on YouTube</a></p>
+      </div>
+    </dialog>
+    <script is:inline>
+      document.querySelectorAll(".vbtn").forEach((b) => {
+        const dlg = b.parentElement.querySelector(".vdlg");
+        if (!dlg || b.dataset.wired) return;
+        b.dataset.wired = "1";
+        const frame = dlg.querySelector(".vdlg-frame");
+        b.addEventListener("click", () => {
+          const f = document.createElement("iframe");
+          f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&cc_load_policy=1";
+          f.title = b.dataset.title || "Video";
+          f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+          f.allowFullscreen = true;
+          f.referrerPolicy = "strict-origin-when-cross-origin";
+          frame.replaceChildren(f);
+          dlg.showModal();
+          dlg.querySelector(".vdlg-x").focus();
+        });
+        dlg.querySelector(".vdlg-x").addEventListener("click", () => dlg.close());
+        // a click on the dimmed area outside the video lands on the dialog itself
+        dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+        // Escape closes a modal dialog by itself; every way of closing stops the video
+        dlg.addEventListener("close", () => { frame.replaceChildren(); b.focus(); });
+      });
+    </script>
+  </div>
+)}
+
+<style>
+  .vbtn-wrap { margin: 1rem 0 0.4rem; }
+  .vbtn {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.55rem 1.15rem 0.55rem 0.6rem; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+    font: inherit; font-size: 0.95rem; font-weight: 600; line-height: 1.2;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .vbtn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .vbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .vbtn-icon {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  }
+  .vbtn-icon svg { margin-left: 2px; }
+  .vbtn-len { font-weight: 400; opacity: 0.85; }
+
+  .vdlg { padding: 0; border: 0; background: transparent; width: min(1100px, 94vw); max-width: none; overflow: visible; }
+  .vdlg::backdrop { background: rgba(4, 6, 10, 0.84); }
+  .vdlg-box { position: relative; padding-top: 48px; }
+  .vdlg-x {
+    position: absolute; top: 0; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 24px; line-height: 1;
+  }
+  .vdlg-x:hover, .vdlg-x:focus-visible { background: rgba(255, 255, 255, 0.26); outline: none; }
+  .vdlg-frame { aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
+  .vdlg-frame :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
+  .vdlg-note { margin: 0.65rem 0 0; font-size: 0.85rem; color: #c9d1d9; }
+  .vdlg-note a { color: #fff; }
+
+  @media (max-width: 640px) {
+    .vbtn { width: 100%; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .vbtn { transition: none; } .vbtn:hover { transform: none; } }
+</style>
