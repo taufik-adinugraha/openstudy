@@ -36,7 +36,15 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
           <li id={`q-${c.slug}`}>
             {tileFor(c.slug) && (
               <a class="qshot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
-                <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
+                {tileFor(c.slug).video ? (
+                  <Fragment>
+                    <video class="cv" autoplay muted loop playsinline preload="metadata" poster={tileFor(c.slug).src} aria-hidden="true">
+                      <source src={tileFor(c.slug).video.webm} type="video/webm" />
+                      <source src={tileFor(c.slug).video.mp4} type="video/mp4" />
+                    </video>
+                    <img class="cs" src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
+                  </Fragment>
+                ) : <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />}
               </a>
             )}
             <div class="qbody">
@@ -79,6 +87,10 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
   .qshot { display: block; overflow: hidden; border: 1px solid var(--rule); background: var(--panel); align-self: start; }
   .qshot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: contain;
     background: var(--panel); }
+  /* a card that is a video loop (see tileFor): the video fills the card; its still shows only under reduced motion */
+  .qshot video { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: cover; background: var(--panel); }
+  .qshot img.cs { display: none; }
+  @media (prefers-reduced-motion: reduce) { .qshot video { display: none; } .qshot img.cs { display: block; } }
   .qbody { min-width: 0; }
   .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
     letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.45rem; }

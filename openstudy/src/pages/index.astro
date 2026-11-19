@@ -60,7 +60,15 @@ const TOPIC = {
           <li>
             {tileFor(c.slug) && (
               <a class="card-shot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
-                <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
+                {tileFor(c.slug).video ? (
+                  <Fragment>
+                    <video class="cv" autoplay muted loop playsinline preload="metadata" poster={tileFor(c.slug).src} aria-hidden="true">
+                      <source src={tileFor(c.slug).video.webm} type="video/webm" />
+                      <source src={tileFor(c.slug).video.mp4} type="video/mp4" />
+                    </video>
+                    <img class="cs" src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
+                  </Fragment>
+                ) : <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />}
               </a>
             )}
             <p class="topic">{TOPIC[c.slug]}</p>
@@ -179,9 +187,16 @@ const TOPIC = {
   .card-shot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3;
     object-fit: contain; background: var(--panel); transition: transform .4s ease; }
   .cards > li:hover .card-shot img { transform: scale(1.03); }
+  /* a card that is a video loop (see tileFor): the video fills the card; its still shows only under reduced motion */
+  .card-shot video { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: cover;
+    background: var(--panel); transition: transform .4s ease; }
+  .cards > li:hover .card-shot video { transform: scale(1.03); }
+  .card-shot img.cs { display: none; }
   @media (prefers-reduced-motion: reduce) {
     .card-shot img { transition: none; }
     .cards > li:hover .card-shot img { transform: none; }
+    .card-shot video { display: none; }
+    .card-shot img.cs { display: block; }
   }
   .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
     letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }

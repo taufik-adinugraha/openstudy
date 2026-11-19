@@ -478,6 +478,13 @@ export const methodsUrl = (slug) => BY_SLUG[slug]?.methods ?? `/${slug}/article/
  * a src attribute.
  */
 export const tileFor = (slug) => {
+  // A card can also be a short silent loop cut from the study's video (19 November 2026, the owner: "change animation in
+  // electric car as car"): <slug>.webm and <slug>.mp4 with a still <slug>-poster.webp, which readers who ask for less
+  // motion see instead. The pages play it muted and looping; the still is also the video's poster.
+  const has = (f) => existsSync(new URL(`../../public/tiles/${f}`, import.meta.url));
+  if (has(`${slug}.webm`) && has(`${slug}.mp4`) && has(`${slug}-poster.webp`))
+    return { src: `/tiles/${slug}-poster.webp`, animated: true,
+             video: { webm: `/tiles/${slug}.webm`, mp4: `/tiles/${slug}.mp4` } };
   for (const ext of ["svg", "jpg"]) {
     if (existsSync(new URL(`../../public/tiles/${slug}.${ext}`, import.meta.url)))
       return { src: `/tiles/${slug}.${ext}`, animated: ext === "svg" };
