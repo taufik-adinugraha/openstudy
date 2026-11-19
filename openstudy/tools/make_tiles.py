@@ -617,6 +617,60 @@ def build_electric_car(tol_px: float) -> str:
 </svg>
 """
 
+
+# ------------------------------------------------------------------ night lights, the light itself (19 November 2026)
+def build_nightlights_lights(tol_px: float) -> str:
+    """Indonesia's light at night, one frame a year, 2018 to 2025 (the owner, 19 November 2026, on the older
+    cards; this replaces build_nightlights' regency map as the card). The frames are NASA Black Marble's yearly
+    composite from NOAA-20 (VJ146A4), drawn by tile_nightlights_frames.py on ONE fixed scale for every year, so a
+    brighter frame is more light. Coastline: the electric-car study's outline, which shares the same map box.
+    Under reduced motion, the latest year."""
+    import base64
+    src = ROOT / "openstudy" / "tools" / "tiles-src" / "nightlights"
+    M = json.loads((src / "frames.json").read_text())
+    bbox = tuple(M["box"])
+    to_px, ppd = project(bbox)
+    x0, y0 = to_px(bbox[0], bbox[3])
+    x1, y1 = to_px(bbox[2], bbox[1])
+    frames = M["frames"]
+    n = len(frames)
+    imgs = []
+    for k, f in enumerate(frames):
+        uri = base64.b64encode((src / f["file"]).read_bytes()).decode()
+        last = " last" if k == n - 1 else ""
+        imgs.append(f'<image class="f{last}" style="animation-delay:{(k - n) * 1.1:.1f}s" x="{x0:.1f}" y="{y0:.1f}" '
+                    f'width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" preserveAspectRatio="none" '
+                    f'href="data:image/webp;base64,{uri}"/>')
+    P = json.loads((ROOT / "cases" / "energy-transition" / "web" / "public" / "data" / "hero.json").read_text())
+    assert tuple(P["box"]) == bbox, "the coastline's box no longer matches the frames' box"
+
+    def ring_d(flat: list[float]) -> str:
+        pts = [to_px(flat[i], flat[i + 1]) for i in range(0, len(flat) - 1, 2)]
+        if len(pts) < 3 or max(max(q[0] for q in pts) - min(q[0] for q in pts),
+                               max(q[1] for q in pts) - min(q[1] for q in pts)) < 0.6:
+            return ""
+        return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + "Z"
+    coast = "".join(ring_d(r) for r in P["outline"])
+    loop = round(n * 1.1, 1)
+    vis = 100 / n
+    css = f"""/* Indonesia's light at night, {frames[0]["year"]} to {frames[-1]["year"]}, one year every 1.1 s: NASA Black Marble's
+   yearly composite from NOAA-20 ({M["product"]}), the night-lights study's instrument, on one fixed scale
+   (log, top {M["top_nW"]} {M["unit"]}) for every year, so a brighter frame is more light. Light summed over the
+   card's cells: {", ".join(f'{f["year"]} {f["light_sum"]:,.0f}' for f in frames)}. */
+.f {{ opacity: 0; animation: nlf {loop}s linear infinite; }}
+@keyframes nlf {{ 0% {{ opacity: 0; }} 4% {{ opacity: 1; }} {vis:.1f}% {{ opacity: 1; }} {vis + 4:.1f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}
+@media (prefers-reduced-motion: reduce) {{ .f {{ animation: none; }} .f.last {{ opacity: 1; }} }}"""
+    return f"""<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<style type="text/css">/* <![CDATA[ */
+{css}
+/* ]]> */</style>
+<rect width="{W}" height="{H}" fill="#05070D"/>
+<image x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" preserveAspectRatio="none" href="data:image/webp;base64,{base64.b64encode((src / frames[0]["file"]).read_bytes()).decode()}"/>
+{"".join(imgs)}
+<path d="{coast}" fill="none" stroke="#3B4A66" stroke-width="0.45" stroke-opacity="0.55"/>
+</svg>
+"""
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tol-px", type=float, default=0.45,
@@ -625,7 +679,9 @@ def main() -> int:
     ap.add_argument("--only", default="", help="comma-separated tile names, e.g. fire,electric-car")
     a = ap.parse_args()
 
-    builders = {"nightlights.svg": build_nightlights, "poverty.svg": build_poverty,
+    # nightlights.svg is the light itself since 19 November 2026; build_nightlights (the regency map) is kept
+    # for the record but no longer registered
+    builders = {"nightlights.svg": build_nightlights_lights, "poverty.svg": build_poverty,
                 "fire.svg": build_fire, "electric-car.svg": build_electric_car}
     only = {f"{x.strip()}.svg" for x in a.only.split(",") if x.strip()}
     made = {name: fn(a.tol_px) for name, fn in builders.items() if not only or name in only}
