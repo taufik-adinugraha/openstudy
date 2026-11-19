@@ -150,7 +150,9 @@ export const OUTCOME = {
 };
 export const outcomeOf = (r) => (r ? OUTCOME[r.outcome] ?? (r.status === "pass" ? OUTCOME.passes : r.status === "fail" ? OUTCOME.fails : OUTCOME.inconclusive) : OUTCOME["not run"]);
 
-export function crossFinding(id, c) {
+// `full` is the check's full record (data/checks.json), where the page has it: the mining sentence reads the tested
+// years' growth of the tonnes and of the official figure from it, so that the gap is never said without them.
+export function crossFinding(id, c, full) {
   if (!has(c)) return "";
   const o = c.outcome;
   switch (id) {
@@ -167,7 +169,18 @@ export function crossFinding(id, c) {
     case "G-G4": {
       const cl = c.clauses ?? {};
       const mo = c.gap_pp?.metal_ores ?? 0;
-      return o === "disagrees" ? `Coal mining ${cl.coal === "agrees" ? "moved with coal tonnes" : "parted company with coal tonnes"}, but metal-ore mining grew ${mo > 0 ? "faster" : "slower"} than nickel-ore tonnes would lead us to expect, by about ${pts(mo, 0)} a year against a margin of ${pts(c.margin_pp?.metal_ores, 0)}.`
+      const coalSaid = `Coal mining ${cl.coal === "agrees" ? "moved with coal tonnes" : "parted company with coal tonnes"}.`;
+      const ore = full?.clauses?.metal_ores;
+      if (o === "disagrees" && ore?.test && ore?.fit) {
+        // the tested years' own growth rates, then what the rule compared: a line fitted on a few earlier years
+        const t = ore.test, yrs = t.first === t.last ? t.first : `${t.first}–${t.last}`;
+        const unrelated = ore.fit.r2 < (ore.descriptors?.weak_r2_below ?? 0.1);
+        return `${coalSaid} Metal-ore mining and nickel-ore tonnes did not move together: in ${yrs} nickel-ore tonnes ${t.indicator_mean >= 0 ? "grew" : "fell"} about ${f(Math.abs(t.indicator_mean), 0)}% a year `
+          + `and official metal-ore mining ${t.official_mean >= 0 ? "grew" : "fell"} about ${f(Math.abs(t.official_mean), 0)}%. The rule fixed in advance counts that as disagreeing. `
+          + `It compares official growth with a line fitted on ${word(ore.fit.n_train)} earlier years${unrelated ? ", in which the two series were unrelated," : ""} `
+          + `and official growth was ${pts(Math.abs(t.m), 0)} a year ${t.m > 0 ? "above" : "below"} that line, against a margin of ${pts(ore.margin_pp, 0)}. The check does not say which series moved unusually.`;
+      }
+      return o === "disagrees" ? `${coalSaid} Metal-ore mining and nickel-ore tonnes did not move together: official growth was ${pts(Math.abs(mo), 0)} a year ${mo > 0 ? "above" : "below"} the line fitted on earlier years, against a margin of ${pts(c.margin_pp?.metal_ores, 0)}.`
         : o === "agrees" ? "Mining moved with coal and nickel-ore tonnes as it used to." : "Mining against tonnes mined cannot be decided.";
     }
     case "G-G5": return o === "agrees" ? "Provinces whose electricity use grew faster also grew faster officially." : o === "disagrees" ? "Provinces' electricity use and official growth rank them differently." : "Provinces whose electricity use grew faster tended only weakly to grow faster officially: too weakly to agree, not weakly enough to disagree.";
@@ -175,10 +188,21 @@ export function crossFinding(id, c) {
     case "G-G7": {
       const ys = (c.years_outside ?? []).map(String);
       const below = ys.length && ys.every((y) => c.ratio_by_year[y] < c.band.lo);
-      return o === "disagrees" ? `What partners record as imports from Indonesia fell ${below ? "below" : "outside"} its usual ratio to Indonesia's own export records in ${join(ys)}: ${join(ys.map((y) => f(c.ratio_by_year[y], 2)))}, against ${f(c.band.lo, 2)}–${f(c.band.hi, 2)} in ${c.band.years[0]}–${c.band.years[1]}.`
-      : o === "agrees" ? "Partners' records of imports from Indonesia kept their usual ratio to Indonesia's export records." : "Partners' records against Indonesia's own cannot be decided.";
+      if (o === "disagrees") {
+        // the registered reading (all reports received), then the same partners every year, which decides nothing
+        const d = c.detail ?? {};
+        const rows = ys.map((y) => (d.series ?? []).find((r) => String(r.year) === y));
+        const same = (d.sensitivity_list ?? []).find((s) => /to those partners/.test(s.what));
+        const panel = rows.every((r) => r?.ratio_panel_matched != null) && same && d.panel_size
+          ? ` Counting only the ${d.panel_size} partners that reported in every year, against Indonesia's exports to those partners, the ratio was ${join(rows.map((r) => f(r.ratio_panel_matched, 2)))}`
+            + `${same.outcome_if_it_decided === "agrees" ? ", and the same rule would agree" : same.outcome_if_it_decided === "disagrees" ? ", and the same rule would still disagree" : ", and the same rule could not tell"}. The rule fixed in advance uses all reports, so the check disagrees.`
+          : "";
+        return `On all the reports received so far, what partners record as imports from Indonesia was ${join(ys.map((y) => f(c.ratio_by_year[y], 2)))} times Indonesia's own export records in ${join(ys)}, `
+          + `${below ? "below" : "outside"} the range of ${f(c.band.lo, 2)}–${f(c.band.hi, 2)} it kept in ${c.band.years[0]}–${c.band.years[1]}.${panel}`;
+      }
+      return o === "agrees" ? "Partners' records of imports from Indonesia kept their usual ratio to Indonesia's export records." : "Partners' records against Indonesia's own cannot be decided.";
     }
-    case "G-G8": return o === "agrees" ? "Official growth did not become much steadier than its evidence over time." : o === "disagrees" ? "Official growth became much steadier than its evidence." : "Whether official growth became steadier than its evidence cannot be decided.";
+    case "G-G8": return o === "agrees" ? `Official growth did not become much steadier than factory output and port cargo over time.${full?.weak_text ? ` ${full.weak_text}` : ""}` : o === "disagrees" ? "Official growth became much steadier than its evidence." : "Whether official growth became steadier than its evidence cannot be decided.";
     default: return "";
   }
 }
@@ -189,5 +213,18 @@ export function crossCount(R, ids) {
   for (const id of ids) { const c = R(id); if (has(c) && c.outcome in n) n[c.outcome] += 1; }
   return n;
 }
-export const countWords = (n) => `${word(n.agrees)} move with them, ${word(n.disagrees)} do not and ${word(n.inconclusive)} cannot tell`;
+export const countWords = (n) => `${word(n.agrees)} agree, ${word(n.disagrees)} do not and ${word(n.inconclusive)} cannot tell`;
+
+// The reasons a record and the official figure can part company, as the page lists them: the registered reasons, except
+// that the trade check's last one is said from the record. As registered it describes a reading with a fixed set of
+// partners; the check itself uses every report received, so the page gives how many partners had reported instead.
+export function crossReasons(id, c, registered) {
+  const why = [...(registered ?? [])];
+  if (id !== "G-G7" || !has(c)) return why;
+  const d = c.detail ?? {}, late = (d.series ?? []).filter((r) => r.role === "tested" && !(d.complete_test_years ?? []).includes(r.year));
+  const i = why.findIndex((t) => /^Partners report late/.test(t));
+  if (i < 0 || !late.length || !d.band) return why;
+  why[i] = `Partners report late: ${join(late.map((r, k) => `${r.reporters_all}${k ? "" : " had reported"} for ${r.year}`))}, against at least ${d.reporters_band_min} in every year of ${d.band.years[0]}–${d.band.years[1]}.`;
+  return why;
+}
 export { cap };

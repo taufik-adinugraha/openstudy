@@ -32,7 +32,7 @@ const MAIN = {
   "heat detection": { term: "heat detection", names: ["heat detection", "heat detections"], plain: "A spot a satellite sees as hotter than the ground around it. Over a smelter park it marks furnaces and power plants as well as any fires." },
   regency: { term: "regency", names: ["regency", "regencies"], plain: "A district (kabupaten): the level of local government below the province." },
   SNA: { term: "SNA (System of National Accounts)", names: ["SNA", "System of National Accounts", "rulebook"], plain: "The UN's rulebook for measuring GDP. The edition in use dates from 2008; a revised one was adopted in 2025." },
-  "informal work": { term: "informal work", names: ["informal"], plain: "Work without a formal contract or social-security registration, such as most farming, street trade and casual labour." },
+  "informal work": { term: "informal work", names: ["informal"], plain: "By BPS's count: people working on their own account, with only temporary or unpaid help, as casual labourers or as unpaid family workers." },
 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

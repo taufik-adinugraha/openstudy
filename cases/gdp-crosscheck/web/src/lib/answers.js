@@ -9,6 +9,8 @@ const GG = ["G-G1", "G-G2", "G-G3", "G-G4", "G-G5", "G-G6", "G-G7", "G-G8"];
 // the cross-checks that move with the official figures, or part company, by the record each is checked against
 const AGREE_REC = { "G-G3": "electricity delivered", "G-G2": "port cargo", "G-G6": "the household survey" };
 const DIFFER_REC = { "G-G4": "nickel-ore tonnes", "G-G7": "trading partners' records" };
+// the tested years of the trade check that its own record does not count as completely reported
+const lateYears = (c) => (c?.detail?.series ?? []).filter((r) => r.role === "tested" && !(c.detail.complete_test_years ?? []).includes(r.year)).map((r) => String(r.year));
 
 /**
  * R: a check's record by id (data/revamp/checks.json); MS: measures.json; SR: series.json; F: an outside fact by id
@@ -31,21 +33,22 @@ export function answers({ R, MS, SR, F }) {
   const HH = SR.contributions.filter((c) => c.year < 2020 || c.year > 2021).map((c) => c.household + c.npish);
 
   const real = `It is a fair guide to the measured economy as a whole: redone the world-standard way it stays within ${halfPt} of the official figure, `
-    + `though not equally close in every year, and ${word(NC.agrees)} of ${word(nGG)} other records of the same activity move with it. `
+    + `though not equally close in every year, and ${word(NC.agrees)} of ${word(nGG)} checks against other records of the same activity agree with it. `
     + "It is not a guide to your pay, your district or your savings.";
   const five = `Households add about the same to growth every year, ${f(Math.min(...HH), 1)} to ${f(Math.max(...HH), 1)} points outside the pandemic, and each `
     + `point of growth takes more investment than it did: about ${f(I13["2022-25"].icor, 1)}% of GDP in ${span("2022-25")}, against `
     + `${f(I13["2001-07"].icor, 1)}% in ${span("2001-07")}.`;
   const check = "Partly. BPS's own published tables are enough to redo its growth the world-standard way, and other records of the same activity can be "
-    + `set beside it: of ${word(nGG)} we could test, ${word(NC.agrees)} move with the official figures, ${word(NC.disagrees)} do not and `
-    + `${word(NC.inconclusive)} cannot tell. But BPS publishes most of those records too, and the broadest test, built from records BPS does not `
+    + `set beside it: of ${word(nGG)} such checks, ${CL.countWords(NC)}. But BPS publishes most of those records too, and the broadest test, built from records BPS does not `
     + `produce, ${gated ? "is too weak to settle it." : `says: ${CL.isItReal(R)}`}`;
   const pay = CL.pay(R, SR.wages);
   const nickel = `${RG2.status !== "pass" ? "Little of it shows up in what local households spend. " : ""}${CL.nickel(R)}`;
 
   // the closing answer: the method, then the records that move with it and those that do not, then the broadest test
   const agree = Object.keys(AGREE_REC).filter((id) => R(id)?.outcome === "agrees").map((id) => AGREE_REC[id]);
-  const differ = Object.keys(DIFFER_REC).filter((id) => R(id)?.outcome === "disagrees").map((id) => DIFFER_REC[id]);
+  const lateYrs = lateYears(R("G-G7"));
+  const differ = Object.keys(DIFFER_REC).filter((id) => R(id)?.outcome === "disagrees")
+    .map((id) => (id === "G-G7" && lateYrs.length ? `${DIFFER_REC[id]}, still incomplete for ${join(lateYrs)},` : DIFFER_REC[id]));
   const parts = [agree.length && `${join(agree)} move with it`, differ.length && `${join(differ)} do not`,
     gated && "the broadest test cannot settle it"].filter(Boolean);
   const records = parts.length ? ` ${cap(parts.length > 1 ? `${parts.slice(0, -1).join("; ")}; and ${parts[parts.length - 1]}` : parts[0])}.` : "";
@@ -56,14 +59,14 @@ export function answers({ R, MS, SR, F }) {
     + `${RG2.status !== "pass" ? "; output in the nickel regencies has far outrun what households there spend" : ""}`
     + `${lps != null ? `; and ${f(lps, 1)}% of the money in banks sits in accounts above Rp${tier} billion` : ""}.`;
 
-  // The good news, the case's last word before its tools: BPS's own tables are enough to redo its growth the
-  // world-standard way (the story does it), and the new base year deals with the reason the IMF gave for its C. It
-  // says nothing of what grade comes next.
+  // The hopeful fact, the last line of the answer: BPS's own tables are enough to redo its growth the world-standard
+  // way (the story does it), and the new base year, once published, would answer the reason the IMF gave for the C it
+  // gives the coverage of the national accounts. It says nothing of what grade comes next.
   const reb = F("imf_rebasing")?.claim ?? "";
   const base = reb.match(/base year, (\d{4})/)?.[1], when = reb.match(/expected in ((?:early|mid|late) \d{4})/)?.[1];
   const silver = F("imf_c_rating") && F("imf_rebasing")
     ? "BPS's own published tables are enough to redo its growth the world-standard way, chain-linked, and the new base year"
-      + `${base && when ? `, ${base}, with first figures due in ${when},` : ""} deals with the reason the IMF gave for its grade of C.`
+      + `${base && when ? `, ${base}, with first figures expected in ${when},` : ""} would answer the reason the IMF gave for the C it gives the coverage of the national accounts.`
     : "";
 
   return { real, five, check, pay, nickel, close, misuse, silver, MID, slipped };
@@ -88,6 +91,6 @@ export const QUESTIONS = {
   real: "Is it real?",
   five: "Why is Indonesia's growth always about 5%?",
   check: "Can anyone check the official figures?",
-  pay: "The economy grows every year. So why doesn't my pay?",
+  pay: "The economy grows every year. Why has pay not grown with it?",
   nickel: "Who gets the money from the nickel boom?",
 };

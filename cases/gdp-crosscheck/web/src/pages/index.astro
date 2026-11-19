@@ -1,8 +1,9 @@
 ---
 // Is Indonesia's 5% growth real? The GDP case's one main page, rebuilt in October 2026 around seven questions: what
 // "5% growth" means, how BPS counts it, sixty years of growth, what changed it, whether it is real, who gets it and
-// who owns it. The story comes first, in the order of docs/gdp/story.md, under the flat-line picture; then the province
-// finder; last, once each: what this cannot tell you, how sure we are, sources, the words on the page and the colophon.
+// who owns it. The page follows the one structure the listed studies share (docs/structure-2026-11-19.md): the opening
+// and the short answers, the parts in the order of docs/gdp/story.md, the answer, explore the data (the province
+// finder), what this does not show, how sure we are, if you want the detail, sources, then the word list and colophon.
 //
 // Figures come from the records of spec/revamp-2026-10.md, exported by pipeline/revamp_export.py into
 // data/revamp/: checks.json (outcomes and values), measures.json, series.json, provinces.json and meta.json (data
@@ -18,6 +19,7 @@ import { glossaryFor } from "../data/glossary.js";
 import { mainGlossaryFor } from "../data/glossary_main.js";
 import __src from "./index.astro?raw";
 import CK from "../data/revamp/checks.json";
+import GGFULL from "../data/checks.json";
 import MS from "../data/revamp/measures.json";
 import SR from "../data/revamp/series.json";
 import PV from "../data/revamp/provinces.json";
@@ -38,6 +40,8 @@ const F = (id) => FX[id] ?? null;
 const V = (id, k) => FX[id]?.values?.[k] ?? null;
 const factsFor = (ch, side) => (CX.facts ?? []).filter((x) => x.chapter === ch && (side === undefined || x.side === side));
 const R = (id) => CK[id] ?? null;
+// the cross-checks' full record (the technical article's), for the tested years' own growth rates
+const FULL = Object.fromEntries(GGFULL.map((c) => [c.id, c]));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
   + `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
@@ -65,9 +69,9 @@ const slipped = W19.real_wage_change_pct < 0;
 // the pay windows as the spec reports them: the whole span, and the two halves either side of its midpoint
 const WKEYS = Object.keys(W1.windows), WY0 = Math.min(...WKEYS.map((k) => +k.slice(0, 4)));
 const MID = WKEYS.map((k) => +k.slice(0, 4)).find((y) => y !== WY0);
-const STANDFIRST = `Redone the world-standard way, BPS's growth figures ${METHOD_SHORT}. Of ${word(nGG)} other records we could test, `
+const STANDFIRST = `Redone the world-standard way, BPS's growth figures ${METHOD_SHORT}. Of ${word(nGG)} checks against other records of the same activity, `
   + `${CL.countWords(NC)}${S0.status !== "pass" ? `, and the broadest test, an index of ${word(S0.series.length)} records, is too weak to settle it` : ""}. `
-  + `The bigger story is who gets the growth: since ${MID} real pay has ${slipped ? "slipped" : "risen"}, and in the nickel districts output per person `
+  + `The study also follows who the growth reaches: since ${MID} real pay has ${slipped ? "slipped" : "risen"}, and in the nickel districts output per person `
   + `${NK.grdp_pc_growth_pct > 100 ? "more than doubled" : `rose ${int(NK.grdp_pc_growth_pct)}%`} while household spending rose by ${aboutFrac(NK.spend_pc_growth_pct / 100)}.`;
 const BUILT = builtISO();
 // the citation, APA style: the site as author and this version's date, since the page is updated in place
@@ -75,7 +79,7 @@ const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split("
 const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${MT.window.to}`;
 const GL_WHAT = "Indonesia's official growth, redone the way the UN's rules recommend and set beside other records of the same activity, then followed down to wages, households, regions and wealth.";
-const GL_WHY = "Growth sets jobs, wages and the budget, and the official figure is quoted in every argument about the economy. Whether it holds up, and who it reaches, decides whether it describes your life.";
+const GL_WHY = "The official growth figure is one of the assumptions behind the state budget, and in 2025 and 2026 it was argued over in public. This page shows how far public data can test it, and who the growth has reached.";
 const GL_USE = `See your province's growth, output per person and poverty since ${PV.years[0]}.`;
 
 // ── the KPI strip ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -83,7 +87,7 @@ const Y25 = M1.by_year[M1.by_year.length - 1];
 const KPI = [
   { e: "The figure", b: `${f(Y25.official_published, 2)}%`, s: `official growth in ${Y25.year}`, href: "#meaning" },
   { e: "The method", b: f(M1.max_abs_gap_pp, 2), s: `points: the largest gap when growth is redone the world-standard way, in ${M1.year_of_max}`, href: "#method" },
-  { e: "Is it real?", b: `${NC.agrees} of ${nGG}`, s: "other records that move with the official figures", href: "#real" },
+  { e: "Other records", b: `${NC.agrees} of ${nGG}`, s: "checks against other records of the same activity agree with the official figures", href: "#real" },
   { e: "Pay", b: spct(W19.real_wage_change_pct, 1), s: `real pay, ${span("2019-2025")}, while output per worker rose ${f(W19.output_per_worker_change_pct, 0)}%`, href: "#pay" },
   { e: "Nickel", b: `+${int(NK.grdp_pc_growth_pct)}%`, s: `output per person in the nickel regencies, ${RG2.years.join("–")}; household spending +${f(NK.spend_pc_growth_pct, 1)}%`, href: "#nickel" },
   F("lps_5bn") && { e: "Wealth", b: `${f(V("lps_5bn", "share_of_money_pct"), 1)}%`, s: `of the money in banks sits in accounts above Rp${V("lps_5bn", "tier_above_rp_billion")} billion`, href: "#wealth" },
@@ -91,7 +95,7 @@ const KPI = [
 
 // ── the flat line ──────────────────────────────────────────────────────────────────────────────────────────────
 const H = SR.hero, RUN = SR.steady_run, IDNR = H.range_since_2013.IDN;
-const HERO_TITLE = "Theirs swing. Indonesia's barely moves.";
+const HERO_TITLE = "Neighbours' growth swings more than Indonesia's";
 const HERO_DECK = `Yearly growth since ${H.years[0]}, Indonesia against ${word(H.countries.length - 1)} neighbours. Since ${H.calm_years[0]}, apart from the pandemic years, `
   + `Indonesia's has stayed between ${f(IDNR.min, 1)}% and ${f(IDNR.max, 1)}%, and BPS's first quarterly estimates stayed between `
   + `${f(RUN.lo, 2)}% and ${f(RUN.hi, 2)}% for ${word(RUN.n)} releases in a row.`;
@@ -238,7 +242,7 @@ const sepWhen = monthYear(GGc[0].september_computed), octWhen = monthYear(GGc[0]
 const CXE = MT.cross_check_explanations;
 const G8Y = CXE["G-G8"]?.measures?.match(/after (\d{4})/)?.[1];   // the steadiness check's base, as its evidence line says it
 const GNAME = { "G-G1": "Manufacturing", "G-G2": "Sea transport", "G-G3": "Electricity", "G-G4": "Mining", "G-G5": "Provinces", "G-G6": "Household spending", "G-G7": "Trade, as partners record it", "G-G8": "Steadiness" };
-const CARDS = GG.map((id) => ({ id, c: R(id), o: CL.outcomeOf(R(id)), finding: CL.crossFinding(id, R(id)), measures: CXE[id]?.measures, why: CXE[id]?.explanations ?? [] }))
+const CARDS = GG.map((id) => ({ id, c: R(id), o: CL.outcomeOf(R(id)), finding: CL.crossFinding(id, R(id), FULL[id]), measures: CXE[id]?.measures, why: CL.crossReasons(id, R(id), CXE[id]?.explanations) }))
   .sort((a, b) => ["disagrees", "agrees", "inconclusive"].indexOf(a.c.outcome) - ["disagrees", "agrees", "inconclusive"].indexOf(b.c.outcome));
 const SNAME = { car: "car sales", moto: "motorbike sales", cement: "cement sales", credit: "bank credit", vat: "VAT receipts", pln: "electricity sales", capital: "machinery imports as partners record them" };
 const TR = S0.train;
@@ -374,11 +378,14 @@ const M7 = MS["M-7"];
 
 // ── 8 and after ────────────────────────────────────────────────────────────────────────────────────────────────
 const INFORMAL = V("informal_jobs", "informal_share_2025_pct");
+// BPS's own first-quarter release: growth on the quarter before (not adjusted for the seasons) beside the headline
+const QOQ = V("bps_q1_2026", "growth_qoq_q1_2026_pct"), YOY_Q1 = V("bps_q1_2026", "growth_q1_2026_pct"), GOV_Q1 = V("bps_q1_2026", "government_q1_2026_pct");
+const MSME_YEAR = F("ministry_msme")?.as_of ? String(F("ministry_msme").as_of).slice(0, 4) : null;
 // The registered explanations are written for specialists; the page says the same things in plain words (lib/answers.js).
 
 // ── the short answers ──────────────────────────────────────────────────────────────────────────────────────────
 // The title question and the four the video opens on, answered in the glance box and again, highlighted, where the
-// story answers each; then the close and the good news. The article says them the same way (lib/answers.js).
+// story answers each; then the close and the hopeful fact. The article says them the same way (lib/answers.js).
 const ANS = answers({ R, MS, SR, F });
 const ANS_REAL = ANS.real, ANS_FIVE = ANS.five, ANS_CHECK = ANS.check, ANS_PAY = ANS.pay, ANS_NICKEL = ANS.nickel, SILVER = ANS.silver;
 const EXP = Object.fromEntries(Object.entries(MT.explanations).map(([k, v]) => [k, v.map(plainer)]));
@@ -402,8 +409,8 @@ const CHECKS = [
 ];
 const gatedOut = (id) => (id === "G-S1" || id === "G-S2") && S0.status !== "pass";
 
-const SECTIONS = [["meaning", "1 · What 5% means"], ["method", "2 · How BPS counts"], ["history", "3 · Sixty years"], ["causes", "4 · Why 5%"], ["real", "5 · Is it real?"],
-  ["who", "6 · Who gets it"], ["own", "7 · Who owns it"], ["you", "8 · For you"], ["limits", "Limits"], ["find", "Your province"], ["checks", "Checks"], ["sources", "Sources"]];
+const SECTIONS = [["meaning", "What 5% means"], ["method", "How BPS counts"], ["history", "Sixty years"], ["causes", "Why 5%"], ["real", "Other records"],
+  ["who", "Who gets it"], ["own", "Who owns it"], ["answer", "The answer"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
 const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANS_REAL, ANS_FIVE, ANS_CHECK, ANS_PAY, ANS_NICKEL, SILVER, ANS.close, ANS.misuse, HERO_DECK, ...KPI.map((k) => k.s), CL.methodMatters(R), CL.seasonal(R, last4), CL.inventories(R), CL.isItReal(R),
@@ -458,7 +465,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
             {" "}<a href="#glossary">word list</a> at the end of the page.
             <span class="gl-acts">
               <a class="go" href="#find">Find your province <span aria-hidden="true">&darr;</span></a>
-              <a href="#real">Is it real?</a>
+              <a href="#real">Do other records agree?</a>
               <a href="#who">Who gets it?</a>
             </span></dd></div>
         </dl>
@@ -477,12 +484,12 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
       </nav>
 
       <article class="col">
-        <h2 id="meaning"><span class="chn">1</span>What "5% growth" means</h2>
+        <h2 id="meaning"><span class="chn">Part one</span>What does "5% growth" mean?</h2>
         <p>Growth means more goods and services, not more rupiah: price rises are taken out first, so what is left is the change in how much is
-          produced, called real growth. It counts the whole economy, not your income. And BPS measures each quarter against the same quarter a year earlier.</p>
+          produced, called real growth. It counts the whole economy, not one person's income. BPS's headline figure measures each quarter against the same quarter a year earlier.</p>
         <p>The world standard for these figures is the UN's System of National Accounts, the SNA.</p>
         {factsFor("standard").filter((x) => x.id !== "sna_gdi").length > 0 && <ul class="facts">{factsFor("standard").filter((x) => x.id !== "sna_gdi").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
-        <p>Why it matters which year's prices are used is easiest to see in a small example.</p>
+        <p>A small example shows why it matters which year's prices are used.</p>
         <BaseYearToy />
         <p>Shared over a growing population, and after export and import prices, growth is lower than the headline. In {span("2022-2025")} GDP grew {f(cagr(2022, 2025), 1)}% a
           year; per person, {f(P22.bps_gdp_pc, 1)}% a year; and real income per person, GDI, {f(P22.bps_gdi_pc, 1)}% a year.</p>
@@ -496,10 +503,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Sources: BPS national accounts; World Bank, World Development Indicators (population); Bank Indonesia (income paid abroad). Our arithmetic.</p>
         </figure>
 
-        <h2 id="method"><span class="chn">2</span>How BPS counts it</h2>
+        <h2 id="method"><span class="chn">Part two</span>How does BPS count it?</h2>
         <p>BPS builds GDP by adding up {word(IND.rows.length)} industries, each measured from its own sources: ministry output, factory surveys, the state power
           company PLN, company accounts, the budget and the household survey.{F("bps_17") && <> <a class="cite" href={F("bps_17").url} title={F("bps_17").source}>{F("bps_17").short}</a></>}</p>
-        <figure class="pfig viz wide">
+        <figure class="pfig viz wide" id="industries">
           <figcaption><span class="ptitle">The {word(IND.rows.length)} industries, sized by their share of GDP in {IND.year}</span>
             <span class="pdeck">Hover over or tap a block to see where BPS gets its figures. The darker blocks are the industries this page checks against another record of the same activity.</span></figcaption>
           <div class="chartbox"><Fragment set:html={blkW} /></div>
@@ -528,7 +535,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </figure>
         {EXP["G-M1"]?.length > 0 && <div class="why"><p class="why-h">Why the two can differ</p><ul>{EXP["G-M1"].map((t) => <li>{t}</li>)}</ul></div>}
 
-        <p>BPS compares each quarter only with the same quarter a year earlier. Adjusting for the seasons lets each quarter be compared with the one before.</p>
+        <p>BPS's headline compares each quarter with the same quarter a year earlier. BPS also publishes growth on the quarter before, but not adjusted for the
+          seasons{QOQ != null && YOY_Q1 != null && <>: in the first quarter of 2026 that figure was {f(QOQ, 2)}% while the headline was {f(YOY_Q1, 2)}%
+          {" "}<a class="cite" href={F("bps_q1_2026").url} title={F("bps_q1_2026").source}>{F("bps_q1_2026").short}</a></>}. Adjusting for the seasons lets each
+          quarter be compared with the one before on equal terms.</p>
         <p class={`result ${CL.outcomeOf(M2).cls}`}>{CL.seasonal(R, last4)}</p>
         {M2.status === "pass" && <figure class="pfig viz">
           <figcaption><span class="ptitle">Quarter by quarter, adjusted for the seasons</span>
@@ -542,7 +552,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <p>Inventories, goods made but not yet sold, count as spending when they pile up, so they can lift growth for a while.
           {F("lpem_inventory") && <>{" "}{F("lpem_inventory").claim}{" "}<a class="cite" href={F("lpem_inventory").url} title={F("lpem_inventory").source}>{F("lpem_inventory").short}</a></>}
           {" "}The check below takes inventories together with the statistical discrepancy, the part of GDP that the spending lines leave unexplained, over the four
-          quarters whose figures were argued over in public (the debate is in <a href="#debate">chapter 5</a>).</p>
+          quarters whose figures were argued over in public (the debate is in <a href="#debate">part five</a>).</p>
         <p class={`result ${CL.outcomeOf(M3).cls}`}>{CL.inventories(R)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Inventories and the discrepancy stayed within their usual range</span>
@@ -553,7 +563,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Source: BPS, GDP by spending at 2010 prices. Our arithmetic.</p>
         </figure>
 
-        <h2 id="history"><span class="chn">3</span>Sixty years of growth</h2>
+        <h2 id="history"><span class="chn">Part three</span>Has growth always been this steady?</h2>
         <p>Growth was not always this steady. In {span("1967-96")} the economy grew {f(P12["1967-96"].WDI, 1)}% a year. In 1998 it shrank {f(-y1998, 1)}%. In {span("2000-12")} it grew
           {" "}{f(P12["2000-12"].WDI, 1)}% a year, and since then about {f(P12["2013-19"].WDI, 1)}% a year outside the pandemic: {f(P12["2013-19"].WDI, 2)}% in
           {" "}{span("2013-19")} and {f(P12["2022-25"].WDI, 2)}% in {span("2022-25")}.</p>
@@ -570,9 +580,9 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </figure>
         {factsFor("history").length > 0 && <ul class="facts">{factsFor("history").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
 
-        <h2 id="causes"><span class="chn">4</span>What changed it, and why 5%</h2>
-        <p class="result"><b>{Q.five}</b> {ANS_FIVE}</p>
-        <p>The big turns follow oil and commodity prices, investment and policy. For each point of growth,
+        <h2 id="causes"><span class="chn">Part four</span>Why is growth always about 5%?</h2>
+        <p class="result">{ANS_FIVE}</p>
+        <p>For each point of growth,
           Indonesia invested about {f(I13["2001-07"].icor, 1)}% of GDP in {span("2001-07")}, {f(I13["2013-19"].icor, 1)}% in {span("2013-19")} and
           {" "}{f(I13["2022-25"].icor, 1)}% in {span("2022-25")}.</p>
         <figure class="pfig viz">
@@ -581,12 +591,12 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <div class="chartbox"><Fragment set:html={icorW} /></div>
           <p class="psrc">Source: BPS national accounts (2000 and 2010 prices). Our arithmetic.</p>
         </figure>
-        <p>Where the points of growth come from has shifted too. Household spending added about {f(PM["2011-2019"].household, 1)} points a year in
-          {" "}{span("2011-2019")} and {f(PM["2022-2025"].household, 1)} in {span("2022-2025")}. Investment fell from {f(PM["2011-2019"].gfcf, 1)} points to
+        <p>Where the points of growth come from has shifted too. Household spending added about {f(PM["2011-2019"].household + PM["2011-2019"].npish, 1)} points a year in
+          {" "}{span("2011-2019")} and {f(PM["2022-2025"].household + PM["2022-2025"].npish, 1)} in {span("2022-2025")}. Investment fell from {f(PM["2011-2019"].gfcf, 1)} points to
           {" "}{f(PM["2022-2025"].gfcf, 1)}. In the first half of 2026, government spending added {f(H1.government, 1)} points, against
           {" "}{f(PM["2022-2025"].government, 1)} a year in {span("2022-2025")}.</p>
         <figure class="pfig viz wide">
-          <figcaption><span class="ptitle">Households carry growth; the rest moves around</span>
+          <figcaption><span class="ptitle">Households add the largest and steadiest part of growth</span>
             <span class="pdeck">Points of growth from each kind of spending, by year. The dot is growth itself; parts below zero took growth away.</span></figcaption>
           <ul class="legend" aria-label="Key">{CKEYS.map((k) => <li><i class={`k-sw ${k.cls}`}></i>{k.name.toLowerCase()}</li>)}<li><i class="k-dot"></i>growth</li></ul>
           <div class="chartbox"><Fragment set:html={contW} /></div>
@@ -598,13 +608,13 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {" "}{f(icor22.mean_share_pct, 0)}% in {span("2022-25")} (our arithmetic).</p>}
         {eightW && <figure class="pfig viz">
           <figcaption><span class="ptitle">What {TARGET}% growth would need</span>
-            <span class="pdeck">Investment as a share of GDP, at the investment per point of growth of {span("2022-25")}.</span></figcaption>
+            <span class="pdeck">Investment as a share of GDP, if each point of growth went on taking the investment it took in {span("2022-25")}.</span></figcaption>
           <div class="chartbox"><Fragment set:html={eightW} /></div>
-          <p class="psrc">Sources: BPS national accounts; the target as Kontan reported it. Our arithmetic.</p>
+          <p class="psrc">Sources: BPS national accounts; the target of the 2025–2029 plan (Presidential Regulation 12 of 2025), as Kontan reported it. Our arithmetic.</p>
         </figure>}
         {factsFor("causes").filter((x) => x.id !== "rpjmn_8").length > 0 && <ul class="facts">{factsFor("causes").filter((x) => x.id !== "rpjmn_8").map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>}
 
-        <h2 id="real"><span class="chn">5</span>Is it real?</h2>
+        <h2 id="real"><span class="chn">Part five</span>Do other records agree with the official figures?</h2>
         <p class="result"><b>{Q.check}</b> {ANS_CHECK}</p>
 
         <h3 id="debate">The 2025–26 debate</h3>
@@ -617,7 +627,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <h3>How steady is it?</h3>
         <p>{cqIn && `The ${f(CQ, 2)}% that CELIOS questioned was part of a run: `}BPS's first estimate of growth stayed between {f(RUN.lo, 2)}% and {f(RUN.hi, 2)}% for {word(RUN.n)} quarters in a row, from {qsaid(RUN.from)} to
-          {" "}{qsaid(RUN.to)}{PEAK ? <>, then rose as high as {f(PEAK.first, 2)}% in {qsaid(`${PEAK.y} Q${PEAK.q}`)}{PEAK_GOV && ", when government spending jumped"}</> : ""}.{steadiest("2022-2025") && steadiest("2013-2019") && ` Over ${span("2022-2025")}, Indonesia's yearly growth was the steadiest of the ${word(H.countries.length)} economies in the opening picture, as it was in ${span("2013-2019")}.`}</p>
+          {" "}{qsaid(RUN.to)}{PEAK ? <>, then rose as high as {f(PEAK.first, 2)}% in {qsaid(`${PEAK.y} Q${PEAK.q}`)}{PEAK_GOV && (GOV_Q1 != null ? `, the quarter in which BPS reported government spending growing ${f(GOV_Q1, 2)}%` : "")}</> : ""}.{steadiest("2022-2025") && steadiest("2013-2019") && ` Over ${span("2022-2025")}, Indonesia's yearly growth was the steadiest of the ${word(H.countries.length)} economies in the opening picture, as it was in ${span("2013-2019")}.`}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{Word(RUN.n)} first estimates in a row inside a band of {pts(RUN.hi - RUN.lo, 2)}</span>
             <span class="pdeck">BPS's first estimate of each quarter's growth on a year earlier. Shaded green: the run from {RUN.from} to {RUN.to}. The pandemic quarters, {PAND[0].y} to {PAND[PAND.length - 1].y}, fall far outside it and are left out.</span></figcaption>
@@ -631,9 +641,9 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={sdTable} /></div></details>
           <p class="psrc">Source: World Bank, World Development Indicators (CC BY 4.0). Our arithmetic.</p>
         </figure>
-        <p>Steadiness by itself proves nothing: a large economy driven by spending at home is expected to move less than smaller ones that live on exports. Instead,
-          the checks below set the official figures against other records of the same activity. BPS publishes most of these too, from
-          other surveys and records, so where they agree, that shows the figures fit together rather than outside proof.</p>
+        <p>Steadiness by itself does not show whether a figure is accurate. The checks below set the official figures against other records of the same
+          activity. BPS publishes most of these too, from other surveys and records, so where they agree, that shows the figures fit together rather than
+          outside proof.</p>
 
         <h3>{Word(nGG)} cross-checks</h3>
         <p>Each compares one official figure with another record of the same activity, against a pass mark written down before any of them ran. They were first run in
@@ -664,17 +674,18 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
             <span class="pdeck">Growth of spending at home (households and investment) each year, and what the index made of it with that year left out of its fitting.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-ln k-off"></i>official</li><li><i class="k-ln k-2"></i>the index's reading</li></ul>
           <div class="chartbox"><Fragment set:html={idxW} /></div>
-          <p class="psrc">Sources: BPS; Gaikindo, AISI and the cement association (sales, used in the index and not republished); Bank Indonesia; Ministry of Finance; PLN via BPS; UN Comtrade; US Bureau of Labor Statistics. Our arithmetic.</p>
+          <p class="psrc">Sources: BPS; Gaikindo (car sales; for 2012–2024 as the ASEAN Automotive Federation republishes them), AISI (motorbike sales) and the Indonesian Cement Association (cement sales, as Indocement's annual reports restate them), used in the index and not republished; Bank Indonesia; Ministry of Finance (VAT receipts, as Bank Indonesia's statistics restate them); PLN (electricity sales, as BPS republishes them); UN Comtrade; US Bureau of Labor Statistics. Our arithmetic.</p>
         </figure>
 
         <h3>Farming</h3>
-        <p>Farming, which most of these records miss, can be checked from outside BPS too. BPS's food-crop growth rises and falls with the US Department of
+        <p>Farming, which most of these records miss, can be set beside estimates made outside BPS.{F("usda_rice_bps") && <>{" "}{F("usda_rice_bps").claim}{" "}<a class="cite" href={F("usda_rice_bps").url} title={F("usda_rice_bps").source}>{F("usda_rice_bps").short}</a></>}
+          {" "}BPS's food-crop growth rises and falls with the US Department of
           Agriculture's estimates of Indonesia's rice harvest, though not closely: a correlation of {f(M15.food_vs_rice.pearson_r_growth, 2)} over
           {" "}{word(M15.food_vs_rice.n_years)} years, where 1 would mean they always move together. Estate crops do the same with palm-oil output reported by
           GAPKI, the producers' association ({f(M15.estate_vs_cpo.pearson_r_growth, 2)} over {word(M15.estate_vs_cpo.n_years)} years).</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Food crops and rice; estate crops and palm oil</span>
-            <span class="pdeck">Growth each year: BPS's sub-sector beside an estimate from outside BPS.</span></figcaption>
+            <span class="pdeck">Growth each year: BPS's sub-sector beside an estimate made outside BPS.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-ln k-off"></i>BPS</li><li><i class="k-ln k-2"></i>outside estimate (USDA rice; GAPKI palm oil)</li></ul>
           <p class="pk-k">Food crops (BPS) and rice (USDA)</p>
           <div class="chartbox"><Fragment set:html={farmW} /></div>
@@ -683,8 +694,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Sources: BPS; US Department of Agriculture, PSD Online (public domain); GAPKI press releases. Growth rates are our arithmetic.</p>
         </figure>
 
-        <h2 id="who"><span class="chn">6</span>Who gets it?</h2>
-        <p>Whether the figure holds up is one question. The bigger one is who gets the growth. The household survey shows whose spending grew. Over {span("2015-2025")} {tenth(fastest.d)}'s spending grew fastest, {f(fastest.v, 1)}% a year, against
+        <h2 id="who"><span class="chn">Part six</span>Who gets the growth?</h2>
+        <p>Whether the figure holds up is one question. Who the growth reaches is another. The household survey shows whose spending grew. Over {span("2015-2025")} {tenth(fastest.d)}'s spending grew fastest, {f(fastest.v, 1)}% a year, against
           {" "}{f(DEC["2015-2025"]["10"], 1)}% for {tenth(10)}.{uShape && ` Since ${MID} the pattern has a U shape: ${tenth(f19.d)} grew fastest (${f(f19.v, 1)}% a year), ${SLOW}, and ${tenth(10)} picked up again (${f(DEC["2019-2025"]["10"], 1)}%).`}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Growth of spending for each tenth of the people</span>
@@ -697,7 +708,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <p>Inequality measured from spending fell: BPS's Gini index, 0 when everyone spends the same and 1 when one person spends everything, fell from
           {" "}{f(giPeak.gini, 3)} in {perSaid(giPeak)} to {f(giLow.gini, 3)} in {perSaid(giLow)}, and was {f(giLast.gini, 3)} in {perSaid(giLast)}. But the survey misses
           the very top. The World Inequality Database puts the richest 1%'s share of income at {f(WID.top1, 2)}% in {WID.year}. And workers' share of GDP fell from
-          {" "}{f(ls0.pct, 1)}% in {ls0.year} to {f(ls1.pct, 1)}% in {ls1.year}, by the ILO's estimate.</p>
+          {" "}{f(ls0.pct, 1)}% in {ls0.year} to {f(ls1.pct, 1)}% in {ls1.year}, by the ILO's modelled estimate.</p>
         {F("lpem_mc_2018") && F("lpem_mc_2023") && <><p>The middle class shrank. {F("lpem_mc_def")?.claim} <a class="cite" href={F("lpem_mc_2018").url} title={F("lpem_mc_2018").source}>{F("lpem_mc_2018").short}</a></p>
           <div class="tiles">
             <div class="tile"><b>{V("lpem_mc_2018", "mc_2018_million")} million</b><span>in the middle class in 2018, up from {V("lpem_mc_2018", "mc_2014_million")} million in 2014</span></div>
@@ -714,7 +725,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={povTable} /></div></details>
           <p class="psrc">Sources: BPS, poverty by province and nationally; World Bank, Poverty and Inequality Platform (CC BY 4.0).</p>
         </figure>
-        <h3 id="pay">Why doesn't pay feel the growth?</h3>
+        <h3 id="pay">Has pay grown with the economy?</h3>
         <p class={`result ${W1.status === "pass" ? "agree" : "unsure"}`}>{CL.pay(R, WG)}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{slipped ? `Real pay rose until ${MID}, then slipped` : "Real pay and output per worker"}</span>
@@ -726,10 +737,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </figure>
         {EXP["G-W1"]?.length > 0 && <div class="why"><p class="why-h">What this measure leaves out</p><ul>{EXP["G-W1"].map((t) => <li>{t}</li>)}</ul></div>}
 
-        <h2 id="own"><span class="chn">7</span>Who owns it?</h2>
+        <h2 id="own"><span class="chn">Part seven</span>Where is the output made, and who holds the wealth?</h2>
         <p>From people to places: Java still makes {f(SH.Java[i1], 0)}% of the economy, {f(SH.Java[i1], 0) === f(SH.Java[i0], 0) ? `as it did in ${i0}` : `against ${f(SH.Java[i0], 0)}% in ${i0}`}. Sulawesi's share rose from {f(SH.Sulawesi[i0], 1)}% to
-          {" "}{f(SH.Sulawesi[i1], 1)}%{sulTop && sulTotal > 0 && <>, and {aboutFrac(sulTop.d / sulTotal)} of that rise came from one province, {sulTop.name}{sulTop.name === "Central Sulawesi" && F("lpem_smelter") &&
-          <>, where investment has been driven by the building of smelters <a class="cite" href={F("lpem_smelter").url} title={F("lpem_smelter").source}>{F("lpem_smelter").short}</a></>}</>}.</p>
+          {" "}{f(SH.Sulawesi[i1], 1)}%{sulTop && sulTotal > 0 && <>, and {aboutFrac(sulTop.d / sulTotal)} of that rise came from one province, {sulTop.name}</>}.{sulTop?.name === "Central Sulawesi" && F("lpem_smelter") &&
+          <>{" "}{F("lpem_smelter").claim}{" "}<a class="cite" href={F("lpem_smelter").url} title={F("lpem_smelter").source}>{F("lpem_smelter").short}</a></>}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Who makes the economy, {i0} and {i1}</span>
             <span class="pdeck">Each island group's share of national output: filled for {i1}, dashed for {i0}. Circles sit roughly where the islands lie.</span></figcaption>
@@ -786,15 +797,15 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </figure>
 
         <h3 id="wealth">Wealth</h3>
-        <p>Money is concentrated too.</p>
+        <p>Bank deposits and the largest fortunes are concentrated.</p>
         {depW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Most accounts are small; most of the money is in a few</span>
-            <span class="pdeck">Commercial-bank deposits, {monthYear(F("lps_5bn").as_of + "-01")}. Accounts are not people: one person or firm can hold many.</span></figcaption>
+            <span class="pdeck">Commercial-bank deposits, {monthYear(F("lps_5bn").as_of + "-01")}. Accounts are not people: one person, firm or institution can hold many.</span></figcaption>
           <div class="chartbox"><Fragment set:html={depW} /></div>
           <p class="psrc">Source: LPS, Indonesia's deposit insurer.</p>
         </figure>}
         <ul class="facts">
-          {["lps_5bn", "lps_100m", "forbes_2025", "oxfam_four"].map(F).filter(Boolean).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}
+          {["lps_5bn", "lps_100m", "lps_scope", "forbes_2025", "oxfam_four"].map(F).filter(Boolean).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}
         </ul>
         {FORBES != null && FORBES === M7.forbes_usd_bn && <p>Set against the economy, the 50 richest people's wealth equals about {f(M7.forbes_top50_to_gdp_pct, 0)}% of one year's GDP
           ({M7.gdp_year}; our arithmetic). Wealth is a stock and GDP a yearly flow, so this compares scale, not shares.</p>}
@@ -803,36 +814,42 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </div>
 
         <h3 id="firms">Firms</h3>
-        <p>Most businesses are very small, and how much of the economy they make rests on a figure whose method is not published.</p>
+        <p>Most businesses are very small. How much of the economy they make rests on a figure for which we found no published method.</p>
         {F("bps_se2016") && <div class="tiles">
           <div class="tile"><b>{f(V("bps_se2016", "businesses_million"), 1)} million</b><span>businesses outside farming in BPS's 2016 economic census</span></div>
           <div class="tile"><b>{f(V("bps_se2016", "micro_small_pct"), 0)}%</b><span>of them micro or small</span></div>
-          {F("ministry_msme") && <div class="tile"><b>{f(V("ministry_msme", "gdp_share_pct"), 0)}%</b><span>of GDP from micro, small and medium businesses, the ministry says; no published method shows how</span></div>}
+          {F("ministry_msme") && <div class="tile"><b>{f(V("ministry_msme", "gdp_share_pct"), 0)}%</b><span>of GDP from micro, small and medium businesses, the ministry said{MSME_YEAR ? ` in ${MSME_YEAR}` : ""}</span></div>}
         </div>}
         <ul class="facts">{["bps_se2016", "ministry_msme"].map(F).filter(Boolean).map((x) => <li>{x.claim} <a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
-        {F("ministry_msme") && <p class="small">No document we found sets out how that share of GDP is computed. BPS's census, which leaves out farms, counted far fewer businesses than the ministry's figure.</p>}
+        {F("ministry_msme") && <p class="small">No document we found sets out how that share of GDP is computed.{F("bps_se2016") && ` BPS's 2016 census, which leaves out farms, counted ${f(V("bps_se2016", "businesses_million"), 1)} million businesses; the ministry's figure${MSME_YEAR ? ` for ${MSME_YEAR}` : ""} is ${f(V("ministry_msme", "msme_million"), 1)} million.`}</p>}
 
-        <h2 id="you"><span class="chn">8</span>What it means for you</h2>
-        <p class="result"><b>{QUESTION}</b> {ANS.close}</p>
+        <h2 id="answer"><span class="chn">The answer</span>{QUESTION}</h2>
+        <p class="result" id="you">{ANS.close}</p>
         <p class="misuse">{ANS.misuse}</p>
+        {SILVER && <p class="result agree"><b>One hopeful fact.</b> {SILVER}</p>}
 
-        <h3 id="limits">What this cannot tell you</h3>
+        <h2 id="explore">Explore the data</h2>
+        <p>Growth, output per person, poverty and each province's share of the national economy, {PV.years[0]} to {PV.years[PV.years.length - 1]}. Choose a
+          province to see its own figures beside Indonesia's.</p>
+        <h3 id="find">Your province</h3>
+        <ProvinceFinder years={PV.years} provinces={PV.provinces} indonesia={PV.indonesia} initial="72" />
+        <p class="small">Also in the story: <a href="#toy">how an old base year tilts growth</a> · <a href="#industries">where each industry's figures come from</a> ·
+          {" "}<a href="#parks">the nickel parks from space</a>.</p>
+      </article>
+
+      <div class="col after">
+        <h2 id="limits">What this does not show</h2>
         <ul class="limits">
           {INFORMAL != null && <li>Most other records of the same activity miss farming and informal work; informal jobs were {f(INFORMAL, 1)}% of all jobs in {F("informal_jobs").claim.match(/in (\d{4})/)?.[1] ?? "the latest year"}, by BPS's count.</li>}
+          <li>Most of the records the official figures are checked against come from BPS too, so agreement shows that the figures fit together, not outside proof.</li>
           <li>Surveys miss the rich: the household survey under-records the richest households, so spending by tenth and the Gini leave out the very top.</li>
           {F("imf_rebasing") && <li>The next rebasing will revise every growth rate on the 2010 base. {F("imf_rebasing").claim}</li>}
           {EXP["G-R1"]?.length > 0 && <li>{EXP["G-R1"][0]}</li>}
           <li>BPS's figures for the latest years are provisional and may be revised.</li>
           <li>The test of provinces against a provincial index of other records is still to come.</li>
+          <li>The page measures. It gives no verdict on any policy, and a check that disagrees does not say which of the two records is off.</li>
         </ul>
-        {SILVER && <p class="result agree"><b>The good news.</b> {SILVER}</p>}
 
-        <h2 id="find">Your province</h2>
-        <p>Growth, output per person, poverty and each province's share of the national economy, {PV.years[0]} to {PV.years[PV.years.length - 1]}.</p>
-        <ProvinceFinder years={PV.years} provinces={PV.provinces} indonesia={PV.indonesia} initial="72" />
-      </article>
-
-      <div class="col after">
         <h2 id="checks">How sure we are</h2>
         <p>Each check below was written down, with the result that would count as a pass, before any of them ran.</p>
         {CHECKS.map(([group, xs]) => (
@@ -850,7 +867,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           </div>
         ))}
 
-        <h2>If you want the detail</h2>
+        <h2 id="detail">If you want the detail</h2>
         <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> tells the same story with the method: every check's rule and result, and the full record of
           the {word(nGG)} cross-checks.</p>
 
@@ -858,12 +875,12 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <ul class="srclist">
           <li><a href="https://www.bps.go.id/">BPS-Statistics Indonesia</a><span class="st">National and regional accounts, poverty, inequality, wages and jobs, household spending, the 2016 economic census; tables as updated {said(MT.vintages.bps_national_accounts)}. Free to use with attribution.</span></li>
           <li><a href="https://data.worldbank.org/">World Bank</a><span class="st">World Development Indicators (growth of the seven economies, population, income) and the Poverty and Inequality Platform (spending by tenth, international poverty lines). CC BY 4.0.</span></li>
-          <li><a href="https://www.imf.org/en/Publications/WEO">IMF</a>, <a href="https://www.rug.nl/ggdc/productivity/pwt/">Penn World Table 11.0</a>, <a href="https://www.rug.nl/ggdc/historicaldevelopment/maddison/">Maddison Project Database 2023</a><span class="st">Long-run growth. Penn World Table and Maddison: CC BY 4.0.</span></li>
-          <li><a href="https://ilostat.ilo.org/">ILO</a> and the <a href="https://wid.world/">World Inequality Database</a><span class="st">Workers' share of GDP (modelled estimates); top income shares.</span></li>
-          <li><a href="https://www.bi.go.id/">Bank Indonesia</a>, the <a href="https://www.kemenkeu.go.id/">Ministry of Finance</a>, <a href="https://comtradeplus.un.org/">UN Comtrade</a>, the <a href="https://www.bls.gov/mxp/">US Bureau of Labor Statistics</a><span class="st">Credit and income paid abroad; VAT receipts; partners' trade records; prices of imported machinery.</span></li>
-          <li><a href="https://www.gaikindo.or.id/">Gaikindo</a>, <a href="https://www.aisi.or.id/">AISI</a> and the Indonesian cement association<span class="st">Car, motorbike and cement sales, used to compute the index. Their figures are not republished here.</span></li>
-          <li><a href="https://apps.fas.usda.gov/psdonline/">US Department of Agriculture</a> and <a href="https://gapki.id/">GAPKI</a><span class="st">Rice production estimates (public domain); palm-oil production from GAPKI's press releases.</span></li>
-          <li><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a>, Copernicus Sentinel-5P via <a href="https://disc.gsfc.nasa.gov/">NASA GES DISC</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="st">Night lights, heat detections and nitrogen dioxide over the nickel parks; park outlines (ODbL).</span></li>
+          <li><a href="https://www.imf.org/en/Publications/WEO">IMF, World Economic Outlook, October 2026</a>, <a href="https://www.rug.nl/ggdc/productivity/pwt/">Penn World Table 11.0</a>, <a href="https://www.rug.nl/ggdc/historicaldevelopment/maddison/">Maddison Project Database 2023</a><span class="st">Long-run growth. Penn World Table (real GDP at constant national prices, read through FRED, to 2023) and Maddison (to 2022): CC BY 4.0.</span></li>
+          <li><a href="https://ilostat.ilo.org/">ILO</a> and the <a href="https://wid.world/">World Inequality Database</a><span class="st">Workers' share of GDP (ILOSTAT, SDG indicator 10.4.1, ILO modelled estimates); top income shares.</span></li>
+          <li><a href="https://www.bi.go.id/">Bank Indonesia</a>, the <a href="https://www.kemenkeu.go.id/">Ministry of Finance</a>, <a href="https://comtradeplus.un.org/">UN Comtrade</a>, the <a href="https://www.bls.gov/mxp/">US Bureau of Labor Statistics</a><span class="st">Credit and income paid abroad; VAT receipts (the Ministry of Finance's figures as Bank Indonesia's statistics restate them); partners' trade records; prices of imported machinery.</span></li>
+          <li><a href="https://www.gaikindo.or.id/">Gaikindo</a>, <a href="https://www.aisi.or.id/">AISI</a> and the Indonesian cement association<span class="st">Car, motorbike and cement sales, used to compute the index. Car sales for 2012–2024 are Gaikindo's as the ASEAN Automotive Federation republishes them; cement sales are the association's as Indocement's annual reports restate them. Their figures are not republished here.</span></li>
+          <li><a href="https://apps.fas.usda.gov/psdonline/">US Department of Agriculture</a> and <a href="https://gapki.id/">GAPKI</a><span class="st">Rice production estimates (PSD Online, public domain); palm-oil production from GAPKI's press releases.</span></li>
+          <li><a href="https://blackmarble.gsfc.nasa.gov/">NASA Black Marble</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a>, Copernicus Sentinel-5P via <a href="https://disc.gsfc.nasa.gov/">NASA GES DISC</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="st">Night lights (Black Marble yearly composite, VNP46A4), heat detections (VIIRS, 375 m) and nitrogen dioxide (Sentinel-5P TROPOMI, level 2) over the nickel parks; park outlines (ODbL).</span></li>
           <li><a href="https://www.census.gov/data/software/x13as.html">US Census Bureau, X-13ARIMA-SEATS</a><span class="st">Seasonal adjustment software; Idul Fitri dates from the Ministry of Religious Affairs.</span></li>
         </ul>
         {(CX.facts ?? []).length > 0 && <h3 class="srch">Also cited in the story</h3>}
