@@ -30,7 +30,7 @@ const span = (a: string, b: string, year = false) => {
   return ma === mb ? `${Number(a.slice(8))}–${day(b, { year })}` : `${day(a, { short: true })} – ${day(b, { short: true, year })}`;
 };
 const wk = (w: any, year = true) => span(w.start, w.end, year);
-const partial = (w: any) => (w.days < W[0].days ? ` (${w.days} days so far)` : "");
+const partial = (w: any) => (w.days < W[0].days ? ` (${w.days} days)` : "");
 const bx = H.sst.nino34_box;
 const BOXLAB = `${Math.abs(bx.north)}°N–${Math.abs(bx.south)}°S, ${360 - bx.west}°W–${360 - bx.east}°W`;
 const prelimWeek = (w: any) => (w.prelim_days ? `, ${w.prelim_days === w.days ? "all" : w.prelim_days} ${w.prelim_days === 1 ? "day" : "days"} preliminary` : "");
@@ -117,7 +117,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
       <div><dt>Niño 3.4 box, <span class="hv-r-yr">this year</span></dt><dd class="hv-r-nino">{deg(vLast)}</dd>
         <dd class="hv-r-all hv-dim">{H.years.map((y: number, i: number) => `${i ? y : "this year"} ${sgn(last.nino34[y])}`).join(" · ")}</dd></div>
       <div><dt>Rain over Java, <span class="hv-r-pent">{span(R.from, R.to)}</span></dt><dd class="hv-r-rain">{mm(R.diff_mm)}</dd>
-        <dd class="hv-r-rnote hv-dim">{fix(R.mm, 0)} mm against a normal of {fix(R.normal_mm, 0)} mm{R.status === "preliminary" ? ", preliminary" : ""}{R.latest_published ? `; the latest five days published (${span(R.wanted_from, R.wanted_to)} are not out yet)` : ""}</dd></div>
+        <dd class="hv-r-rnote hv-dim">{fix(R.mm, 0)} mm against a normal of {fix(R.normal_mm, 0)} mm{R.status === "preliminary" ? ", preliminary" : ""}{R.latest_published ? `; the latest five days published (${span(R.wanted_from, R.wanted_to)} were not out when this picture was made)` : ""}</dd></div>
       {!noCase && <div class="hv-case"><dt>The case's index, July–September {Y}</dt><dd>{fix(NB.estimate, 2)} °C</dd>
         <dd class="hv-dim">NOAA PSL's three-month Niño 3.4 (ONI), estimated from {NB.weeks} weekly readings; a different measure from the weekly box mean</dd></div>}
     </dl>
@@ -143,7 +143,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
                 <th scope="row">{wk(w, false)}{w.days < first.days ? ` (${w.days} days)` : ""}{w.prelim_days ? " *" : ""}</th>
                 <td class="num">{sgn(w.nino34[Y])}</td><td class="num">{sgn(w.nino34[C1])}</td><td class="num">{sgn(w.nino34[C2])}</td>
                 <td>{span(r.from, r.to)}{r.status === "preliminary" ? " (preliminary)" : ""}{r.latest_published ? ", the latest published" : ""}</td>
-                <td class="num">{r.diff_mm !== undefined ? `${sgn(r.diff_mm, 1)} (${fix(r.mm, 1)} of ${fix(r.normal_mm, 1)})` : "not yet published"}</td>
+                <td class="num">{r.diff_mm !== undefined ? `${sgn(r.diff_mm, 1)} (${fix(r.mm, 1)} of ${fix(r.normal_mm, 1)})` : "not published"}</td>
               </tr>
             ))}
           </tbody>
@@ -323,7 +323,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
       }
       if (regs) { ctx.globalAlpha = 0.75; ctx.strokeStyle = L.line; ctx.lineWidth = 0.6 / s; ctx.lineJoin = "round"; ctx.stroke(regs); ctx.globalAlpha = 1; }
       ctx.restore();
-      if (!pent || pent[3] === null) label(ctx, "Rain for these five days is not yet published", w / 2, h / 2, "center", 12);
+      if (!pent || pent[3] === null) label(ctx, "Rain for these five days was not published when this picture was made", w / 2, h / 2, "center", 12);
     }
 
     function legend(sel: string, lutA: Uint8ClampedArray) {
@@ -338,7 +338,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
     function text() {
       const r = W[st.frame], yi = D.years.indexOf(st.year), y = st.year;
       const s0 = y === THIS ? r[0] : withYear(r[0], y), s1 = y === THIS ? r[1] : withYear(r[1], y);
-      const part = r[2] < W[0][2] ? ` (${r[2]} days${y === THIS ? " so far" : ""})` : "";
+      const part = r[2] < W[0][2] ? ` (${r[2]} days)` : "";
       const pre = y === THIS && r[3] ? `, ${r[3] === r[2] ? "all" : r[3]} preliminary` : "";
       if (when) when.textContent = `Week of ${span(s0, s1, true)}${part}${pre}`;
       if (scrub) { scrub.value = String(st.frame); scrub.setAttribute("aria-valuetext", `Week of ${span(s0, s1, true)}`); }
@@ -348,9 +348,9 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
       q(".hv-r-all")!.textContent = D.years.map((yy: number, i: number) => `${i ? yy : "this year"} ${sgn(r[4][i])}`).join(" · ");
       const p = r[5][yi];
       q(".hv-r-pent")!.textContent = span(p[0], p[1], y !== THIS);
-      q(".hv-r-rain")!.textContent = p[3] === null ? "not yet published" : `${sgn(p[3], 0)} mm`;
-      q(".hv-r-rnote")!.textContent = p[3] === null ? "CHIRPS has not yet published these five days"
-        : `against the normal for these five days${p[2] === "preliminary" ? ", preliminary" : ""}${p[4] ? `; the latest published (${span(p[4], p[5])} are not out yet)` : ""}`;
+      q(".hv-r-rain")!.textContent = p[3] === null ? "not published" : `${sgn(p[3], 0)} mm`;
+      q(".hv-r-rnote")!.textContent = p[3] === null ? "CHIRPS had not published these five days when this picture was made"
+        : `against the normal for these five days${p[2] === "preliminary" ? ", preliminary" : ""}${p[4] ? `; the latest published (${span(p[4], p[5])} were not out when this picture was made)` : ""}`;
       yrTag.textContent = y === THIS ? "" : String(y);
     }
 

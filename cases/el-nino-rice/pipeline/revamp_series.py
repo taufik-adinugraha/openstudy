@@ -346,7 +346,8 @@ POLICY = [
      None, "", "https://www.metrotvnews.com/read/kWDCzPrM-pemerintah-pastikan-beras-gula-konsumsi-tak-akan-impor-di-2026",
      "Dalam pembahasan Neraca Komoditas (NK) Tahun 2026 yang dipimpin oleh Kementerian Koordinator Bidang Pangan "
      "(Kemenko Pangan), kesepakatan yang dibuat lebih mengutamakan pasokan dari produksi dalam negeri.", "fetch"),
-    ("2026-10-08", "floor_gkp_farm", "Bulog buys paddy of any quality at Rp 6,500/kg (Bulog's chief)", 6500,
+    ("2026-10-08", "floor_gkp_farm", "Bulog's chief says Bulog buys farmers' paddy at Rp6,500 a kilogram, whatever its "
+     "quality. The date is that of his statement, not of the rule that set the price", 6500,
      "IDR/kg", "https://emitennews.com/news/stok-beras-bulog-2026-capai-54-juta-ton-tertinggi-sepanjang-sejarah",
      "“Perum Bulog menyerap gabah petani dengan kondisi any quality harganya adalah Rp6.500,” ucap Rizal.", "file"),
 ]
@@ -358,7 +359,7 @@ RESERVES = [
     # date, precision, stock_t, holder, measure, source_url, quote, check
     ("2023-09-27", "day", 1700000, "Bulog", "all rice stock held by Bulog",
      "https://investortrust.id/macro/17362/bulog-cadangan-pasokan-beras-aman-hingga-panen-raya-2024",
-     "jumlah stok beras yang dikuasai BULOG saat ini sebanyak 1,7 juta ton.", "fetch"),
+     "jumlah stok beras yang dikuasai BULOG saat ini sebanyak 1,7 juta ton", "file"),
     ("2023-11-18", "day", 1400000, "Bulog", "rice stock (Bapanas, via a regional reprint)",
      "https://en.aecvcci.vn/tin-tuc-n12373/indonesia%E2%80%99s-rice-harvest-to-be-delayed-next-year-bapanas.htm",
      "Bulog currently has 1.4 million tonnes of rice in stock and has been authorised to import 1.5 million tonnes.",
@@ -366,20 +367,20 @@ RESERVES = [
     ("2026-01-01", "day", 3248000, "Government rice reserve (CBP) at Bulog", "start of 2026",
      "https://ekonomi.republika.co.id/berita/t8fbn3451/indonesia-raih-swasembada-beras-2025-stok-awal-2026-tertinggi-sepanjang-sejarah",
      "Angka fantastis tersebut mencakup Cadangan Beras Pemerintah (CBP) di Perum Bulog sebesar 3,248 juta ton",
-     "fetch"),
+     "file"),
     ("2026-02-01", "month", 3530000, "Government rice reserve (CBP)", "Indef monitoring report, February 2026",
      "https://money.kompas.com/read/2026/08/18/174150526/stok-beras-54-juta-ton-tapi-el-nino-menguji-ketahanan-pangan",
      "CBP meningkat dari 3,53 juta ton pada Februari 2026 menjadi 4,50 juta ton pada April, kemudian 5,33 juta ton "
-     "pada Juni dan mencapai 5,40 juta ton pada Juli.", "fetch"),
+     "pada Juni dan mencapai 5,40 juta ton pada Juli.", "file"),
     ("2026-03-17", "day", 4000000, "Bulog", "more than 4 million tonnes in Bulog's warehouses (Bulog's chief)",
      "https://investortrust.id/business/97569/bos-bulog-pastikan-stok-beras-aman-jelang-lebaran-cadangan-capai-4-juta-ton",
      "Stok cukup melimpah dan sampai dengan hari ini stok beras kita di gudang lebih dari 4 juta ton", "fetch"),
     ("2026-04-01", "month", 4500000, "Government rice reserve (CBP)", "Indef monitoring report, April 2026",
      "https://money.kompas.com/read/2026/08/18/174150526/stok-beras-54-juta-ton-tapi-el-nino-menguji-ketahanan-pangan",
-     "CBP meningkat dari 3,53 juta ton pada Februari 2026 menjadi 4,50 juta ton pada April", "fetch"),
+     "CBP meningkat dari 3,53 juta ton pada Februari 2026 menjadi 4,50 juta ton pada April", "file"),
     ("2026-06-01", "month", 5330000, "Government rice reserve (CBP)", "Indef monitoring report, June 2026",
      "https://money.kompas.com/read/2026/08/18/174150526/stok-beras-54-juta-ton-tapi-el-nino-menguji-ketahanan-pangan",
-     "kemudian 5,33 juta ton pada Juni", "fetch"),
+     "kemudian 5,33 juta ton pada Juni", "file"),
     ("2026-06-23", "day", 5250000, "Stock stated by the minister (holder not named; the level of the government "
      "reserve at Bulog that month)", "5.2 to 5.3 million tonnes (the midpoint)",
      "https://www.metrotvnews.com/read/bzGCeBO8-stok-beras-ri-dipastikan-aman-hingga-mei-2027",
@@ -387,11 +388,11 @@ RESERVES = [
     ("2026-07-01", "month", 5400000, "Government rice reserve (CBP)", "Indef monitoring report, July 2026; Bulog "
      "later called 5.4 million tonnes its 2026 peak",
      "https://money.kompas.com/read/2026/08/18/174150526/stok-beras-54-juta-ton-tapi-el-nino-menguji-ketahanan-pangan",
-     "dan mencapai 5,40 juta ton pada Juli", "fetch"),
+     "dan mencapai 5,40 juta ton pada Juli", "file"),
     ("2026-10-07", "day", 4500000, "Bulog", "about 4.5 million tonnes, government reserve and commercial stock",
-     "https://www.fortuneidn.com/news/proyeksi-stok-beras-ri-16-juta-ton-pada-akhir-2026-d7w02-00-lflgw-9ymqvd",
-     "Stok beras Bulog per 7 Oktober 2026 mencapai sekitar 4,5 juta ton, mencakup Cadangan Pangan Pemerintah (CPP) "
-     "dan persediaan komersial.", "file"),
+     "https://pustaka.badanpangan.go.id/publikasi/c9f95a0a5af052bffce5c89917335f67",
+     "Ketersediaan nasional juga diperkuat stok beras Bulog yang mencapai sekitar 4,5 juta ton per 7 Oktober 2026. "
+     "Stok tersebut terdiri atas cadangan pangan pemerintah dan komersial", "file"),
 ]
 
 

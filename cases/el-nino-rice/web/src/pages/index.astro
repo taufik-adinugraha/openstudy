@@ -27,6 +27,7 @@ import CK from "../data/revamp/checks.json";
 import SR from "../data/revamp/series.json";
 import RG from "../data/revamp/regencies.json";
 import MT from "../data/revamp/meta.json";
+import HERO from "../data/hero.json";
 import WaitingHero from "../components/WaitingHero.astro";
 import RainMap from "../components/RainMap.astro";
 import WaitingCurve from "../components/WaitingCurve.astro";
@@ -103,17 +104,16 @@ const medExpected = medNormal ? new Date(medNormal + Math.round(O.median_days_la
 const DELAY_MEANS = medExpected ? `That is about ${word(Math.round(O.median_days_later / 7))} weeks: rains usually due around ${dm(new Date(medNormal).toISOString().slice(0, 10))} would come around ${dm(medExpected)}.` : "";
 // the opening answers the title question; the other questions people ask get one short answer each in the glance box
 const STANDFIRST = `If this season follows the last one, partly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%${CYF ? `; counted over the crop year, October to September, the fall was ${CYF}%, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall` : `, but the whole year by under ${yearUnder}%`}.`;
-const NOAA_83 = F("noaa_historic") ? `NOAA puts an ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
 const ANSWERS = [
   { q: "Will the harvest shrink, or arrive late?", a: `Partly later, partly less, if this season follows the last one: in ${F24.season + 1} the main harvest came ${WEEK_LATER || "later"}${RESTUP ? `, and the rest of the crop year made up only ${RESTUP} of the January–April shortfall` : ""}.`, href: "#harvest" },
   (EW?.record || rank) && { q: "Is this El Niño the strongest ever?", href: "#strength", a: [
-    EW?.record ? `Yes on NOAA's traditional weekly index (${sign(EW.latest.v, 1)}\u00a0°C in the week centred on ${said(EW.latest.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)})` : "",
+    EW?.record ? `Yes on NOAA's traditional weekly index (${sign(EW.peak.v, 1)}\u00a0°C in the week centred on ${said(EW.peak.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)})` : "",
     rank ? `${EW?.record ? "; " : ""}${rank === 1 ? "yes" : "not yet"} on its official index (July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}).` : ".",
   ].filter(Boolean).join("") },
   F("bmkg_when") && { q: "When will the rains come?", href: "#rains", a: `Late: BMKG, Indonesia's weather agency, expects most of the country to enter the rainy season in November or December 2026`
     + (F("bmkg_begun") ? `, and by ${said(F("bmkg_begun").as_of)} only ${V("bmkg_begun", "zones")} of its ${int(V("bmkg_699", "zones"))} season zones had, on Java only a small part of Bogor (BMKG, ${said(F("bmkg_begun").source_date)}).` : ".") },
   F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ym(F("mill_prices").as_of)} premium rice cost ${f(V("mill_prices", "premium_yoy_pct"), 1)}% more than a year earlier; how much of a rise comes from abroad cannot be told.` },
-  F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
+  F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, eat more rice than they grow (a 2005 household survey, the latest count we found).` },
 ].filter(Boolean);
 // the close: the answer, then what this cannot tell you, then the hopeful fact, the same as the video's close (the owner,
 // 8 November 2026): Bulog's whole stock, like for like (reserveTimes above). The yields stay in the harvest section.
@@ -139,7 +139,7 @@ const KPI = [
   { e: "The rains", b: `${int(Math.round(O.median_days_later))} days`, s: `later than usual for the typical Java regency, about ${word(Math.round(O.median_days_later / 7))} weeks, in our outlook of ${dm(OR.issued)} (a research test beyond the record)`, href: "#rains" },
   F("bmkg_begun") && F("bmkg_699") && { e: "Begun so far", b: `${V("bmkg_begun", "zones")} of ${V("bmkg_699", "zones")}`, s: `BMKG's season zones with rain by ${dm(F("bmkg_begun").as_of)}; on Java, only part of Bogor`, href: "#rains" },
   { e: "Less, or later?", b: `${sign(F24.jan_apr_change * 100, 0)}%`, s: `January–April ${F24.season + 1}; the whole year, ${sign(F24.whole_year_change * 100, 1)}%`, href: "#harvest" },
-  reserveTimes && { e: "Rice in store", b: `${f(reserveTimes, 1)} times`, s: `Bulog's stock on ${said(F("bulog_oct7").as_of)}, about ${f(V("bulog_oct7", "mt"), 1)} million tonnes, against ${f(V("bulog_2023", "mt"), 1)} million on ${said(F("bulog_2023").as_of)}${F("stock_to_may") ? "; in June 2026 the minister said it would last until May 2027" : ""}`, href: "#buffers" },
+  reserveTimes && { e: "Rice in store", b: `${f(reserveTimes, 1)} times`, s: `Bulog's stock on ${said(F("bulog_oct7").as_of)}, about ${f(V("bulog_oct7", "mt"), 1)} million tonnes, against ${f(V("bulog_2023", "mt"), 1)} million on ${said(F("bulog_2023").as_of)}`, href: "#buffers" },
   rainfedShare && { e: "Rain-fed", b: pctOf(rainfedShare), s: "of Indonesia's rice fields wait for the rain to plant", href: "#who" },
 ].filter(Boolean);
 const SECTIONS = [["strength", "1 · How strong"], ["mechanism", "2 · How it reaches"], ["harvest", "3 · Less or later"], ["rains", "4 · Your rains"],
@@ -158,7 +158,7 @@ const ensoPanel = (kind) => (a, o) => {
 };
 // the chapter's answer, said before its evidence: each value names its index, "record" only where it holds
 const STRONG_SHORT = cap([
-  EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ym(EW.latest.d)}` : "",
+  EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ym(EW.peak.d)}` : "",
   rank ? `on NOAA's official index, July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}` : "",
 ].filter(Boolean).join("; ")) + ".";
 const ensoRelW = ES ? both(ensoPanel("relative"), null, {}, {}) : "";
@@ -213,9 +213,10 @@ const harvTable = HM ? table(`National production, million tonnes of grain${POT_
 const hMax = HM ? Math.max(...HM.points.map((p) => p.t)) : 1;
 const janAug = (y) => Array.from({ length: 8 }, (_, i) => hBy[`${y}-${String(i + 1).padStart(2, "0")}`]).every((p) => p && !p.potential) ? Array.from({ length: 8 }, (_, i) => hBy[`${y}-${String(i + 1).padStart(2, "0")}`].t).reduce((a, b) => a + b, 0) : null;
 const ja26 = janAug(2026), ja25 = janAug(2025);
-// BPS's release of 2 November 2026 made September measured, so the projection the page compares is October–November
-const octNov26 = F("bps_potential_2026") ? ["oct", "nov"].reduce((a, k) => a + V("bps_potential_2026", k), 0) : null;
-const octNov25 = F("bps_sepnov_2025") ? ["oct", "nov"].reduce((a, k) => a + V("bps_sepnov_2025", k), 0) : null;
+// BPS's release of 2 November 2026 made September measured and projected October–December as one figure, in million
+// tonnes; the same three months of 2025 come from BPS's monthly table
+const octDec26 = F("bps_potential_octdec") ? V("bps_potential_octdec", "oct_dec_mt") * 1e6 : null;
+const octDec25 = F("bps_sepnov_2025") && V("bps_sepnov_2025", "dec") ? ["oct", "nov", "dec"].reduce((a, k) => a + V("bps_sepnov_2025", k), 0) : null;
 // the price rise for a 10-kilogram bag of premium rice, from the mill price and its yearly change, rounded to hundreds
 const premNow = V("mill_prices", "premium_rp"), premYoy = V("mill_prices", "premium_yoy_pct");
 const bag10 = premNow && premYoy ? Math.round(((premNow - premNow / (1 + premYoy / 100)) * 10) / 100) * 100 : null;
@@ -408,9 +409,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {F("roni_aso") && <>{" "}August–October 2026 stood at {sign(V("roni_aso", "aso_2026"), 2)} °C, again behind 1997 ({sign(V("roni_aso", "aso_1997"), 2)}) and ahead of 2015 ({sign(V("roni_aso", "aso_2015"), 2)}).</>}
           {F("roni_estimate") && <>{" "}{F("roni_estimate").claim}</>}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a></p>}
         {F("noaa_historic") && <p>{F("noaa_historic").claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("noaa_historic").url} title={F("noaa_historic").source}>NOAA, {said(F("noaa_historic").source_date)}</a>
+          {F("noaa_historic_oct") && <>{" "}{F("noaa_historic_oct").claim}{" "}<a class="cite" href={F("noaa_historic_oct").url} title={F("noaa_historic_oct").source}>NOAA, {said(F("noaa_historic_oct").source_date)}</a></>}
           {F("bom_peak") && <>{" "}{F("bom_peak").claim}{" "}<a class="cite" href={F("bom_peak").url} title={F("bom_peak").source}>BoM, {said(F("bom_peak").source_date)}</a></>}</p>}
         {EW && F("weekly_oct") && <p><b>On the traditional weekly index</b>, which still carries the warming of the whole tropics, the Pacific read
-          {" "}{sign(EW.latest.v, 1)} °C in the week centred on {dm(EW.latest.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sign(EW.previous_max.v, 1)} °C, in ${ym(EW.previous_max.d)}`}.
+          {" "}{sign(EW.peak.v, 1)} °C in the week centred on {dm(EW.peak.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sign(EW.previous_max.v, 1)} °C, in ${ym(EW.previous_max.d)}`}.{EW.latest.d !== EW.peak.d && ` By the week centred on ${dm(EW.latest.d)} it read ${sign(EW.latest.v, 1)} °C.`}
           {" "}<a class="cite" href={F("weekly_oct").url} title={F("weekly_oct").source}>NOAA</a></p>}
         {ES && <figure class="pfig viz wide">
           <figcaption><span class="ptitle">This season against 1997, 2015 and 2023, on both indices</span>
@@ -425,10 +427,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Source: NOAA Climate Prediction Center, RONI and ONI (ERSST v6, 1991–2020 base); the latest values are estimates.</p>
         </figure>}
         <div class="breakout"><HeroPacific idp="hero-pacific" noCase /></div>
-        <p class="small">The picture above is the Pacific week by week on the traditional measure: sea temperature against its own normal, from satellite and ship readings.</p>
+        <p class="small">The picture above is the Pacific week by week on the traditional measure: sea temperature against its own normal, from satellite and ship readings. It runs to {said(HERO.latest)}.</p>
         <h3>The Indian Ocean Dipole</h3>
         {F("iod_drier") && <p>{F("iod_drier").claim} {F("iod_trigger")?.claim}{" "}<a class="cite" href={F("iod_drier").url} title={F("iod_drier").source}>NOAA Climate.gov</a></p>}
-        {F("iod_bom") && <p>{F("iod_bom").claim} {F("iod_bom_expect")?.claim}{" "}<a class="cite" href={F("iod_bom").url} title={F("iod_bom").source}>BoM, {said(F("iod_bom").source_date)}</a></p>}
+        {F("iod_bom") && <p>{F("iod_bom_now") && <>{F("iod_bom_now").claim}{" "}<a class="cite" href={F("iod_bom_now").url} title={F("iod_bom_now").source}>BoM, {said(F("iod_bom_now").source_date)}</a>{" "}</>}{F("iod_bom").claim} {F("iod_bom_expect")?.claim}{" "}<a class="cite" href={F("iod_bom").url} title={F("iod_bom").source}>BoM, {said(F("iod_bom").source_date)}</a></p>}
         {IOD && <figure class="pfig viz">
           <figcaption><span class="ptitle">The Dipole turned positive over the dry season</span>
             <span class="pdeck">NOAA's weekly Dipole index, °C, to {said(IOD.latest.d)}: the western Indian Ocean's sea temperature against the eastern one's. Above zero,
@@ -453,7 +455,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         {cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).length > 0 && <ul class="facts">{cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).map((x) => <li>{x.claim} <span class="cite">Sumber: BMKG{x.short === "BMKG" ? ", " : `, via ${x.short}, `}<a href={x.url} title={x.source}>{x.short === "BMKG" ? said(x.source_date).replace(/^\d+ /, "") : said(x.source_date)}</a></span><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul>}
         <h3 id="record">Our own record</h3>
         <p>With that rule and rain measured by satellite, we dated the start of the rains in each Java regency for every season since {MX.seasons[0].s}.
-          On Java, each degree of July–September warmth on NOAA PSL's traditional index has meant the rains arriving about {f(MX.slope, 0)} days later.</p>
+          On Java, each degree of July–September warmth on NOAA PSL's traditional index, as its table stood on 30 August 2026, has meant the rains arriving about {f(MX.slope, 0)} days later.</p>
         <p>We set that down as a check before running it. Its measure, a rank correlation, says how closely one ranking follows another: 0 if not at all,
           1 if exactly.</p>
         <p class="result agree"><span class={`vd ${CL.verdict(E["G-K1"]).cls}`}>{CL.verdict(E["G-K1"]).word}</span><b>{CL.NAME["G-K1"]}.</b> {ear("G-K1")}</p>
@@ -465,7 +467,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <ul class="legend" aria-label="Key"><li><i class="k-pt k-1"></i>a season</li><li><i class="k-dash"></i>the straight line through them</li></ul>
           <div class="chartbox"><Fragment set:html={mechW} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={mechTable} /></div></details>
-          <p class="psrc">Sources: CHIRPS (UC Santa Barbara Climate Hazards Center); NOAA PSL; rice land from NESEA-Rice10. Our arithmetic.</p>
+          <p class="psrc">Sources: CHIRPS (UC Santa Barbara Climate Hazards Center); NOAA PSL, its table as downloaded on 30 August 2026 (the file at its address has since been replaced by a newer analysis); rice land from NESEA-Rice10. Our arithmetic.</p>
         </figure>
 
         <!-- ── 3 ──────────────────────────────────────────────────────────────────────────────── -->
@@ -502,13 +504,13 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
             })}
           </div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={harvTable} /></div></details>
-          <p class="psrc">Source: BPS, national rice production by month (tonnes of dry unhusked grain); * BPS's projection. The brighter a cell, the larger the month; the outlined cell is the year's largest; hatched cells are projections.</p>
+          <p class="psrc">Source: BPS, national rice production by month (tonnes of dry unhusked grain); * BPS's projection{F("bps_potential_2026") && ` of ${said(F("bps_potential_2026").as_of)}, the latest its monthly table carries`}. The brighter a cell, the larger the month; the outlined cell is the year's largest; hatched cells are projections.</p>
         </figure>}
-        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
+        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño is the only one to stand higher than this one at this point of the season on NOAA's official index."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
           {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}{" "}<a class="cite" href={F("bps_ksa").url} title={F("bps_ksa").source}>BPS</a></>}</p>}
         {ja26 && ja25 && <p>This year so far: January–August 2026 was level with 2025 ({sign((ja26 / ja25 - 1) * 100, 2)}%).{F("bps_sep_2026_release") && <> Then the first month of this season's
-          dry spell came in short. {F("bps_sep_2026_release").claim} <a class="cite" href={F("bps_sep_2026_release").url} title={F("bps_sep_2026_release").source}>BPS, {said(F("bps_sep_2026_release").source_date)}</a></>}{octNov26 && octNov25 && <> BPS's projection for
-          October–November, published on {said(F("bps_potential_2026").source_date)}, is {f(Math.abs(octNov26 / octNov25 - 1) * 100, 0)}% {octNov26 < octNov25 ? "below" : "above"} the same months of 2025. <a class="cite" href={F("bps_potential_2026").url} title={F("bps_potential_2026").source}>BPS</a></>}</p>}
+          dry spell came in short. {F("bps_sep_2026_release").claim} <a class="cite" href={F("bps_sep_2026_release").url} title={F("bps_sep_2026_release").source}>BPS, {said(F("bps_sep_2026_release").source_date)}</a></>}{octDec26 && octDec25 && <> {F("bps_potential_octdec").claim} That
+          is {f(Math.abs(octDec26 / octDec25 - 1) * 100, 0)}% {octDec26 < octDec25 ? "below" : "above"} the {f(octDec25 / 1e6, 2)} million tonnes of the same months of 2025. <a class="cite" href={F("bps_potential_octdec").url} title={F("bps_potential_octdec").source}>BPS, {said(F("bps_potential_octdec").source_date)}</a></>}</p>}
         <h3>2027: scenarios, not a prediction</h3>
         <p>The harvest this season's rains will shape comes in January–April {SC.from_year + 1}. We built a forecast for it, and it failed its own test, so the
           page shows instead what the last two late seasons would mean if {SC.from_year + 1} repeated them. This is arithmetic, not a forecast: it shows a size,
@@ -581,6 +583,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <ul class="legend" aria-label="Key"><li><i class="k-ln k-1"></i>world price, in rupiah</li><li><i class="k-ln k-3"></i>wholesale</li><li><i class="k-ln k-4"></i>at the mill, medium</li><li><i class="k-ln k-5"></i>at the mill, premium</li></ul>
           <div class="chartbox"><Fragment set:html={priceW} /></div>
           {POLS.length > 0 && <ol class="steps">{POLS.map((s) => <li><b>{said(s.d)}.</b> {s.label}{s.url && <> <a class="cite" href={s.url}>source</a></>}</li>)}</ol>}
+          {POLS.length > 0 && <p class="small">Only steps whose rule or statement we could read in full are listed, so later changes to the ceilings may be missing.</p>}
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={priceTable} /></div></details>
           <p class="psrc">Sources: World Bank, Commodity Price Data (CC BY 4.0); ECB reference rates; BPS, wholesale and mill-gate rice prices (the mill-gate quality classes change in 2024
             and the survey in 2026); the regulations and reports linked above. Retail prices are not shown.</p>
@@ -599,7 +602,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <ul class="legend" aria-label="Key">{["k-1", "k-2", "k-4"].filter((k) => RS.some((r) => resKind(r) === k)).map((k) => <li><i class={`k-pt ${k}`}></i>{resName[k]}</li>)}</ul>
           <div class="chartbox"><Fragment set:html={resW} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={resTable} /></div></details>
-          <p class="psrc">Sources: statements by Bulog, the agriculture minister and the National Food Agency, and Indef's monitoring, as reported; no official series exists.</p>
+          <p class="psrc">Sources: statements by Bulog and the National Food Agency, and Indef's monitoring, as reported; no official series exists.</p>
         </figure>}
         {F("reserve_risk") && <p>{F("reserve_risk").claim}{" "}<a class="cite" href={F("reserve_risk").url} title={F("reserve_risk").source}>Kompas.com</a></p>}
         <h3>Imports</h3>
@@ -615,7 +618,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <h3>Self-sufficiency: two readings</h3>
         <div class="debate">
           <div><h4>The government</h4><ul>{cites(["selfsuff_declared", "selfsuff_tests"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul></div>
-          <div><h4>Critics</h4><ul>{cites(["selfsuff_critic_imports", "selfsuff_critic_opinion"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul></div>
+          <div><h4>The record, and a critic</h4><ul>{cites(["selfsuff_critic_imports", "selfsuff_critic_opinion"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul></div>
         </div>
         <h3>Pumps</h3>
         <ul class="facts">{cites(["pumps_ministry", "pumps_ksp"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
@@ -624,8 +627,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="who"><span class="chn">7</span>Who loses when the rains come late?</h2>
-        {java23 && java24 && F("net_buyers") && <p class="result"><b>Last time, Java's rice growers, and the many farm families who buy more rice than they sell.</b> In 2024 Java's production fell
-          {" "}{f(Math.abs(java24 / java23 - 1) * 100, 1)}%; about {V("net_buyers", "with_land_pct")}% of farm households with land are net buyers of rice.</p>}
+        {java23 && java24 && F("net_buyers") && <p class="result"><b>Last time, Java's rice growers, and the many farm families who eat more rice than they grow.</b> In 2024 Java's production fell
+          {" "}{f(Math.abs(java24 / java23 - 1) * 100, 1)}%; about {V("net_buyers", "with_land_pct")}% of farm households with land eat more rice than they grow.</p>}
         {rainfedShare && <p>Rain-fed fields have no irrigation, so their planting waits for the rain{F("naylor_rain_planting") && <>: on Java, a late start to the rains and less rain in the planting months go together almost perfectly{" "}<a class="cite" href={F("naylor_rain_planting").url} title={F("naylor_rain_planting").source}>Naylor et al. 2007</a></>}. {F("rainfed_area").claim} That is
           {" "}{pctOf(rainfedShare)}. <a class="cite" href={F("rainfed_area").url} title={F("rainfed_area").source}>Ministry of Agriculture</a></p>}
         {java23 && java24 && <p>In 2024 the loss fell on Java: its rice production fell {f(Math.abs(java24 / java23 - 1) * 100, 1)}% while the rest of Indonesia's
@@ -653,9 +656,9 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <div class="chartbox"><Fragment set:html={ntpW} /></div>
           <p class="psrc">Source: BPS, farmers' terms of trade for food crops.</p>
         </figure>}
-        <p>Second, many farm households buy more rice than they sell.</p>
+        <p>Second, many farm households eat more rice than they grow.</p>
         {F("net_buyers") && <ul class="facts"><li>{F("net_buyers").claim}{" "}<a class="cite" href={F("net_buyers").url} title={F("net_buyers").source}>{F("net_buyers").short}</a></li></ul>}
-        <p class="result"><b>For the many farm families who buy more rice than they sell, dearer rice is a cost, not a gain.</b></p>
+        <p class="result"><b>For the many farm families who eat more rice than they grow, dearer rice is a cost, not a gain.</b></p>
 
         <!-- ── 8 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="satellites"><span class="chn">8</span>Can satellites watch a late season unfold?</h2>
@@ -686,7 +689,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <ul class="facts">
           <li>Cells the size of fields, instead of {RAD ? int(RAD.cell_m) : ""}-metre ones, so that one cell is one field planted on one day.</li>
           {F("thorp_labels") && <li>Examples from the ground. {F("thorp_labels").claim}{" "}<a class="cite" href={F("thorp_labels").url} title={F("thorp_labels").source}>{F("thorp_labels").short}</a></li>}
-          {F("s1b_lost") && F("s1d_tandem") && <li>A denser record. {F("s1b_lost").claim}{" "}<a class="cite" href={F("s1b_lost").url} title={F("s1b_lost").source}>ESA</a>{" "}{F("s1d_tandem").claim}{" "}<a class="cite" href={F("s1d_tandem").url} title={F("s1d_tandem").source}>ESA</a></li>}
+          {F("s1b_lost") && F("s1d_tandem") && <li>A denser record. {F("s1b_lost").claim}{" "}<a class="cite" href={F("s1b_lost").url} title={F("s1b_lost").source}>ESA</a>{" "}{F("s1a_ended")?.claim}{" "}{F("s1d_tandem").claim}{" "}<a class="cite" href={F("s1d_tandem").url} title={F("s1d_tandem").source}>ESA</a></li>}
           <li>Several seasons of that record before it is trusted, and the yield still from BPS: a satellite sees area and timing, not tonnes.</li>
         </ul>
 
@@ -723,7 +726,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <ul class="limits">
           <li>We found no public archive of when each of BMKG's zones saw its rains begin in past seasons, so our rain dates cannot be checked against BMKG's.</li>
           {F("ksa_2018_cut") && <li>Before 2018, BPS's rice figures were eye estimates. {F("ksa_2018_cut").claim} So the harvest comparisons here start in 2018.</li>}
-          {F("net_buyers") && <li>Who buys and who sells rice rests on a census from 2003, the latest such count we found.</li>}
+          {F("net_buyers") && <li>Who eats more rice than they grow rests on a household survey from 2005, the latest such count we found.</li>}
           {F("stock_national") && <li>{F("stock_national").claim}</li>}
           <li>2027's harvest is not yet known. The checks set for it are scored as BPS publishes.</li>
           {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}

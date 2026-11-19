@@ -541,11 +541,14 @@ def s_enso_weekly() -> dict | None:
     last_d, last_v = pts[-1]
     before = [(d, v) for d, v in pts if d[:4] < last_d[:4]]
     prev = max(before, key=lambda t: t[1]) if before else None
+    # the latest year's highest week (the latest of them when weeks tie): the record, if there is one, is said of this
+    # week, because NOAA's table runs on past the peak and the newest week need not be the highest
+    peak_v, peak_d = max((v, d) for d, v in pts if d[:4] == last_d[:4])
     def season(y):   # 1 May to 30 April
         return [{"d": d, "v": v} for d, v in pts if f"{y}-05-01" <= d <= f"{y + 1}-04-30"]
-    return {"first": pts[0][0], "latest": {"d": last_d, "v": last_v},
+    return {"first": pts[0][0], "latest": {"d": last_d, "v": last_v}, "peak": {"d": peak_d, "v": peak_v},
             "previous_max": {"d": prev[0], "v": prev[1]} if prev else None,
-            "record": bool(prev and last_v > prev[1]),
+            "record": bool(prev and peak_v > prev[1]),
             "years": {str(y): season(y) for y in (1997, 2015, 2023, 2026) if season(y)}}
 
 

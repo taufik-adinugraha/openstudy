@@ -183,32 +183,32 @@ const GR10_RULE = `Java ${O.season}: the first time each regency's start of the 
   + "was logged with the time of the call; once final rain data covered it, the call was to be compared with the date on final data. It is scored "
   + `only once at least ${WCK.min_regencies} regencies can be compared.`;
 
+// the last late season in three figures, used by the short answers and the standfirst
+const CYF = F24.crop_year_change != null ? pct(-F24.crop_year_change, 1) : null;
+const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
+const WEEK_LATER = `${g2.median_shift_weeks < 1.5 ? "about a week" : `about ${fix(g2.median_shift_weeks, 1)} weeks`} later, short of the ${word(th("G-K2").weeks_late)} weeks the check required`;
 // ── the short answers: the questions people ask, answered as on the main page ───────────────────────────────────
-const NOAA_83 = F("noaa_historic") ? `NOAA puts an ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
 const STRONG_SHORT = cap([
-  EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ymS(EW.latest.d)}` : "",
+  EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ymS(EW.peak.d)}` : "",
   rank ? `on NOAA's official index, July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}` : "",
 ].filter(Boolean).join("; ")) + ".";
 const ANSWERS = [
-  { q: "Will the harvest shrink, or arrive late?", href: "#harvest", a: `Mostly later, partly less, if this season follows the last one: by December ${F24.season + 1}, ${aboutFrac(F24.recovered_share)} of the January–April fall had been made up.` },
+  { q: "Will the harvest shrink, or arrive late?", href: "#harvest", a: `Partly later, partly less, if this season follows the last one: in ${F24.season + 1} the main harvest came ${WEEK_LATER || "later"}${RESTUP ? `, and the rest of the crop year made up only ${RESTUP} of the January–April shortfall` : ""}.` },
   (EW?.record || rank) && { q: "Is this El Niño the strongest ever?", href: "#strength", a: [
-    EW?.record ? `On NOAA's traditional weekly index, it set a record: ${sg(EW.latest.v, 1)}\u00a0°C in the week centred on ${said(EW.latest.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)}.` : "",
+    EW?.record ? `On NOAA's traditional weekly index, it set a record: ${sg(EW.peak.v, 1)}\u00a0°C in the week centred on ${said(EW.peak.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)}.` : "",
     rank ? `On NOAA's official index, ${rank === 1 ? "yes" : "not yet"}: July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}${rank > 1 && NOAA_83 ? `, and ${NOAA_83}` : ""}.` : "",
   ].filter(Boolean).join(" ") },
   F("bmkg_when") && { q: "When will the rains come?", href: "#rains", a: `Late. BMKG, Indonesia's weather agency, expects most of the country to enter the rainy season in November or December 2026 (BMKG, ${said(F("bmkg_when").source_date)})`
     + (F("bmkg_begun") ? `; by ${said(F("bmkg_begun").as_of)} only ${V("bmkg_begun", "zones")} of its ${n(V("bmkg_699", "zones"))} season zones had entered it, and on Java only a small part of Bogor (BMKG, ${said(F("bmkg_begun").source_date)}).` : ".")
     + ` On Java, our own outlook, a research test rather than a forecast, puts the typical regency's rains about ${Math.round(O.median_days_later)} days later than usual.` },
   F("mill_prices") && { q: "Will rice cost more?", href: "#prices", a: `At the mill it already does: in ${ymS(F("mill_prices").as_of)} premium rice cost ${V("mill_prices", "premium_yoy_pct").toFixed(1)}% more than a year earlier, and medium rice ${V("mill_prices", "medium_yoy_pct").toFixed(1)}% more. How much of a rise comes from abroad cannot be told.` },
-  F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, buy more rice than they sell (the 2003 farm census, the latest count).` },
+  F("net_buyers") && { q: "Do farm families gain when rice gets dearer?", href: "#who", a: `Many do not: about ${V("net_buyers", "with_land_pct")}% of farm households with land, and almost ${V("net_buyers", "landless_pct")}% of those without, eat more rice than they grow (a 2005 household survey, the latest count we found).` },
 ].filter(Boolean) as { q: string; a: string; href: string }[];
 // the hopeful fact, the same as the video's close (the owner, 8 November 2026): Bulog's whole stock, like for like
 // (reserveTimes above). The yields stay in the harvest section.
 const SILVER = reserveTimes ? `One hopeful fact: Bulog, the state food company, went into this season holding ${timesSaid(reserveTimes)} the rice it held last time.` : "";
 const SILVER_FIG = reserveTimes ? `It held about ${V("bulog_oct7", "mt").toFixed(1)} million tonnes on ${said(F("bulog_oct7").as_of)}, against ${V("bulog_2023", "mt").toFixed(1)} million on ${said(F("bulog_2023").as_of)}, as the last El Niño took hold.` : "";
 
-const CYF = F24.crop_year_change != null ? pct(-F24.crop_year_change, 1) : null;
-const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
-const WEEK_LATER = `${g2.median_shift_weeks < 1.5 ? "about a week" : `about ${fix(g2.median_shift_weeks, 1)} weeks`} later, short of the ${word(th("G-K2").weeks_late)} weeks the check required`;
 const STANDFIRST = `We tested how El Niño moves Java's rains, and with them Indonesia's rice harvest, prices and farmers, writing down each check `
   + `and its pass mark before it ran. A warm Pacific delays Java's rains: that check passed on ${seasons.length} seasons. After the last two late `
   + `seasons the rice came partly later, partly less: in ${F24.season + 1} January–April production fell ${pct(-F24.jan_apr_change, 2)}${CYF ? `, the crop year ${F24.crop_year} fell ${CYF}, and the rest of that crop year made up only ${RESTUP} of the January–April shortfall` : `, but the whole year only ${pct(-F24.whole_year_change, 2)}`}; `
@@ -305,7 +305,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
       <section class="abstract">
         <h2>Abstract</h2>
         <p><b>Question.</b> El Niño is back.{rank && ` On NOAA's official relative index, July–September 2026 was the ${ORD[rank]}-highest since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}.`}
-          {EW?.record && ` On NOAA's traditional weekly index, the week centred on ${said(EW.latest.d)} read ${sg(EW.latest.v, 1)} °C, the highest since that weekly record began in ${EW.first.slice(0, 4)}.`}
+          {EW?.record && ` On NOAA's traditional weekly index, the week centred on ${said(EW.peak.d)} read ${sg(EW.peak.v, 1)} °C, the highest since that weekly record began in ${EW.first.slice(0, 4)}.`}
           {" "}Does it make Indonesia's rice harvest smaller, or only later?</p>
         <p><b>Design.</b> {Word(C.total - 1)} checks with fixed pass marks were written down on {day(S.preregistration.when.slice(0, 10), { year: true })},
           before any was evaluated; one more, which scores this season's onset outlook, was added the next day, before any onset. Four more were written
@@ -369,7 +369,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
               <tr><th scope="row">Season zones</th><td>BMKG's official zones and normal onsets (normals {Z.zom342.normal_years[0]}–{Z.zom342.normal_years[1]}); for the {Z.zom699.normal_years[0]}–{Z.zom699.normal_years[1]} update, {S.zom699_polygons}</td><td>our rain record against BMKG's dates, beside the check, not counted</td></tr>
               <tr><th scope="row">Official outlook</th><td>BMKG: press release of {day(BM.date, { year: true })}{F("bmkg_when") && `; season outlook of ${said(F("bmkg_when").source_date)}`}{F("bmkg_begun") && `; report of the rains so far, ${said(F("bmkg_begun").source_date)}`}</td><td>beside the onset outlook, quoted with their dates, for comparison only</td></tr>
               <tr><th scope="row">Irrigation</th><td>{P.official_source}; {P.official_apparent_basis}{RFY && `; rain-fed share of rice land by province, ${RFY}`}</td><td>rain-fed share by regency and province; provincial groups</td></tr>
-              <tr><th scope="row">Prices</th><td>World Bank Pink Sheet, Thai 5% (CC BY 4.0); ECB euro reference rates for USD/IDR; BPS: wholesale and mill-gate rice prices, {S.bps_tables.slice(5).map((t: any) => `${t.what} (${t.table})`).join("; ")}; for the price model, a national retail price series whose terms do not allow republication</td><td>the price model; prices side by side; the value of the rice crop</td></tr>
+              <tr><th scope="row">Prices</th><td>World Bank Pink Sheet, Thai 5% (CC BY 4.0); ECB euro reference rates for USD/IDR; BPS: wholesale and mill-gate rice prices, {S.bps_tables.slice(5).map((t: any) => `${t.what} (${t.table})`).join("; ")}; for the price model, Bank Indonesia's PIHPS national price panel (medium rice, quality I), all rights reserved: used and cited, not republished</td><td>the price model; prices side by side; the value of the rice crop</td></tr>
               <tr><th scope="row">Reserves, imports, farmers</th><td>Statements by Bulog, the agriculture minister and the National Food Agency, and Indef's monitoring, as reported; BPS: rice imports by origin, farmers' terms of trade</td><td>the buffers, and who loses</td></tr>
               <tr><th scope="row">Radar and optical images</th><td>Copernicus Sentinel-1 radar, terrain-corrected (Microsoft Planetary Computer, CC BY 4.0); Sentinel-2 scene counts (Earth Search)</td><td>the radar test{RAD && ` in ${word(RAD.regencies)} Java regencies`}</td></tr>
               <tr><th scope="row">Boundaries</th><td>{S.boundaries.name}, {S.boundaries.licence}, boundaries dated {day(S.boundaries.dated, { year: true })}, {S.boundaries.note}</td><td>regency cells; the map ({n(M.points)} points)</td></tr>
@@ -395,7 +395,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         rule dates {n(S.onset.status.onset)} onsets and censors {n(S.onset.status.censored)}.</p>
         <p>The anomaly is the onset minus the regency's {T.climate_normal[0]}–{T.climate_normal[1]} mean, detrended about the
         centre of that normal. A season's Niño 3.4 is the ONI centred on August of its start year, from
-        {S.nino_source.psl}. That is not CPC's current table, which since August 2026 is computed on ERSST v6, nor
+        {S.nino_source.psl}. That is not CPC's current table, which since August 2026 is computed on ERSST v6; the file at PSL's
+        address has since been replaced by that newer analysis too, so the values used here are those of the 30 August copy. Nor is it
         NOAA's relative index; both are used as sensitivities that decide nothing. The Java index is the
         paddy-weighted mean of the anomalies of Java regencies with a distinct onset and at least
         {n(T.min_city_paddy_ha)} ha of paddy: BPS harvested area where BPS publishes a usable figure, and mapped paddy elsewhere.
@@ -459,15 +460,17 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           {cites(["noaa_relative", "noaa_relative_why"]).map((x: any) => <>{" "}{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></>)}</p>
         {F("roni_jas") && <p>On the relative index, July–September 2026 stood at {sg(V("roni_jas", "jas_2026"), 2)} °C: behind 1997
           ({sg(V("roni_jas", "jas_1997"), 2)}), ahead of 2015 ({sg(V("roni_jas", "jas_2015"), 2)}) and 2023 ({sg(V("roni_jas", "jas_2023"), 2)}) at the same point of the
-          season.{F("roni_aso") && ` August–October 2026 stood at ${sg(V("roni_aso", "aso_2026"), 2)} °C, again behind 1997 (${sg(V("roni_aso", "aso_1997"), 2)}) and ahead of 2015 (${sg(V("roni_aso", "aso_2015"), 2)}) and 2023 (${sg(V("roni_aso", "aso_2023"), 2)}).`} {F("roni_estimate")?.claim} {F("noaa_historic")?.claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a></p>}
-        {EW && <p>On the traditional weekly index, the Pacific read {sg(EW.latest.v, 1)} °C in the week centred on {said(EW.latest.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sg(EW.previous_max.v, 1)} °C, in ${ymS(EW.previous_max.d)}`}.
+          season.{F("roni_aso") && ` August–October 2026 stood at ${sg(V("roni_aso", "aso_2026"), 2)} °C, again behind 1997 (${sg(V("roni_aso", "aso_1997"), 2)}) and ahead of 2015 (${sg(V("roni_aso", "aso_2015"), 2)}) and 2023 (${sg(V("roni_aso", "aso_2023"), 2)}).`} {F("roni_estimate")?.claim}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a>
+          {F("noaa_historic") && <>{" "}{F("noaa_historic").claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("noaa_historic").url} title={F("noaa_historic").source}>NOAA, {said(F("noaa_historic").source_date)}</a></>}
+          {F("noaa_historic_oct") && <>{" "}{F("noaa_historic_oct").claim}{" "}<a class="cite" href={F("noaa_historic_oct").url} title={F("noaa_historic_oct").source}>NOAA, {said(F("noaa_historic_oct").source_date)}</a></>}</p>}
+        {EW && <p>On the traditional weekly index, the Pacific read {sg(EW.peak.v, 1)} °C in the week centred on {said(EW.peak.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sg(EW.previous_max.v, 1)} °C, in ${ymS(EW.previous_max.d)}`}.{EW.latest.d !== EW.peak.d && ` By the week centred on ${said(EW.latest.d)} it read ${sg(EW.latest.v, 1)} °C.`}
           {" "}BMKG reads it on yet another basis: from its press release of {day(BM.date, { year: true })}, a July–September ENSO index of
           {" "}{sg(BM.enso_index_jas, 2)}, and a Niño 3.4 sea-temperature anomaly of {sg(BM.nino34_sst_end_august, 2)} at the end of August, a single reading
           rather than a three-month mean.</p>}
         <p>The basis matters for the onset outlook in section 8: its lines were fitted on NOAA PSL's traditional index, and on the three bases this
           season's estimate puts the median regency's rains between {Math.round(Math.min(...basisDays))} and {Math.round(Math.max(...basisDays))} days
           later than normal.</p>
-        {F("iod_drier") && <p>The Indian Ocean matters too. {F("iod_drier").claim} {F("iod_trigger")?.claim} {F("iod_bom")?.claim} {F("iod_bom_expect")?.claim}{" "}<a class="cite" href={F("iod_bom")?.url ?? F("iod_drier").url} title={F("iod_bom")?.source ?? F("iod_drier").source}>BoM, {said(F("iod_bom")?.source_date ?? F("iod_drier").source_date)}</a></p>}
+        {F("iod_drier") && <p>The Indian Ocean matters too. {F("iod_drier").claim} {F("iod_trigger")?.claim}{F("iod_bom_now") && <>{" "}{F("iod_bom_now").claim}{" "}<a class="cite" href={F("iod_bom_now").url} title={F("iod_bom_now").source}>BoM, {said(F("iod_bom_now").source_date)}</a></>} {F("iod_bom")?.claim} {F("iod_bom_expect")?.claim}{" "}<a class="cite" href={F("iod_bom")?.url ?? F("iod_drier").url} title={F("iod_bom")?.source ?? F("iod_drier").source}>BoM, {said(F("iod_bom")?.source_date ?? F("iod_drier").source_date)}</a></p>}
       </section>
 
       <section id="mechanism">
@@ -538,7 +541,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         {marApr.length > 0 && <p>Some of the rice did come later. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by
           {" "}{join(aprBig.map((x) => `${(x.r * 100).toFixed(0)}%`))}.{level.length > 0 && ` In ${join(level.map((x) => String(x.y)))} the two months were level, within ${(Math.max(...level.map((x) => Math.abs(x.r))) * 100).toFixed(1)}% of each other.`}
           {" "}In {join(marBig.map((x) => String(x.y)))}, March was the larger.{F("bps_yield_2023") && F("bps_yield_2024") && ` The loss was in the area harvested, not in the yield: ${V("bps_yield_2023", "yield").toFixed(2)} quintals a hectare in 2023 and ${V("bps_yield_2024", "yield").toFixed(2)} in 2024, while the area harvested fell from ${(V("bps_yield_2023", "area_ha") / 1e6).toFixed(2)} to ${(V("bps_yield_2024", "area_ha") / 1e6).toFixed(2)} million hectares.`}</p>}
-        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
+        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño is the only one to stand higher than this one at this point of the season on NOAA's official index."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
           {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}</>}</p>}
         <p>The national figures cannot say whether the shift follows the rain. The regency records were built to test that.</p>
 
@@ -688,7 +691,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         manages {g5.models.trend.months_within_band} months; with a three-month supply anomaly {g5.models.supply_3_months.months_within_band}.
         The fit window had almost no price movement (a standard deviation of the log price of {fix(g5.price_variation.fit_window_log_sd, 3)},
         against {fix(g5.price_variation.test_window_log_sd, 3)} in the test years), so the test mostly measures the {g5.test[0][0]}
-        level break. The retail series may not be republished, and its monthly errors would give it back, so only summary figures are shown.</p>
+        level break. The retail series is Bank Indonesia's PIHPS national panel (medium rice, quality I). It may not be republished, and its monthly errors would give it back, so only summary figures are shown.</p>
         <p>So the case splits no price rise into a part from abroad and a part from home. The story and data page shows the prices themselves side by
           side, without a model: world rice converted to rupiah, Indonesia's wholesale and mill-gate prices, and the dated policy steps that set limits
           on them.{LB && ` In ${ymS(LB.ym)} world rice, converted to rupiah, cost Rp${n(LB.world)} a kilogram before shipping and duty, against Rp${n(LB.wholesale)} for wholesale rice at home.`}{WY && ` In dollars, the world price was ${(Math.abs(WY.change) * 100).toFixed(0)}% ${WY.change >= 0 ? "higher" : "lower"} than a year earlier.`}</p>
@@ -709,8 +712,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
       <section id="who">
         <h2><span class="num">11</span> Who loses when the rains come late?</h2>
-        {F("rainfed_area") && <p>Rain-fed fields can be planted only once the rain has soaked the soil, so they wait longest in a late season.
-          {" "}{F("rainfed_area").claim} That is {pct(V("rainfed_area", "rainfed_ha") / V("rainfed_area", "total_ha"))}.{java23 && java24 && ` In 2024 the loss fell on Java: its rice production fell ${pct(Math.abs(java24 / java23 - 1), 1)} while the rest of Indonesia's ${rest24 >= rest23 ? "rose" : "fell"} ${pct(Math.abs(rest24 / rest23 - 1), 1)}.`}</p>}
+        {F("rainfed_area") && <p>{F("rainfed_area").claim} That is {pct(V("rainfed_area", "rainfed_ha") / V("rainfed_area", "total_ha"))}.{java23 && java24 && ` In 2024 the loss fell on Java: its rice production fell ${pct(Math.abs(java24 / java23 - 1), 1)} while the rest of Indonesia's ${rest24 >= rest23 ? "rose" : "fell"} ${pct(Math.abs(rest24 / rest23 - 1), 1)}.`}</p>}
         <p>Did the provinces that rely more on rain lose more? The rule and what could mislead were set down before the test was computed.</p>
         {(EXP["E-3"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-3"].join(" ")}{RFY && ` Here "rain-fed" counts all rice land outside an irrigation scheme, tidal and swamp rice included; the shares are from ${RFY}, the latest year with an irrigation split by province.`}</p></div>}
         {E3 && <CheckRule id="E-3 (2024)" name={CL.NAME["E-3_2024"]} {...outcomeBadge(E3)} verdict={CL.verdict(E3)} rule={E3_RULE} />}
@@ -729,7 +731,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <p>Inside a province, a higher rice price helps a farmer only if there is rice to sell.
           {F("ntp_2024") && <>{" "}{F("ntp_2024").claim}{" "}<a class="cite" href={F("ntp_2024").url} title={F("ntp_2024").source}>BPS</a></>}
           {F("net_buyers") && <>{" "}{F("net_buyers").claim}{" "}<a class="cite" href={F("net_buyers").url} title={F("net_buyers").source}>{F("net_buyers").short}</a></>}</p>
-        <p class="pull"><b>For the many farm families who buy more rice than they sell, dearer rice is a cost, not a gain.</b></p>
+        <p class="pull"><b>For the many farm families who eat more rice than they grow, dearer rice is a cost, not a gain.</b></p>
       </section>
 
       <section id="satellites">
@@ -745,12 +747,12 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           each place was seen half as often; and it had no ground examples to learn from.{CLOUD && ` Ordinary satellite pictures do not fill the gap: over the same regencies in ${CLOUD.years[0]}–${CLOUD.years[CLOUD.years.length - 1]}, only ${pct(CLOUD.wet_usable)} of Sentinel-2 scenes from December to March, when the main crop grows, had less than ${CLOUD.cloud_max_pct}% cloud, against ${pct(CLOUD.dry_usable)} from June to September.`}</p>}
         <p>What it would take: cells the size of fields, so that one cell is one field planted on one day; examples from the ground; a denser record;
           several seasons of that record before it is trusted; and the yield still from BPS, since a satellite sees area and timing, not tonnes.
-          {cites(["thorp_labels", "s1b_lost", "s1d_tandem"]).map((x: any) => <>{" "}{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></>)}</p>
+          {cites(["thorp_labels", "s1b_lost", "s1a_ended", "s1d_tandem"]).map((x: any) => <>{" "}{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></>)}</p>
       </section>
 
       <section id="decades">
         <h2><span class="num">13</span> Are Java's rains drifting later over the decades?</h2>
-        <p>Last, a longer view. Late seasons have bunched in recent years, so it is fair to ask whether Java's rains are drifting later on their own. To
+        <p>Last, a longer view: are Java's rains drifting later on their own? To
           see that, El Niño and the Indian Ocean have to be held fixed first.</p>
         {(EXP["E-4"] ?? []).length > 0 && <div class="caveat"><p><b>What could mislead.</b> {EXP["E-4"].join(" ")}</p></div>}
         {E4 && <CheckRule id="E-4" name={CL.NAME["E-4"]} {...outcomeBadge(E4)} verdict={CL.verdict(E4)} rule={E4_RULE} />}
@@ -787,7 +789,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <li>BPS's current method starts in {NAT.years[0].year}: one strong El Niño in the panel, and no earlier El Niño season for the forecast's composite benchmark.{F("ksa_2018_cut") && ` ${F("ksa_2018_cut").claim}`}</li>
           <li>The forecast's backtest is scored against current BPS revisions, not first releases.</li>
           <li>The price model is a border-price model for a managed market; it failed out of sample, with almost no price movement in its fit window.</li>
-          <li>Farmer results are for provinces and measure the crop's value, not income; household outcomes overlap rice aid, cash transfers and the national election that year. Who buys and who sells rice rests on a census from 2003, the latest such count found.</li>
+          <li>Farmer results are for provinces and measure the crop's value, not income; household outcomes overlap rice aid, cash transfers and the national election that year. Who eats more rice than they grow rests on a household survey from 2005, the latest such count we found.</li>
           <li>We found no public archive of BMKG's observed onsets per zone, so the onset measure is not checked against them.</li>
           <li>This season's Niño 3.4 is outside the record the onset lines were fitted on, on every basis.</li>
           {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
@@ -800,14 +802,15 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <h2><span class="num">15</span> Sources</h2>
         <ul class="refs">
           <li>Funk, C., Peterson, P., Harrison, L. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. <i>Scientific Data</i> 13, 718, <a href="https://doi.org/10.1038/s41597-026-07096-4">doi:10.1038/s41597-026-07096-4</a>. Data: Climate Hazards Center, UCSB, <a href="https://doi.org/10.15780/G2JQ0P">doi:10.15780/G2JQ0P</a>, CC BY 4.0; final and preliminary pentads from <a href="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/">data.chc.ucsb.edu/products/CHIRPS/v3.0</a>.</li>
-          <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, retrieved 30 August 2026; NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>; NOAA, <a href="https://stateoftheocean.osmc.noaa.gov/">State of the Ocean Climate</a>, Dipole Mode Index. US Government work.</li>
+          <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, as retrieved on 30 August 2026 (the file at this address has since been replaced by the analysis on ERSST v6); NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>; NOAA, <a href="https://stateoftheocean.osmc.noaa.gov/">State of the Ocean Climate</a>, Dipole Mode Index. US Government work.</li>
           <li>Huang, B., Liu, C., Banzon, V. et al. (2021). Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version 2.1. <i>Journal of Climate</i> 34, 2923–2939, <a href={`https://doi.org/${HERO.sources[0].cite_doi}`}>doi:{HERO.sources[0].cite_doi}</a>. Data: NOAA NCEI, OISST v2.1 daily files, <a href={`https://doi.org/${HERO.sources[0].doi}`}>doi:{HERO.sources[0].doi}</a>, from <a href={HERO.sources[0].url}>ncei.noaa.gov</a>; the {HERO.sst.normal.years[0]}–{HERO.sst.normal.years[1]} daily normal from <a href={HERO.sources[1].url}>NOAA PSL</a>. Public domain (US Government work). Used for the story page's picture of the Pacific and its weekly Niño 3.4 box means, which are not an input to any check.</li>
           <li>Natural Earth, 1:110m coastline and land, <a href={HERO.sources[3].url}>naturalearthdata.com</a>. Public domain.</li>
           <li>Han, J. et al. (2021). NESEA-Rice10: high-resolution annual paddy rice maps for Northeast and Southeast Asia from 2017 to 2019. <i>Earth System Science Data</i> 13, 5969–5986, <a href="https://doi.org/10.5194/essd-13-5969-2021">doi:10.5194/essd-13-5969-2021</a>. Data: Zenodo, <a href={`https://doi.org/${P.doi}`}>doi:{P.doi}</a>, CC BY 4.0.</li>
-          <li>BPS (Statistics Indonesia), via <a href="https://webapi.bps.go.id/">webapi.bps.go.id</a>: {S.bps_tables.map((t: any) => `${t.what} (${t.table})`).join("; ")}; monthly rice releases, wholesale and mill-gate rice prices, rice imports by origin and farmers' terms of trade.</li>
+          <li>BPS (Statistics Indonesia), via <a href="https://webapi.bps.go.id/">webapi.bps.go.id</a>: {S.bps_tables.map((t: any) => `${t.what} (${t.table})`).join("; ")}; monthly rice releases, wholesale and mill-gate rice prices, rice imports by origin and farmers' terms of trade. The tables' public pages: <a href="https://www.bps.go.id/id/statistics-table/2/MjM0NSMy/x.html">national production by month (2345)</a>, <a href="https://www.bps.go.id/id/statistics-table/2/MjUwNiMy/x.html">production by province and month (2506)</a>, <a href="https://www.bps.go.id/id/statistics-table/2/MTQ5OCMy/x.html">area, yield and production by province (1498)</a>, <a href="https://www.bps.go.id/id/statistics-table/2/MTcxOCMy/x.html">food-crop farmers' terms of trade (1718)</a>, <a href="https://www.bps.go.id/id/statistics-table/1/MTA0MyMx/impor-beras-menurut-negara-asal-utama--2000-2025.html">rice imports by origin (1043)</a>.</li>
+          <li>Bank Indonesia, PIHPS Nasional (Pusat Informasi Harga Pangan Strategis), national retail price of medium rice, quality I, daily values averaged to months. <a href="https://www.bi.go.id/hargapangan">bi.go.id/hargapangan</a>. All rights reserved: used for the price model and cited, not republished.</li>
           <li>BMKG. Season zones (zona musim) and normal onsets, official set; <i>Pemutakhiran Zona Musim 1991–2020</i> (polygons: {S.zom699_polygons}). Press release, <a href={BM.url}>{day(BM.date, { year: true })}</a>.{F("bmkg_when") && <> Season outlook, <a href={F("bmkg_when").url}>{said(F("bmkg_when").source_date)}</a>.</>}{F("bmkg_begun") && <> Report of the rains so far, <a href={F("bmkg_begun").url}>{said(F("bmkg_begun").source_date)}</a>.</>} Sumber: BMKG.</li>
           <li>Ministry of Agriculture, Satu Data: {P.official_source}. <a href="https://satudata.pertanian.go.id/">satudata.pertanian.go.id</a>.</li>
-          <li>World Bank. Commodity price data (Pink Sheet), Thai 5% rice, CC BY 4.0. <a href="https://www.worldbank.org/en/research/commodity-markets">worldbank.org/en/research/commodity-markets</a>. ECB euro reference rates via <a href="https://api.frankfurter.app/">frankfurter.app</a>.</li>
+          <li>World Bank. Commodity price data (Pink Sheet), Thai 5% rice, CC BY 4.0. <a href="https://www.worldbank.org/en/research/commodity-markets">worldbank.org/en/research/commodity-markets</a>. ECB euro reference rates via <a href="https://api.frankfurter.dev/">frankfurter.dev</a>.</li>
           <li>Copernicus Sentinel-1 radar, terrain-corrected, via <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc">Microsoft Planetary Computer</a> (CC BY 4.0), and Sentinel-2 scene counts via <a href="https://earth-search.aws.element84.com/v1">Earth Search</a>. Contains modified Copernicus Sentinel data.</li>
           <li>{S.boundaries.name}, {S.boundaries.licence}, dated {S.boundaries.dated}, {S.boundaries.note}. <a href={S.boundaries.url}>data.humdata.org/dataset/cod-ab-idn</a>.</li>
           <li id="ref-naylor01">Naylor, R. L. et al. (2001). Using El Niño/Southern Oscillation climate data to predict rice production in Indonesia. <i>Climatic Change</i>. <a href="https://doi.org/10.1023/A:1010662115348">doi:10.1023/A:1010662115348</a>.</li>
