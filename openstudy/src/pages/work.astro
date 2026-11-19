@@ -9,10 +9,9 @@
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
-// A study with its video on YouTube says so on its card (the owner, 20 November 2026: the video should be noticed
-// at first glance). The id lives in shared/videos.json; an empty id shows nothing.
-import VIDEOS from "../../../shared/videos.json";
-const hasVideo = (slug) => /^[A-Za-z0-9_-]{11}$/.test(VIDEOS[slug]?.youtube ?? "");
+// A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
+// 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
+import VideoButton from "../../../shared/components/VideoButton.astro";
 
 // the same topic labels as the front page (19 November 2026: only the four audited studies are listed)
 const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "electric-car": "Electric cars", fire: "Fire season" };
@@ -52,7 +51,7 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
               </a>
             )}
             <div class="qbody">
-              <p class="topic">{TOPIC[c.slug]}{hasVideo(c.slug) && <span class="vbadge"><svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>Video</span>}</p>
+              <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
               <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
               <p class="qans">{c.answer}</p>
               <p class="qlinks">
@@ -96,8 +95,6 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
   .qshot img.cs { display: none; }
   @media (prefers-reduced-motion: reduce) { .qshot video { display: none; } .qshot img.cs { display: block; } }
   .qbody { min-width: 0; }
-  .vbadge { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; padding: 0.08rem 0.45rem;
-    border-radius: 999px; background: var(--accent); color: var(--accent-ink, #04130f); letter-spacing: 0.04em; }
   .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
     letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.45rem; }
   .qindex h2 { font-family: var(--serif); font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }

@@ -9,10 +9,9 @@
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
-// A study with its video on YouTube says so on its card (the owner, 20 November 2026: the video should be noticed
-// at first glance). The id lives in shared/videos.json; an empty id shows nothing.
-import VIDEOS from "../../../shared/videos.json";
-const hasVideo = (slug) => /^[A-Za-z0-9_-]{11}$/.test(VIDEOS[slug]?.youtube ?? "");
+// A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
+// 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
+import VideoButton from "../../../shared/components/VideoButton.astro";
 
 // A two- or three-word topic over each card, so a skimming eye can sort the questions before reading them.
 const TOPIC = {
@@ -75,7 +74,7 @@ const TOPIC = {
                 ) : <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />}
               </a>
             )}
-            <p class="topic">{TOPIC[c.slug]}{hasVideo(c.slug) && <span class="vbadge"><svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>Video</span>}</p>
+            <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
             <h3><a href={`/${c.slug}/`}>{c.question}</a></h3>
             <p class="claim">{c.answer}</p>
             <p class="links">
@@ -202,8 +201,6 @@ const TOPIC = {
     .card-shot video { display: none; }
     .card-shot img.cs { display: block; }
   }
-  .vbadge { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; padding: 0.08rem 0.45rem;
-    border-radius: 999px; background: var(--accent); color: var(--accent-ink, #04130f); letter-spacing: 0.04em; }
   .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
     letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }
   .cards h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600;
