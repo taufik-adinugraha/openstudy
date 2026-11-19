@@ -354,6 +354,22 @@ def _claude_allowed(ip: str, lang: str = "en") -> tuple[bool, str]:
     return True, ""
 
 
+def _client_ip(request: Request) -> str:
+    """The address the daily allowance is counted against: the LAST X-Forwarded-For entry.
+
+    nginx forwards with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`, which
+    APPENDS the address it actually saw to whatever header the client sent. The first entry is
+    therefore whatever the client chose to write, and reading it let anyone reset their
+    allowance by sending a different header with each question: the per-visitor cap held only
+    for visitors who did not try. The last entry is the one nginx added. (Found 20 November 2026
+    by reading the site's nginx config; nothing was sent to test it.) With no proxy in front,
+    as on a laptop, the socket's own address is used.
+    """
+    fwd = request.headers.get("x-forwarded-for", "")
+    last = fwd.split(",")[-1].strip() if fwd else ""
+    return last or (request.client.host if request.client else "?")
+
+
 @app.get("/assistant/api/health")
 def health() -> dict:
     idx = brain.index()
@@ -366,8 +382,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # Behind nginx, so the real client is in X-Forwarded-For. Used for the rolling
     # allowance and for nothing else: it is never logged, never stored beyond the
     # in-memory deque of timestamps, and never leaves this function.
-    fwd = request.headers.get("x-forwarded-for", "")
-    ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    ip = _client_ip(request)
     lang = "id" if brain.is_bahasa(body.q) else "en"
 
     # THE ALLOWANCE COUNTS WHAT COSTS SOMETHING, AND NOTHING ELSE.
@@ -524,8 +539,7 @@ async def stream(body: Ask, request: Request):
     streaming path at all — it comes back as one `done` event with the finished text, and
     the widget draws it exactly as it draws a streamed one. One client path, two servers.
     """
-    fwd = request.headers.get("x-forwarded-for", "")
-    ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    ip = _client_ip(request)
     lang = "id" if brain.is_bahasa(body.q) else "en"
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
@@ -747,8 +761,7 @@ def quota(request: Request) -> dict:
     widget came to show "20 of 20" while /ask reported a limit of 60 to the same request.
     Now there is a single scarce thing, Claude answers, and this reports it.
     """
-    fwd = request.headers.get("x-forwarded-for", "")
-    ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    ip = _client_ip(request)
 
     # A METER ONLY MAKES SENSE TO SOMEONE WHO CAN SPEND IT. Reporting CLAUDE_PER_DAY to
     # every caller told a visitor "5 of 5 long answers left today" when a visitor cannot

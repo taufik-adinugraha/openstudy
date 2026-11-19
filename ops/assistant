@@ -76,9 +76,15 @@ HIDDEN = [c for c in CASES if c not in LISTED]
 # assistant had no word of the lesson: not in the map, not in the corpus, and the router,
 # finding nothing for the page itself, filled the prompt with the night-lights article
 # because the question said "light". The lessons are pages like any other.
+# THE SATELLITE ATLAS AND THE CNN LESSON WERE NEVER ADDED (20 November 2026): /learn/ lists six
+# lessons and the assistant knew four, so it could neither link the atlas nor say what the digit
+# reader was trained on. The lessons' technical pages go in as well; each lesson links to its own.
 SITE_PAGES = ["", "work/", "about/", "stack/", "standards/", "rights/",
               "contribute/", "cv/", "errata/", "people/",
-              "learn/", "learn/orbits/", "learn/trees/", "learn/networks/", "learn/validation/"]
+              "learn/", "learn/orbits/", "learn/satellites/", "learn/trees/", "learn/networks/",
+              "learn/cnn/", "learn/validation/",
+              "learn/trees/technical/", "learn/networks/technical/", "learn/cnn/technical/",
+              "learn/validation/technical/"]
 # DRAFT PROPOSALS, SHARED BY LINK AND LISTED NOWHERE. Each becomes one document in the corpus
 # together with its slide version, so a reader on the page or on the slides can ask about
 # either. They are kept out of SITE_PAGES and so out of site_index.json on purpose: the index
@@ -158,6 +164,29 @@ def anchors(h: str) -> list[dict]:
         text = strip(hm.group(1)) if hm else ""
         if text:
             out.append({"anchor": aid, "text": text[:140]})
+    return out
+
+
+# THE PAGE'S OWN IN-PAGE LINKS, AS DESTINATIONS. A study's parts are <header class="part" id>
+# elements with no heading inside them, so anchors() (which wants <section id>) and headings()
+# (which wants an id on the h1-h3) never saw /fire/#season, /fire/#find or /nightlights/#find,
+# and no answer could send a reader to "Find your province". Every in-page link whose target
+# exists is a destination the page itself offers, labelled in the page's own words; where several
+# links name one target, the label that reads as a destination (two words or more, not a question)
+# is kept.
+def jumps(h: str) -> list[dict]:
+    ids = set(re.findall(r'\sid="([^"]+)"', h))
+    labels: dict[str, list[str]] = {}
+    for m in re.finditer(r'<a\b[^>]*\shref="#([^"]+)"[^>]*>(.*?)</a>', h, re.S | re.I):
+        aid, label = m.group(1), strip(m.group(2)).strip(" ↓→↑").strip()
+        if (aid not in ids or UI_ID.match(aid) or aid in ("content", "glossary", "top", "page-title")
+                or aid.startswith(("check-card", "ref-", "fn")) or not label or len(label) > 90):
+            continue
+        labels.setdefault(aid, []).append(label)
+    out = []
+    for aid, labs in labels.items():
+        good = [l for l in labs if len(l.split()) >= 2 and not l.endswith("?")]
+        out.append({"anchor": aid, "text": (good or sorted(labs, key=len, reverse=True))[0][:140]})
     return out
 
 
@@ -289,6 +318,7 @@ def page_record(path: str, h: str) -> dict:
         "description": meta(h, "description"),
         "headings": headings(h),
         "anchors": anchors(h),
+        "jumps": jumps(h),
         # enough prose for the model to recognise the page, not enough to quote from
         "excerpt": body[:700],
     }
@@ -984,6 +1014,11 @@ def main() -> int:
                 # as a link target, so a cited section is a URL the reader can open.
                 if key == "article":
                     rec["sections"] = sections_of(body)
+                    # AN ARTICLE BUILT WITH <h2 id> RATHER THAN <section id> (the electric car's)
+                    # came out with no sections at all, and an unsectioned article was sent to the
+                    # model as its first 26,000 characters, never reaching its checks or limits.
+                    if not rec["sections"]:
+                        rec["sections"] = heading_sections(body, f"/{c}/article/")
             if rec:
                 if c in HIDDEN:
                     rec["hidden"] = True      # answered only on its own pages (brain.hidden)

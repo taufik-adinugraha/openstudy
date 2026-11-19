@@ -39,7 +39,12 @@ import urllib.request
 ENDPOINT = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
 TIMEOUT = int(os.environ.get("CLAUDE_TIMEOUT") or 120)
-MAX_TOKENS = int(os.environ.get("CLAUDE_MAX_TOKENS") or 2048)
+# 4096, NOT 2048. Sonnet 5.5 thinks before it answers (adaptive thinking is on when the request
+# does not set it), and the thinking counts against this ceiling: in the review of 20 November
+# 2026 one answer used 1,712 output tokens for about 330 words. A cut-off answer reaches the
+# reader as a finished one on the streaming path, so the ceiling should be well clear of real
+# use. Only generated tokens are billed, so the higher ceiling costs nothing by itself.
+MAX_TOKENS = int(os.environ.get("CLAUDE_MAX_TOKENS") or 4096)
 
 # CLAUDE_MODEL currently reads "sonnet" because that is what the CLI takes. The API wants
 # a real model id and 404s on the alias, so the aliases already in use are mapped rather
