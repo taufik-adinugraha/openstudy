@@ -19,9 +19,8 @@ Two stages, run on the research VM (`make hero`):
           final file. NCEI's `anom` is against 1971-2000, so the anomaly drawn here is `sst`
           minus NOAA PSL's 1991-2020 daily mean of the same OISST v2.1 analysis, read for the
           crop and the days needed only (data/hero/clim_9120.npz).
-  build   weekly means (seven days, Monday start; the last week may be partial and says how many
-          days it holds), the Nino 3.4 box mean of each week from the same 0.25 deg grids, a
-          0.5 deg picture of each week with land masked, the CHIRPS pentad over Java that holds
+  build   weekly means (seven days, Monday start; complete weeks only), the Nino 3.4 box mean of
+          each week from the same 0.25 deg grids, a 0.5 deg picture of each week with land masked, the CHIRPS pentad over Java that holds
           each week's midpoint as an anomaly in mm against 1991-2020, and the home-page tile.
 
 Outputs
@@ -256,8 +255,8 @@ DECISIONS = [
     "swings wildly on a single shower.",
     "The comparison years follow the same calendar dates (month and day) as this year's weeks, so each "
     "1997 or 2015 frame covers the days that match this year's week, whatever weekday they fell on.",
-    "The last week is shown even though it is not complete; it says how many days it holds, and the "
-    "comparison years use the same days.",
+    "Only complete weeks are shown (decided 20 November 2026): the refresh of that day ended on a single preliminary "
+    "day, too few to stand for a week. Earlier the last week was shown even when incomplete.",
     "When the five days holding a week's midpoint are not published yet, the rain strip shows the latest "
     "five days that are, and says so; nothing is filled in or estimated.",
     "Both panels follow the Compare toggle: with 1997 or 2015 chosen, the rain strip shows that year's "
@@ -297,14 +296,15 @@ def load_crop(ymd: str):
 
 
 def week_list(log: dict):
+    """Complete Monday-to-Sunday weeks only, to the last one the fetched days cover; `latest` is that week's Sunday."""
     days = sorted(k for k in log if k.startswith(str(YEAR)))
-    latest = dt.datetime.strptime(days[-1], "%Y%m%d").date()
+    last_day = dt.datetime.strptime(days[-1], "%Y%m%d").date()
     out, d0 = [], START
-    while d0 <= latest:
-        d1 = min(d0 + dt.timedelta(6), latest)
-        out.append({"start": d0, "end": d1, "days": (d1 - d0).days + 1, "mid": d0 + dt.timedelta(3)})
+    while d0 + dt.timedelta(6) <= last_day:
+        d1 = d0 + dt.timedelta(6)
+        out.append({"start": d0, "end": d1, "days": 7, "mid": d0 + dt.timedelta(3)})
         d0 += dt.timedelta(7)
-    return out, latest
+    return out, out[-1]["end"]
 
 
 def week_mean(w: dict, year: int):

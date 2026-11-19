@@ -30,7 +30,7 @@ const span = (a: string, b: string, year = false) => {
   return ma === mb ? `${Number(a.slice(8))}–${day(b, { year })}` : `${day(a, { short: true })} – ${day(b, { short: true, year })}`;
 };
 const wk = (w: any, year = true) => span(w.start, w.end, year);
-const partial = (w: any) => (w.days < W[0].days ? ` (${w.days} days)` : "");
+const partial = (w: any) => (w.days < W[0].days ? ` (${w.days} day${w.days === 1 ? "" : "s"})` : "");
 const bx = H.sst.nino34_box;
 const BOXLAB = `${Math.abs(bx.north)}°N–${Math.abs(bx.south)}°S, ${360 - bx.west}°W–${360 - bx.east}°W`;
 const prelimWeek = (w: any) => (w.prelim_days ? `, ${w.prelim_days === w.days ? "all" : w.prelim_days} ${w.prelim_days === 1 ? "day" : "days"} preliminary` : "");
@@ -140,7 +140,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
           <tbody>
             {rows.map(({ w, r }: any) => (
               <tr>
-                <th scope="row">{wk(w, false)}{w.days < first.days ? ` (${w.days} days)` : ""}{w.prelim_days ? " *" : ""}</th>
+                <th scope="row">{wk(w, false)}{w.days < first.days ? ` (${w.days} day${w.days === 1 ? "" : "s"})` : ""}{w.prelim_days ? " *" : ""}</th>
                 <td class="num">{sgn(w.nino34[Y])}</td><td class="num">{sgn(w.nino34[C1])}</td><td class="num">{sgn(w.nino34[C2])}</td>
                 <td>{span(r.from, r.to)}{r.status === "preliminary" ? " (preliminary)" : ""}{r.latest_published ? ", the latest published" : ""}</td>
                 <td class="num">{r.diff_mm !== undefined ? `${sgn(r.diff_mm, 1)} (${fix(r.mm, 1)} of ${fix(r.normal_mm, 1)})` : "not published"}</td>
@@ -338,7 +338,7 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
     function text() {
       const r = W[st.frame], yi = D.years.indexOf(st.year), y = st.year;
       const s0 = y === THIS ? r[0] : withYear(r[0], y), s1 = y === THIS ? r[1] : withYear(r[1], y);
-      const part = r[2] < W[0][2] ? ` (${r[2]} days)` : "";
+      const part = r[2] < W[0][2] ? ` (${r[2]} day${r[2] === 1 ? "" : "s"})` : "";
       const pre = y === THIS && r[3] ? `, ${r[3] === r[2] ? "all" : r[3]} preliminary` : "";
       if (when) when.textContent = `Week of ${span(s0, s1, true)}${part}${pre}`;
       if (scrub) { scrub.value = String(st.frame); scrub.setAttribute("aria-valuetext", `Week of ${span(s0, s1, true)}`); }
