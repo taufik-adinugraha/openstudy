@@ -33,7 +33,7 @@ const len = (() => {
       <div class="vdlg-box">
         <button type="button" class="vdlg-x" aria-label="Close the video">×</button>
         <div class="vdlg-frame"></div>
-        <p class="vdlg-note">It plays on YouTube, with captions.
+        <p class="vdlg-note">It plays on YouTube. Its subtitles are in the picture; YouTube's captions are under CC.
           <a href={`https://www.youtube.com/watch?v=${id}`} rel="noopener">Watch it on YouTube</a></p>
       </div>
     </dialog>
@@ -45,7 +45,9 @@ const len = (() => {
         const frame = dlg.querySelector(".vdlg-frame");
         b.addEventListener("click", () => {
           const f = document.createElement("iframe");
-          f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&cc_load_policy=1";
+          // no cc_load_policy=1 (the owner, 20 November 2026): it forced YouTube's captions on over the subtitles
+          // already in the picture; captions now follow the viewer's own YouTube setting, and CC turns them on
+          f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
           f.title = b.dataset.title || "Video";
           f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           f.allowFullscreen = true;

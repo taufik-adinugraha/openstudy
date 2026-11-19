@@ -26,12 +26,14 @@ const length = v?.length ? `, ${v.length}` : "";
         <span class="vid-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
       </button>
     </div>
-    <p class="vid-note">It plays on YouTube, with captions. Nothing loads from YouTube until you press play.
+    <p class="vid-note">It plays on YouTube, with its subtitles in the picture; YouTube's captions are under CC. Nothing loads from YouTube until you press play.
       <a href={`https://www.youtube.com/watch?v=${id}`} rel="noopener">Watch it on YouTube</a></p>
     <script is:inline>
       document.querySelectorAll(".vid-play").forEach((b) => b.addEventListener("click", () => {
         const f = document.createElement("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&cc_load_policy=1";
+        // no cc_load_policy=1 (the owner, 20 November 2026): it forced YouTube's captions on over the subtitles
+          // already in the picture; captions now follow the viewer's own YouTube setting, and CC turns them on
+          f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
         f.title = b.dataset.title;
         f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
         f.allowFullscreen = true;
