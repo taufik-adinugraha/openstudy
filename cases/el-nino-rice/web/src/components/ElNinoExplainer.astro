@@ -1,140 +1,137 @@
 ---
-// What El Niño is, in one picture: the Pacific along the equator seen from the side, Indonesia at the left and South
-// America at the right, with a switch between a normal year and an El Niño year. The standard explanation (NOAA PMEL,
-// "What is El Niño?"; NOAA Climate.gov, "The Walker Circulation"): in a normal year the trade winds blow west and pile
-// warm water up near Indonesia, where moist air rises and rains, while cold water wells up off South America; in an El
-// Niño the winds weaken, the warm water spreads east and the rain goes with it, and Indonesia turns drier. A sketch, not
-// data: no number is drawn. The switch is the only control; once the picture is on screen it changes to El Niño by itself
-// unless the reader has chosen, or asked for less motion. The text beside it carries the same explanation without script.
+// What El Niño is, in one picture: the Pacific seen from space, with a switch between a normal year and an El Niño year. Two
+// silent loops cut from the El Niño video's own globe (video/web-loops/elnino-states; its NOTES.md says how), with the same
+// camera at the same moments, so the switch cross-fades in place and only the year changes. The owner, 19 November 2026: web
+// animation as beautiful as the videos, reusing the videos' scenes.
+//
+// The standard explanation, in the captions (NOAA PMEL, "What is El Niño?"; NOAA Climate.gov, "The Walker Circulation"): in a
+// normal year the trade winds pile warm water up near Indonesia, where moist air rises and rains; in an El Niño the winds
+// weaken, the warm water spreads east and the rain goes with it, and Indonesia turns drier. In the picture the rain clouds are
+// drawn (116°E in the normal year, 170°E in the El Niño year, where the video's drift ends); the El Niño year's sea is measured:
+// NOAA OISST v2.1, 25 to 31 October 2026, against that week's average over the whole tropical sea (20°S to 20°N), kept to the
+// tropics. The normal year has no sea layer: a normal year has no such pattern to show.
+//
+// The videos load only when the figure comes into view, never under reduced motion or Save-Data (each year's still first frame
+// shows instead); they pause off screen, and there is a Pause button. Once on screen, the picture changes to El Niño by itself
+// unless the reader has chosen, or asked for less motion. The captions carry the same explanation without script.
 interface Props { idp: string; }
 const { idp } = Astro.props;
-const ARROWS = [210, 290, 370, 450, 530, 610, 690, 770];
-const RAIN = Array.from({ length: 13 }, (_, i) => 130 + i * 11);
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const L = (f: string) => `${base}/loops/${f}`;
+const SAY_NORMAL = "The Pacific seen from space in a normal year: the rain clouds sit over Indonesia, at the left edge of the globe.";
 ---
 
 <figure class="ens" data-state="normal" id={idp}>
   <div class="ens-bar">
-    <span class="ens-k">The Pacific along the equator, seen from the side</span>
-    <div class="ens-switch" role="group" aria-label="Show a year">
-      <button type="button" data-s="normal" aria-pressed="true">Normal year</button>
-      <button type="button" data-s="nino" aria-pressed="false">El Niño year</button>
+    <span class="ens-k">The Pacific, seen from space</span>
+    <div class="ens-ctl">
+      <div class="ens-switch" role="group" aria-label="Show a year">
+        <button type="button" data-s="normal" aria-pressed="true">Normal year</button>
+        <button type="button" data-s="nino" aria-pressed="false">El Niño year</button>
+      </div>
+      <button type="button" class="ens-pause" data-ens-pause aria-pressed="false" hidden>Pause</button>
     </div>
   </div>
-  <svg viewBox="0 0 960 440" role="img" aria-label="A normal year: trade winds blow west, warm water piles up near Indonesia and rain falls there; cold water rises off South America.">
-    <defs>
-      <linearGradient id={`${idp}-sea`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16314f" /><stop offset="1" stop-color="#0b1a2c" /></linearGradient>
-      <linearGradient id={`${idp}-warm`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a4b" /><stop offset="1" stop-color="var(--warm)" stop-opacity="0.85" /></linearGradient>
-    </defs>
-    <rect x="0" y="250" width="960" height="190" fill={`url(#${idp}-sea)`} />
-    <!-- the warm surface layer: a deep wedge in the west in a normal year, spread thin and east in an El Niño -->
-    <polygon class="warm w-normal" points="120,250 845,250 845,258 120,348" fill={`url(#${idp}-warm)`} />
-    <polygon class="warm w-nino" points="120,250 845,250 845,296 120,288" fill={`url(#${idp}-warm)`} />
-    <text class="lab w-normal" x="160" y="292">warm water</text>
-    <text class="lab w-nino" x="430" y="278">warm water</text>
-    <!-- cold water welling up off South America -->
-    <g class="up">
-      {[0, 1, 2].map((k) => <path d={`M${730 + k * 34} 420 C ${742 + k * 34} 360, ${770 + k * 30} 300, ${806 + k * 14} 262`} />)}
-      <text class="lab cold" x="610" y="400">cold water rises</text>
-    </g>
-    <!-- land -->
-    <polygon class="indo" points="0,440 0,232 28,214 52,226 78,198 104,222 124,252 140,440" />
-    <polygon class="sam" points="960,440 960,196 932,150 904,186 876,232 846,252 832,440" />
-    <text class="lab land" x="16" y="320">Indonesia</text>
-    <text class="lab land dry" x="16" y="344">drier</text>
-    <text class="lab land" x="944" y="320" text-anchor="end">South America</text>
-    <!-- the trade winds, blowing west along the surface -->
-    <g class="winds">
-      {ARROWS.map((x) => <g class="arw"><path d={`M${x + 46} 228 H${x}`} /><path d={`M${x + 12} 221 L${x} 228 L${x + 12} 235`} /></g>)}
-    </g>
-    <text class="lab w-normal" x="700" y="210" text-anchor="middle">trade winds</text>
-    <text class="lab w-nino" x="700" y="210" text-anchor="middle">trade winds, weaker</text>
-    <!-- the loop of air: rising over the warm water, sinking dry where the sea is cold -->
-    <g class="loop w-normal">
-      <path d="M200 176 V70 H770 V176" /><path d="M763 166 L770 178 L777 166" />
-      <text class="lab" x="782" y="120">dry air sinks</text>
-    </g>
-    <g class="loop w-nino">
-      <path d="M560 176 V70 H86 V176" /><path d="M79 166 L86 178 L93 166" />
-      <text class="lab" x="100" y="120">dry air sinks</text>
-    </g>
-    <!-- rain clouds over the warm water; they travel east with it -->
-    <g class="clouds">
-      <ellipse cx="190" cy="104" rx="70" ry="26" /><ellipse cx="240" cy="92" rx="62" ry="32" /><ellipse cx="290" cy="106" rx="56" ry="24" />
-      {RAIN.map((x, i) => <path class="rain" style={`animation-delay:${(i % 4) * -0.25}s`} d={`M${x + 22} 130 L${x + 14} 214`} />)}
-      <text class="lab rainlab" x="318" y="160">rain</text>
-    </g>
-  </svg>
+  <div class="ens-stage" role="img" aria-label={SAY_NORMAL}>
+    {[["normal", "elnino-normal"], ["nino", "elnino-nino"]].map(([s, f]) => (
+      <video class={`ens-v v-${s}`} data-v={s} muted loop playsinline preload="none" width="1280" height="720" aria-hidden="true"
+             tabindex="-1" disablepictureinpicture poster={L(`${f}-poster.webp`)} data-webm={L(`${f}.webm`)} data-mp4={L(`${f}.mp4`)}></video>
+    ))}
+  </div>
   <figcaption class="ens-cap" aria-live="polite">
-    <span class="w-normal">A normal year. The trade winds pile warm water up near Indonesia; moist air rises over it and rains.</span>
-    <span class="w-nino">An El Niño year. The winds weaken, the warm water spreads east, the rain goes with it, and Indonesia turns drier.</span>
+    <span class="w-normal">A normal year. The trade winds pile warm water up near Indonesia; moist air rises over it and rains. The rain clouds
+      sit over Indonesia, at the globe's left edge.</span>
+    <span class="w-nino">An El Niño year. The winds weaken, the warm water spreads east, the rain goes with it, and Indonesia turns drier. The rain
+      clouds have moved out over the Pacific; red marks the warmer sea.</span>
   </figcaption>
+  <p class="ens-src">Earth: NASA Blue Marble. The El Niño year's sea, warmer (red) or cooler (blue) than the whole tropics' average that week:
+    NOAA OISST v2.1 (NCEI), 25 to 31 October 2026, preliminary. The rain clouds are drawn to show where the rain goes.</p>
 </figure>
 
 <style>
   .ens { margin: 1.4rem 0 1.6rem; padding: 14px 14px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
-  .ens-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 8px; }
+  .ens-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 10px; }
   .ens-k { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .ens-ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ens-switch { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--ground); }
   .ens-switch button { font: 600 0.82rem "IBM Plex Sans", sans-serif; color: var(--ink-muted); background: transparent; border: 0; border-radius: 999px; padding: 0.35rem 0.85rem; cursor: pointer; min-height: 32px; }
   .ens-switch button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
   .ens[data-state="nino"] .ens-switch button[aria-pressed="true"] { background: var(--warm); color: #fff; }
-  svg { display: block; width: 100%; height: auto; }
-  .lab { font: 500 16px "IBM Plex Sans", sans-serif; fill: var(--ink); paint-order: stroke; stroke: rgba(8, 14, 22, 0.75); stroke-width: 4px; }
-  .lab.cold { fill: #8cc6ff; }
-  .lab.land { font-weight: 600; }
-  .lab.dry { fill: #f2a765; opacity: 0; transition: opacity 0.8s; }
-  .warm, .loop, .w-normal, .w-nino { transition: opacity 1.2s ease; }
-  .w-nino { opacity: 0; }
-  .ens[data-state="nino"] .w-normal { opacity: 0; }
-  .ens[data-state="nino"] .w-nino { opacity: 1; }
-  .ens[data-state="nino"] .lab.dry { opacity: 1; }
-  .up path { fill: none; stroke: #6fb4ff; stroke-width: 2.4; stroke-dasharray: 6 7; animation: rise 1.6s linear infinite; }
-  .up { transition: opacity 1.2s; }
-  .ens[data-state="nino"] .up { opacity: 0.18; }
-  .indo { fill: #2f6b4f; transition: fill 1.4s ease; }
-  .ens[data-state="nino"] .indo { fill: #7a5230; }
-  .sam { fill: #5b4630; }
-  .arw path { fill: none; stroke: #e8eef5; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-  .arw { animation: blow 2.2s linear infinite; }
-  .winds { transition: opacity 1.2s; }
-  .ens[data-state="nino"] .winds { opacity: 0.3; }
-  .ens[data-state="nino"] .winds .arw { animation-duration: 5s; }
-  .loop path { fill: none; stroke: rgba(232, 238, 245, 0.55); stroke-width: 2; stroke-dasharray: 7 7; }
-  .loop path + path { stroke-dasharray: none; }
-  .loop .lab { fill: #f2a765; }
-  .clouds { transition: transform 1.6s cubic-bezier(0.5, 0, 0.2, 1); }
-  .ens[data-state="nino"] .clouds { transform: translateX(330px); }
-  .clouds ellipse { fill: #d9e2ec; }
-  .rain { stroke: #8cc6ff; stroke-width: 2; stroke-dasharray: 10 14; animation: fall 0.9s linear infinite; }
-  .rainlab { fill: #8cc6ff; }
-  .ens-cap { margin: 8px 2px 0; font-size: 0.95rem; line-height: 1.5; color: var(--ink-muted); display: grid; }
-  .ens-cap > span { grid-area: 1 / 1; }
-  @keyframes blow { from { transform: translateX(14px); opacity: 0.2; } 30% { opacity: 1; } to { transform: translateX(-26px); opacity: 0.2; } }
-  @keyframes fall { to { stroke-dashoffset: -48; } }
-  @keyframes rise { to { stroke-dashoffset: -26; } }
-  @media (prefers-reduced-motion: reduce) {
-    .arw, .rain, .up path { animation: none; }
-    .warm, .loop, .w-normal, .w-nino, .clouds, .indo, .up, .winds, .lab.dry { transition: none; }
-  }
+  .ens-pause { font-family: var(--font-data); font-size: 0.72rem; padding: 0.3rem 0.7rem; min-height: 32px; border: 1px solid var(--hairline); border-radius: 999px;
+    background: transparent; color: var(--ink-muted); cursor: pointer; }
+  .ens-pause:hover, .ens-pause:focus-visible { color: var(--ink); border-color: var(--ink-muted); }
+  /* space is black in the loops, so the stage is too */
+  .ens-stage { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #000; }
+  .ens-v { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; transition: opacity 0.6s ease; }
+  .v-nino { opacity: 0; }
+  .ens[data-state="nino"] .v-nino { opacity: 1; }
+  .ens[data-state="nino"] .v-normal { opacity: 0; }
+  .ens-cap { margin: 10px 2px 0; font-size: 0.95rem; line-height: 1.5; color: var(--ink-muted); display: grid; }
+  .ens-cap > span { grid-area: 1 / 1; transition: opacity 0.6s ease; }
+  .ens-cap .w-nino { opacity: 0; }
+  .ens[data-state="nino"] .ens-cap .w-normal { opacity: 0; }
+  .ens[data-state="nino"] .ens-cap .w-nino { opacity: 1; }
+  .ens-src { margin: 8px 2px 0; font-size: 0.78rem; line-height: 1.45; color: var(--ink-muted); }
+  @media (prefers-reduced-motion: reduce) { .ens-v, .ens-cap > span { transition: none; } }
 </style>
 
 <script>
-  // The switch, and one change to El Niño by itself once the picture is on screen (never if the reader has chosen,
-  // or prefers less motion). The aria-label follows the state, so a screen reader hears the year being shown.
+  // The switch; one change to El Niño by itself once the picture is on screen (never if the reader has chosen, or prefers less
+  // motion); the loops, attached the first time the figure comes near the screen. The stage's aria-label follows the state, so a
+  // screen reader hears the year being shown. Only the year on show plays: on a switch, the other one jumps to the same moment
+  // (same camera), plays, and the first stops once the cross-fade is over.
   const SAY = {
-    normal: "A normal year: trade winds blow west, warm water piles up near Indonesia and rain falls there; cold water rises off South America.",
-    nino: "An El Niño year: the trade winds weaken, the warm water spreads east, the rain moves east with it, and Indonesia turns drier.",
+    normal: "The Pacific seen from space in a normal year: the rain clouds sit over Indonesia, at the left edge of the globe.",
+    nino: "The Pacific seen from space in an El Niño year: the rain clouds have moved east, out over the Pacific, and a band of sea warmer than the tropics' average runs east along the equator.",
   };
+  type S = "normal" | "nino";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   for (const fig of document.querySelectorAll<HTMLElement>(".ens")) {
-    let chosen = false;
-    const svg = fig.querySelector("svg");
-    const set = (s: "normal" | "nino") => {
+    const stage = fig.querySelector<HTMLElement>(".ens-stage");
+    const vids = { normal: fig.querySelector<HTMLVideoElement>('video[data-v="normal"]'), nino: fig.querySelector<HTMLVideoElement>('video[data-v="nino"]') };
+    const pauseBtn = fig.querySelector<HTMLButtonElement>("[data-ens-pause]");
+    let chosen = false, loaded = false, onScreen = false, paused = false;
+    const cur = () => (fig.dataset.state === "nino" ? "nino" : "normal") as S;
+    const run = (s: S) => { const v = vids[s]; if (v && loaded && onScreen && !paused) v.play().catch(() => {}); };
+    const set = (s: S) => {
+      const from = cur();
       fig.dataset.state = s;
       fig.querySelectorAll<HTMLButtonElement>("button[data-s]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === s)));
-      svg?.setAttribute("aria-label", SAY[s]);
+      stage?.setAttribute("aria-label", SAY[s]);
+      if (!loaded || from === s) return;
+      const a = vids[from], b = vids[s];
+      if (a && b) { try { b.currentTime = a.currentTime; } catch { /* not seekable yet */ } }
+      run(s);
+      setTimeout(() => { if (cur() !== from) a?.pause(); }, 700);
     };
-    fig.querySelectorAll<HTMLButtonElement>("button[data-s]").forEach((b) => b.addEventListener("click", () => { chosen = true; set(b.dataset.s as "normal" | "nino"); }));
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    fig.querySelectorAll<HTMLButtonElement>("button[data-s]").forEach((b) => b.addEventListener("click", () => { chosen = true; set(b.dataset.s as S); }));
+    pauseBtn?.addEventListener("click", () => {
+      paused = !paused;
+      pauseBtn.setAttribute("aria-pressed", String(paused));
+      pauseBtn.textContent = paused ? "Play" : "Pause";
+      if (paused) { vids.normal?.pause(); vids.nino?.pause(); } else run(cur());
+    });
+    if (!("IntersectionObserver" in window)) continue;
+    if (!reduce && !saveData) {
+      new IntersectionObserver(([e]) => {
+        onScreen = e.isIntersecting;
+        if (!onScreen) { vids.normal?.pause(); vids.nino?.pause(); return; }
+        if (!loaded) {                                       // first time near the screen: WebM first, MP4 for Safari
+          loaded = true;
+          for (const v of [vids.normal, vids.nino]) {
+            if (!v) continue;
+            for (const [src, type] of [[v.dataset.webm, "video/webm"], [v.dataset.mp4, "video/mp4"]]) {
+              const el = document.createElement("source"); el.src = src!; el.type = type!; v.append(el);
+            }
+            v.load();
+          }
+          if (pauseBtn) pauseBtn.hidden = false;
+        }
+        run(cur());
+      }, { rootMargin: "200px" }).observe(fig);
+    }
+    if (!reduce) {
       const io = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();

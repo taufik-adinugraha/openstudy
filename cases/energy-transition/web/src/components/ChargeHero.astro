@@ -1,160 +1,96 @@
 ---
-// The story's opening picture: where the electricity behind a charge comes from. Three bands, each as thick as its share
-// of the electricity on the public grid (the energy ministry's handbook, read by the pipeline into summary.json d2), run
-// together into one cable and on into a car whose battery fills. The bands are drawn from the record's shares; nothing
-// is typed and nothing is modelled. Motion is decoration on top of a picture that reads the same when still: under
-// reduced motion, or after the pause button, the dashes stop and the battery shows full.
+// The story's opening picture: where the electricity behind a charge comes from. A silent loop cut from the electric-car
+// video's own 3D scenes (video/web-loops/ev-cable; its NOTES.md says how): a hundred cubes, one for each percent of the
+// electricity on the public grid, a cable from them, and a car whose battery fills. The owner, 19 November 2026: web
+// animation as beautiful as the videos, reusing the videos' scenes.
+//
+// The loop has no words or numbers. Its cubes are painted from this page's own record (summary.json d2, step on_grid: the
+// energy ministry's handbook), which the loop's visuals.py read when it was rendered, and the shares below are this
+// figure's text, read from the same record and rounded the same way (66 + 22 + 12 = 100 for 2024). The key's swatches are
+// the cubes' colours as rendered: the studio has no olive, so gas and oil are slate grey here, not the page's olive.
+//
+// The video loads only when the figure comes into view, never under reduced motion or Save-Data (the still first frame
+// shows instead), pauses off screen, and has a Pause button (moving content longer than five seconds).
 import S from "../data/summary.json";
 
 const ON = (S.d2?.steps ?? []).find((s) => s.id === "on_grid");
-const coal = ON.coal_share, clean = ON.renewable_share, other = 1 - coal - clean;
+const coal = ON.coal_share, clean = ON.renewable_share;
 const YR = ON.year;
-const n = (v: number) => Math.round(v * 100);
-const SHARES = [
-  { id: "coal", cls: "coal", v: coal, name: "coal", icon: "chimney" },
-  { id: "other", cls: "gas", v: other, name: "gas and oil", icon: "flame" },
-  { id: "clean", cls: "clean", v: clean, name: "clean sources", icon: "sun" },
+const nC = Math.round(coal * 100), nK = Math.round(clean * 100), nG = 100 - nC - nK;   // as the loop counts its cubes
+const KEY = [
+  { cls: "coal", v: nC, name: "coal" },
+  { cls: "gas", v: nG, name: "gas and oil" },
+  { cls: "clean", v: nK, name: "clean sources" },
 ];
-const ARIA = `${n(coal)}% of the electricity on Indonesia's public grid in ${YR} came from coal, ${n(other)}% from gas and oil and ${n(clean)}% from clean sources. Three bands, each as thick as its share, run together into one cable that charges an electric car.`;
-
-// ── the wide picture: bands run left to right ─────────────────────────────────────────────────────────────────────
-const W = { x0: 160, x1: 640, x2: 760, cy: 232, T: 200, cable: 14, gap: 44 };
-const totalH = W.T + 2 * W.gap;
-let yLeft = W.cy - totalH / 2, yRight = W.cy - W.T / 2, yCable = W.cy - W.cable / 2;
-const wide = SHARES.map((b) => {
-  const h = b.v * W.T, hc = b.v * W.cable;
-  const a0 = yLeft, a1 = yLeft + h, r0 = yRight, r1 = yRight + h, c0 = yCable, c1 = yCable + hc;
-  yLeft += h + W.gap; yRight += h; yCable += hc;
-  const mx = (W.x0 + W.x1) / 2, tx = (W.x1 + W.x2) / 2;
-  const d = `M${W.x0} ${a0} C${mx} ${a0} ${mx} ${r0} ${W.x1} ${r0} C${tx} ${r0} ${tx} ${c0} ${W.x2} ${c0} L${W.x2} ${c1} C${tx} ${c1} ${tx} ${r1} ${W.x1} ${r1} C${mx} ${r1} ${mx} ${a1} ${W.x0} ${a1} Z`;
-  const ca = (a0 + a1) / 2, cr = (r0 + r1) / 2, cc = (c0 + c1) / 2;
-  const line = `M${W.x0} ${ca} C${mx} ${ca} ${mx} ${cr} ${W.x1} ${cr} C${tx} ${cr} ${tx} ${cc} ${W.x2} ${cc}`;
-  return { ...b, d, line, labelY: ca, sw: Math.max(2.5, Math.min(7, h / 8)) };
-});
-// ── the narrow picture: bands run top to bottom ───────────────────────────────────────────────────────────────────
-const N = { y0: 92, y1: 262, y2: 322, cx: 180, T: 268, cable: 12, gap: 10 };
-const totalW = N.T + 2 * N.gap;
-let xTop = N.cx - totalW / 2, xMid = N.cx - N.T / 2, xCable = N.cx - N.cable / 2;
-const narrow = SHARES.map((b) => {
-  const w = b.v * N.T, wc = b.v * N.cable;
-  const a0 = xTop, a1 = xTop + w, r0 = xMid, r1 = xMid + w, c0 = xCable, c1 = xCable + wc;
-  xTop += w + N.gap; xMid += w; xCable += wc;
-  const my = (N.y0 + N.y1) / 2, ty = (N.y1 + N.y2) / 2;
-  const d = `M${a0} ${N.y0} C${a0} ${my} ${r0} ${my} ${r0} ${N.y1} C${r0} ${ty} ${c0} ${ty} ${c0} ${N.y2} L${c1} ${N.y2} C${c1} ${ty} ${r1} ${ty} ${r1} ${N.y1} C${r1} ${my} ${a1} ${my} ${a1} ${N.y0} Z`;
-  const ca = (a0 + a1) / 2, cr = (r0 + r1) / 2, cc = (c0 + c1) / 2;
-  const line = `M${ca} ${N.y0} C${ca} ${my} ${cr} ${my} ${cr} ${N.y1} C${cr} ${ty} ${cc} ${ty} ${cc} ${N.y2}`;
-  return { ...b, d, line, labelX: ca, labelW: w, sw: Math.max(2.5, Math.min(6, w / 10)) };
-});
-// the battery's coloured stretches, in the same order as the bands
-const battery = (x: number, w: number) => {
-  let at = x;
-  return SHARES.map((b) => { const r = { cls: b.cls, x: at, w: b.v * w }; at += b.v * w; return r; });
-};
-const BW = battery(858, 176), BN = battery(96, 136);
-const BWY = 238, BNY = 390;
+const ARIA = `A hundred cubes, one for each percent of the electricity on Indonesia's public grid in ${YR}, coloured by what made it. A cable runs from them to an electric car whose battery fills.`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const L = (f: string) => `${base}/loops/${f}`;
 ---
 <figure class="charge" data-charge>
   <figcaption class="charge-cap">
     <span class="charge-title">What's on the other end of the cable</span>
-    <span class="charge-deck">Every hundred units of electricity on the public grid in {YR}, by what made them.
-      Each band is as thick as its share.</span>
+    <span class="charge-deck">Each cube is one percent of the electricity on Indonesia's public grid in {YR}, by what made it.</span>
   </figcaption>
-  <div class="charge-art cw">
-    <svg viewBox="0 70 1120 330" role="img" aria-label={ARIA}>
-      {wide.map((b) => <path class={`cb cb-${b.cls}`} d={b.d} />)}
-      {wide.map((b) => <path class="cf" d={b.line} style={`stroke-width:${b.sw}px`} />)}
-      {wide.map((b) => (
-        <g class="cl">
-          <text class={`cl-n t-${b.cls}`} x="146" y={b.labelY + 6} text-anchor="end">{n(b.v)}</text>
-          <text class="cl-t" x="146" y={b.labelY + 26} text-anchor="end">{b.name}</text>
-        </g>
-      ))}
-      <path class="cable" d={`M${W.x2} ${W.cy} L812 ${W.cy}`} />
-      <g class="plug" transform={`translate(806 ${W.cy - 13})`}><rect width="22" height="26" rx="4" /><path d="M22 7h9M22 19h9" /></g>
-      <g class="car" transform="translate(824 150)">
-        <path class="car-body" d="M6 138 C2 138 0 134 0 128 L0 104 C0 92 8 86 20 83 L52 74 L92 28 C96 23 102 20 110 20 L204 20 C214 20 220 23 226 30 L258 78 C270 82 284 90 284 106 L284 128 C284 134 281 138 276 138 L250 138 A29 29 0 0 0 192 138 L92 138 A29 29 0 0 0 34 138 Z" />
-        <path class="car-glass" d="M72 76 L102 40 C104 37 107 36 112 36 L148 36 L148 76 Z M160 36 L202 36 C208 36 211 37 214 41 L238 76 L160 76 Z" />
-        <circle class="car-wheel" cx="63" cy="140" r="24" /><circle class="car-hub" cx="63" cy="140" r="9" />
-        <circle class="car-wheel" cx="221" cy="140" r="24" /><circle class="car-hub" cx="221" cy="140" r="9" />
-      </g>
-      <g class="batt">
-        {BW.map((s) => <rect class={`bs cb-${s.cls}`} x={s.x} y={BWY} width={s.w} height="22" />)}
-        <rect class="bcover" x="858" y={BWY} width="176" height="22" />
-        <rect class="bframe" x="858" y={BWY} width="176" height="22" rx="3" />
-      </g>
-    </svg>
+  <div class="charge-art" role="img" aria-label={ARIA}>
+    <video class="charge-v" muted loop playsinline preload="none" width="1280" height="720" aria-hidden="true" tabindex="-1"
+           disablepictureinpicture poster={L("ev-cable-poster.webp")} data-webm={L("ev-cable.webm")} data-mp4={L("ev-cable.mp4")}></video>
   </div>
-  <div class="charge-art cn">
-    <svg viewBox="0 0 360 452" role="img" aria-label={ARIA}>
-      {narrow.map((b) => <path class={`cb cb-${b.cls}`} d={b.d} />)}
-      {narrow.map((b) => <path class="cf" d={b.line} style={`stroke-width:${b.sw}px`} />)}
-      {narrow.map((b, i) => (
-        <g class="cl">
-          <text class={`cl-n t-${b.cls}`} x={b.labelX} y="46" text-anchor="middle" style="font-size:34px">{n(b.v)}</text>
-          <text class="cl-t" x={b.labelX} y="68" text-anchor="middle" style="font-size:13px">{i === 1 ? "gas, oil" : b.id === "clean" ? "clean" : b.name}</text>
-        </g>
-      ))}
-      <path class="cable" d={`M${N.cx} ${N.y2} L${N.cx} 340`} style="stroke-width:12px" />
-      <g class="car" transform="translate(70 322) scale(0.776)">
-        <path class="car-body" d="M6 138 C2 138 0 134 0 128 L0 104 C0 92 8 86 20 83 L52 74 L92 28 C96 23 102 20 110 20 L204 20 C214 20 220 23 226 30 L258 78 C270 82 284 90 284 106 L284 128 C284 134 281 138 276 138 L250 138 A29 29 0 0 0 192 138 L92 138 A29 29 0 0 0 34 138 Z" />
-        <path class="car-glass" d="M72 76 L102 40 C104 37 107 36 112 36 L148 36 L148 76 Z M160 36 L202 36 C208 36 211 37 214 41 L238 76 L160 76 Z" />
-        <circle class="car-wheel" cx="63" cy="140" r="24" /><circle class="car-hub" cx="63" cy="140" r="9" />
-        <circle class="car-wheel" cx="221" cy="140" r="24" /><circle class="car-hub" cx="221" cy="140" r="9" />
-      </g>
-      <g class="batt">
-        {BN.map((s) => <rect class={`bs cb-${s.cls}`} x={s.x} y={BNY} width={s.w} height="16" />)}
-        <rect class="bcover" x="96" y={BNY} width="136" height="16" />
-        <rect class="bframe" x="96" y={BNY} width="136" height="16" rx="3" />
-      </g>
-    </svg>
-  </div>
+  <ul class="charge-key" aria-label={`The cubes, of a hundred, in ${YR}`}>
+    {KEY.map((k) => <li><i class={`sw sw-${k.cls}`} aria-hidden="true"></i><b>{k.v}</b> {k.name}</li>)}
+  </ul>
   <div class="charge-foot">
-    <p class="psrc">Source: the energy ministry's Handbook of Energy and Economic Statistics, on-grid generation in {YR}: PLN's own plants and the power it buys.</p>
-    <button type="button" class="charge-toggle" data-charge-toggle aria-pressed="false">Pause</button>
+    <p class="psrc">Source: the energy ministry's Handbook of Energy and Economic Statistics, on-grid generation in {YR}: PLN's own plants and
+      the power it buys. The cubes follow those shares; the car and the cable are an illustration.</p>
+    <button type="button" class="charge-toggle" data-charge-toggle aria-pressed="false" hidden>Pause</button>
   </div>
 </figure>
 
 <script>
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   for (const fig of document.querySelectorAll<HTMLElement>("[data-charge]")) {
+    const v = fig.querySelector<HTMLVideoElement>("video.charge-v");
     const btn = fig.querySelector<HTMLButtonElement>("[data-charge-toggle]");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fig.classList.add("still"); if (btn) btn.hidden = true; continue; }
+    if (!v || still || !("IntersectionObserver" in window)) continue;    // the poster stays: a still picture, nothing downloaded
+    let paused = false, seen = false;
+    const play = () => { if (!paused) v.play().catch(() => {}); };
+    new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) { v.pause(); return; }
+      if (!seen) {                                                       // first time near the screen: WebM first, MP4 for Safari
+        seen = true;
+        for (const [src, type] of [[v.dataset.webm, "video/webm"], [v.dataset.mp4, "video/mp4"]]) {
+          const s = document.createElement("source"); s.src = src!; s.type = type!; v.append(s);
+        }
+        v.load();
+        if (btn) btn.hidden = false;
+      }
+      play();
+    }, { rootMargin: "200px" }).observe(fig);
     btn?.addEventListener("click", () => {
-      const still = fig.classList.toggle("still");
-      btn.setAttribute("aria-pressed", String(still));
-      btn.textContent = still ? "Play" : "Pause";
+      paused = !paused;
+      btn.setAttribute("aria-pressed", String(paused));
+      btn.textContent = paused ? "Play" : "Pause";
+      if (paused) v.pause(); else play();
     });
   }
 </script>
 
 <style is:global>
-  .charge { margin: 0; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--hairline); border-radius: 10px;
-    background: radial-gradient(120% 90% at 85% 40%, color-mix(in srgb, var(--access) 12%, var(--surface)) 0%, var(--surface) 62%); }
-  .charge-cap { display: grid; gap: 4px; margin: 0 0 8px; }
+  .charge { margin: 0; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); }
+  .charge-cap { display: grid; gap: 4px; margin: 0 0 12px; }
   .charge-title { font-family: var(--font-display); font-size: clamp(1.15rem, 2.2vw, 1.5rem); font-weight: 700; line-height: 1.2; color: var(--ink); }
   .charge-deck { font-family: "IBM Plex Sans", sans-serif; font-size: 0.9rem; line-height: 1.45; color: var(--ink-muted); max-width: 44rem; }
-  .charge-art svg { display: block; width: 100%; height: auto; }
-  .charge-art.cn { display: none; }
-  @media (max-width: 40rem) { .charge-art.cw { display: none; } .charge-art.cn { display: block; max-width: 26rem; margin: 0 auto; } }
-  .charge .cb-coal { fill: var(--coal); } .charge .cb-gas { fill: var(--gas); } .charge .cb-clean { fill: var(--clean); }
-  .charge .cb { opacity: 0.94; }
-  .charge .cf { fill: none; stroke: #fff; stroke-opacity: 0.42; stroke-linecap: round; stroke-dasharray: 1 30; animation: charge-flow 1.5s linear infinite; }
-  @keyframes charge-flow { to { stroke-dashoffset: -31; } }
-  .charge .cl-n { font-family: var(--font-display); font-size: 46px; font-weight: 700; letter-spacing: -0.02em; }
-  .charge .cl-t { font-family: "IBM Plex Sans", sans-serif; font-size: 15px; fill: var(--ink-muted); }
-  .charge .t-coal { fill: var(--coal); } .charge .t-gas { fill: color-mix(in srgb, var(--gas) 65%, var(--ink)); } .charge .t-clean { fill: var(--clean); }
-  .charge .cable { stroke: var(--ink-muted); stroke-width: 14px; fill: none; }
-  .charge .plug rect { fill: var(--ink-muted); } .charge .plug path { stroke: var(--ink-muted); stroke-width: 3; fill: none; }
-  .charge .car-body { fill: color-mix(in srgb, var(--ink-muted) 16%, var(--surface)); stroke: var(--ink-muted); stroke-width: 2.5; }
-  .charge .car-glass { fill: color-mix(in srgb, var(--access) 24%, var(--surface)); }
-  .charge .car-wheel { fill: var(--ground); stroke: var(--ink-muted); stroke-width: 2.5; }
-  .charge .car-hub { fill: var(--ink-muted); }
-  .charge .bframe { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-  .charge .bcover { fill: color-mix(in srgb, var(--ink-muted) 16%, var(--surface)); transform-box: fill-box; transform-origin: right center; animation: charge-fill 7s ease-in-out infinite; }
-  @keyframes charge-fill { 0% { transform: scaleX(1); } 72%, 100% { transform: scaleX(0); } }
-  .charge.still .cf, .charge.still .bcover { animation: none; }
-  .charge.still .bcover { transform: scaleX(0); }
-  @media (prefers-reduced-motion: reduce) { .charge .cf, .charge .bcover { animation: none; } .charge .bcover { transform: scaleX(0); } }
-  .charge-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 6px; }
+  /* the loop's own ground is #0d1013; wide screens show the band where everything happens (rows 27-73% of the frame) */
+  .charge-art { position: relative; border-radius: 8px; overflow: hidden; background: #0d1013; aspect-ratio: 16 / 9; }
+  @media (min-width: 40rem) { .charge-art { aspect-ratio: 2.2 / 1; } }
+  .charge-v { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+  .charge-key { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; padding: 0;
+    font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; color: var(--ink-muted); }
+  .charge-key li { display: inline-flex; align-items: center; gap: 7px; }
+  .charge-key b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+  .charge-key .sw { width: 13px; height: 13px; border-radius: 3px; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+  .charge-key .sw-coal { background: #d9a746; } .charge-key .sw-gas { background: #3d4a5b; } .charge-key .sw-clean { background: #5abe86; }
+  .charge-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 8px; }
   .charge-foot .psrc { margin: 0; }
   .charge-toggle { flex: 0 0 auto; font-family: var(--font-data); font-size: 0.72rem; padding: 0.3rem 0.7rem; border: 1px solid var(--hairline); border-radius: 999px;
     background: transparent; color: var(--ink-muted); cursor: pointer; }
