@@ -153,26 +153,61 @@ def fetch_clim(days: list[dt.date]) -> None:
     import netCDF4
 
     doys = sorted({d.timetuple().tm_yday - 1 for d in days})
-    if CLIM.exists() and set(doys) <= set(np.load(CLIM)["doy"].tolist()):
-        return
-    ds = netCDF4.Dataset(CLIM_URL)
+    old = None
+    if CLIM.exists():
+        z = np.load(CLIM)
+        old = {k: z[k] for k in z.files}
+        if set(doys) <= set(old["doy"].tolist()):
+            return
+    # Only the days of year not already kept are read, and each request waits and tries again when PSL's server refuses
+    # it: on 19 November 2026 a re-read of the whole year from the start was refused (HTTP 429) three times running.
+    have = set(old["doy"].tolist()) if old is not None else set()
+    need = [k for k in doys if k not in have]
+
+    def patient(what, call):
+        for attempt in range(6):
+            try:
+                return call()
+            except (OSError, RuntimeError) as e:                       # netCDF4 reports an HTTP refusal as one of these
+                if attempt == 5:
+                    raise
+                wait = 60 * (attempt + 1)
+                print(f"  {what}: {e}; trying again in {wait} s", flush=True)
+                time.sleep(wait)
+
+    ds = patient("open", lambda: netCDF4.Dataset(CLIM_URL))
     b = ds["climatology_bounds"]
     base = dt.date(1800, 1, 1)
     span = [str(base + dt.timedelta(float(b[0][0]))), str(base + dt.timedelta(float(b[-1][1])))]
     lat, lon = np.asarray(ds["lat"][:]), np.asarray(ds["lon"][:])
     ii = np.where((lat > SOUTH) & (lat < NORTH))[0]
     jj = np.where((lon > WEST) & (lon < EAST))[0]
-    out = np.empty((len(doys), len(ii), len(jj)), "int16")
-    lo, hi = doys[0], doys[-1] + 1
-    for s0 in range(lo, hi, 15):                       # 15 days per request keeps memory small
-        s1 = min(s0 + 15, hi)
-        a = ds["sst"][s0:s1, ii[0]:ii[-1] + 1, jj[0]:jj[-1] + 1]
+    if old is not None:                                # the kept days must be the same crop of the same normals
+        assert np.array_equal(old["lat"], lat[ii].astype("float32")) and np.array_equal(old["lon"], lon[jj].astype("float32")), \
+            "the kept climatology is a different crop: delete data/hero/clim_9120.npz and fetch again"
+        assert old["bounds"].tolist() == span, f"the kept climatology has other bounds: {old['bounds'].tolist()} vs {span}"
+    new = np.empty((len(need), len(ii), len(jj)), "int16")
+    runs, run = [], [need[0]]                          # consecutive days, at most 15 per request (keeps memory small)
+    for k in need[1:]:
+        if k == run[-1] + 1 and len(run) < 15:
+            run.append(k)
+        else:
+            runs.append(run); run = [k]
+    runs.append(run)
+    for run in runs:
+        s0, s1 = run[0], run[-1] + 1
+        a = patient(f"days {s0}-{s1 - 1}", lambda: ds["sst"][s0:s1, ii[0]:ii[-1] + 1, jj[0]:jj[-1] + 1])
         g = np.where(np.ma.getmaskarray(a), -32768, np.round(np.ma.filled(a, 0) * 100)).astype("int16")
-        for k in range(s0, s1):
-            if k in doys:
-                out[doys.index(k)] = g[k - s0]
+        for k in run:
+            new[need.index(k)] = g[k - s0]
         print(f"  climatology days {s0}-{s1 - 1}", flush=True)
-    np.savez_compressed(CLIM, sst=out, doy=np.array(doys), lat=lat[ii].astype("float32"), lon=lon[jj].astype("float32"),
+        time.sleep(2)                                  # gently: one request at a time, a pause between them
+    if old is not None:
+        sst = np.concatenate([old["sst"], new]); doy = np.concatenate([old["doy"], np.array(need)])
+        order = np.argsort(doy); sst, doy = sst[order], doy[order]
+    else:
+        sst, doy = new, np.array(need)
+    np.savez_compressed(CLIM, sst=sst, doy=doy, lat=lat[ii].astype("float32"), lon=lon[jj].astype("float32"),
                         bounds=np.array(span))
 
 
