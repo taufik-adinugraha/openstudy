@@ -437,7 +437,9 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // owner, 2026-10-27: "let's hide the cases not yet revamped". A case joins this list when its rebuild is published. The
 // others stay in CASES above, complete but unlisted, because ops/gates, ops/stack, ops/assistant and ops/deposit parse
 // every slug/dir pair in this file, and the video tools read it too.
-const SHOWN = ["nightlights", "gdp", "elnino", "electric-car", "airquality", "forest", "transport", "fire"];
+// 19 November 2026, the owner: "let's start from the 4 revamped cases first, hide the others": only the four studies whose
+// pages and videos went through the November source audit are listed; GDP, air quality, forest and transport wait.
+const SHOWN = ["nightlights", "elnino", "electric-car", "fire"];
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 

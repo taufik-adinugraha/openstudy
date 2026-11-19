@@ -1,57 +1,59 @@
 ---
-// The front door, rewritten 27 October 2026 in the owner's own voice. Their brief: this site is "collection of my
-// curiosity on questions popped up in my head, that makes me want to go deeper, and visualize it, of course should be
-// backed by valid data and reasoning ... it's not academic publications it's just my playground to entertain my
-// curiosity." So the page talks the way a person talks, and keeps the rigour in what it promises rather than in its tone.
+// The front door. Wording rewritten 19 November 2026 on the owner's brief: "The sentence used in homepage is too casual,
+// fix them." The register is now plain and professional: short straight sentences, the answer first, no slang. It
+// replaces the conversational wording of 27 October 2026; the structure, the components and the data wiring are unchanged.
 //
-// What it carries, in order: who is asking and why (the hero); the questions dug into so far, each with its answer read
-// from that case's records (data/cases.js), never typed here; the house rules that keep a playground honest; the
-// lessons; an invitation. The earlier portfolio version (the checks tally, the "caught" table, two kinds of
-// collaboration) is gone: its tallies counted cases that are no longer listed, and its findings were the old stories.
-//
-// Only the cases rebuilt in the October 2026 revamp are listed (LISTED in data/cases.js). The others still exist at
-// their addresses, unlinked, until their own rebuild is published.
+// What it carries, in order: what the site does (the hero); the listed studies, each with its question and answer read
+// from that case's records (data/cases.js), never typed here; the rules every study follows; the lessons; contact.
+// Only the cases in LISTED (data/cases.js) are shown. The others still exist at their addresses, unlinked.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 
 // A two- or three-word topic over each card, so a skimming eye can sort the questions before reading them.
-const TOPIC = { nightlights: "The night sky", gdp: "The economy", elnino: "Rice and rain", energy: "Electricity" };
+const TOPIC = {
+  nightlights: "Light at night",
+  elnino: "Rice and El Niño",
+  "electric-car": "Electric cars",
+  fire: "Fire season",
+};
 ---
 
 <Page
-  title="Curious about Indonesia"
-  description="Questions about Indonesia that got stuck in my head (is the 5% growth real, is my night getting brighter, will El Niño shrink the rice harvest), chased down with public data, tested properly and drawn so they are easy to see."
+  title="Questions about Indonesia, tested against public data"
+  description="openstudy.id studies questions about Indonesia with public data and public code: whether the night is getting brighter, whether El Niño shrinks the rice harvest or only delays it, how clean an electric car is, and whether the fires that keep coming back can be stopped. Each study sets its test before the result is seen and reports the tests that failed."
   current="/"
 >
   <section class="hero">
-    <p class="eyebrow">Indonesia · public data · <a href={S.repo}>the code is public</a></p>
-    <h1>Questions that popped into my head, <em>chased down with public data.</em></h1>
+    <p class="eyebrow">Indonesia · public data · <a href={S.repo}>public code</a></p>
+    <h1>Questions about Indonesia, <em>tested against public data.</em></h1>
     <p class="byline">
       <b>Taufik Adi Nugraha</b> ·
       <a href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a> ·
       <a href={S.repo}>GitHub</a> ·
-      <a href="/about/">more about me</a>
+      <a href="/about/">About the author</a>
     </p>
     <p class="lead">
-      Some questions just won't leave me alone. Is Indonesia's 5% growth real? Why does the night sky look brighter
-      than it used to? When El Niño comes back, does the rice harvest shrink, or just arrive late? When one sticks, I
-      go digging: I find the public data, test the idea properly, and draw what I find so it's easy to see.
+      openstudy.id studies questions about Indonesia that public records can help answer. The studies so far ask
+      whether the night is getting brighter, whether El Niño shrinks the rice harvest or only delays it, how clean an
+      electric car is, and whether the fires that keep coming back can be stopped. Each study gathers the public
+      data, tests the idea against it, and shows the result in charts and maps.
     </p>
     <p class="lead">
-      I write the way I'd talk, but the checking is strict: every number is read straight from a public record, every
-      test is written down before I look at the result, and when the answer is "no" or "we can't tell", the page says
-      so. These aren't peer-reviewed papers. Each one shows how it was checked, including the tests that failed.
+      The method is strict. Every figure is read from the record the analysis produced, never typed by hand. Every
+      test is written down before its result is seen. When the answer is "no" or "the data cannot tell", the page
+      says so. These are not peer-reviewed papers. Each study shows how it was checked, including the tests that
+      failed.
     </p>
   </section>
 
   <section class="sec wide" id="questions">
-    <div class="rail">So far<span>{Word(LISTED.length)} questions</span></div>
+    <div class="rail">Studies<span>{Word(LISTED.length)} so far</span></div>
     <div class="col">
-      <h2>What I've dug into so far</h2>
+      <h2>The studies so far</h2>
       <p class="intro">
-        Each one opens with the answer, then shows how I got there, with charts and maps you can play with. Behind
-        each is a longer read with every check, for anyone who wants all of it.
+        Each study opens with its answer, then shows how the answer was reached, with interactive charts and maps. A
+        technical article sets out every check in full.
       </p>
       <ul class="cards">
         {LISTED.map((c) => (
@@ -65,46 +67,46 @@ const TOPIC = { nightlights: "The night sky", gdp: "The economy", elnino: "Rice 
             <h3><a href={`/${c.slug}/`}>{c.question}</a></h3>
             <p class="claim">{c.answer}</p>
             <p class="links">
-              <a href={`/${c.slug}/`}>Read the story<span aria-hidden="true"> →</span></a>
-              <a href={methodsUrl(c.slug)}>The long read<span aria-hidden="true"> →</span></a>
+              <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
+              <a href={methodsUrl(c.slug)}>Technical article<span aria-hidden="true"> →</span></a>
             </p>
           </li>
         ))}
       </ul>
-      <p class="dim more">A few more questions are on my desk. They'll show up here when they're done.</p>
+      <p class="dim more">More studies are in progress. Each will be listed here when it is complete.</p>
     </div>
   </section>
 
   <section class="sec" id="rules">
-    <div class="rail">House rules<span>how I keep it honest</span></div>
+    <div class="rail">Method<span>how results are kept accountable</span></div>
     <div class="col">
-      <h2>Casual, not careless</h2>
+      <h2>The rules every study follows</h2>
       <ul class="rules">
         <li>
-          <b>Public data only.</b> Official statistics, weather records and satellite pictures that anyone can get.
-          My code is public too, so you can rerun any of it.
+          <b>Public data only.</b> Official statistics, weather records and satellite images that anyone can obtain.
+          The code is public as well, so the analysis can be read and rerun.
         </li>
         <li>
-          <b>Numbers are read, never typed.</b> Every figure on a page, in a chart or in a video is read straight from
-          the record a script wrote, so a sentence can't quietly disagree with its chart.
+          <b>Numbers are read, never typed.</b> Every figure on a page, in a chart or in a video is read from the
+          record the analysis produced, so a sentence cannot disagree with its chart.
         </li>
         <li>
-          <b>The test comes first.</b> Before I look at an answer, I write down how I'll judge it and what counts as a
-          pass, so I can't move the goalposts afterwards.
+          <b>The test comes first.</b> Before a result is seen, the study writes down how it will be judged and what
+          counts as a pass, so the standard cannot be changed afterwards.
         </li>
         <li>
-          <b>A "no" stays on the page.</b> Tests that failed, and things the data can't tell, sit right next to the
-          answers.
+          <b>A "no" stays on the page.</b> Tests that failed, and questions the data cannot answer, are shown beside
+          the results.
         </li>
         <li>
-          <b>Cite it freely. It takes no side.</b> Each page measures and says what the data can't tell, never what
-          should be done about it. If you use these numbers to argue for something, the argument is yours. Please keep
-          each number's label: an estimate stays an estimate, and a range stays a range.
+          <b>Cite it freely. It takes no side.</b> Each page measures, and says what the data cannot tell. It does not
+          say what should be done. An argument built on these numbers belongs to whoever makes it. Please keep each
+          number's label: an estimate stays an estimate, and a range stays a range.
         </li>
       </ul>
       <p class="go">
-        <a class="strong" href="/standards/">How I check things<span aria-hidden="true"> →</span></a>
-        <a href="/stack/">The tools I use<span aria-hidden="true"> →</span></a>
+        <a class="strong" href="/standards/">How results are checked<span aria-hidden="true"> →</span></a>
+        <a href="/stack/">Tools and data sources<span aria-hidden="true"> →</span></a>
         <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
         <a href="/rights/#cite">How to cite<span aria-hidden="true"> →</span></a>
       </p>
@@ -112,32 +114,32 @@ const TOPIC = { nightlights: "The night sky", gdp: "The economy", elnino: "Rice 
   </section>
 
   <section class="sec" id="learn">
-    <div class="rail">Learn<span>play with the tools</span></div>
+    <div class="rail">Learn<span>interactive lessons</span></div>
     <div class="col">
-      <h2>Things I had to learn along the way</h2>
+      <h2>The methods behind the studies</h2>
       <p>
-        Some questions needed a new tool first: how satellites see the ground, how a small neural network reads a
-        picture, how to test a model without fooling yourself. So I built the lessons I wished I'd had. They're small
-        interactive pages on made-up data, so you can poke at them and break things safely.
+        The lessons explain methods the studies rely on: how satellites observe the ground, how a small neural network
+        reads an image, how to test a model fairly. Each lesson is a short interactive page. Change a setting and see
+        what the method does.
       </p>
       <p class="go"><a class="strong" href="/learn/">Open the lessons<span aria-hidden="true"> →</span></a></p>
     </div>
   </section>
 
   <section class="sec" id="hello">
-    <div class="rail">Say hello<span>or tell me I'm wrong</span></div>
+    <div class="rail">Contact<span>corrections and contributions</span></div>
     <div class="col">
-      <h2>Know something I don't?</h2>
+      <h2>Corrections and local knowledge are welcome</h2>
       <p>
-        If you know one of these subjects from the inside, you can add what the data alone can't tell: what a result
-        means on the ground. Spotted a mistake, know a better record, or have a question that's been bugging you? Write
-        to me. I'll fix what's wrong and, if you'd like, credit you for it.
+        If you work in one of these subjects, you can add what the data alone cannot show: what a result means in
+        practice. If you find an error, know of a better record, or have a question that public data could help
+        answer, please write. I correct errors and, if you wish, credit you for the correction.
       </p>
       <p class="go">
         <a class="strong" href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a>
-        <a href="/contribute/">How you can help<span aria-hidden="true"> →</span></a>
+        <a href="/contribute/">How to contribute<span aria-hidden="true"> →</span></a>
       </p>
-      <p class="dim small">openstudy.id is non-commercial: no ads, no paywall, nothing to sell.</p>
+      <p class="dim small">openstudy.id is non-commercial: no ads and no paywall.</p>
     </div>
   </section>
 </Page>
