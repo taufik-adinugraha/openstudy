@@ -109,7 +109,7 @@ const PCT_LO = IC.base_lo, PCT_HI = IC.net_hi;
 const ALLCOAL = Math.round(STRESS.all_coal.pct_less), FROZEN = Math.round(STRESS.frozen.pct_less);
 // the lower end of each "our sums" range: a car the Brio's size with making the car and battery scaled up with its energy
 const SS_GRID_LO = Math.round(EF.chain.scaled_making.frozen), SS_COAL_LO = Math.round(EF.chain.scaled_making.all_coal);
-const STANDFIRST = `Cleaner than petrol, yes. Clean, no. Over its whole life an electric car in Indonesia causes ${PCT_LO}–${PCT_HI}% less climate-warming gas than a petrol car if the grid improves, by a research group's count, and ${SS_GRID_LO}–${FROZEN}% less by our sums if the grid stays as it was in ${GRID.year}, when ${COAL_SAY} of its electricity came from coal. At the socket it takes about ${pc(1 / EF.twin_summary.median)} of the energy of a petrol twin. The power station takes back most of that lead.`;
+const STANDFIRST = `Cleaner than petrol, yes. Clean, no. On the ICCT's factors, over its whole life an electric car in Indonesia causes ${PCT_LO}–${PCT_HI}% less climate-warming gas than a petrol car if the grid improves, and ${SS_GRID_LO}–${FROZEN}% less, by our sums, if the grid stays as it was in ${GRID.year}, when ${COAL_SAY} of its electricity came from coal. At the socket it takes about ${pc(1 / EF.twin_summary.median)} of the energy of a petrol twin. The power station takes back most of that lead.`;
 const GL_WHAT = `A long read that follows an electric car's energy backwards: from the socket to the power station, then the bill, the house, the roof, the battery and the nickel smelter. It runs on public records, quoted sources, lab test records and satellite measurements, each linked where it's used.`;
 const GL_WHY = `If you're thinking of buying one, or wondering what your neighbour's runs on, this shows what the records say about its energy, what it costs to run, what it asks of your house and roof, and what would make it cleaner.`;
 const GL_USE = `Put in your own driving and compare a month at the pump with a month at the plug. See how many panels it would take. Pick your province. Play the satellite map of the air over the nickel parks.`;
@@ -227,7 +227,7 @@ const BIG = bigPark ? SRCBY[bigPark.id] : null;
 const bigRatio = BIG ? ex(BIG.id, yB) / ex(BIG.id, yA) : null;
 const fromNone = PARKS.filter((s) => ex(s.id, yA) < 0.1 * ex(s.id, yB)).map(shortOf);
 const GS = CX.gases;
-const AIR_WHY = `Burning coal gives off several gases, and satellites can see some of them. Carbon dioxide, the main climate gas, stays in the air ${GS.co2.lasts}, so it is already everywhere, and one plant's share is a small bump on top; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, in fires and engines alike, and lasts ${GS.co.lasts}, so it drifts far from where it is made. Sulphur dioxide comes from coal and from smelting metal, but also seeps from Indonesia's volcanoes, so a map of it mixes them. NO2 lasts only a few hours in daylight, ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)}, so it stays near the chimney, and a satellite maps it every day. That is why this study watches it.`;
+const AIR_WHY = `Burning coal gives off several gases, and satellites can see some of them. Carbon dioxide, the main climate gas, stays in the air ${GS.co2.lasts}, so it is already everywhere, and one plant's share is a small bump on top; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, in fires and engines alike, and lasts ${GS.co.lasts}, so it drifts far from where it is made. Sulphur dioxide comes from coal and from smelting metal, but Indonesia's volcanoes give it off steadily too (a satellite count for ${GS.so2.volcano_years} lists ${GS.so2.indonesia_volcano_sources} sources of it there), so a map of it mixes them. NO2 lasts only a few hours in daylight, ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)}, so it stays near the chimney, and a satellite maps it every day. That is why this study watches it.`;
 const nCoal = Math.round(N.coal_added_mw / 100), nClean = Math.round(N.renewable_added_mw / 100);
 const SQ = 100;
 const waffleAria = `Squares of ${SQ} MW each: ${nCoal} for the coal power capacity added from ${Y0} to ${YC} and ${nClean} for the clean power capacity added`;
@@ -239,7 +239,7 @@ const wafN = waffle([
   { label: `Coal: ${int(N.coal_added_mw)} MW`, n: nCoal, cls: "k-B", tip: `Coal power added\n${int(N.coal_added_mw)} MW` },
   { label: `Clean: ${int(N.renewable_added_mw)} MW`, n: nClean, cls: "k-A", tip: `Clean power added\n${int(N.renewable_added_mw)} MW` },
 ], { cols: 20, size: 12, aria: waffleAria });
-const FLOW_STEEL = `${NI.stainless_lo > 50 ? "Most" : "Much"} of the nickel (${NI.stainless_lo}–${NI.stainless_hi}% by two estimates). Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
+const FLOW_STEEL = `${NI.stainless_lo > 50 ? "Most" : "Much"} of the nickel (${NI.stainless_lo}–${NI.stainless_hi}% by two estimates). Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}, by a metals market service's count.`;
 const FLOW_BATT = `A small part of the nickel (${NI.battery_lo}–${NI.battery_hi}% by two estimates)`;
 const FLOW_GRID = `${pc(GRID.coal_share)} of its electricity came from coal in ${GRID.year}`;
 const FLOW_CAR = `At least ${pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
@@ -317,7 +317,7 @@ const mw = (v) => `${sint(v)} MW`;
 const TABS = [
   { id: "people", label: "One car's worth", title: `How many people's worth of PLN's electricity one small electric car uses in a year`, values: vals(peopleOf), ramp: "access", fmt: (v) => f(v, 1), bfmt: (v) => f(v, 1),
     note: `A small electric car uses about ${int(round(kwhYear, 10))} kWh a year. PLN's sales per person count homes, shops and factories together.` },
-  { id: "chg", label: "Public chargers", title: `Public charging machines, ${CR.chargers.as_of}`, values: vals((p) => CR.chargers.by_province[p.code]), ramp: "access", fmt: (v) => `${int(v)} machines`, bfmt: (v) => int(v), note: `From the energy ministry's data, by way of DataIndonesia. PLN's own count is lower; see the story.` },
+  { id: "chg", label: "Public chargers", title: `Public charging machines, ${CR.chargers.as_of}`, values: vals((p) => CR.chargers.by_province[p.code]), ramp: "access", fmt: (v) => `${int(v)} machines`, bfmt: (v) => int(v), note: `The energy ministry's data, as published by DataIndonesia.id. PLN's own count is lower; see the story.` },
   { id: "c2", label: "PLN per person", title: `PLN electricity sold per person, ${YC}`, values: vals((p) => p.indicators.C2), ramp: "access", fmt: (v) => `${int(v)} kWh`, bfmt: (v) => int(v) },
   { id: "share", label: "Clean share of plants", title: `Clean sources' share of the power plants in the province, ${YC}`, values: vals((p) => p.indicators.A2), ramp: "clean", scale: 100, fmt: (v) => pc(v, 1), bfmt: (v) => pc(v, 0), note: PROV_NOTE },
   { id: "coal", label: "Coal added", title: `Coal power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: ADDED, ramp: "coal", zero: 0.5, fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded" },
@@ -326,13 +326,15 @@ const TABS = [
 ];
 // the outside sources this story still cites; the rest of context.json serves the technical article and the data page
 const BYD_PAGES = ["byd-atto1", "byd-m6", "byd-sealion7", "byd-atto3", "byd-seal"];
-const CITED = new Set(["crea-nickel", "core-nickel", "ev-sales", ...BYD_PAGES, "byd-blade", "denza-blade", "wuling-lfp", "lfp", "smm-stainless", "ruptl", "oversupply", "energywatch", "usgs-nickel", "kompas-bahlil", "owid-ember", "nasa-no2", "noaa-no2", "epa-no2", "nasa-co2", "nasa-co", "lange-nox", "esa-co2m", "epa-so2", "usgs-volcgas", "comtrade-mhp", "kontan-kni", "katadata-hli", "kumparan-hli", "kompas-kona"]);
+const CITED = new Set(["crea-nickel", "core-nickel", "ev-sales", ...BYD_PAGES, "byd-blade", "denza-blade", "wuling-lfp", "lfp", "smm-stainless", "ruptl", "ruptl-enerdata", "oversupply", "energywatch", "usgs-nickel", "kompas-bahlil", "owid-ember", "nasa-no2", "noaa-no2", "epa-no2", "nasa-co2", "nasa-co", "lange-nox", "esa-co2m", "epa-so2", "carn-so2", "comtrade-mhp", "kontan-kni", "katadata-hli", "kumparan-hli", "kompas-kona"]);
 // the Sources list: the story's own sources first (car.json's, then the outside facts it cites), then the power-plant
 // study's sources the story draws on (the satellite data and the sites on its map, the coal statistics, the map outlines,
 // the regulations); the data page lists all of that study's sources
 const STORY_SRC = [...CR.sources, ...CX.sources.filter((s) => CITED.has(s.id))];
 const PP_IDS = ["bps", "esdm-stat", "heesi", "temis", "climatetrace", "gem", "osm", "geoboundaries", "crea", "nickel-ban", "perpres-112"];
 const PP_SRC = AR_SRC.filter((s) => PP_IDS.includes(s.id));
+// a source's other documents (the earlier edition of a book, a second tracker), beside the one its name links
+const otherDocs = (s) => (s.docs ?? []).filter(([, u]) => u !== s.url);
 // ── the bill, the house, the road and the roof: car.json, quoted and summed in pipeline/car.py ────────────────────────
 const BL = CR.bill, TF = CR.tariff, PM = CR.pump, PB = CR.public, HM = CR.home, HS = CR.house, CH = CR.charging, NT = CR.night, US = CR.use, UR = CR.use_raw, CG = CR.chargers, LB = CR.lebaran, MK = CR.market, AT = CR.atto, AR_M = CR.aira, TG = CR.target, RO = CR.roof;
 const MK_YEAR = 2026, INC_YEAR = 2025, PLN_YEAR = 2025, PF_YEAR = 2025, AAA_YEAR = 2019, VA2200 = int(2200), VA1300 = int(1300), HUNDRED = int(100);
@@ -658,7 +660,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <!-- ───────────────── cleaner? ───────────────── -->
         <header class="part" id="cleaner"><span class="part-n">Part four</span><h2>So is it actually cleaner?</h2></header>
-        <p class="pull">By the ICCT's count, over its whole life a small electric car causes {PCT_LO}–{PCT_HI}% less climate-warming gas than a small petrol car, if the grid improves. If the grid stays as it was in {GRID.year}, by our sums it's about {FROZEN}% less for the Wuling and about {SS_GRID_LO}–{SS_GRID}% less for a car the Brio's size.
+        <p class="pull">By the ICCT's count, over its whole life a small electric car causes {PCT_LO}–{PCT_HI}% less climate-warming gas than a small petrol car, if the grid improves. If the grid stays as it was in {GRID.year}, by our sums on the ICCT's factors it's about {FROZEN}% less for the Wuling and about {SS_GRID_LO}–{SS_GRID}% less for a car the Brio's size.
           <span class="srcin" set:html={RC("icct")}></span></p>
         <p>The ICCT's report covers cars sold in Indonesia in {IC.sold_year}. It added up a car's whole life: making the car, making the battery, refining the petrol, burning the coal. A small petrol car comes to {SMALL.g_petrol} grams of climate-warming gas for every km it drives.
           A small electric car comes to {SMALL.g_ev_lo}–{SMALL.g_ev_hi}. Over a year's driving, that's about {f(YR.t_petrol, 1)} tonnes against {f(YR.t_ev_lo, 1)}–{f(YR.t_ev_hi, 1)}: down to about {Math.round((100 * SMALL.g_ev_lo) / SMALL.g_petrol)}–{Math.round((100 * SMALL.g_ev_hi) / SMALL.g_petrol)}%.</p>
@@ -681,8 +683,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             would still come out {IC.replace_base_lo}–{IC.replace_net_hi}% below petrol. The ICCT's working assumption is that the battery outlasts the car. <span class="srcin" set:html={RC("icct")}></span></p>
         </aside>
         <p>That {PCT_LO}–{PCT_HI}% cut assumes the grid gets cleaner over the {IC.life_years} years a car stays on the road.
-          The ICCT's lower scenario followed the plans of the time: {IC.plan_pct}% renewable by {IC.plan_year}. In {GRID.year}, renewables made {pc(GRID.clean_share, 1)} of the
-          electricity on the grid. <span class="srcin" set:html={RC("heesi-2025")}></span> So we ran the sums again without that improvement, with the ICCT's own factors. If the grid stayed as it was in {GRID.year}, the Wuling would be about {FROZEN}% below the Brio. If every unit came from coal, about {ALLCOAL}%. For the car the Brio's size, from the last part, those two figures fall to about {SS_GRID_LO}–{SS_GRID}% and about {SS_COAL_LO}–{SS_COAL}%.</p>
+          The ICCT's lower scenario followed the plans of the time: PLN's {IC.plan_from}–{IC.plan_year} plan, which reached a {IC.plan_pct}% renewable share by {IC.plan_year}. In {GRID.year}, clean sources made {pc(GRID.clean_share, 1)} of the
+          electricity on the grid. <span class="srcin" set:html={RC("icct", "heesi-2025")}></span> So we ran the sums again without that improvement, with the ICCT's own factors. If the grid stayed as it was in {GRID.year}, the Wuling would be about {FROZEN}% below the Brio. If every unit came from coal, about {ALLCOAL}%. For the car the Brio's size, from the last part, those two figures fall to about {SS_GRID_LO}–{SS_GRID}% and about {SS_COAL_LO}–{SS_COAL}%.</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">How much less than petrol, depending on the grid and the car</span>
             <span class="pdeck">An electric car over its whole life, against a similar petrol car. The first two rows use the car the Brio's size from part three, and the next two the Wuling. The ICCT's three rows give its range across its three sizes, and the last is for cars sold in {IC.renew_year}.</span></figcaption>
@@ -755,7 +757,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <thead><tr><th scope="col">What</th><th scope="col">Cost</th><th scope="col">Source</th></tr></thead>
             <tbody>
               <tr><th scope="row" class="l">Moving from {VA1300} VA to {int(CH.wall_va)} VA, the normal price</th><td class="l">about Rp {f(CH.upgrade_rp / 1e6, 1)} million</td><td class="l" set:html={RCB("upgrade")}></td></tr>
-              <tr><th scope="row" class="l">The same with a {CH.promo_pct}% promo, until {CH.promo_until}</th><td class="l">about Rp {f(CH.upgrade_promo_rp / 1e6, 1)} million</td><td class="l" set:html={RCB("upgrade")}></td></tr>
+              <tr><th scope="row" class="l">The same under a {CH.promo_pct}% promotion that ended on {CH.promo_until}</th><td class="l">about Rp {f(CH.upgrade_promo_rp / 1e6, 1)} million</td><td class="l" set:html={RCB("upgrade")}></td></tr>
               <tr><th scope="row" class="l">PLN's home-charging programme, until {NT.until}</th><td class="l">{CH.promo_pct}% off the connection fee, before the SLO and NIDI fees, the first token and VAT</td><td class="l" set:html={RCB("hcs3")}></td></tr>
               <tr><th scope="row" class="l">A wall charger for the Atto 1, the device alone</th><td class="l">about Rp {f(CH.wall_rp_m, 1)} million</td><td class="l" set:html={RCB("atto-wall")}></td></tr>
               <tr><th scope="row" class="l">Fitting it and the bigger connection, by one report</th><td class="l">about Rp {CH.fit_lo_m}–{CH.fit_hi_m} million more</td><td class="l" set:html={RCB("carvaganza")}></td></tr>
@@ -786,7 +788,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <CarProvince id="story" rows={CARD} kwh={int(round(kwhYear, 10))} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL} note={PROV_NOTE} />
         <h3 class="mh" id="road">And when you leave the house</h3>
         <p>ESDM's data list {int(CG.machines)} public charging machines at {int(CG.locations)} locations as of {CG.as_of}. A report on PLN's count put it at {int(CG.pln_sep)} in September; Kompas says PLN's count leaves out chargers private firms built, which may explain part of the gap. In the first count, {pc(CG.java_share)} are on Java and {pc(CG.jakarta_share)} in Jakarta alone.
-          How many cars share each one depends on whose count you use. Published ratios run from about {CG.ratio_lo} cars to a charger (Uzone, for February) to {CG.ratio_hi} (an investment ministry official, in September), and counts of electric cars from about {int(CG.cars_esdm)} (ESDM, February) to {int(CG.cars_kemenperin)} (the industry ministry, April). The target is {int(CG.target)} chargers by {TG.year}.
+          How many cars share each one depends on whose count you use. Published ratios run from about {CG.ratio_lo} cars to a charger (ESDM, for February) to {CG.ratio_hi} (a figure an investment ministry official said he had read, in September), and counts of electric cars from about {int(CG.cars_esdm)} (ESDM, February) to {int(CG.cars_kemenperin)} (the industry ministry, April). The target is {int(CG.target)} chargers by {TG.year}.
           <span class="srcin" set:html={RC("chargers", "charger-pln", "charger-private", "ratio-esdm", "ratio-bkpm", "cars-kemenperin", "charger-plan")}></span></p>
         <p>PLN's record day for public chargers came at Lebaran {MK_YEAR}: {int(LB.sessions)} charging sessions, {xTimes(LB.x_sessions)} as many as the same period a year earlier, with {int(LB.route_units)} chargers on the main routes. We found no published measure of queues or waiting times, so we can't say how long anyone waited.
           <span class="srcin" set:html={RC("lebaran-day", "lebaran-routes")}></span></p>
@@ -920,7 +922,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </figure>
         <p>A word of caution: the satellite sees the gas in the whole column of air, not what people breathe at street level, so it can't say how much anyone breathes in. It can't split a park's NO2 between
           its power plants and its smelters either, or say how much coal they burn.</p>
-        <details class="data why-gas" id="why-no2"><summary>Why this gas?</summary><p>{AIR_WHY} <span class="srcin">({ccred(["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p></details>
+        <details class="data why-gas" id="why-no2"><summary>Why this gas?</summary><p>{AIR_WHY} <span class="srcin">({ccred(["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "carn-so2", "lange-nox"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p></details>
         <p>That's the air over the smelters. What about the air on your own street?</p>
 
         <!-- ───────────────── your street ───────────────── -->
@@ -933,6 +935,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="bignum pet"><span class="k">Nitrogen dioxide over two power plants, Sundays</span><span class="v">{Math.round((1 - ST0.control.ratio) * 100)}% lower</span><span class="u">the same comparison over Suralaya and Cilegon: not all of the city's fall is traffic</span></div>
           <div class="bignum pet"><span class="k">Fine dust (PM2.5), the same kind of Sundays</span><span class="v">{Math.round(ST0.pm25_sunday_fall * 100)}% lower</span><span class="u">measured at the US Embassy; anywhere from {ST0.pm25_lo}% lower to {ST0.pm25_hi}% higher</span></div>
         </div>
+        <p class="bignums-note">The fine dust is measured at the US Embassy's two monitors in Jakarta. <span class="srcin" set:html={RC("embassy-pm25")}></span></p>
         <p>Those figures show a day with thinner traffic, not what electric cars do. Our comparison can't separate cars from buses, motorbikes and lorries, and a satellite reading of nitrogen dioxide isn't what anyone breathes at street level.</p>
         <p>We then asked whether electric cars could already show in that satellite record. In Jakarta's own emission count for {INV.base_year}, road traffic made about {pc(AIRR.B1.road_share_of_all_nox)} of the city's nitrogen oxides, and cars about {pc(AIRR.B1.cars_share_of_road_base)} of road traffic's share (our subtraction: trucks {Math.round(INV.trucks_pct_of_road)}%, motorbikes {Math.round(INV.moto_pct_of_road)}%, buses {Math.round(INV.bus_pct_of_road)}%). So if every car in Jakarta were electric, those emissions would fall by about {pct0(EVERY.inventory)}, or {pct0(EVERY.generous)} on the reading kindest to cars. That is less than the satellite record can tell apart from its usual swings from one year to the next: a change would have to reach at least {pct0(Math.min(C2.pct, C2S.without_2020_pct))} to stand out. {AIR_BOTH_FAILED ? "Both checks we set beforehand failed. Electric cars are not enough to show, and the record cannot tell whether Jakarta's nitrogen dioxide has fallen in step with their numbers. That does not say electric cars don't help. It says this record cannot show it." : `${Word(AIR_FAILED)} of the ${word(AIR_CHECKS.length)} checks we set beforehand failed.`}
           <span class="srcin" set:html={MIX(rcred(["dki-inventory"]), [{ href: `${CASE_BASE}/article/#air`, text: "the air study's plan and results" }])}></span></p>
@@ -949,7 +952,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <header class="part" id="future"><span class="part-n">Part eleven</span><h2>What would make it cleaner?</h2></header>
         <span id="clean" class="anchor"></span>
         <p class="pull">In these sums, the grid and the size of the car. For cars sold in {IC.renew_year}, once fully on renewable power, the ICCT puts the cut against petrol at {IC.renew_lo}–{IC.renew_hi}%. <span class="srcin" set:html={RC("icct")}></span></p>
-        <p>From {Y0} to {YC}, clean power's share of Indonesia's power plants {share1 < share0 ? "fell" : "rose"} from {pc(share0, 1)} to {pc(share1, 1)}, and coal capacity grew {xTimes(N.coal_to_clean_ratio)} as much as clean capacity. Sun and wind made {f(idn.sun_wind_latest, 1)}% of the country's electricity in {NB.latest}, the least among the neighbours in the chart below. {cred(["esdm-stat"]).map((s) => <span class="srcin">(<a href={s.href}>{s.text}</a>)</span>)}</p>
+        <p>From {Y0} to {YC}, clean power's share of Indonesia's power plants {share1 < share0 ? "fell" : "rose"} from {pc(share0, 1)} to {pc(share1, 1)}, and coal capacity grew {xTimes(N.coal_to_clean_ratio)} as much as clean capacity. Sun and wind made {f(idn.sun_wind_latest, 1)}% of the country's electricity in {NB.latest}, the least among the neighbours in the chart below. <span class="srcin" set:html={MIX(cred(["esdm-stat"]), ccred(["owid-ember"]))}></span></p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Sun and wind's share of the electricity made</span>
             <span class="pdeck">Indonesia and its neighbours, {NB.latest}.</span></figcaption>
@@ -957,9 +960,9 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p class="psrc">Source: {ccred(["owid-ember"]).map((s) => <a href={s.href}>{s.text}</a>)} ({ccred(["owid-ember"])[0]?.terms}).</p>
         </figure>
         <p>PLN's plan for {RP.years} adds {f(RP.new_gw, 1)} GW of new plants (a gigawatt is a thousand megawatts), about {RP.clean_storage_pct}% of them renewable or storage, including {f(RP.solar_gw, 1)} GW of solar.
-          Its first years, {RP.first_years}, also add {f(RP.first_gas_gw, 1)} GW of gas and {f(RP.first_coal_gw, 1)} GW of coal already being built.
+          Its first {word(RP.first_span_years)} years also add {f(RP.first_gas_gw, 1)} GW of gas and {f(RP.first_coal_gw, 1)} GW of coal already being built.
           These are plans, not plants.
-          <span class="srcin" set:html={CC("ruptl")}></span></p>
+          <span class="srcin" set:html={CC("ruptl", "ruptl-enerdata")}></span></p>
 
         <!-- ───────────────── the answer ───────────────── -->
         <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, how clean is it?</h2></header>
@@ -1058,7 +1061,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </ul>
         <h3 class="srch">The power-plant study's sources the story draws on</h3>
         <ul class="srclist">
-          {PP_SRC.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
+          {PP_SRC.map((s) => <li><a href={s.url}>{s.name}</a>{otherDocs(s).length ? <> ({otherDocs(s).map(([l, u], i) => <>{i ? "; " : ""}<a href={u}>{l}</a></>)})</> : null}<span class="st">{s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
         </ul>
         <p class="small"><a href={`${CASE_BASE}/data/#sources`}>The data page</a> lists all of that study's sources. {PS.source}.</p>
         <p class="bps" lang="id">{S.bps_notice}</p>

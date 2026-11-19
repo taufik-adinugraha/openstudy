@@ -35,7 +35,7 @@ SOURCES = [
      "what": "What comparable petrol and electric cars use in real driving, and the climate-warming gas each causes over its whole life", "terms": "Cited"},
     {"id": "heesi-2025", "name": "Ministry of Energy and Mineral Resources, Handbook of Energy and Economic Statistics of Indonesia 2025",
      "url": "https://www.esdm.go.id/en/publication/handbook-of-energy-economic-statistics-of-indonesia-heesi",
-     "what": "Coal burned by PLN's own power plants and the electricity they made; losses in the wires",
+     "what": "The coal in PLN's fuel table and the electricity PLN's own coal plants made; losses in the wires; on-grid generation by fuel; the conversion factors",
      "terms": "Cited"},
     {"id": "tariff", "name": "Kompas TV, Tarif listrik akhir Oktober 2026, 26 October 2026", "url": "https://www.kompas.tv/info-publik/698086/tarif-listrik-akhir-oktober-2026-ini-daftar-harga-per-kwh-semua-golongan",
      "what": "PLN's household tariffs for October to December 2026", "terms": "Cited"},
@@ -107,7 +107,7 @@ SOURCES = [
      "what": "The energy in a gallon of petrol, in kWh", "terms": "US government work"},
     {"id": "aaa", "name": "AAA, Electric Vehicle Range Testing, 2019", "url": "https://newsroom.aaa.com/wp-content/uploads/2019/06/AAA-Electric-Vehicle-Range-Testing-Report.pdf",
      "what": "Five electric cars in a lab at 95°F, with and without air conditioning", "terms": "Cited"},
-    {"id": "tomtom", "name": "TomTom Traffic Index, Jakarta, read 4 November 2026", "url": "https://www.tomtom.com/traffic-index/jakarta-traffic/",
+    {"id": "tomtom", "name": "TomTom Traffic Index, Jakarta, read 4 November 2026", "url": "https://www.tomtom.com/traffic-index/city/jakarta/",
      "what": "How long 10 km takes in central Jakarta", "terms": "Cited"},
     {"id": "pln-stat-2024", "name": "PLN, Statistics PLN 2024", "url": "https://www.pln.co.id/webapi/media/file/webkorp/asset/Statistik2024.pdf",
      "what": "Gas and oil burned by PLN's power plants, and the electricity they made", "terms": "Cited"},
@@ -174,6 +174,11 @@ SOURCES = [
     {"id": "dki-inventory", "name": "DLH DKI Jakarta with Vital Strategies, Laporan Inventarisasi Emisi Pencemar Udara DKI Jakarta 2020 "
      "(base year 2018), read 6 November 2026", "url": "https://rendahemisi.jakarta.go.id/page/downloadContentFile/173",
      "what": "Jakarta's nitrogen oxides by source and by vehicle type, pages 4, 37 and 39", "terms": "Government publication; cited"},
+    # the record behind the Sunday fine-dust figure, which this case reads from the transport case's results (street());
+    # the entry follows that case's own record of the data set (cases/transport/pipeline/air_checks.py)
+    {"id": "embassy-pm25", "name": "US Embassy Jakarta, PM2.5 monitors (AirNow), Jakarta Central and Jakarta South, from OpenAQ's "
+     "archive, as used in openstudy.id's transport study", "url": "https://explore.openaq.org/locations/8637",
+     "what": "Fine dust in Jakarta's air by day, behind the Sunday comparison", "terms": "US public domain, as listed by OpenAQ"},
 ]
 
 
@@ -390,7 +395,7 @@ SIZES = [
      "mj_petrol": 4.0, "mj_ev": 0.8, "g_petrol": 420, "g_ev_lo": 194, "g_ev_hi": 224, "g_battery": 16,
      "quotes": ["icct-innova", "icct-e6", "icct-g-petrol", "icct-g-ev", "icct-battery"]},
 ]
-ICCT = {"charge_loss_pct": 15, "sold_year": 2023, "pub_year": 2023, "km_year": 13600, "life_km": 244800, "life_years": 18, "grid_g": 737, "plan_pct": 23, "plan_year": 2030, "loss_pct": 8.6,
+ICCT = {"charge_loss_pct": 15, "sold_year": 2023, "pub_year": 2023, "km_year": 13600, "life_km": 244800, "life_years": 18, "grid_g": 737, "plan_pct": 23, "plan_from": 2021, "plan_year": 2030, "loss_pct": 8.6,
         "coal_g": 1001, "oil_g": 840, "gas_g": 469, "clean_g": 45, "base_lo": 47, "base_hi": 49, "net_lo": 54, "net_hi": 56,
         "renew_year": 2030, "renew_lo": 85, "renew_hi": 89, "replace_base_lo": 44, "replace_base_hi": 52, "replace_net_lo": 50, "replace_net_hi": 53,
         "quotes": ["icct-km", "icct-chg15", "icct-sold", "icct-life", "icct-737", "icct-plan", "icct-loss", "icct-coal", "icct-oil", "icct-gas", "icct-geo",
@@ -427,7 +432,7 @@ ATTO = {"rp_lo_m": 199, "rp_hi_m": 245, "kwh": 30.08, "quotes": ["atto-std", "at
 AIRA = {"air_lo_m": 214, "rp_lo_m": 155, "rp_hi_m": 175, "brio_lo_m": 170.4, "quotes": ["aira", "air-price", "brio-lo", "brio-otr"]}
 TARGET = {"cars_m": 2, "bikes_m": 13, "year": 2030, "quotes": ["tgt"]}
 SOLAR = {"quota_more_lo": 400, "quota_more_hi": 500, "quota_left": 130, "viva_lo_m": 60, "viva_hi_m": 90, "viva_kw_lo": 1.5, "viva_kw_hi": 2, "kwh_per_kwp_day": 3.77, "jakarta_year": 1327.5938720703125, "surabaya_year": 1569.559326171875, "panel_w": 370, "rp_1kwp_lo_m": 15, "rp_1kwp_hi_m": 20, "rp_3kwp_lo_m": 40, "rp_3kwp_hi_m": 55,
-         "customers": 11840, "mwp": 861, "quota_mw": 485, "wait_mw": 200, "batt_lo_m": 2, "batt_hi_m": 5, "hours_from": "09.00", "hours_to": "15.00", "quotes": ["pv-national", "pv-jkt", "pv-sby", "roof-panel", "roof-cost", "roof-n", "roof-full", "batt", "roof-hours", "roof-more", "roof-left", "viva-kw", "viva-rp"]}
+         "customers": 11840, "mwp": 861, "count_as_of": "March 2026", "quota_mw": 485, "wait_mw": 200, "batt_lo_m": 2, "batt_hi_m": 5, "hours_from": "09.00", "hours_to": "15.00", "quotes": ["pv-national", "pv-jkt", "pv-sby", "roof-panel", "roof-cost", "roof-n", "roof-full", "batt", "roof-hours", "roof-more", "roof-left", "viva-kw", "viva-rp"]}
 
 
 def _flat(s: str) -> str:

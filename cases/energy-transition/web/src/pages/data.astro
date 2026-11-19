@@ -105,7 +105,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <h2 id="sources">Sources</h2>
         <ul class="srclist">
-          {AR_SRC.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
+          {AR_SRC.map((s) => <li><a href={s.url}>{s.name}</a>{(s.docs ?? []).filter(([, u]) => u !== s.url).length ? <> ({(s.docs ?? []).filter(([, u]) => u !== s.url).map(([l, u], i) => <>{i ? "; " : ""}<a href={u}>{l}</a></>)})</> : null}<span class="st">{s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
         </ul>
         <p class="small">{PS.source}.</p>
         <p class="bps" lang="id">{S.bps_notice}</p>

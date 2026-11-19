@@ -213,6 +213,10 @@ export const REFS = [
     venue: "Quarterly Journal of the Royal Meteorological Society 146(730): 1999–2049", doi: "10.1002/qj.3803", read: "Its bibliographic record read 6 November 2026." },
   { id: "transport", short: "openstudy.id, transport study", authors: "openstudy.id", year: 2026, title: "Is public transport winning in Greater Jakarta? The method and the checks, section 9",
     venue: "openstudy.id", urls: "https://openstudy.id/transport/article/#air", read: "Its record read 6 November 2026." },
+  { id: "embassy-pm25", short: "US Embassy Jakarta, via OpenAQ", authors: "US Embassy Jakarta (AirNow)", year: 2025,
+    title: "PM2.5 at the Jakarta Central and Jakarta South monitors, hourly values, as held in OpenAQ's archive (locations 8637 and 8320) and used in the transport study",
+    venue: "OpenAQ", urls: [["Jakarta Central", "https://explore.openaq.org/locations/8637"], ["Jakarta South", "https://explore.openaq.org/locations/8320"]],
+    read: "The two location pages read 19 November 2026.", terms: "US public domain, as listed by OpenAQ" },
   { id: "owid", short: "Ember, via Our World in Data", authors: "Ember; Our World in Data", year: 2026, title: "Yearly Electricity Data: share of electricity by source",
     venue: "ourworldindata.org", urls: "https://ourworldindata.org/electricity-mix", read: R6, terms: "CC BY 4.0" },
 ];

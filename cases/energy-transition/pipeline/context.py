@@ -40,6 +40,8 @@ OUT = CASE / "web" / "src" / "data" / "context.json"
 TEXTS = CASE / "data" / "raw" / "sources"
 # saved on 6 November 2026, for the sources that replaced weaker ones
 REVIEW = "review-2026-11-06/"
+# saved on 19 November 2026, for the sources that replaced weaker ones after the source audit of that month
+AUDIT = "review-2026-11-19/"
 # UN Comtrade's record of Indonesia's customs data, as read through its public API on 19 October 2026 (the battery-nickel
 # research of that day): one row per product, flow and year, with China's part of the value
 COMTRADE = CASE / "data" / "research-battery-nickel-2026-10-19" / "comtrade_indonesia_2023_2025.csv"
@@ -86,9 +88,14 @@ SOURCES = [
     {"id": "smm-stainless", "name": "SMM, The Sideways Champion: Five Years of Rerouting Indonesia's Stainless Steel, 27 July 2026",
      "url": "https://news.metal.com/en/newscontent/104026584-smm-analysis-the-sideways-champion-five-years-of-rerouting-indonesias-stainless-steel",
      "what": "Indonesia's stainless steel exports and where they go", "terms": "Cited"},
-    {"id": "ruptl", "name": "Enerdata, Indonesia aims to add 69.5 GW of new power capacity between 2025 and 2034, 28 May 2025 "
-     "(PLN's electricity business plan, RUPTL 2025-2034)", "url": "https://www.enerdata.net/publications/daily-energy-news/indonesia-aims-add-695-gw-new-power-capacity-between-2025-and-2034.html",
-     "what": "What PLN plans to build from 2025 to 2034", "terms": "Cited"},
+    {"id": "ruptl", "name": "ESDM press release 046.Pers/04/SJI/2025, Menteri ESDM Umumkan RUPTL PLN 2025-2034, Serap Lebih dari 1,7 "
+     "Juta Tenaga Kerja Baru, 26 May 2025 (PLN's electricity business plan, RUPTL 2025-2034, approved by ESDM decision "
+     "188.K/TL.03/MEM.L/2025), read 19 November 2026",
+     "url": "https://www.esdm.go.id/id/media-center/arsip-berita/menteri-esdm-umumkan-ruptl-pln-2025-2034-serap-lebih-dari-17-juta-tenaga-kerja-baru",
+     "what": "What PLN plans to build from 2025 to 2034, as the ministry announced it", "terms": "Government publication; cited"},
+    {"id": "ruptl-enerdata", "name": "Enerdata, Indonesia aims to add 69.5 GW of new power capacity between 2025 and 2034, 28 May 2025",
+     "url": "https://www.enerdata.net/publications/daily-energy-news/indonesia-aims-add-695-gw-new-power-capacity-between-2025-and-2034.html",
+     "what": "The same plan's figures, summarised in English", "terms": "Cited"},
     {"id": "rooftop", "name": "Kontan, Realisasi terpasang PLTS atap sebesar 538 MWp hingga Juli 2025, 3 September 2025, quoting ESDM",
      "url": "https://industri.kontan.co.id/news/realisasi-terpasang-plts-atap-sebesar-538-mwp-hingga-juli-2025",
      "what": "Rooftop solar installed, and the number of PLN customers with it", "terms": "Cited"},
@@ -139,17 +146,17 @@ SOURCES = [
      "estimated from Sentinel-5P TROPOMI observations, Atmospheric Chemistry and Physics 22, 2745–2767, 2022",
      "url": "https://doi.org/10.5194/acp-22-2745-2022", "what": "How long nitrogen oxides last in daylight",
      "terms": "CC BY 4.0; cited"},
-    {"id": "esa-co2m", "name": "ESA, Full steam ahead for carbon dioxide monitoring mission, 23 May 2022, and ESA's CO2M "
-     "mission page (read 17 October 2026)", "url": "https://sup.apex.esa.int/missions/co2m",
+    {"id": "esa-co2m", "name": "ESA, CO2M mission page, read 17 October 2026", "url": "https://sup.apex.esa.int/missions/co2m",
      "what": "Europe's satellites built to measure the carbon dioxide people release, and when they are due",
      "terms": "Cited"},
     {"id": "epa-so2", "name": "US Environmental Protection Agency, Sulfur Dioxide Basics",
      "url": "https://www.epa.gov/so2-pollution/sulfur-dioxide-basics",
      "what": "Where sulphur dioxide comes from: burning fuel in power plants, and getting metal out of ore",
      "terms": "US government publication; cited"},
-    {"id": "usgs-volcgas", "name": "US Geological Survey, Volcanic gases can be harmful to health, vegetation and infrastructure",
-     "url": "https://www.usgs.gov/programs/VHP/volcanic-gases-can-be-harmful-health-vegetation-and-infrastructure",
-     "what": "Volcanoes give off sulphur dioxide, often without stopping", "terms": "US government publication; cited"},
+    {"id": "carn-so2", "name": "Carn, Fioletov, McLinden, Li and Krotkov, A decade of global volcanic SO2 emissions measured from "
+     "space, Scientific Reports 7, 44095, 2017, read 19 November 2026", "url": "https://doi.org/10.1038/srep44095",
+     "what": "Indonesia's volcanoes give off sulphur dioxide steadily: the sources a satellite counted there in 2005–2015 (Table 1)",
+     "terms": "CC BY 4.0; cited"},
     # where the nickel goes, the second estimate; and where the nickel meant for batteries goes
     {"id": "core-nickel", "name": "Bisnis Indonesia (Lorenzo Anugrah Mahardhika), Sosialisasi MediaMIND 2026: Hilirisasi Nikel "
      "Dituntut Naik Kelas, in the Indonesian Mining Association's Daily News Update of 15 September 2026, quoting CORE "
@@ -252,6 +259,24 @@ QUOTES = [
     # --- LFP in the world's electric vehicles: the IEA's report, page 139
     q("iea-lfp-2024", "lfp", REVIEW + "iea-gevo-2025.txt",
       "In 2024, LFP batteries made up nearly half of the global EV battery market"),
+    # --- sulphur dioxide from Indonesia's volcanoes: Carn et al. 2017, its abstract and its results
+    q("carn-years", "carn-so2", AUDIT + "carn-2017-srep44095.html",
+      "made by the Ozone Monitoring Instrument (OMI) on NASA’s Aura satellite in 2005–2015"),
+    q("carn-indonesia", "carn-so2", AUDIT + "carn-2017-srep44095.html", "including new constraints on fluxes from Indonesia"),
+    q("carn-dukono", "carn-so2", AUDIT + "carn-2017-srep44095.html", "The most prominent of these is Dukono (Halmahera, Indonesia), ranked 8"),
+    # --- PLN's plan for 2025-2034, in the ministry's release of 26 May 2025
+    q("ruptl-total", "ruptl", AUDIT + "esdm-siaran-pers-046-ruptl-2025-05-26.html",
+      "pemerintah menargetkan penambahan kapasitas pembangkit sebesar 69,5 GW hingga 2034. Dari total ini, sekitar 76 persen "
+      "kapasitas akan berasal dari Energi Baru Terbarukan (EBT) dan sistem penyimpanan energi seperti baterai dan pumped storage.",
+      "the government aims to add 69.5 GW of generating capacity by 2034. Of this, about 76 percent will come from new and "
+      "renewable energy and energy storage such as batteries and pumped storage."),
+    q("ruptl-first", "ruptl", AUDIT + "esdm-siaran-pers-046-ruptl-2025-05-26.html",
+      "Pada lima tahun pertama, akan dibangun pembangkit sebesar 27,9 GW--yang terdiri dari 9,2 GW berbasis gas, 12,2 GW dari EBT, "
+      "3 GW untuk sistem penyimpanan, dan 3,5 GW pembangkit batubara yang sudah dalam tahap penyelesaian konstruksi.",
+      "In the first five years 27.9 GW of plants will be built: 9.2 GW of gas, 12.2 GW of new and renewable energy, 3 GW of "
+      "storage, and 3.5 GW of coal plants whose construction is being completed."),
+    q("ruptl-solar", "ruptl", AUDIT + "esdm-siaran-pers-046-ruptl-2025-05-26.html", "tenaga surya (17,1 GW)", "solar (17.1 GW)"),
+    q("ruptl-release", "ruptl", AUDIT + "esdm-siaran-pers-046-ruptl-2025-05-26.html", "SIARAN PERS NOMOR: 046.Pers/04/SJI/2025 Tanggal: 26 Mei 2025"),
     # --- the end of nickel ore exports: ESDM Regulation 11/2019, Article 62A and Article II
     q("ban-62a-what", "nickel-ban", REVIEW + "permen-esdm-11-2019-bn984.txt",
       "untuk penjualan nikel dengan kadar <1,7% (kurang dari satu koma tujuh persen) ke luar negeri",
@@ -487,10 +512,17 @@ USGS = {"year": 2025, "indonesia_t": 2600000, "world_t": 3900000, "indonesia_202
         "quote": "Estimated global nickel mine production increased by 5% to an estimated 3.9 million tons in 2025. Production in "
                  "Indonesia increased by an estimated 13% as new operations continued to ramp up production."}
 
-# PLN's plan for 2025-2034 as Enerdata reports it.
+# PLN's plan for 2025-2034 as the ministry announced it on 26 May 2025 (its release gives the first stretch as "the first
+# five years"; Enerdata's English summary, kept as a second source, prints it as 2025-2030).
 RUPTL = {"years": "2025–2034", "new_gw": 69.5, "clean_storage_pct": 76, "solar_gw": 17.1, "first_years": "2025–2030",
+         "first_span_years": 5,
          "first_gw": 27.9, "first_renew_gw": 12.2, "first_storage_gw": 3, "first_gas_gw": 9.2, "first_coal_gw": 3.5, "source": "ruptl",
-         "quote": "around 76% would come from renewables and storage systems"}
+         "summary_source": "ruptl-enerdata",
+         "quote": "sekitar 76 persen kapasitas akan berasal dari Energi Baru Terbarukan (EBT) dan sistem penyimpanan energi"}
+# Checked only: every figure of the plan typed above is in the release's own words.
+RUPTL_CHECK = {"source": "ruptl", "figures": {k: RUPTL[k] for k in ("new_gw", "clean_storage_pct", "solar_gw", "first_gw", "first_renew_gw",
+                                                                    "first_storage_gw", "first_gas_gw", "first_coal_gw")},
+               "quotes": ["ruptl-total", "ruptl-first", "ruptl-solar", "ruptl-release"]}
 
 # Rooftop solar, the 2024 rule, the quota, the queue, and the oversupply given as the reason, each as its source says it.
 ROOFTOP = {"as_of": "July 2025", "mwp": 538, "customers": 10882, "source": "rooftop",
@@ -530,13 +562,17 @@ GASES = {
            "quote": ["CO is created when carbon-based fuels, like fossil fuels or wood, don't burn completely or efficiently.",
                      "Carbon monoxide molecules can last from a few weeks to several months in the atmosphere",
                      "the high levels of CO are linked to widespread fire activity"]},
-    "so2": {"sources": ["epa-so2", "usgs-volcgas"],
+    # the volcanoes: the satellite inventory of Carn et al. (2017); how many of its sources are in Indonesia is counted from
+    # the saved copy of its Table 1 when this runs (volcano_sources), never typed
+    "so2": {"sources": ["epa-so2", "carn-so2"], "volcano_years": "2005–2015",
             "quote": ["The largest source of SO2 in the atmosphere is the burning of fossil fuels by power plants and other "
                       "industrial facilities.",
                       "Smaller sources of SO2 emissions include: industrial processes such as extracting metal from ore;",
-                      "significant amounts of carbon dioxide, sulfur dioxide, hydrogen sulfide and hydrogen halides",
-                      "gases can often escape continuously into the atmosphere from the soil, volcanic vents, fumaroles, and "
-                      "hydrothermal systems."]},
+                      "The OMI measurements permit estimation of SO2 emissions from over 90 volcanoes, including new constraints on "
+                      "fluxes from Indonesia",
+                      "significant, persistent SO2 degassing at remote volcanoes in the South Sandwich Islands (Michael and Montagu), "
+                      "the Kuriles (Ketoi, Kudriavy), the Aleutians (Gareloi, Korovin), Indonesia (e.g., Dukono, Batu Tara - Lewotolo, "
+                      "Sirung, Ebulobo)"]},
     "nox": {"hours_lo": 2, "hours_hi": 8, "source": "lange-nox",
             "quote": ["a lifetime of several hours in the boundary layer during daytime",
                       "Typical lifetimes of NOx range from 2 to 8 h in polluted air masses."]},
@@ -551,6 +587,25 @@ NO2_HEALTH = {"source": "epa-no2", "quote": [
     "Breathing air with a high concentration of NO2 can irritate airways in the human respiratory system.",
     "Such exposures over short periods can aggravate respiratory diseases, particularly asthma",
     "Longer exposures to elevated concentrations of NO2 may contribute to the development of asthma"]}
+
+
+# Checked only: the years of the volcano inventory, in its abstract's words.
+VOLCANO_CHECK = {"source": "carn-so2", "figures": {"first_year": 2005, "last_year": 2015},
+                 "quotes": ["carn-years", "carn-indonesia", "carn-dukono"]}
+CARN_TABLE = AUDIT + "carn-2017-srep44095-table1.html"
+
+
+def volcano_sources(country: str = "Indonesia") -> int:
+    """How many of the inventory's sources of steady sulphur dioxide are in one country: the rows of Carn et al.'s Table 1
+    (as saved from the journal's page) whose Country cell is that country. A paired source (Bromo + Semeru) is one row."""
+    raw = (TEXTS / CARN_TABLE).read_text(encoding="utf-8", errors="replace")
+    rows = [[html.unescape(re.sub(r"(?s)<[^>]+>", "", c)).strip() for c in re.findall(r"(?s)<t[dh][^>]*>(.*?)</t[dh]>", r)]
+            for r in re.findall(r"(?s)<tr.*?</tr>", raw)]
+    head = next(r for r in rows if "Country" in r)
+    n = sum(1 for r in rows if len(r) == len(head) and r[head.index("Country")] == country)
+    if not n:
+        raise SystemExit(f"no row for {country} in the saved copy of Carn et al.'s Table 1")
+    return n
 
 
 def lfp_source(brand: str, model: str) -> str | None:
@@ -730,7 +785,8 @@ def _forms(v) -> set[str]:
 
 def _facts() -> list[tuple[str, dict]]:
     return ([(f"nickel.{e['id']}", e) for e in NICKEL_ESTIMATES] + [(f"battery.{k}", v) for k, v in BATTERY.items()]
-            + [("icct", ICCT_CHECK), ("lfp_world", LFP_CHECK), ("byd", BYD_CHECK), ("nickel_ban", BAN_CHECK)])
+            + [("icct", ICCT_CHECK), ("lfp_world", LFP_CHECK), ("byd", BYD_CHECK), ("nickel_ban", BAN_CHECK),
+               ("ruptl", RUPTL_CHECK), ("volcanoes", VOLCANO_CHECK)])
 
 
 def check() -> int:
@@ -779,6 +835,10 @@ def check() -> int:
     except (OSError, KeyError, ValueError, SystemExit) as e:
         problems.append(f"Comtrade record: {e}")
         cx = "Comtrade record unreadable"
+    try:
+        volcano_sources()
+    except (OSError, StopIteration, SystemExit) as e:
+        problems.append(f"Carn et al.'s Table 1: {e}")
     for p in problems:
         print("  PROBLEM", p)
     print(f"  {found} of {len(QUOTES) + len(HELD)} quotes found word for word in {sum(t is not None for t in texts.values())} saved "
@@ -844,7 +904,7 @@ def main() -> None:
         "readiness": readiness(),
         "no2_what": NO2_WHAT,
         "no2_health": NO2_HEALTH,
-        "gases": GASES,
+        "gases": {**GASES, "so2": {**GASES["so2"], "indonesia_volcano_sources": volcano_sources()}},
         "sources": SOURCES,
     }
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")

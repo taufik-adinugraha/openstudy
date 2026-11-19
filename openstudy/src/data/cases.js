@@ -56,7 +56,7 @@ const elninoAnswer = () => {
 const carAnswer = () => {
   const coal = Math.round(CAR.grid.coal_share * 100);
   const ss = Math.round(CAR_EFF.chain.scaled_making.frozen), wul = Math.round(CAR.stress.frozen.pct_less);
-  return `Cleaner than petrol, yes. Clean, no. Over its life: ${CAR.icct.base_lo}–${CAR.icct.net_hi}% less climate-warming gas than a petrol car if the grid improves, `
+  return `Cleaner than petrol, yes. Clean, no. On the ICCT's factors, over its life: ${CAR.icct.base_lo}–${CAR.icct.net_hi}% less climate-warming gas than a petrol car if the grid improves, `
     + `${ss}–${wul}% less if it stays as it was in ${CAR.grid.year}, when ${coal}% of the electricity came from coal.`;
 };
 // Air quality, as its October 2026 main page opens: whether anyone can check the app's number against an open

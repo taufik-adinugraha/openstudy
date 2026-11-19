@@ -8,5 +8,5 @@ import { pc } from "./fmt.js";
 export function carClimateAnswer(CX, CR, EF) {
   const IC = CX.icct, EV = CX.ev;
   const a = Math.round(EF.chain.scaled_making.frozen), b = Math.round(CR.stress.frozen.pct_less);
-  return `Cleaner than petrol for the climate: ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas over its life if the grid improves as the ICCT's two scenarios assume, and ${Math.min(a, b)}–${Math.max(a, b)}% less by our sums if it stays as it was in ${CR.grid.year}. At least ${pc(EV.lfp_known.share)} of those sold in ${EV.year} have no nickel in their batteries.`;
+  return `Cleaner than petrol for the climate, on the ICCT's factors: ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas over its life if the grid improves as its two scenarios assume, and ${Math.min(a, b)}–${Math.max(a, b)}% less by our sums if it stays as it was in ${CR.grid.year}. At least ${pc(EV.lfp_known.share)} of those sold in ${EV.year} have no nickel in their batteries.`;
 }

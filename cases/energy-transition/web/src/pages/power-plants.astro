@@ -71,21 +71,16 @@ const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Y0} to ${S.n
 const NP = PV.length;
 const WEST = byCode(PV);
 const SRCBY = Object.fromEntries(SRC.map((s) => [s.id, s]));
-// The sources by the documents' own addresses where the record gives a site's front page: the two statistics books and the
-// handbook, at the addresses the pipeline downloads them from. Where context.json carries the same source (same id), its
-// name and address are the newer ones.
-const DOCS = {
-  "esdm-stat": [["2019 edition", "https://gatrik.esdm.go.id/gatrik/gatrik-api//storage/migrasi/download_index/files/c4053-statistik-2019-highres.pdf"],
-    ["2024 edition", "https://gatrik.esdm.go.id/gatrik/gatrik-api//storage/migrasi/download_index/files/91fa8-buku-statistik-ketenagalistrikan-2024.pdf"]],
-  heesi: [["the document", "https://www.esdm.go.id/assets/media/content/content-handbook-of-energy-and-economic-statistics-of-indonesia-2025.pdf"]],
-};
+// The sources, each at its document's own address as the record gives it (`docs` where a source is more than one document).
+// Where context.json carries the same source (same id), its name and address are the newer ones.
 const CXBY = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
 const CRBY = Object.fromEntries(CR.sources.map((s) => [s.id, s]));
 const AR_SOURCES = AR.sources.map((s) => {
-  const o = CXBY[s.id], d = DOCS[s.id];
-  const t = o ? { ...s, name: o.name ?? s.name, url: o.url ?? s.url } : s;
-  return d ? { ...t, url: d[d.length - 1][1], docs: d } : t;
+  const o = CXBY[s.id];
+  return o ? { ...s, name: o.name ?? s.name, url: o.url ?? s.url } : s;
 });
+// a source's other documents (the earlier edition of a book, a second tracker), beside the one its name links
+const otherDocs = (s) => (s.docs ?? []).filter(([, u]) => u !== s.url);
 const SRCS = Object.fromEntries(AR_SOURCES.map((s) => [s.id, s]));
 const DEC = Object.fromEntries(AR.decisions.map((d) => [d.id, d]));
 const AMD = Object.fromEntries(AR.amendments.map((a) => [a.id, a]));
@@ -227,9 +222,9 @@ const SENS = [["A_without_bio", "A"], ["B_without_B3", "B"], ["B_without_B4", "B
 const CRED = credits(AR_SOURCES, AR_SOURCES.map((s) => s.id));
 // Sources the text cites beyond the study's own data: the short answers, why NO2, the energy proof and the note on NO2
 // versions. Each comes from the record that carries it.
-const ALSO_CX = ["crea-nickel", "core-nickel", "comtrade-mhp", "kontan-kni", "ev-sales", "byd-blade", "icct", "rooftop", "permen-2-2024", "owid-ember",
-  "nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"];
-const ALSO_CR = ["fe", "tcl", "cycles", "thomas", "heesi-2025", "pln-stat-2024", "emission-cap", "emission-cap-press", "doe-gas", "doe-ev"];
+const ALSO_CX = ["crea-nickel", "core-nickel", "comtrade-mhp", "kontan-kni", "ev-sales", "byd-blade", "icct", "permen-2-2024", "owid-ember",
+  "nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "carn-so2", "lange-nox"];
+const ALSO_CR = ["roof-count", "fe", "tcl", "cycles", "thomas", "heesi-2025", "pln-stat-2024", "emission-cap", "emission-cap-press", "doe-gas", "doe-ev"];
 const ALSO = [...ALSO_CX.map((id) => CXBY[id]), ...ALSO_CR.map((id) => CRBY[id]),
   S.no2_versions?.url ? { id: "temis-versions", name: "KNMI, TEMIS: TROPOMI NO2 data versions", url: S.no2_versions.url, what: "Which processor versions the NO2 record rests on, and which to use with care", terms: "Cited" } : null].filter(Boolean);
 // the energy proof's sources, by short labels; the ICCT's address is the one context.json holds
@@ -267,7 +262,7 @@ const ANSWERS = [
   [`${CASE_BASE}/#nickel`, "Where does all of Indonesia's nickel go?", `${NI.stainless_lo > 50 ? "Mostly" : "Much of it"} into stainless steel, ${NI.stainless_lo}–${NI.stainless_hi}% by two estimates; ${NI.battery_lo}–${NI.battery_hi}% goes towards electric-car batteries, and most of that leaves the country half made.`],
   [`#check-${G4.number}`, "Is the air around the smelters getting worse?", `The excess NO2 a satellite measures was higher in ${g4Later} than in ${Y0} over ${parksUp} nickel industrial parks. It cannot say what people breathe at street level.`],
   [`${CASE_BASE}/article/#life-cycle`, "Is an electric car really clean?", carClimateAnswer(CX, CR, EF)],
-  [`${CASE_BASE}/#q-rooftop`, "Would solar panels on our roofs help?", `They lower the owner's bill, but only for the power the home uses itself, and there are still too few roofs to change the grid.`],
+  [`${CASE_BASE}/#q-rooftop`, "Would solar panels on our roofs help?", `They lower the owner's bill, but only for the power the home uses itself. By ${CR.solar.count_as_of} PLN's customers had ${int(CR.solar.mwp)} MWp of rooftop panels, against the ${int(N.coal_added_mw)} MW of coal power added from ${Y0} to ${YC}.`],
 ];
 // the close: the answer, what this cannot tell you, then the reason for hope, last before the commands and the sources
 const CLOSE_ANS = `${BARELY}. From ${Y0} to ${YC} recorded coal capacity grew by ${int(N.coal_added_mw)} MW net and renewable capacity by ${int(N.renewable_added_mw)} MW; renewables' share of installed capacity ${share1 < share0 ? "fell" : "rose"} from ${pc(share0, 1)} to ${pc(share1, 1)}, and their share of the electricity made went only from ${f(idn.first.clean, 1)}% to ${f(idn.latest.clean, 1)}%. The nickel boom runs mostly on coal: ${pc(N.nickel_provinces_share)} of the coal added is in ${join(nickelNames)}, ${pc(capShare)} of it in plants for own use, and excess NO2 was higher in ${g4Later} than in ${Y0} over ${parksUp} nickel industrial parks.`;
@@ -275,15 +270,16 @@ const CLOSE_LIMITS = `What this cannot tell you: how much any plant or nickel in
 const SILVER = `Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's electricity in ${NB.latest}. Vietnam, with plenty of coal in its mix too (${f(vnm.latest.coal, 0)}%), raised its sun and wind from ${f(vnm.sun_wind_first, 1)}% of its electricity in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}% in ${NB.latest}: it shows how fast sun and wind can grow.`;
 const OWID = credits(CX.sources, ["owid-ember"]);
 // the outside facts the answers quote, credited where the article first gives them
-const STORY_SRC = credits(CX.sources, ["crea-nickel", "core-nickel", "comtrade-mhp", "kontan-kni", "ev-sales", "byd-blade", "icct", "rooftop", "permen-2-2024", "owid-ember"]);
+const STORY_SRC = [...credits(CX.sources, ["crea-nickel", "core-nickel", "comtrade-mhp", "kontan-kni", "ev-sales", "byd-blade", "icct"]), ...credits(CR.sources, ["roof-count"]),
+  ...credits(CX.sources, ["permen-2-2024", "owid-ember"])];
 // the Konawe note as the exporter writes it, with the parks named as the case names them
 const KONAWE = String(L.konawe ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
 // the fewest households connected, in the ministry's table of all its provinces, beside this study's 34
 const A38 = CX.access?.lowest_38 ?? [];
 // why NO2 and not the other gases coal gives off, each point from context.json with its source
 const GS = CX.gases;
-const WHY_NO2 = `Coal gives off other gases a satellite can see, but none marks where the burning is as well. Carbon dioxide stays in the air ${GS.co2.lasts}, so one source is a small bump on what is already everywhere; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, in fires and engines alike, and lasts ${GS.co.lasts}, so it drifts far from its source. Sulphur dioxide comes from coal and from smelting, but also from Indonesia's volcanoes, so its map mixes them. NOx lasts ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)} hours in daylight, so NO2 stays near where it is made: excess NO2 over a source, against the countryside around it, is a measure of the burning there.`;
-const WHY_SRC = credits(CX.sources, ["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"]);
+const WHY_NO2 = `Coal gives off other gases a satellite can see, but none marks where the burning is as well. Carbon dioxide stays in the air ${GS.co2.lasts}, so one source is a small bump on what is already everywhere; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, in fires and engines alike, and lasts ${GS.co.lasts}, so it drifts far from its source. Sulphur dioxide comes from coal and from smelting, but Indonesia's volcanoes give it off steadily too (a satellite count for ${GS.so2.volcano_years} lists ${GS.so2.indonesia_volcano_sources} sources of it there), so its map mixes them. NOx lasts ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)} hours in daylight, so NO2 stays near where it is made: excess NO2 over a source, against the countryside around it, is a measure of the burning there.`;
+const WHY_SRC = credits(CX.sources, ["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "carn-so2", "lange-nox"]);
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __rendered = [WHY_NO2, C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), Object.values(ITEMS).map((d) => d.text), AR.disclosed, AR.sources,
   D2.published, (D2.steps ?? []).map((s) => s.what), AR.descriptive_registered, L.konawe, S.policy_context?.text, S.new_energy, AR.x1_missing, D1.caution,
@@ -391,7 +387,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <div class="tw"><table class="vals fit">
           <caption>The sources, what each gives, and its terms</caption>
           <thead><tr><th scope="col" class="l">Source</th><th scope="col" class="l">What it gives</th><th scope="col" class="l">Terms</th></tr></thead>
-          <tbody>{AR_SOURCES.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a>{s.docs && s.docs.length > 1 ? <> (<a href={s.docs[0][1]}>{s.docs[0][0]}</a>)</> : null}</th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}{s.licence_url ? <> (<a href={s.licence_url}>licence</a>)</> : null}</td></tr>))}</tbody>
+          <tbody>{AR_SOURCES.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a>{otherDocs(s).length ? <> ({otherDocs(s).map(([l, u], i) => <>{i ? "; " : ""}<a href={u}>{l}</a></>)})</> : null}</th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}{s.licence_url ? <> (<a href={s.licence_url}>licence</a>)</> : null}</td></tr>))}</tbody>
         </table></div>
         <p class="bps" lang="id">{S.bps_notice}</p>
         <p>NO2 runs to {S.no2_last_label}. Capacity comes from the {Y0} and {YC} editions of ESDM's statistics book, read from the
