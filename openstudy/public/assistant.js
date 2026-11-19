@@ -203,6 +203,12 @@
   .ask-head button:hover, .ask-head button:focus-visible { color: var(--ink, #e6edf3);
     background: color-mix(in srgb, var(--ink, #e6edf3) 8%, transparent); }
   .ask-head .ask-x { font-size: 18px; line-height: 1; }
+  /* Clear: the broom and the word as one outlined unit, so it is easy to see. A display rule would beat the
+     hidden attribute's own display:none, so [hidden] is restated. */
+  .ask-head .ask-clear { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.6rem 0 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--ink, #e6edf3) 22%, transparent); border-radius: 999px; }
+  .ask-head .ask-clear[hidden] { display: none; }
+  .ask-head .ask-clear .ask-broom { flex: 0 0 auto; }
 
   .ask-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding: 0.9rem 0.95rem 0.4rem; display: flex; flex-direction: column; gap: 0.9rem; }
@@ -411,7 +417,13 @@
   panel.hidden = true;
   panel.innerHTML =
     '<div class="ask-head"><span class="ask-title" id="ask-title">' + T("Ask me", "Tanya") + '</span>' +
-    '<button type="button" class="ask-clear" hidden>' + T("Clear", "Hapus") + '</button>' +
+    // THE BROOM AND THE WORD ARE ONE BUTTON (the owner, 20 November 2026: "add broom icon next to 'clear' (both
+    // as one unit) ... so people notice easily"). The icon is decoration; the word stays the button's name.
+    '<button type="button" class="ask-clear" hidden>' +
+      '<svg class="ask-broom" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M20 4l-7.5 7.5"/><path d="M10 9l5 5-3 6-8-8z"/><path d="M6.7 14.7l1.8-1.8M9.3 17.3l1.8-1.8"/></svg>' +
+      '<span>' + T("Clear", "Hapus") + '</span></button>' +
     '<button type="button" class="ask-x" aria-label="' + T("Close", "Tutup") + '">&times;</button></div>' +
     '<div class="ask-log" aria-live="polite" aria-relevant="additions"></div>' +
     '<p class="ask-closed" role="status" hidden></p>' +
