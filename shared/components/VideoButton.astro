@@ -50,6 +50,10 @@ const len = (() => {
           f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           f.allowFullscreen = true;
           f.referrerPolicy = "strict-origin-when-cross-origin";
+          // The player takes focus when it loads, and a key pressed inside it never reaches this page, so Escape
+          // stopped closing the overlay (found on staging, 20 November 2026). Focus goes back to the close button
+          // once the player has loaded; after a reader clicks into the video, the button and the dimmed area close it.
+          f.addEventListener("load", () => { if (dlg.open) dlg.querySelector(".vdlg-x").focus(); }, { once: true });
           frame.replaceChildren(f);
           dlg.showModal();
           dlg.querySelector(".vdlg-x").focus();
@@ -83,7 +87,9 @@ const len = (() => {
   .vbtn-icon svg { margin-left: 2px; }
   .vbtn-len { font-weight: 400; opacity: 0.85; }
 
-  .vdlg { padding: 0; border: 0; background: transparent; width: min(1100px, 94vw); max-width: none; overflow: visible; }
+  /* as wide as fits, but never taller than the screen: a 16:9 frame plus the close button and the note */
+  .vdlg { padding: 0; border: 0; background: transparent; width: min(1100px, 94vw, calc((100vh - 9rem) * 16 / 9));
+    max-width: none; overflow: visible; }
   .vdlg::backdrop { background: rgba(4, 6, 10, 0.84); }
   .vdlg-box { position: relative; padding-top: 48px; }
   .vdlg-x {
