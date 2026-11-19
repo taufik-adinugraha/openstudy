@@ -187,6 +187,8 @@ const GR10_RULE = `Java ${O.season}: the first time each regency's start of the 
 const CYF = F24.crop_year_change != null ? pct(-F24.crop_year_change, 1) : null;
 const RESTUP = F24.rest_of_crop_year_made_up_share != null ? aboutFrac(F24.rest_of_crop_year_made_up_share) : null;
 const WEEK_LATER = `${g2.median_shift_weeks < 1.5 ? "about a week" : `about ${fix(g2.median_shift_weeks, 1)} weeks`} later, short of the ${word(th("G-K2").weeks_late)} weeks the check required`;
+// NOAA's latest chance that October–December passes every El Niño since 1950, dated as the fact is
+const NOAA_ODDS = F("noaa_historic") ? `on ${said(F("noaa_historic").source_date)} NOAA put about a ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
 // ── the short answers: the questions people ask, answered as on the main page ───────────────────────────────────
 const STRONG_SHORT = cap([
   EW?.record ? `on NOAA's traditional weekly index, this El Niño set a record in ${ymS(EW.peak.d)}` : "",
@@ -196,7 +198,7 @@ const ANSWERS = [
   { q: "Will the harvest shrink, or arrive late?", href: "#harvest", a: `Partly later, partly less, if this season follows the last one: in ${F24.season + 1} the main harvest came ${WEEK_LATER || "later"}${RESTUP ? `, and the rest of the crop year made up only ${RESTUP} of the January–April shortfall` : ""}.` },
   (EW?.record || rank) && { q: "Is this El Niño the strongest ever?", href: "#strength", a: [
     EW?.record ? `On NOAA's traditional weekly index, it set a record: ${sg(EW.peak.v, 1)}\u00a0°C in the week centred on ${said(EW.peak.d)}, the highest since that weekly record began in ${EW.first.slice(0, 4)}.` : "",
-    rank ? `On NOAA's official index, ${rank === 1 ? "yes" : "not yet"}: July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}${rank > 1 && NOAA_83 ? `, and ${NOAA_83}` : ""}.` : "",
+    rank ? `On NOAA's official index, ${rank === 1 ? "yes" : "not yet"}: July–September 2026 was ${rank === 1 ? "the highest" : `the ${ORD[rank]}-highest`} since ${ES.relative_jas_first}${rank > 1 && ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}${rank > 1 && NOAA_ODDS ? `, and ${NOAA_ODDS}` : ""}.` : "",
   ].filter(Boolean).join(" ") },
   F("bmkg_when") && { q: "When will the rains come?", href: "#rains", a: `Late. BMKG, Indonesia's weather agency, expects most of the country to enter the rainy season in November or December 2026 (BMKG, ${said(F("bmkg_when").source_date)})`
     + (F("bmkg_begun") ? `; by ${said(F("bmkg_begun").as_of)} only ${V("bmkg_begun", "zones")} of its ${n(V("bmkg_699", "zones"))} season zones had entered it, and on Java only a small part of Bogor (BMKG, ${said(F("bmkg_begun").source_date)}).` : ".")
