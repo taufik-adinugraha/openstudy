@@ -1,0 +1,73 @@
+---
+// One study's video, embedded from YouTube only when the reader asks for it (the owner, 19 November 2026: "i'll upload
+// video to youtube, the web should embed it").
+//
+// Nothing is loaded from YouTube until the reader presses play: no script, no cookie, no thumbnail. The picture is a
+// frame of our own video, served by this site from the study's public folder (video-poster.jpg). Pressing play puts
+// YouTube's privacy-enhanced player (youtube-nocookie.com) in its place. A study whose entry in shared/videos.json has
+// no YouTube id renders nothing, so the component can sit on a page before the video is uploaded.
+import VIDEOS from "../videos.json";
+
+interface Props { slug: string }
+const { slug } = Astro.props;
+const v = (VIDEOS as Record<string, { youtube?: string; title?: string; length?: string }>)[slug];
+const id = typeof v?.youtube === "string" && /^[A-Za-z0-9_-]{11}$/.test(v.youtube) ? v.youtube : null;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const title = v?.title ?? "";
+const length = v?.length ? `, ${v.length}` : "";
+---
+{id && (
+  <section class="vid col" aria-labelledby="vid-h">
+    <h2 id="vid-h" class="vid-h">Prefer to watch? <span>The video{length}</span></h2>
+    <div class="vid-frame">
+      <button type="button" class="vid-play" data-yt={id} data-title={title}
+              aria-label={`Play the video “${title}”${length}. This loads YouTube’s player.`}>
+        <img src={`${base}/video-poster.jpg`} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+        <span class="vid-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+      </button>
+    </div>
+    <p class="vid-note">It plays on YouTube, with captions. Nothing loads from YouTube until you press play.
+      <a href={`https://www.youtube.com/watch?v=${id}`} rel="noopener">Watch it on YouTube</a></p>
+    <script is:inline>
+      document.querySelectorAll(".vid-play").forEach((b) => b.addEventListener("click", () => {
+        const f = document.createElement("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&cc_load_policy=1";
+        f.title = b.dataset.title;
+        f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        f.allowFullscreen = true;
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        b.replaceWith(f);
+        f.focus();
+      }, { once: true }));
+    </script>
+  </section>
+)}
+
+<style>
+  .vid { margin: 2.75rem auto 2.25rem; }
+  .vid-h { font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: 0 0 0.8rem; letter-spacing: 0; }
+  .vid-h span { color: var(--ink-muted); font-weight: 400; }
+  .vid-frame {
+    position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+    background: var(--surface-raised); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  }
+  .vid-frame :global(iframe), .vid-play {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; margin: 0;
+  }
+  .vid-play { display: block; cursor: pointer; background: none; }
+  .vid-play img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s ease, filter 0.45s ease; }
+  .vid-play:hover img { transform: scale(1.02); filter: brightness(1.08); }
+  .vid-btn {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s ease;
+  }
+  .vid-btn svg { margin-left: 4px; }
+  .vid-play:hover .vid-btn, .vid-play:focus-visible .vid-btn { transform: translate(-50%, -50%) scale(1.08); }
+  .vid-play:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .vid-note { font-size: 0.85rem; color: var(--ink-muted); margin: 0.65rem 0 0; }
+  .vid-note a { color: var(--accent); }
+  @media (max-width: 640px) { .vid-btn { width: 60px; height: 60px; } }
+  @media (prefers-reduced-motion: reduce) { .vid-play img, .vid-btn { transition: none; } }
+</style>

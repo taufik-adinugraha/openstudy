@@ -14,6 +14,7 @@
 // shown. BMKG's figures appear only that way, in BMKG's words with their dates. What a result allows the page to say is
 // fixed in lib/claims.js. Nothing here is typed.
 import "../styles/tokens.css";
+import VideoEmbed from "../../../../../shared/components/VideoEmbed.astro";
 import "../styles/case.css";
 import "../styles/main.css";
 import { readFileSync } from "node:fs";
@@ -391,6 +392,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
       <div class="kpis" role="list" aria-label="The findings in figures">
         {KPI.map((k) => <a class="kpi" role="listitem" href={k.href}><em>{k.e}</em><b>{k.b}</b><span>{k.s}</span></a>)}
       </div>
+
+      <VideoEmbed slug="elnino" />
 
       <nav class="secnav" aria-label="Sections of this page">
         <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={`#${id}`} data-sec={id}>{label}</a>)}</div>
