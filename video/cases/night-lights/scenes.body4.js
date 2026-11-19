@@ -46,7 +46,7 @@
     H.light(H.first(n), word("harm.3", "die", -0.2), 0.03);
     hero(m, LX, 120, "about " + n + "%", { sub: "of the insects drawn to a lamp die before morning (a rough estimate)", size: 84, color: "hot", w: 680 }, word("harm.3", "33", -0.4), null);
     say(g, LX, 720, "Each moth: 1% of the insects at a lamp; bright: the ones that die", "u-key", "start", t0 + 0.6);
-    src(t0, t1, "Insects: Owens et al. (2020) · illustration");
+    src(t0, t1, "Insects: Owens et al. (2020), from earlier work, among it Eisenbeis (2006) · illustration");
   }
   {
     // two meadows at night, one under a street lamp: 62% fewer visits from the moths and other night-flying pollinators
@@ -163,8 +163,8 @@
     on(sc, word("rules.4", "3.8-metre", 0.4), null, { in: 0.5 });
     say(g, CX, cb + 34, "the mirror", "tick-s", "middle", word("rules.4", "3.8-metre", 0.6));
     say(g, cx0 + cw / 2, cb + 34, "a car, for scale", "tick-s", "middle", word("rules.4", "3.8-metre", 0.6));
-    gloss(m, "A dark-sky park", "an area where outdoor lights are limited, to keep the sky dark: planned here since " + F("timau_park").match(/\d{4}/)[0], LX, 530, tP, null, { w: 640 });
-    src(t0, t1, "ITB; CNN Indonesia; detikInet, 12 November 2019; Wibowo (2025), in BRIN's book · illustration");
+    gloss(m, "A dark-sky park", "an area where outdoor lights are limited, to keep the sky dark: announced here in " + F("timau_park").match(/\d{4}/)[0] + ", still a plan", LX, 530, tP, null, { w: 640 });
+    src(t0, t1, "ITB; CNN Indonesia; Cabinet Secretariat, 10 July 2018; detikInet, 12 November 2019; Wibowo (2025), in BRIN's book · illustration");
   }
   {
     // other countries write rules into law: Slovenia, France, Chile, pinned on the real Earth

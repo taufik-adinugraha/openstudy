@@ -78,7 +78,7 @@ def cues(cue, series):
     cue("rumble", "strength.6:takes", 0.1, 0.06, ln=1.0, fout=0.4)    # the warming taken out: the sea against the whole tropics
     cue("whoosh", "strength.7:yet", 0.0, 0.1)             # the studio, once the sea has rested
     rise("strength.7:yet", 0.4, 1.0)                       # the column and its glass
-    count("strength.7:83", -0.3, 1.1)                      # NOAA's chance, beside the line at +2.5
+    count("strength.7:60", -0.3, 1.1)                      # NOAA's chance, beside the line at +2.5
     cue("whoosh", "strength.8", -0.4, 0.1)                 # to the Indian Ocean
     cue("blip", "strength.8:Sumatra", -0.2, 0.12)
     cue("blip", "strength.8:positive", -0.2, 0.12)

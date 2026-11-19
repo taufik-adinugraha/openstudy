@@ -103,7 +103,7 @@ s.claim(s.f("nino_wk_v") > s.f("nino_prev_v") and str(s.f("nino_prev_d")).starts
 s.claim(s.f("roni_2026") < s.f("roni_1997"), "2026 is no longer behind 1997 on NOAA's official index")
 s.claim("strong" in str(s.f("strong_text")), "NOAA no longer calls 2026's El Niño strong")
 s.claim("blankets of smoke for weeks" in str(s.f("impact_text")) and "millions of people" in str(s.f("impact_text")), "NASA's smoke wording changed")
-s.claim("weeks or even months" in str(s.f("smoulder_text")), "the smouldering wording changed")
+s.claim("weeks and even months" in str(s.f("smoulder_text")), "the smouldering wording changed")   # the corrected record (source audit, 19 Nov 2026) says "weeks and even months", from one paper; peat.5 is not re-recorded (proposed to the owner)
 s.claim("more than 0.4 metres below" in str(s.f("wt_text")) and "2014" in str(s.f("wt_text")), "the water-table rule's wording changed")
 s.claim(s.f("an1_n") == 15 and round(s.f("an1_rho"), 2) == 0.90, "the forecasts' score or the number of seasons changed")
 s.claim(s.f("an1_2012_pred") == 6 and s.f("an1_2012_out") == 3, "2012 is no longer ranked sixth, or no longer the third-worst")
@@ -139,7 +139,7 @@ s.claim("at least" in str(s.f("cost_text")), "the World Bank's 'at least' change
 s.claim("too wet" in str(s.f("wet_text")), "NASA's 'too wet' wording changed")
 s.claim(s.f("reforecast_to") == 2016, "the forecasts' live start changed")
 s.claim("bans opening new land on peat" in str(s.f("pp57_text")) and "digging drains" in str(s.f("pp57_text")), "PP 57/2016's wording changed")
-s.claim("halt to new permits" in str(s.f("inpres519_text")) and "peatland" in str(s.f("inpres519_text")), "the permit halt's wording changed")
+s.claim("new permits" in str(s.f("inpres519_text")) and "into a halt" in str(s.f("inpres519_text")) and "peatland" in str(s.f("inpres519_text")), "the permit halt's wording changed")   # corrected record: the 2011 postponement turned into a halt in 2019; stop.2 ("no new permits") still holds
 s.claim("10–15% of the original woody biomass" in str(s.f("woody_text")) and "centuries after repeated fire" in str(s.f("woody_text")), "the regrowth study's wording changed")
 s.claim(0.27 < s.f("reburn_share") < 0.29, "the re-burned share is no longer about 28 percent")
 s.claim("fewer of them" in str(s.f("hidden_text")), "NASA's note on hidden fires changed")
@@ -194,7 +194,7 @@ s.chapter("peat", "Why peat burns", screen=(
     "A cut-away of peat: dark layers under a swamp forest, the water line high. A canal cuts in, the water drops, a red glow creeps underground. The study's peat squares light up. "
     "Seven equal blocks of land, one of them dark peat. A hundred sparks fall one by one: about half land on the single peat block, the rest scatter across the other six, and a counter on each side shows it. A ruler at 0.4 m, at knee height. In short card."), lines=[
     ("Why does Indonesia's fire burn so hard, and for so long? Much of it burns on peat.", 0.9),
-    ("Peat is soil made of dead plants that never rotted, because they lay under water.", 1.2),
+    ("Peat is soil made of dead plants that only partly rotted and built up in swamps.", 1.2),
     f"Peat covers only {pnum('peat_land_lo')} to {pct('peat_land_hi')} of the land in this study. Picture the land as seven equal pieces: one of them is about the size of all its peat.",
     (f"Now drop every fire detection since 2012 onto those seven pieces. {pnum('peat_det_lo').capitalize()} to {pct('peat_det_hi')} land on that one piece of peat. The other six pieces share the rest.", 0.6),
     ("Normally, peat is too wet for fire to spread underground. But canals dug to drain it for planting lower the water, and dry peat can burn underground, out of sight, for weeks or even months.", 1.6),

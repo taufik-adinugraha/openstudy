@@ -22,21 +22,21 @@ Chapter runs 0:00.0 to 1:10.9.
 
 ## 2. How strong is this El Niño?
 
-*On screen:* The globe over the Pacific, the measured warmth fading in, rain clouds drifting away from Indonesia; the Niño 3.4 box; counts for the weekly index (+3.4 °C, then 2015's +3.0 °C as its week crossfades in). The studio: four columns of light on NOAA's official index, July to September, then August to October. December 1997's sea against October 2026's: warm water everywhere. One column for July to September 2026, the traditional index as glass, the official as solid; the glass sinks as the official index takes the warming out; NOAA's +2.5 °C line and its 83%. The Indian Ocean: the Dipole's two boxes. In short over the turning Earth.
+*On screen:* The globe over the Pacific, the measured warmth fading in, rain clouds drifting away from Indonesia; the Niño 3.4 box; counts for the weekly index (+3.4 °C, the week centred on 28 October 2026, then 2015's +3.0 °C as its week crossfades in). The studio: four columns of light on NOAA's official index, July to September, then August to October. December 1997's sea against October 2026's: warm water everywhere. One column for July to September 2026, the traditional index as glass, the official as solid; the glass sinks as the official index takes the warming out; NOAA's +2.5 °C line and its about 60% (12 November 2026). The Bureau's positive Dipole, under way on 19 November 2026. The Indian Ocean: the Dipole's two boxes. In short over the turning Earth.
 
 | Line | At | Narration |
 | --- | ---: | --- |
 | strength.1 | 1:13.7 | How strong is this El Niño? First, what it is: a warming of the sea surface in the middle of the Pacific, along the equator. It comes every few years, and it moves rain away from Indonesia. |
 | strength.2 | 1:27.2 | It is measured in one patch of that ocean, called Niño 3.4. NOAA, the American agency that tracks El Niño, reads it in two ways. |
-| strength.3 | 1:37.6 | On the traditional weekly index, the patch read 3.4 degrees above normal in the weeks centred on 21 and 28 October 2026: the highest since that weekly record began, in 1981. The previous high was 3.0, in November 2015. |
-| strength.4 | 1:56.1 | On NOAA's official index, July to September 2026 stood at 1.69 degrees. Since 1950, only 1997 stood higher at that point, at 1.84. 2015 and 2023 were lower. |
-| strength.5 | 2:13.1 | By August to October it stood at 1.97: still behind 1997's 2.07. |
-| strength.6 | 2:20.9 | Why do they disagree? The whole tropical ocean has grown warmer. The traditional index counts that warming as El Niño. The official one, a relative index since February 2026, takes it out. *(pays off: strongest)* |
-| strength.7 | 2:36.2 | On the official index, then, not yet. But on 8 October 2026, NOAA gave an 83 percent chance that October to December would pass every El Niño since 1950. |
-| strength.8 | 2:50.3 | The Indian Ocean matters too. When the sea off Sumatra and Java turns cool, called a positive Indian Ocean Dipole, Indonesia tends to be drier. On 22 October 2026, Australia's weather bureau expected one to develop. |
-| strength.9 | 3:08.5 | In short: on NOAA's traditional weekly index, the highest reading since 1981. On its official index, second only to 1997 for July to September, and NOAA gives an 83 percent chance that October to December passes every El Niño since 1950. |
+| strength.3 | 1:37.6 | On the traditional weekly index, the patch read 3.4 degrees above normal in the week centred on 28 October 2026: the highest since that weekly record began, in 1981. The previous high was 3.0, in November 2015. |
+| strength.4 | 1:54.6 | On NOAA's official index, July to September 2026 stood at 1.69 degrees. Since 1950, only 1997 stood higher at that point, at 1.84. 2015 and 2023 were lower. |
+| strength.5 | 2:11.6 | By August to October it stood at 1.97: still behind 1997's 2.07. |
+| strength.6 | 2:19.5 | Why do they disagree? The whole tropical ocean has grown warmer. The traditional index counts that warming as El Niño. The official one, a relative index since February 2026, takes it out. *(pays off: strongest)* |
+| strength.7 | 2:34.8 | On the official index, then, not yet. But on 12 November 2026, NOAA gave about a 60 percent chance that October to December would pass every El Niño since 1950. |
+| strength.8 | 2:48.0 | The Indian Ocean matters too. When the sea off Sumatra and Java turns cool, called a positive Indian Ocean Dipole, Indonesia tends to be drier. On 19 November 2026, Australia's weather bureau said one was underway. |
+| strength.9 | 3:05.8 | In short: on NOAA's traditional weekly index, the highest reading since 1981. On its official index, second only to 1997 for July to September, and NOAA gives about a 60 percent chance that October to December passes every El Niño since 1950. |
 
-Chapter runs 1:10.9 to 3:30.3.
+Chapter runs 1:10.9 to 3:26.2.
 
 ## 3. From the Pacific to the paddy
 
@@ -44,15 +44,15 @@ Chapter runs 1:10.9 to 3:30.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| reach.1 | 3:33.1 | Back to the Pacific: how does its warmth reach a rice field on Java? |
-| reach.2 | 3:38.2 | Normally, air rises and rains over the warm sea around Indonesia. In an El Niño year, the warm water and the rising air drift east, and Indonesia dries. |
-| reach.3 | 3:51.5 | For rice, the start of the rains is what matters: planting waits for it, and the harvest waits for the planting. El Niño can delay the rains by as much as two months. |
-| reach.4 | 4:02.7 | BMKG, Indonesia's weather agency, dates the start with a rule: the first ten-day stretch, called a dasarian, with at least 50 millimetres of rain, followed by two more. |
-| reach.5 | 4:15.5 | With that rule and rain measured by satellite, this study dated the start of the rains in Java's 96 rice regencies, its districts, for 45 seasons since 1981. |
-| reach.6 | 4:28.4 | The warmer the Pacific in July to September, the later the rains, in nearly every one of the 96 regencies. Across Java, each degree more on NOAA's traditional index meant rains about 25 days later. |
-| reach.7 | 4:44.2 | In short: the warmer the Pacific in July to September, the later Java's rains, in nearly every one of its 96 rice regencies: about 25 days for each degree. |
+| reach.1 | 3:29.0 | Back to the Pacific: how does its warmth reach a rice field on Java? |
+| reach.2 | 3:34.1 | Normally, air rises and rains over the warm sea around Indonesia. In an El Niño year, the warm water and the rising air drift east, and Indonesia dries. |
+| reach.3 | 3:47.4 | For rice, the start of the rains is what matters: planting waits for it, and the harvest waits for the planting. El Niño can delay the rains by as much as two months. |
+| reach.4 | 3:58.6 | BMKG, Indonesia's weather agency, dates the start with a rule: the first ten-day stretch, called a dasarian, with at least 50 millimetres of rain, followed by two more. |
+| reach.5 | 4:11.3 | With that rule and rain measured by satellite, this study dated the start of the rains in Java's 96 rice regencies, its districts, for 45 seasons since 1981. |
+| reach.6 | 4:24.3 | The warmer the Pacific in July to September, the later the rains, in nearly every one of the 96 regencies. Across Java, each degree more on NOAA's traditional index meant rains about 25 days later. |
+| reach.7 | 4:40.1 | In short: the warmer the Pacific in July to September, the later Java's rains, in nearly every one of its 96 rice regencies: about 25 days for each degree. |
 
-Chapter runs 3:30.3 to 4:58.5.
+Chapter runs 3:26.2 to 4:54.4.
 
 ## 4. Less rice, or later rice?
 
@@ -60,17 +60,17 @@ Chapter runs 3:30.3 to 4:58.5.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| harvest.1 | 5:01.3 | Does late rain mean less rice, or later rice? |
-| harvest.2 | 5:05.5 | Partly later, partly less. BPS, Indonesia's statistics agency, counts the harvest every month. In 2024, after the late rains of 2023, January to April fell by 14.75 percent: about 3.3 million tonnes of grain. Over the calendar year the fall was only 1.55 percent; over the crop year, October to September, it was 4.9 percent. |
-| harvest.3 | 5:35.0 | In 2020, after the late rains of 2019, January to April fell by 15.9 percent, and the year was flat. |
-| harvest.4 | 5:43.9 | So where did the rice go? Some of it came later. In most years, March brings the biggest harvest. In 2020 and 2024, April did, with more than one and a half times March's harvest. But the study's own check found the main harvest only about a week later, short of the two weeks it required, and over the crop year only about a fifth of the January to April fall was made up. *(pays off: where)* |
-| harvest.5 | 6:11.7 | Late can also mean less. In 1997 and 1998, under the only El Niño that stood higher than this one on the official index, the late rains left fields unplanted. Over 90 percent of the fall in rice came from them. |
-| harvest.6 | 6:28.0 | This season's first dry month came in short: September 2026's harvest was 4.88 million tonnes, 18 percent below September 2025. |
-| harvest.7 | 6:39.4 | For the 2027 harvest, after this season's rains, there is no forecast: tested on past years, the study's own did worse than a simple three-year average. As a scenario, if January to April fell as in 2024, it would bring about 20.8 million tonnes of unhusked rice, against about 24.4 million in 2026. |
-| harvest.8 | 7:05.1 | Two tests were set before this season. Will April 2027 beat March? And if January to April 2027 brings less rice than in 2025, will May to December bring back at least half of the gap? The answers are due around June 2027 and February 2028. Both depend on this season's rains. |
-| harvest.9 | 7:30.2 | In short: after the last two late seasons the rice came partly later, partly less, and two tests set before this season will say what 2027 does. |
+| harvest.1 | 4:57.2 | Does late rain mean less rice, or later rice? |
+| harvest.2 | 5:01.4 | Partly later, partly less. BPS, Indonesia's statistics agency, counts the harvest every month. In 2024, after the late rains of 2023, January to April fell by 14.75 percent: about 3.3 million tonnes of grain. Over the calendar year the fall was only 1.55 percent; over the crop year, October to September, it was 4.9 percent. |
+| harvest.3 | 5:30.9 | In 2020, after the late rains of 2019, January to April fell by 15.9 percent, and the year was flat. |
+| harvest.4 | 5:39.8 | So where did the rice go? Some of it came later. In most years, March brings the biggest harvest. In 2020 and 2024, April did, with more than one and a half times March's harvest. But the study's own check found the main harvest only about a week later, short of the two weeks it required, and over the crop year only about a fifth of the January to April fall was made up. *(pays off: where)* |
+| harvest.5 | 6:07.6 | Late can also mean less. In 1997 and 1998, under the only El Niño that stood higher than this one on the official index, the late rains meant less rice was planted, as farmers switched to other crops. In April 1998, the UN's food agencies expected that to cause over 90 percent of that year's fall in rice. |
+| harvest.6 | 6:31.0 | This season's first dry month came in short: September 2026's harvest was 4.88 million tonnes, 18 percent below September 2025. |
+| harvest.7 | 6:42.4 | For the 2027 harvest, after this season's rains, there is no forecast: tested on past years, the study's own did worse than a simple three-year average. As a scenario, if January to April fell as in 2024, it would bring about 20.8 million tonnes of unhusked rice, against about 24.4 million in 2026. |
+| harvest.8 | 7:08.1 | Two tests were set before this season. Will April 2027 beat March? And if January to April 2027 brings less rice than in 2025, will May to December bring back at least half of the gap? The answers are due around June 2027 and February 2028. Both depend on this season's rains. |
+| harvest.9 | 7:33.2 | In short: after the last two late seasons the rice came partly later, partly less, and two tests set before this season will say what 2027 does. |
 
-Chapter runs 4:58.5 to 7:43.3.
+Chapter runs 4:54.4 to 7:46.3.
 
 ## 5. When will the rain come?
 
@@ -78,14 +78,14 @@ Chapter runs 4:58.5 to 7:43.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| rains.1 | 7:46.1 | So when will the rains reach your regency? |
-| rains.2 | 7:49.1 | BMKG forecasts by season zone, an area with a clear rainy and dry season; a regency can hold several zones. On 22 September 2026, it expected late rains in 529 of its 699 zones. |
-| rains.3 | 8:05.5 | On 2 October 2026, it expected most of the country to get its rains in November or December. By 31 October 2026, only 59 zones had entered the rainy season. On Java, only a small part of Bogor. |
-| rains.4 | 8:22.1 | The study's own outlook for Java's 96 rice regencies, issued on 25 September 2026, puts the typical one's rains about 52 days late: about seven weeks, so rains usually due around 10 November would come around 1 January. |
-| rains.5 | 8:41.4 | That is later than in any season since 1981, past everything the outlook was built from. So it is a test, not a forecast, and not BMKG's: it will be checked against the real rains by 30 April 2027. |
-| rains.6 | 8:58.7 | In short: late across most of the country, and on Java about seven weeks late if the outlook holds. It is a test, not a forecast. |
+| rains.1 | 7:49.1 | So when will the rains reach your regency? |
+| rains.2 | 7:52.1 | BMKG forecasts by season zone, an area with a clear rainy and dry season; a regency can hold several zones. On 22 September 2026, it expected late rains in 529 of its 699 zones. |
+| rains.3 | 8:08.5 | On 2 October 2026, it expected most of the country to get its rains in November or December. By 31 October 2026, only 59 zones had entered the rainy season. On Java, only a small part of Bogor. |
+| rains.4 | 8:25.1 | The study's own outlook for Java's 96 rice regencies, issued on 25 September 2026, puts the typical one's rains about 52 days late: about seven weeks, so rains usually due around 10 November would come around 1 January. |
+| rains.5 | 8:44.4 | That is later than in any season since 1981, past everything the outlook was built from. So it is a test, not a forecast, and not BMKG's: it will be checked against the real rains by 30 April 2027. |
+| rains.6 | 9:01.7 | In short: late across most of the country, and on Java about seven weeks late if the outlook holds. It is a test, not a forecast. |
 
-Chapter runs 7:43.3 to 9:11.4.
+Chapter runs 7:46.3 to 9:14.4.
 
 ## 6. Will rice cost more?
 
@@ -93,13 +93,13 @@ Chapter runs 7:43.3 to 9:11.4.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| prices.1 | 9:14.2 | Meanwhile, will rice cost more? |
-| prices.2 | 9:16.8 | At the mill, it already did: in September 2026, premium rice cost 10.5 percent more than a year earlier, and medium rice 4.7 percent more. That means a 10-kilogram bag of premium rice cost about 14,500 rupiah more than a year before. |
-| prices.3 | 9:37.3 | Rice got dearer abroad too: world rice cost 29 percent more in dollars than a year earlier. Yet before shipping and duty, it cost only about 57 percent of Indonesia's wholesale price. |
-| prices.4 | 9:52.1 | How much of a rise comes from abroad? The study tried to split it, and the split did not hold. So it cannot be told. |
-| prices.5 | 10:02.3 | In short: rice already costs more at the mill, and how much of that comes from abroad cannot be told. |
+| prices.1 | 9:17.2 | Meanwhile, will rice cost more? |
+| prices.2 | 9:19.8 | At the mill, it already did: in September 2026, premium rice cost 10.5 percent more than a year earlier, and medium rice 4.7 percent more. That means a 10-kilogram bag of premium rice cost about 14,500 rupiah more than a year before. |
+| prices.3 | 9:40.3 | Rice got dearer abroad too: world rice cost 29 percent more in dollars than a year earlier. Yet before shipping and duty, it cost only about 57 percent of Indonesia's wholesale price. |
+| prices.4 | 9:55.1 | How much of a rise comes from abroad? The study tried to split it, and the split did not hold. So it cannot be told. |
+| prices.5 | 10:05.3 | In short: rice already costs more at the mill, and how much of that comes from abroad cannot be told. |
 
-Chapter runs 9:11.4 to 10:11.2.
+Chapter runs 9:14.4 to 10:14.2.
 
 ## 7. Reserves, imports and pumps
 
@@ -107,31 +107,31 @@ Chapter runs 9:11.4 to 10:11.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| buffers.1 | 10:14.0 | Can the government soften the blow? Nobody can say yet. But it went into this season with far more rice. |
-| buffers.2 | 10:21.8 | In late September 2023, Bulog, the state food company, held 1.7 million tonnes. In early October 2026, it held about 4.5 million: more than two and a half times as much. In June 2026 the agriculture minister said the rice in stock would last until May 2027. |
-| buffers.3 | 10:43.7 | Imports jumped last time: 3.06 million tonnes in 2023 and 4.52 million in 2024. The government says no rice for eating will be imported in 2026. |
-| buffers.4 | 10:58.5 | The agriculture ministry reports 27,548 water pumps handed out in 2024 to irrigate fields, and the President's staff office found some in highlands with almost no rice fields. |
-| buffers.5 | 11:11.6 | Where they all went has not been made public, so whether they helped may never be checked. Whether the reserves softened prices will be checked once this season is over. |
-| buffers.6 | 11:23.4 | In short: far more rice in store than last time; whether it softens prices is checked once the season is over, and whether the pumps helped may never be. |
+| buffers.1 | 10:17.0 | Can the government soften the blow? Nobody can say yet. But it went into this season with far more rice. |
+| buffers.2 | 10:24.8 | In late September 2023, Bulog, the state food company, held 1.7 million tonnes. In early October 2026, it held about 4.5 million: more than two and a half times as much. In June 2026 the agriculture minister said the rice in stock would last until May 2027. |
+| buffers.3 | 10:46.7 | Imports jumped last time: 3.06 million tonnes in 2023 and 4.52 million in 2024. The government says no rice for eating will be imported in 2026. |
+| buffers.4 | 11:01.5 | The agriculture ministry reports 27,548 water pumps handed out in 2024 to irrigate fields, and the President's staff office found some in highlands with almost no rice fields. |
+| buffers.5 | 11:14.6 | Where they all went has not been made public, so whether they helped may never be checked. Whether the reserves softened prices will be checked once this season is over. |
+| buffers.6 | 11:26.5 | In short: far more rice in store than last time; whether it softens prices is checked once the season is over, and whether the pumps helped may never be. |
 
-Chapter runs 10:11.2 to 11:38.7.
+Chapter runs 10:14.2 to 11:41.7.
 
 ## 8. Who loses?
 
-*On screen:* Indonesia in relief: rain-fed fields as 41 of a hundred blocks; Java's six provinces coral against the rest; farmers' terms of trade through 2024 over that year's monthly harvest; two hundreds of blocks for the farm families who buy more rice than they sell (65% and 90%, 2003 census). In short over the map.
+*On screen:* Indonesia in relief: rain-fed fields as 41 of a hundred blocks; Java's six provinces coral against the rest; farmers' terms of trade through 2024 over that year's monthly harvest; two hundreds of blocks for the farm families who buy more rice than they sell (65% and 90%, a 2005 household survey). In short over the map.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| who.1 | 11:41.5 | Who loses when the rains come late? |
-| who.2 | 11:44.0 | Rain-fed fields, with no irrigation, can be planted only once the rain has soaked the soil, so they wait longest. They are 41 percent of Indonesia's rice fields. |
-| who.3 | 11:55.6 | In 2024, the loss was on Java: its harvest fell 4.5 percent, while the rest of Indonesia's grew 2.2 percent. But provinces that rely more on rain, whose fields wait longest, showed no clear sign of losing more from January to April. |
-| who.4 | 12:12.3 | Now, the simple reasons many farm families do not gain when rice gets dearer. First, a higher price helps only if there is rice to sell. *(pays off: farmers)* |
-| who.5 | 12:22.2 | Farmers' prices, against their costs, peaked in February 2024, when only about 2.4 million tonnes were harvested, and fell once the late harvest came in. |
-| who.6 | 12:34.0 | Second, many farm families buy more rice than they sell. In the last count, the 2003 farm census, about 65 percent of those with land did, and almost 90 percent of those without. |
-| who.7 | 12:46.1 | For them, dearer rice is a cost, not a gain. |
-| who.8 | 12:51.2 | In short: last time the loss fell on Java, and for the many farm families who buy more rice than they sell, dearer rice is a cost, not a gain. |
+| who.1 | 11:44.5 | Who loses when the rains come late? |
+| who.2 | 11:47.0 | Rain-fed fields, with no irrigation, can be planted only once the rain has soaked the soil, so they wait longest. They are 41 percent of Indonesia's rice fields. |
+| who.3 | 11:58.6 | In 2024, the loss was on Java: its harvest fell 4.5 percent, while the rest of Indonesia's grew 2.2 percent. But provinces that rely more on rain, whose fields wait longest, showed no clear sign of losing more from January to April. |
+| who.4 | 12:15.3 | Now, the simple reasons many farm families do not gain when rice gets dearer. First, a higher price helps only if there is rice to sell. *(pays off: farmers)* |
+| who.5 | 12:25.2 | Farmers' prices, against their costs, peaked in February 2024, when only about 2.4 million tonnes were harvested, and fell once the late harvest came in. |
+| who.6 | 12:37.0 | Second, many farm families buy more rice than they sell. In a 2005 national household survey, about 65 percent of those with land did, and almost 90 percent of those without. |
+| who.7 | 12:50.2 | For them, dearer rice is a cost, not a gain. |
+| who.8 | 12:55.2 | In short: last time the loss fell on Java, and for the many farm families who buy more rice than they sell, dearer rice is a cost, not a gain. |
 
-Chapter runs 11:38.7 to 13:04.3.
+Chapter runs 11:41.7 to 13:08.3.
 
 ## 9. Watching from space
 
@@ -139,14 +139,14 @@ Chapter runs 11:38.7 to 13:04.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| space.1 | 13:07.1 | Can satellites watch a late season unfold? |
-| space.2 | 13:10.7 | The rain, yes, month by month. The crop is harder: from December to March, only 7 percent of ordinary satellite pictures over six of Java's rice regencies were clear enough to use. |
-| space.3 | 13:24.7 | Radar sees through cloud, and elsewhere in Asia it has mapped rice with 85 to 95 percent accuracy. The study's own radar found only 25 to 35 percent of the rice area BPS counted. |
-| space.4 | 13:39.6 | Three reasons stand out. Its 100-metre cells, the squares of its map, each held many small fields planted on different days. One of the two Sentinel-1 radar satellites was lost in December 2021, so each place was seen half as often. And it had no examples from the ground. |
-| space.5 | 14:01.4 | Field-sized cells, ground examples and newer satellites would help. Even then, a satellite sees area and timing, not tonnes. |
-| space.6 | 14:12.1 | In short: satellites watch the rain well, month by month; this radar did not yet watch the crop. |
+| space.1 | 13:11.1 | Can satellites watch a late season unfold? |
+| space.2 | 13:14.7 | The rain, yes, month by month. The crop is harder: from December to March, only 7 percent of ordinary satellite pictures over six of Java's rice regencies were clear enough to use. |
+| space.3 | 13:28.7 | Radar sees through cloud, and elsewhere in Asia it has mapped rice with 85 to 95 percent accuracy. The study's own radar found only 25 to 35 percent of the rice area BPS counted. |
+| space.4 | 13:43.6 | Three reasons stand out. Its 100-metre cells, the squares of its map, each held many small fields planted on different days. One of the two Sentinel-1 radar satellites was lost in December 2021, so each place was seen half as often. And it had no examples from the ground. |
+| space.5 | 14:05.4 | Field-sized cells, ground examples and newer satellites would help. Even then, a satellite sees area and timing, not tonnes. |
+| space.6 | 14:16.1 | In short: satellites watch the rain well, month by month; this radar did not yet watch the crop. |
 
-Chapter runs 13:04.3 to 14:22.2.
+Chapter runs 13:08.3 to 14:26.2.
 
 ## 10. Over the decades
 
@@ -154,11 +154,11 @@ Chapter runs 13:04.3 to 14:22.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| decades.1 | 14:25.0 | Last, a longer view: are Java's rains drifting later over the decades? |
-| decades.2 | 14:31.1 | No. With the swings from El Niño and the Indian Ocean taken out, they have come slightly earlier, not later: about 4 days a decade over 45 seasons. The 95 percent range, where the true trend most likely lies, runs from almost zero to about 7.5 days. |
-| decades.3 | 14:49.4 | Worked out slightly differently, that range reaches zero, and with the Indian Ocean left out, no trend shows at all. So nothing shows the rains drifting later. |
+| decades.1 | 14:29.0 | Last, a longer view: are Java's rains drifting later over the decades? |
+| decades.2 | 14:35.1 | No. With the swings from El Niño and the Indian Ocean taken out, they have come slightly earlier, not later: about 4 days a decade over 45 seasons. The 95 percent range, where the true trend most likely lies, runs from almost zero to about 7.5 days. |
+| decades.3 | 14:53.5 | Worked out slightly differently, that range reaches zero, and with the Indian Ocean left out, no trend shows at all. So nothing shows the rains drifting later. |
 
-Chapter runs 14:22.2 to 15:02.7.
+Chapter runs 14:26.2 to 15:06.7.
 
 ## 11. What it means for you
 
@@ -166,12 +166,12 @@ Chapter runs 14:22.2 to 15:02.7.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| you.1 | 15:05.5 | Put together, what does this mean for you? |
-| you.2 | 15:08.4 | If you buy rice: last time, the harvest early in the year came late and smaller, and this September premium rice at the mill cost 10.5 percent more than a year before. |
-| you.3 | 15:19.7 | If you farm rain-fed land: planting waits for the rain, and BMKG's outlook for your zone is the official guide. |
-| you.4 | 15:27.7 | What this cannot tell you: how big the 2027 harvest will be, or how much of a price rise comes from abroad. |
+| you.1 | 15:09.5 | Put together, what does this mean for you? |
+| you.2 | 15:12.5 | If you buy rice: last time, the harvest early in the year came late and smaller, and this September premium rice at the mill cost 10.5 percent more than a year before. |
+| you.3 | 15:23.7 | If you farm rain-fed land: planting waits for the rain, and BMKG's outlook for your zone is the official guide. |
+| you.4 | 15:31.7 | What this cannot tell you: how big the 2027 harvest will be, or how much of a price rise comes from abroad. |
 
-Chapter runs 15:02.7 to 15:38.5.
+Chapter runs 15:06.7 to 15:42.5.
 
 ## 12. See it yourself
 
@@ -179,14 +179,14 @@ Chapter runs 15:02.7 to 15:38.5.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 15:41.3 | And the question from the start: will Indonesia's rice harvest shrink, or just arrive late? |
-| close.2 | 15:48.6 | Last time, the rice came partly later, partly less. This El Niño is stronger, so this season may not follow the last one. One hopeful fact: Bulog went into it holding more than two and a half times the rice it held last time. The tests set for 2027 start to tell in June 2027. |
-| close.3 | 16:10.2 | On the website, find your regency on Java: when its rains usually start, when the study's outlook expects them, and how much of its rice land waits for the rain. |
-| close.4 | 16:21.2 | openstudy.id/elnino. |
+| close.1 | 15:45.3 | And the question from the start: will Indonesia's rice harvest shrink, or just arrive late? |
+| close.2 | 15:52.7 | Last time, the rice came partly later, partly less. This El Niño is stronger, so this season may not follow the last one. One hopeful fact: Bulog went into it holding more than two and a half times the rice it held last time. The tests set for 2027 start to tell in June 2027. |
+| close.3 | 16:14.2 | On the website, find your regency on Java: when its rains usually start, when the study's outlook expects them, and how much of its rice land waits for the rain. |
+| close.4 | 16:25.2 | openstudy.id/elnino. |
 
-Chapter runs 15:38.5 to 16:29.3.
+Chapter runs 15:42.5 to 16:33.4.
 
-**76 lines, 2106 words, 11,408 characters, 16:29 (timed from the recorded voice).**
+**76 lines, 2121 words, 11,503 characters, 16:33 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -203,10 +203,10 @@ Chapter runs 15:38.5 to 16:29.3.
 | apr_mar_2025 | April 2025's production against March 2025's (times; above 1, April was the bigger month) | 1.0007442697832634 | statistics: BPS, as the case's pipeline reads them |
 | apr_mar_2026 | April 2026's production against March 2026's (times; above 1, April was the bigger month) | 0.8763744736748433 | statistics: BPS, as the case's pipeline reads them |
 | bag_kg | The bag in the example, kilograms | 10 | an example: a common size of rice bag (the rise is worked out per kilogram) |
-| bag_rise_rp | How much more a 10-kilogram bag of premium rice cost at the mill than a year earlier, rupiah | 14454.053564965616 | BPS: (15,185 − 13,740) × 10 |
-| bmkg_begun | Season zones that had entered the rainy season | 59 | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
-| bmkg_begun_date | By when | 2026-10-31 | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
-| bmkg_begun_text | BMKG's report, in the page's words | By 31 October 2026 only 59 season zones (8.4% of the country) had entered the rainy season. On Java, only a small part of Bogor had. | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
+| bag_rise_rp | How much more a 10-kilogram bag of premium rice cost at the mill than a year earlier, rupiah | 14454.053564965616 | BPS: (15,185.0 − 13,740) × 10 |
+| bmkg_begun | Season zones that had entered the rainy season by 31 October 2026 | 59 | BMKG, 'Analisis Dinamika Atmosfer Dasarian III Oktober 2026' (3 November 2026), the case's saved copy, quoted word for word |
+| bmkg_begun_date | By when (the last ten days of October 2026) | 2026-10-31 | BMKG, 'Analisis Dinamika Atmosfer Dasarian III Oktober 2026' (3 November 2026), the case's saved copy, quoted word for word |
+| bmkg_begun_text | BMKG's report, in the page's words of 7 November 2026 | By 31 October 2026 only 59 season zones (8.4% of the country) had entered the rainy season. On Java, only a small part of Bogor had. | BMKG, 'Analisis Dinamika Atmosfer Dasarian III Oktober 2026' (3 November 2026), the case's saved copy, quoted word for word |
 | bmkg_dec | Zones expected to enter it in December 2026 | 266 | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_late | Season zones where BMKG expects the rains to start later than normal | 529 | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_late_date | The date of that outlook | 2026-09-22 | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
@@ -247,8 +247,9 @@ Chapter runs 15:38.5 to 16:29.3.
 | f24_janapr | January–April 2024 production against January–April 2023 | -0.147497 | statistics: BPS, as the case's pipeline reads them |
 | f24_season | The late season before it | 2023 | statistics: BPS, as the case's pipeline reads them |
 | f24_year | Production in the whole of 2024 against 2023 | -0.01553 | statistics: BPS, as the case's pipeline reads them |
-| fao_share | Share of the 1997/98 fall in paddy that came from area left unplanted after the late rains, percent (more than) | 90 | outside source, quoted and checked word for word in context.json |
-| fao_text | 1997/98, in FAO and WFP's words | In 1997/98, planting was delayed by up to two months, and over 90% of the fall in paddy came from the area left unplanted after the late rains. | outside source, quoted and checked word for word in context.json |
+| fao_date | When the FAO and WFP mission reported | 1998-04-17 | outside source, quoted and checked word for word in context.json |
+| fao_share | Share of the 1998 fall in paddy that FAO and WFP's April 1998 mission put down to less land planted with rice after the late rains, percent (more than) | 90 | outside source, quoted and checked word for word in context.json |
+| fao_text | 1997/98, in FAO and WFP's words | In April 1998 an FAO and World Food Programme mission found planting delayed by up to two months and forecast a rice harvest 3.6% below the year before. It put over 90% of that fall down to less land planted with rice after the late rains, as farmers switched to maize, soybeans and other crops. | outside source, quoted and checked word for word in context.json |
 | feb_2024_t | Rice harvested in February 2024, tonnes of grain | 2409080 | statistics: BPS, as the case's pipeline reads them |
 | first_season | The first of them | 1981 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | g10_by | The outlook is scored against the real rains by this date at the latest | 2027-04-30 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
@@ -258,10 +259,11 @@ Chapter runs 15:38.5 to 16:29.3.
 | g2_weeks_needed | The shift that check required, weeks | 2.0 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | g4_years | The simple rule the study's forecast lost to: the average of the last … years | 3 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | imerg_text | Rain from space against rain gauges over Indonesia | Over Indonesia, NASA's IMERG rain estimates agree with rain gauges fairly well month by month (correlations of 0.62–0.79) but weakly day by day (0.39–0.44), and tend to overstate rain. | outside source, quoted and checked word for word in context.json |
-| imports_2023 | Rice imported in 2023, million tonnes | 3.06 | outside source, quoted and checked word for word in context.json |
-| imports_2024 | Rice imported in 2024, million tonnes | 4.52 | outside source, quoted and checked word for word in context.json |
-| iod_date | When Australia's Bureau of Meteorology called the Dipole neutral | 2026-10-22 | outside source, quoted and checked word for word in context.json |
-| iod_expect_text | What the Bureau expects next | It expects a positive Dipole to develop and last into early summer, though its strength is uncertain. | outside source, quoted and checked word for word in context.json |
+| imports_2023 | Rice imported in 2023, million tonnes | 3.06 | BPS, table 1043 (updated 5 August 2026): 3,062,857.6 tonnes, in millions |
+| imports_2024 | Rice imported in 2024, million tonnes | 4.52 | BPS, table 1043 (updated 5 August 2026): 4,519,420.6 tonnes, in millions |
+| iod_date | When Australia's Bureau of Meteorology said a positive Dipole was under way | 2026-11-19 | outside source, quoted and checked word for word in context.json |
+| iod_expect_text | What the Bureau expects next | It then expected a positive Dipole to develop and last into early summer, though how strong and how long was uncertain. | outside source, quoted and checked word for word in context.json |
+| iod_now_text | The Bureau's call of 19 November 2026 | On 19 November 2026 the Bureau of Meteorology said a positive Dipole was under way, and expected it to last through spring and return to neutral in early summer. | outside source, quoted and checked word for word in context.json |
 | iod_text | The Indian Ocean Dipole and Indonesia's rain | In a positive Dipole, which usually peaks in September–November, the sea west of Indonesia is cooler than normal and Indonesia tends to be drier. 1994 and 1997 were extreme positive years, and 2019 the most extreme in 40 years. | outside source, quoted and checked word for word in context.json |
 | j23_banten | Rice production 2023, Banten, tonnes of grain | 1686483.29 | statistics: BPS, as the case's pipeline reads them |
 | j23_central_java | Rice production 2023, Central Java, tonnes of grain | 9084107.53 | statistics: BPS, as the case's pipeline reads them |
@@ -279,18 +281,18 @@ Chapter runs 15:38.5 to 16:29.3.
 | j24_yogyakarta | Rice production 2024, Yogyakarta, tonnes of grain | 452831.77 | statistics: BPS, as the case's pipeline reads them |
 | latest_median_days | Its median regency's rains, days later than usual | 42.1 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | loss_janapr_2024_mt | January–April 2024 against January–April 2023: the grain lost, million tonnes | 3.325532 | BPS monthly production: 22,546,386 − 19,220,854 tonnes (the pack's jan_apr_2023_t, jan_apr_2024_t) |
-| mill_date | Month of the mill-gate prices | 2026-09 | statistics: BPS, as the case's pipeline reads them |
-| mill_medium_yoy | Its change on a year earlier, percent | 4.72 | statistics: BPS, as the case's pipeline reads them |
-| mill_premium_yoy | Its change on a year earlier, percent | 10.52 | statistics: BPS, as the case's pipeline reads them |
+| mill_date | Month of the mill-gate prices the video quotes | 2026-09 | BPS (mill and wholesale prices), the World Bank (Thai 5%, CC BY 4.0) at ECB rates: the case's monthly price series (revamp/series.json prices.points) |
+| mill_medium_yoy | Medium rice at the mill, September 2026 against September 2025, percent | 4.72 | BPS (mill and wholesale prices), the World Bank (Thai 5%, CC BY 4.0) at ECB rates: the case's monthly price series (revamp/series.json prices.points): our division |
+| mill_premium_yoy | Premium rice at the mill, September 2026 against September 2025, percent | 10.52 | BPS (mill and wholesale prices), the World Bank (Thai 5%, CC BY 4.0) at ECB rates: the case's monthly price series (revamp/series.json prices.points): our division |
 | naylor_delay_text | El Niño delays the rains and the main harvest | El Niño can delay the start of the monsoon rains by as much as two months, which postpones the main rice harvest. | outside source, quoted and checked word for word in context.json |
 | naylor_months | How far El Niño can delay the start of the monsoon rains, months | 2 | outside source, quoted and checked word for word in context.json |
-| net_land | Farm households with land that buy more rice than they sell, percent (2003 census) | 65 | outside source, quoted and checked word for word in context.json |
+| net_land | Farm households with land that eat more rice than they grow (net buyers), percent (Dartanto 2010, from the 2005 household survey, Susenas) | 65 | outside source, quoted and checked word for word in context.json |
 | net_landless | Farm households without land that do, percent (almost) | 90 | outside source, quoted and checked word for word in context.json |
-| net_text | Net buyers, in the source's terms | About 65% of farm households with land, and almost 90% of those without, buy more rice than they sell. These figures come from the 2003 Agricultural Census, the latest such count found. | outside source, quoted and checked word for word in context.json |
+| net_text | Net buyers, in the source's terms | About 65% of farm households with land, and almost 90% of those without, eat more rice than they grow. These figures are one researcher's count from the 2005 national household survey (Susenas), which left out Aceh; it is the latest such count we found. | outside source, quoted and checked word for word in context.json |
 | no_imports_text | The government on imports in 2026 | The government says no rice for consumption will be imported in 2026. | outside source, quoted and checked word for word in context.json |
-| noaa_chance | NOAA's chance that October–December 2026 reaches the threshold on its official index, percent | 83 | outside source, quoted and checked word for word in context.json |
-| noaa_date | When NOAA said so | 2026-10-08 | outside source, quoted and checked word for word in context.json |
-| noaa_text | NOAA's statement | NOAA puts an 83% chance on October–December reaching +2.5 °C or more on its official index, which would make it stronger than any El Niño since 1950. | outside source, quoted and checked word for word in context.json |
+| noaa_chance | NOAA's chance that October–December 2026 reaches the threshold on its official index, percent | 60 | outside source, quoted and checked word for word in context.json |
+| noaa_date | When NOAA said so | 2026-11-12 | outside source, quoted and checked word for word in context.json |
+| noaa_text | NOAA's statement | On 12 November 2026 NOAA put the chance at about 60% that October–December reaches +2.5 °C or more on its official index, which would make it stronger than any El Niño since 1950. | outside source, quoted and checked word for word in context.json |
 | ntp_feb | Food-crop farmers' terms of trade, February 2024 (2018 = 100) | 120.3 | statistics: BPS, as the case's pipeline reads them |
 | ntp_may | The same, May 2024 | 104.63 | statistics: BPS, as the case's pipeline reads them |
 | out_dec | … in December 2026 | 37 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
@@ -299,7 +301,7 @@ Chapter runs 15:38.5 to 16:29.3.
 | outlook_later | Days later than usual the outlook puts the median regency's rains | 51.8 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | outlook_regencies | Java's rice regencies in the outlook | 96 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | outlook_weeks | The outlook's delay for the typical regency, in whole weeks | 7 | the outlook's median delay, 51.8 days ÷ 7, rounded |
-| price_ym | Month of the world and wholesale prices compared | 2026-09 | World Bank (Thai 5%, CC BY 4.0) at ECB rates; BPS wholesale |
+| price_ym | Month of the world and wholesale prices compared | 2026-09 | BPS (mill and wholesale prices), the World Bank (Thai 5%, CC BY 4.0) at ECB rates: the case's monthly price series (revamp/series.json prices.points) |
 | pumps | Water pumps the agriculture ministry reports distributing in 2024 | 27548 | outside source, quoted and checked word for word in context.json |
 | pumps_ksp_text | The President's staff office on where pumps went | The President's staff office found pumps sent to places with almost no rice fields, such as the highlands of Temanggung. | outside source, quoted and checked word for word in context.json |
 | radar_cell | Size of the radar study's cells, metres | 100 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
@@ -336,20 +338,19 @@ Chapter runs 15:38.5 to 16:29.3.
 | slope | Days later Java's rains begin for each degree of July–September Niño 3.4 (NOAA PSL's traditional index) | 24.54 | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | stock_times | Bulog's whole stock on 7 October 2026 against 27 September 2023 (times; the page's comparison) | 2.6470588235294117 | outside source, quoted and checked word for word in context.json |
 | stock_to_may_date | When he said so | 2026-06-23 | outside source, quoted and checked word for word in context.json |
-| stock_to_may_text | The agriculture minister on how long the rice in stock would last | In June 2026 the agriculture minister said the rice in stock would last until May 2027. | outside source, quoted and checked word for word in context.json |
+| stock_to_may_text | The agriculture minister on how long the rice in stock would last | On 23 June 2026 the agriculture minister said the country's rice stock would last until May 2027. | outside source, quoted and checked word for word in context.json |
 | typ_expected | When the outlook expects them: that date plus the median delay, rounded to a day | 2027-01-01 | the study's outlook, the page's rule |
 | typ_normal | When the typical regency's rains usually start (the median of the 96 regencies' usual starts) | 2026-11-10 | the study's outlook (revamp/regencies.json), the page's rule |
 | walker_text | The loop of air over Indonesia | Indonesia sits under the rising, rainy side of the great loop of air along the equator that climate scientists call the Walker circulation. | outside source, quoted and checked word for word in context.json |
 | weekly_d | The week it was centred on | 2026-10-28 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_d_before | The week it was centred on | 2026-10-21 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_first | First week of the weekly index | 1981-09-02 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_latest_v | The same index, the latest week in the table, °C | 3.2 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_prev | The highest week before 2026, °C | 3.0 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_prev_d | Its week | 2015-11-18 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_record | Whether that week is the highest on the weekly index | True | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_v | NOAA's traditional weekly Niño 3.4, the latest week, °C | 3.4 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_v_before | The same index, the week before the latest, °C | 3.4 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_record | Whether 2026's highest week is the highest on the weekly index | True | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_v | NOAA's traditional weekly Niño 3.4, 2026's highest week, °C | 3.4 | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | world_share | World rice in rupiah, before shipping and duty, as a share of Indonesia's wholesale price | 0.5704375667022412 | World Bank (CC BY 4.0) at ECB rates, and BPS: 8,552.0 ÷ 14,992.0 rupiah a kilogram (2026-09) |
-| world_yoy | The world price in dollars against a year earlier | 0.2888 | World Bank (CC BY 4.0) |
+| world_yoy | The world price in dollars, September 2026 against September 2025 | 0.2888 | World Bank (CC BY 4.0), as the case's price series holds it: our division |
 
 ## To look at before approval
 
@@ -359,8 +360,8 @@ Chapter runs 15:38.5 to 16:29.3.
 - strength.4: warning: a month: fine for a dated fact, not as a stand-in for a season: July
 - strength.5: warning: a month: fine for a dated fact, not as a stand-in for a season: August
 - strength.6: warning: a month: fine for a dated fact, not as a stand-in for a season: February
-- strength.7: warning: a month: fine for a dated fact, not as a stand-in for a season: October
-- strength.8: warning: a month: fine for a dated fact, not as a stand-in for a season: October
+- strength.7: warning: a month: fine for a dated fact, not as a stand-in for a season: November
+- strength.8: warning: a month: fine for a dated fact, not as a stand-in for a season: November
 - strength.9: warning: a month: fine for a dated fact, not as a stand-in for a season: July
 - reach.6: warning: a month: fine for a dated fact, not as a stand-in for a season: July
 - reach.7: warning: a month: fine for a dated fact, not as a stand-in for a season: July
@@ -368,6 +369,8 @@ Chapter runs 15:38.5 to 16:29.3.
 - harvest.3: warning: a month: fine for a dated fact, not as a stand-in for a season: January
 - harvest.4: warning: a month: fine for a dated fact, not as a stand-in for a season: March
 - harvest.4: warning: a sentence of 39 words (keep them straight and short)
+- harvest.5: warning: a month: fine for a dated fact, not as a stand-in for a season: April
+- harvest.5: warning: a sentence of 33 words (keep them straight and short)
 - harvest.6: warning: a month: fine for a dated fact, not as a stand-in for a season: September
 - harvest.7: warning: a month: fine for a dated fact, not as a stand-in for a season: January
 - harvest.8: warning: a month: fine for a dated fact, not as a stand-in for a season: April
@@ -384,4 +387,4 @@ Chapter runs 15:38.5 to 16:29.3.
 - space.4: warning: a month: fine for a dated fact, not as a stand-in for a season: December
 - you.2: warning: a month: fine for a dated fact, not as a stand-in for a season: September
 - close.2: warning: a month: fine for a dated fact, not as a stand-in for a season: June
-- video: warning: estimated 16:29, past the aim of 13:00
+- video: warning: estimated 16:33, past the aim of 13:00

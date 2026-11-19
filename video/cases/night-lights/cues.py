@@ -201,11 +201,11 @@ def cues(cue, series):
     # 11 so, is your night getting brighter?
     blip("close.1", "yes:", -0.3, 0.16)
     series("blip", at("close.1", "light") + 0.9, 3, 1.1, plus=0.0, gain=0.12)   # the three middle answers come up as text (scenes.body6.js tMid)
-    blip("close.2", "It", -0.2, 0.16)
-    cue("chime", at("close.3"), 0.0, 0.12)                 # with the hopeful fact's first highlight
-    cue("ripple", at("close.3", "falls"), -0.2, 0.07, ln=1.2, fout=0.4)        # Bali's light falls to 5 to 9% (the bar's 1.2 s)
+    blip("close.5", "It", -0.2, 0.16)
+    cue("chime", at("close.6"), 0.0, 0.12)                 # with the hopeful fact's first highlight
+    cue("ripple", at("close.6", "falls"), -0.2, 0.07, ln=1.2, fout=0.4)        # Bali's light falls to 5 to 9% (the bar's 1.2 s)
     for w in ("lights", "lamps", "blue", "nights"):
-        blip("close.4", w, -0.2, 0.13)
+        blip("close.7", w, -0.2, 0.13)
     for w in ("how", "bright", "nearest"):
-        blip("close.5", w, -0.2, 0.13)
-    cue("end", at("close.6"), -0.4, 0.28)
+        blip("close.8", w, -0.2, 0.13)
+    cue("end", at("close.9"), -0.4, 0.28)

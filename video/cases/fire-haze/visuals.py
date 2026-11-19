@@ -479,11 +479,11 @@ def build(video_dir, assets, F, cfg):
         "sst": sst, "board": board, "fday": {"date": fday, "n": int(d26[dmax])},
         "an3": an3, "patch": patch, "risk": risk, "trace": trace,
         "credits": "Fire detections: NASA FIRMS (VIIRS on Suomi NPP), cleaned by the study · smoke over Borneo, 1 September 2026: NASA Earth "
-                   "Observatory, Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview · El Niño: NOAA CPC · sea surface temperature: NOAA OISST v2.1 (NCEI), via NOAA CoastWatch ERDDAP · warnings: NOAA CPC, BMKG, "
+                   "Observatory, Lauren Dauphin, MODIS data from NASA EOSDIS LANCE and GIBS/Worldview · El Niño: NOAA CPC · sea surface: NOAA OISST v2.1 (NCEI), via CoastWatch ERDDAP · warnings: NOAA CPC, BMKG, "
                    "ASEAN Specialised Meteorological Centre · schools: InfoPublik · cost: World Bank, 2016 · dryness and its forecasts: Copernicus "
-                   "Emergency Management Service and ERA5 (CC BY 4.0) · peat: PEATGRIDS (Widyastuti et al. 2025, CC BY 4.0), Global Forest Watch, the Forestry Ministry's peat units · works and villages: the "
+                   "EMS and ERA5 (CC BY 4.0) · peat: PEATGRIDS, version 1.0 (Widyastuti et al. 2024, CC BY 4.0), Global Forest Watch, the Forestry Ministry's peat units · works and villages: the "
                    "peat agency's records (PRIMS; BRGM, now BPGMN), totals · state forest: Kementerian Kehutanan SIGAP · oil palm: Descals et al. 2021 "
                    "and 2024 (CC BY 4.0) · canals: Dadap et al. 2021 (CC BY 3.0) · roads: © OpenStreetMap contributors (ODbL) · fire starts: Global Fire "
                    "Atlas (Andela et al., CC BY 4.0) · burned area: Gaveau et al. 2021; Gaveau, Descals and Salim 2026 (CC BY 4.0) · Hoscilo 2009; "
-                   "Salmayenti et al. 2026; Vetrita & Cochrane 2020; Nikonovas et al. 2020 · Earth: NASA Blue Marble · night lights: NASA Black Marble · relief: ETOPO 2022 (NOAA)",
+                   "Salmayenti et al. 2026; Vetrita & Cochrane 2020; Nikonovas et al. 2020 · Earth: NASA Blue Marble · night lights: NASA Black Marble · relief: ETOPO 2022 (NOAA) · province outlines: geoBoundaries, from OpenStreetMap contributors (ODbL)",
     }

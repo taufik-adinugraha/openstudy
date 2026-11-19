@@ -20,7 +20,7 @@
     // strength.3: the traditional weekly index, so the sea against its old normal: the latest weeks, then 2015's peak week. The count
     // rolls on the box it measures
     tl.to(SP.drape, { k: 0.08, duration: 0.4 }, t3 + 0.1); tl.set(SP.drape, { tex: "t-sst26" }, t3 + 0.52); tl.to(SP.drape, { k: 1, duration: 0.6 }, t3 + 0.54);
-    const v1 = gpl("<small>Traditional weekly index</small><b>+0.0 °C</b><em>weeks centred on " + dayMonth(F("weekly_d_before")) + " and " + longDate(F("weekly_d")) + "</em>",
+    const v1 = gpl("<small>Traditional weekly index</small><b>+0.0 °C</b><em>the week centred on " + longDate(F("weekly_d")) + "</em>",
       215, -5, tRd - 0.1, tPv + 0.3, { w: 380, dx: -260, dy: 22, cls: "bigv" });
     roll(v1.querySelector("b"), F("weekly_v"), tRd, 1.0, (v) => "+" + v.toFixed(1) + " °C");
     tl.to(SP.drape, { k: 0.08, duration: 0.45, ease: "sine.in" }, tPv - 0.1);
@@ -91,7 +91,7 @@
     tl.set(SP.regions[0], { k: 0 }, tSt + 0.4);
     // strength.7: August to October 2026 as one column: the traditional index as glass, the official one solid inside it; the glass
     // goes as NOAA's +2.5 °C comes in, with its chance that October to December passes it
-    const K = 1.6, tr = F("trad_aso_2026"), rl = F("roni_aso_2026"), tCh = word("strength.7", "83", -0.3);
+    const K = 1.6, tr = F("trad_aso_2026"), rl = F("roni_aso_2026"), tCh = word("strength.7", "60", -0.3);
     shot(tSt, t8 + 0.05, { tx: 0, ty: 2.6, tz: 0, dist: 15.5, az: -6, el: 6, shiftX: 0.14, shiftY: -0.02 }, { fin: 0.5, fout: 0.4 });
     move(tSt, t8 - tSt, { az: 4, dist: 15.0 });
     const G = addU({ kind: "column", x: 0, z: 0, w: 2.0, d: 2.0, h: tr * K, grow: 0, on: 1, color: 0xdce6f0 }, tSt, t8 + 0.05);
@@ -122,12 +122,12 @@
     gpl("<small>The western Indian Ocean</small>warmer than off Sumatra and Java", 60, 13, tPo + 0.2, t9, { w: 340, dx: -170, dy: -96, cls: "mid nodot" });
     const m = scene(t8, t9, "cut");
     kinPart(m, "strength.8", 0, 5, { x: LX, y: 190, w: 700, size: 64, em: ["Indian"], out: t9 });
-    note(m, "Not yet a positive Dipole: on " + longDate(F("iod_date")) + ", the Bureau called it neutral.", LX, 380, 460, tBu, t9);
+    note(m, "A positive Dipole: on " + longDate(F("iod_date")) + ", Australia's Bureau of Meteorology said one was under way.", LX, 380, 460, tBu, t9);
     seaKey(t8 + 0.3, tE, "rel");
     CRED1(t8 + 0.3, t9, "Earth: NASA Blue Marble · " + SSTR("2026") + " · Dipole boxes: NOAA PSL · Bureau of Meteorology");
     tl.to(SP, { camLon: 150, camLat: 0, camDist: 3.7, sunLon: 164, shiftX: 0.42, duration: tE - t9, ease: "sine.inOut" }, t9);
     tl.to([SP.regions[1], SP.regions[2]], { k: 0, duration: 0.6 }, t9);
-    inShort("strength.9", { em: ["highest", "second", "83"], w: 860, size: 50, y: 190 });
+    inShort("strength.9", { em: ["highest", "second", "60"], w: 860, size: 50, y: 190 });
     CRED1(t9 + 0.2, tE - 0.1, "Earth: NASA Blue Marble · " + SSTR("2026") + " · NOAA Climate Prediction Center");
     globeOff(tE + 0.2);
   }

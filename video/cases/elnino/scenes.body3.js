@@ -19,7 +19,7 @@
     const c = lab("<b>0 times</b><em>as much rice in store</em>", (XA + XB) / 2, 0.2, -0.6, tTw - 0.1, t3, "val hot", { w: 240, dy: -40 });
     roll(c.querySelector("b"), F("stock_times"), tTw, 1.0, (v) => v.toFixed(1) + " times");
     void tJu;
-    CRED1(c0 + 0.4, t3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); Fortune Indonesia (" + longDate(F("bulog_oct_date")) + ") · the minister: Metro TV (" + longDate("2026-06-24") + ")");
+    CRED1(c0 + 0.4, t3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); National Food Agency (" + longDate(F("bulog_oct_pub")) + ") · the minister: Metro TV (" + longDate("2026-06-24") + ")");
     // imports by year (BPS), and none planned for eating in 2026; ships pass behind
     const I = D.imports, YS = Object.keys(I), KI = 0.75, xs = (i) => -3.6 + i * 1.35, tNo = word("buffers.3", "government", -0.2);
     shot(t3, t4 + 0.1, { tx: 0, ty: 2.0, tz: 0, dist: 17.5, az: -18, el: 12, shiftX: 0.1, shiftY: -0.04 }, { fin: 0.5, fout: 0.45 });
@@ -56,7 +56,7 @@
     const WD = addU({ kind: "waffle", n: n26, cols: WCOLS, size: 0.56, gap: 0.1, x: 3.0, z: 0, show: n26, style: "rkAmber" }, t6, tE);
     void WC; void WD;
     inShort("buffers.6", { em: ["far", "more", "never"], w: 800 });
-    CRED1(t6 + 0.2, tE - 0.1, "Bulog, via Investortrust and Fortune Indonesia · Ministry of Agriculture · the President's staff office, via Kontan");
+    CRED1(t6 + 0.2, tE - 0.1, "Bulog, via Investortrust and the National Food Agency · Ministry of Agriculture · the President's staff office, via Kontan");
   }
 
   // ═════════════ 8 · who loses? (Indonesia in relief: rain-fed fields, Java against the rest; the farmers' prices; who buys rice) ═════════════
@@ -127,7 +127,7 @@
     lab("Buy more rice than they sell (lit) · one block: 1% of families", 0, 0.3, -3.0, t6 + 0.5, t7, "lab34 soft small", { w: 640, dy: -190 });
     const m6 = scene(t6, t8, "cut");
     kinPart(m6, "who.7", 0, 99, { x: LX, y: 190, w: 700, size: 64, em: ["cost,"], out: t8 });
-    CRED1(t6 + 0.2, t8, "Dartanto (2010), Economics and Finance in Indonesia, from the 2003 Agricultural Census");
+    CRED1(t6 + 0.2, t8, "Dartanto (2010), from the 2005 national household survey (SUSENAS)");
     // In short: Java's provinces again, over the moving map
     reliefOn(t8, Object.assign({}, INDO, { camLon: INDO.camLon - 4.5, tgtLon: INDO.tgtLon - 3.0, borders: 0.25 }));
     tl.set(HP, { n: 6, k: 1 }, t8 - 0.05);
@@ -171,7 +171,7 @@
     const wet = (mo) => mo === 12 || mo <= 3, dry = (mo) => mo >= 6 && mo <= 9;
     const CB = addU({ kind: "bars", bars: CL.map(([mo, u]) => ({ x: xs(mo - 1), z: 0, w: 0.72, d: 0.72, h: Math.max(0.05, u * KC), style: wet(mo) ? "rkCoral" : dry(mo) ? "rkBlue" : "rkSteel", grow: 0 })) }, tCr, t3 + 0.1);
     CB.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.7, ease: "power3.out" }, tCr + 0.3 + i * 0.05));
-    ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].forEach((c, i) => lab(c, xs(i), 0, 0.75, tCr + 0.4 + i * 0.03, t3, "lab34 soft", { w: 60, dy: 6 }));
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].forEach((c, i) => lab(c, xs(i), 0, 0.75, tCr + 0.4 + i * 0.03, t3, "lab34 soft", { w: 84, dy: 6 }));
     lab("Ordinary satellite pictures clear enough to use (under " + F("cloud_max") + "% cloud), each month", xs(5.5), 0, 1.5, tCr + 0.3, t3, "lab34 soft", { w: 760, dy: 34 });
     const hiW = Math.max(...CL.filter(([mo]) => wet(mo)).map(([, u]) => u)) * KC, hiD = Math.max(...CL.filter(([mo]) => dry(mo)).map(([, u]) => u)) * KC;
     const cw = lab("<small>December to March</small><b>0%</b>", xs(1), hiW, 0, word("space.2", "only", -0.2), t3, "val", { w: 260, dy: -110 });
@@ -334,7 +334,7 @@
     panel(k0, k3, 1100);
     CRED1(k0 + 0.2, tTh, "The study's outlook (a research test) and record · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
     CRED1(tTh, tHo, "NOAA Climate Prediction Center: the relative Oceanic Niño Index, July to September 2023 and 2026");
-    CRED1(tHo, k3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); Fortune Indonesia (" + longDate(F("bulog_oct_date")) + ")");
+    CRED1(tHo, k3, "Bulog's stock: Investortrust (" + longDate(F("bulog_2023_date")) + "); National Food Agency (" + longDate(F("bulog_oct_pub")) + ")");
     CRED1(k3, k4 - 0.1, "The study's outlook (a research test) and record · regency outlines: HDX COD-AB (BPS) · " + CREDREL);
     reliefOff(k4 + 0.6);
     V.nosub("close.4");

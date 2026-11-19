@@ -205,12 +205,12 @@
     tl.to(U, { az: 2, duration: t1 - tK - 2.4 - 0.6, ease: "sine.inOut" }, tK + 2.4);
     const m = scene(t0, tK);
     askK(m, "dark.1", [0, 6], [6, 8], { y: 150, w: 760, size: 66, asize: 84, qem: ["electricity"], aem: ["Not"], cls: "hot", out: word("dark.1", "Officially,", -0.25) });
-    hero(m, LX, 410, F("elec_ratio").toFixed(2) + "%", { pre: "Officially", sub: "of homes have electricity, by the energy ministry's count, " + F("elec_asof").split(" (")[0], size: 110, color: "hot", w: 700 }, word("dark.1", "99.83", -0.4), null);
+    hero(m, LX, 410, F("elec_ratio").toFixed(2) + "%", { pre: "Officially", sub: "of homes had electricity, by the energy ministry's count, " + F("elec_asof").split(" (")[0], size: 110, color: "hot", w: 700 }, word("dark.1", "99.83", -0.4), null);
     const m2 = scene(tK, t1);
     tag(m2, "Solar lamp kits", "handed out from " + F("kits_years").replace("-", " to "), LX, 150, tK + 0.3, null, { w: 640, cls: "amber" });
     tag(m2, "", "The ministry estimates most no longer work", LX, 290, word("dark.2", "most", -0.2), null, { w: 640 });
     lab(lead(-420, -130, 360) + "a solar lamp kit: its lamp fading", KX + 0.82, 1.55, KZ + 0.1, tK + 2.2, t1, "node-c tag amber", { w: 360, dx: -420, dy: -130 });
-    tag(m2, "", "<b>" + nf(F("kit_households")) + "</b> homes still relied on one in 2024: about <b>" + F("kit_pct").toFixed(2) + "%</b> of all homes", LX, 420, word("dark.2", "340,000", -0.3), null, { w: 640, cls: "kit-size" });
+    tag(m2, "", "<b>" + nf(F("kit_households")) + "</b> homes still relied on one in the third quarter of 2024; <b>" + F("kit_pct").toFixed(2) + "%</b> of all homes at the end of the year", LX, 420, word("dark.2", "340,000", -0.3), null, { w: 640, cls: "kit-size" });
     src(t0, t1, "Ministry of Energy and Mineral Resources (ESDM): electrification, end of 2024; solar lamp kits, performance report 2024 · illustration");
   }
   {
@@ -257,7 +257,7 @@
     H.light(H.first(nJ), word("dark.5", "39", -0.2), 0.01);
     hero(m, LX, 120, nJ + "%", { sub: "of the people where no light is seen live on Java", size: 96, color: "blue", w: 700 }, word("dark.5", "39", -0.3), null);
     say(g, LX, 712, "Each dot: 1% of the people where no light is seen", "u-key", "start", t0 + 0.6);
-    tag(m, "Java", "at least " + F("java_elec_min").toFixed(2) + "% of homes in every province have electricity (BPS, " + F("dark_year") + ")", LX, 740, word("dark.5", "nearly", -0.2), tV, { w: 760, cls: "small-tag" });
+    tag(m, "Java", "at least " + F("java_elec_min").toFixed(2) + "% of homes in every province lit mainly by electricity (BPS, " + F("dark_year") + ")", LX, 740, word("dark.5", "nearly", -0.2), tV, { w: 760, cls: "small-tag" });
     src(t0, tV, "The study's count, by province · BPS household survey, " + F("dark_year") + " · relief: ETOPO 2022");
     // the ground and the satellite's record, side by side: faint village lights on the left; on the right the same squares of
     // ground as the satellite records them, at nothing
@@ -291,7 +291,7 @@
     const m = scene(t0, at("dark.7", -0.3)), g = layer(t0, at("dark.7", -0.3)), nD = pc(F("hl_dark")), nP = Math.round(F("hl_pln")), nE = Math.round(F("hl_elec"));
     tag(m, "Where the darkness is deepest", "it does mean little or no power from the grid", LX, 130, word("dark.6", "little", -0.3), word("dark.6", "Papua", -0.3), { w: 760, cls: "blue big-tag" });
     hero(m, LX, 140, nD + "%", { sub: "of people live where no light is seen", size: 84, color: "blue", w: 380 }, word("dark.6", "79", -0.4), null);
-    hero(m, LX + 430, 140, nP + "%", { sub: "of homes get it from PLN; " + nE + "% have any", size: 84, color: "hot", w: 380 }, word("dark.6", "21", -0.4), null);
+    hero(m, LX + 430, 140, nP + "%", { sub: "of homes lit mainly by PLN's power; " + nE + "% by any electricity", size: 84, color: "hot", w: 380 }, word("dark.6", "21", -0.4), null);
     const ACC2 = "#5866A6";
     const A = hundred(g, LX, 330, { kind: "dot", step: 34, acc: OPEN.dark, t0: word("dark.6", "79", -0.6), st: 0.004 });
     A.light(A.first(nD), word("dark.6", "79", -0.2), 0.012);
@@ -300,20 +300,20 @@
     B.first(nP).forEach((i, j) => tl.to(B.cells[i].lit, { fill: OPEN.dark, duration: 0.3 }, word("dark.6", "21", -0.2) + j * 0.03));
     say(g, LX, 702, "Each dot: 1% of the people", "u-key", "start", word("dark.6", "79", 0));
     say(g, LX + 430, 702, "Each home: 1% of homes", "u-key", "start", word("dark.6", "69", 0));
-    const k2 = box(m, "key-k hl-key", '<span><i class="kd hk1"></i>on PLN\'s grid: ' + nP + '%</span><span><i class="kd hk2"></i>other sources: ' + nE + "% have any electricity</span>", LX + 430, 728, 640);
+    const k2 = box(m, "key-k hl-key", '<span><i class="kd hk1"></i>lit mainly by PLN: ' + nP + '%</span><span><i class="kd hk2"></i>by any electricity: ' + nE + "%</span>", LX + 430, 728, 640);
     on(k2, word("dark.6", "69", 0.2), null, { y: 8 });
     gloss(m, "PLN", "the state power company", 1180, 640, word("dark.6", "PLN,", -0.2), null, { w: 420 });
-    src(t0, at("dark.7", -0.3), "The study's count, " + F("dark_year") + " · homes on PLN and with any electricity: BPS household survey, " + F("dark_year") + " · relief: ETOPO 2022");
+    src(t0, at("dark.7", -0.3), "The study's count, " + F("dark_year") + " · homes' main source of lighting, PLN or any electricity: BPS household survey, " + F("dark_year") + " · relief: ETOPO 2022");
     // the three regencies with the fewest homes with any electricity
     const t7 = at("dark.7", -0.3), m7 = scene(t7, t1), g7 = layer(t7, t1);
-    tag(m7, "The fewest homes with electricity, counting every source", "", LX, 130, t7 + 0.2, null, { w: 760 });
+    tag(m7, "The fewest homes lit by electricity, counting every source", "", LX, 130, t7 + 0.2, null, { w: 760 });
     D.dark.low3.forEach((r, i) => {
       const nm = F("low" + (i + 1)), v = F("low" + (i + 1) + "_pct"), tn = word("dark.7", ["Dogiyai,", "Pegunungan", "Intan"][i], -0.2);
       place("<small>" + nm + " · " + r.prov + "</small>", r.lon, r.lat, tn, t1, { w: 300, dy: [-34, 10, -70][i], left: nm === F("low2") });
       say(g7, LX, 262 + i * 150, nm, "lbl2 ink", "start", tn);
       share(g7, LX, 282 + i * 150, 520, v / 100, "amber", word("dark.7", "Counting", -0.1) + i * 0.3, { text: Math.round(v) + "%", plain: true });
     });
-    say(g7, LX, 728, "of their homes have electricity (BPS, " + F("dark_year") + ")", "small-c", "start", word("dark.7", "Counting", 0.4));
+    say(g7, LX, 728, "of their homes lit mainly by electricity (BPS, " + F("dark_year") + ")", "small-c", "start", word("dark.7", "Counting", 0.4));
     say(g7, LX, 764, "any source: PLN, other suppliers, solar", "small-c", "start", word("dark.7", "Counting", 0.4));
     src(t7, t1, "BPS household survey, " + F("dark_year") + " · relief: ETOPO 2022");
   }
@@ -331,9 +331,9 @@
       if (v) lab(v + "%", -3.7, Y(v), 0, t0 + 0.6, t1, "node-c tag axl", { w: 70, dx: -80, dy: -16 });
     });
     lab("people where no light is seen →", 3.7, 0, 0, t0 + 0.6, t1, "node-c tag axl", { w: 400, dx: -400, dy: 44 });
-    lab("↑ homes not on PLN's grid", -3.7, 4.6, 0, t0 + 0.6, t1, "node-c tag axl", { w: 360, dx: -10, dy: -34 });
+    lab("↑ homes not lit mainly by PLN", -3.7, 4.6, 0, t0 + 0.6, t1, "node-c tag axl", { w: 360, dx: -10, dy: -34 });
     const m = scene(t0, t1);
-    tag(m, "Province by province", "the darker from space, the more homes off PLN's grid", LX, 130, t0 + 0.3, null, { w: 520 });
+    tag(m, "Province by province", "the darker from space, the fewer homes lit mainly by PLN", LX, 130, t0 + 0.3, null, { w: 520 });
     tag(m, "", "<em>Each dot: one province. Homes from the national household survey (BPS)</em>", LX, 330, t0 + 0.9, null, { w: 500 });
     src(t0, t1, "The study's count, " + F("dark_year") + " · BPS household survey, " + F("dark_year"));
   }

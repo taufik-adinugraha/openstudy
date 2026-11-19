@@ -157,8 +157,8 @@ def build(video_dir, assets, F, cfg):
     assert months["2026"][8] and not proj["2026"][8], "September 2026 is no longer measured in the monthly table"
 
     # ── prices (BPS wholesale and mill; World Bank at ECB rates), January 2021 to the latest month with both ──
-    last = S["prices"]["latest_both"]
-    pts = [p for p in S["prices"]["points"] if "2021-01" <= p["ym"] <= last["ym"]]
+    # (to the month the video quotes, F["price_ym"]: the series now runs a month further, to October 2026, since 19 November 2026)
+    pts = [p for p in S["prices"]["points"] if "2021-01" <= p["ym"] <= F["price_ym"]]
     prices = [[p["ym"], p["world"], p["wholesale"]] for p in pts]
     assert prices[-1][1] == F["world_rp"] and prices[-1][2] == F["wholesale_rp"]
     steps = {s["kind"]: s["d"] for s in S["policy_steps"]}
@@ -224,9 +224,9 @@ def build(video_dir, assets, F, cfg):
         "credits": "Sea temperature: NOAA OISST v2.1 (NCEI) · El Niño indices: NOAA CPC (relative and traditional) and NOAA PSL · Indian Ocean "
                    "Dipole: NOAA PSL and Australia's Bureau of Meteorology · rain: CHIRPS (Climate Hazards Center, UC Santa Barbara) · season zones "
                    "and outlooks: BMKG · harvest, prices, imports and farmers' terms of trade: BPS · world rice price: World Bank (CC BY 4.0) at ECB "
-                   "rates · rice stock: Bulog, via Investortrust and Fortune Indonesia; the agriculture minister, via Metro TV · pumps: Ministry of "
+                   "rates · rice stock: Bulog, via Investortrust and the National Food Agency; the agriculture minister, via Metro TV · pumps: Ministry of "
                    "Agriculture; the President's staff office, via Kontan · rain-fed fields: Ministry of Agriculture · net buyers: Dartanto (2010), "
-                   "2003 Agricultural Census · 1997/98: FAO/WFP · radar: RIICE; Copernicus Sentinel data · Earth: NASA Blue Marble · relief: ETOPO 2022 "
+                   "from the 2005 national household survey (SUSENAS) · 1997/98: FAO/WFP · radar: RIICE; Copernicus Sentinel data · Earth: NASA Blue Marble · relief: ETOPO 2022 "
                    "(NOAA) · night lights: NASA Black Marble · regency outlines: HDX COD-AB (BPS), CC BY-IGO · province outlines: geoBoundaries, "
                    "© OpenStreetMap contributors, ODbL · Layanan ini menggunakan API Badan Pusat Statistik (BPS)",
     }

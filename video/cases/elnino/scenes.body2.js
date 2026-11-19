@@ -9,7 +9,7 @@
     MB.bars.forEach((b, i) => tl.to(b, { grow: 1, duration: 0.8, ease: "power3.out" }, c0 + 0.4 + i * 0.06));
     const setYear = (y, t, from, to, style, d) => MB.bars.slice(from, to).forEach((b, k) => { const i = from + k;
       tl.set(b, { style }, t + k * 0.03); tl.to(b, { h: H[y][i] * K, duration: d || 0.9, ease: "power2.inOut" }, t + k * 0.03); });
-    const mlab = (t1) => ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].forEach((c, i) => lab(c, xs(i), 0, 0.75, word("harvest.2", "every", -0.2) + i * 0.03, t1, "lab34 soft", { w: 60, dy: 6 }));
+    const mlab = (t1) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].forEach((c, i) => lab(c, xs(i), 0, 0.75, word("harvest.2", "every", -0.2) + i * 0.03, t1, "lab34 soft", { w: 84, dy: 6 }));
     // harvest.1: the question; harvest.2: the answer first, then 2024 against 2023 over two windows: the calendar year, January to
     // December, and the crop year, October to September (October to December 2023 join on the left for it)
     const tAns = word("harvest.2", "BPS", -0.2), t24 = word("harvest.2", "January", -0.2), tTn = word("harvest.2", "about", -0.2);
@@ -84,7 +84,7 @@
     lab("<small>January to April's fall, 2024</small>about " + F("loss_janapr_2024_mt").toFixed(1) + " million tonnes<em>filled: about " + Math.round(F("cy24_made_up") * 100) + "% made up over the crop year</em>", AX, F("loss_janapr_2024_mt") * K, 0, tCy, t5, "lab34", { w: 300, dx: -250, dy: -250 });
     CRED1(t4 + 0.2, t5, "BPS, rice production by month · the study's check of the 2023/24 harvest · crop year: BPS's months added up");
     // harvest.5: 1997/98, the only El Niño higher than this one on the official index: the fall in rice as a hundred blocks, ninety lit
-    const tUn = word("harvest.5", "unplanted", -0.2), tOv = word("harvest.5", "Over", -0.2);
+    const tUn = word("harvest.5", "planted", -0.2), tOv = word("harvest.5", "Over", -0.2);
     shot(t5, t6 + 0.1, { tx: 0, ty: 0.9, tz: 0, dist: 19, az: -30, el: 36, shiftX: 0.22, shiftY: -0.02 }, { fin: 0.5, fout: 0.4 });
     move(t5, t6 - t5, { az: -12, el: 32, dist: 18 });
     const WF = addU({ kind: "waffle", n: 100, cols: 10, size: 0.5, gap: 0.1, x: 0, z: 0, show: 0, style: "rkSteel", paint: [{ from: 0, to: 90, k: 0, style: "rkAmber", lift: 0.12 }] }, t5, t6 + 0.1);
@@ -92,9 +92,9 @@
     tl.to(WF.paint[0], { k: 1, duration: 1.4, ease: "none" }, tOv);
     const m5 = scene(t5, t6, "cut");
     kinPart(m5, "harvest.5", 0, 5, { x: LX, y: 190, w: 700, size: 64, em: ["less."], out: tUn });
-    const c5 = lab("<small>1997/98: the fall in rice, as 100 blocks</small><b>over 0%</b><em>came from fields left unplanted (lit)</em>", 0, 0.6, -3.2, tUn, t6, "val hot", { w: 460, dy: -160 });
+    const c5 = lab("<small>1997/98: the fall in rice, as 100 blocks</small><b>over 0%</b><em>expected from less land planted with rice (lit)</em>", 0, 0.6, -3.2, tUn, t6, "val hot", { w: 460, dy: -160 });
     roll(c5.querySelector("b"), F("fao_share"), tOv, 1.4, (v) => "over " + Math.round(v) + "%");
-    CRED1(t5 + 0.2, t6, "FAO and WFP, crop and food supply assessment for Indonesia, " + longDate("1998-04-17"));
+    CRED1(t5 + 0.2, t6, "FAO and WFP, crop and food supply assessment for Indonesia, " + longDate(F("fao_date")));
     // harvest.6: September 2026 against September 2025, as BPS released it on 2 November 2026
     const tSp = word("harvest.6", "September", -0.2), t18 = word("harvest.6", "below", -0.4);
     shot(t6, t7 + 0.1, { tx: 0.2, ty: 2.0, tz: 0, dist: 15.5, az: -22, el: 12, shiftX: 0.1, shiftY: -0.04 }, { fin: 0.5, fout: 0.4 });

@@ -12,12 +12,15 @@ for c in M["checks"]:
     figs.append({"id": c["id"], "value": c["verdict"], "verdict": c["verdict"], "label": c["what"], "source": c["source"]})
 H = ROOT / "cases/haze-health/data/research-2026-10-29/protection/sources"
 P = ROOT / "cases/fire-haze/data/research-2026-10-18/prevention/src"
+SCH = ROOT / "cases/fire-haze/data/raw/sources/138cab67390f.txt"   # InfoPublik, 4 Sep 2026, saved by the case's context.py
 NEW = [
     ("pupils_2015", 4692537, "Pupils exposed to smoke, to 23 October 2015", "Republika, 2015", H / "republika-2015-46juta-pelajar/text.txt", "jumlah siswa terpapar kabut asap hingga 23 Oktober 2015 sebanyak 4.692.537 jiwa"),
-    ("schools_2026", 12874, "Schools learning from home, to 2 September 2026", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "tercatat 12.874 satuan pendidikan"),
-    ("pupils_2026_m", 1.43, "Their pupils, millions", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "sekitar 1,43 juta peserta didik"),
-    ("schools_wkal_2026", 9683, "Of those schools, the ones in West Kalimantan", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "sebanyak 9.683 satuan pendidikan berada di Kalimantan Barat"),
-    ("schools_where_2026", "Kalimantan Barat, Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, Jambi", "The provinces those schools were in", "InfoPublik, 2026", H / "infopublik-12874-sekolah/text.txt", "Sementara sekolah lainnya tersebar di Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, dan Jambi"),
+    # the count to 1 September 2026, 17.00 WIB, from the education ministry's statement as InfoPublik printed it on 4 September (the
+    # page's source since the source audit of 19 November 2026: the report of 2 September gave the verified 9,683 as West Kalimantan's)
+    ("schools_2026", 12874, "Schools learning from home, to 1 September 2026", "InfoPublik, 4 Sep 2026 (the education ministry's statement)", SCH, "Hingga 1 September 2026 pukul 17.00 WIB, sebanyak 12.874 satuan pendidikan"),
+    ("pupils_2026_m", 1.43, "Their pupils, millions, to 1 September 2026", "InfoPublik, 4 Sep 2026 (the education ministry's statement)", SCH, "sekitar 1,43 juta peserta didik"),
+    ("schools_wkal_2026", 8888, "Of those schools, the ones in West Kalimantan, to 1 September 2026", "InfoPublik, 4 Sep 2026 (the education ministry's statement)", SCH, "sebanyak 8.888 satuan pendidikan dengan 1.001.440 peserta didik"),
+    ("schools_where_2026", "Kalimantan Barat, Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, Jambi", "The provinces those schools were in", "InfoPublik, 2 Sep 2026", H / "infopublik-12874-sekolah/text.txt", "Sementara sekolah lainnya tersebar di Kalimantan Tengah, Kalimantan Selatan, Kalimantan Timur, Kalimantan Utara, dan Jambi"),
     ("cost_2015_tn", 221, "Cost of the 2015 fires, Rp trillion", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "IDR 221 trillion"),
     ("cost_2015_gdp", 1.9, "That, as a share of 2015's GDP, percent", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "1.9 percent of 2015 GDP"),
     ("cost_text", "at least USD 16.1 billion (IDR 221 trillion)", "The World Bank's wording of that cost", "World Bank, 2016", P / "worldbank-2016-cost-of-fire/text.txt", "at least USD 16.1 billion (IDR 221 trillion)"),
@@ -68,18 +71,26 @@ figs += [{"id": "an3_cal_err", "value": _b["mae_calendar_days"], "label": "How f
          {"id": "an3_sig_err", "value": _b["mae_signal_days"], "label": "How far off the best signal dated it, days, on average", "source": OWN},
          {"id": "an3_gain", "value": _b["mae_improvement_days"], "label": "How much better the best signal dated it than the calendar, days", "source": OWN},
          {"id": "an3_n", "value": int(_b["dated_onsets"]), "label": "Province-seasons whose take-off the best signal dated", "source": OWN}]
-# when the study's copy of NOAA's weekly table was saved (NOAA revises its latest weeks, so the value stated is the one that stood
-# then): the copy's own date; and the copy must still end on the week the video names, with the value it states
+# NOAA's weekly table, as it stood on 19 November 2026 (the case's dated copy, fetched by pipeline/revamp_enso.py --fetch for the
+# source audit). NOAA revises its latest weeks: the copy of 18 October read +3.3 for the week centred on 7 October, the copy of
+# 19 November reads +3.2. The video names that week ("early October"), with the value and the reading date of the copy
 import datetime
 import re
-ENSO = ROOT / "cases/fire-haze/data/season-2026-scan/enso/wksst9120.for"
-_rows = [(datetime.datetime.strptime(m.group(1), "%d%b%Y").date(), float(re.findall(r"-?\d+\.\d", ln[m.end():])[5]))
-         for ln in ENSO.read_text().splitlines() for m in [re.match(r"\s*(\d{2}[A-Z]{3}\d{4})", ln)] if m and len(re.findall(r"-?\d+\.\d", ln[m.end():])) >= 8]
+ENSO = ROOT / "cases/fire-haze/data/season-2026-scan/enso/2026-11-19/wksst9120.for"
+_read = datetime.date.fromisoformat(ENSO.parent.name)
+_rows = {datetime.datetime.strptime(m.group(1), "%d%b%Y").date(): float(re.findall(r"-?\d+\.\d", ln[m.end():])[5])
+         for ln in ENSO.read_text().splitlines() for m in [re.match(r"\s*(\d{2}[A-Z]{3}\d{4})", ln)] if m and len(re.findall(r"-?\d+\.\d", ln[m.end():])) >= 8}
 _by = {f["id"]: f["value"] for f in figs}
 _wk = datetime.date.fromisoformat(_by["nino_wk_d"])
-assert _rows[-1] == (_wk, _by["nino_wk_v"]), f"the study's copy of NOAA's weekly table ends on {_rows[-1]}, not on the week the video names"
-_read = datetime.date.fromtimestamp(ENSO.stat().st_mtime)
-assert 3 <= (_read - _wk).days <= 11, f"the copy's date ({_read}) is not within the days that week was NOAA's latest: was the file copied or fetched again?"
-figs.append({"id": "nino_read_d", "value": _read.isoformat(), "label": "When the study's copy of NOAA's weekly Niño 3.4 table was saved", "source": "NOAA CPC weekly OISST indices, the study's copy"})
+assert _wk in _rows, f"the copy of {_read} has no row for the week centred on {_wk}"
+assert _rows[datetime.date.fromisoformat(_by["nino_prev_d"])] == _by["nino_prev_v"], "the copy no longer gives the earlier high the case's record gives"
+assert max(v for d, v in _rows.items() if d.year < 2026) == _by["nino_prev_v"], "the weekly index's high before 2026 changed"
+for f in figs:
+    if f["id"] == "nino_wk_v":
+        f.update(value=_rows[_wk], label="Niño 3.4 on the traditional weekly index, the week centred on 7 October 2026, °C above normal, as NOAA's table stood on 19 November 2026",
+                 source="NOAA CPC weekly OISST indices (wksst9120.for), the case's copy of 19 November 2026")
+    elif f["id"] == "nino_wk_d":
+        f.update(label="The week the video names (early October 2026): its centre")
+figs.append({"id": "nino_read_d", "value": _read.isoformat(), "label": "When the copy of NOAA's weekly Niño 3.4 table that the video quotes was saved", "source": "NOAA CPC weekly OISST indices, the case's dated copy"})
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False))
 print(len(figs), "figures")

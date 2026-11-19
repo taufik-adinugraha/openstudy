@@ -23,8 +23,8 @@ import re  # noqa: E402
 add = lambda i, v, label, source: figs.append({"id": i, "value": v, "label": label, "source": source})
 add("java_times", byid["java_light"] / byid["java_grid"], "Java's share of the light against its share of the land (times)",
     "our division: java_light ÷ java_grid")
-add("double_years", math.log(2) / (byid["national_pct"] / 100), "Years for the light to double at its yearly pace",
-    "our arithmetic: ln 2 ÷ national_pct (a slope of log light, as plain_extract.py fits it)")
+add("double_years", math.log(2) / math.log(1 + byid["national_pct"] / 100), "Years for the light to double at its yearly pace",
+    "our arithmetic: ln 2 ÷ ln(1 + national_pct), national_pct being a true percent a year (plain.json since 6 November 2026)")
 add("mw_see", 1 - byid["mw_lost_last"], "Indonesians who can still see the Milky Way from home, at least faintly, study's map, last year",
     "our subtraction: 1 − mw_lost_last")
 add("nyepi_out", 1 - byid["nyepi_max"], "Bali's light that goes out on Nyepi, in the year it fell least",

@@ -41,7 +41,7 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | Id | What | Value | Record → key | Basis |
 | --- | --- | ---: | --- | --- |
 | win_from | First year of the data window (the page's 'data … to …' line) | 1981 | `meta.json` → `window.from` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
-| win_to | Last month of the data window | 2026-10 | `meta.json` → `window.to` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
+| win_to | Last month of the data window | 2026-11 | `meta.json` → `window.to` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | harv_first | First month of BPS's monthly harvest series | 2018-01 | `series.json` → `harvest_monthly.points[0].ym` | statistics: BPS, as the case's pipeline reads them |
 
 ### 1. How strong is this El Niño?
@@ -57,30 +57,32 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | roni_first | First year of the relative index | 1950 | `series.json` → `enso_seasonal.relative_jas_first` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | roni_above_n | July–Septembers that stood higher than 2026's on the relative index | 1 | `series.json` → `enso_seasonal.relative_jas_above_2026.length` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | roni_above | The one that did | 1997 | `series.json` → `enso_seasonal.relative_jas_above_2026[0]` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_v | NOAA's traditional weekly Niño 3.4, the latest week, °C | 3.4 | `series.json` → `enso_weekly.latest.v` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_d | The week it was centred on | 2026-10-28 | `series.json` → `enso_weekly.latest.d` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_v_before | The same index, the week before the latest, °C | 3.4 | `series.json` → `enso_weekly.years.2026[-2].v` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_d_before | The week it was centred on | 2026-10-21 | `series.json` → `enso_weekly.years.2026[-2].d` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| weekly_read | When the study read NOAA's weekly table | 2026-11-07 | `context.json` → `facts[id=weekly_oct].source_date` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_v | NOAA's traditional weekly Niño 3.4, 2026's highest week, °C | 3.4 | `series.json` → `enso_weekly.peak.v` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_d | The week it was centred on | 2026-10-28 | `series.json` → `enso_weekly.peak.d` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_latest_v | The same index, the latest week in the table, °C | 3.2 | `series.json` → `enso_weekly.latest.v` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_latest_d | The week it was centred on | 2026-11-11 | `series.json` → `enso_weekly.latest.d` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_read | When the study read NOAA's weekly table | 2026-11-19 | `context.json` → `facts[id=weekly_oct].source_date` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | roni_aso_2026 | NOAA's official relative index, August–October 2026, °C | 1.97 | `context.json` → `facts[id=roni_aso].values.aso_2026` | outside source, quoted and checked word for word in context.json |
 | roni_aso_1997 | The same, August–October 1997, °C | 2.07 | `context.json` → `facts[id=roni_aso].values.aso_1997` | outside source, quoted and checked word for word in context.json |
 | roni_aso_2015 | The same, August–October 2015, °C | 1.8 | `context.json` → `facts[id=roni_aso].values.aso_2015` | outside source, quoted and checked word for word in context.json |
 | roni_aso_2023 | The same, August–October 2023, °C | 1.04 | `context.json` → `facts[id=roni_aso].values.aso_2023` | outside source, quoted and checked word for word in context.json |
-| weekly_record | Whether that week is the highest on the weekly index | true | `series.json` → `enso_weekly.record` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
+| weekly_record | Whether 2026's highest week is the highest on the weekly index | true | `series.json` → `enso_weekly.record` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_first | First week of the weekly index | 1981-09-02 | `series.json` → `enso_weekly.first` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_prev | The highest week before 2026, °C | 3 | `series.json` → `enso_weekly.previous_max.v` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
 | weekly_prev_d | Its week | 2015-11-18 | `series.json` → `enso_weekly.previous_max.d` | NOAA's El Niño and Dipole indices, as the case's pipeline reads them |
-| noaa_chance | NOAA's chance that October–December 2026 reaches the threshold on its official index, percent | 83 | `context.json` → `facts[id=noaa_historic].values.chance_ond_pct` | outside source, quoted and checked word for word in context.json |
+| noaa_chance | NOAA's chance that October–December 2026 reaches the threshold on its official index, percent | 60 | `context.json` → `facts[id=noaa_historic].values.chance_ond_pct` | outside source, quoted and checked word for word in context.json |
 | noaa_threshold | That threshold, °C (stronger than any El Niño since 1950) | 2.5 | `context.json` → `facts[id=noaa_historic].values.threshold_c` | outside source, quoted and checked word for word in context.json |
-| noaa_date | When NOAA said so | 2026-10-08 | `context.json` → `facts[id=noaa_historic].as_of` | outside source, quoted and checked word for word in context.json |
-| noaa_text | NOAA's statement | NOAA puts an 83% chance on October–December reaching +2.5 °C or more on its official index, which would make it stronger than any El Niño since 1950. | `context.json` → `facts[id=noaa_historic].claim` | outside source, quoted and checked word for word in context.json |
-| noaa_until_text | How long NOAA expects it to last | NOAA expects a strong to very strong El Niño to last through January–March 2027. | `context.json` → `facts[id=noaa_status].claim` | outside source, quoted and checked word for word in context.json |
+| noaa_date | When NOAA said so | 2026-11-12 | `context.json` → `facts[id=noaa_historic].as_of` | outside source, quoted and checked word for word in context.json |
+| noaa_text | NOAA's statement | On 12 November 2026 NOAA put the chance at about 60% that October–December reaches +2.5 °C or more on its official index, which would make it stronger than a… | `context.json` → `facts[id=noaa_historic].claim` | outside source, quoted and checked word for word in context.json |
+| noaa_until_text | How long NOAA expects it to last | It expects a strong to very strong El Niño to last through January–March 2027. | `context.json` → `facts[id=noaa_status].claim` | outside source, quoted and checked word for word in context.json |
 | iod_text | The Indian Ocean Dipole and Indonesia's rain | In a positive Dipole, which usually peaks in September–November, the sea west of Indonesia is cooler than normal and Indonesia tends to be drier. 1994 and 19… | `context.json` → `facts[id=iod_drier].claim` | outside source, quoted and checked word for word in context.json |
 | iod_trigger_text | El Niño can start a positive Dipole | El Niño's own winds can start a positive Dipole, as they did in 1997. | `context.json` → `facts[id=iod_trigger].claim` | outside source, quoted and checked word for word in context.json |
-| iod_date | When Australia's Bureau of Meteorology called the Dipole neutral | 2026-10-22 | `context.json` → `facts[id=iod_bom].as_of` | outside source, quoted and checked word for word in context.json |
+| iod_date | When Australia's Bureau of Meteorology said a positive Dipole was under way | 2026-11-19 | `context.json` → `facts[id=iod_bom_now].as_of` | outside source, quoted and checked word for word in context.json |
+| iod_now_text | The Bureau's call of 19 November 2026 | On 19 November 2026 the Bureau of Meteorology said a positive Dipole was under way, and expected it to last through spring and return to neutral in early sum… | `context.json` → `facts[id=iod_bom_now].claim` | outside source, quoted and checked word for word in context.json |
+| iod_neutral_date | When the Bureau had still called the Dipole neutral | 2026-10-22 | `context.json` → `facts[id=iod_bom].as_of` | outside source, quoted and checked word for word in context.json |
 | iod_weeks | Weeks in a row the weekly Dipole values had been above the positive threshold | 6 | `context.json` → `facts[id=iod_bom].values.weeks` | outside source, quoted and checked word for word in context.json |
-| iod_bom_text | The Bureau's call | On 22 October 2026 the Bureau called the Indian Ocean Dipole neutral, although its weekly values had been above the positive threshold for six weeks in a row. | `context.json` → `facts[id=iod_bom].claim` | outside source, quoted and checked word for word in context.json |
-| iod_expect_text | What the Bureau expects next | It expects a positive Dipole to develop and last into early summer, though its strength is uncertain. | `context.json` → `facts[id=iod_bom_expect].claim` | outside source, quoted and checked word for word in context.json |
+| iod_bom_text | The Bureau's call | On 22 October 2026 it had still called the Dipole neutral, although its weekly values had been above the positive threshold for six weeks in a row. | `context.json` → `facts[id=iod_bom].claim` | outside source, quoted and checked word for word in context.json |
+| iod_expect_text | What the Bureau expects next | It then expected a positive Dipole to develop and last into early summer, though how strong and how long was uncertain. | `context.json` → `facts[id=iod_bom_expect].claim` | outside source, quoted and checked word for word in context.json |
 
 ### 2. How does it reach the rice fields?
 
@@ -158,8 +160,9 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | e1b_back_to | The months that bring it back: to | 12 | `checks.json` → `new.E-1b.made_up_months[1]` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | ref25_janapr_t | January–April 2025 production, tonnes of grain (the check's reference) | 24,328,375 | `series.json` → `national.years[year=2025].jan_apr_t` | statistics: BPS, as the case's pipeline reads them |
 | ref25_maydec_t | May–December 2025 production, tonnes of grain (the check's reference) | 35,878,725 | `series.json` → `national.years[year=2025].may_dec_t` | statistics: BPS, as the case's pipeline reads them |
-| fao_share | Share of the 1997/98 fall in paddy that came from area left unplanted after the late rains, percent (more than) | 90 | `context.json` → `facts[id=fao_1998].values.share_pct` | outside source, quoted and checked word for word in context.json |
-| fao_text | 1997/98, in FAO and WFP's words | In 1997/98, planting was delayed by up to two months, and over 90% of the fall in paddy came from the area left unplanted after the late rains. | `context.json` → `facts[id=fao_1998].claim` | outside source, quoted and checked word for word in context.json |
+| fao_share | Share of the 1998 fall in paddy that FAO and WFP's April 1998 mission put down to less land planted with rice after the late rains, percent (more than) | 90 | `context.json` → `facts[id=fao_1998].values.share_pct` | outside source, quoted and checked word for word in context.json |
+| fao_text | 1997/98, in FAO and WFP's words | In April 1998 an FAO and World Food Programme mission found planting delayed by up to two months and forecast a rice harvest 3.6% below the year before. It p… | `context.json` → `facts[id=fao_1998].claim` | outside source, quoted and checked word for word in context.json |
+| fao_date | When the FAO and WFP mission reported | 1998-04-17 | `context.json` → `facts[id=fao_1998].as_of` | outside source, quoted and checked word for word in context.json |
 
 ### 4. When will the rains reach my regency?
 
@@ -175,9 +178,6 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | bmkg_when_date | The date of that statement | 2026-10-02 | `context.json` → `facts[id=bmkg_when].as_of` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_shorter | Zones where BMKG expects a shorter rainy season than normal | 482 | `context.json` → `facts[id=bmkg_shorter].values.zones_shorter` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_normal_amount | Zones where it expects a normal amount of rain | 510 | `context.json` → `facts[id=bmkg_shorter].values.zones_normal_amount` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
-| bmkg_begun | Season zones that had entered the rainy season | 59 | `context.json` → `facts[id=bmkg_begun].values.zones` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
-| bmkg_begun_date | By when | 2026-10-31 | `context.json` → `facts[id=bmkg_begun].as_of` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
-| bmkg_begun_text | BMKG's report, in the page's words | By 31 October 2026 only 59 season zones (8.4% of the country) had entered the rainy season. On Java, only a small part of Bogor had. | `context.json` → `facts[id=bmkg_begun].claim` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_until_text | How long BMKG expects El Niño to last | BMKG expects El Niño to last until early 2027. | `context.json` → `facts[id=bmkg_until_2027].claim` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | bmkg_until_date | The date of that statement | 2026-10-02 | `context.json` → `facts[id=bmkg_until_2027].as_of` | BMKG, quoted by hand in its own words with the date (its terms forbid scraping), checked in context.json |
 | outlook_issued | When the study's onset outlook was issued | 2026-09-25 | `regencies.json` → `outlook.issued` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
@@ -199,16 +199,6 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 
 | Id | What | Value | Record → key | Basis |
 | --- | --- | ---: | --- | --- |
-| mill_date | Month of the mill-gate prices | 2026-09 | `context.json` → `facts[id=mill_prices].as_of` | statistics: BPS, as the case's pipeline reads them |
-| mill_premium | Premium rice at the mill, rupiah a kilogram | 15,185 | `context.json` → `facts[id=mill_prices].values.premium_rp` | statistics: BPS, as the case's pipeline reads them |
-| mill_premium_yoy | Its change on a year earlier, percent | 10.52 | `context.json` → `facts[id=mill_prices].values.premium_yoy_pct` | statistics: BPS, as the case's pipeline reads them |
-| mill_medium | Medium rice at the mill, rupiah a kilogram | 14,018 | `context.json` → `facts[id=mill_prices].values.medium_rp` | statistics: BPS, as the case's pipeline reads them |
-| mill_medium_yoy | Its change on a year earlier, percent | 4.72 | `context.json` → `facts[id=mill_prices].values.medium_yoy_pct` | statistics: BPS, as the case's pipeline reads them |
-| price_ym | Month of the world and wholesale prices compared | 2026-09 | `series.json` → `prices.latest_both.ym` | World Bank (Thai 5%, CC BY 4.0) at ECB rates; BPS wholesale |
-| world_rp | World rice (Thai white, 5% broken) in rupiah a kilogram, before shipping and duty | 8,552.00 | `series.json` → `prices.latest_both.world` | World Bank (CC BY 4.0) at the month's ECB rates |
-| wholesale_rp | Wholesale rice in Indonesia, rupiah a kilogram | 14,992.00 | `series.json` → `prices.latest_both.wholesale` | statistics: BPS, as the case's pipeline reads them |
-| world_ratio | World rice in rupiah against Indonesia's wholesale price | 0.57 | `series.json` → `prices.latest_both.ratio` | World Bank, ECB, BPS: the page's arithmetic |
-| world_yoy | The world price in dollars against a year earlier | 0.2888 | `series.json` → `prices.world_yoy.change` | World Bank (CC BY 4.0) |
 | india_ban_d | India bans exports of non-basmati white rice | 2023-07-20 | `series.json` → `policy_steps[kind=export_ban_india].d` | outside source, quoted and checked word for word in context.json |
 | india_lift_d | India lifts the ban | 2024-09-28 | `series.json` → `policy_steps[kind=export_ban_india_lifted].d` | outside source, quoted and checked word for word in context.json |
 
@@ -223,17 +213,17 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | stock_times | Bulog's whole stock on 7 October 2026 against 27 September 2023 (times; the page's comparison) | 2.64706 | `context.json` → `facts[id=bulog_oct7].values.mt / facts[id=bulog_2023].values.mt` | outside source, quoted and checked word for word in context.json |
 | bulog_oct | Rice Bulog held on 7 October 2026, reserve and commercial stock, million tonnes (about) | 4.5 | `context.json` → `facts[id=bulog_oct7].values.mt` | outside source, quoted and checked word for word in context.json |
 | bulog_oct_date | When | 2026-10-07 | `context.json` → `facts[id=bulog_oct7].as_of` | outside source, quoted and checked word for word in context.json |
-| stock_to_may_text | The agriculture minister on how long the rice in stock would last | In June 2026 the agriculture minister said the rice in stock would last until May 2027. | `context.json` → `facts[id=stock_to_may].claim` | outside source, quoted and checked word for word in context.json |
+| stock_to_may_text | The agriculture minister on how long the rice in stock would last | On 23 June 2026 the agriculture minister said the country's rice stock would last until May 2027. | `context.json` → `facts[id=stock_to_may].claim` | outside source, quoted and checked word for word in context.json |
 | stock_to_may_date | When he said so | 2026-06-23 | `context.json` → `facts[id=stock_to_may].as_of` | outside source, quoted and checked word for word in context.json |
-| imports_2023 | Rice imported in 2023, million tonnes | 3.06 | `context.json` → `facts[id=imports_2024].values.mt_2023` | outside source, quoted and checked word for word in context.json |
-| imports_2024 | Rice imported in 2024, million tonnes | 4.52 | `context.json` → `facts[id=imports_2024].values.mt_2024` | outside source, quoted and checked word for word in context.json |
+| imports_2023_t | Rice imported in 2023, tonnes (BPS table 1043) | 3,062,857.60 | `context.json` → `facts[id=imports_2024].values.t_2023` | outside source, quoted and checked word for word in context.json |
+| imports_2024_t | Rice imported in 2024, tonnes (BPS table 1043) | 4,519,420.60 | `context.json` → `facts[id=imports_2024].values.t_2024` | outside source, quoted and checked word for word in context.json |
 | imports_2025 | Rice imported in 2025, tonnes (BPS, all origins) | 450,734.00 | `series.json` → `imports.total.2025` | statistics: BPS, as the case's pipeline reads them |
 | no_imports_text | The government on imports in 2026 | The government says no rice for consumption will be imported in 2026. | `context.json` → `facts[id=no_imports_2026].claim` | outside source, quoted and checked word for word in context.json |
 | selfsuff_date | When self-sufficiency in rice was declared | 2026-01-07 | `context.json` → `facts[id=selfsuff_declared].as_of` | outside source, quoted and checked word for word in context.json |
 | selfsuff_text | The declaration | President Prabowo declared rice self-sufficiency on 7 January 2026. | `context.json` → `facts[id=selfsuff_declared].claim` | outside source, quoted and checked word for word in context.json |
 | selfsuff_tests_text | The National Food Agency's three tests | The National Food Agency gave three tests: no rice for consumption imported in 2025, production above consumption, and Bulog's stock above 3 million tonnes a… | `context.json` → `facts[id=selfsuff_tests].claim` | outside source, quoted and checked word for word in context.json |
 | critic_tonnes | Rice imported January–October 2025 by BPS's records, as critics cite them, tonnes | 364,300 | `context.json` → `facts[id=selfsuff_critic_imports].values.tonnes` | outside source, quoted and checked word for word in context.json |
-| critic_text | The critics' point | Critics point to BPS's own records: 364,300 tonnes of rice imported in January–October 2025, though not medium rice, while the government said it issued no i… | `context.json` → `facts[id=selfsuff_critic_imports].claim` | outside source, quoted and checked word for word in context.json |
+| critic_text | The critics' point | BPS's own trade records show rice still arriving: 364,300 tonnes in January–October 2025, though not medium rice, as Kontan reported from BPS's press confere… | `context.json` → `facts[id=selfsuff_critic_imports].claim` | outside source, quoted and checked word for word in context.json |
 | pumps | Water pumps the agriculture ministry reports distributing in 2024 | 27,548 | `context.json` → `facts[id=pumps_ministry].values.pumps` | outside source, quoted and checked word for word in context.json |
 | pumps_ha | Hectares they irrigate, by the ministry's report | 275,480 | `context.json` → `facts[id=pumps_ministry].values.ha` | outside source, quoted and checked word for word in context.json |
 | pumps_ksp_text | The President's staff office on where pumps went | The President's staff office found pumps sent to places with almost no rice fields, such as the highlands of Temanggung. | `context.json` → `facts[id=pumps_ksp].claim` | outside source, quoted and checked word for word in context.json |
@@ -267,12 +257,12 @@ Key syntax: dots between names, [n] for a list item ([-1] the last), [field=valu
 | g6_year | The year | 2024 | `checks.json` → `earlier.G-K6.event_year` | the study's own analysis (the case's pipeline and spec/revamp-2026-10.md), from CHIRPS rain, NOAA's indices and BPS's harvests |
 | ntp_feb | Food-crop farmers' terms of trade, February 2024 (2018 = 100) | 120.3 | `context.json` → `facts[id=ntp_2024].values.feb` | statistics: BPS, as the case's pipeline reads them |
 | ntp_may | The same, May 2024 | 104.63 | `context.json` → `facts[id=ntp_2024].values.may` | statistics: BPS, as the case's pipeline reads them |
-| ntp_sep26 | The same, September 2026 | 119.24 | `context.json` → `facts[id=ntp_2026].values.sep` | statistics: BPS, as the case's pipeline reads them |
+| ntp_oct26 | The same, October 2026 | 120.52 | `context.json` → `facts[id=ntp_2026].values.oct` | statistics: BPS, as the case's pipeline reads them |
 | feb_2024_t | Rice harvested in February 2024, tonnes of grain | 2,409,080 | `series.json` → `harvest_monthly.points[ym=2024-02].t` | statistics: BPS, as the case's pipeline reads them |
 | apr_2024_t | Rice harvested in April 2024, tonnes of grain | 9,340,068 | `series.json` → `harvest_monthly.points[ym=2024-04].t` | statistics: BPS, as the case's pipeline reads them |
-| net_land | Farm households with land that buy more rice than they sell, percent (2003 census) | 65 | `context.json` → `facts[id=net_buyers].values.with_land_pct` | outside source, quoted and checked word for word in context.json |
+| net_land | Farm households with land that eat more rice than they grow (net buyers), percent (Dartanto 2010, from the 2005 household survey, Susenas) | 65 | `context.json` → `facts[id=net_buyers].values.with_land_pct` | outside source, quoted and checked word for word in context.json |
 | net_landless | Farm households without land that do, percent (almost) | 90 | `context.json` → `facts[id=net_buyers].values.landless_pct` | outside source, quoted and checked word for word in context.json |
-| net_text | Net buyers, in the source's terms | About 65% of farm households with land, and almost 90% of those without, buy more rice than they sell. These figures come from the 2003 Agricultural Census, … | `context.json` → `facts[id=net_buyers].claim` | outside source, quoted and checked word for word in context.json |
+| net_text | Net buyers, in the source's terms | About 65% of farm households with land, and almost 90% of those without, eat more rice than they grow. These figures are one researcher's count from the 2005… | `context.json` → `facts[id=net_buyers].claim` | outside source, quoted and checked word for word in context.json |
 
 ### 8. Can satellites watch the crop?
 
@@ -351,7 +341,7 @@ What each may say is fixed in `lib/claims.js` and the spec's claim table; no che
 - How much of a price rise comes from abroad: the study's split did not hold, so it cannot be told.
 - BMKG's own record of when each season zone's rains began in past seasons: no public archive was found.
 - Rice figures before 2018 were eye estimates; the harvest comparisons start in 2018.
-- Who buys and who sells rice rests on the 2003 agricultural census, the latest such count found.
+- Who buys and who sells rice rests on one researcher's count from the 2005 household survey (Susenas), the latest such count found.
 - Stock figures differ by what they count (the national stock, the government reserve, Bulog's whole stock).
 - The rain-fed shares by province are from 2019.
 

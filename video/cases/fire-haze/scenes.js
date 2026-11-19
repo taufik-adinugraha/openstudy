@@ -316,12 +316,12 @@
     tl.to(RL, { camLon: 110.3, tgtLon: 110.6, camAlt: 10.2, duration: tWB - t0 - 2.7, ease: "sine.inOut" }, t0 + 2.7);     // easing in on West Kalimantan
     tl.to(RL, { hotK: 1, hotLift: 0.1, duration: 0.8, ease: "sine.out" }, tS);
     const mA = scene(t0, tWB + 0.4, "cut");
-    const st = STAMP(mA, LX, 812); st.textContent = "By 2 September 2026"; on(st, t0 + 0.8, tWB, { in: 0.35, y: 8 });
+    const st = STAMP(mA, LX, 812); st.textContent = "By 1 September 2026"; on(st, t0 + 0.8, tWB, { in: 0.35, y: 8 });
     const cA = counter1(mA, "", "0", "schools sent pupils home to learn", LX, 150), nA = cA.querySelector(".cnt-n");
     on(cA, tS - 0.1, tWB, { in: 0.3, y: 10 }); roll(nA, F("schools_2026"), tS - 0.1, 1.4, nf);
     on(counter1(mA, "", "about " + F("pupils_2026_m") + " million", "pupils", LX, 330), tPu, tWB, { in: 0.3, y: 10 });
     place("<small>West Kalimantan</small>" + nf(F("schools_wkal_2026")) + " of the schools", D.centres["61"][0], D.centres["61"][1], tS + 1.2, tWB, { w: 340 });
-    CRED1(t0 + 0.8, tWB, "Schools learning from home by 2 September 2026, and their provinces: InfoPublik, 2026 · relief: NASA Blue Marble on ETOPO 2022");
+    CRED1(t0 + 0.8, tWB, "Schools learning from home by 1 September 2026: InfoPublik, 4 September 2026 · their provinces: InfoPublik, 2 September 2026 · relief: NASA Blue Marble on ETOPO 2022");
     // 2015: its season falls onto the same map; then the bill
     tl.to(RL, { hotK: 0, hotLift: 0, duration: 0.6 }, tWB);
     tl.to(RL, { camLon: WEST.camLon, camLat: WEST.camLat, camAlt: WEST.camAlt, tgtLon: WEST.tgtLon, tgtLat: WEST.tgtLat, shiftX: 0.1, shiftY: 0.05, duration: 2.2, ease: "sine.inOut" }, tWB);
@@ -720,7 +720,7 @@
     // peatland in 3D: a block of swamp forest cut open, its peat in layers over grey clay, the water up at the surface; the camera comes
     // round it, and on "peat" the layers light up. peat.2: the same ground long before, a little peat under standing water; dead leaves
     // drop in and it piles up, layer on layer, as the line is said; on "water" the soaked peat shows
-    const t0 = END("season") + 0.3, t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "water", -0.3), tM = word("peat.1", "Much", -0.25), tDe = word("peat.2", "dead", -0.3);
+    const t0 = END("season") + 0.3, t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "swamps", -0.3), tM = word("peat.1", "Much", -0.25), tDe = word("peat.2", "dead", -0.3);
     burnRnd(408);
     const P = peatU({ wet: 0.3 }, t0, t1 + 0.1), m = scene(t0, t1);
     shot(t0, t1, { tx: 0.5, ty: 2.4, tz: 0, dist: 26.5, az: -44, el: 25, shiftX: 0.21, shiftY: 0.04 }, { fin: 1.0, fout: 0.45 });
@@ -740,7 +740,7 @@
     panel(t0, t2);
     kinPart(m, "peat.1", 0, 11, { x: LX, y: 250, w: 780, size: 66, cls: "quote", em: ["hard", "long"], out: tM });
     kinPart(m, "peat.1", 11, 16, { x: LX, y: 330, w: 780, size: 66, cls: "quote", em: ["peat"], out: t2 - 0.1 });
-    spot("Dead plants<em>that never rotted: they lay under water</em>", -4.3, 1.15, 2.22, tDe, t1 - 0.2, { w: 360 });
+    spot("Dead plants<em>only partly rotted, built up in swamps</em>", -4.3, 1.15, 2.22, tDe, t1 - 0.2, { w: 360 });
     src(t0, t1, "Illustration");
   }
   {
@@ -754,7 +754,7 @@
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, tS - 0.2); reliefOff(tS + 0.2);
     const m = scene(t0, tS);
     on(counter1(m, "", pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "%", "of the land in this study is peat: the range of three peat maps", LX, 150), word("peat.3", "12", -0.3), tS - 0.1, { in: 0.3, y: 10 });
-    src(t0, tS, "Lit: every square with any peat, " + F("peat_cells") + " of " + nf(F("land_cells")) + "; peat fills only part of most of them · PEATGRIDS (Widyastuti et al. 2025), CC BY 4.0 · relief: ETOPO 2022");
+    src(t0, tS, "Lit: every square with any peat, " + F("peat_cells") + " of " + nf(F("land_cells")) + "; peat fills only part of most of them · PEATGRIDS, version 1.0 (Widyastuti et al. 2024), CC BY 4.0 · relief: ETOPO 2022");
   }
   {
     // seven equal pieces; a hundred sparks fall one by one: about half on the one piece of peat
@@ -1372,7 +1372,7 @@
     say(g, x0 + W, y - 26, "at least " + F("woody_years") + " years", "gap-lab", "end", t60 + 0.3);
     V.drift(g, t0, t1, 1360, 520);
     on(counter1(m, "good", F("woody_lo") + " to " + F("woody_hi") + "%", "of its original wood, nine years after a single fire", LX, 180), t10, null, { in: 0.3, y: 10 });
-    on(counter1(m, "", F("woody_years") + " years or more", "to recover, by one study (a thesis): an extrapolation, from plots nine years after fire", LX, 350), tR, null, { in: 0.3, y: 10 });
+    on(counter1(m, "", F("woody_years") + " years or more", "to recover: one thesis's estimate, by extrapolation", LX, 350), tR, null, { in: 0.3, y: 10 });
     on(box(m, "note", "<em>and centuries after repeated fire</em>", LX, 548, 700), word("after.4", "centuries", -0.2), null, { in: 0.35, y: 8 });
     on(box(m, "note", "The study's own recovery checks were set aside", LX, 640, 700), tS, null, { in: 0.35, y: 8 });
     src(t0, t1, "Illustration · Hoscilo 2009, peat-swamp forest after fire");
@@ -1479,7 +1479,7 @@
     // what made the difference: still open
     tag(m, "", "What made the difference is still open", LX, 600, tWh, null, { w: 560, cls: "amber" });
     const q = T(g, 760, 700, "?", "dial-q", "middle"); on(q, tWh + 0.3, null, { in: 0.35 });
-    src(t0, t1, "The study's own count: fire from NASA FIRMS; dryness from Copernicus (ERA5), CC BY 4.0 · peat: PEATGRIDS (Widyastuti et al. 2025), CC BY 4.0");
+    src(t0, t1, "The study's own count: fire from NASA FIRMS; dryness from Copernicus (ERA5), CC BY 4.0 · peat: PEATGRIDS, version 1.0 (Widyastuti et al. 2024), CC BY 4.0");
   }
   {
     // what the record can miss

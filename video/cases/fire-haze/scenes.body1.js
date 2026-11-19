@@ -248,7 +248,7 @@
     // peatland in 3D: a block of swamp forest cut open, its peat in layers over grey clay, the water up at the surface; the camera comes
     // round it, and on "peat" the layers light up. peat.2: the same ground long before, a little peat under standing water; dead leaves
     // drop in and it piles up, layer on layer, as the line is said; on "water" the soaked peat shows
-    const t0 = END("season") + 0.3, t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "water", -0.3), tM = word("peat.1", "Much", -0.25), tDe = word("peat.2", "dead", -0.3);
+    const t0 = END("season") + 0.3, t2 = at("peat.2", -0.3), t1 = at("peat.3", -0.3), tP = word("peat.1", "peat", -0.15), tWa = word("peat.2", "swamps", -0.3), tM = word("peat.1", "Much", -0.25), tDe = word("peat.2", "dead", -0.3);
     burnRnd(408);
     const P = peatU({ wet: 0.3 }, t0, t1 + 0.1), m = scene(t0, t1);
     shot(t0, t1, { tx: 0.5, ty: 2.4, tz: 0, dist: 26.5, az: -44, el: 25, shiftX: 0.21, shiftY: 0.04 }, { fin: 1.0, fout: 0.45 });
@@ -268,7 +268,7 @@
     panel(t0, t2);
     kinPart(m, "peat.1", 0, 11, { x: LX, y: 250, w: 780, size: 66, cls: "quote", em: ["hard", "long"], out: tM });
     kinPart(m, "peat.1", 11, 16, { x: LX, y: 330, w: 780, size: 66, cls: "quote", em: ["peat"], out: t2 - 0.1 });
-    spot("Dead plants<em>that never rotted: they lay under water</em>", -4.3, 1.15, 2.22, tDe, t1 - 0.2, { w: 360 });
+    spot("Dead plants<em>only partly rotted, built up in swamps</em>", -4.3, 1.15, 2.22, tDe, t1 - 0.2, { w: 360 });
     src(t0, t1, "Illustration");
   }
   {
@@ -282,7 +282,7 @@
     tl.to(RL.overlay, { k: 0, duration: 0.4 }, tS - 0.2); reliefOff(tS + 0.2);
     const m = scene(t0, tS);
     on(counter1(m, "", pc(F("peat_land_lo")) + " to " + pc(F("peat_land_hi")) + "%", "of the land in this study is peat: the range of three peat maps", LX, 150), word("peat.3", "12", -0.3), tS - 0.1, { in: 0.3, y: 10 });
-    src(t0, tS, "Lit: every square with any peat, " + F("peat_cells") + " of " + nf(F("land_cells")) + "; peat fills only part of most of them · PEATGRIDS (Widyastuti et al. 2025), CC BY 4.0 · relief: ETOPO 2022");
+    src(t0, tS, "Lit: every square with any peat, " + F("peat_cells") + " of " + nf(F("land_cells")) + "; peat fills only part of most of them · PEATGRIDS, version 1.0 (Widyastuti et al. 2024), CC BY 4.0 · relief: ETOPO 2022");
   }
   {
     // seven equal pieces; a hundred sparks fall one by one: about half on the one piece of peat

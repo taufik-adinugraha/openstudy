@@ -57,7 +57,7 @@ def has(fid, *words):
 
 # ── worked out from the pack's figures ──
 growth = s.f("national_pct") / 100
-double_years = round(math.log(2) / growth)                          # national_pct is a slope of log light (plain_extract.py): ln 2 / 0.0619 = 11.2 years
+double_years = round(math.log(2) / math.log(1 + growth))           # national_pct is a true percent a year since 6 November 2026 (6.39 = e^0.0619 - 1): ln 2 / ln 1.0639 = 11.2 years
 java_pieces = round(s.f("java_land") * 100)                         # Java's land, of a hundred equal pieces (the real land base)
 java_times = round(s.f("java_light_land") / s.f("java_land"))       # its light against its share of the land
 up_pct = round(100 * s.f("growth_up"))                               # of the regencies seen clearly enough, the share that got brighter
@@ -107,14 +107,14 @@ s.claim(has("health_text", "link, not proof", "holds less blue light"), "the hea
 s.claim(has("lore", "Orion's belt", "began the farming year"), "the star lore no longer says Orion's belt began the farming year")
 s.claim(has("national_rule", "no national rule"), "Indonesia now has a national rule")
 s.claim(has("wj_text", "shielded", "searchlights are banned"), "West Java's rule no longer shields lamps and bans searchlights")
-s.claim(has("searchlight_text", "one entertainment venue", "almost all of the telescope's data"), "the searchlight wording changed")
+s.claim(has("searchlight_text", "one entertainment venue", "almost all of the data from the Bosscha Observatory's telescope"), "the searchlight wording changed")   # corrected record wording (19 Nov 2026); rules.3 still holds
 s.claim(has("timau_text", "first test images") and has("timau_park_text", "Indonesia's first dark-sky", "still a plan"), "the Timau wording changed")
 s.claim(has("slovenia_text", "none of their light upwards"), "Slovenia's rule no longer bans upward light")
 s.claim(has("croatia_text", "3000 K") and has("france_rule", "3000 K", "by 1 a.m."), "France and Croatia no longer both cap colour temperature, or France's hour changed")
 s.claim(has("chile_text", "whole country"), "Chile's standard no longer covers the whole country")
 s.claim(s.f("darksky_sea") == 0, "a certified dark-sky place is now in Southeast Asia")
 s.claim(s.f("nyepi_max") < 0.1 and s.f("nyepi_ctrl_min") > 0.5 and 1 - s.f("nyepi_max") > 0.9, "Bali no longer falls below a tenth on Nyepi, or a neighbour no longer stays lit")
-s.claim(has("nyepi_text", "The power stays on"), "the record no longer says the power stays on during Nyepi")
+s.claim(has("nyepi_text", "the power is not cut", "only street lights go off"), "the record no longer says the power stays on during Nyepi")   # corrected record (source audit, 19 Nov 2026): "Yet the power is not cut"
 s.claim(0.4 < s.f("dark_within_100") < 0.5, "a truly dark sky within 100 km is no longer about 45 percent")
 s.claim(s.f("insects_share") == "about a third", "the insect estimate is no longer about a third")
 s.claim(s.f("jkt_dark_in") == "Pandeglang" and s.f("yog_dark_in") == "Situbondo", "the nearest dark skies moved")
@@ -236,7 +236,7 @@ s.chapter("rules", "Rules for the night", screen=(
     "Is anything protecting the night sky? In Indonesia, there is no national rule on light pollution.",
     f"Regional rules do exist: since {yr('wj_enacted')}, outdoor lamps around the Bosscha Observatory, near Bandung, must be shielded, and searchlights are banned.",
     f"Yet on one night in {yr('searchlight_night')}, searchlights from one entertainment venue ruined almost all of that night's data from the telescope.",
-    f"Under a far darker sky, on Mount Timau in East Nusa Tenggara, a new telescope with a {n('timau_mirror', 1)}-metre mirror took its first test images in {yr('timau_first_light')}. Around it, Indonesia's first dark-sky park has been planned since {yr('timau_park')}.",
+    f"Under a far darker sky, on Mount Timau in East Nusa Tenggara, a new telescope with a {n('timau_mirror', 1)}-metre mirror took its first test images in {yr('timau_first_light')}. Around it, Indonesia's first dark-sky park is planned.",
     f"Other countries write rules into law. Since {year('slovenia_year')}, Slovenia has banned lamps that send light upwards. France makes shops switch off their window lights by {inside('france_rule', r'by (\d) a\.m\.')} in the morning, and Chile limits outdoor lighting across the whole country.",
     "Those rules ask three things of a lamp: point it down, keep it warm-coloured, with less blue in it, and switch it off when no one needs it.",
     (f"Around the world, {n('darksky_places')} places are certified for protecting their night sky. None of them is in Southeast Asia.", 0.6),
@@ -274,11 +274,14 @@ s.chapter("find", "Where to see the stars", screen=(
 ])
 
 s.chapter("close", "So, is your night getting brighter?", screen=(
-    "Indonesia at night from orbit; the questions come back on a board, each with its plain answer: the first spoken, the "
-    "three middle ones as text only, then the Nyepi question spoken. Then the hopeful fact: Bali on an ordinary night and on "
+    "Indonesia at night from orbit; the questions come back on a board, each with its plain answer as it is spoken (the "
+    "three middle ones spoken again since 19 November 2026, the owner's approval), then the Nyepi question. Then the hopeful fact: Bali on an ordinary night and on "
     "Nyepi, its light falling as a bar. Then what the record can miss. Then a regency card from the finder, and the address. End card with the "
     "built date, the data window and the credits."), lines=[
     f"So, is your night getting brighter? In most places, yes: the light grows by {about('national_pct', sig=1)} percent a year, while the stars fade.",
+    (f"Does everyone have electricity? Not quite. In Papua's highlands, only {pct('hl_pln', unit='percent')} of homes are lit mainly by PLN's electricity.", 0.6),
+    ("Is Indonesia brighter because people are richer? Not as far as the light can show. Bigger economies are brighter, but, nickel aside, faster-growing ones did not brighten faster.", 0.6),
+    (f"Where can you still see the Milky Way? From home, for about {lit(str(see_pct), 'one minus mw_lost_last, rounded')} percent of Indonesians, at least faintly.", 0.8),
     ("What does Bali look like on Nyepi? It almost vanishes.", 2.4),
     (f"One hopeful fact: the dark can come back in a single night. On Nyepi, Bali's light falls below {lit('10', 'nyepi_max, ceiled to the tens')} percent of a normal night, and its power stays on.", 0.6),
     (f"What the record can miss: lights already off when the satellites pass at half past one, lamps too faint to show, the blue light of white LEDs, and nights under cloud. The monthly record runs to {month('latest_month')}.", 0.6),

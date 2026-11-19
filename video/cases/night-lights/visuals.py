@@ -276,15 +276,15 @@ def build(video_dir, assets, F, cfg):
         "nyepi": {"box": ny["box"], "year": ny["year"], "by_year": nyy["bali_ratio_by_year"], "map_before": "assets/nyepi-before-map.png",
                   "map_during": "assets/nyepi-during-map.png"},
         "find": {"cities": cities, "nodark": nodark},
-        "credits": "Night lights: NASA Black Marble (Román et al. 2018) · people: BPS 2025 with Google Open Buildings; "
-                   "GHS-POP and HRSL to compare · electrification: ESDM · households: BPS (Susenas) · gas flares: Elvidge & Zhizhin (2021) · "
+        "credits": "Night lights: NASA Black Marble, Collection 2 (Román et al. 2018) · people: BPS's population projection for 2025, with Google Open Buildings; "
+                   "GHS-POP and HRSL to compare · electrification: ESDM · homes' main source of lighting: BPS (Susenas 2025) · gas flares: Elvidge & Zhizhin (2021) · "
                    "lamp-fishing boats: Lumban-Gaol et al. (2019) · night-sky atlas: Falchi et al. (2016) · Rinjani sky photo: Ryan Gustiawan Putra "
                    "(CC BY-SA 4.0), Wikimedia Commons, skyglow added by openstudy.id · star counts: Kyba et al. (2023) · turtles: KKP and CMS · "
-                   "insects: Owens et al. (2020) · pollinators: Knop et al. (2017) · health: Lai et al. (2021) · Bosscha: detikJabar · "
-                   "Timau: ITB, CNN Indonesia and detikInet · ground sky readings: Priyatikanto et al. (2023), Herdiwijaya et al. (2020) · "
+                   "insects: Owens et al. (2020), after Eisenbeis (2006) · pollinators: Knop et al. (2017) · health: Lai et al. (2021) · Bosscha: detikJabar · "
+                   "Timau: ITB, CNN Indonesia, the Cabinet Secretariat (2018) and detikInet · ground sky readings: Priyatikanto et al. (2023), Herdiwijaya et al. (2020) · "
                    "dark-sky policy: Wibowo (2025), Penerbit BRIN · West Java Regional Regulation 2/2016 · "
                    "laws: Slovenia, France, Chile · warmer light: American Medical Association (2016) · dark-sky places: DarkSky International · "
                    "Weda Bay: IWIP · solar lamp kits: ESDM (2024) · Nyepi: Karang et al. (2021), PLN via detikBali · the Moon's phases: U.S. Naval Observatory and NASA · "
-                   "Earth: NASA Blue Marble · relief: ETOPO 2022 (NOAA) · regency outlines: geoBoundaries (CC BY 4.0) · Southeast Asia: Natural Earth · "
+                   "Earth: NASA Blue Marble · relief: ETOPO 2022 (NOAA) · regency outlines: geoBoundaries, from BPS, WFP and OCHA ROAP (CC BY 3.0 IGO) · Southeast Asia: Natural Earth · "
                    "Layanan ini menggunakan API Badan Pusat Statistik (BPS).",
     }

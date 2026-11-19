@@ -42,13 +42,14 @@ word for word, after the reviewer panel: strength.9, harvest.2, harvest.4, harve
 less", with the crop year and the study's own check; the hopeful fact now Bulog's stock); then harvest.8 with E-1b's Amendment 2 (in
 tonnes, against 2025: does May to December bring back at least half of January to April's gap?).
 """
+import re
 from story import Script
 
 s = Script(__file__)
 s.pace(lead=2.8, tail=1.2, gap=0.5)  # the owner's pauses (2026-11-05): never squeezed to meet the cap
 # Recorded 27 October 2026 as approved, and the November changes line by line with the same voice and settings (Patrick reads
 # the many dates and figures at about 13.5 characters a second).
-s.length(780, 990)                                  # about 16:37 with the 8 s opening, as the owner allowed (2026-11-08)
+s.length(780, 996)                                  # about 16:37 with the 8 s opening, as the owner allowed (2026-11-08); 996 since the six lines approved on 19 November 2026 (about 16:41 with the opening, reported to the owner)
 about, n, pct, lit, word, year, text = s.about, s.n, s.pct, s.lit, s.word, s.year, s.text
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -76,6 +77,13 @@ def ym(fid):
     """'June 2027' from a figure held as '2027-06' (or a full date)."""
     y, m = str(s.f(fid)).split("-")[:2]
     return s._mark(f"{MONTHS[int(m) - 1]} {y}")
+
+
+def inside_net():
+    """'2005', the survey year, read from the net-buyer record's own words, not typed."""
+    m = re.search(r"from the (\d{4}) national household survey", str(s.f("net_text")))
+    assert m, "the net-buyer record no longer names its survey year"
+    return lit(m.group(1), "the survey year inside the figure net_text")
 
 
 def has(fid, *words):
@@ -117,8 +125,8 @@ s.claim(year24 == 2024 and s.f("f20_season") + 1 == 2020, "the two late-season h
 s.claim(s.f("weekly_record") is True and s.f("weekly_prev") < s.f("weekly_v"), "the latest week is no longer the highest on the traditional weekly index")
 s.claim(str(s.f("weekly_d")).startswith("2026-10"), "the new high on the weekly index was no longer in October 2026")
 # the November lines (approved 7 November 2026), each on its record
-s.claim(s.f("weekly_v_before") == s.f("weekly_v") and str(s.f("weekly_d_before"))[:7] == str(s.f("weekly_d"))[:7],
-        "the week before the latest no longer read the same, in the same month: 'the weeks centred on 21 and 28 October' is no longer right")
+# strength.3 (approved 19 November 2026) names the one week of the high: the case's record now keeps it as the peak, and later weeks fell back
+s.claim(s.f("weekly_d") == "2026-10-28" and s.f("weekly_latest_v") < s.f("weekly_v"), "the weekly high is no longer the week centred on 28 October 2026")
 s.claim(str(s.f("weekly_prev_d")).startswith("2015-11") and s.f("weekly_prev") == 3.0, "the previous weekly high is no longer 3.0 in November 2015")
 s.claim(s.f("roni_aso_2026") < s.f("roni_aso_1997") and s.f("roni_above") == 1997, "August–October 2026 is no longer behind 1997's on the official index")
 s.claim(has("noaa_text", "October–December", "since 1950"),
@@ -136,6 +144,8 @@ s.claim(max(s.f("roni_2015"), s.f("roni_2023")) < s.f("roni_2026") < s.f("roni_1
 s.claim(has("relative_text", "1 February 2026", "minus the average over the whole tropics"), "NOAA's official index is no longer the relative one, from February 2026")
 s.claim("2026" in s.figs["roni_2026"]["label"] and has("noaa_text", "since 1950", "October–December"), "NOAA's chance is no longer for October–December 2026, against every El Niño since 1950")
 s.claim(has("iod_text", "cooler than normal", "drier") and has("iod_expect_text", "positive Dipole to develop"), "the Dipole wording changed")
+s.claim(has("iod_now_text", "positive Dipole was under way") and s.f("iod_date") == "2026-11-19", "the Bureau no longer said on 19 November 2026 that a positive Dipole was under way")
+s.claim(has("noaa_text", "about 60%") and s.f("noaa_date") == "2026-11-12", "NOAA's chance is no longer 'about 60%' of 12 November 2026")
 s.claim(has("walker_text", "rising, rainy side"), "Indonesia is no longer on the rising, rainy side of the loop")
 s.claim(has("naylor_delay_text", "postpones the main rice harvest") and s.f("naylor_months") == 2, "the published delay is no longer 'as much as two months'")
 s.claim(has("bmkg_rule_text", "ten-day period", "followed by the next two"), "BMKG's rule is no longer one ten-day period followed by two more")
@@ -146,7 +156,7 @@ s.claim(round(s.f("f24_back") * 100) == 75, "May–December 2024 no longer made 
 s.claim(sum(s.f(f"apr_mar_{y}") < 1 for y in range(2018, 2027)) >= 5 and
         all(s.f(f"apr_mar_{y}") < 1.01 for y in range(2018, 2027) if y not in (2020, 2024)),
         "March is no longer the bigger month in most years, or April beat March clearly in a year other than 2020 and 2024")
-s.claim(has("fao_text", "1997/98", "area left unplanted"), "the 1997/98 wording changed")
+s.claim(has("fao_text", "In April 1998", "less land planted with rice", "switched to maize") and str(s.f("fao_date")).startswith("1998-04"), "the 1997/98 wording changed")
 s.claim(s.f("g4_years") == 3, "the forecast no longer lost to the average of the last three years")
 s.claim(s.f("scen_from_year") == 2026, "the scenarios no longer start from 2026")
 s.claim(has("bmkg_begun_text", "small part of Bogor"), "BMKG's report no longer says only a small part of Bogor")
@@ -162,7 +172,7 @@ s.claim(has("no_imports_text", "2026", "no rice for consumption"), "the governme
 s.claim(has("pumps_ksp_text", "almost no rice fields"), "the staff office's finding changed")
 s.claim(round(java_fall, 1) == 4.5 and round(rest_rise, 1) == 2.2, "Java's 2024 fall or the rest of Indonesia's rise changed")
 s.claim(s.f("ntp_may") < s.f("ntp_feb") and s.f("feb_2024_t") < 0.3 * s.f("apr_2024_t"), "farmers' prices no longer peaked when the least grain was harvested")
-s.claim(has("net_text", "2003 Agricultural Census"), "the net-buyer shares are no longer from the 2003 census")
+s.claim(has("net_text", "2005 national household survey"), "the net-buyer shares are no longer from the 2005 household survey")
 s.claim(has("imerg_text", "fairly well month by month", "weakly day by day"), "the rain-from-space wording changed")
 s.claim(has("riice_text", "six Asian countries"), "the radar maps are no longer from Asian countries")
 s.claim(has("s1b_text", "23 December 2021") and has("s1d_text", "in tandem"), "the radar satellites' wording changed")
@@ -194,13 +204,13 @@ s.chapter("hook", "The question", screen=("The real Earth (NASA Blue Marble) tur
     ("By the end, you will have all three answers, and know where to check the rains where you live.", 0.8),
 ])
 
-s.chapter("strength", "How strong is this El Niño?", screen=("The globe over the Pacific, the measured warmth fading in, rain clouds drifting away from Indonesia; the Niño 3.4 box; counts for the weekly index (+3.4 °C, then 2015's +3.0 °C as its week crossfades in). The studio: four columns of light on NOAA's official index, July to September, then August to October. December 1997's sea against October 2026's: warm water everywhere. One column for July to September 2026, the traditional index as glass, the official as solid; the glass sinks as the official index takes the warming out; NOAA's +2.5 °C line and its 83%. The Indian Ocean: the Dipole's two boxes. In short over the turning Earth."), lines=[
+s.chapter("strength", "How strong is this El Niño?", screen=("The globe over the Pacific, the measured warmth fading in, rain clouds drifting away from Indonesia; the Niño 3.4 box; counts for the weekly index (+3.4 °C, the week centred on 28 October 2026, then 2015's +3.0 °C as its week crossfades in). The studio: four columns of light on NOAA's official index, July to September, then August to October. December 1997's sea against October 2026's: warm water everywhere. One column for July to September 2026, the traditional index as glass, the official as solid; the glass sinks as the official index takes the warming out; NOAA's +2.5 °C line and its about 60% (12 November 2026). The Bureau's positive Dipole, under way on 19 November 2026. The Indian Ocean: the Dipole's two boxes. In short over the turning Earth."), lines=[
     "How strong is this El Niño? First, what it is: a warming of the sea surface in the middle of the Pacific, along "
     "the equator. It comes every few years, and it moves rain away from Indonesia.",
     f"It is measured in one patch of that ocean, called Niño {lit('3.4', 'the name of the patch, not a measurement')}. "
     "NOAA, the American agency that tracks El Niño, reads it in two ways.",
-    f"On the traditional weekly index, the patch read {n('weekly_v', 1)} degrees above normal in the weeks centred on "
-    f"{day('weekly_d_before')} and {date('weekly_d')}: the highest since that weekly record began, in {year('weekly_first')}. "
+    f"On the traditional weekly index, the patch read {n('weekly_v', 1)} degrees above normal in the week centred on "
+    f"{date('weekly_d')}: the highest since that weekly record began, in {year('weekly_first')}. "
     f"The previous high was {n('weekly_prev', 1)}, in {ym('weekly_prev_d')}.",
     f"On NOAA's official index, July to September 2026 stood at {n('roni_2026', 2)} degrees. Since "
     f"{year('roni_first')}, only {year('roni_above')} stood higher at that point, at {n('roni_1997', 2)}. 2015 and 2023 "
@@ -208,13 +218,13 @@ s.chapter("strength", "How strong is this El Niño?", screen=("The globe over th
     f"By August to October it stood at {n('roni_aso_2026', 2)}: still behind {year('roni_above')}'s {n('roni_aso_1997', 2)}.",
     s.line("Why do they disagree? The whole tropical ocean has grown warmer. The traditional index counts that warming as El Niño. "
            "The official one, a relative index since February 2026, takes it out.", 0.6, pays="strongest"),
-    f"On the official index, then, not yet. But on {date('noaa_date')}, NOAA gave an "
+    f"On the official index, then, not yet. But on {date('noaa_date')}, NOAA gave about a "
     f"{pct('noaa_chance', unit='percent')} chance that October to December would pass every El Niño since "
     f"{year('roni_first')}.",
     (f"The Indian Ocean matters too. When the sea off Sumatra and Java turns cool, called a positive Indian Ocean "
-     f"Dipole, Indonesia tends to be drier. On {date('iod_date')}, Australia's weather bureau expected one to develop.", 0.8),
+     f"Dipole, Indonesia tends to be drier. On {date('iod_date')}, Australia's weather bureau said one was underway.", 0.8),
     (f"In short: on NOAA's traditional weekly index, the highest reading since {year('weekly_first')}. On its official "
-     f"index, second only to {year('roni_above')} for July to September, and NOAA gives an "
+     f"index, second only to {year('roni_above')} for July to September, and NOAA gives about a "
      f"{pct('noaa_chance', unit='percent')} chance that October to December passes every El Niño since {year('roni_first')}.", 1.0),
 ])
 
@@ -249,7 +259,8 @@ s.chapter("harvest", "Less rice, or later rice?", screen=("The studio: twelve mo
      f"harvest only about a week later, short of the {word('g2_weeks_needed')} weeks it required, and over the crop year "
      f"only about a fifth of the January to April fall was made up.", 0.8, pays="where"),
     f"Late can also mean less. In 1997 and 1998, under the only El Niño that stood higher than this one on the official "
-    f"index, the late rains left fields unplanted. Over {pct('fao_share', unit='percent')} of the fall in rice came from them.",
+    f"index, the late rains meant less rice was planted, as farmers switched to other crops. In {ym('fao_date')}, the UN's food "
+    f"agencies expected that to cause over {pct('fao_share', unit='percent')} of that year's fall in rice.",
     f"This season's first dry month came in short: {ym('sep26_month')}'s harvest was {n('sep26_mt', 2)} million tonnes, "
     f"{pct('sep26_fall', 0, unit='percent')} below {ym('sep25_month')}.",
     f"For the 2027 harvest, after this season's rains, there is no forecast: tested on past years, the study's own did worse than a simple "
@@ -307,7 +318,7 @@ s.chapter("buffers", "Reserves, imports and pumps", screen=("The studio: Bulog's
      "and whether the pumps helped may never be.", 1.0),
 ])
 
-s.chapter("who", "Who loses?", screen=("Indonesia in relief: rain-fed fields as 41 of a hundred blocks; Java's six provinces coral against the rest; farmers' terms of trade through 2024 over that year's monthly harvest; two hundreds of blocks for the farm families who buy more rice than they sell (65% and 90%, 2003 census). In short over the map."), lines=[
+s.chapter("who", "Who loses?", screen=("Indonesia in relief: rain-fed fields as 41 of a hundred blocks; Java's six provinces coral against the rest; farmers' terms of trade through 2024 over that year's monthly harvest; two hundreds of blocks for the farm families who buy more rice than they sell (65% and 90%, a 2005 household survey). In short over the map."), lines=[
     "Who loses when the rains come late?",
     f"Rain-fed fields, with no irrigation, can be planted only once the rain has soaked the soil, so they wait longest. "
     f"They are {pct('rainfed_share')} of Indonesia's rice fields.",
@@ -320,7 +331,7 @@ s.chapter("who", "Who loses?", screen=("Indonesia in relief: rain-fed fields as 
            "if there is rice to sell.", pays="farmers"),
     f"Farmers' prices, against their costs, peaked in February {year24}, when only {about('feb_2024_t')} tonnes were "
     "harvested, and fell once the late harvest came in.",
-    f"Second, many farm families buy more rice than they sell. In the last count, the 2003 farm census, about "
+    f"Second, many farm families buy more rice than they sell. In a {inside_net()} national household survey, about "
     f"{pct('net_land', unit='percent')} of those with land did, and almost {pct('net_landless', unit='percent')} of "
     "those without.",
     ("For them, dearer rice is a cost, not a gain.", 0.8),

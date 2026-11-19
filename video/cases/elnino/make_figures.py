@@ -27,6 +27,42 @@ def add(fid, value, label, source):
     V[fid] = value
 
 
+# ── figures the video says as dated facts, kept at the month or report it names (source audit, 19 November 2026) ──
+# The case's prices now run to October 2026 and BMKG's report to 10 November; the video's spoken lines (prices.2, prices.3, you.2,
+# rains.3) were recorded with September 2026 and BMKG's report of 31 October, and only eight lines were re-recorded. So these are
+# read from the same records at that month: the case's monthly price series (which still holds September 2026), and BMKG's
+# saved report for the last ten days of October, each quote checked word for word.
+import html as _html
+import re as _re
+SERP = json.loads((ROOT / "cases/el-nino-rice/web/src/data/revamp/series.json").read_text())["prices"]["points"]
+_pm = {r["ym"]: r for r in SERP}
+YM, YM0 = "2026-09", "2025-09"
+assert YM in _pm and YM0 in _pm and _pm[YM]["mill_premium"] and _pm[YM]["world_usd"], "the price series no longer holds September 2026"
+PSRC = "BPS (mill and wholesale prices), the World Bank (Thai 5%, CC BY 4.0) at ECB rates: the case's monthly price series (revamp/series.json prices.points)"
+add("mill_date", YM, "Month of the mill-gate prices the video quotes", PSRC)
+add("mill_premium", _pm[YM]["mill_premium"], "Premium rice at the mill, September 2026, rupiah a kilogram", PSRC)
+add("mill_medium", _pm[YM]["mill_medium"], "Medium rice at the mill, September 2026, rupiah a kilogram", PSRC)
+add("mill_premium_yoy", round((_pm[YM]["mill_premium"] / _pm[YM0]["mill_premium"] - 1) * 100, 2), "Premium rice at the mill, September 2026 against September 2025, percent", PSRC + ": our division")
+add("mill_medium_yoy", round((_pm[YM]["mill_medium"] / _pm[YM0]["mill_medium"] - 1) * 100, 2), "Medium rice at the mill, September 2026 against September 2025, percent", PSRC + ": our division")
+add("price_ym", YM, "Month of the world and wholesale prices compared", PSRC)
+add("world_rp", _pm[YM]["world"], "World rice (Thai white, 5% broken) in rupiah a kilogram, before shipping and duty, September 2026", PSRC)
+add("wholesale_rp", _pm[YM]["wholesale"], "Wholesale rice in Indonesia, rupiah a kilogram, September 2026", PSRC)
+add("world_ratio", round(_pm[YM]["world"] / _pm[YM]["wholesale"], 3), "World rice in rupiah against Indonesia's wholesale price, September 2026", PSRC + ": our division")
+add("world_yoy", round(_pm[YM]["world_usd"] / _pm[YM0]["world_usd"] - 1, 4), "The world price in dollars, September 2026 against September 2025", "World Bank (CC BY 4.0), as the case's price series holds it: our division")
+# the same arithmetic the BPS release gives (10.52% and 4.72% in its own release of 1 October 2026)
+assert round(V["mill_premium_yoy"], 1) == 10.5 and round(V["mill_medium_yoy"], 1) == 4.7, "September's mill prices no longer give 10.5% and 4.7%"
+BK = ROOT / "cases/el-nino-rice/data/research-2026-10-26/satellites/pages/bmkg_dasIII.html"
+_bt = " ".join(_html.unescape(_re.sub(r"<[^>]+>", " ", BK.read_text(errors="ignore"))).split())
+for q in ("Analisis Perkembangan Musim Hujan Dasarian III Oktober 2026", "sebanyak 8.4% wilayah Indonesia (59 ZOM) masuk Musim Hujan", "sebagian kecil Bogor"):
+    assert q in _bt, f"BMKG's saved report no longer says: {q}"
+BSRC = "BMKG, 'Analisis Dinamika Atmosfer Dasarian III Oktober 2026' (3 November 2026), the case's saved copy, quoted word for word"
+add("bmkg_begun", 59, "Season zones that had entered the rainy season by 31 October 2026", BSRC)
+add("bmkg_begun_date", "2026-10-31", "By when (the last ten days of October 2026)", BSRC)
+add("bmkg_begun_text", "By 31 October 2026 only 59 season zones (8.4% of the country) had entered the rainy season. On Java, only a small part of Bogor had.", "BMKG's report, in the page's words of 7 November 2026", BSRC)
+# buffers.3: imports said in million tonnes, from BPS's table 1043 in tonnes (the corrected record)
+add("imports_2023", round(V["imports_2023_t"] / 1e6, 2), "Rice imported in 2023, million tonnes", "BPS, table 1043 (updated 5 August 2026): 3,062,857.6 tonnes, in millions")
+add("imports_2024", round(V["imports_2024_t"] / 1e6, 2), "Rice imported in 2024, million tonnes", "BPS, table 1043 (updated 5 August 2026): 4,519,420.6 tonnes, in millions")
+
 # ── harvest.2: what the 2024 falls mean in rice (BPS's national totals; the page's LOSS_MEANS) ──
 add("loss_janapr_2024_mt", (V["jan_apr_2023_t"] - V["jan_apr_2024_t"]) / 1e6,
     "January–April 2024 against January–April 2023: the grain lost, million tonnes",
@@ -182,5 +218,10 @@ assert V["e1b_ref_year"] == 2025, "the reference year changed: the pack's ref25_
 # the tally on the home page reads the same month
 GATES = json.loads((ROOT / "openstudy/src/data/gates.json").read_text())
 assert json.dumps(GATES).count('"E-1b": "2028-02"') == 1, "the home tally's month for E-1b is no longer February 2028"
+# the National Food Agency's publication carrying Bulog's 7 October 2026 stock: its date, read from the record's source line
+_bq = re.search(r"\((\d{1,2}) (\w+) (\d{4})\)$", CTX["bulog_oct7"]["source"])
+assert _bq and "Badan Pangan Nasional" in CTX["bulog_oct7"]["source"], "Bulog's October stock no longer rests on the National Food Agency's dated publication"
+add("bulog_oct_pub", f"{_bq.group(3)}-{MON.index(_bq.group(2)) + 1:02d}-{int(_bq.group(1)):02d}", "When the National Food Agency published Bulog's 7 October 2026 stock",
+    CTX["bulog_oct7"]["source"])
 (HERE / "figures.json").write_text(json.dumps({"figures": figs}, indent=1, ensure_ascii=False) + "\n")
 print(len(figs), "figures")

@@ -131,13 +131,13 @@ Chapter runs 8:29.5 to 9:23.9.
 | rules.1 | 9:26.7 | Is anything protecting the night sky? In Indonesia, there is no national rule on light pollution. |
 | rules.2 | 9:34.4 | Regional rules do exist: since 2016, outdoor lamps around the Bosscha Observatory, near Bandung, must be shielded, and searchlights are banned. |
 | rules.3 | 9:44.7 | Yet on one night in 2024, searchlights from one entertainment venue ruined almost all of that night's data from the telescope. |
-| rules.4 | 9:54.6 | Under a far darker sky, on Mount Timau in East Nusa Tenggara, a new telescope with a 3.8-metre mirror took its first test images in 2026. Around it, Indonesia's first dark-sky park has been planned since 2019. |
-| rules.5 | 10:11.7 | Other countries write rules into law. Since 2007, Slovenia has banned lamps that send light upwards. France makes shops switch off their window lights by 1 in the morning, and Chile limits outdoor lighting across the whole country. |
-| rules.6 | 10:27.2 | Those rules ask three things of a lamp: point it down, keep it warm-coloured, with less blue in it, and switch it off when no one needs it. |
-| rules.7 | 10:37.4 | Around the world, 278 places are certified for protecting their night sky. None of them is in Southeast Asia. |
-| rules.8 | 10:46.2 | In short: other countries ask lamps to point down, stay warm and switch off. In Indonesia, the rules protect one observatory, and a dark-sky park is still a plan. |
+| rules.4 | 9:54.6 | Under a far darker sky, on Mount Timau in East Nusa Tenggara, a new telescope with a 3.8-metre mirror took its first test images in 2026. Around it, Indonesia's first dark-sky park is planned. |
+| rules.5 | 10:10.2 | Other countries write rules into law. Since 2007, Slovenia has banned lamps that send light upwards. France makes shops switch off their window lights by 1 in the morning, and Chile limits outdoor lighting across the whole country. |
+| rules.6 | 10:25.8 | Those rules ask three things of a lamp: point it down, keep it warm-coloured, with less blue in it, and switch it off when no one needs it. |
+| rules.7 | 10:36.0 | Around the world, 278 places are certified for protecting their night sky. None of them is in Southeast Asia. |
+| rules.8 | 10:44.8 | In short: other countries ask lamps to point down, stay warm and switch off. In Indonesia, the rules protect one observatory, and a dark-sky park is still a plan. |
 
-Chapter runs 9:23.9 to 11:00.5.
+Chapter runs 9:23.9 to 10:59.0.
 
 ## 9. One night a year
 
@@ -145,15 +145,15 @@ Chapter runs 9:23.9 to 11:00.5.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| nyepi.1 | 11:03.3 | What does Bali look like from space on Nyepi? It almost vanishes. |
-| nyepi.2 | 11:08.8 | On Nyepi, the Hindu day of silence in Bali, the island keeps its lights off. |
-| nyepi.3 | 11:14.2 | From space, Bali's light falls to between 5 percent and 9 percent of a normal night. That means more than 90 percent of its light goes out. |
-| nyepi.4 | 11:24.4 | It happens in every year clear enough to see it: five times, from 2014 to 2023. |
-| nyepi.5 | 11:31.4 | Lombok and East Java, across the straits, stay lit, so the darkness is Bali's own, not the weather's. |
-| nyepi.6 | 11:39.2 | Yet the power stays on. The lights go out; the electricity does not. *(pays off: nyepi)* |
-| nyepi.7 | 11:45.4 | In short: for one holy night a year, a whole island goes dark, with its power still on. |
+| nyepi.1 | 11:01.8 | What does Bali look like from space on Nyepi? It almost vanishes. |
+| nyepi.2 | 11:07.3 | On Nyepi, the Hindu day of silence in Bali, the island keeps its lights off. |
+| nyepi.3 | 11:12.7 | From space, Bali's light falls to between 5 percent and 9 percent of a normal night. That means more than 90 percent of its light goes out. |
+| nyepi.4 | 11:23.0 | It happens in every year clear enough to see it: five times, from 2014 to 2023. |
+| nyepi.5 | 11:30.0 | Lombok and East Java, across the straits, stay lit, so the darkness is Bali's own, not the weather's. |
+| nyepi.6 | 11:37.7 | Yet the power stays on. The lights go out; the electricity does not. *(pays off: nyepi)* |
+| nyepi.7 | 11:44.0 | In short: for one holy night a year, a whole island goes dark, with its power still on. |
 
-Chapter runs 11:00.5 to 11:55.2.
+Chapter runs 10:59.0 to 11:53.8.
 
 ## 10. Where to see the stars
 
@@ -161,32 +161,35 @@ Chapter runs 11:00.5 to 11:55.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| find.1 | 11:58.0 | That leaves one question: where can you still see the Milky Way? Often nearby. |
-| find.2 | 12:04.4 | About 68 percent of Indonesians can still see it from home, at least faintly. To see it clearly, 50 percent of Indonesians have such a sky within about 7 kilometres of their town. |
-| find.3 | 12:17.2 | A truly dark sky, almost untouched by artificial light, is further. Only about 45 percent of Indonesians have one within 100 kilometres. |
-| find.4 | 12:27.6 | From central Jakarta, the nearest is about 140 kilometres away, in Pandeglang, at the western tip of Java. From Yogyakarta, it is about 450 kilometres, in Situbondo, at the island's eastern end. *(pays off: trip)* |
-| find.5 | 12:42.2 | On Bali and on Madura, the study's map finds no truly dark sky at all. |
-| find.6 | 12:48.0 | The clearest nights come in the dry season, and the darkest near a new moon. |
-| find.7 | 12:53.3 | In short: a sky with the Milky Way is often near. A truly dark one can be a long trip. |
+| find.1 | 11:56.6 | That leaves one question: where can you still see the Milky Way? Often nearby. |
+| find.2 | 12:03.0 | About 68 percent of Indonesians can still see it from home, at least faintly. To see it clearly, 50 percent of Indonesians have such a sky within about 7 kilometres of their town. |
+| find.3 | 12:15.8 | A truly dark sky, almost untouched by artificial light, is further. Only about 45 percent of Indonesians have one within 100 kilometres. |
+| find.4 | 12:26.2 | From central Jakarta, the nearest is about 140 kilometres away, in Pandeglang, at the western tip of Java. From Yogyakarta, it is about 450 kilometres, in Situbondo, at the island's eastern end. *(pays off: trip)* |
+| find.5 | 12:40.8 | On Bali and on Madura, the study's map finds no truly dark sky at all. |
+| find.6 | 12:46.6 | The clearest nights come in the dry season, and the darkest near a new moon. |
+| find.7 | 12:51.9 | In short: a sky with the Milky Way is often near. A truly dark one can be a long trip. |
 
-Chapter runs 11:55.2 to 13:02.8.
+Chapter runs 11:53.8 to 13:01.4.
 
 ## 11. So, is your night getting brighter?
 
-*On screen:* Indonesia at night from orbit; the questions come back on a board, each with its plain answer: the first spoken, the three middle ones as text only, then the Nyepi question spoken. Then the hopeful fact: Bali on an ordinary night and on Nyepi, its light falling as a bar. Then what the record can miss. Then a regency card from the finder, and the address. End card with the built date, the data window and the credits.
+*On screen:* Indonesia at night from orbit; the questions come back on a board, each with its plain answer as it is spoken (the three middle ones spoken again since 19 November 2026, the owner's approval), then the Nyepi question. Then the hopeful fact: Bali on an ordinary night and on Nyepi, its light falling as a bar. Then what the record can miss. Then a regency card from the finder, and the address. End card with the built date, the data window and the credits.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 13:05.6 | So, is your night getting brighter? In most places, yes: the light grows by about 6 percent a year, while the stars fade. |
-| close.2 | 13:14.7 | What does Bali look like on Nyepi? It almost vanishes. |
-| close.3 | 13:21.8 | One hopeful fact: the dark can come back in a single night. On Nyepi, Bali's light falls below 10 percent of a normal night, and its power stays on. |
-| close.4 | 13:33.5 | What the record can miss: lights already off when the satellites pass at half past one, lamps too faint to show, the blue light of white LEDs, and nights under cloud. The monthly record runs to July 2026. |
-| close.5 | 13:50.4 | On the website, find your own regency: how many of its people live where no light is seen, how bright its sky is, and the nearest place to see the Milky Way. |
-| close.6 | 14:02.5 | openstudy.id/nightlights. |
+| close.1 | 13:04.2 | So, is your night getting brighter? In most places, yes: the light grows by about 6 percent a year, while the stars fade. |
+| close.2 | 13:13.3 | Does everyone have electricity? Not quite. In Papua's highlands, only 21 percent of homes are lit mainly by PLN's electricity. |
+| close.3 | 13:24.4 | Is Indonesia brighter because people are richer? Not as far as the light can show. Bigger economies are brighter, but, nickel aside, faster-growing ones did not brighten faster. |
+| close.4 | 13:36.0 | Where can you still see the Milky Way? From home, for about 68 percent of Indonesians, at least faintly. |
+| close.5 | 13:45.2 | What does Bali look like on Nyepi? It almost vanishes. |
+| close.6 | 13:52.2 | One hopeful fact: the dark can come back in a single night. On Nyepi, Bali's light falls below 10 percent of a normal night, and its power stays on. |
+| close.7 | 14:04.0 | What the record can miss: lights already off when the satellites pass at half past one, lamps too faint to show, the blue light of white LEDs, and nights under cloud. The monthly record runs to July 2026. |
+| close.8 | 14:20.8 | On the website, find your own regency: how many of its people live where no light is seen, how bright its sky is, and the nearest place to see the Milky Way. |
+| close.9 | 14:32.9 | openstudy.id/nightlights. |
 
-Chapter runs 13:02.8 to 14:09.7.
+Chapter runs 13:01.4 to 14:40.1.
 
-**85 lines, 1857 words, 10,347 characters, 14:09 (timed from the recorded voice).**
+**88 lines, 1921 words, 10,737 characters, 14:40 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -199,7 +202,7 @@ Chapter runs 13:02.8 to 14:09.7.
 | boats_text | Lamp-fishing boats | Some fishing boats in the Java Sea use lamps to fish at night. Over 2015-2017, satellites counted on average 1,118 lit boats on dark-moon nights against 230 on bright-moon nights, 4.9 times as many. | outside source, quoted and checked in context.json |
 | bosscha_meter_lo | Bosscha's sky on the ground (darkest reading), times the natural sky | 8.317637711026718 | Herdiwijaya et al. (2020), as the study's record holds it (revamp.json sky.sites.Bosscha.measured); our arithmetic against natural_mag |
 | bosscha_times | The night sky over Bosscha on the study's map, last year, against the natural sky (times) | 5.706699972435966 | our arithmetic: 10^(−0.4 × (bosscha_mag − natural_mag)), natural_mag from sky.json |
-| chile_text | Chile's lighting standard | Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. It limits light sent into the upper half of the sky and blue light (7% nationally, 1% in special protection areas), and lighting it covers must be off from midnight to 7 a.m. unless permitted. Chile first regulated lighting in 1999, to protect astronomy. | outside source, quoted and checked in context.json |
+| chile_text | Chile's lighting standard | Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. Street, path and industrial lamps may send no light above the horizontal (Article 5), and the limits on the colours a lamp may emit are set separately for special protection areas and for the rest of the country: by the environment ministry's own summary, blue light is limited to 7% nationally and 1% in special protection areas. Decorative, sports and advertising lighting must be off from midnight to 7 a.m. unless permitted. By the ministry's account, Chile first regulated lighting in 1999, to protect astronomy. | outside source, quoted and checked in context.json |
 | clearest_month | The clearest month at the nearest truly dark sky, for most people | August | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | croatia_text | Croatia's lighting law | Croatia's 2019 law counts a lamp as environmentally acceptable only if it sends 0.0% of its light above the horizontal and its colour temperature is at most 3000 K. It bans light beams aimed at the sky or at natural waters, and in protected nature areas it bans lamps above 2200 K and lit billboards. | outside source, quoted and checked in context.json |
 | dark_ghs | The same share with GHS-POP's population map | 0.12957867456299255 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
@@ -219,11 +222,11 @@ Chapter runs 13:02.8 to 14:09.7.
 | growth_up | Their share that got brighter | 0.8803191489361702 | the study's own analysis (spec/revamp-2026-10.md, D-R5) |
 | halteng_gdp_times | Central Halmahera's economy in the last year against the first (times) | 20.61460901634275 | our arithmetic: exp of the change in ln real regional GDP (BPS, constant prices), first to last year (calibration.json scatter, y for code 8202) |
 | halteng_times | Central Halmahera's yearly light in the last year against the first (times) | 16.560163134073708 | our arithmetic: exp of the change in ln yearly light, first to last year (calibration.json scatter, x for code 8202) |
-| health_text | Light at night and health | Bright outdoor light at night is linked with a slightly higher risk of breast cancer. A 2021 review of 14 studies found that women exposed to the most outdoor light at night had about 12% higher risk than those exposed to the least (relative risk 1.12; with 95% confidence, between 6% and 18% higher), and graded its confidence in the evidence as moderate. This is a link, not proof that light causes cancer. The International Agency for Research on Cancer found in 2019 that night shift work probably causes cancer; that finding is about working through the night, not about street lights. In 2016 the American Medical Association advised outdoor lighting of 3000 K or lower, which looks warmer and holds less blue light: about 21% of it is blue, against 29% for 4000 K LEDs. | outside source, quoted and checked in context.json |
+| health_text | Light at night and health | Bright outdoor light at night is linked with a slightly higher risk of breast cancer. A 2021 review of 14 studies from seven countries, of light at night indoors and outdoors, found that women exposed to the most outdoor light had about 12% higher risk than those exposed to the least (relative risk 1.12; with 95% confidence, between 6% and 18% higher), and graded its confidence in the evidence as moderate. This is a link, not proof that light causes cancer. The International Agency for Research on Cancer found in 2019 that night shift work probably causes cancer; that finding is about working through the night, not about street lights. In 2016 the American Medical Association advised outdoor lighting of 3000 K or lower, which looks warmer and holds less blue light: about 21% of it is blue, against 29% for 4000 K LEDs. | outside source, quoted and checked in context.json |
 | hl_dark | Share of the highland province's people living where no light is seen | 0.7887055558518525 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | hl_elec | Homes in the highland province with electricity from any source, percent | 68.88 | BPS household survey, 2025, as the study's record has it (revamp.json, people_dark.highlands) |
 | hl_name | The highland province | Papua Pegunungan | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
-| hl_pln | Households connected to PLN in the highland province, percent, 2025 (BPS) | 20.78 | statistics: BPS household survey (variable 87), 2025 |
+| hl_pln | Households whose main source of lighting is PLN's electricity, in the highland province, percent, 2025 (BPS) | 20.78 | statistics: BPS household survey (variable 87), 2025 |
 | insects_share | Share of insects drawn to a lamp that die before morning (a rough estimate) | about a third | outside source, quoted and checked in context.json |
 | java_dark_share | Java's share of the people living where no light is seen | 0.3890953153829681 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | java_elec_min | Lowest share of households with electricity in any Java province, 2025 (BPS) | 99.86 | statistics: BPS household survey (variable 772), 2025 |
@@ -239,7 +242,7 @@ Chapter runs 13:02.8 to 14:09.7.
 | latest_month | Latest month of the monthly light record | 2026-07 | satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it |
 | level_mw | Added glow at which the Milky Way can no longer be seen, times the natural sky | 3.954022988505747 | outside source, quoted and checked in context.json |
 | level_polluted | Added glow at which a sky counts as polluted, as a share of the natural sky | 0.08045977011494253 | outside source, quoted and checked in context.json |
-| lore | Javanese star lore (pranata mangsa) | Farmers in Central Java timed their year by the stars, in a calendar called pranata mangsa (pranotomongso), documented since 1855. Orion's belt (bintang Luku) and the Pleiades (bintang Wuluh) marked when seasons began; when Orion's belt could not be seen, work in the fields stopped, and its rising in the morning sky in December began the farming year. Around Mount Timau, local people know when to start planting by watching four stars they call Kuaha'in rise, thought to be Capella, Betelgeuse, Sirius and Procyon. Star knowledge like this is fading in places: among the Mandar of Sulawesi, younger fishermen no longer steer by star patterns. None of these sources blames light pollution for that. | outside source, quoted and checked in context.json |
+| lore | Javanese star lore (pranata mangsa) | Farmers in Central Java timed their year by the stars, in a calendar called pranata mangsa (pranotomongso), documented since 1855. Orion's belt (bintang Luku) and the Pleiades (bintang Wuluh) marked when seasons began; when Orion's belt could not be seen, work in the fields stopped, and its rising in the morning sky in December began the farming year. Around Mount Timau, local people know when to start planting by watching four stars they call Kuaha'in rise, thought to be Capella, Betelgeuse, Sirius and Procyon. Star knowledge like this is fading in places: the ten stars and star patterns that Mandar seafarers of West Sulawesi steered by are now unknown to most young Mandar seafarers. None of these sources blames light pollution for that. | outside source, quoted and checked in context.json |
 | low1 | Regency with the fewest households with electricity, 2025 (BPS) | Dogiyai | statistics: BPS (variable 2832), 2025 |
 | low1_pct | Its households with electricity, percent | 26.769999999999996 | statistics: BPS (variable 2832), 2025 |
 | low2 | Second fewest | Pegunungan Bintang | statistics: BPS (variable 2832), 2025 |
@@ -252,7 +255,7 @@ Chapter runs 13:02.8 to 14:09.7.
 | mw_lost_first | Indonesians who cannot see the Milky Way from home, study's map, first year | 0.1994868676677131 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | mw_lost_last | Indonesians who cannot see the Milky Way from home, study's map, last year | 0.3153907966165635 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | mw_median_km | Half of Indonesians live within this distance of a sky where the Milky Way still shows clearly, km | 7.28109126082607 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
-| national_pct | Growth of Indonesia's light at night, percent a year | 6.19 | satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it |
+| national_pct | Growth of Indonesia's light at night, percent a year | 6.39 | satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it |
 | national_rule | Indonesia's national rule | Indonesia has no national rule on light pollution. In 2023 the head of the Bosscha Observatory said there was no specific rule: regional and presidential rules protect the observatory, but the rules that should follow from them do not yet curb light pollution. We found no national rule since. | outside source, quoted and checked in context.json |
 | no_dark_names | Regencies with no truly dark sky on their island | ['Badung', 'Bangkalan', 'Bangli', 'Bintan', 'Buleleng', 'Gianyar', 'Jembrana', 'Karangasem', 'Karimun', 'Kep. Seribu', 'Klungkung', 'Kota Batam', 'Kota Denpasar', 'Kota Tanjung Pinang', 'Kota Tarakan', 'Kota Ternate', 'Kota Tidore Kepulauan', 'Pamekasan', 'Sampang', 'Sumenep', 'Tabanan'] | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | nyepi_ctrl_min | Lombok's and East Java's light on Nyepi against their reference nights, lowest | 0.6574800432229114 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
@@ -260,32 +263,31 @@ Chapter runs 13:02.8 to 14:09.7.
 | nyepi_last | Last such year | 2023 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | nyepi_max | The same, highest year | 0.08546867579138147 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | nyepi_min | Bali's light on Nyepi against its reference nights, lowest year | 0.052183543252351826 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
-| nyepi_text | Nyepi and Bali's power | On Nyepi, Bali's day of silence, the island's light seen from space falls by close to 100%, measured against other islands as a yardstick. The power stays on: PLN says Bali's peak electricity demand falls by around 35% on an average Nyepi, and only street lights go off, usually switched off by the local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common agreement. For Nyepi 2024 PLN expected a peak of 919 MW, against the year's highest peak by then of 1,107 MW. | outside source, quoted and checked in context.json |
+| nyepi_text | Nyepi and Bali's power | On Nyepi, the Hindu day of silence in Bali, the island's light seen from space falls by close to 100%, measured against other islands as a yardstick. Yet the power is not cut: only street lights go off, usually switched off by the local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common agreement. PLN says Bali's peak electricity use falls by about 35% on an average Nyepi; for 2024 it expected 919 MW, against 1,107 MW at the year's highest. | outside source, quoted and checked in context.json |
 | nyepi_years | Nyepi nights clear enough to measure | 5 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | pollination_pct | Fewer night-time pollinator visits to lit meadows, percent | 62 | outside source, quoted and checked in context.json |
-| pollination_text | The lit-meadow experiment | In an experiment in the Bernese Prealps, meadows lit by LED street lamps got 62% fewer night-time visits from pollinating insects than dark meadows, and the cabbage thistles growing there set about 13% fewer fruits. | outside source, quoted and checked in context.json |
+| pollination_text | The lit-meadow experiment | In an experiment in the Bernese Prealps, in Switzerland, meadows lit by LED street lamps got 62% fewer night-time visits from pollinating insects than dark meadows, and the cabbage thistles growing there set about 13% fewer fruits. | outside source, quoted and checked in context.json |
 | r2_gdp | How much of the differences in light growth economic growth explains (R²) | 0.055972319032218 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | r2_gdp_wo_ht | Share of the differences in light growth that economic growth explains, without Central Halmahera | 0.0038958289833920245 | the study's own analysis (revamp.json, growth.r2.gdp_without_fastest): r² of light growth on economic growth, the regencies seen clearly enough, Halmahera Tengah left out |
 | r2_pop | How much of the differences in light growth population growth explains (R², 376 regencies) | 0.005316359168822449 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | regencies | Regencies and cities in the record | 514 | satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it |
 | rinjani_photo_year | When the Rinjani photograph was taken | 2016 | the photograph's credit (sky.json): 10 August 2016 |
 | searchlight_night | The night searchlights ruined the telescope's data | 13 July 2024 | outside source, quoted and checked in context.json |
-| searchlight_text | The searchlight night | On the night of 13 July 2024, searchlights from one entertainment venue in Lembang made almost all of the telescope's data from that night unusable. | outside source, quoted and checked in context.json |
+| searchlight_text | The searchlight night | On the night of 13 July 2024, searchlights from one entertainment venue in Lembang made almost all of the data from the Bosscha Observatory's telescope that night unusable. | outside source, quoted and checked in context.json |
 | slovenia_text | Slovenia's lighting decree | Slovenia's 2007 decree requires lamps that send none of their light upwards (0%), and caps a municipality's street and public lighting at 44.5 kWh of electricity per resident a year. | outside source, quoted and checked in context.json |
 | slovenia_year | Slovenia's lighting decree | 2007 | outside source, quoted and checked in context.json |
 | stars_age | The child's age in the example | 18 | outside source, quoted and checked in context.json |
 | stars_left | Stars the child sees at 18, percent of those at birth | 40.0 | our division on the quoted example (context.json) |
 | stars_pct | How fast the night sky brightens to the eye, percent a year (star counts, 2011-2022) | 9.6 | outside source, quoted and checked in context.json |
-| stars_text | The star counts, and what the satellite cannot see | Star counts sent in by members of the public show the night sky getting brighter by about 9.6% a year from 2011 to 2022. At that pace, a child who could see 250 stars where they were born would see about 100 by the age of 18. The counts come mostly from Europe and North America; the authors expect skies in developing countries to be brightening faster. Satellites measure a slower rise, about 2% a year, perhaps partly because no satellite watching the whole Earth can see light bluer than 500 nanometres, where white LEDs shine most. The satellite instrument behind this study's night-light maps is one of them: it misses blue and violet light. | outside source, quoted and checked in context.json |
+| stars_text | The star counts, and what the satellite cannot see | Star counts sent in by members of the public show the night sky getting brighter by about 9.6% a year from 2011 to 2022. At that pace, a child who could see 250 stars where they were born would see about 100 by the age of 18, down to about 40% of them. The counts come mostly from Europe and North America; the authors expect skies in developing countries to be brightening faster. Satellites measure a slower rise, about 2% a year, perhaps partly because no satellite watching the whole Earth can see light bluer than 500 nanometres, where white LEDs have a peak. The satellite instrument behind this study's night-light maps is one of them: it misses blue and violet light. | outside source, quoted and checked in context.json |
 | timau_first_light | The Timau telescope's first test images | 27 March 2026 | outside source, quoted and checked in context.json |
 | timau_mag | Sky over Mount Timau on the study's map, magnitudes per square arcsecond | 21.992557525634766 | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
 | timau_mirror | The Timau telescope's mirror, metres | 3.8 | outside source, quoted and checked in context.json |
-| timau_park | The Timau dark-sky park announced | 12 November 2019 | outside source, quoted and checked in context.json |
-| timau_park_text | The Timau dark-sky park | In 2019, while the space agency LAPAN was building a national observatory on Mount Timau, in Kupang regency, East Nusa Tenggara, the area was named as the future site of Indonesia's first dark-sky national park. In BRIN's 2025 book the park is still a plan. | outside source, quoted and checked in context.json |
-| timau_text | The Timau telescope | The observatory's 3.8 m telescope, which LAPAN's head called the largest in Southeast Asia, took its first test images, of the Moon and Jupiter, on 27 March 2026. In May 2026 BRIN's head said it was about 95% built. | outside source, quoted and checked in context.json |
+| timau_park_text | The Timau dark-sky park | On 9 July 2018 the space agency LAPAN launched the site of a national observatory on Mount Timau, in Kupang regency, East Nusa Tenggara, and the research ministry's release said the area around it was also designated a dark-sky national park. In November 2019 LAPAN's head still spoke of the area as the future site of Indonesia's first dark-sky national park, and in BRIN's 2025 book the park is still a plan. | outside source, quoted and checked in context.json |
+| timau_text | The Timau telescope | Timau's 3.8 m telescope, which LAPAN's head called the largest in Southeast Asia, took its first test images, of the Moon and Jupiter, on 27 March 2026. In May 2026 BRIN's head said it was about 95% built. | outside source, quoted and checked in context.json |
 | turtle_species | Sea-turtle species living in Indonesian waters | 6 | outside source, quoted and checked in context.json |
 | turtle_world | Sea-turtle species in the world | 7 | outside source, quoted and checked in context.json |
-| turtles_text | What lights do to sea turtles | Six of the world's seven sea-turtle species live in Indonesian waters, and four of them nest on its coasts. Turtles avoid nesting on lit beaches, and hatchlings die when lights draw them away from the sea. Indonesia signed the Indian Ocean and South-East Asia marine turtle memorandum (IOSEA) in 2005. The Convention on Migratory Species' guidelines on light pollution were last revised in March 2026. | outside source, quoted and checked in context.json |
+| turtles_text | What lights do to sea turtles | Six of the world's seven sea-turtle species live in Indonesian waters, and four of them nest on its coasts. Turtles avoid nesting on lit beaches, and hatchlings die when lights draw them away from the sea. Indonesia signed the Indian Ocean and South-East Asia marine turtle memorandum (IOSEA) in 2005. The Convention on Migratory Species re-adopted its guidelines on light pollution in March 2026. | outside source, quoted and checked in context.json |
 | wj_enacted | West Java's lighting rule around Bosscha, enacted | 10 August 2016 | outside source, quoted and checked in context.json |
 | wj_text | West Java's lighting rule around Bosscha | West Java's 2016 regulation for the North Bandung area sets lighting rules for the zone around the Bosscha Observatory, out to 2.5 km: outdoor lamps must be shielded so their light does not spread into the sky, searchlights are banned outside homes and on billboards, the kinds of outdoor, decorative and advertising lamps are limited, and lamps may be on only at set times of the night. A legal database still lists it as in force. | outside source, quoted and checked in context.json |
 | yog_dark_in | Where it is | Situbondo | the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps |
@@ -295,5 +297,5 @@ Chapter runs 13:02.8 to 14:09.7.
 
 - hook.3: warning: first person (the video speaks of the work, not of a team): I
 - brighter.2: warning: a month: fine for a dated fact, not as a stand-in for a season: January
-- close.4: warning: a month: fine for a dated fact, not as a stand-in for a season: July
-- video: warning: estimated 14:09, past the aim of 13:00
+- close.7: warning: a month: fine for a dated fact, not as a stand-in for a season: July
+- video: warning: estimated 14:40, past the aim of 13:00

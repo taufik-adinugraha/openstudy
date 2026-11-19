@@ -267,7 +267,7 @@
     say(g, x0 + W, y - 26, "at least " + F("woody_years") + " years", "gap-lab", "end", t60 + 0.3);
     V.drift(g, t0, t1, 1360, 520);
     on(counter1(m, "good", F("woody_lo") + " to " + F("woody_hi") + "%", "of its original wood, nine years after a single fire", LX, 180), t10, null, { in: 0.3, y: 10 });
-    on(counter1(m, "", F("woody_years") + " years or more", "to recover, by one study (a thesis): an extrapolation, from plots nine years after fire", LX, 350), tR, null, { in: 0.3, y: 10 });
+    on(counter1(m, "", F("woody_years") + " years or more", "to recover: one thesis's estimate, by extrapolation", LX, 350), tR, null, { in: 0.3, y: 10 });
     on(box(m, "note", "<em>and centuries after repeated fire</em>", LX, 548, 700), word("after.4", "centuries", -0.2), null, { in: 0.35, y: 8 });
     on(box(m, "note", "The study's own recovery checks were set aside", LX, 640, 700), tS, null, { in: 0.35, y: 8 });
     src(t0, t1, "Illustration · Hoscilo 2009, peat-swamp forest after fire");
@@ -374,7 +374,7 @@
     // what made the difference: still open
     tag(m, "", "What made the difference is still open", LX, 600, tWh, null, { w: 560, cls: "amber" });
     const q = T(g, 760, 700, "?", "dial-q", "middle"); on(q, tWh + 0.3, null, { in: 0.35 });
-    src(t0, t1, "The study's own count: fire from NASA FIRMS; dryness from Copernicus (ERA5), CC BY 4.0 · peat: PEATGRIDS (Widyastuti et al. 2025), CC BY 4.0");
+    src(t0, t1, "The study's own count: fire from NASA FIRMS; dryness from Copernicus (ERA5), CC BY 4.0 · peat: PEATGRIDS, version 1.0 (Widyastuti et al. 2024), CC BY 4.0");
   }
   {
     // what the record can miss
