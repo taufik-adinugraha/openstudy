@@ -255,6 +255,21 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
     text = "".join(b.get("text", "") for b in doc.get("content", [])
                    if b.get("type") == "text").strip()
     usage = doc.get("usage") or {}
+    # A SAFETY REFUSAL IS AN ANSWER TO ONE QUESTION, NOT AN OUTAGE. Sonnet 5.5's classifiers can
+    # decline a request with HTTP 200 and stop_reason "refusal", and the content is then empty
+    # or cut short. Reported as empty text, it reached brain.claude_stream as "nothing came
+    # back", which marks the route down and closes the assistant for every reader for three
+    # minutes: one odd question was enough to switch the site's assistant off. It is reported
+    # as a refusal instead, the partial text is dropped, and the tokens it used are still
+    # priced, because they are still billed.
+    if doc.get("stop_reason") == "refusal":
+        return {"refusal": True, "text": "",
+                "category": (doc.get("stop_details") or {}).get("category"),
+                "cost_usd": cost_of(mid, usage), "in": usage.get("input_tokens"),
+                "out": usage.get("output_tokens"),
+                "cache_read": usage.get("cache_read_input_tokens"),
+                "cache_write": usage.get("cache_creation_input_tokens"),
+                "model": doc.get("model") or mid, "ms": ms, "is_error": False}
     return {
         "text": text,
         "cost_usd": cost_of(mid, usage),
@@ -288,6 +303,9 @@ def stream(prompt: str, model: str | None = None, timeout: int | None = None,
     got = run(prompt, model=model, timeout=timeout, system=system)
     if got.get("error"):
         yield ("error", got["error"])
+        return
+    if got.get("refusal"):
+        yield ("done", got)          # no text: the caller turns this into a one-question decline
         return
     if got.get("text"):
         yield ("delta", got["text"])

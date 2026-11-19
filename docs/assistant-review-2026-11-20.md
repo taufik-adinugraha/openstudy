@@ -309,3 +309,94 @@ leaves about 47 calls under the 150 cap.
   one-question decline instead.
 - The per-visitor cap of 10 a day means a full re-test cannot go through the endpoint from one
   address. Raising it briefly during a re-test is the owner's call.
+
+## 8. After deploy (round 2)
+
+The main session deployed commit 2974b01a: the builder patch, the root publish (the index went from 23 to 29 pages) and the restart.
+
+### The re-test
+
+The re-test used the same harness, run on staging's rebuilt index and corpus (copied read-only). The prompts were byte-identical to the server's. Results are in `platform/assistant/eval/results-2026-11-20-after.json`.
+
+- **Questions:** 43 in all. That is the 19 that had not passed, 21 that had, and three added after the deploy:
+  - "Do you think the night-lights data is reliable?"
+  - "Do you think the fires will be worse next year?"
+  - "Apakah menurut kamu datanya bisa dipercaya?"
+- **Deployed code: 40 pass, 3 fail.**
+  - All 19 of the baseline's non-passes now pass.
+  - The three failures are the new questions. The policy pattern declined each one before any model call with "this site takes no side on what should be done". That message is wrong for a question about data.
+- **With the round-2 code (below): 43 of 43.** The three new questions were run again. They now answer from the checks and the limits, and give no verdict on whether to rely on the result.
+- **Writing:**
+  - no answer talks about its own material;
+  - no raw paths, check codes, or "film";
+  - one answer still says "plain-language page";
+  - median 139 words, longest 262;
+  - buttons on all 39 explanatory answers, every one opening a real page.
+
+### The live widget
+
+I asked five questions through the deployed widget on staging:
+
+| Page | Width | Question | Result |
+|---|---|---|---|
+| `/fire/#find`, Riau chosen | desktop | How does this province's 2026 season compare with 2015? | Now names Riau, because the widget sends the finder's choice. Buttons: "Your province", "What this does not show". |
+| `/electric-car/` | desktop | Can my house charge an electric car? | Right figures. One button, "Read the house section". |
+| `/about/` | desktop | Can I use the charts in my thesis, and how do I cite them? | CC BY 4.0 and the citation pattern. Buttons: "How to cite a page", "Rights and licences". |
+| `/elnino/` | 386 px frame | Kapan musim hujan mulai di Jawa tahun ini? | Answered in Indonesian, with three Indonesian buttons, each 40 px tall. |
+| `/learn/cnn/` | 386 px frame | How was this network trained? | Answered from the lesson, now that it is indexed: MNIST, 5,994 weights, 98.9%. Buttons go into the technical page's training section. |
+
+How the panel looks on the live site:
+
+- one quiet header;
+- the question in a tinted bubble on the right;
+- readable answers, with bullets where they help;
+- the first button filled and the rest outlined, all in the page's own accent (pink on fire, violet on the electric car, blue on El Niño, teal on site pages);
+- a single field, and the one-line privacy note.
+
+At 386 px the panel spans the width with 8 px margins and the page dimmed behind it.
+
+### Round-2 code changes (not deployed yet)
+
+1. **The policy pattern is narrowed** (`brain.py`, `ADVICE["policy"]`).
+   - Asking for a view ("do you think", "would you agree", "what is your view", "menurut kamu", "pendapat anda") counts as a policy question only when a policy or blame word follows it: should, ban, blame, government, policy, law, tax, subsidy, party and their Indonesian equivalents.
+   - "Who is responsible" is left to the model. The page's own answer is that satellites cannot say who lit a fire.
+   - "Would you recommend buying…" is now a buying question, not a policy one.
+   - I tested it free on 40 questions, and all 40 behaved as intended. 15 policy, 6 buying and 2 medical questions are declined; 17 factual ones reach the model.
+2. **A safety refusal no longer closes the assistant** (`claude_api.py`, plus `refusal_doc` in `brain.py`).
+   - `stop_reason: "refusal"` now comes back as a refusal, not as empty text. Any partial text is dropped, and the tokens are still priced.
+   - Both the streaming path and `/ask` turn it into a one-question decline in English or Indonesian, with a button to every study.
+   - It is booked and counted like any answer, and the route is never marked down.
+   - I simulated it in-process, with no model call. On the deployed code, the same refusal closed the assistant for another reader for 179 seconds. On the round-2 code it stays open.
+3. **Button labels keep a closing bracket**, so "Bisakah dihentikan? (artikel teknis)" no longer loses its ")".
+
+### What to deploy for round 2
+
+1. Commit only these paths:
+   - `platform/assistant/api/brain.py`
+   - `platform/assistant/api/claude_api.py`
+   - `platform/assistant/eval/questions-2026-11-20.json` (three questions added)
+   - `platform/assistant/eval/results-2026-11-20-after.json`
+   - this report
+2. Run `git push server main:incoming`, then `git merge --ff-only incoming` on the server.
+3. Run `sudo systemctl restart demo-assistant`.
+
+No publish is needed: the widget and the index builder did not change. To check it, ask "Do you think the night-lights data is reliable?" on `/nightlights/`. It should answer from the checks, not decline.
+
+### Still not perfect
+
+- **Bracketed exact figures.** Some answers carry the precise number beside its rounding ("about 5.2 kWh (5.18)"). This comes from `where_line`'s rule to keep a plain rounding traceable to the page's figure. The rule is deliberate, but the result is busy. Whether to keep it is the owner's call.
+- **"Our" and "kami".** A few answers speak in the site's own voice ("perkiraan kami", "Lihat cara kami memeriksa") because the pages say "our".
+- **The panel's own words stay English** on English pages ("Ask me", "Ask a question"), even when the reader writes in Indonesian.
+- **The "Cite this page" button lands just above the box.** It opens "If you want the detail", because the box has no anchor of its own.
+- **One indirect opening.** el-1 starts with "the study cannot tell" before giving the page's answer, "partly later, partly less". That is correct, but less direct.
+
+### Money
+
+| Round | Model calls | Cost |
+|---|---|---|
+| 2: harness | 39 | US$1.22 |
+| 2: live widget | 5 | Rp 2,477 (about US$0.15), in the server's ledger |
+| 2: advice declines | 7 | nothing |
+| **Both rounds** | **147** | **about US$4.10** |
+
+The server's ledger shows Rp 6,070 of Rp 1,000,000 used this month.

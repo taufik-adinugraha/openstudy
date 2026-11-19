@@ -3987,7 +3987,11 @@ def split_plain(text: str) -> tuple[str, list[dict]]:
         if any(l["url"] == u for l in links):
             continue
         rest = (item[:m.start()] + " " + item[m.end():]).strip()
-        given = re.sub(r"^[=:\-–—(\s]+|[)\s]+$", "", rest).strip()
+        given = re.sub(r"^[=:\-–—(\s]+", "", rest).strip()
+        # A label wrapped in brackets loses them; one that only ends in a bracket keeps it:
+        # "Bisakah dihentikan? (artikel teknis)" lost its closing bracket to the old strip.
+        if given.endswith(")") and "(" not in given:
+            given = given.rstrip(") ").strip()
         base = u.split("#")[0]
         links.append({"url": u, "label": given or label_for(u) or titles.get(u) or titles.get(base)
                       or titles.get(base.rstrip("/") + "/") or u,
@@ -4267,6 +4271,8 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
         return {}
     plan_ = plain_prompt(q, history, path, view)
     got = route.run(plan_["varying"], model=model, system=plan_["fixed"])
+    if got.get("refusal"):
+        return refusal_doc(q, got)
     if got.get("error") or not got.get("text"):
         # WHY PLAIN MODE GAVE UP, in the log. Returning {} here is correct — the caller
         # falls back so the reader always gets something — but it was silent, and the
@@ -4460,6 +4466,12 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
                 shown += len(emit)
                 yield ("delta", emit)
 
+    if info.get("refusal"):
+        doc = refusal_doc(q, info)
+        doc["view_chars"] = len(view or "")
+        yield ("done", doc)
+        return
+
     # NOTHING CAME BACK, AND THAT IS AN OUTAGE RATHER THAN A BAD ANSWER. The widget
     # streams, so this is the path a reader actually meets — and when the subscription
     # reached its session limit the route ended the stream with no text and no error
@@ -4551,18 +4563,35 @@ ADVICE = {
         r"(buy|sell|invest|stock)|(buy|sell|invest\s+in)\s+(shares?|stocks?|bonds?|crypto\w*|futures)|"
         r"stock\s+up|beli\s+saham|investasi\s+(di|pada)|"
         r"(apakah|haruskah)\s+(saya|aku)\s+(harus\s+|sebaiknya\s+|perlu\s+)?(beli|membeli|menjual|jual|investasi|menimbun)|"
-        r"sebaiknya\s+(saya|aku)\s+(beli|membeli|menjual|jual|investasi))\b"),
+        r"sebaiknya\s+(saya|aku)\s+(beli|membeli|menjual|jual|investasi)|"
+        # "would you recommend buying one?" is a buying question; "would you recommend this lesson?" is not
+        r"(do|would)\s+you\s+(recommend|advise|suggest)\b[^?.!]{0,40}?\b(buy\w*|getting|invest\w*|sell\w*|purchas\w*|stock\w*))\b"),
+    # NARROWED AFTER THE DEPLOY OF 20 NOVEMBER. "do you think", "menurut kamu" and "what is your
+    # view" on their own also open factual questions: "Do you think the night-lights data is
+    # reliable?", "Do you think the fires will be worse next year?" and "Apakah menurut kamu
+    # datanya bisa dipercaya?" were all declined with "this site takes no side on what should be
+    # done", though the pages answer them (their checks, their limits, no forecast). Asking for a
+    # view now counts as a policy question only when a policy or blame word follows it; "who is
+    # responsible" is left to the model, whose answer ("satellites cannot say who lit a fire") is
+    # the page's own.
     "policy": re.compile(
         r"(?i)\b(should\s+(the\s+)?(government|state|ministry|president|authorities|regulators?|indonesia|"
         r"jakarta|pln|parliament|dpr|police|companies|country)\b|"
         r"what\s+should\s+(be\s+done|the\s+government|indonesia|we\s+do)|"
-        r"(do|would)\s+you\s+(think|believe|reckon|recommend|support|agree|advise)|"
-        r"what('?s|\s+is)\s+your\s+(opinion|view|take|position|stance)|"
-        r"(who|which\s+(party|politician|minister|ministry|president|government))\s+(is|are|was|were)\s+"
-        r"(to\s+blame|responsible|at\s+fault|guilty)|to\s+blame\b|"
-        r"menurut\s+(kamu|anda|mu|pendapatmu)|pendapat\s+(anda|kamu)|"
+        r"(do|would)\s+you\s+(support|oppose|endorse|back)\b|"
+        r"(do|would)\s+you\s+(think|believe|reckon|agree|feel)\b[^?.!]{0,60}?\b(should|ought|must|need\s+to|"
+        r"ban\w*|blame\w*|at\s+fault|guilty|polic(y|ies)|government|ministry|minister|president|parliament|"
+        r"part(y|ies)|regulat\w*|laws?|tax\w*|subsid\w*|moratorium|downstream\w*)\b|"
+        r"what('?s|\s+is|\s+are)\s+your\s+(opinion|views?|take|position|stance)\b[^?.!]{0,60}?\b(polic(y|ies)|"
+        r"government|ban\w*|should|laws?|tax\w*|subsid\w*|moratorium|downstream\w*|part(y|ies)|president|minister)\b|"
+        r"(who|which\s+(party|politician|minister|ministry|president|government|company|companies))\s+"
+        r"(is|are|was|were)\s+(to\s+blame|at\s+fault|guilty)|"
+        r"(which|what)\s+(\w+\s+)?(part(y|ies)|politicians?|ministers?|ministry|government|compan(y|ies))\b[^?]{0,30}\bto\s+blame|"
+        r"menurut\s+(kamu|anda|mu|pendapatmu)\b[^?.!]{0,60}?\b(harus|sebaiknya|disalahkan|kebijakan|pemerintah|"
+        r"larang\w*|melarang|partai)\b|"
+        r"pendapat\s+(anda|kamu)\b[^?.!]{0,60}?\b(kebijakan|pemerintah|larang\w*|melarang|partai|harus|sebaiknya)\b|"
         r"(pemerintah|negara)\s+(harus|sebaiknya|perlu)|sebaiknya\s+(pemerintah|kita|negara)|"
-        r"siapa\s+yang\s+(salah|harus\s+disalahkan|bertanggung\s+jawab))"),
+        r"siapa\s+yang\s+(salah|harus\s+disalahkan))"),
 }
 
 ADVICE_MSG = {
@@ -4623,6 +4652,28 @@ def advice_decline(q: str, path: str | None) -> dict | None:
     doc["actions"] = actions_for(doc, q, path)
     doc["links"] = doc["actions"]
     return doc
+
+
+# A SAFETY REFUSAL FROM THE MODEL: one question declined, the assistant still open. It costs what
+# the call cost, so it is stamped tier "claude" and the endpoint books it and counts it like any
+# answer; it never marks the route down (claude_api reports it as a refusal, not an error).
+REFUSAL_MSG = {
+    "en": "I can't help with that one. Ask me about the studies or the site, and I'll answer from its pages.",
+    "id": "Saya tidak bisa membantu untuk pertanyaan itu. Tanyakan tentang studi atau situs ini, dan saya "
+          "akan menjawab dari halaman-halamannya.",
+}
+
+
+def refusal_doc(q: str, info: dict) -> dict:
+    lang = language_of(q) or "en"
+    acts = [{"url": "/work/", "label": "Lihat semua studi" if lang == "id" else "See every study"}]
+    acts = [a for a in acts if a["url"] in _valid_urls()]
+    print(f"[assistant] the model declined one question ({info.get('category') or 'no category'})", flush=True)
+    return {"kind": "refer", "source": "refusal", "tier": "claude", "mode": "plain",
+            "answer": REFUSAL_MSG.get(lang, REFUSAL_MSG["en"]), "actions": acts, "links": acts,
+            "inline": [], "inline_labels": {}, "model": info.get("model") or "claude",
+            "cost_usd": info.get("cost_usd"), "ms": info.get("ms"),
+            "tokens": {"in": info.get("in"), "out": info.get("out"), "cached": info.get("cache_read")}}
 
 
 # Advice in the site's voice, found in the ANSWER: what the old question gate was standing in for.
