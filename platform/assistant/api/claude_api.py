@@ -146,8 +146,26 @@ def available() -> bool:
 
 
 def model_id(model: str | None = None) -> str:
-    m = (model or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
+    # CLAUDE_API_MODEL FIRST (20 November 2026): the owner moved visitors' answers to Opus 5.5,
+    # while CLAUDE_MODEL is also read by the Pustaka API (platform/knowledge/api/engine.py), whose
+    # spend was not part of that decision. The assistant's API route now has a setting of its own.
+    m = (model or os.environ.get("CLAUDE_API_MODEL") or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
     return ALIASES.get(m.lower(), m)
+
+
+# SERVER-SIDE FALLBACK FOR A SAFETY REFUSAL (20 November 2026). Opus 5.5's classifiers can decline a
+# request outright; with `fallbacks: "default"` the API re-runs the same request on a model it picks by
+# the refusal's category, inside the same call, so a reader gets an answer rather than a decline. A
+# decline that survives the fallback still comes back as stop_reason "refusal" and is handled below.
+# Only the lines that take the "default" form get it (Haiku 5.5 has no server-side fallback). Set
+# CLAUDE_FALLBACKS=off to stop sending it.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+def wants_fallback(mid: str) -> bool:
+    if (os.environ.get("CLAUDE_FALLBACKS") or "on").strip().lower() in ("off", "0", "no", "false"):
+        return False
+    return mid.startswith(("claude-opus-5", "claude-sonnet-5-5", "claude-fable-5"))
 
 
 def price_of(model: str) -> tuple[float, float]:
@@ -221,6 +239,9 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
                     break
     if ws:
         headers["anthropic-workspace-id"] = ws
+    if wants_fallback(mid):
+        headers["anthropic-beta"] = FALLBACK_BETA
+        body["fallbacks"] = "default"
 
     req = urllib.request.Request(
         ENDPOINT,
@@ -255,6 +276,8 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
     text = "".join(b.get("text", "") for b in doc.get("content", [])
                    if b.get("type") == "text").strip()
     usage = doc.get("usage") or {}
+    # Priced at the model that answered: after a fallback that is not the model asked for.
+    mid = doc.get("model") or mid
     # A SAFETY REFUSAL IS AN ANSWER TO ONE QUESTION, NOT AN OUTAGE. Sonnet 5.5's classifiers can
     # decline a request with HTTP 200 and stop_reason "refusal", and the content is then empty
     # or cut short. Reported as empty text, it reached brain.claude_stream as "nothing came

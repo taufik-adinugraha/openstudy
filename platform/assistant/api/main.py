@@ -373,8 +373,10 @@ def _client_ip(request: Request) -> str:
 @app.get("/assistant/api/health")
 def health() -> dict:
     idx = brain.index()
+    # "model" is the model that answers visitors (the API route). It used to print brain.MODEL, the
+    # Gemini model of a tier that has been off since November, which read as if Gemini answered.
     return {"ok": True, "pages": len(idx["pages"]), "glossary": len(idx["glossary"]),
-            "model": brain.MODEL, "answered_today": _day["n"], "budget": spend.state()}
+            "model": brain.claude_api.model_id(), "answered_today": _day["n"], "budget": spend.state()}
 
 
 @app.post("/assistant/api/ask")
@@ -680,7 +682,8 @@ def unlock(request: Request, k: str = "") -> JSONResponse:
     # and the author unlocking the assistant should be able to see which one a question
     # will bill without reading .env over ssh.
     route = brain.claude_route()
-    r = JSONResponse({"ok": True, "model": os.environ.get("CLAUDE_MODEL", "sonnet"),
+    r = JSONResponse({"ok": True, "model": brain.claude_api.model_id(),
+                      "cli_model": os.environ.get("CLAUDE_CLI_MODEL") or os.environ.get("CLAUDE_MODEL", "sonnet"),
                       "cli": brain.claude_cli.available(),
                       "api_key": brain.claude_api.available(),
                       "route": "api" if route is brain.claude_api else "cli",
