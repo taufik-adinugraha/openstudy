@@ -1,11 +1,13 @@
 ---
-// The study's full set of tools, on the case's data page (pages/data.astro): the power-plant study the electric-car story
-// draws on, province by province, each under a one-line caption. Every province measure by measure (the map, its
+// The rest of the power-plant study's tools, held in the main page's "Explore the data" section (pages/index.astro), after
+// the car's own two tools: the power-plant study the electric-car story draws on, province by province, each under a
+// one-line caption. The page writes the section and its heading; this component writes the tools inside it. Every province measure by measure (the map, its
 // list and a card for any one province; no single ranking, check 8 failed), who depends on mining, who built the coal,
 // the extra NO2 over every site, the comparison with CREA, the reported cut at Suralaya, solar farms seen from space,
 // the three published renewable shares rebuilt, who has electricity, and readiness against the scores here. A tool
 // that is a check links to its card under "How sure we are". Ids never repeat the story's: readiness, the one name
-// both use, is explore-readiness here. The story's coal map draws the province outlines, so this map reuses them.
+// both use, is explore-readiness here, and this map is "provinces-all" beside the car's "explorer". The story's coal
+// map draws the province outlines, so this map reuses them.
 //
 // Every figure, outcome word and fixed sentence comes from the records in web/src/data/*.json; nothing here is typed.
 // Measurement only: no sentence says a plant, company, province or agency broke a rule, or that an official figure
@@ -53,9 +55,8 @@ const flag = (code) => (code === konaweProv ? "†" : "");
 // short credits under each chart, linked to the source; the full list is under Sources
 const cred = (ids) => credits(AR_SRC, ids);
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-// a check's card: checks 5 to 8 are on this page, under the tools; the story shows checks 1 to 4
-const HERE = new Set(["G-T5", "G-T6", "G-T7", "G-T8"]);
-const card = (c) => (HERE.has(c.id) ? `#check-card-${c.number}` : `${CASE_BASE}/#check-card-${c.number}`);
+// a check's card: all eight are on this page, under "How sure we are"
+const card = (c) => `#check-card-${c.number}`;
 
 // ── every province: the map's measures and the card ────────────────────────────────────────────────────────────
 const CA = N.coal_added_by_province;
@@ -211,18 +212,14 @@ const CI = ruleFig(D1.intervals?.what, /with (\d+)% bootstrap/);
 const ciName = CI ? `${CI}% interval` : "Interval";
 const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the energy transition from village records; each dot sets that score against ${lc(P.C.name)} here. ${D1.caution}`;
 ---
-<section class="wrap explore" id="explore" aria-labelledby="h-explore">
-  <h2 id="h-explore">Every tool, every province</h2>
-  <p class="deck">Hover over or tap a mark for its values, or open a table.</p>
-
   <section class="tool" id="provinces" aria-labelledby="h-provinces">
     <h3 class="sub" id="h-provinces">Every province, measure by measure</h3>
     <p class="cap">Pick a measure: the map and the list change together, and a click on a province opens its card under the map.
       {G8.status === "fail" && <>{" "}The three scores stay apart because no single ranking held: <a href={card(G8)}>check {G8.number}</a>{" "}<Pill status={G8.status} words={W8(G8)} /></>}</p>
     <div class="viz">
-      <ProvinceMap id="explorer" defs={false} tabs={TABS} names={NAMES} flag={konaweProv} interactive={true} selected={TOP_COAL}
+      <ProvinceMap id="provinces-all" defs={false} tabs={TABS} names={NAMES} flag={konaweProv} interactive={true} selected={TOP_COAL}
         aria={`Map of Indonesia's ${NP} provinces, each shaded by the measure chosen in the tabs above it`} listTitle="All provinces, highest first">
-        <ProvinceCard id="explorer" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL}
+        <ProvinceCard id="provinces-all" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL}
           note={`0 and 100 are the lowest and highest of the ${NP} provinces on each score, not absolute levels.`}
           hint="Choose a province to see its numbers here, or click one on the map or in the list." />
       </ProvinceMap>
@@ -247,7 +244,7 @@ const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the
         <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(p.code)}</th><td>{f(p.pillars.A, 1)}</td><td>{f(p.pillars.B, 1)}</td><td>{f(p.pillars.C, 1)}</td><td>{sint(ADDED[p.code])}</td><td>{sint(RADDED[p.code])}</td><td>{pc(p.exposure.X2, 1)}</td><td>{f(p.exposure.X3, 0)}</td></tr>))}</tbody>
       </table></div>
       <p class="tw-hint">Scroll the table sideways for more columns.</p>
-      <p class="small">† Southeast Sulawesi: ESDM's books and the plant register disagree on its coal; see <a href={`${CASE_BASE}/#konawe`}>the note</a>.</p>
+      <p class="small">† Southeast Sulawesi: ESDM's books and the plant register disagree on its coal; see <a href="#konawe">the note</a>.</p>
     </details>
     <p class="src">Sources: {cred(["bps", "gem"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
   </section>
@@ -405,15 +402,10 @@ const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the
     </div>
     <p class="src">Source: <a href={SRCS.celios?.url}>{SRCS.celios?.name}</a> ({SRCS.celios?.terms}).</p>
   </section>
-</section>
 
 <style is:global>
-  /* the explore section keeps the dashboard's look: the page's full width, the sans body face, boxed charts */
-  section.explore { margin-top: clamp(64px, 10vh, 112px); padding-top: clamp(28px, 4vh, 44px); border-top: 1px solid var(--hairline); }
-  .explore h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 10px; max-width: 34ch; }
-  .explore .deck { font-size: clamp(1.02rem, 1.5vw, 1.12rem); line-height: 1.5; color: var(--ink); max-width: 46rem; margin: 0; }
-  .explore .tool { margin-top: clamp(40px, 6vh, 64px); }
-  .explore h3.sub { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; margin: 0 0 8px; max-width: 40ch; }
+  /* the tools keep the dashboard's look: the page's full width, the sans body face, boxed charts. The section, its
+     heading, deck, tool spacing and tool headings are styled with the page's own explore rules (styles/magazine.css). */
   .explore h4.keyh { font-family: var(--font-display); font-size: 1rem; margin: 22px 0 10px; }
   .explore .cap { max-width: 46rem; margin: 0 0 12px; color: var(--ink-muted); }
   .explore .cap .pill { vertical-align: 0.1em; }

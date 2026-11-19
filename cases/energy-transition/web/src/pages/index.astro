@@ -7,7 +7,9 @@
 // Figures from the study come from its records (web/src/data/*.json); facts from outside it from context.json and car.json,
 // each quoted from its source; the sums are ours, say so, and are worked out in pipeline/car.py. Nothing here is typed.
 // Measurement only: nothing here says what anyone should buy, or that anyone broke a rule or that an official figure is wrong.
-// What the study measured beyond the car stays on the data page (pages/data.astro).
+// After the answer the page follows the order the listed studies share: "Explore the data" (the car's own tools, then
+// what the power-plant study measured beyond the car, components/Explore.astro), what this does not show, how sure we
+// are, if you want the detail, sources. The old data address (pages/data.astro) forwards to #explore.
 import "../styles/tokens.css";
 import VideoEmbed from "../../../../../shared/components/VideoEmbed.astro";
 import "../styles/case.css";
@@ -32,6 +34,8 @@ import CR from "../data/car.json";
 import EF from "../data/efficiency.json";
 import EVA from "../data/ev_air.json";
 import CheckCards from "../components/CheckCards.astro";
+import Explore from "../components/Explore.astro";
+import __explore from "../components/Explore.astro?raw";
 import __cards from "../components/CheckCards.astro?raw";
 import NO2Hero from "../components/NO2Hero.astro";
 import ChargeHero from "../components/ChargeHero.astro";
@@ -103,7 +107,7 @@ const flag = (code) => (code === konaweProv ? "†" : "");
 const m12 = String(DEC.D12?.text ?? "").match(/the (\w+) Papua provinces created in (\d{4})/);
 const PROV = m12 ? `${NP} provinces, as BPS's data still list them: the ${m12[1]} Papua provinces created in ${m12[2]} are counted inside Papua and West Papua` : `${NP} provinces, as BPS's data list them`;
 
-const SECTIONS = [["plug", "The cable"], ["proof", "The proof"], ["fuel", "The power station"], ["cleaner", "Cleaner?"], ["wallet", "The bill"], ["home", "Your house"], ["roof", "Your roof"], ["battery", "The battery"], ["smelters", "The smelters"], ["street", "Your street"], ["future", "What's next"], ["answer", "The answer"], ["explore", "Explore"], ["limits", "Limits"], ["sources", "Sources"]];
+const SECTIONS = [["plug", "The cable"], ["proof", "The proof"], ["fuel", "The power station"], ["cleaner", "Cleaner?"], ["wallet", "The bill"], ["home", "Your house"], ["roof", "Your roof"], ["battery", "The battery"], ["smelters", "The smelters"], ["street", "Your street"], ["future", "What's next"], ["answer", "The answer"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────────
 const PCT_LO = IC.base_lo, PCT_HI = IC.net_hi;
@@ -270,13 +274,23 @@ const NO2V = S.no2_versions?.text?.match(/to July (\d{4})/)?.[1] ?? "";
 // ── how sure we are ────────────────────────────────────────────────────────────────────────────────────────────────
 // The story leads with its own checks: the energy proof (efficiency.json) and the air study (ev_air.json). Of the power-
 // plant study's eight checks it shows the four its satellite part rests on (components/CheckCards.astro draws them); the
-// other four, about things the story does not use, are on the data page with the study's other tools.
+// other four, about things the story does not use, follow under their own heading, beside the tools they check.
 const C4_IDS = ["G-T1", "G-T2", "G-T3", "G-T4"];
 const C4 = C.filter((c) => C4_IDS.includes(c.id)), CREST = C.filter((c) => !C4_IDS.includes(c.id));
 const passed = C4.filter((c) => c.status === "pass"), failed = C4.filter((c) => c.status === "fail");
 const PASS_WHAT = { "G-T1": "pick out the big coal sites", "G-T2": "show more NO2 over bigger sites", "G-T3": "rank the sites much as an independent study does",
   "G-T4": "show the nickel industrial parks' growth" };
-const REST_WHAT = { "G-T5": "a cut at one plant", "G-T6": "night lights", "G-T7": "solar farms", "G-T8": "a ranking of provinces" };
+const REST_IDS = CREST.map((c) => c.id);
+const restPassed = CREST.filter((c) => c.status === "pass"), restFailed = CREST.filter((c) => c.status === "fail");
+const REST_PASS_WHAT = { "G-T5": "show a known cut at one plant", "G-T6": "follow electricity with night lights", "G-T7": "find the known solar farms",
+  "G-T8": "keep one ranking of provinces when the parts are weighed differently" };
+const REST_FAIL_WHAT = { "G-T5": "we do not read one month at one plant", "G-T6": "we do not use night lights", "G-T8": "we publish no overall ranking of provinces" };
+const thatPassed = restPassed.length === 1 ? "The one that passed shows" : `The ${word(restPassed.length)} that passed show`;
+const thatFailed = restFailed.length === 1 ? "The one that failed sets a limit" : `The ${word(restFailed.length)} that failed set limits`;
+const REST_RESULT = Object.fromEntries(CREST.map((c) => [c.id, plainLine(c, TH(c.id), S, { P, SRC })]));
+// could this run in daily operations? (operational.json, stated once for the case)
+const ok = (v) => typeof v === "string" && v.trim() !== "" && !/\bTODO\b/.test(v);
+const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1)}${/[.!?]$/.test(v.trim()) ? "" : "."}` : "");
 // the cards' result lines, for the word list (the cards themselves compose the same lines)
 const RESULT = Object.fromEntries(C4.map((c) => [c.id, plainLine(c, TH(c.id), S, { P, SRC })]));
 // the air study's two checks, from its record (ev_air.json `results`); the questions and pass marks are its plan's, in plain words
@@ -325,15 +339,13 @@ const TABS = [
   { id: "clean", label: "Clean power added", title: `Clean power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: RADDED, ramp: "clean", zero: 0.5, fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded" },
   { id: "pln", label: "Homes on PLN", title: `Households on PLN, ${YC}`, values: vals((p) => p.pln_household_share), ramp: "access", scale: 100, fmt: (v) => pc(v, 1), bfmt: (v) => pc(v, 0) },
 ];
-// the outside sources this story still cites; the rest of context.json serves the technical article and the data page
+// the outside sources this story still cites; the rest of context.json serves the technical article and the tools
 const BYD_PAGES = ["byd-atto1", "byd-m6", "byd-sealion7", "byd-atto3", "byd-seal"];
 const CITED = new Set(["crea-nickel", "core-nickel", "ev-sales", ...BYD_PAGES, "byd-blade", "denza-blade", "wuling-lfp", "lfp", "smm-stainless", "ruptl", "ruptl-enerdata", "oversupply", "energywatch", "usgs-nickel", "kompas-bahlil", "owid-ember", "nasa-no2", "noaa-no2", "epa-no2", "nasa-co2", "nasa-co", "lange-nox", "esa-co2m", "epa-so2", "carn-so2", "comtrade-mhp", "kontan-kni", "katadata-hli", "kumparan-hli", "kompas-kona"]);
-// the Sources list: the story's own sources first (car.json's, then the outside facts it cites), then the power-plant
-// study's sources the story draws on (the satellite data and the sites on its map, the coal statistics, the map outlines,
-// the regulations); the data page lists all of that study's sources
+// the Sources list: the story's own sources first (car.json's, then the outside facts it cites), then all of the
+// power-plant study's sources, which the story's satellite part and the tools under "Explore the data" draw on
 const STORY_SRC = [...CR.sources, ...CX.sources.filter((s) => CITED.has(s.id))];
-const PP_IDS = ["bps", "esdm-stat", "heesi", "temis", "climatetrace", "gem", "osm", "geoboundaries", "crea", "nickel-ban", "perpres-112"];
-const PP_SRC = AR_SRC.filter((s) => PP_IDS.includes(s.id));
+const PP_SRC = AR_SRC;
 // a source's other documents (the earlier edition of a book, a second tracker), beside the one its name links
 const otherDocs = (s) => (s.docs ?? []).filter(([, u]) => u !== s.url);
 // ── the bill, the house, the road and the roof: car.json, quoted and summed in pipeline/car.py ────────────────────────
@@ -441,12 +453,13 @@ const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\
 const __costText = __cost.slice(__cost.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __roofText = __roof.slice(__roof.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __cardsText = __cards.slice(__cards.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
-const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText + " " + __costText + " " + __roofText + " " + __cardsText;
+const __exploreText = __explore.slice(__explore.indexOf("\n---", 3)).replace(/<style[\s\S]*?<\/style>/g, " ");
+const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText + " " + __costText + " " + __roofText + " " + __cardsText + " " + __exploreText;
 // the policy text's "commit" is the ordinary verb, and the site-wide list's "commit" is a saved version of files, so the
 // word list matches that sentence without it
 const __policyWords = POLICY.replace(/\bcommit\b/g, " ");
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANSWERS, CLOSE_ANS, CLOSE_LIMITS, SILVER, AIR_WHY, FLOW_STEEL, FLOW_BATT, FLOW_GRID, FLOW_CAR, KONAWE, __policyWords, PROV_NOTE,
-  C4.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), ECHK.map((c) => [c.q, c.mark]), Object.values(E_RESULT), AIR_CHECKS.map((c) => [c.q, c.mark, c.result]), AIR_ROWS.map((r) => [r.label, r.tip]),
+  C4.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), CREST.map((c) => [c.name, c.verdict, c.plain, REST_RESULT[c.id]]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), ECHK.map((c) => [c.q, c.mark]), Object.values(E_RESULT), AIR_CHECKS.map((c) => [c.q, c.mark, c.result]), AIR_ROWS.map((r) => [r.label, r.tip]),
   H.source, STORY_SRC.map((s) => [s.name, s.what]), PP_SRC.map((s) => [s.name, s.terms]), S.bps_notice];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
@@ -977,6 +990,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       <section class="wrap explore explore-car" id="explore" aria-labelledby="h-explore">
         <h2 id="h-explore">Explore the data</h2>
         <p class="deck">The numbers behind the story, to look up yourself. Hover over or tap a mark for its values.</p>
+        <p class="small">Also in the story: <a href="#sums">Do your own sums</a> · <a href="#panels">How many panels would your driving take?</a> · <a href="#your-province">Find your province</a> · <a href="#map">Play the satellite map</a></p>
         <section class="tool" id="grid-map" aria-labelledby="h-grid-map">
           <h3 class="sub" id="h-grid-map">The grid behind your plug, province by province</h3>
           <p class="cap">Pick a measure: the map and the list change together, and a click on a province shows it in the card.</p>
@@ -998,9 +1012,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </section>
         <section class="tool" id="more" aria-labelledby="h-more">
           <h3 class="sub" id="h-more">Everything else the study measured</h3>
-          <p class="cap">The story above uses part of a bigger study of Indonesia's power plants. <a href={`${CASE_BASE}/data/`}>The data page</a> keeps the rest: every province's scores, who depends on mining, who built the coal,
+          <p class="cap">The story above uses part of a bigger study of Indonesia's power plants. The rest is below: every province's scores, who depends on mining, who built the coal,
             the extra NO2 over every site, the comparison with CREA, solar farms seen from space, the published renewable shares and readiness.</p>
         </section>
+        <Explore />
       </section>
 
       <div class="col after">
@@ -1053,20 +1068,31 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           {" "}{passed.length === C4.length ? `All ${word(C4.length)} passed` : `${Word(passed.length)} passed`}{passed.length ? `: the satellite data ${join(passed.map((c) => PASS_WHAT[c.id]).filter(Boolean))}.` : "."}{failed.length ? ` ${Word(failed.length)} failed: ${join(failed.map((c) => c.name))}.` : ""}
           {" "}None of them touches the coal figures, which come from the energy ministry's statistics.</p>
         <CheckCards ids={C4_IDS} />
-        <p>The power-plant study's other {word(CREST.length)} checks, on {join(CREST.map((c) => REST_WHAT[c.id] ?? c.name))}, are about things this story does not use. They are on <a href={`${CASE_BASE}/data/#checks-more`}>the data page</a>, with their results.</p>
 
-        <h2>If you want the detail</h2>
-        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has this story's own checks, sums and sources. <a href={`${CASE_BASE}/power-plants/`}>The power-plant study</a> has every rule as it was written down, its data, its method and its full results, and <a href={`${CASE_BASE}/data/`}>the data page</a> has all its tools.</p>
+        <h3 class="srch" id="checks-more">The power-plant study's other checks</h3>
+        <p>The power-plant study rests on {word(C.length)} checks written down before any of them ran, each with the result that would count as a pass. <a href="#checks-satellite">The satellite part</a> above shows the {word(C4.length)} it uses. These are the other {word(CREST.length)}, on {join(CREST.map((c) => REST_WHAT[c.id] ?? c.name))}, about things the story does not use.
+          {restPassed.length ? ` ${thatPassed} the satellite data ${join(restPassed.map((c) => REST_PASS_WHAT[c.id]).filter(Boolean))}.` : ""}{restFailed.length ? ` ${thatFailed}: ${join(restFailed.map((c) => REST_FAIL_WHAT[c.id]).filter(Boolean))}.` : ""}
+          {" "}None of them touches the coal figures, which come from the energy ministry's statistics. <a href={`${CASE_BASE}/power-plants/`}>The power-plant study</a> has every rule as it was written down.</p>
+        <CheckCards ids={REST_IDS} />
+
+        <h2 id="detail">If you want the detail</h2>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has this story's own checks, sums and sources. <a href={`${CASE_BASE}/power-plants/`}>The power-plant study</a> has every rule as it was written down, its data, its method and its full results.</p>
+
+        <h3 class="srch" id="operations">Could this run in daily operations?</h3>
+        {ok(OPS.preamble) && <p>{nip(OPS.preamble)}</p>}
+        {ok(OPS.verdict) && <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>.{ok(OPS.scope) ? ` ${nip(sentence(OPS.scope))}` : ""}</p>}
+        {ok(OPS.blocker) && <p><b>What stops it.</b> {nip(OPS.blocker)}</p>}
+        {ok(OPS.needs) && <p><b>What it would need.</b> {nip(OPS.needs)}</p>}
 
         <h2 id="sources">Sources</h2>
         <ul class="srclist">
           {STORY_SRC.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.what}</span></li>)}
         </ul>
-        <h3 class="srch">The power-plant study's sources the story draws on</h3>
+        <h3 class="srch" id="sources-power-plants">The power-plant study's sources</h3>
         <ul class="srclist">
           {PP_SRC.map((s) => <li><a href={s.url}>{s.name}</a>{otherDocs(s).length ? <> ({otherDocs(s).map(([l, u], i) => <>{i ? "; " : ""}<a href={u}>{l}</a></>)})</> : null}<span class="st">{s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
         </ul>
-        <p class="small"><a href={`${CASE_BASE}/data/#sources`}>The data page</a> lists all of that study's sources. {PS.source}.</p>
+        <p class="small">{PS.source}.</p>
         <p class="bps" lang="id">{S.bps_notice}</p>
 
         <details class="glossary" id="glossary">
@@ -1082,8 +1108,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </details>
 
         <p class="onward">
-          <a href={`${CASE_BASE}/data/`}>The data page</a> ·
           <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
+          <a href={`${CASE_BASE}/power-plants/`}>The power-plant study</a> ·
           <a href="/work/">All questions</a>
         </p>
       </div>
@@ -1123,8 +1149,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
     <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
-      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Story</a>
-      <a class="" href={`${CASE_BASE}/data/`}>Data</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Story and data</a>
       <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
     <div id="tip" role="status" aria-live="polite" hidden></div>
