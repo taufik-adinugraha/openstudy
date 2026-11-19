@@ -20,10 +20,10 @@ const fmt = (iso) =>
   description="Every correction made to published work on this site, who found it, and whether it changed a finding."
   current="/errata/"
 >
-  <h1>Errata<br /><em>and who caught them</em></h1>
+  <h1>Errata<br /><em>and who found them</em></h1>
   <p class="lead">
     Every correction made to work published here, newest first, with the name of whoever
-    found it and whether it changed a finding or only the prose.
+    found it and whether it changed a finding or only the wording.
   </p>
 
   <section class="sec">
@@ -31,24 +31,21 @@ const fmt = (iso) =>
     <div class="col">
       {ERRATA.length === 0 ? (
         <>
-          <h2>Nothing has been corrected yet</h2>
+          <h2>No corrections have been recorded yet</h2>
           <p>
-            That is a statement about this page's age, not about the work.
-            {Word(LISTED.length)} instruments are published here, some of their
-            pre-registered checks failed, and no outside reader has yet found an error in
-            what survived. The honest reading is that not many people have looked.
+            {Word(LISTED.length)} studies are published here. Some of their tests failed, and each
+            study reports those itself. No outside reader has yet reported an error, which may mean
+            only that few people have looked.
           </p>
           <p>
-            <b>This page existing empty is the point.</b> Elsewhere the site promises that
-            a correction means a new version with a visible supersession trail. Until this
-            page, that was a promise with nothing to inspect — you could not tell whether
-            it had ever been kept, or ever been tested. An empty list is at least a claim
-            you can check, and it commits the site to filling it in.
+            <b>The page is published empty on purpose.</b> The site promises that corrections are
+            made in the open. An empty list is a claim a reader can check, and it commits the site
+            to recording the first correction here.
           </p>
           <p>
-            The first entry will be worth more than any finding on the site. Work that
-            publishes its own failed checks is auditing itself; work that also publishes
-            what a stranger caught is being audited.
+            Corrections from outside readers are especially welcome. A study that reports its own
+            failed tests has been checked by its author; a correction from a reader is an
+            independent check.
           </p>
         </>
       ) : (
@@ -93,27 +90,24 @@ const fmt = (iso) =>
   </section>
 
   <section class="sec">
-    <div class="rail">How it works<span>and what it costs you</span></div>
+    <div class="rail">How it works<span>reporting and credit</span></div>
     <div class="col">
-      <h2>Reporting one</h2>
+      <h2>Reporting an error</h2>
       <p>
-        Every page on this site carries a line at the foot of it that opens a pre-filled
-        issue naming that page. You do not need to know which figure is wrong, or why —
-        “the second chart does not match the number in the sentence above it” is a
-        complete and useful report. If you would rather not use GitHub, email works and
-        costs you nothing in visibility.
+        Every page on this site has a line at its foot that opens a pre-filled issue naming that page.
+        You do not need to know which figure is wrong, or why: “the second chart does not match the
+        number in the sentence above it” is a complete and useful report. If you prefer not to use
+        GitHub, e-mail is equally welcome.
       </p>
       <p>
-        <b>You are not expected to be right.</b> A report that turns out to be mistaken
-        costs a reply and nothing else, and it is not published anywhere. That asymmetry
-        is deliberate: the cost of a wrong report should be near zero, because the cost of
-        an unreported error is a page that stays wrong.
+        <b>A report does not have to be right.</b> A report that turns out to be mistaken gets a reply
+        and is not published anywhere. An unreported error leaves a page wrong, so every report is worth
+        sending.
       </p>
       <h2>What happens next</h2>
       <p>
-        A correction is a new version with the old one still reachable, never a silent
-        edit. If it changes a finding, the page says so where the finding is, not only
-        here. If it changes only the prose, it appears here and nowhere else.
+        A correction is never a silent edit. If it changes a finding, the page says so where the finding
+        is, not only here. If it changes only the wording, it appears here and nowhere else.
       </p>
 
       {/* MOVED HERE from /publishing/, which was deleted. That page framed this as one
@@ -121,17 +115,16 @@ const fmt = (iso) =>
           nobody on this site occupies: every case is published and has the same three
           parts. The rule itself is about the ten cases as they stand, so it belongs on
           the page that lists their corrections. */}
-      <h2>How much ceremony a change needs</h2>
+      <h2>What each kind of change requires</h2>
       <p>
-        Scaled to what actually changes for a reader, because treating every edit the
-        same way is how the important ones get lost among the typos.
+        What a change requires depends on what it changes for a reader.
       </p>
       <div class="tw">
         <table>
           <thead><tr><th>What changed</th><th>What it needs</th></tr></thead>
           <tbody>
             <tr><td>Typo, broken link, clearer wording</td>
-              <td>Nothing. Edited freely — no reader's understanding changes.</td></tr>
+              <td>Nothing. It is edited directly, because no reader's understanding changes.</td></tr>
             <tr><td><b>A number moves</b></td>
               <td>A visible updated date and one line saying what changed. Somebody may
                 have quoted the old figure.</td></tr>
@@ -142,17 +135,15 @@ const fmt = (iso) =>
         </table>
       </div>
       <p>
-        <b>The middle row is the one that gets skipped, and it is the one that matters.</b>
-        A number that changes without a date is how a reader ends up citing something that
-        is no longer on the page.
+        <b>The middle row matters most.</b> If a number changes without a date, a reader may cite a
+        figure that is no longer on the page.
       </p>
 
       <h2>When new data changes the answer</h2>
       <p>
-        These instruments are re-runnable, so they get re-run — and sometimes a finding
-        does not survive newer data. That is not a maintenance problem, it is a result:
-        <em>this held in 2024 data and does not hold in 2026 data</em> is worth publishing,
-        and almost nobody tests it systematically.
+        The studies can be rerun, and they are rerun when new data arrive. Sometimes a finding does not
+        hold in the newer data. That is a result in its own right: <em>this held in 2024 data and does
+        not hold in 2026 data</em> is worth publishing.
       </p>
       <p>
         The earlier version stays reachable, marked <b>superseded</b>.
@@ -160,18 +151,17 @@ const fmt = (iso) =>
       <h2 id="credit">How credit works</h2>
       <p>
         A correction is credited to whoever found it, by name, beside the correction.
-        Ask not to be named and it reads Anonymous and is still published. Affiliation
-        appears only if you supply one; several of these cases recalculate figures
-        somebody defends professionally, and
-        <a href="/contribute/">the cost of putting your name to that</a> is yours to weigh.
+        If you ask not to be named, the entry reads Anonymous and is still published. An affiliation
+        appears only if you supply one. Some of these studies recalculate figures that an agency
+        publishes, so <a href="/contribute/">whether to put your name to a correction</a> is your
+        decision.
       </p>
 
       <h2>What this page is not</h2>
       <p>
-        It is not a changelog. Ordinary revisions — a redrawn chart, a clearer sentence, a
-        new month of data — are visible in
-        <a href={REPO}>the repository's history</a> and do not appear here. This page is
-        only for the case where something published was <em>wrong</em>.
+        It is not a changelog. Ordinary revisions, such as a redrawn chart, a clearer sentence or a new
+        month of data, are visible in <a href={REPO}>the repository's history</a> and do not appear
+        here. This page records only what was published and was <em>wrong</em>.
       </p>
     </div>
   </section>

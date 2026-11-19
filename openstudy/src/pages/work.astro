@@ -1,7 +1,7 @@
 ---
-// Every question on the site, in one list. Rewritten 27 October 2026 with the front page: the owner asked to "hide the
-// cases not yet revamped" and to make the site casual ("it's just my playground to entertain my curiosity"), so this
-// page lists only LISTED from data/cases.js, each with its answer read from that case's records, and nothing else.
+// Every listed study, in one list. It shows only LISTED from data/cases.js, each with its answer read from that
+// study's records, and nothing else. Wording rewritten 19 November 2026 in the home page's plain register (it replaces
+// the conversational wording of 27 October 2026); the structure and the data wiring are unchanged.
 //
 // What it used to carry, and why it went: three worked examples in full depth (poverty, rice and haze, all unlisted
 // now), and a daily-operations verdict per case, written for the earlier stories and stale for the rebuilt ones. Both
@@ -16,20 +16,20 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
 
 <Page
   title="Questions"
-  description="Every question openstudy.id has dug into so far, each answered from Indonesian public data, with the story, the charts and a long read behind it."
+  description="The studies openstudy.id has published so far. Each answers a question about Indonesia from public data, with interactive charts and maps and a technical article that sets out every check."
   current="/work/"
 >
   <section class="hero">
-    <p class="eyebrow">{Word(LISTED.length)} questions so far</p>
-    <h1>Everything I've dug into, <em>with the answers.</em></h1>
+    <p class="eyebrow">{Word(LISTED.length)} studies so far</p>
+    <h1>The questions studied so far, <em>with their answers.</em></h1>
     <p class="lead">
-      Each question opens with its answer, then the story of how I got there. The long read has every check, including
-      the ones that failed.
+      Each study opens with its answer, then shows how the answer was reached. A technical article sets
+      out every check, including the tests that failed.
     </p>
   </section>
 
   <section class="sec wide" id="all">
-    <div class="rail">So far<span>{Word(LISTED.length)} questions</span></div>
+    <div class="rail">Studies<span>{Word(LISTED.length)} so far</span></div>
     <div class="col">
       <ul class="qindex">
         {LISTED.map((c) => (
@@ -44,17 +44,17 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
               <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
               <p class="qans">{c.answer}</p>
               <p class="qlinks">
-                <a href={`/${c.slug}/`}>Read the story<span aria-hidden="true"> →</span></a>
-                <a href={methodsUrl(c.slug)}>The long read<span aria-hidden="true"> →</span></a>
+                <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
+                <a href={methodsUrl(c.slug)}>Technical article<span aria-hidden="true"> →</span></a>
               </p>
             </div>
           </li>
         ))}
       </ul>
-      <p class="dim more">A few more questions are on my desk. They'll show up here when they're done.</p>
+      <p class="dim more">More studies are in progress. Each will be listed here when it is complete.</p>
       <p class="go">
-        <a href="/standards/">How I check things<span aria-hidden="true"> →</span></a>
-        <a href="/stack/">The tools I use<span aria-hidden="true"> →</span></a>
+        <a href="/standards/">How results are checked<span aria-hidden="true"> →</span></a>
+        <a href="/stack/">Tools and data sources<span aria-hidden="true"> →</span></a>
         <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
       </p>
     </div>

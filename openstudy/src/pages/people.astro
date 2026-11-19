@@ -46,7 +46,7 @@ const DECISIONS = [
     where: "night lights",
     case: "nightlights",
     here: true,
-    text: "Re-ran the levels regression on annual composites 2012–2025 rather than accepting the published relationship. Rural fit of 0.825 in 2015 against 0.01 in the benchmark study pointed at the sensor product rather than at electrification — so the case reports the discontinuity instead of the correlation.",
+    text: "Re-ran the levels regression on annual composites 2012–2025 rather than accepting the published relationship. Rural fit of 0.825 in 2015 against 0.01 in the benchmark study pointed at the sensor product rather than at electrification — so the study reports the discontinuity instead of the correlation.",
   },
   {
     where: "rice",
@@ -58,7 +58,7 @@ const DECISIONS = [
     where: "fires",
     case: "fire",
     here: true,
-    text: "Required the ignition model to clear both a per-cell day-of-year climatology and the operational Fire Weather Index, at every lead, with the climatology fitted on training folds only. A baseline fitted on the full record has seen the test set, which is a common and quiet way to publish skill that is not there.",
+    text: "Required the ignition model to clear both a per-cell day-of-year climatology and the operational Fire Weather Index, at every lead, with the climatology fitted on training folds only. A baseline fitted on the full record has seen the test set, which can report skill that is not there.",
   },
   {
     where: "forest",
@@ -69,7 +69,7 @@ const DECISIONS = [
   {
     where: "retrieval, elsewhere",
     here: false,
-    text: "Replaced a similarity threshold with a model relevance judgement after measuring that a question about a policy absent from the corpus scored 0.723 — above several answerable questions. No threshold can separate an adjacent topic from an answerable one, so the gate became a reading task and the threshold was demoted to a cost filter.",
+    text: "Replaced a similarity threshold with a model relevance judgement after measuring that a question about a policy absent from the corpus scored 0.723 — above several answerable questions. No threshold can separate an adjacent topic from an answerable one, so the test became a reading task and the threshold was kept only as a cost filter.",
   },
   {
     where: "retrieval, elsewhere",
@@ -78,12 +78,12 @@ const DECISIONS = [
   },
 ];
 
-// `case` as above; the gate tally was the transit case's, the nowcast the night-lights case's.
+// `case` as above; the tally of tests was the transit study's, the harvest forecast the El Niño study's.
 const CORRECTIONS = [
-  { case: "nightlights", text: "Published a nowcast 41% worse than carrying last year forward, with the 99.5% intercept share stated, instead of dropping the model." },
-  { case: "transit", text: "Replaced a gate tally that read “one of three passed” with per-gate outcomes, which exposed two failing hard gates the count had hidden." },
-  { text: "Rewrote the automatic checker for the site’s publishing rules four times, after its first version raised three hundred false alarms — a field named “name” is not personal data, a gate id in an HTML attribute is not visible to a reader, and an outcome recorded as a boolean is still an outcome." },
-  { text: "Counted the site’s own pre-registered checks three times and got three different answers, all wrong, because the cases recorded verdicts in six different ways. The count now stops rather than guesses when it cannot read one." },
+  { case: "elnino", text: "Reported that the El Niño study's harvest forecast did worse than an average of recent years, and issued no forecast, instead of presenting one." },
+  { case: "transit", text: "Replaced a tally of tests that read “one of three passed” with the outcome of each test, which showed two failed tests the count had hidden." },
+  { text: "Rewrote the automatic checker for the site’s publishing rules four times, after its first version raised three hundred false alarms — a field named “name” is not personal data, a test's identifier in a page's code is not visible to a reader, and an outcome recorded as true or false is still an outcome." },
+  { text: "Counted the site’s own pre-registered checks three times and got three different answers, all wrong, because the studies recorded results in six different ways. The count now stops rather than guesses when it cannot read one." },
 ];
 
 const shown = (e) => !e.case || isListed(e.case);
@@ -91,15 +91,14 @@ const shown = (e) => !e.case || isListed(e.case);
 
 <Page
   title="Decisions and corrections"
-  description="The methodological decisions behind these cases, the errors that were found and published, and who to write to. Evidence rather than credentials."
+  description="The main decisions behind the studies, the errors that were found and published, and how to reach the author."
   current="/people/"
 >
   <h1>What I decided,<br /><em>and what I got wrong</em></h1>
   <p class="lead">
-    One person builds this. Rather than a list of credentials, here is the thing a
-    credential is meant to stand in for: the choices actually made on each case, each of
-    which could have gone the other way, and the ones that had to be corrected in public.
-    Judge it yourself.
+    One person builds this site. This page records the main choices made in the studies, each of which could
+    have gone the other way, and the errors that were corrected in public, so that readers can judge the
+    work for themselves.
   </p>
 
   <section class="sec">
@@ -107,8 +106,7 @@ const shown = (e) => !e.case || isListed(e.case);
     <div class="col">
       <h2>Choices that could have gone the other way</h2>
       <p>
-        Each is defensible or attackable on its merits, which is the standard a claim to
-        methodological judgement should be held to. Two are from work outside this site.
+        Each can be defended or challenged on its merits. Two are from work outside this site.
       </p>
       <ul class="judgements">
         {DECISIONS.filter(shown).map((d) => (
@@ -126,40 +124,39 @@ const shown = (e) => !e.case || isListed(e.case);
     <div class="col">
       <h2>Errors found and published</h2>
       <p>
-        A page of successes is not evidence of judgement. These are cases where the first
-        answer was wrong and the record says so.
+        These are instances where the first answer was wrong, and the record says so.
       </p>
       <ul>
         {CORRECTIONS.filter(shown).map((c) => <li>{c.text}</li>)}
       </ul>
       <p>
-        The same discipline runs through the cases themselves: every check was written
-        down before the analysis ran, and <b>every one that failed</b> is published beside
-        the finding it qualifies.
+        The studies follow the same rule: every check was written down before the analysis ran, and
+        <b>every one that failed</b> is published beside the finding it qualifies.
       </p>
       <div class="aside">
-        Implementation on these cases was AI-assisted, and that is disclosed on every one.
-        The decisions above — which estimator, which baseline, what counts as failure —
-        are mine, and so is accountability for them.
+        The implementation of these studies was AI-assisted, and each study's technical article says so.
+        The decisions above (which estimator, which baseline, what counts as failure) are mine, and so
+        is accountability for them.
       </div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="rail">Limits<span>stated plainly</span></div>
+    <div class="rail">Specialists<span>what you can add</span></div>
     <div class="col">
-      <h2>What I am not</h2>
-      <div class="callout warn">
+      <h2>What a specialist can add</h2>
+      <div class="callout">
         <p>
-          <b>I am not a hydrologist, an agronomist or an epidemiologist.</b> On a question
-          inside someone else's field my judgement is not what should persuade anyone —
-          which is why every finding here is gated by checks written before the analysis
-          ran, and why each case states what its answer must not be used for.
+          <b>Each study measures; a specialist can say what the result means.</b> Every finding here is
+          tested by checks written before the analysis ran, and each study says what the data cannot tell.
+          A person who works in the field can add what the data alone cannot show: what a result means in
+          practice.
         </p>
       </div>
       <p>
-        Where a case would be stronger for a specialist's reading, it says so. The ask is
-        small and the dissent gets published: <a href="/contribute/#interpret">what that involves</a>.
+        A specialist's reading is welcome on every study. The request is small, and a reading that
+        disagrees with the study is published as well: <a href="/contribute/#interpret">what that
+        involves</a>.
       </p>
     </div>
   </section>
@@ -176,8 +173,8 @@ const shown = (e) => !e.case || isListed(e.case);
         )}
       </ul>
       <p class="dim">
-        If one of the {word(LISTED.length)} questions is in your field, this is the person to
-        write to. <a href="/about/">More about the work and the arrangement</a>.
+        If one of the {word(LISTED.length)} studies is in your field, please write. <a
+        href="/about/">More about the work and the arrangement</a>.
       </p>
     </div>
   </section>

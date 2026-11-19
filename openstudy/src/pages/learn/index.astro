@@ -71,7 +71,7 @@ const LESSONS = [
     play: "Draw a digit and watch a convolutional network read it, in 3D: every unit lights up, and beams of light trace its answer back to your pen.",
     learn: "What filters find, how layers build parts out of strokes, why it still answers when there is no digit, and why a small shift can break it.",
     cases: leadsTo(["rice", "fire"]) },
-  { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works",
+  { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works?",
     play: "Test one simple model with shuffled folds, blocks, or past against future, and see each score set beside the truth.",
     learn: "Why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
     cases: leadsTo(["poverty", "fire", "airquality", "nightlights", "rice"]) },
@@ -80,16 +80,16 @@ const LESSONS = [
 
 <Page
   title="Learn"
-  description="Hands-on lessons on the satellites and models behind the cases: play first, then see the raw data, how it becomes a finding, and where it fails."
+  description="Interactive lessons on the satellites and models behind the studies: try each method, then see the raw data, how it becomes a finding, and where the method fails."
   current="/learn/"
 >
   <section class="hero">
     <p class="eyebrow">Learn</p>
-    <h1>How the instruments work,<br /><em>shown rather than explained.</em></h1>
+    <h1>How the satellites and models work,<br /><em>shown step by step.</em></h1>
     <p class="lead">
-      Short lessons on the satellites and models behind the cases on this site. Each one
-      starts with something to play with, shows what the data looks like before anyone tidies
-      it, and ends in where it fails.
+      Short lessons on the satellites and models behind the studies on this site. Each one starts with an
+      interactive picture, shows what the data looks like before it is processed, and ends with where the
+      method fails.
     </p>
   </section>
 
@@ -101,7 +101,7 @@ const LESSONS = [
             <h2>{l.title}</h2>
             <p class="play">{l.play}</p>
             <p class="learn">{l.learn}</p>
-            {l.cases.length > 0 && <p class="cases">Leads to: {l.cases.join(", ")}</p>}
+            {l.cases.length > 0 && <p class="cases">Used in: {l.cases.join(", ")}</p>}
             {l.viz === "cv" ? (
               <ul class="key" aria-label="Colours in the picture">
                 <li><i style="background:#8fa6a0"></i>Days it learned from</li>
@@ -136,7 +136,7 @@ const LESSONS = [
                 <li><i class="ramp"></i>The model's guess for every spot</li>
               </ul>
             )}
-            <span class="go">Let's explore →</span>
+            <span class="go">Open the lesson →</span>
           </div>
           {l.viz === "cv" ? (
             <div class="view" id="card-cv" aria-hidden="true">
@@ -176,7 +176,7 @@ const LESSONS = [
                 <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
                 <p class="hud-s" id="cg-speed">&nbsp;</p>
                 <ol class="hud-log" id="cg-log"></ol>
-                <p class="hud-n">Only the {Object.keys(CARD).length} low satellites our cases read · heights drawn 3× real</p>
+                <p class="hud-n">Only the {Object.keys(CARD).length} low satellites the studies read · heights drawn 3× real</p>
               </div>
             </div>
           ) : (
@@ -196,10 +196,10 @@ const LESSONS = [
     <div class="rail">Why<span>this section exists</span></div>
     <div class="col">
       <p class="note">
-        The cases ask you to trust findings made with instruments most readers have never
-        used. A reader who knows how a satellite sees, and what makes a model look better
-        than it is, can judge those findings instead of taking them on faith. That's the
-        whole point of these lessons. The details of each source and library are on
+        The studies rest on satellites and models that many readers have not used. A reader who knows
+        how a satellite observes the ground, and what can make a model look better than it is, can judge
+        those findings directly. That is the purpose of these lessons. The details of each source and
+        library are on
         <a href="/stack/">Stack</a>; how the findings are checked is under
         <a href="/standards/">Method</a>.
       </p>

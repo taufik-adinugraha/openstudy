@@ -5,111 +5,109 @@ import { isListed } from "../data/cases.js";
 ---
 
 <Page
-  title="The standard every instrument meets"
-  description="What a case must publish, what is checked mechanically, and the judgements a checker deliberately refuses to make."
+  title="The standard every study meets"
+  description="What a study must publish, what is checked automatically, and the judgements that are left to a person."
   current="/standards/"
 >
-  <h1>The standard<br /><em>every instrument meets</em></h1>
+  <h1>The standard<br /><em>every study meets</em></h1>
   <p class="lead">
-    This is the contract. An instrument that satisfies it can be published here; one that
-    does not, cannot. It is stated so that someone else could build to it without anyone
-    reading their code.
+    A study that meets this standard can be published here; one that does not, cannot. The standard is
+    written out so that someone else could build to it.
   </p>
 
   <section class="sec">
-    <div class="rail">Gates<span>the load-bearing rule</span></div>
+    <div class="rail">Tests<span>the first rule</span></div>
     <div class="col">
-      <h2>Thresholds are fixed before results are seen</h2>
+      <h2>Pass marks are fixed before results are seen</h2>
       <p>
-        Every instrument declares, in advance, what would count as its model working and
-        what would count as it failing. Those thresholds live in version control, and the
-        commit that set them is dated before the run that tested them. <b>That is checkable
-        by you</b> — the repository is at <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>,
-        and <code>git log --reverse -- cases/energy-transition/pipeline/config.py</code> dates the
-        thresholds against the gate record they produced,
-        and it is the single reason anything else here is worth believing.
+        Every study states in advance what would count as its model working and what would count as it
+        failing. Those pass marks are kept in version control, and the commit that set them is dated
+        before the run that tested them. <b>You can check this</b>: the repository is at <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>,
+        and <code>git log --reverse -- cases/energy-transition/pipeline/config.py</code> shows when one
+        study's pass marks were set, to compare with the test record they produced. Everything else on
+        this page depends on this rule.
       </p>
       <ul>
-        <li><b>A gate is published with its outcome</b> — pass, fail, or not evaluated —
-          never as a count. "Three of four passed" hides which one failed.</li>
-        <li><b>A failure ships red and stays.</b> It is not retuned, not quietly dropped,
-          and not moved to a footnote.</li>
-        <li><b>A gate whose input never arrived ships as not evaluated</b>, with the reason
-          and what a person would have to do. It is never recorded as a pass.</li>
+        <li><b>A test is published with its outcome</b> (pass, fail or not evaluated), never only as a
+        count. "Three of four passed" hides which one failed.</li>
+        <li><b>A failed test stays on the page.</b> It is not retuned, dropped or moved to a
+        footnote.</li>
+        <li><b>A test whose input never arrived is published as not evaluated</b>, with the reason and
+        what it would take to run it. It is never recorded as a pass.</li>
       </ul>
+      {isListed("elnino") && (
       <div class="callout warn">
         <p>
-          The instruments on this site currently include a nowcast that is <b>41% worse
-          than doing nothing</b>. It is on its own page, stated in those words.
+          One example: in the El Niño and rice study, the harvest forecast <b>did worse than an average of recent years</b>, so no forecast is issued. The study's <a href="/elnino/article/">technical article</a> reports it.
         </p>
       </div>
+      )}
     </div>
   </section>
 
   <section class="sec">
     <div class="rail">Baselines<span>the second rule</span></div>
     <div class="col">
-      <h2>Scored against a rival that already knows the easy part</h2>
+      <h2>Scored against a simple baseline</h2>
       <p>
-        A model is only interesting relative to what a person could do without it. So every
-        instrument is scored against the naive rivals that already contain the obvious
-        knowledge — carrying yesterday forward, the seasonal average, the published index
-        that already exists — computed on training folds only, never on the test set.
+        A model is useful only if it beats what could be done without it. So every model is scored
+        against simple baselines that already contain the obvious knowledge: carrying yesterday forward,
+        the seasonal average, or an index that is already published. The baselines are computed on
+        training folds only, never on the test set.
       </p>
       <div class="aside">
-        A fire model that predicts "September in Riau" and nothing else posts an excellent
-        score and is worth nothing to anybody, because everyone already knows about
-        September. The baseline is what separates the two cases, and choosing a weak one is
-        the most common way to publish a result that is not there.
+        A fire model that predicts "September in Riau" and nothing else gets a high score and adds
+        nothing, because fires in September are already expected. The baseline separates real skill from
+        that, and a weak baseline can show a result that is not there.
       </div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="rail">Publish<span>what a case must contain</span></div>
+    <div class="rail">Publish<span>what a study must contain</span></div>
     <div class="col">
-      <h2>The contract, in six items</h2>
+      <h2>What every study must contain</h2>
       <div class="tw">
         <table>
           <thead><tr><th>#</th><th>Requirement</th><th>Checked</th></tr></thead>
           <tbody>
             <tr><td>1</td>
-              <td><b>Gates with explicit outcomes.</b> Every gate carries an id, what it
-                tested, its threshold, and its result.</td>
+              <td><b>Tests with explicit outcomes.</b> Every test carries an identifier, what it
+              tested, its pass mark and its result.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>2</td>
-              <td><b>A stated vintage.</b> When each source was retrieved, per source — not
-                one date for the case.</td>
+              <td><b>A stated vintage.</b> When each source was retrieved, per source, not one
+              date for the whole study.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>3</td>
               <td><b>Sources with licences.</b> Every input named, with its terms, where a
                 reader can find them.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>4</td>
-              <td><b>No personal data.</b> In any published file, not just the visible page.</td>
+              <td><b>No personal data.</b> In any published file, not only on the visible page.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>5</td>
               <td><b>No redistributed source data.</b> Derived results only; the pipeline
                 fetches the rest.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>6</td>
-              <td><b>An article separable from the dashboard.</b> One is fixed and
-                citable, the other is live.</td>
+              <td><b>A technical article separate from the interactive page.</b> One is fixed and
+              citable, the other is live.</td>
               <td class="yes">mechanically</td></tr>
             <tr><td>7</td>
               <td><b>No side taken.</b> A page measures and says what the data cannot tell,
-                never what should be done about it.</td>
+                not what should be done.</td>
               <td>by reading</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        Those six are run as a checker over every case, and a case that fails any of them
-        is not published. <b>Passing them does not make a result right.</b>{isListed("fire") && <> In the fire
-        case a fault once scored one headline comparison on 133,386 cell-days while the
-        figure beside it used 2,142,680, and that output passed all six rules, because a
-        wrong answer can be well formed. Reading the processing records line by line caught
-        it, which is code review.</>} The six rules are a floor, not an acceptance test.
+        The first six are checked automatically for every study, and a study that fails any of them is
+        not published. <b>Passing them does not make a result right.</b>{isListed("fire") && <> In the
+        fire study a fault once scored one headline comparison on 133,386 cell-days while the figure
+        beside it used 2,142,680. That output passed all six rules, because a wrong answer can be well
+        formed. Reading the processing records line by line found it.</>} The six rules are a minimum,
+        not proof that a result is right.
       </p>
     </div>
   </section>
@@ -120,8 +118,8 @@ import { isListed } from "../data/cases.js";
       <h2>Why this site says "public data" and not "open data"</h2>
       <p>
         It is not open data in the strict sense. Everything is <b>publicly obtainable</b>, and much
-        of it needs a free account and an API key. Those are different claims, and the
-        difference matters to the one person who tries to re-run something.
+        of it needs a free account and an API key. Those are different claims, and the difference
+        matters to anyone who tries to rerun a study.
       </p>
       <div class="tw">
         <table>
@@ -130,8 +128,8 @@ import { isListed } from "../data/cases.js";
             <tr>
               <td><b>A free account and a key</b></td>
               <td>NASA Earthdata and LAADS (night lights, fire detections), Copernicus
-                (Sentinel-1, ERA5, CEMS, GLO-30), BPS (the official statistics every case
-                is calibrated against), UN Comtrade</td>
+                (Sentinel-1, ERA5, CEMS, GLO-30), BPS (Indonesia's official statistics), UN
+                Comtrade</td>
             </tr>
             <tr>
               <td><b>Nothing at all</b></td>
@@ -140,21 +138,20 @@ import { isListed } from "../data/cases.js";
             </tr>
             <tr>
               <td class="no"><b>A paid subscription, since 2026</b></td>
-              <td>EOG's VIIRS night-lights product, which moved behind a subscriber wall in
-                June 2026. The pipeline switched to NASA Black Marble; EOG is now a manual
+              <td>EOG's VIIRS night-lights product, which became subscriber-only in June 2026. The pipeline switched to NASA Black Marble; EOG is now a manual
                 annual cross-check only</td>
             </tr>
             <tr>
               <td class="no"><b>No stated licence</b></td>
-              <td>TransJakarta's own GTFS feed, used with attribution and written
-                confirmation requested — the named exception to the rule above. Jakarta's
+              <td>TransJakarta's own GTFS feed, used with attribution, with written confirmation
+              requested. Jakarta's
                 BPBD flood-history polygons carry no licence text either</td>
             </tr>
             <tr>
               <td><b>Excluded on licence</b></td>
               <td>Meta's Relative Wealth Index and the SMERU poverty map (CC BY-NC), GADM
                 (non-commercial), and several GFW layers licensed "CC BY 4.0 excluding
-                Indonesia" — which is exactly the jurisdiction this site works in</td>
+                Indonesia", the country this site studies</td>
             </tr>
           </tbody>
         </table>
@@ -163,8 +160,8 @@ import { isListed } from "../data/cases.js";
       <div class="callout warn">
         <p>
           <b>The exclusions cost something, and one of them cost a result.</b> Dropping
-          Meta's wealth index and the SMERU map removed the poverty case's planned
-          independent cross-check against a <em>different</em> construct. A temporal
+          Meta's wealth index and the SMERU map removed the poverty study's planned independent
+          cross-check against a <em>different</em> construct. A temporal
           hold-out replaced it, which tests whether the same construct is stable over time —
           not the same thing. That substitution was announced rather than argued, and it is
           the weaker test.
@@ -172,85 +169,77 @@ import { isListed } from "../data/cases.js";
       </div>
       )}
       <p class="dim">
-        The requirement for a contributor is therefore not "open data". It is
-        <b>data you can lawfully share, from a source whose terms are stated</b> — which is
-        what <a href="/contribute/#new">the path for a new study</a> asks for.
+        The requirement for a contributor is therefore not "open data". It is <b>data you can lawfully
+        share, from a source whose terms are stated</b>, which is what <a href="/contribute/#new">the
+        path for a new study</a> asks for.
       </p>
     </div>
   </section>
 
   <section class="sec" id="unverifiable">
-    <div class="rail">Unverifiable<span>what you cannot check yet</span></div>
+    <div class="rail">Unverifiable<span>the gaps that remain</span></div>
     <div class="col measure">
-      <h2>The part of this page you have to take on trust</h2>
+      <h2>What a reader cannot check yet</h2>
       <p>
-        Everything above argues that the work should be believed because it can be checked.
-        For a long time the objects required to check it were not published, which made the
-        argument unfalsifiable. One of the five things listed here has since been fixed;
-        the list stays, with what changed, because a standard nobody can hold you to is not
-        one.
+        The argument above is that the work can be believed because it can be checked. That holds only
+        as far as the records needed to check it are published. Of the five gaps listed here, one has
+        been closed. The others remain, and they are listed so that the site can be held to them.
       </p>
       <div class="callout">
         <p>
-          <b>Fixed — the code is public.</b>
+          <b>Closed: the code is public.</b>
           <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>, MIT.
-          The commits that date the thresholds can now be inspected by anyone, the footer's
-          licence points at something obtainable, and the gate records are in the tree
-          rather than only behind a dashboard. The repository also holds a separate
+          The commits that date the pass marks can be inspected by anyone, and the test records are in
+          the repository. The repository also holds a separate
           commercial product built by the same person, in its own folder; it is not part of
           this site.
         </p>
       </div>
-      <p><b>What is still true, and what a reader still cannot check:</b></p>
+      <p><b>What a reader still cannot check:</b></p>
       <ul>
-        <li><b>The gate records are in the repository but not deposited anywhere citable.</b>
+        <li><b>The test records are in the repository but not deposited anywhere citable.</b>
           There is no DOI on them, so they can be read but not cited as a fixed object.</li>
         <li><b>The provenance manifests carry fetch timestamps but no content hashes</b>,
-          no commit reference and no software versions. A timestamp establishes that a clock
-          was read, not which bytes arrived.</li>
+          no commit reference and no software versions. A timestamp shows when a file was fetched, not
+          what it contained.</li>
         <li><b>There is no pinned environment and no workflow engine.</b> Each pipeline
-          declares its dependencies, but only a few carry a lockfile, and a Makefile is not a
-          lockfile: "re-runnable from raw source" is a claim about one machine until there
-          is a container digest and a DAG behind it.</li>
-        <li><b>No external reviewer has checked any of it.</b> The adversarial review on
-          each case is done by the person who built it. That is careful self-editing, and it
-          is not the same epistemic object. The repository does not fix this — it only makes
-          it possible for someone else to.</li>
+          declares its dependencies, but only a few carry a lockfile. Until there is a pinned
+          container and a workflow definition, "can be rerun from raw source" has been shown on one
+          machine only.</li>
+        <li><b>No external reviewer has checked the studies.</b> Each study is reviewed by the person
+        who built it, which is not independent review. The public repository makes independent review
+        possible; it does not replace it.</li>
       </ul>
       {isListed("rice") && (
       <div class="callout warn">
         <p>
-          <b>One anomaly, disclosed before anyone finds it.</b> In the rice case the
-          published record carries a timestamp about two hours <em>earlier</em> than the
-          commit that set its thresholds. That is almost certainly a re-run ordering
-          artefact rather than tuning after the fact — but it is exactly what an audit of
-          the pre-registration claim should catch, and pointing at it is cheaper than being
-          caught by it. The repository lets you judge that yourself, which is the point.
+          <b>One anomaly.</b> In the rice study the published record carries a timestamp about two
+          hours <em>earlier</em> than the commit that set its pass marks. The likely cause is the
+          order in which a rerun was recorded, not tuning after the result. It is the kind of thing a
+          check of the tests-first rule should find, so it is stated here, and the repository lets a
+          reader judge it.
         </p>
       </div>
       )}
       <div class="callout">
         <p>
-          <b>What is left, in order:</b> content hashes in every manifest; a pinned
-          environment and a workflow engine; the gate record deposited with a DOI; and one
-          external reader who is not the author. The first three are work. The fourth is an
-          invitation, and now an actionable one — the code is there, so
-          <a href="/contribute/#attack">breaking a gate</a> no longer requires asking
-          anybody's permission.
+          <b>What is left, in order:</b> content hashes in every manifest; a pinned environment and a
+          workflow engine; the test records deposited with a DOI; and one external reader. The first
+          three are work for the author. The fourth is an invitation: the code is public, so <a
+          href="/contribute/#attack">testing a study</a> needs nobody's permission.
         </p>
       </div>
     </div>
   </section>
 
   <section class="sec" id="visualization">
-    <div class="rail">Visualization<span>the criterion most often skipped</span></div>
+    <div class="rail">Visualization<span>the last stage</span></div>
     <div class="col">
-      <h2>A static figure is not an instrument</h2>
+      <h2>A static figure is not enough</h2>
       <p>
-        This is a standard on the artifact, not a bar on the person: it says what the
-        visualization has to do, and anyone whose work does it has cleared it. Most
-        published analysis stops at a chart, which is why the last stage is written down
-        as carefully as the gates.
+        This standard applies to the work, not to the person: it says what the visualization has to do,
+        and any work that does it meets the standard. The last stage is written down as carefully as the
+        tests.
       </p>
       <div class="tw">
         <table>
@@ -263,7 +252,7 @@ import { isListed } from "../data/cases.js";
             </tr>
             <tr>
               <td><b>Time is navigable</b> where the data has time — play it, scrub it, or
-                step it, at the resolution the pipeline actually produces</td>
+                step it, at the resolution the pipeline produces</td>
               <td>One year chosen by the author and presented as the picture</td>
             </tr>
             <tr>
@@ -281,8 +270,8 @@ import { isListed } from "../data/cases.js";
             </tr>
             <tr>
               <td><b>Failures are visible in the interface</b>, not only in the appendix.
-                A failed gate appears where the result appears</td>
-              <td>A dashboard that looks equally confident whatever the gates said</td>
+                A failed test appears where the result appears</td>
+              <td>A dashboard that looks equally confident whatever the tests said</td>
             </tr>
             <tr>
               <td><b>Legible without its author.</b> Units, dates, sources and the meaning
@@ -295,9 +284,9 @@ import { isListed } from "../data/cases.js";
       <div class="callout">
         <p>
           <b>Why this is a standard and not a preference.</b> Every item above exists so a
-          reader can disagree with the result in a specific way. A visualization that cannot
-          be interrogated asks for trust instead of offering evidence — which undoes the
-          gates and the baselines that come before it.
+          reader can disagree with the result in a specific way. A visualization that cannot be
+          questioned asks for trust instead of offering evidence, which undoes the tests and the
+          baselines that come before it.
         </p>
       </div>
       <p class="dim">
@@ -305,43 +294,39 @@ import { isListed } from "../data/cases.js";
         that respects <code>prefers-reduced-motion</code>, and a page that works on a phone.
       </p>
 
-      <h3>These six are a floor, not a boast</h3>
+      <h3>These six are a minimum</h3>
       <p>
-        Every criterion above is an affordance a charting library hands you — linked views
-        are one selection plus a filter transform, a time scrubber is a slider bound to that
-        filter, drill-down is a click handler on a choropleth. So the word "advanced" does
-        not belong on a list of library features. What follows is what would actually be
-        hard, stated so the standard can be held to something rather than flattered by it.
+        Every criterion above is something a charting library provides: linked views are one selection
+        plus a filter transform, a time scrubber is a slider bound to that filter, drill-down is a click
+        handler on a map. None of it is advanced. The table below lists what would be hard, and where
+        this site stands on each.
       </p>
       <div class="tw">
         <table>
-          <thead><tr><th>What would be genuinely hard</th><th>Where this site stands</th></tr></thead>
+          <thead><tr><th>What would be hard</th><th>Where this site stands</th></tr></thead>
           <tbody>
             <tr>
               <td><b>Live recomputation.</b> Refitting the estimator in the browser under a
                 threshold the reader chose — a compiled model, or a server round-trip with a
                 job queue</td>
               <td class="no">Not done. The scenarios are <b>precomputed</b>, so a reader
-                indexes choices the author made in advance. That is weaker, and the pages
-                now say so</td>
+                indexes choices the author made in advance. That is weaker, and the pages say
+                so</td>
             </tr>
             <tr>
               <td><b>Out-of-core interactive rendering.</b> Millions of rows at sixty frames
                 a second needs GPU aggregation or a tile pyramid</td>
-              <td class="no">Not done, and deliberately opted out of — three instruments
-                render on 2-D canvas with no WebGL, because the reader's own machine may
-                have none</td>
+              <td class="no">Not done, by choice: some pages draw on a 2-D canvas without WebGL,
+              because a reader's machine may have none</td>
             </tr>
             <tr>
               <td><b>Multi-resolution streaming</b> of a multi-gigabyte volume or trajectory:
                 chunked storage, range requests, a level-of-detail pyramid</td>
-              <td class="no">Not done. Existing tools do this far better</td>
+              <td class="no">Not done. Existing tools do this well</td>
             </tr>
             <tr>
-              <td><b>Uncertainty encoded honestly</b> — ensemble spread, hypothetical outcome
-                plots, reliability diagrams that do not flatter calibration</td>
-              <td>Partly. Intervals are published and one case ships a reliability curve;
-                the standard above does not require it, and should</td>
+              <td><b>Uncertainty shown faithfully</b>: ensemble spread, hypothetical outcome plots, reliability diagrams that do not overstate calibration</td>
+              <td>Partly. Intervals are published and one study publishes a reliability curve; the standard above does not require it, and should</td>
             </tr>
             <tr>
               <td><b>Projection and areal correctness</b> — equal-area for area statistics,
@@ -358,55 +343,49 @@ import { isListed } from "../data/cases.js";
       </div>
       <p class="dim">
         Two of those six belong in the standard and are missing from it. Three are not
-        claimed anywhere on this site. One is a real gap between what the criteria say and
-        what the artifact does. Naming them is cheaper than being told.
+        claimed anywhere on this site. One is a real gap between what the criteria say and what the
+        pages do.
       </p>
     </div>
   </section>
 
   <section class="sec">
-    <div class="rail">Judgement<span>what a checker will not decide</span></div>
+    <div class="rail">Judgement<span>what is not automated</span></div>
     <div class="col">
-      <h2>Five questions no regular expression should answer</h2>
+      <h2>Five questions a person must answer</h2>
       <p>
-        These matter more than the six above, and none of them is mechanically decidable.
-        They are recorded as <b>undecided</b> rather than guessed at, and answered by a
-        person — or, for a first pass, by a model whose answer is labelled as such.
+        These matter more than the six rules above, and none of them can be decided automatically. They
+        are recorded as <b>undecided</b>, not guessed, and answered by a person. A first pass may be
+        made by a language model, and its answer is labelled as such.
       </p>
       <ol class="jl">
         <li><b>Framing.</b> Is the finding stated as what <em>this run</em> found, rather
           than as a verdict on someone else's work?</li>
-        <li><b>Baseline.</b> Does the rival it was scored against actually contain the easy
-          knowledge?</li>
-        <li><b>Failures.</b> Are failed gates presented as plainly as the passes, or
-          buried?</li>
-        <li><b>Named actors.</b> Does the case accuse a named company or project of
-          wrongdoing?</li>
-        <li><b>Claim support.</b> Does the headline follow from what the gates actually
-          establish?</li>
+        <li><b>Baseline.</b> Does the baseline it was scored against contain the obvious knowledge?</li>
+        <li><b>Failures.</b> Are failed tests presented as plainly as the passes?</li>
+        <li><b>Named actors.</b> Does the study accuse a named company or project of wrongdoing?</li>
+        <li><b>Claim support.</b> Does the headline follow from what the tests establish?</li>
       </ol>
       <div class="aside">
-        Even the six mechanical rules need judgement to encode: a field called "name" is
-        not personal data, a gate id in an HTML attribute is not visible to a reader, and an
-        outcome stored as true or false is still an outcome. That is why the checker refuses
-        to rule on the five questions above.
+        Even the six automatic rules take judgement to write: a field called "name" is not personal
+        data, a test's identifier in a page's code is not visible to a reader, and an outcome stored as
+        true or false is still an outcome. That is why the five questions above are left to a person.
       </div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="rail">Honest limit<span>where this stops working</span></div>
+    <div class="rail">Limit<span>where this stops working</span></div>
     <div class="col">
       <h2>What none of this catches</h2>
       <p>
-        A plausible question about a topic a dataset half-covers can pass every gate and
-        still be answered wrongly. Rigour about method does not confer rigour about
-        meaning, and no amount of validation makes a signal exist where there is none.
+        A plausible question about a topic a dataset half-covers can pass every test and still be
+        answered wrongly. Rigour about method does not give rigour about meaning, and no amount of
+        validation makes a signal exist where there is none.
       </p>
       <p>
-        Which is why the interpretation is not the measurement side's to write, and why an instrument
-        published without one says so on its face rather than filling the gap with
-        confident prose.
+        That is why each study measures and says what the data cannot tell, and why what a result means
+        in its field is left to the people who work in that field.
       </p>
     </div>
   </section>
@@ -439,10 +418,9 @@ import { isListed } from "../data/cases.js";
         <li><a href="/rights/">Rights</a> — who owns what, the licence on every output,
           that nothing here redistributes somebody else's dataset, that no personal data
           is held at all, and the datasets excluded because their licence would not allow
-          this use. Procurement questions, answered specifically rather than
-          reassuringly.</li>
-        <li><a href="/contribute/">Contribute</a> — the routes in, and exactly what is
-          asked of a domain specialist.</li>
+          this use. These are the questions a procurement office asks.</li>
+        <li><a href="/contribute/">Contribute</a> — the ways to contribute, and what is asked of a
+        specialist.</li>
       </ul>
     </div>
   </section>

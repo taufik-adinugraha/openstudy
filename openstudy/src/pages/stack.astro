@@ -61,7 +61,7 @@ const GROUPS = GROUP_ORDER.map((g) => ({ g, rows: SOURCES.filter((s) => s.group 
 const BLURB = {
   pandas: "the tabular spine of every pipeline",
   pyarrow: "Parquet on the way in and out; every intermediate is columnar",
-  requests: "HTTP against a dozen agency APIs, each with its own idea of an error",
+  requests: "HTTP requests to the agencies' APIs",
   numpy: "arrays",
   duckdb: "SQL over Parquet without standing up a database",
   geopandas: "vector geometry with a coordinate reference system attached",
@@ -105,8 +105,8 @@ const BLURB = {
   r5py: "the R5 routing engine — real multimodal travel times from a timetable, not straight-line buffers",
   s2sphere: "S2 cells, for indexing points on a sphere",
   statsmodels: "the statistical tests",
-  astro: "one static app per case plus this site; every route prerendered, no server rendering anywhere",
-  d3: "scales, axes, shape generators and hit-testing. The low-level pieces — the charts are composed from them rather than configured",
+  astro: "one static app per study plus this site; every route prerendered, no server rendering anywhere",
+  d3: "scales, axes, shape generators and hit-testing. These are low-level pieces: the charts are composed from them, not configured",
   "maplibre-gl": "vector tile maps, self-hosted",
   three: "the lessons' 3D views: the globe, the satellite models and the network reading a digit",
 };
@@ -116,7 +116,7 @@ const kb = (x) => Math.round(x / 1024);
 // means nothing to a reader.
 const caseLabel = (c) => (c === "platform/assistant" ? "the site's assistant" : c);
 // The learned models are named by the case a reader knows, not its directory.
-const CASE_NAME = { "fire-haze": "the fire and haze case", "rice-security": "the rice harvest case" };
+const CASE_NAME = { "fire-haze": "the fire study", "rice-security": "the rice harvest study" };
 const caseName = (c) => CASE_NAME[c] ?? c;
 const pyTop = PYTHON.filter((p) => p.n_cases >= 2);
 const pySpec = PYTHON.filter((p) => p.n_cases === 1);
@@ -124,18 +124,17 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
 
 <Page
   title="Stack"
-  description="What this is built with, generated from the cases this site publishes: external data sources, the geospatial and modelling stack, and the one small server that runs it."
+  description="What the site is built with, generated from the studies it publishes: external data sources, the geospatial and modelling stack, and the one small server that runs it."
   current="/stack/"
 >
   <section class="hero">
     <p class="eyebrow">Generated from the repository · {S.generated}</p>
-    <h1>What this is built with,<br /><em>and where to check.</em></h1>
+    <h1>What the site is built with,<br /><em>and where to check.</em></h1>
     <p class="lead">
       Every row below is read out of the repository by
-      <a href={blob("ops/stack")}><code>ops/stack</code></a> — the dependency files for
-      what is declared, the pipeline source for which satellite products each case
-      actually ingests, a grep for which estimators are actually fitted. Nothing here is
-      typed by hand, which means nothing here can name a library the code does not
+      <a href={blob("ops/stack")}><code>ops/stack</code></a>: the dependency files for what is declared,
+      the pipeline source for which data each study reads, and a search of the code for which estimators
+      are fitted. Nothing here is typed by hand, so nothing here can name a library the code does not
       install. Where a row links to a file, that is the file that uses it.
     </p>
     <dl class="tally">
@@ -151,13 +150,13 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
     <div class="col wide">
       <h2>{Word(SOURCES.length)} sources, {word(SHAPES)} different shapes</h2>
       <p class="note">
-        This is most of the work and the least visible part of it. Black Marble arrives as
+        Obtaining the data is most of the work, and the least visible part of it. Black Marble arrives as
         HDF5 on an authenticated NASA endpoint; ERA5 arrives through a request queue that
         can take hours{showsSource("Sentinel-1 radar") && <>; Sentinel-1 arrives as terrain-corrected radar scenes that have to be
         found by STAC query and reduced to per-cell time series before a model sees anything</>}.
-        The counts below are cases whose <em>pipeline code</em> reads the source, not cases
-        that cite it: a source named only in a comment, a reference list or a figure quoted
-        from someone's report is not counted.
+        The counts below are studies whose <em>pipeline code</em> reads the source, not studies that
+        cite it: a source named only in a comment, a reference list or a figure quoted from a report is
+        not counted.
       </p>
       <div class="tw">
         {/* Two columns changed here after a reader asked two fair questions.
@@ -171,7 +170,7 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
         <table>
           <thead><tr>
             <th>Source</th><th>What it gives</th><th>Structure</th>
-            <th class="num">Cases using it</th>
+            <th class="num">Studies using it</th>
           </tr></thead>
           {GROUPS.map(({ g, rows }) => (
             <tbody>
@@ -190,10 +189,10 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
       </div>
       <div class="callout">
         <p>
-          <b>Publicly obtainable is not the same as open.</b> Most of these need a free
-          account and an API key, one moved behind a paid wall mid-project, and several
-          datasets were excluded on licence{isListed("poverty") && <> — including two whose exclusion cost a case
-          its planned independent cross-check</>}. The full accounting is on
+          <b>Publicly obtainable is not the same as open.</b> Most of these need a free account and an
+          API key, one moved behind a subscription in 2026, and several datasets were excluded on
+          licence{isListed("poverty") && <>, including two whose exclusion cost a study its planned
+          independent cross-check</>}. The full list is on
           <a href="/standards/#sources">Standards</a>.
         </p>
       </div>
@@ -205,13 +204,13 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
     <div class="col wide">
       <h2>The geospatial and data layer</h2>
       <p class="note">
-        Used by two or more of the {PIPELINES} cases. Each pipeline is a separate
-        <code>uv</code> project with its own declared dependencies, so one case cannot break
-        another and any single case can be re-run on its own.
+        Used by two or more of the {PIPELINES} studies. Each pipeline is a separate <code>uv</code>
+        project with its own declared dependencies, so one study cannot break another and any single
+        study can be rerun on its own.
       </p>
       <div class="tw">
         <table>
-          <thead><tr><th>Package</th><th>Version</th><th>What it does here</th><th class="num">Cases</th></tr></thead>
+          <thead><tr><th>Package</th><th>Version</th><th>What it does here</th><th class="num">Studies</th></tr></thead>
           <tbody>
             {pyTop.map((p) => (
               <tr>
@@ -225,10 +224,10 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
         </table>
       </div>
 
-      <h3>Specialist, one case each</h3>
+      <h3>Specialised, one study each</h3>
       <div class="tw">
         <table>
-          <thead><tr><th>Package</th><th>What it does here</th><th>Case</th></tr></thead>
+          <thead><tr><th>Package</th><th>What it does here</th><th>Study</th></tr></thead>
           <tbody>
             {pySpec.map((p) => (
               <tr>
@@ -247,15 +246,15 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="models">
     <div class="rail">Models<span>and how they are judged</span></div>
     <div class="col wide">
-      <h2>What is actually fitted</h2>
+      <h2>The models that are fitted</h2>
       <p class="note">
-        Gradient boosting and regularised linear models on raster-derived features. Listed
-        with the file that fits them, because the interesting part of a model is rarely
-        the estimator — it is the loss, the calibration, the weights and the metric.
+        Gradient boosting and regularised linear models on raster-derived features. Each is listed with
+        the file that fits it, because what matters in a model is rarely the estimator alone: it is the
+        loss, the calibration, the weights and the metric.
       </p>
       <div class="tw">
         <table>
-          <thead><tr><th>What</th><th>Why it is that and not something else</th><th>Case</th></tr></thead>
+          <thead><tr><th>What</th><th>Why this model</th><th>Study</th></tr></thead>
           <tbody>
             {MODELS.map((m) => (
               <tr>
@@ -269,20 +268,16 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
       </div>
       <div class="callout warn">
         <p>
-          <b>How they are scored matters more than what they are, and it is where the
-          results actually came from.</b> Every model is scored against a naive rival that
-          already contains the easy knowledge, and the validation is spatially blocked
-          rather than randomly folded.{isListed("poverty") && <> On the poverty case that single decision was the
-          finding: a random k-fold reported R² 0.65 where a spatially-blocked design
+          <b>How the models are scored matters more than which models they are.</b> Every model is
+          scored against a simple baseline that already contains the obvious knowledge, and the
+          validation is spatially blocked, not randomly folded.{isListed("poverty") && <> In the
+          poverty study that decision was the finding: a random k-fold reported R² 0.65 where a spatially-blocked design
           reported <b>0.395</b>, and 57% of the squared error turned out to be one
           constant per province — the model was recovering the survey's own offsets, not
           seeing poverty.</>}
         </p>
         <p class="dim">
-          The night-lights case is the other half of the same discipline: the nowcast came
-          out <b>41% worse than doing nothing</b>, with 99.5% of it intercept — a number
-          that would print almost unchanged if the satellite were switched off. It is
-          published in that state. <a href="/standards/">How that gets decided</a>.
+          <a href="/standards/">How results are checked</a>.
         </p>
       </div>
     </div>
@@ -294,7 +289,7 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
     <div class="col wide">
       <h2>{Word(APPS)} static apps, no server rendering</h2>
       <p class="note">
-        Each case is its own Astro app with its own base path, built to static files.
+        Each study is its own Astro app with its own base path, built to static files.
         There is no backend behind any dashboard: the numbers are computed in the pipeline
         and shipped as JSON, or recomputed in the browser from a small table. Where a
         figure has tens of thousands of marks, the dense layer goes on a canvas so the
@@ -316,10 +311,9 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
         </table>
       </div>
       <p class="note">
-        No high-level charting library — no Plotly, no Chart.js, no Vega. Charts are
-        composed from d3's scales, axes and shape generators, which means the projection,
-        the domain and the hit-testing are decisions in the code rather than options in a
-        config object. Where a chart has tens of thousands of marks, the dense layer goes
+        No high-level charting library is used: no Plotly, no Chart.js, no Vega. Charts are composed
+        from d3's scales, axes and shape generators, so the projection, the domain and the hit-testing
+        are decided in the code, not set as options. Where a chart has tens of thousands of marks, the dense layer goes
         on a canvas and the axes, legend and labels stay in SVG so the text is still text.
       </p>
     </div>
@@ -328,16 +322,15 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="reproducing">
     <div class="rail">Reproducing<span>not the web server</span></div>
     <div class="col wide">
-      <h2>Serving this is small. Rebuilding it is not.</h2>
+      <h2>Serving the site takes little. Rebuilding it takes much more.</h2>
       <p class="note">
-        The footprint below is what it costs to <em>serve</em> these pages, and it would be
-        easy to read it as what it costs to <em>reproduce</em> them. It is not, by more than
-        an order of magnitude. {LEARNED.length
-          ? <>{Word(LEARNED.length)} of the {word(LISTED.length)} cases train a convolutional network on a GPU,
+        The figures below are what it takes to <em>serve</em> these pages. <em>Reproducing</em> them
+        takes more than ten times as much. {LEARNED.length
+          ? <>{Word(LEARNED.length)} of the {word(LISTED.length)} studies train a convolutional network on a GPU,
         and several</>
           : "Several"} ingest stages peak in gigabytes while reprojecting satellite granules.
-        Anyone who cloned this and started on the web server would meet the memory wall
-        rather than a result.
+        Anyone who cloned the repository and ran it on a machine the size of the web server would run
+        out of memory before reaching a result.
       </p>
       <ul class="plain">
         <li><b>To serve</b> — two cores and 1.9&nbsp;GB, as described below. Nothing on the
@@ -360,8 +353,8 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
               : "as stated, not yet recorded by a run"}.</span></li>
         ))}
         <li><b>To run the ingest stages</b> — several gigabytes each, and more disk than
-          anything else here: the fetched granules, reanalysis fields and API responses that
-          the repository deliberately leaves out.</li>
+          anything else here: the fetched granules, reanalysis fields and API responses, which the
+          repository leaves out on purpose.</li>
       </ul>
       {LEARNED.filter((m) => !(m.peak_rss_gb > 0)).map((m) => (
         <p class="note">
@@ -382,9 +375,8 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
       <h2>{Word(APPS)} apps on two cores and 1.9 GB</h2>
       <p class="note">
         The Astro dev servers cost about 4.5 GB between them, which would have needed a
-        four-times-larger machine to serve pages that are already fully static. So one
-        nginx serves the built output of all of them from a single origin, each case under
-        its own slug.
+        four-times-larger machine to serve pages that are already fully static. So one nginx serves the
+        built output of all of them from a single origin, each study under its own address.
       </p>
       <ul class="plain">
         <li><b><a href={blob("ops/serve-static")}><code>ops/serve-static</code></a></b> derives
@@ -396,9 +388,9 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
           automatically.</li>
         <li><b>Deploys</b> are an rsync and a build, one app at a time, because two
           concurrent Astro builds will exhaust the memory on the web server.</li>
-        <li><b><a href={blob("ops/review")}><code>ops/review</code></a></b> runs house rules
-          against the rendered output rather than the source, so a check cannot pass on a
-          template that fails in the page.</li>
+        <li><b><a href={blob("ops/review")}><code>ops/review</code></a></b> runs the site's publishing
+        rules against the rendered pages, not the source, so a check cannot pass on a template that
+        fails in the page.</li>
         <li><b><a href={blob("ops/glossary")}><code>ops/glossary</code></a></b> keeps one set of
           plain-language definitions in step across {word(APPS)} separate Astro apps, and each
           article scans its own source at build time to render only the terms it uses —
@@ -406,10 +398,9 @@ const pySpec = PYTHON.filter((p) => p.n_cases === 1);
       </ul>
       <div class="callout">
         <p>
-          <b>Why this is on the page.</b> Anyone can produce a notebook. The part that
-          takes judgement is the part that keeps working: separate per-case environments,
-          generated configuration, checks that run against the rendered artifact, and a
-          deployment that fits on the hardware you actually have.
+          <b>Why this is on the page.</b> An analysis has to keep working after its first run. That
+          takes a separate environment for each study, generated configuration, checks that run
+          against the rendered pages, and a deployment that fits the hardware available.
           <a href={S.repo}>The whole repository is public</a>.
         </p>
       </div>
