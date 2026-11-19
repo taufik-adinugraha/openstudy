@@ -57,7 +57,7 @@ const GG = ["G-G1", "G-G2", "G-G3", "G-G4", "G-G5", "G-G6", "G-G7", "G-G8"];
 const NC = CL.crossCount(R, GG), nGG = GG.filter((id) => R(id)).length;
 const NEW = Object.keys(CK).filter((id) => !id.startsWith("G-G"));
 const NEW_RUN = NEW.filter((id) => CK[id].status !== "not_run"), NEW_TODO = NEW.filter((id) => CK[id].status === "not_run");
-const ANS = answers({ R, MS, SR, F });
+const ANS = answers({ R, MS, SR, F, cover: S.context?.covered_share });
 const halfPt = M1.thresholds.disagree_each_pp === 0.5 ? "half a point" : pts(M1.thresholds.disagree_each_pp, 1);
 const METHOD = M1.outcome === "agrees" ? "comes out about the same as the official figure"
   : M1.outcome === "inconclusive" ? `stays within ${halfPt} of the official figure in every year, though not within the closer ${pts(M1.thresholds.agree_each_pp, 1)} in ${join(M1.years_beyond_0_3_pp.map(String))}`
@@ -66,7 +66,7 @@ const NK = RG2.nickel;
 const STANDFIRST = `We redid BPS's growth figures the way the UN's rules recommend, set them beside other records of the same activity, and followed growth `
   + `down to pay, households, regions and wealth. Redone, growth ${METHOD}. Of ${word(nGG)} checks against those records, ${CL.countWords(NC)}`
   + `${S0.status !== "pass" ? `, and an index of ${word(S0.series.length)} records BPS does not produce was too weak to settle it` : ""}. `
-  + `The headline is a fair guide to the measured economy, not to pay: since ${ANS.MID} real pay has ${ANS.slipped ? "slipped" : "risen"}, and in the nickel regencies `
+  + `The headline measures output, not pay: since ${ANS.MID} real pay has ${ANS.slipped ? "slipped" : "risen"}, and in the nickel regencies `
   + `output per person grew ${RG2.status !== "pass" ? "far faster than household spending" : "with household spending"}.`;
 const BUILT = builtISO();
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${MT.window.to}`;

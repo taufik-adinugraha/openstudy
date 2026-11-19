@@ -24,6 +24,7 @@ import MS from "../data/revamp/measures.json";
 import SR from "../data/revamp/series.json";
 import PV from "../data/revamp/provinces.json";
 import MT from "../data/revamp/meta.json";
+import SUM from "../data/summary.json";
 import FlatLineHero from "../components/FlatLineHero.astro";
 import BaseYearToy from "../components/BaseYearToy.astro";
 import ProvinceFinder from "../components/ProvinceFinder.astro";
@@ -386,7 +387,7 @@ const MSME_YEAR = F("ministry_msme")?.as_of ? String(F("ministry_msme").as_of).s
 // ── the short answers ──────────────────────────────────────────────────────────────────────────────────────────
 // The title question and the four the video opens on, answered in the glance box and again, highlighted, where the
 // story answers each; then the close and the hopeful fact. The article says them the same way (lib/answers.js).
-const ANS = answers({ R, MS, SR, F });
+const ANS = answers({ R, MS, SR, F, cover: SUM.context?.covered_share });
 const ANS_REAL = ANS.real, ANS_FIVE = ANS.five, ANS_CHECK = ANS.check, ANS_PAY = ANS.pay, ANS_NICKEL = ANS.nickel, SILVER = ANS.silver;
 const EXP = Object.fromEntries(Object.entries(MT.explanations).map(([k, v]) => [k, v.map(plainer)]));
 // which Sulawesi province carried the island group's rise in share of output, from the province records

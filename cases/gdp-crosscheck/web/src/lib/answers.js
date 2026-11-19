@@ -2,7 +2,7 @@
 // the four the video opens on, each built from the records, then the closing answer, what the headline is not a guide
 // to, and the good news the story ends on. Nothing here goes beyond what a result allows (claims.js): where a result
 // is missing, its sentence is left out or says so.
-import { f, word, join, cap, span } from "./fmt.js";
+import { f, pc, word, join, cap, span } from "./fmt.js";
 import * as CL from "./claims.js";
 
 const GG = ["G-G1", "G-G2", "G-G3", "G-G4", "G-G5", "G-G6", "G-G7", "G-G8"];
@@ -14,9 +14,13 @@ const lateYears = (c) => (c?.detail?.series ?? []).filter((r) => r.role === "tes
 
 /**
  * R: a check's record by id (data/revamp/checks.json); MS: measures.json; SR: series.json; F: an outside fact by id
- * (data/revamp/context.json), or null when it has not passed its word-for-word check.
+ * (data/revamp/context.json), or null when it has not passed its word-for-word check; cover: the share of GDP the
+ * industry checks pair with a record (summary.json context.covered_share).
+ *
+ * The owner, 20 November 2026, after the source audit: soften "a fair guide to the measured economy as a whole", a
+ * judgement the checks do not reach. The answers now say what the tests show and how far they reach.
  */
-export function answers({ R, MS, SR, F }) {
+export function answers({ R, MS, SR, F, cover }) {
   const V = (id, k) => F(id)?.values?.[k] ?? null;
   const M1 = R("G-M1"), S0 = R("G-S0"), W1 = R("G-W1"), RG2 = R("G-R2");
   const NC = CL.crossCount(R, GG), nGG = GG.filter((id) => R(id)).length;
@@ -32,9 +36,14 @@ export function answers({ R, MS, SR, F }) {
   const I13 = MS["M-13"].by_period;
   const HH = SR.contributions.filter((c) => c.year < 2020 || c.year > 2021).map((c) => c.household + c.npish);
 
-  const real = `It is a fair guide to the measured economy as a whole: redone the world-standard way it stays within ${halfPt} of the official figure, `
-    + `though not equally close in every year, and ${word(NC.agrees)} of ${word(nGG)} checks against other records of the same activity agree with it. `
-    + "It is not a guide to your pay, your district or your savings.";
+  // what the tests show, said only as far as the records allow: "mostly fits" needs the method check not to disagree and
+  // more of the cross-checks to agree than not; the reach of the test follows it
+  const fits = M1.outcome !== "disagrees" && NC.agrees > NC.disagrees;
+  const partial = cover != null ? `The test is partial: the industry checks cover ${pc(cover)} of GDP, and most of their records come from BPS too. ` : "";
+  const real = `What we could test ${fits ? "mostly fits it" : "gives a mixed answer"}: redone the world-standard way it stays within ${halfPt} of the official figure, `
+    + `though not equally close in every year, and ${word(NC.agrees)} of ${word(nGG)} checks against other records of the same activity agree with it`
+    + `${NC.disagrees ? `, ${word(NC.disagrees)} do not` : ""}. ${partial}`
+    + "The headline is not a guide to your pay, your district or your savings.";
   const five = `Households add about the same to growth every year, ${f(Math.min(...HH), 1)} to ${f(Math.max(...HH), 1)} points outside the pandemic, and each `
     + `point of growth takes more investment than it did: about ${f(I13["2022-25"].icor, 1)}% of GDP in ${span("2022-25")}, against `
     + `${f(I13["2001-07"].icor, 1)}% in ${span("2001-07")}.`;
@@ -53,9 +62,10 @@ export function answers({ R, MS, SR, F }) {
     gated && "the broadest test cannot settle it"].filter(Boolean);
   const records = parts.length ? ` ${cap(parts.length > 1 ? `${parts.slice(0, -1).join("; ")}; and ${parts[parts.length - 1]}` : parts[0])}.` : "";
   const close = `Redone the world-standard way, it stays within ${halfPt} of the official figure, though not equally close in every year.${records} `
-    + "The headline is a fair guide to the measured economy as a whole.";
+    + `So what we could test ${fits ? "mostly fits the headline" : "gives a mixed answer on the headline"} for the measured economy as a whole.`
+    + `${partial ? ` ${partial.trim()}` : ""}`;
   const lps = V("lps_5bn", "share_of_money_pct"), tier = V("lps_5bn", "tier_above_rp_billion");
-  const misuse = `It is not a guide to your pay, your district or your savings. Real pay has ${slipped ? "slipped" : "risen"} since ${MID}`
+  const misuse = `The headline is not a guide to your pay, your district or your savings. Real pay has ${slipped ? "slipped" : "risen"} since ${MID}`
     + `${RG2.status !== "pass" ? "; output in the nickel regencies has far outrun what households there spend" : ""}`
     + `${lps != null ? `; and ${f(lps, 1)}% of the money in banks sits in accounts above Rp${tier} billion` : ""}.`;
 
