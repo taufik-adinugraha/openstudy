@@ -154,6 +154,23 @@ export function p1(c) {
   return "";
 }
 
+// P-1 was amended after its first result (the spec's Amendment 5). Both pages say so in these words; the first result
+// stays in the record (reported.as_registered) and is shown beside the amended one.
+const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : "");
+export function p1Amended(c, when, figure) {
+  const r = c?.reported?.as_registered;
+  if (!r?.status || !when) return "";
+  return `This check was amended on ${when}, after its first result, to count the same products on both sides and to use the energy ministry's ${figure ? `${figure} ` : "newer "}figure; as first registered it said “${lower(r.status)}”.`;
+}
+// a gap in tonnes said as a reader would: a gap, or what is to spare
+export const gapSaid = (g, d = 1) => (g > 0 ? `a gap of ${f(g / 1e6, d)} million tonnes` : `${f(-g / 1e6, d)} million tonnes to spare`);
+// the first result, in the words its outcome allowed
+export function p1First(c) {
+  const r = c?.reported?.as_registered, v = r?.value;
+  if (!v) return "";
+  return `As first registered, with supply counted as crude palm oil only and biodiesel at ${f(r.biodiesel_t / 1e6, 1)} million tonnes: demand of ${mt(r.demand_t)} against supply of ${mt(v.a_flat.supply_t)} at ${c.inputs?.trend_line?.to}'s yield or ${mt(v.b_trend.supply_t)} on the trend, a gap of ${f(v.a_flat.gap_t / 1e6, 2)} to ${f(v.b_trend.gap_t / 1e6, 2)} million tonnes, the output of about ${f(v.a_flat.land_ha / 1e6, 2)} to ${mha(v.b_trend.land_ha)} of mature palms: “${lower(r.status)}”.`;
+}
+
 // ── F-1, F-3: food estates ──────────────────────────────────────────────────────────────────────────────────────
 export function f1(u, s) {
   const v = u?.value;
@@ -221,6 +238,31 @@ export function c31(m) {
   const k = m.Kalimantan;
   return `Big oil palm and pulpwood plantations took about ${pct(n.mean_2008_2012, 0)} of the old-growth forest cleared in 2008–2012, and about ${pct(n.mean_2020_2024, 0)} in 2020–2024${k ? ` (in Kalimantan, ${pct(k.mean_2008_2012, 0)} and ${pct(k.mean_2020_2024, 0)})` : ""}.`;
 }
+
+// The honest explanations were registered with the spec, and the article shows them as registered. Where a registered
+// sentence says more than its source does, the main page gives the sentence the source supports instead (source audit,
+// November 2026). Keyed by the registered sentence, so a sentence the spec does not hold changes nothing. A sentence
+// given as "" had no source that could be found, and the main page leaves it out.
+const SOURCED = {
+  "GAPKI's and BPS's production differ by about 2.7 Mt, and area estimates by up to 5 million ha.":
+    "GAPKI's and BPS's figures for 2024's crude palm oil differ by about 2.7 Mt.",
+  "The 2023–24 El Niño lowered yields, which steepens the trend.": "",
+  "Replanting takes land out of production for about three years; it is ignored here, which flatters supply. Other feedstocks, such as used cooking oil, are ignored too.":
+    "Replanting takes land out of production for a time; it is ignored here, which flatters supply. Other feedstocks, such as used cooking oil, are ignored too.",
+  "GLAD's fire map is calibrated for South and Southeast Asia and Australia together, not for Indonesia. Its least certain area is Sumatra, where land cleared and then burned may be mapped as fire-caused. That would raise the burned group's planting.":
+    "GLAD's fire map is calibrated for South and Southeast Asia and Australia together, not for Indonesia. Its makers name Sumatra as a place where land cleared and then burned can be mapped as fire-caused. That would raise the burned group's planting.",
+  "UMD's map has its own errors (13% false loss and 12% missed loss overall).":
+    "UMD's map has its own errors: in its makers' check of the original map, published in 2013, 13% of mapped loss worldwide was false and 12% of real loss was missed.",
+  "RADD does not cover mangroves, and an earlier alert on a pixel blocks a new one.":
+    "RADD does not cover mangroves. A pixel's alert keeps the date its disturbance was first detected, and an alert not confirmed within 90 days is removed.",
+  "Merauke's savanna and wetland are mostly below 30% canopy, so their clearing is largely outside tree cover loss.":
+    "Tree cover loss counts only land that had at least 30% tree canopy in 2000, so clearing of open savanna and wetland is outside it.",
+};
+export const sourced = (list) => (list ?? []).map((t) => SOURCED[t] ?? t).filter(Boolean);
+// the registered sentences no source was found for
+export const unsourced = (list) => (list ?? []).filter((t) => SOURCED[t] === "");
+// the registered sentences the article shows as written and then puts right, each with what its source supports
+export const amended = (list) => (list ?? []).filter((t) => SOURCED[t]).map((t) => SOURCED[t]);
 
 // what a check that has not run waits for, in the spec's words
 export const WAITS = {

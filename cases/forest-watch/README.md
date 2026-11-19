@@ -4,7 +4,8 @@ Where Global Forest Watch stops: weekly RADD radar alerts (national), clustered 
 disturbance **events** and linked to what the land becomes — mapped oil-palm plantation,
 Universal Mill List catchments, peat and primary forest. Every stored linkage layer is
 CC BY 4.0 with **no country carve-out** (each licence read live from the API's own dataset
-metadata on 2026-08-30, not assumed).
+metadata on 2026-08-30, not assumed). The one exception is the 2001 primary-forest layer, whose
+`license` field is empty: it states no licence (see the table below).
 
 Spec (governing document): `docs/spec-forest-watch.html`.
 Dashboard: **http://18.141.229.57:4331/forest** (`demo-forest.service`, port 4331, base `/forest`).
@@ -35,7 +36,7 @@ Needs `GFW_API_KEY` in the repo-root `.env` (free, expires yearly).
 | Tree-cover loss | `umd_tree_cover_loss` v1.13 | 10/40000 (30 m) `year__tcd30_2000` | 303 MB | CC BY 4.0 |
 | Oil palm extent | `gfw_planted_forests` v20231128 (SDPT v2) | 10/40000 `simpleName` | ~205 MB | CC BY 4.0 |
 | Peat | `gfw_peatlands` v20230315 | 10/40000 `is` | 49 MB | CC BY 4.0 |
-| Primary forest 2001 | `umd_regional_primary_forest_2001` v201901 | 10/40000 `is` | 125 MB | CC BY 4.0 |
+| Primary forest 2001 | `umd_regional_primary_forest_2001` v201901 | 10/40000 `is` | 125 MB | No licence stated (the API's `license` field is empty and GLAD's page gives none); GLAD asks for credit as Turubanova et al. 2018, doi 10.1088/1748-9326/aacd1c; Google Earth Engine's catalogue says it may be used without permission, licence or payment. Used for sums only, never shown |
 | GLAD-L alerts | `umd_glad_landsat_alerts` v20260829 | 10/40000 `date_conf` | 108 MB | CC BY 4.0 |
 | Mills | `gfw_universal_mill_list` v202508 (points) | — | < 1 MB | CC BY 4.0 |
 | Provinces | geoBoundaries IDN ADM1 (gbOpen) | — | small | CC BY 4.0 release / ODbL upstream |

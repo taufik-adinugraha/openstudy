@@ -1,6 +1,6 @@
 ---
 // The B50 arithmetic with the reader's own numbers. P-1's rule (spec P-1, rv_tables.p1) is redone in the browser: supply
-// in 2027 = GAPKI's 2024 production × (BPS's 2024 mature + immature area) × the 2027 yield ÷ (BPS's 2024 mature area ×
+// in 2027 = GAPKI's 2024 production (crude palm oil and palm kernel oil since Amendment 5: detail.supply_base_t) × (BPS's 2024 mature + immature area) × the 2027 yield ÷ (BPS's 2024 mature area ×
 // the 2024 yield); demand = ESDM's palm oil for a full year of B50 + other domestic use (GAPKI 2025) + exports as a share
 // of GAPKI's 2021-2025 mean; the gap is demand minus supply, and the land behind it is the gap ÷ (the 2027 yield × GAPKI
 // ÷ BPS production in 2024), in hectares of mature palms. Every input comes from data/revamp/checks.json (P-1's record
@@ -9,7 +9,7 @@ interface Props { P: any; idp: string }
 const { P, idp } = Astro.props;
 const d = P.detail, I = P.inputs, v = P.value;
 const CLIENT = {
-  prod24: I.gapki_2024_production_t, bps24: I.bps_2024_cpo_t, mature: d.bps_2024.mature_ha, immature: d.bps_2024.immature_ha,
+  prod24: d.supply_base_t ?? I.gapki_2024_production_t, bps24: I.bps_2024_cpo_t, mature: d.bps_2024.mature_ha, immature: d.bps_2024.immature_ha,
   y24: d.bps_2024.yield_t_per_ha, yTrend: v.b_trend.yield_2027_t_per_ha, biodiesel: d.biodiesel_t, other: d.other_domestic_t,
   exportsMean: I.exports_mean_2021_2025_t, share: I.export_share,
 };

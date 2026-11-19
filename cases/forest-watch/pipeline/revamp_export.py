@@ -408,7 +408,8 @@ def series() -> dict:
         if og.get(y) is not None and isl.get(str(y)):
             same(sum(isl[str(y)].values()), og[y], 1e-6, f"islands {y}")
     k = read_csv("klhk_net.csv").sort_values("year")
-    out["official_net"] = [{"year": int(r.year), "ha": float(r.net_ha), "period": str(r.period)} for r in k.itertuples()]
+    out["official_net"] = [{"year": int(r.year), "ha": float(r.net_ha), "period": str(r.period),
+                            **({"cite": str(r.cite), "url": str(r.source_url)} if "cite" in k.columns else {})} for r in k.itertuples()]
     t = read_csv("trase_deforestation.csv")
     tr = {}
     for ser in ("palm", "pulpwood", "total"):
@@ -690,13 +691,18 @@ def said_simply() -> dict:
 
 def inputs_list() -> list[dict]:
     """The datasets behind the raster checks, as their records list them: names, versions, licences and citations
-    only, never paths."""
+    only, never paths. Where a record lists the files it read from a public store, the day they were read and the
+    store's folder are passed on too (MapBiomas asks to be cited with both)."""
     r = rec("L-3") or {}
     out = []
     for i in r.get("inputs") or []:
         keep = {k: i[k] for k in ("dataset", "licence", "cite", "credit", "doi") if k in i}
         if not keep and "what" in i:
             keep = {"dataset": i["what"]}
+        files = [f for f in (i.get("files") or {}).values() if isinstance(f, dict) and f.get("url") and f.get("retrieved")]
+        if keep and files:
+            keep["retrieved"] = min(f["retrieved"] for f in files)[:10]
+            keep["from"] = files[0]["url"].rsplit("/", 1)[0] + "/"
         if keep:
             out.append(keep)
     return out

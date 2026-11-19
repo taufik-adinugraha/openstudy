@@ -459,8 +459,9 @@ The Ministry of Forestry's net deforestation (*deforestasi netto*), as transcrib
 | `source_url` | the page or file |
 | `saved_copy` | the research copy, under `cases/forest-watch/data/research-2026-10-28/loss/official/`. These two columns are added beyond the five named for this file, so that every row carries its source |
 | `quote` | verbatim from the saved copy |
+| `cite` | the short credit the page prints for that year under its table of the four records (added 20 November 2026) |
 
-All ten years 2015–2024 are in the note's saved copies; nothing new was searched for.
+All ten years 2015–2024 are in the note's saved copies; nothing new was searched for. The one exception is 2017, whose source (the ministry's 2018 forest report, saved as `soifo2018_klhk.pdf`) was added on 20 November 2026; L-2 was re-run that day and still gives five of nine steps.
 
 **Rule.**
 - Where the ministry restated a period, the CSV takes its newest statement.
@@ -471,7 +472,7 @@ All ten years 2015–2024 are in the note's saved copies; nothing new was search
 | Year | In CSV | Other figures for the same period |
 |---|---|---|
 | 2015 (2014–2015) | 1,09 juta ha (Mongabay Indonesia, 29 Jan 2018) | SOIFO 2022: «Deforestation fell to 1.09 million hectares between 2014-2015» (that sentence does not say net) |
-| 2017 (2016–2017) | 496.370 ha (Mongabay Indonesia, 29 Jan 2018) | Same article: «angka deforestasi 497.000 hektar itu hasil analisa periode Juli 2016-Juni 2017» |
+| 2017 (2016–2017) | 480,000 ha, from 0.48 million ha (the ministry's *The State of Indonesia's Forests 2018*, chapter 3: «This process shows that over that year, the extent of deforestation stood at 0.48 million hectares»; 0.31 in the forest area and 0.17 outside it). Changed on 20 November 2026 after the source audit | 496.370 ha, the CSV's figure until then, appears only in Mongabay Indonesia, 29 Jan 2018, whose own parts (308.000 + 171.000 ha) sum to 479.000; the same article: «angka deforestasi 497.000 hektar itu hasil analisa periode Juli 2016-Juni 2017» |
 | 2019 (2018–2019) | 462.460 ha («deforestasi bersih»; Mongabay Indonesia, 7 Mar 2021) | 462.400 ha (KLHK, April 2020, via Suara Surabaya from Antara: «deforestasi netto pada 2018-2019 ... mencapai 462.400 hektare (ha)», gross 465.500 ha less reforestation 3.100 ha). SOIFO 2022: «470 thousand hectares in 2018-2019» (net or gross not stated) |
 | 2021 (2020–2021) | 113.534,3 ha (statistics book 2022, TABEL 1.8, row TOTAL) | SOIFO 2022 Table 2.2 «Net Deforestation ... 113,534.3» agrees. Kontan (26 Jun 2023) and Koran Jakarta (24 Mar 2025): 113,5 ribu ha. SOIFO 2022's own text gives other period labels: «The net deforestation for the period 2021-2022 was 113.5 thousand hectares, showing a modest decline from 115.5 thousand hectares recorded in the previous period (2020-2021).» The same text also says «The deforestation rate in the period 2019-2020 decreased by 75 percent to 115 thousand hectares». The CSV follows the statistics book and SOIFO's Table 2.2 |
 | 2022 (2021–2022) | 104,000 ha (JICA seminar slides, Forestry Attaché, May 2024: «Net deforestation in 2021-2022 was 104,000 ha») | Kontan, 26 Jun 2023: gross 119,4 ribu ha less reforestation 15,4 ribu ha. Koran Jakarta, 24 Mar 2025: «104 ribu hektare». These agree |

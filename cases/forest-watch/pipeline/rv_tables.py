@@ -24,11 +24,15 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rv_common as rc  # noqa: E402
 
-# P-1's fixed figures (spec P-1)
-ESDM_B50_T = 17.9e6               # palm oil for a full year of B50 (19.73 million kL), ESDM, March 2025
+# P-1's fixed figures (spec P-1; the three marked * are Amendment 5 of 20 November 2026, written after the first result)
+ESDM_B50_T = 16.3e6               # * B50's palm oil need: the upper end of ESDM's 15.2-16.3 Mt (16.7-18 million kL), 9 July 2026
+ESDM_B50_LOW_T = 15.2e6           # * the range's lower end, reported beside it
+ESDM_B50_REGISTERED_T = 17.9e6    # as registered: 19.73 million kL, ESDM to the regional senate, 24 February 2025
 GAPKI_2025_DOMESTIC_T = 24.772e6
 GAPKI_2025_BIODIESEL_T = 12.704e6
-GAPKI_2024_PRODUCTION_T = 48.164e6
+GAPKI_2024_PRODUCTION_T = 48.164e6  # crude palm oil (CPO) only: the registered supply base
+GAPKI_2024_PKO_T = 4.598e6        # * palm kernel oil, 2024 (GAPKI, 13 March 2026: «4,598 ribu ton pada tahun 2024»)
+GAPKI_2022_EXPORTS_FIRST_T = 30.803e6  # GAPKI's first statement of 2022 exports (25 January 2023), reported beside the later one
 BPS_2024_CPO_T = 45_436_197.0
 EXPORT_SHARE = 0.90
 F3_UNITS = {
@@ -79,35 +83,64 @@ def p1() -> dict:
         return record("P-1", "B50 arithmetic", "", "Not run: GAPKI exports for fewer than 3 of 2021-2025")
     exports = EXPORT_SHARE * float(ex.tonnes.mean())
     other = GAPKI_2025_DOMESTIC_T - GAPKI_2025_BIODIESEL_T
-    demand = ESDM_B50_T + other + exports
-    level = GAPKI_2024_PRODUCTION_T / BPS_2024_CPO_T
-    out = {}
-    for case, y27 in (("a_flat", y24), ("b_trend", y27b)):
-        supply = GAPKI_2024_PRODUCTION_T * (m24 + i24) * y27 / (m24 * y24)
-        gap = demand - supply
-        out[case] = {"yield_2027_t_per_ha": y27, "supply_t": supply, "gap_t": gap,
-                     "land_ha": gap / (y27 * level) if gap > 0 else 0.0}
-    if out["b_trend"]["gap_t"] <= 0:
-        status = "B50 fits without new land, with exports near recent levels"
-    elif out["a_flat"]["gap_t"] > 0 and out["b_trend"]["gap_t"] > 0:
-        status = "Needs new land or lower exports"
-    else:
-        status = "Depends on yields"
+
+    def run(biodiesel_t: float, base_t: float, exports_t: float) -> tuple[float, dict]:
+        demand = biodiesel_t + other + exports_t
+        level = base_t / BPS_2024_CPO_T             # palm oil (on the base's products) per tonne of BPS's CPO
+        res = {}
+        for case, y27 in (("a_flat", y24), ("b_trend", y27b)):
+            supply = base_t * (m24 + i24) * y27 / (m24 * y24)
+            gap = demand - supply
+            res[case] = {"yield_2027_t_per_ha": y27, "supply_t": supply, "gap_t": gap,
+                         "land_ha": gap / (y27 * level) if gap > 0 else 0.0}
+        return demand, res
+
+    def outcome(res: dict) -> str:
+        if res["b_trend"]["gap_t"] <= 0:
+            return "B50 fits without new land, with exports near recent levels"
+        if res["a_flat"]["gap_t"] > 0 and res["b_trend"]["gap_t"] > 0:
+            return "Needs new land or lower exports"
+        return "Depends on yields"
+
+    # Amendment 5: supply on the same products as demand (CPO and PKO), and B50's need at the upper end of ESDM's July 2026 range
+    base = GAPKI_2024_PRODUCTION_T + GAPKI_2024_PKO_T
+    demand, out = run(ESDM_B50_T, base, exports)
+    status = outcome(out)
+    # beside it: the computation as registered (the first result), the range's lower end, and 2022's first export statement
+    reg_demand, reg = run(ESDM_B50_REGISTERED_T, GAPKI_2024_PRODUCTION_T, exports)
+    low_demand, low = run(ESDM_B50_LOW_T, base, exports)
+    ex_first = ex.copy()
+    ex_first.loc[ex_first.year == 2022, "tonnes"] = GAPKI_2022_EXPORTS_FIRST_T
+    exports_first = EXPORT_SHARE * float(ex_first.tonnes.mean())
+    first_demand, first = run(ESDM_B50_T, base, exports_first)
     no_cut = demand - exports + float(ex.tonnes.mean())
-    supply_16 = GAPKI_2024_PRODUCTION_T * (m24 + i24) * y27_16 / (m24 * y24)
+    supply_16 = base * (m24 + i24) * y27_16 / (m24 * y24)
     return record("P-1", "Can a full year of B50 (2027) be supplied from today's planted area?",
                   "B50 fits without new land, with exports near recent levels: G <= 0 in (b). Needs new land or "
                   "lower exports: G > 0 in both (a) and (b). Otherwise depends on yields. (b)'s line runs through "
-                  "BPS's 2018-2024 yields (Amendment 2). Not blind: the research's arithmetic and a rough estimate "
-                  "while writing the rule were seen.",
+                  "BPS's 2018-2024 yields (Amendment 2). Amendment 5 (20 November 2026, written after the first result, "
+                  "the owner's decision after a source audit): supply counts crude palm oil and palm kernel oil, as "
+                  "demand does, and B50's need is the upper end of the energy ministry's July 2026 range; the first "
+                  "result is kept beside it. Not blind: the research's arithmetic and a rough estimate while writing "
+                  "the rule were seen, and, for Amendment 5, the first result and the audit's arithmetic.",
                   status, value=out,
-                  detail={"demand_t": demand, "biodiesel_t": ESDM_B50_T, "other_domestic_t": other,
-                          "exports_t": exports, "export_years": ex.year.tolist(),
+                  detail={"demand_t": demand, "biodiesel_t": ESDM_B50_T, "biodiesel_range_t": [ESDM_B50_LOW_T, ESDM_B50_T],
+                          "other_domestic_t": other, "exports_t": exports, "export_years": ex.year.tolist(),
+                          "supply_base_t": base, "supply_base_parts_t": {"cpo": GAPKI_2024_PRODUCTION_T, "pko": GAPKI_2024_PKO_T},
                           "bps_2024": {"mature_ha": m24, "immature_ha": i24, "yield_t_per_ha": y24},
-                          "trend": {"years": trend.year.tolist(), "slope_t_per_ha_per_year": slope}},
+                          "trend": {"years": trend.year.tolist(), "slope_t_per_ha_per_year": slope},
+                          "amendment": "Amendment 5, 20 November 2026"},
                   reported={"exports_no_cut": {c: no_cut - out[c]["supply_t"] for c in out},
                             "trend_2016_2024": {"slope_t_per_ha_per_year": slope_16, "yield_2027_t_per_ha": y27_16,
-                                                "gap_t": demand - supply_16}})
+                                                "gap_t": demand - supply_16},
+                            "as_registered": {"status": outcome(reg), "demand_t": reg_demand,
+                                              "biodiesel_t": ESDM_B50_REGISTERED_T, "supply_base_t": GAPKI_2024_PRODUCTION_T,
+                                              "value": reg},
+                            "biodiesel_low_end": {"status": outcome(low), "demand_t": low_demand,
+                                                  "biodiesel_t": ESDM_B50_LOW_T, "value": low},
+                            "exports_2022_first_statement": {"status": outcome(first), "demand_t": first_demand,
+                                                             "exports_t": exports_first,
+                                                             "exports_2022_t": GAPKI_2022_EXPORTS_FIRST_T, "value": first}})
 
 
 # ── F-3 ──────────────────────────────────────────────────────────────────────────────────────────────────────

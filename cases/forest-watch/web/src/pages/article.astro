@@ -23,6 +23,7 @@ import { builtISO, said } from "../lib/asof.js";
 import { f, int, word, Word, join } from "../lib/fmt-page.js";
 import { both, lines } from "../lib/story-charts.js";
 import * as CL from "../lib/claims.js";
+import { OSM, BPS_PUBS, lic } from "../lib/credits.js";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 const CX = read("src/data/revamp/context.json", { facts: [] });
@@ -66,7 +67,12 @@ const LOW = YRS.map((y, i) => ({ y, v: OG[i] })).filter((d) => d.y > PEAK).reduc
 const BELOW = 1 - og25 / ogPeak;
 const leap = (y) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
 const secsPerPitch = (y) => ((leap(y) ? SAY.minutes_leap_year : SAY.minutes_year) * 60) / (at(OG, y) / SAY.pitch_ha);
-const JAK = V("jakarta_area", "jakarta_ha") ?? SAY.jakarta_ha;
+const JAK = V("jakarta_area", "jakarta_km2") != null ? Math.round(V("jakarta_area", "jakarta_km2") * 100) : V("jakarta_area", "jakarta_ha") ?? SAY.jakarta_ha;
+// MapBiomas asks to be cited with the collection, the day its files were read and where from; both come from the run's record
+const MBI = (MT.inputs ?? []).find((i) => /^MapBiomas/.test(i.dataset ?? "")) ?? null;
+// the ministry's figure for each year, with where it was published (the input table's own credit and address)
+const OFF = SR.official_net ?? [];
+const OFF_SRC = OFF.filter((r) => r.cite).reduce((g, r) => { const k = `${r.cite}|${r.url}`; const at = g.find((x) => x.k === k); if (at) at.years.push(r.year); else g.push({ k, cite: r.cite, url: r.url, years: [r.year] }); return g; }, []);
 const L1 = MS["L-1"] ?? null, L2 = MS["L-2"] ?? null, C31 = MS["C3-1"] ?? null, KF1 = MS["KF-1"] ?? null;
 const L3 = N["L-3"] ?? null, C32 = N["C3-2"] ?? null, KF3A = N["KF-3a"] ?? null, KF3B = N["KF-3b"] ?? null, KF4 = N["KF-4"] ?? null;
 const P1 = N["P-1"] ?? null, C72 = N["C7-2"] ?? null, L4 = N["L-4"] ?? null, L5 = N["L-5"] ?? null;
@@ -86,12 +92,18 @@ const kf1Range = kf1Since.length ? `${f(Math.min(...kf1Since) * 100, 0)}–${f(M
 // the tests set before they ran, counted by their ids (KF-3's two parts and F-1's and F-3's units are one test each)
 const TESTS = [L3 && "L-3", C32 && "C3-2", KF3A && "KF-3", KF4 && "KF-4", P1 && "P-1", F1U.length && "F-1", F3U.length && "F-3", C72 && "C7-2", L4 && "L-4", L5 && "L-5"].filter(Boolean);
 const AMD = SPEC.amendments ?? [];
+// the amendments of the day the spec was written, each before any value it touches, and any made later, after a result
+const AMD_SAME = AMD.filter((a) => a.date === SPEC.written), AMD_LATER = AMD.filter((a) => a.date !== SPEC.written);
+const P1_AMD = P1?.detail?.amendment ? AMD_LATER[AMD_LATER.length - 1] ?? null : null;
+const B50_FIG = F("esdm_b50_2026") ? ym(F("esdm_b50_2026").as_of) : "";
+const P1R = P1?.reported ?? {};
 // each amendment as a reader needs it: what it changed, from the spec's own amendment text
 const AMD_SAID = {
   1: "outcomes added for a result in the other direction, to the two fire comparisons and the food-estate clearing test; land with no data in the fire map was put in no group; and a regency was placed in the province that holds a point inside it, because the two boundary files are of different years",
   2: "the yield trend for the B50 test starts in 2018, because BPS states that its oil palm series before 2018 cannot be compared with later years; the 2016–2024 line is reported beside it",
   3: "timing only, with no change to any test, mark or input",
   4: "the driver map's file has no legend, so its class codes were taken from its producer's catalog entry for the same version and checked on the file before any loss was summed",
+  5: "the B50 test counts the same products on both sides, crude palm oil and palm kernel oil, and takes the energy ministry's newer figure for B50; section 7 gives it in full, with the first result",
 };
 const ISL = SR.by_island_ha ?? {}, EAST = SR.east_islands ?? [];
 const winSum = (isl, a, b) => YRS.filter((y) => y >= a && y <= b).reduce((s, y) => s + (ISL[isl]?.[YRS.indexOf(y)] ?? 0), 0);
@@ -119,20 +131,20 @@ const GL_WHY = "The figures used in the arguments about palm oil, nickel, food e
 
 // ── the inputs table ───────────────────────────────────────────────────────────────────────────────────────────
 const INPUTS = [
-  ["University of Maryland, Global Forest Change", `v1.13, ${FIRST}–${LAST}, 30 m; pixels with at least 30% canopy in 2000`, "Every loss figure", "CC BY 4.0"],
-  ["University of Maryland, primary humid tropical forest", `${FIRST} (Turubanova et al. 2018)`, "Defines old-growth forest", "No licence stated; credited as its makers ask; used for sums only, never shown"],
-  ["University of Maryland GLAD, forest loss due to fire", `${FIRST}–${LAST}, the South and Southeast Asia and Australia mosaic`, "Fire's share of loss; fire-killed forest", "CC BY 4.0"],
-  ["WRI and Google DeepMind, drivers of forest loss", `v1.3, ${FIRST}–${LAST}, 1 km`, "Mining and energy cells; each regency's main cause", "CC BY 4.0"],
-  ["Descals et al. 2024, oil palm extent", "2021, 10 m", "Oil palm after the 2015–16 fires", "CC BY 4.0"],
-  ["Gaveau, Descals and Salim 2026, burned area", "2019, from Sentinel-2", "Land burned in 2019", "CC BY 4.0"],
-  ["MapBiomas Indonesia", "Collection 5, 2018 and 2025", "Land cover before and after the 2019 fires", "CC BY-SA 4.0; statistics only"],
-  ["RADD alerts (Wageningen University), on Global Forest Watch", `the version of ${RADDV} for the tests; one pull of ${A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map`, "The two alert tests; the 2026 map", "CC BY 4.0"],
-  ["Global Forest Watch, peat", "composite of 15 March 2023", "Peat or not", "CC BY 4.0"],
-  ["geoBoundaries, provinces", "34 provinces, before Papua's 2022 split; from OpenStreetMap", "Provinces, islands, map outlines", "ODbL 1.0, © OpenStreetMap contributors"],
-  ["geoBoundaries, regencies", `${RG ? int(RG.units.length) : "—"} regencies of 2020; from BPS, WFP and OCHA ROAP`, "Your regency; the food-estate units", "CC BY 3.0 IGO"],
-  ["Trase, tables of TheTreeMap data", "clearing for industrial oil palm and pulpwood, and all clearing, by year", "Plantations' share; clearing and price", "CC BY 4.0 for what Trase displays"],
-  ["World Bank, the Pink Sheet", "palm oil price, yearly, real 2010 US$", "Clearing and price", "CC BY 4.0"],
-  ["BPS", "oil palm statistics, 2017–2025 editions; rice by regency from its area-sampling survey", "B50 arithmetic; rice output", "Free to use with citation, under BPS's terms"],
+  ["University of Maryland, Global Forest Change", `v1.13, ${FIRST}–${LAST}, 30 m; pixels with at least 30% canopy in 2000`, "Every loss figure", lic("by4")],
+  ["University of Maryland, primary humid tropical forest", `${FIRST} (Turubanova et al. 2018)`, "Defines old-growth forest", "Its makers state no licence; Google Earth Engine's catalogue says it may be used by anyone without permission, licence or payment, with the citation; used for sums only, never shown"],
+  ["University of Maryland GLAD, forest loss due to fire", `${FIRST}–${LAST}, the South and Southeast Asia and Australia mosaic`, "Fire's share of loss; fire-killed forest", `${lic("by4")}, as Global Forest Watch's record of the map states`],
+  ["WRI and Google DeepMind, drivers of forest loss", `v1.3, ${FIRST}–${LAST}, 1 km`, "Mining and energy cells; each regency's main cause", lic("by4")],
+  ["Descals et al. 2024, oil palm extent", "2021, 10 m", "Oil palm after the 2015–16 fires", lic("by4")],
+  ["Gaveau, Descals and Salim 2026, burned area", "2019, from Sentinel-2", "Land burned in 2019", lic("by4")],
+  ["MapBiomas Indonesia", "Collection 5, 2018 and 2025", "Land cover before and after the 2019 fires", `${lic("bysa")}; statistics only`],
+  ["RADD alerts (Wageningen University), on Global Forest Watch (now Global Nature Watch)", `the version of ${RADDV} for the tests; one pull of ${A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map; neither version is served any longer`, "The two alert tests; the 2026 map", lic("by4")],
+  ["Global Forest Watch, peat", "composite of 15 March 2023", "Peat or not", lic("by4")],
+  ["geoBoundaries, provinces", "34 provinces, before Papua's 2022 split; from OpenStreetMap", "Provinces, islands, map outlines", `${lic("odbl")}, <a href="${OSM}">© OpenStreetMap contributors</a>`],
+  ["geoBoundaries, regencies", `${RG ? int(RG.units.length) : "—"} regencies and cities of 2020; from BPS, WFP and OCHA ROAP`, "Your regency; the food-estate units", lic("by3igo")],
+  ["Trase, tables of TheTreeMap data", "clearing for industrial oil palm and pulpwood, and all clearing, by year", "Plantations' share; clearing and price", `${lic("by4")} for what Trase displays`],
+  ["World Bank, the Pink Sheet", "palm oil price, yearly, real 2010 US$; the annual prices of October 2026", "Clearing and price", lic("by4")],
+  ["BPS", "Statistik Kelapa Sawit Indonesia, 2017–2023 editions, and Statistik Tanaman Perkebunan Tahunan Indonesia, 2024 and 2025 editions; rice by regency from its area-sampling survey", "B50 arithmetic; rice output", `Free to use with citation, under <a href="https://www.bps.go.id/id/term-of-use">BPS's terms</a>`],
   ["GAPKI", "annual statements, 2021–2025", "B50 arithmetic", "Figures quoted"],
   ["The forestry ministry", `net deforestation, as published, ${L2?.pairs?.[0]?.from ?? ""}–${L2?.pairs?.[L2.pairs.length - 1]?.to ?? ""}`, "The official and satellite records", "Figures quoted"],
 ];
@@ -144,7 +156,7 @@ const CHECKS = [
   KF3A && { id: "KF-3a", rule: `Fire-killed forest planted with oil palm by 2021 at least ${f(KF3A.mark.opened_rr, 0)} times as often as similar forest that did not burn, the interval's lower end above ${f(KF3A.mark.opened_lower, 0)}`, c: KF3A, text: `${CL.kf3a(KF3A)} Ratio ${f(KF3A.value, 2)}, 95% interval ${ci(KF3A)}.` },
   KF3B && { id: "KF-3b", rule: `… and at most ${f(KF3B.mark.direct_rr, 1)} times as often as forest cleared without fire, the interval's upper end below ${f(KF3B.mark.direct_upper, 2)}`, c: KF3B, text: `Fire-killed forest was planted ${CL.kf3b(KF3B).replace(/^but /, "")} Ratio ${f(KF3B.value, 2)}, 95% interval ${ci(KF3B)}.` },
   KF4 && { id: "KF-4", rule: `Natural land burned in ${KF4.mark.burn_year}, plantation or farm by ${KF4.mark.after_year}: consistent with ${pc(KF4.mark.statement, 0)} if the interval includes it; well below if it stays under ${pc(KF4.mark.well_below_upper, 0)}`, c: KF4, text: CL.kf4(KF4) },
-  P1 && { id: "P-1", rule: `A full year of B50 in ${P1.year} on today's planted area: fits if the gap is zero or less on the yield trend; needs new land or lower exports if it is above zero at both yields. Not blind`, c: P1, text: CL.p1(P1) },
+  P1 && { id: "P-1", rule: `A full year of B50 in ${P1.year} on today's planted area: fits if the gap is zero or less on the yield trend; needs new land or lower exports if it is above zero at both yields. Not blind${P1_AMD ? `; amended on ${said(P1_AMD.date)}, after its first result` : ""}`, c: P1, text: `${CL.p1(P1)}${P1_AMD ? ` ${CL.p1First(P1)}` : ""}` },
   ...F1U.map((id) => ({ id: `F-1 · ${F1[id].unit}`, rule: `Tree cover loss after the start over before, at least ${f(F1._mark.rose_ratio, 0)} times the neighbours' change and ${int(F1._mark.rose_excess_ha)} ha beyond their trend`, c: F1[id], text: `${CL.f1(F1[id], s1(id))}${F1[id].status === "No measurable change" ? ` ${CL.f1Ratios(F1[id], s1(id))}` : ""}` })),
   ...F3U.map((id) => ({ id: `F-3 · ${F3[id].unit}`, rule: `BPS rice output after over before, against the neighbours: rose if ${f(F3._mark.rose * 100, 0)} points or more above their change`, c: F3[id], text: CL.f3(F3[id], s3(id)) })),
   C72 && { id: "C7-2", rule: `The price link of ${C72.chart?.fits.late.from}–${C72.chart?.fits.late.to} under ${f(C72.mark?.ratio, 1)} times that of ${C72.chart?.fits.early.from}–${C72.chart?.fits.early.to}, the gap with a one-sided p below ${f(C72.mark?.p, 2)}`, c: C72, text: `${CL.c72(C72)} Slopes ${f(C72.value.b1, 2)} and ${f(C72.value.b2, 2)}; one-sided p of the gap ${f(C72.value.p_diff_one_sided, 4)}.` },
@@ -155,11 +167,13 @@ const CHECKS = [
 // ── the closing ────────────────────────────────────────────────────────────────────────────────────────────────
 const SILVER = `One hopeful fact: in ${LAST} Indonesia lost ${pc(BELOW, 0)} less old-growth forest than at the ${PEAK} peak.`;
 const SILVER_FIG = `Even with the rise since ${LOW.y}, ${LAST}'s loss was ${kha(og25)} ha against ${kha(ogPeak)} ha.`;
-const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), GL_WHAT, GL_WHY, ...INPUTS.flat(), ...CHECKS.map((c) => `${c.rule} ${c.text}`), SILVER,
-  ...Object.values(AMD_SAID), ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat()];
+const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), GL_WHAT, GL_WHY, ...INPUTS.flat().map((s) => String(s).replace(/<[^>]+>/g, "")), ...CHECKS.map((c) => `${c.rule} ${c.text}`), SILVER,
+  ...Object.values(AMD_SAID), ...(CX.facts ?? []).map((x) => x.claim), ...Object.values(EXP).flat(), ...Object.values(EXP).flatMap((v) => CL.amended(v))];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 const why = (id) => EXP[id] ?? [];
+// the Merauke test's neighbours that the same forestry decree also released land in
+const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha", "mappi_ha"].some((k) => V("merauke_release", k) != null && n.toLowerCase().replace(/[^a-z]/g, "") === k.replace("_ha", "").replace(/_/g, "")));
 const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1: LAST, y0: 0, xticks: o.narrow ? [2001, 2009, 2017, 2025] : [2001, 2005, 2009, 2013, 2017, 2021, 2025],
   yfmt: (v) => `${f(v / 1e6, 1)}M`, r: o.narrow ? 16 : 118,
   series: [{ cls: "k-4", pts: YRS.map((y, i) => ({ x: y, y: TCL[i] })), end: o.narrow ? "" : "tree cover loss" },
@@ -234,7 +248,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         <p><b>Data.</b> The University of Maryland's yearly map of tree cover loss, {FIRST}–{LAST}, inside its map of humid tropical primary forest in {FIRST} ("old-growth forest");
           its map of loss caused by fire; a 1 km map of the main driver of loss; oil palm, burned-area and land-cover maps; radar alerts; and published tables of plantation
           clearing, prices, oil palm output and rice output by regency.</p>
-        <p><b>Design.</b> {Word(TESTS.length)} tests, each with its outcomes and marks, were written down on {said(SPEC.written)} before any was computed{AMD.length > 0 && `; ${word(AMD.length)} amendments the same day each came before any value it touches`}.
+        <p><b>Design.</b> {Word(TESTS.length)} tests, each with its outcomes and marks, were written down on {said(SPEC.written)} before any was computed{AMD_SAME.length > 0 && `; ${word(AMD_SAME.length)} amendments the same day each came before any value it touches`}{AMD_LATER.length > 0 && `, and ${AMD_LATER.length === 1 ? "one" : word(AMD_LATER.length)} on ${join(AMD_LATER.map((a) => said(a.date)))} came after the first result of the test it changes, the B50 test`}.
           {" "}{Word(Object.keys(MS).length)} results that were visible beforehand are reported as measurements, not judged. {Word(Object.keys(COND).length)} more tests wait for data under a usable licence.</p>
         <p><b>Findings.</b> {L1 && CL.l1(L1)} {L3 && CL.l3(L3)} {C31 && CL.c31(C31)} {C32 && CL.c32(C32)} {KF3A && CL.kf3(KF3A, KF3B)} {KF4 && CL.kf4(KF4)} {P1 && CL.p1(P1)}
           {" "}{F1_SAID} {F3U.map((id) => CL.f3(F3[id], s3(id))).join(" ")} {C72 && CL.c72(C72)} {L4 && CL.l4(L4)} {L5 && CL.l5(L5)}</p>
@@ -257,9 +271,11 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
           <table class="inputs">
             <caption>Inputs, with what each is used for and its licence.</caption>
             <thead><tr><th scope="col">Data</th><th scope="col">Version and coverage</th><th scope="col">Used for</th><th scope="col">Licence</th></tr></thead>
-            <tbody>{INPUTS.map(([a, b, c, d]) => <tr><th scope="row">{a}</th><td data-l="Version">{b}</td><td data-l="Used for">{c}</td><td data-l="Licence">{d}</td></tr>)}</tbody>
+            <tbody>{INPUTS.map(([a, b, c, d]) => <tr><th scope="row">{a}</th><td data-l="Version">{b}</td><td data-l="Used for">{c}</td><td data-l="Licence" set:html={d} /></tr>)}</tbody>
           </table>
         </div>
+        <FactList items={facts(["umd_licence", "primary_credit", "primary_gee_terms"])} />
+        {MBI?.retrieved && MBI?.from && <p>MapBiomas Indonesia - Collection 5 time-series maps of land-use and land-cover, accessed on {said(MBI.retrieved)} via: <a href={MBI.from}>{MBI.from}</a>.</p>}
       </section>
 
       <!-- ── 2 ──────────────────────────────────────────────────────────────────────────────────── -->
@@ -276,7 +292,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
           from sums over squares of 0.05°, never from pixels.</p>
         <h3 class="sub">The rules, and what was seen before</h3>
         <p>The tests, the outcomes each could take and their marks were written down on {said(SPEC.written)}, before any was computed. A test's method, window and mark may not
-          change after its result is seen.</p>
+          change after its result is seen.{P1_AMD && ` One test's inputs did change after its result, by a dated amendment: the B50 test's, set out in section 7 with its first result.`}</p>
         <p>Some results could be seen while researching, so no test can claim to be blind to them: the national series of tree cover loss and old-growth loss, and the ministry's,
           Auriga's, MapBiomas's and JRC's national figures; the east's share in other records; TheTreeMap's cause shares and its yearly plantation clearing, and published figures for
           nickel concessions; the driver map's wildfire share by year, unpublished tables on MapBiomas of what forest burned in 2015 had become, and the published fire studies;
@@ -284,7 +300,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
           accuracy of the alerts. A rough version of the B50 arithmetic was made while writing its rule, so that test is marked as not blind.</p>
         <p>So four results are reported as measurements, not judged: whether old-growth loss is rising again, whether the official and satellite records move together,
           plantations' share of clearing, and fire's share of loss.</p>
-        {AMD.length > 0 && <><p>{Word(AMD.length)} amendments followed on {said(AMD[0].date)}, each written before any value it touches was computed:</p>
+        {AMD_SAME.length > 0 && <><p>{Word(AMD_SAME.length)} amendments followed on {said(AMD_SAME[0].date)}, each written before any value it touches was computed{AMD_LATER.length > 0 && `; ${AMD_LATER.length === 1 ? "a later one" : "later ones"}, of ${join(AMD_LATER.map((a) => said(a.date)))}, came after the result ${AMD_LATER.length === 1 ? "it changes" : "they change"}`}:</p>
           <ol class="amend">{AMD.map((a) => <li>{AMD_SAID[a.n] ? `${AMD_SAID[a.n].charAt(0).toUpperCase()}${AMD_SAID[a.n].slice(1)}.` : `${a.title}.`}</li>)}</ol></>}
       </section>
 
@@ -305,11 +321,12 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         <p>Said simply, with fixed comparisons (a football pitch of {SAY.pitch_m?.[0]} by {SAY.pitch_m?.[1]} m, {SAY.pitch_ha} ha; Jakarta, {int(JAK)} ha; a year of {int(SAY.minutes_year)} minutes,
           or {int(SAY.minutes_leap_year)} in a leap year): {LAST}'s loss is one pitch every {f(secsPerPitch(LAST), 0)} seconds, or {f(at(OG, LAST) / JAK, 1)} times the area of Jakarta.</p>
         <h3 class="sub">The other records</h3>
-        <FactList items={facts(["ministry_net_defined", "ministry_net_2024", "ministry_gross_2024", "auriga_2025", "auriga_method_2025", "wri_scope_2025", "wri_2025", "tcl_not_deforestation"])} />
+        <FactList items={facts(["ministry_net_defined", "ministry_net_2024", "ministry_gross_2024", "auriga_2025", "auriga_method_2025", "auriga_method_2024", "wri_scope_2025", "wri_2025", "tcl_not_deforestation"])} />
         <h3 class="sub">Do the official and satellite records move together? (measured)</h3>
         {L2 && <p>{CL.l2(L2)} The official period ending in a year is paired with that year.</p>}
         {L2 && <div class="tablewrap"><table><caption>Year-to-year changes, hectares</caption><thead><tr><th scope="col">Step</th><th scope="col">Ministry, net</th><th scope="col">Old-growth, satellite</th><th scope="col">Same way</th></tr></thead>
           <tbody>{L2.pairs.map((p) => <tr><th scope="row">{p.from}–{p.to}</th><td>{int(p.official_change)}</td><td>{int(p.umd_change)}</td><td>{p.same_sign ? "yes" : "no"}</td></tr>)}</tbody></table></div>}
+        {OFF_SRC.length > 0 && <p>The ministry's figure for each year: {OFF_SRC.map((g, i) => <>{i > 0 && "; "}{g.years.length > 1 ? `${g.years[0]}–${g.years[g.years.length - 1]}` : g.years[0]}, <a href={g.url}>{g.cite}</a></>)}.{!OFF.some((r) => r.year === LAST) && ` No final figure for ${LAST} has been published.`}</p>}
         <FactList items={facts(["official_year", "basemap_2020"])} />
       </section>
 
@@ -331,7 +348,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
 
       <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────────── -->
       <section id="causes">
-        <h2><span class="num">5</span> What's causing it?</h2>
+        <h2><span class="num">5</span> What is causing it?</h2>
         {C31 && <p><b>Plantations' share (measured).</b> Clearing for industrial oil palm plus pulpwood over all clearing, each year, in Trase's tables of TheTreeMap data. {CL.c31(C31)}</p>}
         <FactList items={facts(["ttm_shares_2024", "ttm_idle", "parker_idle", "sims_hard"])} />
         {C32 && <p><b>The rule.</b> Old-growth loss in the 1 km cells whose main driver is mining and energy ("hard commodities") in the driver map v1.3; each pixel takes its cell's class.
@@ -364,6 +381,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
           difference". Against forest cleared without fire: "most planting followed direct clearing" if at most {f(KF3B.mark.direct_rr, 1)} times as often, the upper end below {f(KF3B.mark.direct_upper, 2)};
           "planted less often" if the upper end is below 1; "planted more often" if the lower end is above 1; otherwise "as often". Not run if the burned group were under {int(KF3A.mark.min_burned_ha)} ha.</p>}
         {why("KF-3").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("KF-3").map((t) => <li>{t}</li>)}</ul></div>}
+        {CL.amended(why("KF-3")).length > 0 && <p><b>What the sources support, where a sentence above says more.</b> {CL.amended(why("KF-3")).join(" ")}</p>}
         {KF3A && KF3B && <p class={`result ${CL.pill(KF3A).cls}`}><b>{CL.pill(KF3A).word}; {lc(CL.pill(KF3B).word)}.</b> {CL.kf3(KF3A, KF3B)} Against standing forest the ratio is {f(KF3A.value, 2)} (95% interval {ci(KF3A)}); against
           forest cleared without fire, {f(KF3B.value, 2)} ({ci(KF3B)}). The burned group was {int(KF3A.burned_ha)} ha, and {pc(KF3A.burned_planted_share, 1)} of it was oil palm in 2021. Burned area dropped
           for want of a comparison in its stratum: {f(KF3A.dropped_ha, 0)} ha against standing forest, {f(KF3B.dropped_ha, 0)} ha against forest cleared without fire.</p>}
@@ -386,19 +404,33 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
       <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────────── -->
       <section id="palm">
         <h2><span class="num">7</span> The oil palm program: will B40 and B50 need new forest? Is a plantation a forest?</h2>
-        <FactList items={facts(["b50_decree", "b50_start", "esdm_b50_land", "b50_land_satyabumi", "b50_land_ipb", "b50_land_lpem", "b50_land_squire", "new_palm_600k", "new_palm_no_forest", "agrinas_papua"])} />
-        {P1 && <><p><b>The rule, not blind.</b> For {P1.year}, the first full year of B50. Demand: biodiesel at the energy ministry's figure, {f(P1.detail.biodiesel_t / 1e6, 1)} Mt of palm oil; other domestic
+        <FactList items={facts(["b50_decree", "b50_start", "esdm_b50_land", "esdm_b50_no_land", "esdm_b50_2026", "b50_land_satyabumi", "b50_land_squire", "new_palm_600k", "new_palm_no_forest", "agrinas_papua", "agrinas_parliament"])} />
+        <p>The published land figures are not like for like: the ministry's is extra palm land for B50, Squire et al.'s is land conversion to reach B50 by 2030, and Satya Bumi's is all new plantation for all palm oil demand to 2042.</p>
+        {P1 && <><p><b>The rule, not blind{P1_AMD && `, as amended on ${said(P1_AMD.date)}`}.</b> For {P1.year}, the first full year of B50. Demand: biodiesel at {P1.detail.biodiesel_range_t ? `the upper end of the energy ministry's ${B50_FIG} range of ${f(P1.detail.biodiesel_range_t[0] / 1e6, 1)}–${f(P1.detail.biodiesel_range_t[1] / 1e6, 1)} Mt, ` : "the energy ministry's figure, "}{f(P1.detail.biodiesel_t / 1e6, 1)} Mt of palm oil; other domestic
           use held at GAPKI's 2025 level, {f(P1.inputs.gapki_2025_domestic_t / 1e6, 3)} Mt of domestic use less {f(P1.inputs.gapki_2025_biodiesel_t / 1e6, 3)} Mt of biodiesel; exports at {pc(P1.inputs.export_share, 0)} of GAPKI's
-          {" "}{span(P1.detail.export_years[0], P1.detail.export_years[P1.detail.export_years.length - 1])} average of {f(P1.inputs.exports_mean_2021_2025_t / 1e6, 2)} Mt. Supply: GAPKI's {P1.inputs.trend_line.to} production,
-          {" "}{f(P1.inputs.gapki_2024_production_t / 1e6, 3)} Mt, scaled by BPS's mature plus immature area times the {P1.year} yield, over BPS's mature area times the {P1.inputs.trend_line.to} yield
+          {" "}{span(P1.detail.export_years[0], P1.detail.export_years[P1.detail.export_years.length - 1])} average of {f(P1.inputs.exports_mean_2021_2025_t / 1e6, 2)} Mt. Supply: GAPKI's {P1.inputs.trend_line.to} production{P1.detail.supply_base_parts_t ? ` of crude palm oil and palm kernel oil, ${f(P1.detail.supply_base_parts_t.cpo / 1e6, 3)} + ${f(P1.detail.supply_base_parts_t.pko / 1e6, 3)} =` : ","}
+          {" "}{f((P1.detail.supply_base_t ?? P1.inputs.gapki_2024_production_t) / 1e6, 3)} Mt, scaled by BPS's mature plus immature area times the {P1.year} yield, over BPS's mature area times the {P1.inputs.trend_line.to} yield
           ({f(P1.detail.bps_2024.yield_t_per_ha, 3)} t per mature hectare). Today's young palms are mature by {P1.year}, and nothing new is planted. One case holds the {P1.inputs.trend_line.to} yield; the other takes
           the straight line through BPS's {P1.inputs.trend_line.from}–{P1.inputs.trend_line.to} yields, {f(P1.detail.trend.slope_t_per_ha_per_year, 3)} t a year. The gap is demand minus supply; the land behind it is
           the gap over the {P1.year} yield, scaled from BPS's production to GAPKI's, in hectares of mature palms. "Fits" if the gap is zero or less on the trend; "needs new land or lower exports" if it is
           above zero in both cases; otherwise "depends on yields".</p>
           {why("P-1").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("P-1").map((t) => <li>{t}</li>)}</ul></div>}
-          <p class={`result ${CL.pill(P1).cls}`}><b>{CL.pill(P1).word}.</b> {CL.p1(P1)}</p>
-          <p>Reported beside it: with exports at their full average, the gap would be {f(P1.reported.exports_no_cut.a_flat / 1e6, 1)} to {f(P1.reported.exports_no_cut.b_trend / 1e6, 1)} Mt. On the straight line through
-            {" "}{P1.inputs.bps_yields[0].year}–{P1.inputs.trend_line.to} instead, across BPS's 2018 break, the {P1.year} yield would be {f(P1.reported.trend_2016_2024.yield_2027_t_per_ha, 2)} t and the gap {f(P1.reported.trend_2016_2024.gap_t / 1e6, 2)} Mt.</p></>}
+          {(CL.amended(why("P-1")).length > 0 || CL.unsourced(why("P-1")).length > 0) && <p><b>What the sources support, where a sentence above says more.</b> {CL.amended(why("P-1")).join(" ")}{CL.unsourced(why("P-1")).length > 0 && ` We found no source for: ${CL.unsourced(why("P-1")).map((s) => `“${s}”`).join(" ")}`}</p>}
+          <p class={`result ${CL.pill(P1).cls}`}><b>{CL.pill(P1).word}.</b> {CL.p1(P1)} At {P1.inputs.trend_line.to}'s yield, {CL.gapSaid(P1.value.a_flat.gap_t, 2)}; on the trend, {CL.gapSaid(P1.value.b_trend.gap_t, 2)}.</p>
+          {P1_AMD && P1R.as_registered && <>
+            <p><b>The amendment of {said(P1_AMD.date)}, made after the first result.</b> The test was registered on {said(SPEC.written)} and first scored that day. A check of its sources in November 2026 found two inputs that did not fit the rest of the sum, and the rule was amended; the outcomes and their marks did not change. This amendment is not blind: the first result, and arithmetic showing the corrected sum in surplus, were seen before it was written.</p>
+            <ol class="amend">
+              <li>The products. Supply had started from GAPKI's {P1.inputs.trend_line.to} production of crude palm oil only, {f(P1R.as_registered.supply_base_t / 1e6, 3)} Mt, while the other domestic use and the exports on the demand side are GAPKI's totals of crude palm oil and palm kernel oil products. Supply now starts from both, {f(P1.detail.supply_base_t / 1e6, 3)} Mt.</li>
+              <li>The demand figure. The registered {f(P1R.as_registered.biodiesel_t / 1e6, 1)} Mt{V("esdm_b50_land", "kl_m") != null && ` (for ${f(V("esdm_b50_land", "kl_m"), 2)} million kL)`} is what the energy ministry gave in {F("esdm_b50_land") ? ym(F("esdm_b50_land").as_of) : "February 2025"}. In {B50_FIG} it gave {f(P1.detail.biodiesel_range_t[0] / 1e6, 1)} to {f(P1.detail.biodiesel_range_t[1] / 1e6, 1)} Mt. The test takes the upper end, the harder case for "fits".</li>
+            </ol>
+            <p><b>The first result.</b> {CL.p1First(P1)}</p>
+            <p><b>Reported beside the amended result.</b>{P1R.biodiesel_low_end && ` With biodiesel at the lower end of the ministry's range, ${f(P1R.biodiesel_low_end.biodiesel_t / 1e6, 1)} Mt: ${CL.gapSaid(P1R.biodiesel_low_end.value.a_flat.gap_t, 2)} at ${P1.inputs.trend_line.to}'s yield and ${CL.gapSaid(P1R.biodiesel_low_end.value.b_trend.gap_t, 2)} on the trend.`}
+              {P1R.exports_2022_first_statement && ` The export average uses GAPKI's later statement for 2022, ${f(P1.inputs.exports_by_year["2022"] / 1e6, 2)} Mt, which names crude palm oil and palm kernel oil products as the rest of the sum does; with its first statement, ${f(P1R.exports_2022_first_statement.exports_2022_t / 1e6, 3)} Mt: ${CL.gapSaid(P1R.exports_2022_first_statement.value.a_flat.gap_t, 2)} and ${CL.gapSaid(P1R.exports_2022_first_statement.value.b_trend.gap_t, 2)}.`}
+              {" "}With exports at their full average: {CL.gapSaid(P1.reported.exports_no_cut.a_flat, 2)} and {CL.gapSaid(P1.reported.exports_no_cut.b_trend, 2)}. On the straight line through
+              {" "}{P1.inputs.bps_yields[0].year}–{P1.inputs.trend_line.to} instead, across BPS's 2018 break, the {P1.year} yield would be {f(P1.reported.trend_2016_2024.yield_2027_t_per_ha, 2)} t: {CL.gapSaid(P1.reported.trend_2016_2024.gap_t, 2)}.</p>
+          </>}
+          {!P1_AMD && <p>Reported beside it: with exports at their full average, {CL.gapSaid(P1.reported.exports_no_cut.a_flat, 2)} to {CL.gapSaid(P1.reported.exports_no_cut.b_trend, 2)}. On the straight line through
+            {" "}{P1.inputs.bps_yields[0].year}–{P1.inputs.trend_line.to} instead, across BPS's 2018 break, the {P1.year} yield would be {f(P1.reported.trend_2016_2024.yield_2027_t_per_ha, 2)} t: {CL.gapSaid(P1.reported.trend_2016_2024.gap_t, 2)}.</p>}</>}
         <h3 class="sub">Is a plantation a forest?</h3>
         <FactList items={facts(["president_tree", "fao_excludes_palm", "frel_estate_crop", "klhk_not_forest_plant", "ipcc_palm", "ipcc_forest", "ipcc_carbon_fraction"])} />
         <p>The test that would measure carbon in mature plantations against old-growth forest has not run. {CL.WAITS["P-2"]} The IPCC values above are defaults, not measurements.</p>
@@ -409,8 +441,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         <h2><span class="num">8</span> Food estates: did they clear forest, and did they grow food?</h2>
         <p>The food estates are flagship government programs; this article measures them and does not judge them.</p>
         <FactList items={facts(["kalteng_plan", "sumut_plan", "merauke_plan", "merauke_release", "merauke_swamp", "mentan_kalteng_2022", "jokowi_humbahas", "merauke_fields", "wanam_harvest", "kalteng_pantau"])} />
-        {F("merauke_cleared_low") && F("merauke_cleared_high") && <p>{F("merauke_cleared_low").claim}{" "}<a class="cite" href={F("merauke_cleared_low").url} title={F("merauke_cleared_low").source}>{F("merauke_cleared_low").short}</a>{" "}{F("merauke_cleared_high").claim}{" "}<a class="cite" href={F("merauke_cleared_high").url} title={F("merauke_cleared_high").source}>{F("merauke_cleared_high").short}</a>
-          {" "}Each counts different land: forest only, or forest with savanna and wetland.</p>}
+        <FactList items={facts(["merauke_cleared_low", "merauke_cleared_gp", "merauke_cleared_high"])} lead="In Merauke the published counts differ by what they cover." />
         {F1._mark && <p><b>The rule for clearing.</b> No openly licensed boundary of any program exists, so the units are the regencies officials named, each against neighbouring regencies. For each,
           r is mean yearly tree cover loss after the start over before, and E is the hectares after minus what the neighbours' change predicts. "Clearing rose" if the unit's r is at least
           {" "}{f(F1._mark.rose_ratio, 0)} times the neighbours' and E at least {int(F1._mark.rose_excess_ha)} ha; "clearing fell" in the mirror case, at most {f(1 / F1._mark.rose_ratio, 1)} times and {int(F1._mark.rose_excess_ha)} ha
@@ -418,12 +449,14 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
           that started in 2020, that year is in neither window, and 2016 is left out of the before window because the yearly map recorded much of the 2015 fires' damage as 2016 loss.
           Merauke's after window begins with its start year, 2024, when clearing began.</p>}
         {why("F-1").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("F-1").map((t) => <li>{t}</li>)}</ul></div>}
+        {CL.amended(why("F-1")).length > 0 && <p><b>What the sources support, where a sentence above says more.</b> {CL.amended(why("F-1")).join(" ")}</p>}
         {F1U.length > 0 && <div class="tablewrap"><table class="units"><caption>Clearing in each unit against its neighbours: the unit's ratio of after to before, then the neighbours'; old-growth loss and loss not caused by fire reported beside it</caption>
           <thead><tr><th scope="col">Unit</th><th scope="col">Tree cover loss</th><th scope="col">Beyond the trend</th><th scope="col">Old-growth only</th><th scope="col">Not fire</th></tr></thead>
           <tbody>{F1U.map((id) => { const u = F1[id], S = s1(id), R = u.reported ?? {}; return <tr><th scope="row">{u.unit}<br /><span class="cite">{span(...S.before)} to {span(...S.after)}, against {S.control.length > 4 ? `${int(S.control.length)} regencies` : join(S.control)}</span></th>
             <td data-l="Tree cover loss">{f(u.value.r_unit, 2)}; {f(u.value.r_control, 2)}</td><td data-l="Beyond the trend">{int(u.value.excess_ha)} ha</td>
             <td data-l="Old-growth only">{R.old_growth ? `${f(R.old_growth.r_unit, 2)}; ${f(R.old_growth.r_control, 2)}` : "—"}</td><td data-l="Not fire">{R.not_fire ? `${f(R.not_fire.r_unit, 2)}; ${f(R.not_fire.r_control, 2)}` : "—"}</td></tr>; })}</tbody></table></div>}
         <ul class="clist">{F1U.map((id) => { const o = CL.pill(F1[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f1(F1[id], s1(id))}{F1[id].status === "No measurable change" ? ` ${CL.f1Ratios(F1[id], s1(id))}` : ""}</li>; })}</ul>
+        {F1_SHARED.length > 0 && <p>The 2025 decree that released forest estate in Merauke also released land in {join(F1_SHARED)}, {F1_SHARED.length === 1 ? "one" : word(F1_SHARED.length)} of the {word(s1("merauke").control.length)} neighbours Merauke is compared with.</p>}
         {F1.merauke?.reported?.merauke_against_pre2022_papua && <p>Reported beside Merauke's test: against all other regencies of the pre-2022 Papua province, the neighbours' ratio was {f(F1.merauke.reported.merauke_against_pre2022_papua.r_control, 2)}.</p>}
         {F3._mark && <p><b>The rule for rice.</b> BPS's rice output by regency, from its area-sampling survey. r is mean yearly output after over before, for the unit and for its neighbours, and the test
           compares the two. "Rose" if the unit's change is at least {f(F3._mark.rose * 100, 0)} percentage points above the neighbours'; "fell" if at least {f(-F3._mark.fell * 100, 0)} below; "no measurable change"
@@ -456,6 +489,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         {L4 && <p><b>The rule for catching it.</b> Old-growth loss in {LAST}, in hectares. A 30 m pixel had an alert if a RADD alert pixel (the version of {RADDV}, any confidence) whose centre lies in
           it is dated {said(L4.mark.window[0])} to {said(L4.mark.window[1])}. "Catches most of it" if at least {pc(L4.mark.mark, 0)} of the hectares had an alert; otherwise "misses more than a quarter".</p>}
         {why("L-4").length > 0 && <div class="why"><p class="why-h">Honest explanations, written before the result</p><ul>{why("L-4").map((t) => <li>{t}</li>)}</ul></div>}
+        {CL.amended(why("L-4")).length > 0 && <p><b>What the sources support, where a sentence above says more.</b> {CL.amended(why("L-4")).join(" ")}</p>}
         {L4 && <p class={`result ${CL.pill(L4).cls}`}><b>{CL.pill(L4).word}.</b> {CL.l4(L4)} High-confidence alerts alone: {pc(L4.reported.high_confidence_only, 1)}. On peat {pc(L4.reported.peat["1"], 1)}, elsewhere {pc(L4.reported.peat["0"], 1)};
           by island group, from {pc(Math.min(...Object.values(L4.reported.by_island)), 1)} to {pc(Math.max(...Object.values(L4.reported.by_island)), 1)}. {pc(L4.reported.earlier_alert_share, 1)} of the hectares carried an alert from before {said(L4.mark.window[0])}.
           {L4.reported.mangroves?.startsWith("not computed") && " The share in mangroves was not computed, because the mangrove map was not obtained."}</p>}
@@ -513,27 +547,27 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         <h2>Sources</h2>
         <h3 class="sub">Data</h3>
         <ul class="srclist">
-          <li><a href="https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html">Hansen et al., Global Forest Change v1.13</a><span class="st">University of Maryland. Tree cover loss, {FIRST}–{LAST}, 30 m. CC BY 4.0.</span></li>
-          <li><a href="https://glad.umd.edu/dataset/primary-forest-humid-tropics">Turubanova et al. 2018, primary humid tropical forest {FIRST}</a><span class="st">University of Maryland. No licence stated; credited as its makers ask; used for sums only, never shown.</span></li>
-          <li><a href="https://glad.umd.edu/dataset/Fire_GFL/">Tyukavina et al. 2022, forest loss due to fire</a><span class="st">University of Maryland, {FIRST}–{LAST} release. CC BY 4.0.</span></li>
-          <li><a href="https://zenodo.org/records/19485190">Sims et al. 2025, drivers of forest loss at 1 km, v1.3</a><span class="st">WRI and Google DeepMind. CC BY 4.0.</span></li>
-          <li><a href="https://zenodo.org/records/13379129">Descals et al. 2024, oil palm extent in 2021</a><span class="st">CC BY 4.0.</span></li>
-          <li><a href="https://zenodo.org/records/19104282">Gaveau, Descals and Salim 2026, burned area from Sentinel-2</a><span class="st">CC BY 4.0.</span></li>
-          <li><a href="https://mapbiomas.id">MapBiomas Indonesia, Collection 5</a><span class="st">Land cover in 2018 and 2025, used for statistics only. CC BY-SA 4.0.</span></li>
-          <li><a href="https://data-api.globalforestwatch.org/dataset/wur_radd_alerts">RADD forest disturbance alerts (Wageningen University), on Global Forest Watch</a><span class="st">The version of {RADDV} for the tests, and one pull of {A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map. CC BY 4.0.</span></li>
-          <li><a href="https://www.globalforestwatch.org/">Global Forest Watch, peat map</a><span class="st">Composite of 15 March 2023. CC BY 4.0.</span></li>
-          <li><a href="https://trase.earth/open-data/datasets/spatial-metrics-indonesia-palm-oil-palm-oil-deforestation-annual">Trase, tables of TheTreeMap data</a><span class="st">CC BY 4.0 for what Trase displays; attribution to the Trase platform.</span></li>
-          <li><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank Commodity Price Data (the Pink Sheet)</a><span class="st">Palm oil price, yearly, real 2010 US$. CC BY 4.0.</span></li>
-          <li><a href="https://www.bps.go.id/">BPS</a><span class="st">Oil palm statistics and rice by regency. Free to use with citation, under BPS's terms.</span></li>
+          <li><a href="https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html">University of Maryland, Global Forest Change v1.13</a><span class="st">Tree cover loss, 2001–2025, at 30 m. Source: Hansen/UMD/Google/USGS/NASA. Hansen et al. 2013, "High-resolution global maps of 21st-century forest cover change", Science 342:850–853, <a href="https://doi.org/10.1126/science.1244693">doi 10.1126/science.1244693</a>. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://glad.umd.edu/dataset/primary-forest-humid-tropics">University of Maryland, primary humid tropical forest 2001</a><span class="st">The map that defines old-growth forest here. Turubanova S., Potapov P., Tyukavina A. and Hansen M. (2018), "Ongoing primary forest loss in Brazil, Democratic Republic of the Congo, and Indonesia", Environmental Research Letters 13:074028, <a href="https://doi.org/10.1088/1748-9326/aacd1c">doi 10.1088/1748-9326/aacd1c</a>. Its makers state no licence; {F("primary_gee_terms") ? <><a href={F("primary_gee_terms").url}>Google Earth Engine's catalogue</a> says it may be used by anyone without permission, licence or payment, with the citation.</> : "its makers ask for this citation."} Used for sums only, never shown.</span></li>
+          <li><a href="https://glad.umd.edu/dataset/Fire_GFL/">University of Maryland, forest loss due to fire, 2001–2025</a><span class="st">Tyukavina et al. 2022, "Global trends of forest loss due to fire from 2001 to 2019", Frontiers in Remote Sensing 3:825190, <a href="https://doi.org/10.3389/frsen.2022.825190">doi 10.3389/frsen.2022.825190</a>. The map's own page states no licence; <a href="https://data-api.globalforestwatch.org/dataset/umd_tree_cover_loss_from_fires">Global Forest Watch's record of it</a> gives <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://zenodo.org/records/19485190">WRI and Google DeepMind, drivers of forest loss at 1 km, v1.3</a><span class="st">Sims et al. 2025, Environmental Research Letters 20:074027, <a href="https://doi.org/10.1088/1748-9326/add606">doi 10.1088/1748-9326/add606</a>. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://zenodo.org/records/13379129">Descals et al. 2024, oil palm extent in 2021</a><span class="st">Zenodo 13379129, with its paper in Earth System Science Data 16:5111–5129, <a href="https://doi.org/10.5194/essd-16-5111-2024">doi 10.5194/essd-16-5111-2024</a>. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://zenodo.org/records/19104282">Gaveau, Descals and Salim 2026, burned area from Sentinel-2</a><span class="st">Zenodo 19104282, with its paper in PLOS ONE 21:e0331831, <a href="https://doi.org/10.1371/journal.pone.0331831">doi 10.1371/journal.pone.0331831</a>. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://mapbiomas.id">MapBiomas Indonesia</a><span class="st">MapBiomas Indonesia - Collection 5 time-series maps of land-use and land-cover{MBI?.retrieved && MBI?.from ? <>, accessed on {said(MBI.retrieved)} via: <a href={MBI.from}>{MBI.from}</a></> : ""}. Land cover in 2018 and 2025, used for statistics only. <Fragment set:html={lic("bysa")} />.</span></li>
+          <li><a href="https://data-api.globalforestwatch.org/dataset/wur_radd_alerts">RADD forest disturbance alerts (Wageningen University), on Global Forest Watch (now Global Nature Watch)</a><span class="st">Reiche et al. 2021. The version of {RADDV} for the tests, and one pull of {A26V ?? `the latest version in ${ym(W.to)}`} for the 2026 map; Global Forest Watch no longer serves either version. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://data-api.globalforestwatch.org/dataset/gfw_peatlands">Global Forest Watch (now Global Nature Watch), global peatland extent</a><span class="st">Composite of 15 March 2023. <Fragment set:html={lic("by4")} />.</span></li>
+          <li><a href="https://trase.earth/open-data/datasets/spatial-metrics-indonesia-palm-oil-palm-oil-deforestation-annual">Trase, tables of TheTreeMap data</a><span class="st">Clearing for industrial oil palm and pulpwood, and all clearing, by year. Chandra et al. 2026, <a href="https://doi.org/10.48650/0717-AJ12">doi 10.48650/0717-AJ12</a>. <Fragment set:html={lic("by4")} /> for what Trase displays; attribution to the Trase platform.</span></li>
+          <li><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank Commodity Price Data (the Pink Sheet)</a><span class="st">Palm oil price, yearly, real 2010 US$; the annual prices of October 2026. <Fragment set:html={lic("by4")} />.</span></li>
+          {BPS_PUBS.map(([label, url, what]) => <li><a href={url}>{label}</a><span class="st">{what} Read on 28 October 2026. Free to use with citation, under <a href="https://www.bps.go.id/id/term-of-use">BPS's terms</a>.</span></li>)}
           <li><a href="https://gapki.id/">GAPKI</a><span class="st">Palm oil production, use and exports, as published in its annual statements.</span></li>
-          <li><a href="https://www.kehutanan.go.id/">The forestry ministry</a><span class="st">Net deforestation, as published and quoted.</span></li>
-          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Provinces (gbOpen, from OpenStreetMap: © OpenStreetMap contributors, ODbL 1.0) and regencies of 2020 (gbOpen, from BPS, WFP and OCHA ROAP: CC BY 3.0 IGO).</span></li>
+          <li><a href="https://www.kehutanan.go.id/">The forestry ministry</a><span class="st">Net deforestation, as published or quoted; each year's source is under the table of the four records.</span></li>
+          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Runfola et al. 2020, "geoBoundaries: a global database of political administrative boundaries", PLoS ONE 15(4):e0231866, <a href="https://doi.org/10.1371/journal.pone.0231866">doi 10.1371/journal.pone.0231866</a>. Provinces (gbOpen, from OpenStreetMap: <a href={OSM}>© OpenStreetMap contributors</a>, <Fragment set:html={lic("odbl")} />) and regencies and cities of 2020 (gbOpen, from BPS, WFP and OCHA ROAP: <Fragment set:html={lic("by3igo")} />).</span></li>
         </ul>
         {(CX.facts ?? []).length > 0 && <h3 class="sub">Also cited</h3>}
         {(CX.facts ?? []).length > 0 && <ul class="srclist">
           {[...new Map((CX.facts ?? []).map((x) => [x.source, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a>{x.licence && <span class="st">{x.licence}</span>}</li>)}
         </ul>}
-        <p class="repro">Data {W.from} to {ym(W.to)}. Every test's rule was fixed before the result it judges, and none has moved since. Figures are rounded for reading;
+        <p class="repro">Data {W.from} to {ym(W.to)}. Every test's rule was fixed before the result it judges{P1_AMD ? `, and none has moved since except the B50 test's, amended on ${said(P1_AMD.date)} after its first result (section 7)` : ", and none has moved since"}. Figures are rounded for reading;
           every outcome is decided on unrounded numbers.</p>
       </section>
 
@@ -556,7 +590,7 @@ const ogW = both((a, o) => lines({ ...o, H: o.narrow ? 230 : 270, x0: FIRST, x1:
         <h3>Analysis</h3>
         <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including the ones that
-          fail or cannot tell. Implementation was AI-assisted (Claude), under the author's direction.</p>
+          fail or cannot tell.{AMD_LATER.length > 0 && " One check was amended after its first result, and says so."} Implementation was AI-assisted (Claude), under the author's direction.</p>
       </div>
       <div>
         <h3>Data</h3>
