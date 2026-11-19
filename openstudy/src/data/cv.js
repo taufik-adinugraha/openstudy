@@ -180,13 +180,7 @@ export const ROLES = [
     worked: "~4 months of work",
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival (with OCR), live dashboard and a feed to national media the same afternoon" },
   { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "AI Expert & Lead Developer", span: [2024.95, 2026.89], note: "From December 2024 · batilabs.ai: recommendation engine, semantic search and a diagnostic engine for e-commerce merchants, tested A/B · Bati Clever: customer conversations on WhatsApp for lenders · DevOS: agents propose, engineers approve · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, paper-traded · AWS, GCP, Azure" },
-  // FMV from June 2026 (his SKALA tender CV of 19 November 2026; the hpe repository's first commit is 14 June 2026).
-  { era: "bati", org: "FMV", url: "https://wearefmv.id", what: "Solution Architect & Lead Developer", span: [2026.42, 2026.89], note: "From June 2026 · PT Fusi Multi Visi Indonesia · HPE Toolkit for the Ministry of Forestry (Kemenhut) and Palladium: the monthly Harga Patokan Ekspor (export benchmark price) for 17 forestry products · feeds from SILK, BPS and UN Comtrade, companies' price forms by token link · nine screening rules and a chained Törnqvist index, every figure traced to its transactions · analyst, reviewer and administrator roles · BPS benchmarks, corridor fairness tests, Holt-Winters, ARIMA and Prophet projections" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.89], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated · Dakwah-Lens Learn (dakwah-lens.id/belajar): Qur'anic Arabic word by word, every ayah recited by a real imam" },
-  // Live on production since 29 September 2026 (the project's README: "all 21 lessons live on production since 29 Sep 2026").
-  { era: "bati", org: "Kiko & Teman", url: "https://kids.openstudy.id", what: "Learning games for primary pupils", span: [2026.74, 2026.89], note: "School handouts turned into voiced mini-games, plus a Montessori module · live since September 2026" },
-  // Badi: the personal-ai repository's first commit is 4 November 2026.
-  { era: "bati", org: "Badi", what: "Personal AI agent", span: [2026.84, 2026.89], note: "Self-hosted and always on, built on the Claude Agent SDK, on Telegram and the web: memory, schedules, email, calendar and spending, with approval before anything risky" },
   { era: "bati", org: "openstudy.id", url: "/", what: "Independent public-data studies", span: [2026.2, 2026.89], note: `${Word(LISTED.length)} public-data cases · checks written before the analyses ran`,
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
     // written first, some of them failed, and every failure is published. On a
@@ -194,6 +188,12 @@ export const ROLES = [
     // number without the context that makes it a credential — and the page it points
     // to is one click away from the address in the header.
     noteScreen: "every failure published" },
+  // FMV from June 2026 (his SKALA tender CV of 19 November 2026; the hpe repository's first commit is 14 June 2026).
+  { era: "bati", org: "FMV", url: "https://wearefmv.id", what: "Solution Architect & Lead Developer", span: [2026.42, 2026.89], note: "From June 2026 · PT Fusi Multi Visi Indonesia · HPE Toolkit for the Ministry of Forestry (Kemenhut) and Palladium: the monthly Harga Patokan Ekspor (export benchmark price) for 17 forestry products · feeds from SILK, BPS and UN Comtrade, companies' price forms by token link · nine screening rules and a chained Törnqvist index, every figure traced to its transactions · analyst, reviewer and administrator roles · BPS benchmarks, corridor fairness tests, Holt-Winters, ARIMA and Prophet projections" },
+  // Live on production since 29 September 2026 (the project's README: "all 21 lessons live on production since 29 Sep 2026").
+  { era: "bati", org: "Kiko & Teman", url: "https://kids.openstudy.id", what: "Learning games for primary pupils", span: [2026.74, 2026.89], note: "School handouts turned into voiced mini-games, plus a Montessori module · live since September 2026" },
+  // Badi: the personal-ai repository's first commit is 4 November 2026.
+  { era: "bati", org: "Badi", what: "Personal AI agent", span: [2026.84, 2026.89], note: "Self-hosted and always on, built on the Claude Agent SDK, on Telegram and the web: memory, schedules, email, calendar and spending, with approval before anything risky" },
 ];
 
 /*
