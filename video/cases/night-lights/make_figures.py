@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-M = json.loads((HERE.parent / "nightlights/material.json").read_text())
+# the case's pack, copied from the old video folder (video/cases/nightlights/material.json) on 20 November 2026, when that
+# folder was archived to GCS and removed
+M = json.loads((HERE / "assets-src" / "pack-material.json").read_text())
 figs = [{"id": f["id"], "value": f["value"], "label": f["label"], "source": f.get("basis") or f.get("source", "")} for f in M["figures"]]
 for c in M["checks"]:
     figs.append({"id": c["id"], "value": c["verdict"], "verdict": c["verdict"], "label": c["what"], "source": c.get("source", "")})

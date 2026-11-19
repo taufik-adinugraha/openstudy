@@ -1,0 +1,1003 @@
+{
+ "slug": "nightlights",
+ "dir": "nightlights-pulse",
+ "title": "Is your night getting brighter?",
+ "title_source": "cases/nightlights-pulse/web/src/pages/plain.astro (<title>, without \" — Indonesia's night light, in plain language\")",
+ "question": "Is your night getting brighter?",
+ "question_source": "`openstudy/src/data/cases.js`, CASES[slug=nightlights].question (the h1 of the plain page, cases/nightlights-pulse/web/src/pages/plain.astro)",
+ "answer": "Almost everywhere, yes. This is the one question these satellites answer without standing in for something else — light pollution is what they measure.",
+ "answer_source": "`openstudy/src/data/cases.js`, CASES[slug=nightlights].answer (written prose in the register)",
+ "key_syntax": "dots between names, [n] for a list item, [field=value] for the list item whose field is value",
+ "figures": [
+  {
+   "id": "first_month",
+   "label": "First month of the monthly light record",
+   "value": "2018-01",
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "firstMonth",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "latest_month",
+   "label": "Latest month of the monthly light record",
+   "value": "2026-07",
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "latestMonth",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "national_ratio",
+   "label": "Indonesia's light at night, latest year against the first (times as bright)",
+   "value": 1.89,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "change.national_ratio",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "national_pct",
+   "label": "Growth of Indonesia's light at night, percent a year",
+   "value": 6.39,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "change.national_pct",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "n_up",
+   "label": "Regencies and cities whose light grew",
+   "value": 430,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "change.n_up",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "regencies",
+   "label": "Regencies and cities in the record",
+   "value": 514,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "n_regencies",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "java_light",
+   "label": "Java's share of Indonesia's light at night",
+   "value": 0.609,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "java.light_share",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "java_grid",
+   "label": "Java's share of Indonesia's land on the grid",
+   "value": 0.0747,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "java.grid_share",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "halteng",
+   "label": "The fastest-brightening regency's growth, percent a year (Halmahera Tengah)",
+   "value": 50.3,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "change.fastest[name=Halmahera Tengah].v",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "flare_share",
+   "label": "Gas flares' share of Indonesia's light at night",
+   "value": 0.053087942226914785,
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "flares.national_share",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "fastest_name",
+   "label": "The fastest-brightening regency since the record began",
+   "value": "Halmahera Tengah",
+   "source": "cases/nightlights-pulse/web/src/data/plain.json",
+   "key": "change.fastest[0].name",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "lv_2025",
+   "label": "How much of the differences in regional economic output the light explains, 2025 (R²)",
+   "value": 0.7319829383620932,
+   "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+   "key": "levels[year=2025].r2",
+   "basis": "satellite: NASA Black Marble (VIIRS day/night band), as the case's pipeline reads it"
+  },
+  {
+   "id": "dark_year",
+   "label": "Year of the light and population figures for people in the dark",
+   "value": 2025,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.year",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "dark_share",
+   "label": "Share of Indonesians living where no light is seen at night",
+   "value": 0.17017299520318369,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.share",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "dark_people",
+   "label": "People living where no light is seen at night",
+   "value": 47893342.07544468,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.people",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "dark_ghs",
+   "label": "The same share with GHS-POP's population map",
+   "value": 0.12957867456299255,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.share_ghs",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "dark_hrsl",
+   "label": "The same share with the High Resolution Settlement Layer (2020)",
+   "value": 0.20187664741967568,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.share_hrsl",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "java_dark_share",
+   "label": "Java's share of the people living where no light is seen",
+   "value": 0.3890953153829681,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.java.share_of_all_dark",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "java_elec_min",
+   "label": "Lowest share of households with electricity in any Java province, 2025 (BPS)",
+   "value": 99.86,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.java.households_with_electricity_pct_lowest",
+   "basis": "statistics: BPS household survey (variable 772), 2025"
+  },
+  {
+   "id": "hl_name",
+   "label": "The highland province",
+   "value": "Papua Pegunungan",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.highlands.name",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "hl_dark",
+   "label": "Share of the highland province's people living where no light is seen",
+   "value": 0.7887055558518525,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.highlands.dark_share",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "hl_pln",
+   "label": "Households whose main source of lighting is PLN's electricity, in the highland province, percent, 2025 (BPS)",
+   "value": 20.78,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.highlands.households_with_pln_pct",
+   "basis": "statistics: BPS household survey (variable 87), 2025"
+  },
+  {
+   "id": "low1",
+   "label": "Regency with the fewest households with electricity, 2025 (BPS)",
+   "value": "Dogiyai",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[0].name",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "low1_pct",
+   "label": "Its households with electricity, percent",
+   "value": 26.769999999999996,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[0].households_with_electricity_pct",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "low2",
+   "label": "Second fewest",
+   "value": "Pegunungan Bintang",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[1].name",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "low2_pct",
+   "label": "Its households with electricity, percent",
+   "value": 26.810000000000002,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[1].households_with_electricity_pct",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "low3",
+   "label": "Third fewest",
+   "value": "Intan Jaya",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[2].name",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "low3_pct",
+   "label": "Its households with electricity, percent",
+   "value": 28.159999999999997,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "people_dark.lowest_electricity[2].households_with_electricity_pct",
+   "basis": "statistics: BPS (variable 2832), 2025"
+  },
+  {
+   "id": "r2_pop",
+   "label": "How much of the differences in light growth population growth explains (R², 376 regencies)",
+   "value": 0.005316359168822449,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "growth.r2.population",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "r2_gdp",
+   "label": "How much of the differences in light growth economic growth explains (R²)",
+   "value": 0.055972319032218,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "growth.r2.gdp",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "atlas_year",
+   "label": "Year of the world atlas's satellite data",
+   "value": 2014,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.data_year",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "atlas_polluted",
+   "label": "Indonesians under light-polluted skies in the atlas, percent",
+   "value": 83.2,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.figures.people_polluted_pct",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "atlas_no_mw",
+   "label": "Indonesians who could not see the Milky Way from home in the atlas, percent",
+   "value": 24.8,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.figures.people_no_milky_way_pct",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "level_polluted",
+   "label": "Added glow at which a sky counts as polluted, as a share of the natural sky",
+   "value": 0.08045977011494253,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.figures.polluted_above / sky_atlas.figures.natural",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "level_mw",
+   "label": "Added glow at which the Milky Way can no longer be seen, times the natural sky",
+   "value": 3.954022988505747,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.figures.milky_way_lost_above / sky_atlas.figures.natural",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "level_adapt",
+   "label": "Added glow at which eyes can no longer fully adapt to the dark, times the natural sky",
+   "value": 17.24137931034483,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "sky_atlas.figures.no_dark_adaptation_above / sky_atlas.figures.natural",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "map_first",
+   "label": "First year of the study's sky map",
+   "value": 2014,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.years[0]",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "map_last",
+   "label": "Last year of the study's sky map",
+   "value": 2025,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.years[1]",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "mw_lost_first",
+   "label": "Indonesians who cannot see the Milky Way from home, study's map, first year",
+   "value": 0.1994868676677131,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.people.model_2014.milky_way_lost",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "mw_lost_last",
+   "label": "Indonesians who cannot see the Milky Way from home, study's map, last year",
+   "value": 0.3153907966165635,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.people.model_2025.milky_way_lost",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "timau_mag",
+   "label": "Sky over Mount Timau on the study's map, magnitudes per square arcsecond",
+   "value": 21.992557525634766,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.sites.Timau.2025_mag",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "bosscha_mag",
+   "label": "Sky over the Bosscha Observatory on the study's map, magnitudes per square arcsecond",
+   "value": 20.109037399291992,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "sky.sites.Bosscha.2025_mag",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "stars_pct",
+   "label": "How fast the night sky brightens to the eye, percent a year (star counts, 2011-2022)",
+   "value": 9.6,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.stars_fading.figures.sky_brighter_pct_per_year",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "stars_birth",
+   "label": "Stars a child sees at birth, in the example",
+   "value": 250,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.stars_fading.figures.stars_at_birth",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "stars_18",
+   "label": "Stars the same child sees at 18",
+   "value": 100,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.stars_fading.figures.stars_at_18",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "stars_age",
+   "label": "The child's age in the example",
+   "value": 18,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.stars_fading.figures.age",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "turtle_species",
+   "label": "Sea-turtle species living in Indonesian waters",
+   "value": 6,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.turtles.figures.species_indonesia",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "turtle_world",
+   "label": "Sea-turtle species in the world",
+   "value": 7,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.turtles.figures.species_world",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "insects_share",
+   "label": "Share of insects drawn to a lamp that die before morning (a rough estimate)",
+   "value": "about a third",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.insects.share",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "pollination_pct",
+   "label": "Fewer night-time pollinator visits to lit meadows, percent",
+   "value": 62,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.pollination.figures.night_visits_lower_pct",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "coral_min",
+   "label": "Days closer to the full moon that corals spawn on lit reefs, least",
+   "value": 1,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.coral.figures.days_min",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "coral_max",
+   "label": "The same, most",
+   "value": 3,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.coral.figures.days_max",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "lore",
+   "label": "Javanese star lore (pranata mangsa)",
+   "value": "Farmers in Central Java timed their year by the stars, in a calendar called pranata mangsa (pranotomongso), documented since 1855. Orion's belt (bintang Luku) and the Pleiades (bintang Wuluh) marked when seasons began; when Orion's belt could not be seen, work in the fields stopped, and its rising in the morning sky in December began the farming year. Around Mount Timau, local people know when to start planting by watching four stars they call Kuaha'in rise, thought to be Capella, Betelgeuse, Sirius and Procyon. Star knowledge like this is fading in places: the ten stars and star patterns that Mandar seafarers of West Sulawesi steered by are now unknown to most young Mandar seafarers. None of these sources blames light pollution for that.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.star_lore.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "turtles_text",
+   "label": "What lights do to sea turtles",
+   "value": "Six of the world's seven sea-turtle species live in Indonesian waters, and four of them nest on its coasts. Turtles avoid nesting on lit beaches, and hatchlings die when lights draw them away from the sea. Indonesia signed the Indian Ocean and South-East Asia marine turtle memorandum (IOSEA) in 2005. The Convention on Migratory Species re-adopted its guidelines on light pollution in March 2026.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.turtles.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "pollination_text",
+   "label": "The lit-meadow experiment",
+   "value": "In an experiment in the Bernese Prealps, in Switzerland, meadows lit by LED street lamps got 62% fewer night-time visits from pollinating insects than dark meadows, and the cabbage thistles growing there set about 13% fewer fruits.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.pollination.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "health_text",
+   "label": "Light at night and health",
+   "value": "Bright outdoor light at night is linked with a slightly higher risk of breast cancer. A 2021 review of 14 studies from seven countries, of light at night indoors and outdoors, found that women exposed to the most outdoor light had about 12% higher risk than those exposed to the least (relative risk 1.12; with 95% confidence, between 6% and 18% higher), and graded its confidence in the evidence as moderate. This is a link, not proof that light causes cancer. The International Agency for Research on Cancer found in 2019 that night shift work probably causes cancer; that finding is about working through the night, not about street lights. In 2016 the American Medical Association advised outdoor lighting of 3000 K or lower, which looks warmer and holds less blue light: about 21% of it is blue, against 29% for 4000 K LEDs.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.health.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "stars_text",
+   "label": "The star counts, and what the satellite cannot see",
+   "value": "Star counts sent in by members of the public show the night sky getting brighter by about 9.6% a year from 2011 to 2022. At that pace, a child who could see 250 stars where they were born would see about 100 by the age of 18, down to about 40% of them. The counts come mostly from Europe and North America; the authors expect skies in developing countries to be brightening faster. Satellites measure a slower rise, about 2% a year, perhaps partly because no satellite watching the whole Earth can see light bluer than 500 nanometres, where white LEDs have a peak. The satellite instrument behind this study's night-light maps is one of them: it misses blue and violet light.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "effects.stars_fading.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "slovenia_text",
+   "label": "Slovenia's lighting decree",
+   "value": "Slovenia's 2007 decree requires lamps that send none of their light upwards (0%), and caps a municipality's street and public lighting at 44.5 kWh of electricity per resident a year.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "laws_abroad[country=Slovenia].wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "croatia_text",
+   "label": "Croatia's lighting law",
+   "value": "Croatia's 2019 law counts a lamp as environmentally acceptable only if it sends 0.0% of its light above the horizontal and its colour temperature is at most 3000 K. It bans light beams aimed at the sky or at natural waters, and in protected nature areas it bans lamps above 2200 K and lit billboards.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "laws_abroad[country=Croatia].wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "chile_text",
+   "label": "Chile's lighting standard",
+   "value": "Chile's national standard on outdoor lighting (DS 1/2022) covers the whole country. Street, path and industrial lamps may send no light above the horizontal (Article 5), and the limits on the colours a lamp may emit are set separately for special protection areas and for the rest of the country: by the environment ministry's own summary, blue light is limited to 7% nationally and 1% in special protection areas. Decorative, sports and advertising lighting must be off from midnight to 7 a.m. unless permitted. By the ministry's account, Chile first regulated lighting in 1999, to protect astronomy.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "laws_abroad[country=Chile].wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "national_rule",
+   "label": "Indonesia's national rule",
+   "value": "Indonesia has no national rule on light pollution. In 2023 the head of the Bosscha Observatory said there was no specific rule: regional and presidential rules protect the observatory, but the rules that should follow from them do not yet curb light pollution. We found no national rule since.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "indonesia_rules.national.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "wj_text",
+   "label": "West Java's lighting rule around Bosscha",
+   "value": "West Java's 2016 regulation for the North Bandung area sets lighting rules for the zone around the Bosscha Observatory, out to 2.5 km: outdoor lamps must be shielded so their light does not spread into the sky, searchlights are banned outside homes and on billboards, the kinds of outdoor, decorative and advertising lamps are limited, and lamps may be on only at set times of the night. A legal database still lists it as in force.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "indonesia_rules.west_java_2016.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "searchlight_text",
+   "label": "The searchlight night",
+   "value": "On the night of 13 July 2024, searchlights from one entertainment venue in Lembang made almost all of the data from the Bosscha Observatory's telescope that night unusable.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "bosscha.searchlights_2024.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "timau_text",
+   "label": "The Timau telescope",
+   "value": "Timau's 3.8 m telescope, which LAPAN's head called the largest in Southeast Asia, took its first test images, of the Moon and Jupiter, on 27 March 2026. In May 2026 BRIN's head said it was about 95% built.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "timau.telescope.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "nyepi_text",
+   "label": "Nyepi and Bali's power",
+   "value": "On Nyepi, the Hindu day of silence in Bali, the island's light seen from space falls by close to 100%, measured against other islands as a yardstick. Yet the power is not cut: only street lights go off, usually switched off by the local transport office. On the island of Nusa Penida the power is usually cut during Nyepi by common agreement. PLN says Bali's peak electricity use falls by about 35% on an average Nyepi; for 2024 it expected 919 MW, against 1,107 MW at the year's highest.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "nyepi.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "boats_text",
+   "label": "Lamp-fishing boats",
+   "value": "Some fishing boats in the Java Sea use lamps to fish at night. Over 2015-2017, satellites counted on average 1,118 lit boats on dark-moon nights against 230 on bright-moon nights, 4.9 times as many.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "boats.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "wj_enacted",
+   "label": "West Java's lighting rule around Bosscha, enacted",
+   "value": "10 August 2016",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "indonesia_rules.west_java_2016.enacted",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "searchlight_night",
+   "label": "The night searchlights ruined the telescope's data",
+   "value": "13 July 2024",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "bosscha.searchlights_2024.night",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "timau_first_light",
+   "label": "The Timau telescope's first test images",
+   "value": "27 March 2026",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "timau.telescope.first_light",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "timau_mirror",
+   "label": "The Timau telescope's mirror, metres",
+   "value": 3.8,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "timau.telescope.figures.mirror_m",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "timau_park",
+   "label": "The Timau dark-sky park first announced, with the observatory's site (the research ministry's release, via the Cabinet Secretariat)",
+   "value": "9 July 2018",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "timau.park.announced",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "timau_park_text",
+   "label": "The Timau dark-sky park",
+   "value": "On 9 July 2018 the space agency LAPAN launched the site of a national observatory on Mount Timau, in Kupang regency, East Nusa Tenggara, and the research ministry's release said the area around it was also designated a dark-sky national park. In November 2019 LAPAN's head still spoke of the area as the future site of Indonesia's first dark-sky national park, and in BRIN's 2025 book the park is still a plan.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "timau.park.wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "slovenia_year",
+   "label": "Slovenia's lighting decree",
+   "value": 2007,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "laws_abroad[country=Slovenia].year",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "france_rule",
+   "label": "France's 2018 lighting order",
+   "value": "France's 2018 order makes shops switch off window lighting by 1 a.m. (or an hour after closing) and not switch it on before 7 a.m. New outdoor lamps must send less than 1% of their light above the horizontal, with a colour temperature of at most 3000 K.",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "laws_abroad[country=France].wording",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "darksky_places",
+   "label": "Places certified by DarkSky International",
+   "value": 278,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "darksky.certified",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "darksky_sea",
+   "label": "Of them in Southeast Asia",
+   "value": 0,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "darksky.southeast_asia",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "nyepi_min",
+   "label": "Bali's light on Nyepi against its reference nights, lowest year",
+   "value": 0.052183543252351826,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.bali_ratio_min",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "nyepi_max",
+   "label": "The same, highest year",
+   "value": 0.08546867579138147,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.bali_ratio_max",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "nyepi_years",
+   "label": "Nyepi nights clear enough to measure",
+   "value": 5,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.usable_years.length",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "nyepi_first",
+   "label": "First such year",
+   "value": 2014,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.usable_years[0]",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "nyepi_last",
+   "label": "Last such year",
+   "value": 2023,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.usable_years[4]",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "nyepi_ctrl_min",
+   "label": "Lombok's and East Java's light on Nyepi against their reference nights, lowest",
+   "value": 0.6574800432229114,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "nyepi.controls_min",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "pln_drop",
+   "label": "Fall in Bali's peak electricity demand on an average Nyepi, percent (PLN)",
+   "value": 35,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "nyepi.figures.pln_peak_drop_pct",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "mw_median_km",
+   "label": "Half of Indonesians live within this distance of a sky where the Milky Way still shows clearly, km",
+   "value": 7.28109126082607,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.summary.milky_way.median_km_by_people",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "dark_within_100",
+   "label": "Indonesians with a truly dark sky within 100 km on their island",
+   "value": 0.4511449426752221,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.summary.truly_dark.people_within_100km",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "jkt_dark_km",
+   "label": "From central Jakarta to the nearest truly dark sky, km",
+   "value": 141.53209547880894,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.cities[name=Kota Jakarta Pusat].truly_dark_km",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "jkt_dark_in",
+   "label": "Where it is",
+   "value": "Pandeglang",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.cities[name=Kota Jakarta Pusat].truly_dark_in",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "yog_dark_km",
+   "label": "From Yogyakarta to the nearest truly dark sky, km",
+   "value": 447.6522723516096,
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.cities[name=Kota Yogyakarta].truly_dark_km",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "yog_dark_in",
+   "label": "Where it is",
+   "value": "Situbondo",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.cities[name=Kota Yogyakarta].truly_dark_in",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "no_dark_names",
+   "label": "Regencies with no truly dark sky on their island",
+   "value": [
+    "Badung",
+    "Bangkalan",
+    "Bangli",
+    "Bintan",
+    "Buleleng",
+    "Gianyar",
+    "Jembrana",
+    "Karangasem",
+    "Karimun",
+    "Kep. Seribu",
+    "Klungkung",
+    "Kota Batam",
+    "Kota Denpasar",
+    "Kota Tanjung Pinang",
+    "Kota Tarakan",
+    "Kota Ternate",
+    "Kota Tidore Kepulauan",
+    "Pamekasan",
+    "Sampang",
+    "Sumenep",
+    "Tabanan"
+   ],
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.no_truly_dark_on_island.names",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "clearest_month",
+   "label": "The clearest month at the nearest truly dark sky, for most people",
+   "value": "August",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "darksky.clearest_month_top",
+   "basis": "the study's own analysis (spec/revamp-2026-10.md), from satellite light, BPS figures and population maps"
+  },
+  {
+   "id": "elec_ratio",
+   "label": "Households with electricity, the energy ministry's count, percent",
+   "value": 99.83,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "electrification.figures.ratio_pct",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "elec_asof",
+   "label": "When that count was made",
+   "value": "end of 2024 (set 5 February 2025)",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "electrification.as_of",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "kits_years",
+   "label": "Years the solar lamp kits were handed out",
+   "value": "2017-2019",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "electrification.solar_kits_handed_out",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "kits_state",
+   "label": "The kits' state",
+   "value": "most estimated to no longer work",
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "electrification.kits_state",
+   "basis": "outside source, quoted and checked in context.json"
+  },
+  {
+   "id": "boats_dark_moon",
+   "label": "Lit fishing boats counted in the Java Sea on dark-moon nights, 2015-2017 average",
+   "value": 1118,
+   "source": "cases/nightlights-pulse/web/src/data/context.json",
+   "key": "boats.figures.dark_moon_boats",
+   "basis": "outside source, quoted and checked in context.json"
+  }
+ ],
+ "checks": [
+  {
+   "id": "C-R1",
+   "what": "people in the dark follow the household survey, regency by regency",
+   "threshold": "Spearman ρ at least 0.40",
+   "result": 0.5628434479941701,
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R1].result"
+  },
+  {
+   "id": "C-R2",
+   "what": "the same by province, against homes connected to PLN",
+   "threshold": "Spearman ρ at least 0.60",
+   "result": 0.8082289228051949,
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R2].result"
+  },
+  {
+   "id": "C-R3",
+   "what": "the count holds with another population map (GHS-POP)",
+   "threshold": "within 3.0 percentage points nationally, and regency rankings at ρ 0.80 or more",
+   "result": 4.059432064019114,
+   "verdict": "fail",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R3].result"
+  },
+  {
+   "id": "C-R4",
+   "what": "population growth explains which regencies brightened faster",
+   "threshold": "R² at least 0.25",
+   "result": 0.005316359168822449,
+   "verdict": "fail",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R4].result"
+  },
+  {
+   "id": "C-R5",
+   "what": "the sky map on islands it was not fitted on, against the 2014 atlas",
+   "threshold": "median error at most 0.25 mag/arcsec², 90th percentile at most 0.60",
+   "result": 0.07202367234247475,
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R5].result"
+  },
+  {
+   "id": "C-R6",
+   "what": "the sky map on the ground: Timau darker than Bosscha, as measured",
+   "threshold": "at least 1.5 mag/arcsec² darker",
+   "result": 1.8835201263427734,
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R6].result"
+  },
+  {
+   "id": "C-R7",
+   "what": "Bali goes dark on Nyepi while its neighbours do not",
+   "threshold": "Bali at most 0.20 of its reference nights in every usable year; controls between 0.5 and 2.0",
+   "result": 0.08546867579138147,
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/src/data/revamp.json",
+   "key": "checks[id=C-R7].result"
+  },
+  {
+   "id": "G-A1",
+   "what": "Does night light show where the economy is? Across all 514 regencies, every year, compare light with official regional GDP.",
+   "threshold": "R² at least 0.65 in every year scored.",
+   "result": "Lowest year R² 0.6731297971557497; 0.7319829383620932 in 2025. Scored 2018–2025. Record note: \"levels cross-section only; scoped to 2018→ (ledger start), spec says 2015→\".",
+   "verdict": "pass",
+   "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+   "key": "gates.G-A1",
+   "tag": "Good",
+   "tag_reason": "Brighter places have bigger economies, every year: light explains 67% to 73% of the differences in regional GDP. Scored from 2018, when the monthly record starts, rather than from 2015 as the plan said.",
+   "record_status": "pass: true",
+   "values": [
+    {
+     "id": "ga1_pass",
+     "value": true,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.pass"
+    },
+    {
+     "id": "lv_min",
+     "value": 0.6731297971557497,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.min_r2"
+    },
+    {
+     "id": "lv_2025",
+     "value": 0.7319829383620932,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "levels[year=2025].r2",
+     "key_indexed": "levels[7].r2"
+    },
+    {
+     "id": "lv_bar",
+     "value": 0.65,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.threshold"
+    },
+    {
+     "id": "lv_y0",
+     "value": 2018,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.years[0]"
+    },
+    {
+     "id": "lv_y1",
+     "value": 2025,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.years[1]"
+    },
+    {
+     "id": "ga1_note",
+     "value": "levels cross-section only; scoped to 2018→ (ledger start), spec says 2015→",
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A1.note"
+    }
+   ]
+  },
+  {
+   "id": "G-A2",
+   "what": "Does growth in night light tell you how fast the economy is growing? Forecast each province's growth from its lights and compare with simply repeating last year's growth.",
+   "threshold": "Beat the repeat-last-year forecast (smaller error) in at least 60% of provinces.",
+   "result": "Beat it in 44% of 34 provinces. Record note: \"one out-of-sample year (2025, quarterly YoY), not the 2016–2024 rolling backtest of the spec\". Over the held-back year the lights' error was 41% larger than the simple rival's, and they won in 27% of regencies.",
+   "verdict": "fail",
+   "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+   "key": "gates.G-A2",
+   "tag": "Failed",
+   "tag_reason": "Below the pass mark, and scored on a single held-back year instead of the several-year rolling test planned, so even the failure rests on thin ground.",
+   "record_status": "pass: false",
+   "limits": "Any use of night lights to say how fast an economy is growing. It is why the plain page asks about light pollution instead.",
+   "values": [
+    {
+     "id": "ga2_pass",
+     "value": false,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A2.pass"
+    },
+    {
+     "id": "ga2_win",
+     "value": 0.4411764705882353,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A2.prov_win_rate"
+    },
+    {
+     "id": "ga2_bar",
+     "value": 0.6,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A2.threshold"
+    },
+    {
+     "id": "ga2_nprov",
+     "value": 34,
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "oos.quarterly.n_prov"
+    },
+    {
+     "id": "ga2_note",
+     "value": "one out-of-sample year (2025, quarterly YoY), not the 2016–2024 rolling backtest of the spec",
+     "source": "cases/nightlights-pulse/web/public/data/calibration.json",
+     "key": "gates.G-A2.note"
+    },
+    {
+     "id": "nc_worse",
+     "value": 41.1,
+     "source": "cases/nightlights-pulse/web/src/data/plain.json",
+     "key": "nowcast.pct_worse"
+    },
+    {
+     "id": "nc_reg_win",
+     "value": 0.2704280155642023,
+     "source": "cases/nightlights-pulse/web/src/data/plain.json",
+     "key": "nowcast.regency_win_rate"
+    }
+   ]
+  }
+ ],
+ "not_for": "\"Use this to talk about light in the sky. Do not use it to rank places, allocate budgets by need, or judge anyone's standard of living.\" (cases/nightlights-pulse/web/src/pages/plain.astro, callout \"What you must not conclude from this map\") \"A dark regency is not a regency without electricity — a village with power and no street lighting reads dark from orbit, and Indonesia's official connection rate is near universal.\" (cases/nightlights-pulse/web/src/pages/plain.astro, the same callout) \"Do not measure your own progress with this satellite.\" (cases/nightlights-pulse/web/src/pages/plain.astro, \"What a government or an NGO can actually do with this\", point 4) \"Never say \"GDP\": the product is a lights-implied activity index.\" (cases/nightlights-pulse/README.md, Non-negotiables) \"The check on years the model had not seen failed\" (openstudy/src/data/cases.js, CASES[slug=nightlights].operational.blocker (also web/src/data/operational.json))",
+ "assets": [
+  "NASA Black Marble (Román et al. 2018): the light maps; credit in type on every shot",
+  "\"Malam dan Rinjani\" by Ryan Gustiawan Putra, CC BY-SA 4.0, Wikimedia Commons (Plawangan Sembalun, 10 August 2016): the night-sky photo; every adapted frame is shared under the same licence with the photographer named",
+  "The Nyepi pair (2016, VNP46A2, the night two days before): data/revamp/nyepi_nights.npz",
+  "The 2014 world atlas (Falchi et al. 2016, GFZ, CC BY-NC): credit in type"
+ ],
+ "unsourced": [
+  {
+   "what": "Why the light grows (LED lamps, more lamps, lamps left on)",
+   "why": "no record measures it"
+  },
+  {
+   "what": "How Nyepi is kept at home (no fire, no travel)",
+   "why": "not in the records; the video shows the measured light only"
+  },
+  {
+   "what": "Anything about the brightness of a particular street or home",
+   "why": "the grid is about 460 m"
+  }
+ ]
+}

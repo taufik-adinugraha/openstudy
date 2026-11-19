@@ -115,7 +115,9 @@ def build(video_dir, assets, F, cfg):
     here = Path(video_dir).resolve()
     root = here.parents[2]
     web = root / "cases" / "nightlights-pulse" / "web"
-    old = root / "video" / "cases" / "nightlights"                  # the second build: its Black Marble pictures
+    # the second build's Black Marble pictures (2018 and 2025, with bm.json), copied here on 20 November 2026 when the
+    # old video folder video/cases/nightlights was archived to GCS and removed (the owner)
+    old = here
     esrc = root / "video" / "cases" / "energy" / "assets-src"       # the energy video's: the parks' close-ups
     assets = Path(assets)
     rd = lambda p: json.loads(Path(p).read_text())
