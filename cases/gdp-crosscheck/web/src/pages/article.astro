@@ -528,7 +528,9 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <h3>Inventories and the discrepancy</h3>
         <p>Inventories, goods made but not yet sold, count as spending when they pile up, so they can lift growth for a while.
-          {F("lpem_inventory") && <>{" "}{F("lpem_inventory").claim}{" "}<a class="cite" href={F("lpem_inventory").url} title={F("lpem_inventory").source}>{F("lpem_inventory").short}</a></>}
+          {MS["M-9"]?.h1_2026 && <>{" "}In BPS's spending tables, inventories {MS["M-9"].h1_2026.inventories < 0 ? "took" : "added"} {pts(Math.abs(MS["M-9"].h1_2026.inventories), 2)}
+            and the statistical discrepancy {MS["M-9"].h1_2026.discrepancy < 0 ? "took" : "added"} {pts(Math.abs(MS["M-9"].h1_2026.discrepancy), 2)} to growth
+            of {pct(MS["M-9"].h1_2026.gdp_growth, 2)} in the first half of 2026 (our arithmetic).</>}
           {" "}The check takes inventories together with the statistical discrepancy over the four quarters whose figures were argued over in public.</p>
         <p class={`result ${M3.outcome === "agrees" ? "agree" : M3.outcome === "disagrees" ? "differ" : "unsure"}`}>{CL.inventories(R)}</p>
         <p>Of that, inventories {WP.inventories < 0 ? "took" : "added"} {pts(Math.abs(WP.inventories), 2)} and the discrepancy
