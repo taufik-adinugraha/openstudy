@@ -412,15 +412,223 @@ def build_poverty(tol_px: float) -> str:
 """
 
 
+
+# ------------------------------------------------------------------ fire (19 November 2026)
+def build_fire(tol_px: float) -> str:
+    """The fire study's own season, week by week (the owner, 19 November 2026: the fire card
+    was a copy of the haze study's smoke-trajectory card, and it played those back-trajectories
+    forwards, so smoke seemed to blow from Sumatra towards Nusa Tenggara).
+
+    The record is the page's opening picture's: fire detections per 0.25 degree square per
+    day of the season window (season_cells.json, 1 August to 16 October). Squares are merged
+    to half a degree so the card stays small; each glows, week by week, as brightly as that
+    week's detections (log scale against the busiest square-week). Province outlines are the
+    page's own (adm1.geo.json). Under reduced motion every square shows its busiest week."""
+    base = ROOT / "cases" / "fire-haze" / "web" / "public" / "data"
+    S = json.loads((base / "season_cells.json").read_text())
+    geo = json.loads((base / "adm1.geo.json").read_text())
+    cells, rec = S["cells"], S["days"]["2026"]
+    ndays = max(d for d, _, _ in rec) + 1
+    weeks = math.ceil(ndays / 7)
+    letters = "abcdefghijklmnopqrstuvwxyz"[:weeks]
+    agg: dict[tuple[float, float], list[int]] = {}
+    for d, c, n in rec:
+        lat, lon = cells[c]
+        key = (math.floor(lat * 2) / 2, math.floor(lon * 2) / 2)
+        agg.setdefault(key, [0] * weeks)[d // 7] += n
+    vmax = max(max(w) for w in agg.values())
+    tmax = max(sum(w) for w in agg.values())
+    bbox = (95.0, -9.5, 119.5, 6.0)
+    to_px, ppd = project(bbox)
+    tol_m = (tol_px / ppd) * 111_320.0
+
+    land = []
+    for f in geo["features"]:
+        rings = rings_from_geojson(f)
+        pts = [q for r in rings for q in r]
+        if not pts or max(q[0] for q in pts) < bbox[0] or min(q[0] for q in pts) > bbox[2] \
+                or max(q[1] for q in pts) < bbox[1] or min(q[1] for q in pts) > bbox[3]:
+            continue
+        d = path_d(thin(rings, tol_m), to_px)
+        if d:
+            land.append(f'<path d="{d}"/>')
+
+    embers = []
+    for (lat, lon), w in sorted(agg.items()):
+        tot = sum(w)
+        if tot < 2:
+            continue
+        x, y = to_px(lon + 0.25, lat + 0.25)
+        r = 1.6 + 4.6 * math.sqrt(tot / tmax)
+        # log scale against the busiest square-week, lifted by a 0.75 power so mid-sized weeks read at card size
+        vals = [(math.log1p(v) / math.log1p(vmax)) ** 0.75 for v in w]
+        props = [f"--{letters[k]}:{v:.2f}".replace("0.", ".") for k, v in enumerate(vals) if v >= 0.005]
+        props.append(f"--m:{max(vals):.2f}".replace("0.", "."))
+        embers.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" style="{";".join(props)}"/>')
+
+    loop = 10.0
+    step = 80.0 / (weeks - 1)
+    frames = "\n  ".join(f"{k * step:.1f}% {{ opacity: var(--{letters[k]}, 0); }}" for k in range(weeks))
+    frames += f"\n  88% {{ opacity: var(--{letters[-1]}, 0); }}\n  97%, 100% {{ opacity: 0; }}"
+    css = f"""/* The fire study's own season (fire-haze/web/public/data/season_cells.json): fire detections
+   per half-degree square, week by week from {S["window"]["from"]} to {S["window"]["to"]} 2026, {weeks} weeks
+   in {loop:.0f} seconds. Brightness is that week's detections on a log scale against the busiest
+   square-week ({vmax}), raised to the power 0.75; size is the square's season total. Province outlines: the page's own. */
+.e {{ fill: url(#fe); opacity: var(--a, 0); animation: fs {loop:.0f}s linear infinite; }}
+@keyframes fs {{
+  {frames}
+}}
+@media (prefers-reduced-motion: reduce) {{ .e {{ animation: none; opacity: var(--m, 0); }} }}"""
+
+    return f"""<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<style type="text/css">/* <![CDATA[ */
+{css}
+/* ]]> */</style>
+<defs>
+  <radialGradient id="fe">
+    <stop offset="0%" stop-color="#FFE3A3"/><stop offset="38%" stop-color="#FF9A4D"/>
+    <stop offset="72%" stop-color="#FF5A2A" stop-opacity="0.5"/><stop offset="100%" stop-color="#FF5A2A" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="fg" cx="45%" cy="55%" r="60%">
+    <stop offset="0%" stop-color="#FF7A45" stop-opacity="0.16"/><stop offset="100%" stop-color="#FF7A45" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<rect width="{W}" height="{H}" fill="#0E0C0B"/>
+<rect width="{W}" height="{H}" fill="url(#fg)"/>
+<g fill="#16110E" stroke="#6B5F58" stroke-width="0.45" stroke-opacity="0.45">{"".join(land)}</g>
+<g class="embers">{"".join(e.replace("<circle ", '<circle class="e" ') for e in embers)}</g>
+</svg>
+"""
+
+
+# ------------------------------------------------------------------ electric car (19 November 2026)
+def _png_indexed(w: int, h: int, idx: bytes, palette: list[tuple[int, int, int]], alpha: list[int]) -> bytes:
+    """A palette PNG from index bytes, standard library only."""
+    import struct
+    import zlib
+
+    def chunk(t: bytes, d: bytes) -> bytes:
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + idx[r * w:(r + 1) * w] for r in range(h))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3, 0, 0, 0))
+            + chunk(b"PLTE", b"".join(bytes(c) for c in palette)) + chunk(b"tRNS", bytes(alpha))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def build_electric_car(tol_px: float) -> str:
+    """The electric-car study's opening map, year by year (the owner, 19 November 2026: the
+    old card, fuel bands running into a car, was "lame"). Tropospheric NO2 from TROPOMI on
+    Sentinel-5P, as the page draws it: the same twelve-month windows, the same six colour
+    classes (the page's dark-theme --no2-1..6; the lowest class and cells without enough
+    months stay clear), one frame per December from 2019 and the latest window, cropped to
+    Java, Kalimantan, Sulawesi and Halmahera. Coal plants are dots and the nickel parks open
+    circles, each sized by the capacity the page's register gives it, exactly as the page
+    marks them. Coastline: the page's own outline. Under reduced motion the latest window."""
+    import base64
+    base = ROOT / "cases" / "energy-transition" / "web"
+    P = json.loads((base / "public" / "data" / "hero.json").read_text())
+    Hd = json.loads((base / "src" / "data" / "hero.json").read_text())
+    lon0, lat0, lon1, lat1 = P["box"]
+    rows, cols, cell = P["rows"], P["cols"], P["cell"]
+    bbox = (104.0, -9.5, 130.0, 5.5)
+    # the raster covers the whole card, not just the box the map is fitted to: the edges of the
+    # 400x240 view, turned back into degrees, then out to whole cells (clamped to the data's box)
+    to_px, ppd = project(bbox)
+    (ax0, ay0), (ax1, ay1) = to_px(bbox[0], bbox[3]), to_px(bbox[2], bbox[1])
+    kxs, kys = (ax1 - ax0) / (bbox[2] - bbox[0]), (ay1 - ay0) / (bbox[3] - bbox[1])
+    v_lon0, v_lon1 = bbox[0] - ax0 / kxs, bbox[0] + (W - ax0) / kxs
+    v_lat1, v_lat0 = bbox[3] + ay0 / kys, bbox[3] - (H - ay0) / kys
+    c0 = max(0, math.floor((v_lon0 - lon0) / cell)); c1 = min(cols, math.ceil((v_lon1 - lon0) / cell))
+    r0 = max(0, math.floor((lat1 - v_lat1) / cell)); r1 = min(rows, math.ceil((lat1 - v_lat0) / cell))
+    w, h = c1 - c0, r1 - r0
+    months = P["months"]
+    want = [m for m in (f"{y}-12" for y in range(2019, 2026)) if m in months]
+    if months[-1] not in want:
+        want.append(months[-1])
+    assert len(want) >= 6, f"too few frames: {want}"
+    pal = [(0, 0, 0), (0x4A, 0x2C, 0x12), (0x6E, 0x3D, 0x11), (0x96, 0x52, 0x10),
+           (0xC0, 0x6D, 0x16), (0xE3, 0x94, 0x31), (0xF8, 0xC7, 0x66)]
+    alpha = [0, 150, 200, 235, 255, 255, 255]
+
+    def decode(s: str) -> bytearray:
+        b, out, i = base64.b64decode(s), bytearray(b"\xff" * (rows * cols)), 0
+        for k in range(0, len(b) - 1, 2):
+            run = b[k + 1]
+            out[i:min(rows * cols, i + run)] = bytes([b[k]]) * max(0, min(run, rows * cols - i))
+            i += run
+        return out
+
+    x0, y0 = to_px(lon0 + c0 * cell, lat1 - r0 * cell)
+    x1, y1 = to_px(lon0 + c1 * cell, lat1 - r1 * cell)
+    imgs = []
+    n = len(want)
+    for k, m in enumerate(want):
+        a = decode(P["frames"][months.index(m)])
+        idx = bytes((v if 1 <= v <= 6 else 0) for r in range(r0, r1) for v in a[r * cols + c0:r * cols + c1])
+        uri = base64.b64encode(_png_indexed(w, h, idx, pal, alpha)).decode()
+        last = " last" if k == n - 1 else ""
+        imgs.append(f'<image class="f{last}" style="animation-delay:{k - n}s" x="{x0:.1f}" y="{y0:.1f}" '
+                    f'width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" preserveAspectRatio="none" '
+                    f'href="data:image/png;base64,{uri}"/>')
+
+    def ring_d(flat: list[float]) -> str:
+        pts = [to_px(flat[i], flat[i + 1]) for i in range(0, len(flat) - 1, 2)]
+        if len(pts) < 3:
+            return ""
+        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        if max(xs) < -5 or min(xs) > W + 5 or max(ys) < -5 or min(ys) > H + 5:
+            return ""
+        if max(max(xs) - min(xs), max(ys) - min(ys)) < 0.6:
+            return ""
+        return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + "Z"
+    coast = "".join(ring_d(r) for r in P["outline"])
+    nb = "".join(ring_d(r) for r in P["neighbours"])
+
+    marks = []
+    for mk in Hd["markers"]:
+        x, y = to_px(mk["lon"], mk["lat"])
+        if not (0 <= x <= W and 0 <= y <= H):
+            continue
+        rad = 0.9 + 0.045 * math.sqrt(mk["mw"])
+        if mk["kind"] == "park":
+            marks.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad + 1.2:.1f}" fill="none" stroke="#F8C766" stroke-width="1.1"/>')
+        else:
+            marks.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="#EDE6D8" fill-opacity="0.85"/>')
+
+    loop = n
+    css = f"""/* The electric-car study's opening map (energy-transition/web/public/data/hero.json): tropospheric
+   NO2 from TROPOMI on Sentinel-5P, twelve-month windows ending {", ".join(want)}, one a second, in the
+   page's six colour classes. Dots: coal plants; open circles: nickel parks; size by capacity (the
+   page's register). A satellite measurement; nothing modelled is drawn. */
+.f {{ opacity: 0; animation: nf {loop}s linear infinite; }}
+@keyframes nf {{ 0% {{ opacity: 0; }} 3% {{ opacity: 1; }} {100 / n:.1f}% {{ opacity: 1; }} {100 / n + 3:.1f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}
+@media (prefers-reduced-motion: reduce) {{ .f {{ animation: none; }} .f.last {{ opacity: 1; }} }}"""
+
+    return f"""<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<style type="text/css">/* <![CDATA[ */
+{css}
+/* ]]> */</style>
+<rect width="{W}" height="{H}" fill="#0B0D0D"/>
+<path d="{nb}" fill="#121514" stroke="#3A403D" stroke-width="0.4"/>
+<path d="{coast}" fill="#151918"/>
+{"".join(imgs)}
+<path d="{coast}" fill="none" stroke="#7D857F" stroke-width="0.45" stroke-opacity="0.6"/>
+<g>{"".join(marks)}</g>
+</svg>
+"""
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tol-px", type=float, default=0.45,
                     help="simplification tolerance in tile pixels (400x240)")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--only", default="", help="comma-separated tile names, e.g. fire,electric-car")
     a = ap.parse_args()
 
-    made = {"nightlights.svg": build_nightlights(a.tol_px),
-            "poverty.svg": build_poverty(a.tol_px)}
+    builders = {"nightlights.svg": build_nightlights, "poverty.svg": build_poverty,
+                "fire.svg": build_fire, "electric-car.svg": build_electric_car}
+    only = {f"{x.strip()}.svg" for x in a.only.split(",") if x.strip()}
+    made = {name: fn(a.tol_px) for name, fn in builders.items() if not only or name in only}
 
     rc = 0
     for name, svg in made.items():

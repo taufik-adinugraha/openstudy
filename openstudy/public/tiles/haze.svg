@@ -16,7 +16,11 @@
 .r-ring { transform-box: fill-box; transform-origin: center;
         animation: hz-recv 3.6s ease-out infinite; }
 @keyframes hz-ember { 0%,100% { opacity: 0.5; } 50% { opacity: 0.95; } }
-@keyframes hz-run { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+/* Each path is a BACK-trajectory: it starts at the receptor and runs backwards in time to where the air
+   came from. The dashes therefore travel from the far end of the path INTO the receptor, the way the air
+   moved (corrected 19 November 2026: they had run outwards from the receptor, so smoke seemed to blow
+   from Sumatra towards Nusa Tenggara). */
+@keyframes hz-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1000; } }
 @keyframes hz-recv {
         0% { transform: scale(0.65); opacity: 0.95; }
         75%, 100% { transform: scale(2.2); opacity: 0; }
