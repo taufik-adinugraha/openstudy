@@ -66,6 +66,8 @@ const srcLabel = (x, inList = true) => {
   // cited at the article that carries it)
   if (reg) { const art = s.match(/\bArt\. (\d+)/); return art ? `${reg[1]}, Art. ${art[1]}` : reg[1]; }
   // an author list starts "Surname, Surname", "Surname & Surname" or "Surname et al."; an outlet is followed by a date
+  const two = s.match(/^([A-Z][\p{L}'’-]+ & [A-Z][\p{L}'’-]+) ((?:19|20)\d\d)\b/u);     // two authors are both named: "Vetrita & Cochrane 2020"
+  if (two) return inList && String(x.claim).includes(two[1]) ? "source" : `${two[1]} ${two[2]}`;
   const au = s.match(/^([A-Z][\p{L}'’-]+)(?:, [A-Z][\p{L}'’-]+| & [A-Z]| et al)/u);
   if (au && yr && s.indexOf(yr) < 90) { const lab = `${au[1]}${/[,&]| et al/.test(s.slice(0, s.indexOf(yr))) ? " et al." : ""} ${yr}`;
     return inList && String(x.claim).includes(au[1]) ? "source" : lab; }
@@ -73,8 +75,12 @@ const srcLabel = (x, inList = true) => {
 };
 // citations in the running story: "(NOAA Climate Prediction Center; Metro TV News)", each linked to its source
 const attr = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const CITE = (...xs) => { const ls = xs.filter(Boolean).map((x) => `<a class="cite" href="${attr(x.url)}" title="${attr(x.source)}">${attr(x.label ?? srcLabel(x, false))}</a>`);
+// (two reports from one outlet in the same brackets are told apart by their dates: "InfoPublik, 4 Sep 2026; InfoPublik, 2 Sep 2026")
+const CITE = (...xs) => { const ys = xs.filter(Boolean).map((x) => [x, x.label ?? srcLabel(x, false)]);
+  const dated = (x, lab) => { const d = String(x.source ?? "").match(/\b\d{1,2} [A-Z][a-z]{2} \d{4}\b/); return d && ys.filter(([, l]) => l === lab).length > 1 ? `${lab}, ${d[0]}` : lab; };
+  const ls = ys.map(([x, lab]) => `<a class="cite" href="${attr(x.url)}" title="${attr(x.source)}">${attr(dated(x, lab))}</a>`);
   return ls.length ? `(${ls.join("; ")})` : ""; };
+const FIRMS_GEO = { url: "https://www.earthdata.nasa.gov/news/blog/transitioning-from-suomi-npp-viirs-omps-what-firms-users-need-know", source: "NASA FIRMS team, 'Transitioning from Suomi NPP VIIRS & OMPS: What FIRMS Users Need to Know', NASA Earthdata blog, 27 October 2026", label: "NASA FIRMS team" };
 const FIRMS = { url: "https://firms.modaps.eosdis.nasa.gov/", source: "NASA FIRMS: fire detections from VIIRS on Suomi NPP", label: "NASA FIRMS" };
 const PRIMS = { url: PR.credit.url, source: PR.credit.name, label: "PRIMS, the agency's records" };
 const WARN = Object.entries(factsFor("warning").reduce((m, x) => { const y = String(x.as_of ?? "").slice(0, 4); (m[y] ??= []).push(x); return m; }, {}))
@@ -149,14 +155,17 @@ const PASSED = above15.length === 1 ? TOP.find((p) => p.name === above15[0]) : n
 const PER2 = PASSED && PASSED.s26 > PASSED.s15 ? Math.round((PASSED.s26 / PASSED.s15 - 1) * 100) : null;      // how many percent more
 
 // the facts from outside the study that say what the season did to daily life (none is about health; that case has its own page)
-const SCH = fact("schools_learning_from_home_2026"), COST = fact("worldbank_cost_of_2015_fires");
-const PTK = fact("pontianak_classrooms_back_28_sep_2026"), PKU = fact("pekanbaru_distance_learning_to_10_oct_2026"), PKY = fact("palangka_raya_distance_learning_to_21_oct_2026");
+const SCH = fact("schools_learning_from_home_2026"), SCH_SAID = fact("schools_press_conference_2_sep_2026"), COST = fact("worldbank_cost_of_2015_fires");
+const PTK = fact("pontianak_classrooms_back_28_sep_2026"), PKU = fact("pekanbaru_distance_learning_to_10_oct_2026"), PKY = fact("palangka_raya_classrooms_back_29_oct_2026");
 const COST_N = COST ? Math.round(COST.values.share_of_2015_gdp_pct) : null;
-const SCHOOLS_LINE = SCH ? `By ${said(SCH.as_of)}, ${int(SCH.values.schools)} schools had sent about ${SCH.values.pupils_million} million pupils home to learn because of the smoke.` : "";
 const SCHOOL_IN_WEEK = SCH && SCH.as_of >= wk("2026").from && SCH.as_of <= wk("2026").to;
+// the ministry's count is an early one, so the one-line version says when it was taken and how long classrooms stayed shut
+const PKY_DAY = PKY ? Number(PKY.as_of.slice(8, 10)) : 0;
+const SCH_EARLY = SCHOOL_IN_WEEK && PKY ? ` That count is from the season's worst week; some classrooms stayed shut until ${PKY_DAY <= 10 ? "early" : PKY_DAY <= 20 ? "mid" : "late"} ${MONTHS[Number(PKY.as_of.slice(5, 7)) - 1]}.` : "";
+const SCHOOLS_LINE = SCH ? `By ${said(SCH.as_of)}, ${int(SCH.values.schools)} schools had sent about ${SCH.values.pupils_million} million pupils home to learn because of the smoke.${SCH_EARLY}` : "";
 const WK_SHARE = SCH ? `about ${pcw(SCH.values.schools_west_kalimantan / SCH.values.schools)}` : "";
 const WEEKS_ON = PKY ? daysFrom(wk("2026").to, PKY.as_of) / 7 : null;
-const WEEKS_SAID = WEEKS_ON ? `${WEEKS_ON < Math.round(WEEKS_ON) ? "nearly" : "about"} ${word(Math.round(WEEKS_ON))} weeks` : "";
+const WEEKS_SAID = WEEKS_ON ? `${WEEKS_ON < Math.round(WEEKS_ON) ? "nearly " : WEEKS_ON > Math.round(WEEKS_ON) ? "about " : ""}${word(Math.round(WEEKS_ON))} weeks` : "";
 const PROV_LINE = PASSED
   ? [`Of the provinces that burned most, ${PASSED.name} passed its own 2015 count: ${int(PASSED.s26)} fire detections against ${int(PASSED.s15)}.`,
     PER2 ? `That's about ${PER2} percent more.` : "", SCH && PASSED.name === "West Kalimantan" ? `${cap(WK_SHARE)} of the schools sent home were there.` : ""].filter(Boolean).join(" ")
@@ -191,12 +200,12 @@ const RULERS = ENSO_OK ? `How strong was it? Strong on both of the usual rulers.
   + ` On NOAA's official index, which${RONI_SINCE ? ` since ${RONI_SINCE}` : ""} leaves out the warming of the whole tropical ocean, ${seasonSaid(JAS)} ${JAS.year}`
   + ` stood at ${plus(JAS.anom, 2)} °C: strong, but behind ${JAS.highest_before.year}'s ${plus(JAS.highest_before.anom, 2)} °C. So this page names the ruler every time.` : "";
 // the weeks and the exact values, dated, for the collapsed list under it: [sentence, the table it is read from]
-const HIGH_LATER = HIGH && AT_END && HIGH.weeks?.length && HIGH.weeks.every((w) => w > EW.fire_record_to) && HIGH.anom > AT_END.anom;
 const ENSO_LIST = ENSO_OK ? [
+  // one dated value only, the year's highest week: NOAA still revises its latest weeks, so the week at the fire record's end is not quoted
   [`On the traditional weekly index, Niño 3.4, the Pacific was more than ${degSaid(PREV.anom)} °C warmer than normal from ${partOf(ABOVE.week)} ${ABOVE.week.slice(0, 4)}`
-    + ` (${plus(AT_END.anom, 1)} °C in the week centred on ${noYear(AT_END.week)}, as NOAA's table stood on ${READ_ON}), past that index's previous high of`
+    + (HIGH?.weeks?.length ? ` and reached ${plus(HIGH.anom, 1)} °C in the week${HIGH.weeks.length > 1 ? "s" : ""} centred on ${daysSaidIn(HIGH.weeks)}` : "")
+    + ` (NOAA's table as it stood on ${READ_ON}), past that index's previous high of`
     + ` ${plus(PREV.anom, 1)} °C (the week centred on ${said(PREV.weeks[0])}).`, WEEKLY_CITE],
-  HIGH_LATER ? [`Its highest so far came after the fire record ends: ${plus(HIGH.anom, 1)} °C in the week${HIGH.weeks.length > 1 ? "s" : ""} centred on ${daysSaidIn(HIGH.weeks)}.`, WEEKLY_CITE] : null,
   [`On NOAA's relative index (RONI), as its table stood on ${READ_ON}, ${seasonSaid(JAS)} ${JAS.year} stood at ${plus(JAS.anom, 2)} °C, against`
     + ` ${plus(JAS.highest_before.anom, 2)} °C in ${seasonSaid(JAS)} ${JAS.highest_before.year}`
     + (LATEST?.highest_before && LATEST.season !== JAS.season
@@ -330,11 +339,10 @@ const peatPic = PIECES ? piecesOfLand({ n: PIECES, on: ON_PEAT, total: 100,
 const PEAT_COLS = PIECES ? `grid-template-columns:1fr ${PIECES - 1}fr` : "";
 const SMOULDER = fact("peat_smoulders_underground_weeks"), LAW = fact("peat_legal_definition"), WT = fact("peat_water_table_04m_rule");
 // each sentence of Part two cited to a source that carries it (the review of 6 November 2026, FI-2): what canals do to peat
-// (Dadap et al. 2021, and NASA quoting Mark Cochrane), how long underground fires last (NASA quoting Robert Field), and the
-// smoke from peat, which Nikonovas et al. 2020 repeat from Wooster et al. 2018 (cited as such)
+// (Dadap et al. 2021, and NASA quoting Mark Cochrane), how long underground fires last (NASA quoting Robert Field, with
+// Nikonovas et al. 2020 beside it for "weeks and even months"), and the smoke from peat (Wooster et al. 2018, who measured it)
 const DADAP = fact("canals_dry_peat_dadap_2021"), CANAL_WT = fact("nasa_canals_lowered_water_table"), UNDER = fact("nasa_underground_fires_until_rain");
 const WOOSTER = fact("peat_smoke_95pct_wooster_2018");
-const SMOKE_CITE = SMOULDER && { ...SMOULDER, label: WOOSTER ? `${srcLabel(SMOULDER, false)}, citing ${srcLabel(WOOSTER, false)}` : srcLabel(SMOULDER, false) };
 
 // ── 2026 against 2015 at the same dryness, by island (PR-2's units, reported beside its pass mark) ───────────────────
 const PU = R("PR-2")?.by_unit ?? {};
@@ -380,14 +388,15 @@ const dryN = SAME?.apart && dryRows.length >= 3 ? hbars(dryRows, { W: 360, lw: 4
 // in those seasons, and its test sets every later season against them
 const PR1_FIT = Object.keys(R("PR-1")?.value?.loyo_obs_over_exp_2012_2015 ?? {}).map(Number).filter(Number.isInteger).sort((a, b) => a - b);
 const PR1_YEARS = PR1_FIT.length ? `${PR1_FIT[0]} to ${PR1_FIT.at(-1)}` : "", PR1_AFTER = PR1_FIT.length ? PR1_FIT.at(-1) + 1 : null;
-const SALM = fact("restoration_cut_2019_fires_22pct"), BRGM = fact("brgm_dissolved_2025"), VET = fact("peat_fire_return_intervals"), TOO_WET = fact("peat_too_wet_underground"), LIVE_FROM = 2017, BPGMN = fact("bpgmn_head_sworn_in_2026");
-const PP57 = fact("pp57_2016_peat_bans"), INP5 = fact("inpres_5_2019_permit_halt"), PP71 = fact("pp71_2014_peat_bans");
+const SALM = fact("restoration_cut_2019_fires_22pct"), BRGM = fact("brgm_dissolved_2025"), VET = fact("peat_fire_return_intervals"), TOO_WET = fact("peat_too_wet_underground"), LIVE_FROM = 2017, BPGMN = fact("bpgmn_head_sworn_in_2026"), BPGMN_NEW = fact("bpgmn_decided_24_sep_2026");
+const PP57 = fact("pp57_2016_peat_bans"), INP5 = fact("inpres_5_2019_permit_halt"), INP10 = fact("inpres_10_2011_permit_postponement"), PP71 = fact("pp71_2014_peat_bans");
 // the rules on peat in the order they came (the review of 6 November 2026, FI-8): the 2014 bans on drying drains and on
-// burning, tightened in December 2016, and the 2019 halt on new permits; each year from its regulation's date
+// burning, tightened in December 2016, and the halt on new permits (a postponement since 2011, a halt since 2019); each year from its regulation's date
 const RULES_LINE = PP71 && PP57 && INP5 ? `Since peat holds so much of the fire, Indonesia set out after 2015 to keep it wet. A ${PP71.as_of.slice(0, 4)} rule already`
   + ` banned drains that dry peat and burning it. In ${said(PP57.as_of.slice(0, 7))} it was tightened: no new land may be opened on peat until it is zoned.`
-  + ` In ${INP5.as_of.slice(0, 4)} a presidential instruction halted new permits on mapped peat.` : "";
-const KLH57 = fact("klh_sealed_57_companies_2026");
+  + (INP10 ? ` A postponement of new permits on mapped peat, first ordered in ${INP10.as_of.slice(0, 4)}, was turned into a halt by a presidential instruction in ${INP5.as_of.slice(0, 4)}.`
+    : ` In ${INP5.as_of.slice(0, 4)} a presidential instruction halted new permits on mapped peat.`) : "";
+const KLH57 = fact("klh_sealed_57_companies_2026"), KLH_OP = fact("klh_sealed_sites_oil_palm_share_2026");
 const PAPUA_V = PR.villages?.by_province?.Papua;
 
 // ── can it be seen coming: the warnings of 2026 on a calendar, and the two pictures of the 1 July forecast ───────────
@@ -434,8 +443,8 @@ const CANAL_STORY = CANALS && APART && R("PP-3")?.status === "fail"
 // the production forest's extra fire, said in words in the story; the ranges by three peat maps go to the collapsed list
 const PROD_RANGES = PROD_PEAT ? `On state production forest's other soil, the fire detections came to about ${f(Math.min(...PM), 2)} to ${f(Math.max(...PM), 2)} of an even share, and on its peat to about ${f(Math.min(...PP), 1)} to ${f(Math.max(...PP), 1)} times an even share, by three peat maps.` : "";
 // the ministry's count of oil palm among the burned sites it sealed, beside the maps' count (FI-14): the two do not clash
-const KLH_PALM = KLH57?.values?.oil_palm_share_of_burned_sites_pct && palmUnder
-  ? `The environment ministry said that about ${KLH57.values.oil_palm_share_of_burned_sites_pct} percent of the burned sites it had sealed by ${said(KLH57.as_of)}, at ${KLH57.values.companies_sealed} companies, were oil palm.`
+const KLH_PALM = KLH57?.values?.oil_palm_share_of_burned_sites_pct && KLH57.values.as_of_said && palmUnder
+  ? `The environment ministry said that about ${KLH57.values.oil_palm_share_of_burned_sites_pct} percent of the burned sites it had sealed by ${KLH57.values.as_of_said}, at ${KLH57.values.companies_sealed} companies, were oil palm.`
     + ` That does not clash with the count here: the ministry counted the sealed sites of ${KLH57.values.companies_sealed} companies, and this study all the land the maps show as oil palm.` : "";
 const foundPic = FOUND ? hectares({ of: 10, on: FOUND.tens, aria: `Ten squares, each 10 percent of the land that burned in 2019. ${cap(word(FOUND.tens))} carry a dot: a fire mark close by.` }) : "";
 const canalsPic = CANALS ? meters([
@@ -450,7 +459,7 @@ const canalsPair = CANALS?.perKm ? oneSquareEach({ near: PER_NEAR, far: PER_FAR,
 const CANAL_SRC = "Sources: Global Fire Atlas; NASA FIRMS; Dadap et al. 2021; OpenStreetMap; PEATGRIDS.";   // a name, kept out of the word list's reach
 const PP_TODO = [!R("PP-2") ? "which satellite sees new fires first" : null, !R("PP-1") ? "whether a finer map of tomorrow's risk catches more fires" : null].filter(Boolean);
 // moved from Part four to the limits (the review of 6 November 2026, FI-4)
-const TWICE = "The satellites that mark fires pass only twice a day, in the early afternoon and the early morning. A weather satellite looks every ten minutes, but sees less."
+const TWICE = "The satellites that mark fires pass only twice a day, in the early afternoon and the early morning. A weather satellite looks every 10 to 15 minutes, but sees less: it is less sensitive to small fires."
   + (PP_TODO.length > 0 ? ` ${PP_TODO.length > 1 ? "Two tests are" : "One test is"} still to come: ${join(PP_TODO)}.` : "");
 // the seams in the 2026 record (FI-11), from seams.json (pipeline/revamp_seams.py): the near-real-time feed carries no
 // fire-type field; the dryness after June 2026 is Copernicus's intermediate stream; and one day with no detections at all,
@@ -545,7 +554,7 @@ const DATA = [
   [["AN-1", "AN-2", "AN-4a"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-seasonal", "Copernicus Emergency Management Service: seasonal fire danger forecasts", "The dryness forecast (Drought Code): re-forecasts to 2016, live forecasts after. CC BY 4.0."],
   [["AN-1", "AN-3", "AN-4a", "AN-4b", "PR-1", "PR-2", "PR-4", "PR-5", "G-J2"], "https://ewds.climate.copernicus.eu/datasets/cems-fire-historical-v1", "Copernicus Emergency Management Service: fire danger indices, historical", "How dry the ground was (Drought Code), and the Fire Weather Index the risk map is scored against. CC BY 4.0."],
   [["AN-3", "C-1", "G-J2", "G-J3"], "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels", "Copernicus Climate Change Service: ERA5", "Weather for the next-day fire-risk forecast, and the winds the smoke is traced on. Contains modified Copernicus Climate Change Service information."],
-  [["AN-3", "G-J2"], "https://www.chc.ucsb.edu/data/chirps3", "CHIRPS v3, Climate Hazards Center, UC Santa Barbara", "Daily rainfall."],
+  [["AN-3", "G-J2"], "https://www.chc.ucsb.edu/data/chirps3", "CHIRPS v3, Climate Hazards Center, UC Santa Barbara", "Daily rainfall. Public domain; credit asked under CC BY 4.0."],
   [["G-J3"], "https://ads.atmosphere.copernicus.eu/datasets/cams-global-fire-emissions-gfas", "Copernicus Atmosphere Monitoring Service: GFAS", "How high fire smoke rises, where it was measured. CC BY 4.0."],
   [["G-J4"], "https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4", "Copernicus Atmosphere Monitoring Service: EAC4 reanalysis", "Modelled fine dust for the cities with no open monitor. CC BY 4.0."],
   [["G-J4"], "https://data.gov.sg/", "Singapore National Environment Agency, through data.gov.sg", `Fine dust measured in Singapore. ${LIC["Singapore NEA"] ? "Singapore Open Data Licence v1.0." : ""}`],
@@ -555,11 +564,11 @@ const DATA = [
   [["PP-3", "PP-4b"], "https://doi.org/10.5281/zenodo.17669692", "Global Fire Atlas (Andela et al.), version of 8 April 2026", "Fire outlines and start points. CC BY 4.0."],
   [["PP-3", "PR-3"], "https://purl.stanford.edu/yj761xk5815", "Dadap et al. 2021: drainage canals in Southeast Asian peatlands", "Canals and roads, mapped from 2017 imagery. CC BY 3.0."],
   [["PP-3"], "https://www.openstreetmap.org/copyright", "OpenStreetMap", "Roads. © OpenStreetMap contributors, ODbL 1.0."],
-  [["PP-3", "PP-4a", "PP-4b", "PR-3", "PR-5", "TN-2", "G-J2"], "https://doi.org/10.5281/zenodo.12559239", "PEATGRIDS (Widyastuti et al. 2025)", "Where peat lies, and how thick. CC BY 4.0."],
+  [["PP-3", "PP-4a", "PP-4b", "PR-3", "PR-5", "TN-2", "G-J2"], "https://doi.org/10.5281/zenodo.12559239", "PEATGRIDS, version 1.0 (Widyastuti et al. 2024)", "Where peat lies, and how thick. CC BY 4.0."],
   [["PP-4a", "RE-G3"], "https://doi.org/10.5281/zenodo.4551243", "Gaveau et al. 2021: burned area of 2019 from Sentinel-2", "CC BY 4.0."],
   [["RE-G1", "TN-1"], "https://doi.org/10.5281/zenodo.19104282", "Gaveau, Descals and Salim 2026: burned area 2019 to 2024 from Sentinel-2", "CC BY 4.0."],
   [["RE-G2", "TN-1"], "https://doi.org/10.5067/MODIS/MCD64A1.061", "NASA MODIS burned area (MCD64A1, version 6.1)", "NASA open data."],
-  [["RE-G2", "TN-2"], "https://data-api.globalforestwatch.org/dataset/gfw_peatlands/v20230315", "Global Forest Watch peatland map (Miettinen et al. 2016; Gumbricht et al. 2017)", "CC BY 4.0."],
+  [["RE-G2", "TN-2"], "https://data-api.globalforestwatch.org/dataset/gfw_peatlands", "Global Forest Watch peatland map, version of 15 March 2023 (Miettinen et al. 2016; Gumbricht et al. 2017)", "CC BY 4.0."],
   [["RE-G3"], "https://landy.mapbiomas.id/en/about", "MapBiomas Indonesia: burned area, collection 2", "CC BY-SA 4.0; only figures from it are shown."],
   [["PR-3"], "https://doi.org/10.5067/MODIS/MCD12Q1.061", "NASA MODIS land cover (MCD12Q1, version 6.1)", "NASA open data."],
   [["PR-5"], "https://data.humdata.org/dataset/cod-ab-idn", "Indonesia's village boundaries (BPS, through OCHA's Humanitarian Data Exchange)", "CC BY-IGO."],
@@ -612,7 +621,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
     </header>
 
     <main id="content">
-      <SeasonHero title={QUESTION} lead={LEAD} credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries"
+      <SeasonHero title={QUESTION} lead={LEAD} credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries, © OpenStreetMap contributors"
         totals={{ y26: Y26, y15: Y15, window: WIN }} />
 
       <section class="hero">
@@ -639,10 +648,10 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
         {IMPACT && <p class="lede">In Indonesia's worst drought years, NASA wrote, peat fires have produced blankets of smoke for weeks on end, upending daily life for millions of people. 2026 was one of those years.
           {" "}<span class="srcin" set:html={CITE(IMPACT)}></span></p>}
         {SCH && <p>By {said(SCH.as_of)}, {int(SCH.values.schools)} schools in {SCH.values.provinces_said} provinces had sent about {SCH.values.pupils_million} million pupils home to learn. In West Kalimantan alone, it was {int(SCH.values.schools_west_kalimantan)} schools and {SCH.values.pupils_west_kalimantan_said} pupils.
-          “<span lang="id">Belajar di rumah bukan berarti libur</span>,” a director general at the education ministry, Gogot Suharwoto, told a press conference that day: learning at home doesn't mean a holiday. The government encouraged online lessons, printed modules to take home and, in some cases, teachers who visit.
-          {" "}<span class="srcin" set:html={CITE(SCH)}></span></p>}
-        {PTK && PKU && PKY && <p>How long did it last? It depended on the city. In Pontianak, primary and junior high schools could go back to their classrooms from {noYear(PTK.as_of)}. In Pekanbaru, distance learning for pupils up to junior high was extended to {noYear(PKU.as_of)}. In Palangka Raya, it was extended again, to {noYear(PKY.as_of)}.
-          That means lessons there were still away from the classroom {WEEKS_SAID} after the season's worst week.
+          {SCH_SAID && <Fragment>“<span lang="id">Belajar di rumah bukan berarti libur</span>,” a director general at the education ministry, Gogot Suharwoto, told a press conference on {noYear(SCH_SAID.as_of)}: learning at home doesn't mean a holiday. The government encouraged online lessons, printed modules to take home and, in some cases, teachers who visit.</Fragment>}
+          {" "}<span class="srcin" set:html={CITE(SCH, SCH_SAID)}></span></p>}
+        {PTK && PKU && PKY && <p>How long did it last? It depended on the city. In Pontianak, primary and junior high schools could go back to their classrooms from {noYear(PTK.as_of)}. In Pekanbaru, distance learning for pupils up to junior high was extended to {noYear(PKU.as_of)}. In Palangka Raya, pupils began to return to class, in part, only on {noYear(PKY.as_of)}, after nearly two months of lessons from home.
+          That is {WEEKS_SAID} after the season's worst week.
           {" "}<span class="srcin" set:html={CITE(PTK, PKU, PKY)}></span></p>}
         {COST && <p>Then there's the bill. The World Bank estimated that the 2015 fires cost Indonesia at least {COST.values.cost_idr_trillion} trillion rupiah, {COST.values.share_of_2015_gdp_pct} percent of that year's GDP. The Bank put it at more than twice the cost of rebuilding after the Aceh tsunami, and its estimate leaves out losses outside Indonesia.
           {" "}<span class="srcin" set:html={CITE(COST)}></span></p>}
@@ -671,7 +680,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
           <figcaption><span class="ptitle">Where 2026 burned, against 2015</span>
             <span class="pdeck">The six provinces with the most fire detections in 2026, each beside its own 2015.</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={provW} /></div><div class="cn"><Fragment set:html={provN} /></div></div>
-          <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP; province boundaries from geoBoundaries.</p>
+          <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP; province boundaries from geoBoundaries, © OpenStreetMap contributors.</p>
         </figure>
         <h3 class="mh" id="dry">Why was it so dry?</h3>
         {RAIN && <p>In early August, NASA reported, little or no rain fell over about {RAIN_PC} percent of Indonesia. <span class="srcin" set:html={CITE(RAIN)}></span></p>}
@@ -685,8 +694,8 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
 
         <!-- ───────────────── peat ───────────────── -->
         <header class="part" id="peat"><span class="part-n">Part two</span><h2>Why peat burns</h2></header>
-        <p class="pull">Much of the fire burns on peat, and dry peat can burn underground, out of sight, for weeks or even months.
-          {(SMOULDER || UNDER) && <span class="srcin" set:html={CITE(SMOULDER, UNDER)}></span>}</p>
+        <p class="pull">Much of the fire burns on peat, and dry peat can keep burning underground, out of sight, until the rains come{SMOULDER ? "; one paper puts it at weeks and even months" : ""}.
+          {(SMOULDER || UNDER) && <span class="srcin" set:html={CITE(UNDER, SMOULDER)}></span>}</p>
         <p>Peat is soil made of plant remains that only partly rotted and built up in swamps. {LAW && <span class="srcin" set:html={CITE(LAW)}></span>}</p>
         {PEAT_P1 && <p>{PEAT_P1}</p>}
         {PEAT_P2 && <p>{PEAT_P2}</p>}
@@ -701,7 +710,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
           <p class="psrc">Sources: NASA FIRMS; {word(PEAT_MAPS.length)} peat maps: the Forestry Ministry's peat units, Global Forest Watch and PEATGRIDS. The study's own count.</p>
         </figure>}
         {PEAT_MAPS.length >= 2 && <p>The ranges come from {word(PEAT_MAPS.length)} different peat maps, so no single map decides the answer.</p>}
-        <p>Normally, peat is too wet for fire to spread underground. {TOO_WET && <span class="srcin" set:html={CITE(TOO_WET)}></span>} But canals dug for logging and farming drain it and lower the water, and once it's dry it can burn out of sight. {(DADAP || CANAL_WT) && <span class="srcin" set:html={CITE(DADAP, CANAL_WT)}></span>}{SMOULDER ? ` One paper reports, from earlier measurements, that peatlands, ${SMOULDER.values.peatland_share_of_area_pct} percent of Sumatra and Kalimantan, are the source of most of the smoke in extreme fire episodes.` : ""} {SMOULDER && <span class="srcin" set:html={CITE(SMOKE_CITE)}></span>}</p>
+        <p>Normally, peat is too wet for fire to spread underground. {TOO_WET && <span class="srcin" set:html={CITE(TOO_WET)}></span>} But canals dug for logging and farming drain it and lower the water, and once it's dry it can burn out of sight. {(DADAP || CANAL_WT) && <span class="srcin" set:html={CITE(DADAP, CANAL_WT)}></span>}{WOOSTER ? ` By one estimate, ${WOOSTER.values.pm25_from_burning_peatlands_pct} percent of the fine particles released by the 2015 fires came from burning peatlands.` : ""} {WOOSTER && <span class="srcin" set:html={CITE(WOOSTER)}></span>}</p>
         {WT && <p>How far does the water have to drop? Since {String(WT.as_of).slice(0, 4)}, Indonesian law has counted planted peat as damaged once its water lies more than {WT.values.water_table_limit_m} metres below the surface: about knee deep. <span class="srcin" set:html={CITE(WT)}></span></p>}
         <details class="ev"><summary>More on peat, from the study and from outside it</summary>
           <ul class="facts">
@@ -790,7 +799,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
           <Fragment set:html={evenPic} />
         </figure>}
         {LAND_UNDER && <p>{LAND_UNDER} {consUnder ? "Conservation and protection forest is kept for nature and for water." : ""} {LAND_EXPECTED}</p>}
-        {KLH_PALM && <p>{KLH_PALM} <span class="srcin" set:html={CITE(KLH57)}></span></p>}
+        {KLH_PALM && <p>{KLH_PALM} <span class="srcin" set:html={CITE(KLH_OP, KLH57)}></span></p>}
         {landW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Where the fire fell, by kind of land, 2012 to 2026</span>
             <span class="pdeck">Each kind of land: its share of the land in the study, then its share of the fire detections.</span></figcaption>
@@ -834,7 +843,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
         <!-- ───────────────── didn't they fix this ───────────────── -->
         <header class="part" id="stop"><span class="part-n">Part five</span><h2>Didn't they fix this after 2015?</h2></header>
         <p class="pull">{NOT_SO_FAR ? "Not fixed. " : ""}2026 had {mostLine}. {STOP}</p>
-        {RULES_LINE ? <p>{RULES_LINE} <span class="srcin" set:html={CITE(PP71, PP57, INP5)}></span></p>
+        {RULES_LINE ? <p>{RULES_LINE} <span class="srcin" set:html={CITE(PP71, PP57, INP10, INP5)}></span></p>
           : <p>Since peat holds so much of the fire, Indonesia set out after 2015 to keep it wet. <span class="srcin" set:html={CITE(PP57, INP5)}></span></p>}
         <p>From {builtYears[0]} to {lastBuilt}, the records of Indonesia's peat restoration agency hold {int(W.total)} works built to rewet peat, among them {int(K.deep_well)} deep wells and {int(K.canal_block)} canal blocks. Most went in during {join(peakYears)}: about {PEAK_PER_DAY} a day, for those {word(peakYears.length)} years. A canal block is a small dam that holds water in a drainage canal; a deep well brings water up to wet the peat and fight fires.
           {provWorks[0] ? ` ${provWorks[0].name} holds the most, about ${pcw(provWorks[0].n / W.total)}. Your own province's total is in the finder further down.` : ""} And {int(PR.villages.total)} villages{PAPUA_V ? ` (${int(PAPUA_V)} of them in Papua, outside this study)` : ""} joined a peat-care programme, to plan their land and watch for fire.
@@ -872,8 +881,8 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
         {PART(Q1, "PR-5") && <p>{PART(Q1, "PR-5")}</p>}
         {PART(Q1, "PR-1") && <p>{PR1_AFTER ? `A second test set the seasons since ${PR1_AFTER} against what the seasons before them would lead you to expect. ` : ""}{PART(Q1, "PR-1")}</p>}
         <p>Of the works whose condition was recorded, about {pcw((C.good ?? 0) / recorded)} were in good repair, and about {pcw((C.heavily_damaged ?? 0) / recorded)} badly damaged.
-          {BRGM && BPGMN ? ` The agency that built them ended its term in ${BRGM.values.term_ended_year}. On ${said(BPGMN.as_of)}, a new national peat and mangrove agency, BPGMN, got its head.` : ""}
-          {" "}<span class="srcin" set:html={CITE(PRIMS, BRGM, BPGMN)}></span></p>
+          {BRGM && BPGMN && BPGMN_NEW ? ` The agency that built them ended its term in ${BRGM.values.term_ended_year}. On ${said(BPGMN_NEW.as_of)} the President decided to set up a new national peat and mangrove agency, BPGMN, and on ${noYear(BPGMN.as_of)} it got its head.` : ""}
+          {" "}<span class="srcin" set:html={CITE(PRIMS, BRGM, BPGMN_NEW, BPGMN)}></span></p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">The works' condition, where it was recorded</span>
             <span class="pdeck">Each tile is one in {TILES} of the works with a recorded condition. For another {int(C.not_recorded)} works, none was recorded. Totals only, as the records hold them.</span></figcaption>
@@ -905,8 +914,8 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
           <p class="psrc">Source: NASA FIRMS, VIIRS on Suomi NPP, cleaned by the study.</p>
         </figure>
         <p>That means the fire of 2026 mostly came back to the places that burned worst before: squares about {CELL_KM} kilometres across.{VET && <Fragment> Patch by patch, it's less clear: one study of 2001 to 2018 found burned land burned nearly as often as other land. <span class="srcin" set:html={CITE(VET)}></span></Fragment>}</p>
-        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood. It put recovery at {HOSC.values.years_to_recover_min} years or more, by extrapolation, and centuries after repeated fire.
-          That means a forest that burned the year you were born would not be back before you turned {HOSC.values.years_to_recover_min}. <span class="srcin" set:html={CITE(HOSC)}></span></p>}
+        {HOSC && <p>From space, burned land soon looks green again. Other researchers have measured what that green is. Nine years after a single fire, one study found, regrowing peat swamp forest held only {HOSC.values.share_of_primary_pct_low} to {HOSC.values.share_of_primary_pct_high} percent of its original wood. By extrapolation, it put recovery at {HOSC.values.years_to_recover_min} years or more, and at centuries after repeated fire.
+          That means, on that estimate, a forest that burned the year you were born would not be back before you turned {HOSC.values.years_to_recover_min}. <span class="srcin" set:html={CITE(HOSC)}></span></p>}
         {REB && <p>And burned land does burn again. Of the land that burned in Indonesia from 2019 to 2024, about {pcw(REB_SHARE)} burned more than once. <span class="srcin" set:html={CITE(REB)}></span></p>}
         {reburnPic && <figure class="pfig viz">
           <figcaption><span class="ptitle">About {Math.round(REB_SHARE * 100)} percent of the land that burned, burned more than once</span>
@@ -949,7 +958,7 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
         <ul class="limits">
           <li>Who lit any fire. Satellites show where land burned and when, not who burned it.</li>
           <li>Fires under thick cloud or smoke, and peat burning underground, can be missed; so can small fires.</li>
-          <li>{TWICE}</li>
+          <li>{TWICE} <a class="cite" href={FIRMS_GEO.url} title={FIRMS_GEO.source}>{FIRMS_GEO.label}</a></li>
           <li>The 2026 season is counted to {said(S.as_of)}.</li>
           {SEAM_FEED && <li>{SEAM_FEED}</li>}
           {SEAM_DRY && <li>{SEAM_DRY}</li>}
@@ -996,8 +1005,8 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
           <li><a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a><span class="st">Fire detections: VIIRS on Suomi NPP at 375 m, standard and near-real-time. NASA open data.</span></li>
           <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="st">Volcano locations, used to take fixed heat sources out of the fire record. © OpenStreetMap contributors, ODbL 1.0.</span></li>
           <li><a href="https://www.cpc.ncep.noaa.gov/data/indices/">NOAA Climate Prediction Center</a><span class="st">Weekly El Niño index (Niño 3.4, OISST) and the relative index (RONI){READ_ON ? `, as the tables stood on ${READ_ON}` : ""}; and the ocean indices of the risk forecast. US public domain.</span></li>
-          <li><a href={PR.credit.url}>{PR.credit.name}</a><span class="st">Rewetting works and peat-care villages, read {said(PR.retrieved)}. Totals only; non-commercial use only, under its <a href={PR.credit.terms}>data policy</a>.</span></li>
-          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Province boundaries (gbOpen ADM1). CC BY 4.0.</span></li>
+          <li><a href={PR.credit.url}>{PR.credit.name}</a><span class="st">Rewetting works and peat-care villages, counted by this study from the agency's public map layers as they stood on {said(PR.retrieved)}. Totals only; non-commercial use only, under its <a href={PR.credit.terms}>data policy</a>.</span></li>
+          <li><a href="https://www.geoboundaries.org/">geoBoundaries</a><span class="st">Province boundaries (gbOpen ADM1, Indonesia), from OpenStreetMap. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL 1.0.</span></li>
         </ul>
         {DATA_SHOWN.length > 0 && <h3 class="srch">Data behind the checks</h3>}
         {DATA_SHOWN.length > 0 && <ul class="srclist">

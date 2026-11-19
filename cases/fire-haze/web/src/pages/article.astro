@@ -148,9 +148,9 @@ const WEEKLY_LINE = (() => {
   const laterSaid = later ? (later.every((x) => x.slice(5, 7) === later[0].slice(5, 7))
     ? `${join(later.map((x) => String(Number(x.slice(8, 10)))))} ${MONTHS[Number(later[0].slice(5, 7)) - 1]}` : join(later.map(noYear))) : "";
   return `On the traditional weekly index, Niño 3.4 ${CITE("noaa_weekly")}, the Pacific was more than ${f(p.anom, Number.isInteger(p.anom) ? 0 : 1)} °C warmer than normal`
-    + ` from ${part(a.week)} (${deg(z.anom)} in the week centred on ${noYear(z.week)}, as NOAA's table stood on ${said(E.read_on)}), past that index's`
-    + ` previous high of ${deg(p.anom)} (the week centred on ${said(p.weeks[0])}).`
-    + (later ? ` Its highest reading so far, ${deg(top.anom)}, came in the week${later.length > 1 ? "s" : ""} centred on ${laterSaid}, after this record ends.` : "");
+    + ` from ${part(a.week)}${later ? ` and reached ${deg(top.anom)} in the week${later.length > 1 ? "s" : ""} centred on ${laterSaid}, after this record ends` : ""}`
+    + ` (NOAA's table as it stood on ${said(E.read_on)}), past that index's`
+    + ` previous high of ${deg(p.anom)} (the week centred on ${said(p.weeks[0])}).`;
 })();
 const RELATIVE_LINE = (() => {
   const r = E?.relative, a = r?.story_season, b = r?.latest_season;
@@ -671,15 +671,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__said), ...__
             <tr><th scope="row">Fixed heat sources</th><td>Volcano locations from OpenStreetMap, with a mask of persistent hot spots <Fragment set:html={CITE("osm")} /></td><td>ODbL 1.0</td><td>Cleaning the fire record</td></tr>
             <tr><th scope="row">Dryness</th><td>The Drought Code from the Copernicus fire danger indices, built on ERA5{SM?.dryness ? `: the consolidated record to ${said(SM.dryness.consolidated_to)}, the intermediate stream from ${said(SM.dryness.intermediate_from)}` : ""} <Fragment set:html={CITE("cems_historical", "vitolo2020", "era5")} /></td><td>CC BY 4.0</td><td>Seen coming; can they be stopped</td></tr>
             <tr><th scope="row">Dryness forecasts</th><td>Copernicus seasonal fire danger forecasts: re-forecasts to 2016, live forecasts after <Fragment set:html={CITE("cems_seasonal")} /></td><td>CC BY 4.0</td><td>Seen coming</td></tr>
-            <tr><th scope="row">Rain</th><td>CHIRPS v3, Climate Hazards Center <Fragment set:html={CITE("chirps3")} /></td><td>Public domain</td><td>Signals within a season</td></tr>
-            <tr><th scope="row">El Niño and the Indian Ocean</th><td>NOAA's weekly Niño 3.4 and relative index (RONI){E?.read_on ? `, as the tables stood on ${said(E.read_on)}` : ""}; the Australian Bureau of Meteorology's weekly Indian Ocean Dipole <Fragment set:html={CITE("noaa_weekly", "noaa_roni")} /></td><td>US public domain; cited</td><td>Seen coming (reported, not decisive)</td></tr>
+            <tr><th scope="row">Rain</th><td>CHIRPS v3, Climate Hazards Center <Fragment set:html={CITE("chirps3")} /></td><td>Public domain (credit asked under CC BY 4.0)</td><td>Signals within a season</td></tr>
+            <tr><th scope="row">El Niño and the Indian Ocean</th><td>NOAA's weekly Niño 3.4 and relative index (RONI){E?.read_on ? `, as the tables stood on ${said(E.read_on)}` : ""}; the Australian Bureau of Meteorology's weekly Indian Ocean Dipole <Fragment set:html={CITE("noaa_weekly", "noaa_roni", "bom_iod")} /></td><td>US public domain; the Bureau of Meteorology's terms (© Commonwealth of Australia)</td><td>Seen coming (reported, not decisive)</td></tr>
             <tr><th scope="row">Rewetting works and villages</th><td>{PR.credit.name}, read {said(PR.retrieved)} <Fragment set:html={CITE("prims")} /></td><td>Its data policy: use with a link to the custodian, no changes, non-commercial use only, no files handed out</td><td>Can they be stopped (totals only)</td></tr>
             <tr><th scope="row">Peat</th><td>PEATGRIDS; the Global Forest Watch peat map; the ministry's peat units <Fragment set:html={CITE("peatgrids", "gfw_peat", "sigap")} /></td><td>CC BY 4.0; ministry map images</td><td>Every peat check</td></tr>
             <tr><th scope="row">Canals and roads</th><td>The canal-and-road map of Southeast Asia's peatlands; OpenStreetMap roads <Fragment set:html={CITE("dadap2021", "osm")} /></td><td>CC BY 3.0; ODbL 1.0</td><td>Pinpointed; can they be stopped</td></tr>
             <tr><th scope="row">Burned area</th><td>Sentinel-2 maps of burned land in 2019 and in 2019 to 2024; NASA MCD64A1; MapBiomas Fire; the Global Fire Atlas <Fragment set:html={CITE("gaveau2021", "gaveau2026", "mcd64a1", "mapbiomas", "andela2019", "gfa")} /></td><td>CC BY 4.0; open; CC BY-SA (figures only)</td><td>Pinpointed; after the fire</td></tr>
-            <tr><th scope="row">Land</th><td>The Forestry Ministry's map service (SIGAP): state forest by function{MP.forest_estate ? `, ${said(MP.forest_estate)}` : ""}; customary forest; the moratorium map. Land cover: NASA MCD12Q1. Oil palm{MP.oil_palm ? `: maps of ${MP.oil_palm.map_year} and of ${MP.oil_palm.extent_from} to ${MP.oil_palm.extent_to}` : ""} <Fragment set:html={CITE("sigap", "mcd12q1", "descals2021", "descals2024")} /></td><td>Ministry map images (use reported to the ministry); NASA open data; CC BY 4.0</td><td>What land burns; matching for the works</td></tr>
-            <tr><th scope="row">Villages and provinces</th><td>Indonesia's village boundaries (BPS, through OCHA); province boundaries from geoBoundaries <Fragment set:html={CITE("codab", "geoboundaries")} /></td><td>CC BY-IGO; CC BY 4.0</td><td>Peat-care villages; province groups</td></tr>
-            <tr><th scope="row">The August 2026 tools</th><td>ERA5 weather; CAMS fire emissions and reanalysis; Singapore's NEA; OpenAQ; ESA WorldCover <Fragment set:html={CITE("era5", "cams", "nea", "openaq", "worldcover")} /></td><td>CC BY 4.0; Singapore Open Data Licence</td><td>Section 10</td></tr>
+            <tr><th scope="row">Land</th><td>The Forestry Ministry's map service (SIGAP): state forest by function{MP.forest_estate ? `, ${said(MP.forest_estate)}` : ""}; customary forest; the moratorium map. Land cover: NASA MCD12Q1. Oil palm{MP.oil_palm ? `: maps of ${MP.oil_palm.map_year} and of ${MP.oil_palm.extent_from} to ${MP.oil_palm.extent_to}` : ""} <Fragment set:html={CITE("sigap", "mcd12q1", "descals2021", "descals2024")} /></td><td>Ministry map images (use to be reported to the ministry by April 2027); NASA open data; CC BY 4.0</td><td>What land burns; matching for the works</td></tr>
+            <tr><th scope="row">Villages and provinces</th><td>Indonesia's village boundaries (BPS, through OCHA); province boundaries from geoBoundaries <Fragment set:html={CITE("codab", "geoboundaries")} /></td><td>CC BY-IGO; ODbL 1.0 (© OpenStreetMap contributors)</td><td>Peat-care villages; province groups</td></tr>
+            <tr><th scope="row">The August 2026 tools</th><td>ERA5 weather; CAMS fire emissions and reanalysis; Singapore's NEA; OpenAQ; ESA WorldCover; the Southern Oscillation Index from Queensland's Long Paddock <Fragment set:html={CITE("era5", "cams", "nea", "openaq", "worldcover", "longpaddock")} /></td><td>CC BY 4.0; Singapore Open Data Licence</td><td>Section 10</td></tr>
             <tr><th scope="row">Published figures</th><td>Laws, agencies' statements and studies, each quoted from a saved copy of its source</td><td>Cited</td><td>Context only: no check rests on them</td></tr>
           </tbody>
         </table></div>
@@ -912,6 +912,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__said), ...__
           <li>The rewetting records are the peat agency's own; works built by companies on their land are not in them.</li>
           <li>Without the permit files, state forest under permits cannot be told from state forest without them.</li>
           {MAPS_LINE && <li set:html={MAPS_LINE}></li>}
+          <li>Where a check uses PEATGRIDS, it is version 1.0 <Fragment set:html={CITE("peatgrids")} />; version 2.0.1, published in November 2024, maps a different peat extent and was not used.</li>
           <li>The recovery checks are set aside, so this study says nothing of its own about recovery.</li>
           <li>The fire-risk map and the smoke tracing of August 2026 cover a larger area and were not rebuilt for this study.</li>
         </ul>
