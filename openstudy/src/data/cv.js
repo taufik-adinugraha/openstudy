@@ -107,23 +107,34 @@ export const ERAS = [
     tone: "iris",
     label: "AI systems",
     years: "2024 – now",
-    span: [2024.95, 2026.75],
-    where: "Bati Labs",
+    span: [2024.95, 2026.89],
+    where: "Bati Labs · FMV",
     headline: "Systems that have to be right in front of the person deciding",
     body:
       "Advanced analytics and AI to lift merchant performance: a recommendation " +
       "engine, semantic search, and a diagnostic engine that pinpoints what is going " +
-      "wrong and says what to do about it. Internally, an MCP server for context " +
-      "engineering with dashboards over every process — now used directly by senior " +
-      "management and business staff to interrogate the company's own data by asking. " +
-      "And agentic environments where several agents cooperate to watch for problems " +
-      "and resolve them.\n\n" +
+      "wrong and says what to do about it, each tested A/B. Bati Clever holds customer " +
+      "conversations on WhatsApp for lenders, personalised at scale from one control " +
+      "plane. Internally, an MCP server for context engineering with dashboards over " +
+      "every process — now used directly by senior management and business staff to " +
+      "interrogate the company's own data by asking — and DevOS, a development platform " +
+      "where agents propose and engineers approve, with one shared context for every " +
+      "coding agent. And agentic environments where several agents cooperate to watch " +
+      "for problems and resolve them.\n\n" +
+      "Since June 2026, at FMV, the HPE Toolkit for the Ministry of Forestry (Kemenhut) " +
+      "and Palladium: the monthly export benchmark price, the Harga Patokan Ekspor, for " +
+      "17 forestry products, end to end. Scheduled feeds from SILK, BPS and UN Comtrade " +
+      "and the companies' own price forms come in; nine screening rules and a chained " +
+      "Törnqvist index turn them into a proposal in which every figure traces back to " +
+      "its transactions; analysts, reviewers and administrators approve, hold or return " +
+      "it; and BPS benchmarks, fairness tests across the price corridor and forecasts " +
+      "keep watch over it.\n\n" +
       "Alongside that, and still at the research stage: quantitative trading on the US " +
       "market. Machine-learning and deep-learning models are tried against one another " +
-      "inside a system that runs end to end on its own and retrains as new data arrives. " +
-      "It is labelled research here for the same reason everything else on this site " +
-      "carries its status — an automated system that has not been tested out of sample, " +
-      "forward, on money, is a hypothesis with good tooling, and calling it anything " +
+      "inside a system that runs end to end on its own and retrains as new data arrives, " +
+      "and it has been paper-traded. It is labelled research here for the same reason " +
+      "everything else on this site carries its status — a system tested forward on paper " +
+      "but never on money is a hypothesis with good tooling, and calling it anything " +
       "else would be the one claim on this page that could not be checked.",
   },
 ];
@@ -167,10 +178,16 @@ export const ROLES = [
     // he wanted gone.
     segments: [[2024.0, 2024.17], [2024.75, 2024.92]],
     worked: "~4 months of work",
-    note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
-  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure" },
-  { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
-  { era: "bati", org: "openstudy.id", url: "/", what: "Independent public-data studies", span: [2026.2, 2026.75], note: `${Word(LISTED.length)} public-data cases · checks written before the analyses ran`,
+    note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival (with OCR), live dashboard and a feed to national media the same afternoon" },
+  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "AI Expert & Lead Developer", span: [2024.95, 2026.89], note: "From December 2024 · batilabs.ai: recommendation engine, semantic search and a diagnostic engine for e-commerce merchants, tested A/B · Bati Clever: customer conversations on WhatsApp for lenders · DevOS: agents propose, engineers approve · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, paper-traded · AWS, GCP, Azure" },
+  // FMV from June 2026 (his SKALA tender CV of 19 November 2026; the hpe repository's first commit is 14 June 2026).
+  { era: "bati", org: "FMV", url: "https://wearefmv.id", what: "Solution Architect & Lead Developer", span: [2026.42, 2026.89], note: "From June 2026 · PT Fusi Multi Visi Indonesia · HPE Toolkit for the Ministry of Forestry (Kemenhut) and Palladium: the monthly Harga Patokan Ekspor (export benchmark price) for 17 forestry products · feeds from SILK, BPS and UN Comtrade, companies' price forms by token link · nine screening rules and a chained Törnqvist index, every figure traced to its transactions · analyst, reviewer and administrator roles · BPS benchmarks, corridor fairness tests, Holt-Winters, ARIMA and Prophet projections" },
+  { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.89], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated · Dakwah-Lens Learn (dakwah-lens.id/belajar): Qur'anic Arabic word by word, every ayah recited by a real imam" },
+  // Live on production since 29 September 2026 (the project's README: "all 21 lessons live on production since 29 Sep 2026").
+  { era: "bati", org: "Kiko & Teman", url: "https://kids.openstudy.id", what: "Learning games for primary pupils", span: [2026.74, 2026.89], note: "School handouts turned into voiced mini-games, plus a Montessori module · live since September 2026" },
+  // Badi: the personal-ai repository's first commit is 4 November 2026.
+  { era: "bati", org: "Badi", what: "Personal AI agent", span: [2026.84, 2026.89], note: "Self-hosted and always on, built on the Claude Agent SDK, on Telegram and the web: memory, schedules, email, calendar and spending, with approval before anything risky" },
+  { era: "bati", org: "openstudy.id", url: "/", what: "Independent public-data studies", span: [2026.2, 2026.89], note: `${Word(LISTED.length)} public-data cases · checks written before the analyses ran`,
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
     // written first, some of them failed, and every failure is published. On a
     // printed CV, read cold by somebody deciding whether to reply, "N failed" is a
@@ -232,7 +249,7 @@ export const CAPABILITIES = [
     name: "Statistics and machine learning",
     since: "physics",
     eras: ["physics", "telkom", "quickcount", "bati"],
-    note: "Statistical analysis and machine-learning methods from the physics work onward: forecasting, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real — including deep-learning models on financial time series, in a research system that retrains as new data arrives and is judged out of sample or not at all.",
+    note: "Statistical analysis and machine-learning methods from the physics work onward: forecasting (Holt-Winters, ARIMA, Prophet), a chained Törnqvist price index with screening rules for a ministry's export benchmark prices, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real — including deep-learning models on financial time series, in a research system that retrains as new data arrives and is judged out of sample or not at all.",
   },
   {
     name: "Computer vision",
@@ -250,7 +267,7 @@ export const CAPABILITIES = [
     name: "Geospatial analysis",
     since: "telkom",
     eras: ["telkom", "quickcount", "bati"],
-    note: "Maps APIs for commercial prospecting; polling stations across an archipelago; and the case maps on this site.",
+    note: "Maps APIs for commercial prospecting; polling stations across an archipelago; and satellite imagery for this site's studies — Sentinel, VIIRS and Landsat for land subsidence, night lights, fires, air quality and forest loss.",
   },
   {
     name: "Real-time ingestion under deadline",
@@ -262,7 +279,7 @@ export const CAPABILITIES = [
     name: "Full-stack applications and dashboards",
     since: "telkom",
     eras: ["telkom", "quickcount", "bati"],
-    note: "Built end to end — ingestion, validation, API, interface — because the interesting problems are rarely only the model.",
+    note: "Built end to end — ingestion, validation, API, interface — because the interesting problems are rarely only the model: Next.js, React, TypeScript, Payload CMS and Astro in front; Python, FastAPI and Celery behind; PostgreSQL, ClickHouse, Redis, pgvector and Qdrant underneath.",
   },
   {
     name: "Data engineering and cloud",
@@ -274,7 +291,7 @@ export const CAPABILITIES = [
     name: "LLM systems, retrieval and agents",
     since: "telkom",
     eras: ["telkom", "bati"],
-    note: "Semantic search, a diagnostic engine, an MCP server for context engineering, and multi-agent environments that monitor and resolve.",
+    note: "Semantic search, a diagnostic engine, an MCP server for context engineering, and multi-agent environments that monitor and resolve; agents on the Claude Agent SDK that act on their own and ask before anything risky; hybrid search whose every citation is retrieved from a verified corpus, never generated.",
   },
 ];
 
