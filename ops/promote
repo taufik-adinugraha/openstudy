@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Production gets exactly what staging serves, with no rebuild.
+#
+#   ops/promote status      which tree staging and production serve, the last promotions, and
+#                           whether openstudy.id shows production or the holding page
+#   ops/promote promote     copy staging's live tree into a new production tree and switch to it
+#   ops/promote rollback    switch production back to the tree it served before
+#
+# Staging is dev.openstudy.id: nginx serves /srv/demo/web there, behind the login, and every
+# `ops/serve-static publish` goes there first (the owner, 19 November 2026: "let's have staging
+# env and prod, just make current dev as staging"). Production is /srv/demo/prod, a symlink to
+# /srv/demo/prod-<UTC time>, and it changes ONLY through this script. So what reaches
+# openstudy.id is always a tree that was first checked on staging, file for file.
+#
+# The copy is `cp -al`, as serve-static's own staging step does: hardlinks, so a promotion
+# takes well under a second and almost no disk, and a later publish to staging cannot change a
+# production file, because rsync replaces files instead of writing through them. The switch is
+# a rename(2) of the symlink, so there is no instant at which production is half a tree.
+# serve-static prunes only web-* trees; this script keeps the newest DEMO_KEEP_PROD prod-* trees
+# (3 by default) and never deletes the one production serves.
+#
+# Each promotion and rollback is one line in /srv/demo/promotions.log (outside every served
+# root): time, action, production tree, the staging tree it came from, and the server repo's
+# commit at that moment.
+#
+# openstudy.id itself is switched in nginx, not here: until the owner says launch, its server
+# block keeps serving the holding page, and production waits behind it.
+set -euo pipefail
+
+SRV="/srv/demo"
+STAGING="$SRV/web"
+PROD="$SRV/prod"
+LOG="$SRV/promotions.log"
+KEEP="${DEMO_KEEP_PROD:-3}"
+REPO="${DEMO_REPO:-$HOME/demo-lab}"
+NGINX_CONF="/etc/nginx/sites-enabled/demo-lab"
+
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+commit() { git -C "$REPO" log -1 --format=%h 2>/dev/null || echo "?"; }
+target() { [[ -L "$1" ]] && basename "$(readlink -f "$1")" || echo "none"; }
+
+switch_to() {   # tree: point production at it, atomically
+  sudo ln -sfn "$1" "$SRV/.prod.next"
+  sudo mv -Tf "$SRV/.prod.next" "$PROD"
+}
+
+cmd_status() {
+  echo "staging    (dev.openstudy.id) serves  $(target "$STAGING")"
+  echo "production (/srv/demo/prod)   serves  $(target "$PROD")"
+  if sudo grep -A 20 -E "server_name openstudy\.id" "$NGINX_CONF" | grep -q "root $SRV/prod;"; then
+    echo "openstudy.id                 serves  production"
+  else
+    echo "openstudy.id                 serves  the holding page (production waits behind it)"
+  fi
+  echo "production trees kept: $(ls -1d "$SRV"/prod-* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+  [[ -f "$LOG" ]] && { echo "last promotions:"; tail -n 5 "$LOG" | sed 's/^/  /'; }
+  return 0
+}
+
+cmd_promote() {
+  local src; src="$(readlink -f "$STAGING")"
+  [[ -d "$src" && -f "$src/index.html" ]] || { echo "REFUSING: staging has no complete tree ($src)" >&2; exit 1; }
+  local n; n=$(sudo find "$src" -maxdepth 1 -mindepth 1 | wc -l)
+  (( n >= 2 )) || { echo "REFUSING: staging's tree has $n entries" >&2; exit 1; }
+  if [[ -L "$PROD" && "$(readlink -f "$PROD")" != "$src" ]] \
+     && sudo diff -rq "$src" "$(readlink -f "$PROD")" >/dev/null 2>&1; then
+    echo "production already serves what staging serves ($(target "$PROD")); nothing to do"; return 0
+  fi
+  local dst="$SRV/prod-$(date -u +%Y%m%dT%H%M%SZ)"
+  sudo mkdir -p "$dst"
+  sudo cp -al "$src/." "$dst/"
+  sudo rm -rf "$dst/.well-known"          # staging's ACME challenges are staging's own
+  switch_to "$dst"
+  echo "$(now) promote  prod=$(basename "$dst") from=$(basename "$src") commit=$(commit)" | sudo tee -a "$LOG" >/dev/null
+  echo "production now serves $(basename "$dst") (from staging's $(basename "$src"))"
+  local live old; live="$(readlink -f "$PROD")"
+  while read -r old; do
+    [[ -n "$old" && "$old" != "$live" ]] || continue
+    sudo rm -rf "$old"
+  done < <(ls -1d "$SRV"/prod-* 2>/dev/null | sort | head -n -"$KEEP")
+}
+
+cmd_rollback() {
+  local live prev; live="$(readlink -f "$PROD" 2>/dev/null || true)"
+  prev="$(ls -1d "$SRV"/prod-* 2>/dev/null | sort | awk -v l="$live" '$0 == l {print p; exit} {p = $0}')"
+  [[ -n "$prev" ]] || { echo "REFUSING: no earlier production tree to go back to" >&2; exit 1; }
+  switch_to "$prev"
+  echo "$(now) rollback prod=$(basename "$prev") was=$(basename "$live") commit=$(commit)" | sudo tee -a "$LOG" >/dev/null
+  echo "production now serves $(basename "$prev") (was $(basename "$live"))"
+}
+
+case "${1:-status}" in
+  status)   cmd_status ;;
+  promote)  cmd_promote ;;
+  rollback) cmd_rollback ;;
+  *) echo "usage: ops/promote [status|promote|rollback]" >&2; exit 2 ;;
+esac
