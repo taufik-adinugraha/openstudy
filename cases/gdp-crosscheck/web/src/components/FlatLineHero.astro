@@ -1,9 +1,9 @@
 ---
-// The opening picture, "the flat line": Indonesia's yearly growth since 2001 drawn beside six neighbours'. Theirs swing;
+// The opening picture, "the flat line": Indonesia's yearly growth since 2001 drawn beside six other Asian economies'. Theirs swing;
 // Indonesia's barely moves after 2013. A bracket marks the run of quarterly first releases that stayed in one narrow
 // band. The lines are drawn at build time from the World Bank's series (series.json, pipeline/revamp_export.py) and
 // draw themselves in on load; under reduced motion they are simply there. Hovering a year, or arrowing through it,
-// reads all seven values; the chips under the chart pick out one neighbour.
+// reads all seven values; the chips under the chart pick out one of the others.
 import { scaleLinear } from "d3";
 import { f, int, word } from "../lib/fmt.js";
 const MINUS = "−";
@@ -61,7 +61,7 @@ function draw(W: number, H: number, narrow: boolean) {
     const tip = `${yr}\n` + vals.map((d) => `${d.n}: ${f(d.v as number, 1)}%`).join("\n");
     s += `<rect class="hit" x="${r1(x(yr) - step / 2)}" y="${m.t}" width="${r1(step)}" height="${r1(H - m.b - m.t)}" data-tip="${esc(tip)}"/>`;
   });
-  return `<svg class="chart fl-svg" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(`Yearly growth, ${years[0]} to ${years[years.length - 1]}: from ${calm[0]}, outside the pandemic years, Indonesia's line stays between ${f(rng.IDN.min, 1)}% and ${f(rng.IDN.max, 1)}% while its ${word(peers.length)} neighbours' lines swing between ${f(peerLo, 0)}% and ${f(peerHi, 0)}%. Arrow keys read each year.`)}">${s}</svg>`;
+  return `<svg class="chart fl-svg" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(`Yearly growth, ${years[0]} to ${years[years.length - 1]}: from ${calm[0]}, outside the pandemic years, Indonesia's line stays between ${f(rng.IDN.min, 1)}% and ${f(rng.IDN.max, 1)}% while the lines of ${word(peers.length)} other Asian economies swing between ${f(peerLo, 0)}% and ${f(peerHi, 0)}%. Arrow keys read each year.`)}">${s}</svg>`;
 }
 const wide = draw(1200, 470, false), narrow = draw(420, 400, true);
 ---
@@ -72,9 +72,9 @@ const wide = draw(1200, 470, false), narrow = draw(420, 400, true);
     <p class="fl-deck">{deck}</p>
   </div>
   <div class="fl-stage">
-    <div class="fl-legend" aria-hidden="true"><span><i class="k-idn"></i>Indonesia</span><span><i class="k-peer"></i>{word(peers.length)} neighbours</span><span><i class="k-band"></i>Indonesia's range since {calm[0]}</span></div>
+    <div class="fl-legend" aria-hidden="true"><span><i class="k-idn"></i>Indonesia</span><span><i class="k-peer"></i>{word(peers.length)} other Asian economies</span><span><i class="k-band"></i>Indonesia's range since {calm[0]}</span></div>
     <div class="chartbox"><div class="cw"><Fragment set:html={wide} /></div><div class="cn"><Fragment set:html={narrow} /></div></div>
-    <div class="fl-chips" role="group" aria-label="Pick out one neighbour">
+    <div class="fl-chips" role="group" aria-label="Pick out one economy">
       {peers.map((p) => <button type="button" data-iso={p.iso} aria-pressed="false">{nm(p)}</button>)}
     </div>
     <p class="fl-credit">{credit}</p>
