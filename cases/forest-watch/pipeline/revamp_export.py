@@ -17,7 +17,9 @@ Writes web/src/data/revamp/:
                     scored it), the conditional checks that have not run, and whether that code is unchanged
     series.json     chart series from the records and the inputs
     regencies.json  M-3 "your regency": old-growth forest in 2001, lost since, lost in 2021-2025, left, tree cover loss,
-                    the main driver and the fire share, for each of the 519 regencies
+                    the main driver and the fire share, for each of the 514 regencies and cities; the boundary file's
+                    five outlines that are not regencies or cities, apart; and the old-growth forest of 2001, what
+                    was lost and what was left, for Indonesia and each island group
     meta.json       the data windows, the honest explanations, the spec's dates and constants, the inputs' licences
 and web/public/data/ (fetched by the page only when the maps come into view):
     hero.json       M-5: old-growth loss per 0.05-degree cell, each year 2001-2025, in 16 log-spaced classes
@@ -431,12 +433,42 @@ def load_parquets(pattern: str) -> pd.DataFrame | None:
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 
 
+# geoBoundaries' 2020 regency file holds 519 outlines. Five are not regencies or cities: two lakes, two reservoirs and a
+# block the file names "Hutan" (forest). They stay in every sum (the checks were scored with them) and leave the finder
+# and the count of regencies and cities, which is 514.
+NOT_REGENCIES = {91: "Danau", 92: "Danau Toba", 124: "Hutan", 510: "Waduk Cirata", 511: "Wadung Kedungombo"}
+# Kepulauan Seribu's outline holds no point inside a province outline, so the join left it without one. It is a regency
+# of Jakarta.
+PROVINCE_OF = {159: ("Kepulauan Seribu", "Jakarta Special Capital Region")}
+
+
+def forest_totals(admin: pd.DataFrame) -> dict:
+    """Old-growth forest on the 2001 map, lost in 2001-2025 and left at the end of 2025, for Indonesia (every pixel
+    whose centre is in a province, inside a regency's outline or not) and for each island group."""
+    provs = rc.province_names()
+    og = admin[admin.og == 1]
+    isl = og.pid.map(lambda i: rc.island_of(provs[i - 1]) if 1 <= i <= len(provs) else None)
+    def tot(df):                                                    # noqa: E306
+        return {"forest_2001": round(float(df.ha.sum())), "lost": round(float(df[df.year > 0].ha.sum())),
+                "left_2025": round(float(df[df.year == 0].ha.sum()))}
+    out = {"Indonesia": tot(og)}
+    for k in rc.ISLANDS:
+        out[k] = tot(og[isl == k])
+    same(sum(float(og[isl == k].ha.sum()) for k in rc.ISLANDS), float(og.ha.sum()), 1e-9, "island forest totals against Indonesia's")
+    return out
+
+
 def regencies(admin: pd.DataFrame | None) -> dict | None:
     if admin is None:
         SKIPPED.append("regencies: no 30 m pass tables")
         return None
     meta = json.loads((REV / "regencies.json").read_text())
-    names = {u["rid"]: u for u in meta["units"]}
+    names = {u["rid"]: dict(u) for u in meta["units"]}
+    for rid, name in NOT_REGENCIES.items():
+        assert names[rid]["regency"] == name, (rid, names[rid]["regency"])
+    for rid, (name, province) in PROVINCE_OF.items():
+        assert names[rid]["regency"] == name and not names[rid]["province"], (rid, names[rid])
+        names[rid]["province"] = province
     a = admin[admin.rid > 0]
     og = a[a.og == 1]
     g = lambda df: df.groupby("rid").ha.sum()                       # noqa: E731
@@ -461,9 +493,11 @@ def regencies(admin: pd.DataFrame | None) -> dict | None:
     total_lost = float(og[og.year > 0].ha.sum())
     l1 = rec("L-1") or {}
     same(sum(l1.get("series_ha", {}).values()), float(admin[(admin.og == 1) & (admin.year > 0)].ha.sum()), 1e-6, "regency tables against L-1")
-    return {"units": [tidy(r, 4) for r in rows], "drivers": {str(k): v for k, v in rc.SIMS_CODES.items()},
+    return {"units": [tidy(r, 4) for r in rows if r["rid"] not in NOT_REGENCIES],
+            "other_outlines": [tidy(r, 4) for r in rows if r["rid"] in NOT_REGENCIES],
+            "drivers": {str(k): v for k, v in rc.SIMS_CODES.items()},
             "outside_regencies_lost": round(float(admin[(admin.rid == 0) & (admin.og == 1) & (admin.year > 0)].ha.sum())),
-            "national_lost": round(total_lost)}
+            "national_lost": round(total_lost), "forest": forest_totals(admin), "boundaries_year": 2020}
 
 
 # ── the maps (M-5, M-6) ─────────────────────────────────────────────────────────────────────────────────────────

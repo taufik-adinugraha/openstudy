@@ -27,7 +27,7 @@ import LossMap from "../components/LossMap.astro";
 import RegencyFinder from "../components/RegencyFinder.astro";
 import B50Calc from "../components/B50Calc.astro";
 import { builtISO, said } from "../lib/asof.js";
-import { f, int, word, Word, join, aboutFrac } from "../lib/fmt-page.js";
+import { f, int, word, Word, join } from "../lib/fmt-page.js";
 import { hbars, lines, columns, stacked, both, ranges, dumbbell, forest, hstack, scatter, steps } from "../lib/story-charts.js";
 import * as CL from "../lib/claims.js";
 import { OSM, BPS_PUBS, lic } from "../lib/credits.js";
@@ -79,7 +79,6 @@ const JAK = V("jakarta_area", "jakarta_km2") != null ? Math.round(V("jakarta_are
 // MapBiomas asks to be cited with the collection, the day its files were read and where from; both come from the run's record
 const MBI = (MT.inputs ?? []).find((i) => /^MapBiomas/.test(i.dataset ?? "")) ?? null;
 const xJak = (y) => at(OG, y) / JAK;
-const BELOW = 1 - og25 / ogPeak;
 const L1 = MS["L-1"] ?? null, L2 = MS["L-2"] ?? null, C31 = MS["C3-1"] ?? null, KF1 = MS["KF-1"] ?? null;
 const L3 = N["L-3"] ?? null, C32 = N["C3-2"] ?? null, KF3A = N["KF-3a"] ?? null, KF3B = N["KF-3b"] ?? null, KF4 = N["KF-4"] ?? null;
 const P1 = N["P-1"] ?? null, C72 = N["C7-2"] ?? null, L4 = N["L-4"] ?? null, L5 = N["L-5"] ?? null;
@@ -100,17 +99,32 @@ const AMDS = MT.spec?.amendments ?? [];
 const AMD_SAME = AMDS.filter((a) => a.date === MT.spec?.written), AMD_LATER = AMDS.filter((a) => a.date !== MT.spec?.written);
 const P1_AMD = PD?.amendment ? AMD_LATER[AMD_LATER.length - 1] ?? null : null;
 const B50_FIG = F("esdm_b50_2026") ? ym(F("esdm_b50_2026").as_of) : "";
-const P1_HEAD = !P1 ? "" : P1_FITS ? `On our arithmetic, a full year of B50 fits on today's planted area, with exports near recent levels.`
+const P1_HEAD = !P1 ? "" : P1_FITS ? `On our arithmetic, a full year of B50 fits on today's planted area, once every palm already planted is bearing.`
   : P1_NEEDS ? `On our arithmetic, a full year of B50 needs new land or lower exports.` : `On our arithmetic, whether a full year of B50 fits depends on yields.`;
 
 // ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
+// five years against five, the windows the east test was set on: a comparison that does not lean on one peak year
+const sumOG = (a, b) => YRS.reduce((t, y, i) => (y >= a && y <= b ? t + OG[i] : t), 0);
+const FIVE_A = L3?.mark?.after ?? [LAST - 4, LAST], FIVE_B = L3?.mark?.before ?? [LAST - 14, LAST - 10];
+const og5a = sumOG(...FIVE_A), og5b = sumOG(...FIVE_B), FIVE_LESS = 1 - og5a / og5b;
+// the years since the low, and whether each one was above it
+const SINCE = YRS.filter((y) => y > LOW.y).map((y) => ({ y, v: at(OG, y) }));
+const HIGHER_SINCE = SINCE.length > 1 && SINCE.every((d) => d.v > LOW.v);
+const LAST3 = SINCE.slice(-3);
+// the old-growth forest of 2001, what was lost and what is left, for Indonesia and each island group (regencies.json)
+const FT = RG?.forest ?? null, FI = FT?.Indonesia ?? null;
+const lostOf = (k) => (FT?.[k] ? FT[k].lost / FT[k].forest_2001 : null);
+const pcl = (v) => pc(v, v < 0.1 ? 1 : 0);
+const islSum = (k, [a, b]) => YRS.reduce((t, y, i) => (y >= a && y <= b ? t + (SR.by_island_ha?.[k]?.[i] ?? 0) : t), 0);
 const STANDFIRST = [
   `Yes. In ${LAST} Indonesia lost about ${kha(og25)} hectares of old-growth forest: one football pitch every ${f(secsPerPitch(LAST), 0)} seconds, or about ${f(xJak(LAST), 1)} times the area of Jakarta.`,
-  `That is ${pc(BELOW, 0)} less than at the ${PEAK} peak, but the loss has been rising again since its ${LOW.y} low.`,
+  `In the five years ${span(...FIVE_A)} it lost ${pc(FIVE_LESS, 0)} less than in ${span(...FIVE_B)}${HIGHER_SINCE ? `, but after a low of about ${kha(LOW.v)} hectares in ${LOW.y} the loss has been higher every year since` : ""}.`,
 ].join(" ");
 const east21 = L3?.value?.share_2021_2025;
-const f1Rose = F1U.filter((k) => F1[k].status === "Clearing rose").map((k) => F1[k].unit);
+const f1RoseIds = F1U.filter((k) => F1[k].status === "Clearing rose");
+const f1Rose = f1RoseIds.map((k) => F1[k].unit);
 const f1NoneIds = F1U.filter((k) => F1[k].status === "No measurable change");
+const f1OgUp = f1NoneIds.filter((k) => CL.f1OldGrowthUp(F1[k], F1._mark)).map((k) => F1[k].unit);
 const kf1Since = KF1 ? YRS.filter((y) => y >= 2021).map((y) => KF1.national[String(y)]?.fire_share).filter((v) => v != null) : [];
 const kf1Range = kf1Since.length ? `${f(Math.min(...kf1Since) * 100, 0)}–${f(Math.max(...kf1Since) * 100, 0)}%` : "";
 // the year fire killed the most old-growth forest, from KF-1's own series
@@ -127,25 +141,38 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const provOf = (reg) => RG?.units.find((u) => u.regency === reg)?.province ?? "";
 const byProvince = (ids) => { const g = new Map(); for (const id of ids) { const p = provOf(s1(id)?.regencies?.[0]); g.set(p, [...(g.get(p) ?? []), F1[id].unit]); }
   return join([...g.entries()].map(([p, us]) => `${p} (${us.join("; ")})`)); };
+// The food estates, said once for the short answers, the chapter's opening and the close. Two findings, kept apart:
+// what happened to tree cover loss, and what happened to rice output. The records cannot join them, and the page's own
+// facts say why: existing rice land was improved in the same years, and the new fields were still being planted.
+const RICE_WHERE = F3.merauke?.status === "Rose" && F("merauke_swamp") && F("merauke_fields")
+  ? `The records cannot tell where the extra rice was grown: a program on ${int(V("merauke_swamp", "ha"))} ha of existing rice land finished in ${String(F("merauke_swamp").as_of).slice(0, 4)}, and new fields were still being planted in ${ym(F("merauke_fields").as_of)}.` : "";
+const FOOD_ROSE = f1RoseIds.map((k) => CL.f1Short(F1[k], s1(k))).join(" ");
+const FOOD_RICE = F3.merauke?.status === "Rose" ? `${CL.f3Short(F3.merauke, s3("merauke"))} ${RICE_WHERE}`.trim() : "";
+const FOOD_NONE = f1NoneIds.length ? `In ${byProvince(f1NoneIds)}, tree cover loss did not rise against the rest of the province.${f1OgUp.length ? ` In ${join(f1OgUp)}, old-growth forest loss alone ran above the rest of the province's trend.` : ""}` : "";
+const FOOD_SAID = [FOOD_ROSE, FOOD_RICE, FOOD_NONE].filter(Boolean).join(" ");
+// the same, shorter, for the closing paragraph
+const FOOD_CLOSE = [FOOD_ROSE, RICE_WHERE ? "Rice output there rose too, and the records cannot tell where the extra rice was grown." : "", f1NoneIds.length ? "In the other food-estate regencies, tree cover loss did not rise against the rest of the province." : ""].filter(Boolean).join(" ");
+// "exports near recent levels", said both ways the record holds it
+const P1_SPARE = P1 ? CL.p1Spare(P1) : "";
 const ANSWERS = [
-  L1 && { q: "How fast?", href: "#fast", a: `About ${kha(og25)} ha of old-growth forest in ${LAST}, far below the ${PEAK} peak, and rising again: ${CL.l1(L1).charAt(0).toLowerCase()}${CL.l1(L1).slice(1)}` },
-  L3 && { q: "Where?", href: "#where", a: `Still mostly Kalimantan and Sumatra. ${CL.l3(L3)}` },
+  L1 && { q: "How fast?", href: "#fast", a: `About ${kha(og25)} ha of old-growth forest in ${LAST}.${HIGHER_SINCE ? ` After a low in ${LOW.y} the loss has been higher every year since: ${join(LAST3.map((d) => kha(d.v)))} ha in ${LAST3[0].y}–${LAST}.` : ""} ${CL.l1(L1)} The five years ${span(...FIVE_A)} still lost ${pc(FIVE_LESS, 0)} less than ${span(...FIVE_B)}.` },
+  L3 && { q: "Where?", href: "#where", a: `Still mostly Kalimantan and Sumatra: ${pc(islSum("Kalimantan", FIVE_A) / og5a, 0)} and ${pc(islSum("Sumatra", FIVE_A) / og5a, 0)} of the loss in ${span(...FIVE_A)}. ${CL.l3(L3)}` },
   C31 && C32 && { q: "What causes it?", href: "#causes", a: `No single cause. ${CL.c31(C31)} ${CL.c32(C32)}` },
-  KF1 && KF3A && KF4 && { q: "Do fires clear the forest?", href: "#fire", a: `Both. In ${FIRE_PEAK}, after the ${FIRE_PEAK - 1} fires, fire caused ${pc(kf1Peak, 0)} of the old-growth loss; since 2021, ${kf1Range} a year. ${CL.kf3(KF3A, KF3B)} ${CL.kf4(KF4).replace(/\.$/, "")} the ${pc(KF4.mark.statement, 0)} an official said.` },
-  P1 && { q: "Will B50 need new land?", href: "#palm", a: P1_FITS ? `Not on our arithmetic for ${P1.year}: supply from today's planted area leaves ${f(-PV.b_trend.gap_t / 1e6, 1)} to ${f(-PV.a_flat.gap_t / 1e6, 1)} million tonnes of palm oil to spare, with exports near recent levels.`
+  KF1 && KF3A && KF4 && { q: "Do fires clear the forest, or follow the clearing?", href: "#fire", a: `Both, and far less than in ${FIRE_PEAK - 1}. Fire kills forest: in ${FIRE_PEAK}, after the ${FIRE_PEAK - 1} fires, it caused ${pc(kf1Peak, 0)} of the old-growth loss, and since 2021, ${kf1Range} a year.${F("fire_primary_share") ? " And most land that burns is not old-growth forest." : ""}${RARELY ? ` Forest killed by the 2015–16 fires was rarely planted with oil palm: ${pc(KF3A.burned_planted_share, 1)} of it by 2021.` : ` ${CL.kf3(KF3A, KF3B)}`} ${KF4.status === "Well below" ? `${CL.kf4Range(KF4)} of the land that burned in ${KF4.mark.burn_year} was plantation or farmland by ${KF4.mark.after_year}, depending on which land is counted: well below the ${pc(KF4.mark.statement, 0)} an official said.` : CL.kf4(KF4)}` },
+  P1 && { q: "Will B50 need new land?", href: "#palm", a: P1_FITS ? `Not on our arithmetic for ${P1.year}, which counts every palm already planted as bearing by then. ${P1_SPARE}`
     : P1_NEEDS ? `On our arithmetic, a full year of B50 needs new land or lower exports: a gap of ${f(PV.a_flat.gap_t / 1e6, 1)} to ${f(PV.b_trend.gap_t / 1e6, 1)} million tonnes of palm oil.` : CL.p1(P1) },
-  F1U.length && { q: "Did the food estates clear forest and grow food?", href: "#food", a: `${f1Rose.length ? `In ${join(f1Rose)}, clearing rose against the neighbours${F3.merauke?.status === "Rose" ? ", and so did rice output" : ""}.` : ""} ${f1NoneIds.length ? `In ${byProvince(f1NoneIds)}, no change beyond the neighbours' could be measured at regency scale.` : ""}`.trim() },
-  C72 && { q: "Did the promises work?", href: "#promises", a: `${CL.c72(C72)} That is a change, not proof that the pledges worked.` },
+  F1U.length && { q: "Did the food estates clear forest and grow food?", href: "#food", a: FOOD_SAID },
+  C72 && { q: "Did the promises work?", href: "#promises", a: `${C72.status === "No longer follows the price" ? "It is not clear. " : ""}${CL.c72(C72)} That is a change, not proof that the pledges worked.` },
   L4 && L5 && { q: "Do satellites catch clearing as it happens?", href: "#alerts", a: `Partly. ${CL.l4(L4)} ${CL.l5(L5)}` },
 ].filter(Boolean);
-const GL_WHAT = `Eight questions about Indonesia's forest: how fast it is lost, where, why, fire, the oil palm and food programs, the promises, and the alerts. Answered from satellite records of ${FIRST} to ${LAST} (to ${ym(W.to)} for the alerts), with tests set down before they ran.`;
-const GL_WHY = "Old-growth forest is cleared once: whatever replaces it, plantation, mine, farm or scrub, stays for decades. The figures quoted in the arguments about palm oil, nickel, food estates and haze differ mostly by what they count, and this page shows which is which.";
+const GL_WHAT = `Eight questions about Indonesia's forest: how fast it is lost, where, why, fire, the oil palm and food programs, the promises, and the alerts. Answered from satellite records of ${FIRST} to ${LAST} (to ${ym(W.to)} for the alerts), with tests written down before they were calculated.`;
+const GL_WHY = "Indonesia blends palm oil into its diesel and has opened food estates to grow rice and other crops. Both programs, like nickel mining and the fires of dry years, are argued about with forest figures. Those figures differ mostly by what they count, and this page shows which is which. The finder gives the figures for your own regency or city.";
 const GL_USE = "Play the map of what was lost each year since " + FIRST + ", look up your regency, and try the B50 arithmetic with your own yield.";
 
 // ── the opening picture ────────────────────────────────────────────────────────────────────────────────────────
 const HERO_TITLE = `${f(TOTAL / 1e6, 1)} million hectares of old-growth forest lost in ${FIRST}–${LAST}, year by year`;
 const HERO_DECK = `Each glowing square is about 5.5 km across: the brighter, the more old-growth forest it lost that year. Earlier years' losses stay as a faint scar. Much of the damage of the ${PEAK - 1} fires shows in ${PEAK}, when the satellites could see it.`;
-const HERO_SUMMARY = `${LAST}: ${kha(og25)} ha of old-growth forest lost, ${pc(SR.east_share?.[YRS.indexOf(LAST)], 0)} of it in Sulawesi, Maluku and Papua. The peak was ${PEAK}, ${kha(ogPeak)} ha; the lowest year since then was ${LOW.y}, ${kha(LOW.v)} ha.`;
+const HERO_SUMMARY = `${LAST}: ${kha(og25)} ha of old-growth forest lost, ${pc(SR.east_share?.[YRS.indexOf(LAST)], 1)} of it in Sulawesi, Maluku and Papua. The peak was ${PEAK}, ${kha(ogPeak)} ha; the lowest year since then was ${LOW.y}, ${kha(LOW.v)} ha.`;
 const HERO_CREDIT = "Old-growth forest loss: Hansen/UMD/Google/USGS/NASA, Global Forest Change v1.13 (CC BY 4.0), inside the 2001 map of primary humid tropical forest (Turubanova et al. 2018, doi 10.1088/1748-9326/aacd1c; its makers state no licence; never shown itself), summed by this page in squares of 0.05°. Province outlines: geoBoundaries (Runfola et al. 2020), from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0).";
 const HERO_TOTALS = OG.map((v) => `${kha(v)} ha`);
 const ISLANDS = SR.islands ?? [];
@@ -156,10 +183,10 @@ const heroTable = table(`Old-growth forest lost each year, hectares, by island g
 // ── the KPI strip ──────────────────────────────────────────────────────────────────────────────────────────────
 const KPI = [
   { e: `Lost in ${LAST}`, b: kha(og25), s: "hectares of old-growth forest, by the University of Maryland's yearly map", href: "#fast" },
-  { e: "Said simply", b: `${f(secsPerPitch(LAST), 0)} s`, s: `seconds for each football pitch of old-growth forest lost in ${LAST}`, href: "#fast" },
-  L1 && { e: "Rising again", b: `+${pc(L1.value, 1)}`, s: "2023–2025 against 2020–2022, on average", href: "#fast" },
+  { e: "Said simply", b: `${f(secsPerPitch(LAST), 0)} s`, s: `for each football pitch of old-growth forest lost in ${LAST}`, href: "#fast" },
+  L1 && { e: `Above 2020–2022`, b: `+${pc(L1.value, 1)}`, s: `the yearly average of 2023–2025; the lowest year was ${LOW.y}`, href: "#fast" },
   L3 && { e: "The east's share", b: pc(east21, 1), s: `of the loss in ${span(...L3.mark.after)}; ${pc(L3.value.share_2011_2015, 1)} in ${span(...L3.mark.before)}`, href: "#where" },
-  { e: `Below the ${PEAK} peak`, b: pc(BELOW, 0), s: `less old-growth forest lost in ${LAST} than in ${PEAK}`, href: "#answer" },
+  { e: "Five years against five", b: pc(FIVE_LESS, 0), s: `less old-growth forest lost in ${span(...FIVE_A)} than in ${span(...FIVE_B)}`, href: "#answer" },
   L4 && { e: "Flagged by radar", b: pc(L4.value, 1), s: `of ${LAST}'s old-growth loss had an alert`, href: "#alerts" },
 ].filter(Boolean);
 const SECTIONS = [["fast", "How fast"], ["where", "Where"], ["causes", "Causes"], ["fire", "Fire"], ["palm", "Oil palm"], ["food", "Food estates"],
@@ -239,10 +266,10 @@ const ttmW = ttmRows.length ? both((a, o) => hbars(ttmRows, { ...o, W: o.narrow 
 const C32P = C32?.reported?.by_province ?? {};
 const NICK = C32?.mark?.nickel ?? [], COALP = C32?.mark?.coal ?? [];
 const c32Rows = [...NICK, ...COALP].filter((p) => C32P[p]).map((p) => ({ label: p, a: C32P[p].mean_2016_2020, b: C32P[p].mean_2021_2025, lab: `${f(C32P[p].R, 2)} times`,
-  tip: `${p} (${NICK.includes(p) ? "nickel" : "coal"} country)\nMining and energy cells, old-growth loss a year\n${span(...C32.mark.before)}: ${int(C32P[p].mean_2016_2020)} ha\n${span(...C32.mark.after)}: ${int(C32P[p].mean_2021_2025)} ha` }));
+  tip: `${p} (${NICK.includes(p) ? "nickel" : "coal"} country)\nMining and energy squares, old-growth loss a year\n${span(...C32.mark.before)}: ${int(C32P[p].mean_2016_2020)} ha\n${span(...C32.mark.after)}: ${int(C32P[p].mean_2021_2025)} ha` }));
 const c32W = c32Rows.length ? both((a, o) => dumbbell(c32Rows, { ...o, W: o.narrow ? 360 : 680, lw: o.narrow ? 150 : 170, clsA: "k-mute", clsB: "k-1", xfmt: (v) => int(v), xlab: "hectares a year",
-  aria: "Old-growth loss a year in mining and energy cells, by province, before and after: reported beside the check" }), null, {}, {}) : "";
-const c32Table = c32Rows.length ? table("Old-growth loss in the driver map's mining and energy cells, hectares a year", ["Province", "Group", span(...C32.mark.before), span(...C32.mark.after), "Ratio"],
+  aria: "Old-growth loss a year in mining and energy squares, by province, before and after" }), null, {}, {}) : "";
+const c32Table = c32Rows.length ? table("Old-growth loss in the driver map's mining and energy squares, hectares a year", ["Province", "Group", span(...C32.mark.before), span(...C32.mark.after), "Ratio"],
   [...[...NICK, ...COALP].filter((p) => C32P[p]).map((p) => [p, NICK.includes(p) ? "nickel" : "coal", int(C32P[p].mean_2016_2020), int(C32P[p].mean_2021_2025), f(C32P[p].R, 2)]),
    ["Nickel country", "", int(C32.value.nickel.mean_2016_2020), int(C32.value.nickel.mean_2021_2025), f(C32.value.nickel.R, 2)],
    ["Coal country", "", int(C32.value.coal.mean_2016_2020), int(C32.value.coal.mean_2021_2025), f(C32.value.coal.R, 2)]]) : "";
@@ -265,10 +292,12 @@ const kf3W = KF3A && KF3B ? both((a, o) => forest([
     aria: CL.kf3(KF3A, KF3B) }), null, {}, {}) : "";
 const KI = KF4?.reported?.by_island ?? {};
 const kf4Rows = KF4 ? [
-  { label: "All of Indonesia", lo: KF4.ci[0] * 100, hi: KF4.ci[1] * 100, cls: "k-1", lab: `${pc(KF4.value)} (${pc(KF4.ci[0])}–${pc(KF4.ci[1])})`, tip: `Natural land burned in ${KF4.mark.burn_year} that was plantation or farmland by ${KF4.mark.after_year}\n${pc(KF4.value)}, 95% interval ${pc(KF4.ci[0])} to ${pc(KF4.ci[1])}` },
+  { label: "Natural land (the test)", lo: KF4.ci[0] * 100, hi: KF4.ci[1] * 100, cls: "k-1", lab: `${pc(KF4.value)} (${pc(KF4.ci[0])}–${pc(KF4.ci[1])})`, tip: `Natural land burned in ${KF4.mark.burn_year} that was plantation or farmland by ${KF4.mark.after_year}\n${pc(KF4.value)}, 95% interval ${pc(KF4.ci[0])} to ${pc(KF4.ci[1])}` },
+  KF4.reported?.forest_in_2018 != null && { label: `Forest in ${KF4.mark.before_year}`, lo: KF4.reported.forest_in_2018 * 100, hi: KF4.reported.forest_in_2018 * 100, cls: "k-1", lab: pc(KF4.reported.forest_in_2018), tip: `Land that was forest in ${KF4.mark.before_year} and burned in ${KF4.mark.burn_year}\n${pc(KF4.reported.forest_in_2018)} was plantation or farmland by ${KF4.mark.after_year}` },
+  KF4.reported?.all_land_burned_2019 != null && { label: "All land that burned", lo: KF4.reported.all_land_burned_2019 * 100, hi: KF4.reported.all_land_burned_2019 * 100, cls: "k-1", lab: pc(KF4.reported.all_land_burned_2019), tip: `All land that burned in ${KF4.mark.burn_year}, counting land that was already farmed\n${pc(KF4.reported.all_land_burned_2019)} was plantation or farmland by ${KF4.mark.after_year}` },
   { label: "The statement, 2019", lo: KF4.mark.statement * 100, hi: KF4.mark.statement * 100, cls: "k-2", lab: pc(KF4.mark.statement, 0), tip: `BNPB's head, ${F("bnpb_80")?.as_of ? said(F("bnpb_80").as_of) : "September 2019"}\n80 percent of burned land turns into plantation land` },
-  ...Object.entries(KI).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, lo: v * 100, hi: v * 100, cls: "k-mute", lab: pc(v, 1), tip: `${k}\n${pc(v, 1)} of its natural land burned in ${KF4.mark.burn_year} was plantation or farmland by ${KF4.mark.after_year}\nreported beside the check` })),
-] : [];
+  ...Object.entries(KI).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, lo: v * 100, hi: v * 100, cls: "k-mute", lab: pc(v, 1), tip: `${k}\n${pc(v, 1)} of its natural land burned in ${KF4.mark.burn_year} was plantation or farmland by ${KF4.mark.after_year}` })),
+].filter(Boolean) : [];
 const kf4W = kf4Rows.length ? both((a, o) => ranges(kf4Rows, { ...o, W: o.narrow ? 360 : 680, x1: 100, lw: 200, aria: CL.kf4(KF4) }), null, {}, {}) : "";
 const fireRepeat = V("fire_2019_2024", "repeat_mha"), fireExtent = V("fire_2019_2024", "extent_mha");
 
@@ -286,7 +315,7 @@ const yW = P1 && TL ? both((a, o) => lines({ ...o, H: o.narrow ? 220 : 250, x0: 
     series: [{ cls: "k-1", dots: true, pts: YL.map((r) => ({ x: r.year, y: r.t_per_ha })), end: "" },
       { cls: "k-2", dash: true, pts: [TL.from, P1.year].map((x) => ({ x, y: TL.slope * x + TL.intercept })), end: o.narrow ? "" : `${TL.from}–${TL.to} trend` }],
     tips: YL.map((r) => ({ x: r.year, text: `${r.year}\n${f(r.t_per_ha, 2)} t of palm oil per mature hectare (BPS)` })),
-    aria: "Palm oil per mature hectare from BPS, falling since 2018, with its 2018–2024 trend carried to 2027" }), null, {}, {}) : "";
+    aria: "Palm oil per mature hectare from BPS, with its 2018–2024 trend, which points down, carried to 2027" }), null, {}, {}) : "";
 const yTable = P1 ? table("Palm oil per mature hectare, tonnes (BPS)", ["Year", "Tonnes"], YL.map((r) => [String(r.year), f(r.t_per_ha, 3)])) : "";
 const EST = [["b50_land_satyabumi", "Satya Bumi and others, to 2042"], ["esdm_b50_land", `The energy ministry, ${F("esdm_b50_land") ? ym(F("esdm_b50_land").as_of) : ""}`]]
   .filter(([id]) => F(id)).map(([id, who]) => ({ label: who, lo: V(id, "mha"), hi: V(id, "mha"), cls: "k-mute", lab: `${f(V(id, "mha"), 2)} million ha`, tip: `${who}\n${F(id).claim}` }));
@@ -307,14 +336,14 @@ const f1Chart = (id) => {
     spans: [{ x0: S.before[0] - 0.5, x1: S.before[1] + 0.5, cls: "soft" }, { x0: S.after[0] - 0.5, x1: S.after[1] + 0.5 }],
     series: [{ cls: "k-2", dots: true, pts: yrs.map((y) => ({ x: y, y: v(y) })), end: "" },
       { cls: "k-1", dash: true, w: 2, pts: [{ x: S.before[0], y: bm }, { x: S.before[1], y: bm }, { x: S.after[0], y: null }, { x: S.after[0], y: exp }, { x: S.after[1], y: exp }], end: "" }],
-    tips: yrs.map((y) => ({ x: y, text: `${u.unit}, ${y}\nTree cover loss: ${int(v(y))} ha${y >= S.after[0] ? `\nThe neighbours' trend predicts ${int(exp)} ha a year` : y >= S.before[0] && y <= S.before[1] ? `\nAverage ${span(...S.before)}: ${int(bm)} ha a year` : ""}` })),
-    aria: `${u.unit}: tree cover loss each year, its average before the program, and what the neighbours' trend predicts after it` }), null, {}, {});
+    tips: yrs.map((y) => ({ x: y, text: `${u.unit}, ${y}\nTree cover loss: ${int(v(y))} ha${y >= S.after[0] ? `\nThe comparison group's trend predicts ${int(exp)} ha a year` : y >= S.before[0] && y <= S.before[1] ? `\nAverage ${span(...S.before)}: ${int(bm)} ha a year` : ""}` })),
+    aria: `${u.unit}: tree cover loss each year, its average before the program, and what the trend of ${CL.f1Group(u, S).short} predicts after it` }), null, {}, {});
 };
-const f1Table = F1U.length ? table("Tree cover loss in each program regency and its neighbours, hectares a year", ["Unit", "Before", "After", "Before, a year", "After, a year", "Ratio", "Neighbours' ratio", "Beyond the neighbours' trend"],
-  F1U.map((id) => { const u = F1[id], S = s1(id); return [u.unit, span(...S.before), span(...S.after), int(u.value.before_mean_ha), int(u.value.after_mean_ha), f(u.value.r_unit, 2), f(u.value.r_control, 2), `${int(u.value.excess_ha)} ha`]; })) : "";
+const f1Table = F1U.length ? table("Tree cover loss in each program regency, hectares a year, and the change in its comparison group", ["Unit", "Compared with", "Before", "After", "Before, a year", "After, a year", "Ratio", "The group's ratio", "Beyond the group's trend"],
+  F1U.map((id) => { const u = F1[id], S = s1(id); return [u.unit, CL.f1Group(u, S).long, span(...S.before), span(...S.after), int(u.value.before_mean_ha), int(u.value.after_mean_ha), f(u.value.r_unit, 2), f(u.value.r_control, 2), `${int(u.value.excess_ha)} ha`]; })) : "";
 const f3Rows = F3U.flatMap((id) => [
   { label: F3[id].unit, v: (F3[id].value.r_unit - 1) * 100, cls: "k-2", lab: `${F3[id].value.r_unit >= 1 ? "+" : "−"}${f(Math.abs(F3[id].value.r_unit - 1) * 100, 0)}%`, tip: `${F3[id].unit}\nRice output ${span(...s3(id).after)} against ${span(...s3(id).before)}: ${CL.pct(F3[id].value.r_unit - 1, 0)}` },
-  { label: `its neighbours`, v: (F3[id].value.r_control - 1) * 100, cls: "k-1", lab: `${F3[id].value.r_control >= 1 ? "+" : "−"}${f(Math.abs(F3[id].value.r_control - 1) * 100, 0)}%`, tip: `Neighbours of ${F3[id].unit}\n${join(F3[id].control)}\nRice output: ${CL.pct(F3[id].value.r_control - 1, 0)}` }]);
+  { label: id === "merauke" ? `${word(F3[id].control.length)} other regencies of Papua` : CL.f3Group(F3[id]).short, v: (F3[id].value.r_control - 1) * 100, cls: "k-1", lab: `${F3[id].value.r_control >= 1 ? "+" : "−"}${f(Math.abs(F3[id].value.r_control - 1) * 100, 0)}%`, tip: `Compared with ${F3[id].unit}\n${join(F3[id].control)}\nRice output: ${CL.pct(F3[id].value.r_control - 1, 0)}` }]);
 const f3W = f3Rows.length ? both((a, o) => hbars(f3Rows, { ...o, W: o.narrow ? 360 : 680, lw: o.narrow ? 172 : 210, fmt: (v) => `${f(v, 0)}%`, r: o.narrow ? 46 : 60, min: -100,
   aria: F3U.map((id) => CL.f3(F3[id], s3(id))).join(" ") }), null, {}, {}) : "";
 
@@ -356,9 +385,9 @@ const G = EAR?.gates ?? {};
 
 // ── the checks ─────────────────────────────────────────────────────────────────────────────────────────────────
 const CHECK_ROWS = [
-  L3 && ["L-3", L3, CL.l3(L3)], C32 && ["C3-2", C32, CL.c32(C32)], KF3A && ["KF-3a", KF3A, CL.kf3a(KF3A)], KF3B && ["KF-3b", KF3B, `Fire-killed forest was planted ${CL.kf3b(KF3B).replace(/^but /, "")}`],
-  KF4 && ["KF-4", KF4, CL.kf4(KF4)], P1 && ["P-1", P1, `${CL.p1(P1)} This check was not blind: arithmetic close to it had been seen before its rule was written.${P1_AMD ? ` ${CL.p1Amended(P1, said(P1_AMD.date), B50_FIG)}` : ""}`],
-  ...F1U.map((id) => [`F-1 · ${F1[id].unit}`, F1[id], `${CL.f1(F1[id], s1(id))}${F1[id].status === "No measurable change" ? ` ${CL.f1Ratios(F1[id], s1(id))}` : ""}`]),
+  L3 && ["L-3", L3, CL.l3(L3)], C32 && ["C3-2", C32, `${CL.c32(C32)} ${CL.c32Share(C32, sumOG(...C32.mark.after) / (C32.mark.after[1] - C32.mark.after[0] + 1))}`], KF3A && ["KF-3a", KF3A, CL.kf3a(KF3A)], KF3B && ["KF-3b", KF3B, `Fire-killed forest was planted ${CL.kf3b(KF3B).replace(/^but /, "")}`],
+  KF4 && ["KF-4", KF4, CL.kf4(KF4)], P1 && ["P-1", P1, `${CL.p1(P1)} Arithmetic close to this had been seen before its rule was written, so the rule was not set without knowing the likely answer.${P1_AMD ? ` ${CL.p1Amended(P1, said(P1_AMD.date), B50_FIG)}` : ""}`],
+  ...F1U.map((id) => [`F-1 · ${F1[id].unit}`, F1[id], CL.f1(F1[id], s1(id), F1._mark)]),
   ...F3U.map((id) => [`F-3 · ${F3[id].unit}`, F3[id], CL.f3(F3[id], s3(id))]),
   C72 && ["C7-2", C72, CL.c72(C72)], L4 && ["L-4", L4, CL.l4(L4)], L5 && ["L-5", L5, CL.l5(L5)],
 ].filter(Boolean);
@@ -369,26 +398,26 @@ const MEAS_ROWS = [L1 && ["L-1", "Is old-growth loss rising again?", CL.l1(L1)],
 // ── the hand-overs and the close ───────────────────────────────────────────────────────────────────────────────
 const CLOSE_ANS = `Yes. Indonesia lost about ${kha(og25)} ha of old-growth forest in ${LAST}${L1 ? `, and the loss of 2023–2025 averaged ${pc(L1.value, 1)} more a year than in 2020–2022` : ""}.`;
 const CLOSE_BODY = [
-  L3?.status === "Its share rose because the west fell" ? `The clearing has spread east mostly because Sumatra and Kalimantan cleared less; the east's own clearing fell.` : "",
+  L3?.status === "Its share rose because the west fell" ? `A larger share of the clearing is now in the east only because Sumatra and Kalimantan cleared less; the east's own clearing fell by ${pc(1 - L3.value.east_kept, 0)}.` : "",
   PLANT_DOWN ? `Big plantations take a smaller part of it than a decade ago, and much cleared land waits years for any use.` : "",
   FIRE_DOWN ? `Fire killed far less old-growth forest in the fire seasons of ${FIRE_DOWN.join(" and ")} than in ${FIRE_PEAK - 1}${RARELY ? ", and forest killed by fire was rarely turned into oil palm" : ""}.` : "",
-  P1_NEEDS ? `On our arithmetic, a full year of B50 on today's planted area needs new land or lower exports.` : P1_FITS ? `On our arithmetic, a full year of B50 fits on today's planted area, with exports near recent levels.` : "",
-  f1Rose.length ? `In ${join(f1Rose)} clearing rose against the neighbours; elsewhere the regency records show no change beyond theirs.` : "",
+  P1_NEEDS ? `On our arithmetic, a full year of B50 on today's planted area needs new land or lower exports.` : P1_FITS ? `On our arithmetic, a full year of B50 fits on today's planted area once every palm already planted is bearing, with exports at or just below their recent average.` : "",
+  FOOD_CLOSE,
   L4?.status === "Misses more than a quarter" ? `And the radar alerts catch only part of the clearing as it happens.` : "",
 ].filter(Boolean).join(" ");
 const MISUSE_B = "Do not read a hectare figure from one record against another's.";
-const MISUSE = "The ministry's net deforestation, Auriga's natural forest, tree cover loss and this page's old-growth forest each count something different; a gap between them is not an error in any of them.";
-const SILVER = `One hopeful fact: in ${LAST} Indonesia lost ${pc(BELOW, 0)} less old-growth forest than at the ${PEAK} peak.`;
-const SILVER_FIG = `Even with the rise since ${LOW.y}, ${LAST}'s loss was ${aboutFrac(og25 / ogPeak)} of ${PEAK}'s: ${kha(og25)} ha against ${kha(ogPeak)} ha.`;
+const MISUSE = "The ministry's net deforestation, Auriga's natural forest, tree cover loss and this page's old-growth forest each count something different; a gap between them does not, by itself, show an error in any of them.";
+const SILVER = `One hopeful fact: in the five years ${span(...FIVE_A)} Indonesia lost ${pc(FIVE_LESS, 0)} less old-growth forest than in ${span(...FIVE_B)}.`;
+const SILVER_FIG = `That is ${kha(og5a)} ha against ${kha(og5b)} ha.${FI ? ` And of the ${f(FI.forest_2001 / 1e6, 1)} million ha of old-growth forest on the ${FIRST} map, ${pc(FI.left_2025 / FI.forest_2001, 0)} was still standing at the end of ${LAST}.` : ""}`;
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
 const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), GL_WHAT, GL_WHY, GL_USE, HERO_TITLE, HERO_DECK, HERO_SUMMARY, A26_DECK, ...KPI.map((k) => k.s),
   ...(CX.facts ?? []).map((x) => x.claim), ...CHECK_ROWS.map((r) => r[2]), ...MEAS_ROWS.map((r) => r[2]), CLOSE_ANS, CLOSE_BODY, MISUSE_B, MISUSE, SILVER, SILVER_FIG,
-  ...Object.values(EXP).flatMap((v) => CL.sourced(v))];
+  ...Object.values(EXP).flatMap((v) => CL.plain(v)), P1 ? CL.p1Young(P1) : "", ...F1U.map((id) => CL.f1Group(F1[id], s1(id)).long), ...F3U.map((id) => CL.f3Group(F3[id]).long)];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
-const why = (id) => CL.sourced(EXP[id] ?? []);
-// the Merauke test's neighbours that the same forestry decree also released land in
+const why = (id) => CL.plain(EXP[id] ?? []);
+// the regencies Merauke is compared with that the same forestry decree also released land in
 const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha", "mappi_ha"].some((k) => V("merauke_release", k) != null && n.toLowerCase().replace(/[^a-z]/g, "") === k.replace("_ha", "").replace(/_/g, "")));
 ---
 <html lang="en" data-case="forest" data-theme="dark">
@@ -455,12 +484,15 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
       <article class="col">
         <!-- ── 1 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="fast"><span class="chn">Part one</span>How fast is the forest disappearing, and is it speeding up?</h2>
-        {L1 && <p class="result"><b>About {kha(og25)} hectares of old-growth forest were lost in {LAST}, and the loss is rising again.</b> {CL.l1(L1)}</p>}
+        {L1 && <p class="result"><b>About {kha(og25)} hectares of old-growth forest were lost in {LAST}{HIGHER_SINCE ? `, and the loss has been higher every year since its ${LOW.y} low` : ""}.</b> {CL.l1(L1)}</p>}
+        {FI && <p>On the {FIRST} map Indonesia had about {f(FI.forest_2001 / 1e6, 1)} million ha of old-growth forest. By the end of {LAST} it had lost {f(FI.lost / 1e6, 1)} million ha,
+          {" "}{pc(FI.lost / FI.forest_2001, 0)} of it; {f(FI.left_2025 / 1e6, 1)} million ha, {pc(FI.left_2025 / FI.forest_2001, 0)}, was still standing. {LAST}'s loss was {pc(og25 / (FI.left_2025 + og25), 2)} of the
+          forest that stood at the start of the year.</p>}
         <p>This page measures one kind of forest, defined once: <b>old-growth forest</b>, the land on the University of Maryland's map of mature humid
           tropical forest in {FIRST}, minus what has been cleared since. {F("primary_vs_natural") && <>{F("primary_vs_natural").claim}{" "}<a class="cite" href={F("primary_vs_natural").url} title={F("primary_vs_natural").source}>{F("primary_vs_natural").short}</a></>}
           {GFW_DIFF != null && <>{" "}Our count matches <a href="https://globalnaturewatch.org/dashboards/country/IDN/">Global Forest Watch's published totals</a> to within {pc(GFW_DIFF, 1)} in {join(GFW_YEARS.map(String))}.</>}</p>
         {ogW && <figure class="pfig viz wide">
-          <figcaption><span class="ptitle">{LOW.y < LAST ? `The loss peaked in ${PEAK}; since ${LOW.y} it has risen again` : `The loss peaked in ${PEAK} and has fallen since`}</span>
+          <figcaption><span class="ptitle">{HIGHER_SINCE ? `The loss peaked in ${PEAK}, fell to a low in ${LOW.y} and has been higher every year since` : LOW.y < LAST ? `The loss peaked in ${PEAK}; its lowest year since was ${LOW.y}` : `The loss peaked in ${PEAK} and has fallen since`}</span>
             <span class="pdeck">Old-growth forest lost each year, hectares. The dashed lines and the figures above them are the yearly averages of 2020–2022 and 2023–2025. {F("loss_lag_2016") && F("loss_lag_2016").claim}</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-sw k-1"></i>old-growth forest lost</li><li><i class="k-sw k-2"></i>the peak and the latest year</li><li><i class="k-dash"></i>three-year averages</li></ul>
           <div class="chartbox"><Fragment set:html={ogW} /></div>
@@ -470,13 +502,12 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         <div class="tiles">
           <div class="tile"><b>{f(secsPerPitch(LAST), 0)} seconds</b><span>for each football pitch of old-growth forest lost in {LAST}</span></div>
           <div class="tile"><b>{f(xJak(LAST), 1)} times Jakarta</b><span>the area lost in {LAST}; Jakarta is {int(JAK)} ha{F("jakarta_area") && <>{" "}<a class="cite" href={F("jakarta_area").url} title={F("jakarta_area").source}>{F("jakarta_area").short}</a></>}</span></div>
-          <div class="tile"><b>{f(secsPerPitch(PEAK), 0)} seconds</b><span>for each pitch at the {PEAK} peak</span></div>
+          <div class="tile"><b>{f(secsPerPitch(PEAK), 0)} seconds</b><span>for each pitch in {PEAK}, the highest year</span></div>
         </div>
         <p class="small">A football pitch here is {SAY.pitch_m?.[0]} by {SAY.pitch_m?.[1]} m, {SAY.pitch_ha} ha.{F("pitch_range") && <>{" "}{F("pitch_range").claim}{" "}<a class="cite" href={F("pitch_range").url} title={F("pitch_range").source}>{F("pitch_range").short}</a></>}</p>
 
         <h3>Every record counts something different</h3>
-        <p>The figures quoted for Indonesia's forest differ by what they count, not because one of them is wrong.</p>
-        <ul class="facts">{facts(["ministry_net_2024", "ministry_gross_2024", "ministry_net_defined", "auriga_2025", "auriga_method_2025", "auriga_method_2024", "wri_scope_2025", "wri_2025", "tcl_not_deforestation"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${ym(x.source_date)}` : ""}</a></li>)}</ul>
+        <p>The figures quoted for Indonesia's forest differ mainly by what they count.</p>
         {m1W && <figure class="pfig viz wide">
           <figcaption><span class="ptitle">Four records of the same forest, four different sizes</span>
             <span class="pdeck">Hectares a year. Tree cover loss counts every 30 m square that lost at least half of its tree cover, plantation harvests included; Auriga counts natural forest, primary and secondary; the ministry's net figure subtracts land that became forest again; this page counts old-growth forest.</span></figcaption>
@@ -486,7 +517,10 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <p class="psrc">Sources: University of Maryland (<Fragment set:html={lic("by4")} />); Auriga Nusantara (Simontini); the forestry ministry's figures, as published or quoted. The ministry's periods end in the year shown.
             {OFF_SRC.length > 0 && <>{" "}The ministry's figure for each year: {OFF_SRC.map((g, i) => <>{i > 0 && "; "}{g.years.length > 1 ? `${g.years[0]}–${g.years[g.years.length - 1]}` : g.years[0]}, <a href={g.url}>{g.cite}</a></>)}.{!OFF.some((r) => r.year === LAST) && ` No final figure for ${LAST} has been published.`}</>}</p>
         </figure>}
+        <ul class="facts">{facts(["ministry_net_2024", "ministry_gross_2024", "ministry_net_defined", "auriga_2025", "auriga_method_2025", "auriga_method_2024", "wri_scope_2025", "wri_2025", "tcl_not_deforestation"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${ym(x.source_date)}` : ""}</a></li>)}</ul>
         <h3>Do the official and satellite records move together?</h3>
+        <p>The ministry's figure is net deforestation; this page's is old-growth forest lost in a calendar year. Two more things stand between them:</p>
+        <ul class="facts">{facts(["official_year", "basemap_2020"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
         {L2 && <p class="result unsure"><b>{Math.abs(L2.agree / L2.steps - 0.5) <= 0.1 ? "About half the time." : L2.agree / L2.steps > 0.5 ? "Mostly." : "Mostly not."}</b> {CL.l2(L2)}</p>}
         {l2W && <figure class="pfig viz">
           <figcaption><span class="ptitle">Up or down, year by year</span>
@@ -495,14 +529,14 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <div class="chartbox"><Fragment set:html={l2W} /></div>
           <p class="psrc">Sources: the ministry's net deforestation, as published or quoted (each year's source is under the table above); University of Maryland. The official period ending in a year is paired with that year.</p>
         </figure>}
-        <ul class="facts">{facts(["official_year", "basemap_2020"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
         <p>The national total does not show where the clearing happens.</p>
 
         <!-- ── 2 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="where"><span class="chn">Part two</span>Where is it disappearing now?</h2>
-        {L3 && <p class="result"><b>Still mostly in Kalimantan and Sumatra:</b> {kha(k21)} and {kha(s21)} ha of the {kha(L3.value.indonesia_ha_2021_2025)} ha of old-growth forest lost in {span(...AFT)}.</p>}
+        {L3 && <p class="result"><b>Still mostly in Kalimantan and Sumatra:</b> {pc(k21 / L3.value.indonesia_ha_2021_2025, 0)} and {pc(s21 / L3.value.indonesia_ha_2021_2025, 0)} of the {kha(L3.value.indonesia_ha_2021_2025)} ha of old-growth forest lost in {span(...AFT)} ({kha(k21)} and {kha(s21)} ha).</p>}
+        {FT && lostOf("Sumatra") != null && <p>Set against the forest each island had: Sumatra has lost {pcl(lostOf("Sumatra"))} of its {FIRST} old-growth forest, Kalimantan {pcl(lostOf("Kalimantan"))}, Sulawesi {pcl(lostOf("Sulawesi"))}, Maluku {pcl(lostOf("Maluku"))} and Papua {pcl(lostOf("Papua"))}.</p>}
         {F("fwi_east") && <p>One view is that the clearing is moving east. {F("fwi_east").claim}{" "}<a class="cite" href={F("fwi_east").url} title={F("fwi_east").source}>{F("fwi_east").short}</a></p>}
-        {L3 && <p>We set a test down before computing it. Take Sulawesi, Maluku and Papua, "the east", and compare their share of the loss in {span(...BEF)} and {span(...AFT)}.
+        {L3 && <p>We wrote a test down before calculating it. Take Sulawesi, Maluku and Papua, "the east", and compare their share of the loss in {span(...BEF)} and {span(...AFT)}.
           Clearing counts as having moved east only if that share rose by at least {f(L3.mark.min_rise_points, 0)} percentage points <i>and</i> the east's own hectares kept
           at least {pc(L3.mark.min_east_kept, 0)} of their earlier level; a share can also rise because the rest of the country cleared less.</p>}
         {why("L-3").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("L-3").map((t) => <li>{t}</li>)}</ul></div>}
@@ -556,10 +590,10 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           loss in the mining and energy squares of {join(NICK)} ("nickel country") with {join(COALP)} ("coal country"), {span(...C32.mark.after)} against {span(...C32.mark.before)}.
           Nickel country counts as the new frontier only if its loss grew at least {f(C32.mark.min_ratio, 1)} times, and faster than coal country's.</p>}
         {why("C3-2").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("C3-2").map((t) => <li>{t}</li>)}</ul></div>}
-        {C32 && <p class={`result ${CL.pill(C32).cls}`}><b>{CL.pill(C32).word}.</b> {CL.c32(C32)} {CL.c32Numbers(C32)}</p>}
+        {C32 && <p class={`result ${CL.pill(C32).cls}`}><b>{CL.pill(C32).word}, by the test's mark.</b> {CL.c32(C32)} {CL.c32Numbers(C32)} {CL.c32Share(C32, sumOG(...C32.mark.after) / (C32.mark.after[1] - C32.mark.after[0] + 1))}</p>}
         {c32W && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Province by province, reported beside the check</span>
-            <span class="pdeck">Old-growth loss a year in the driver map's mining and energy squares, {span(...C32.mark.before)} and {span(...C32.mark.after)}, with each province's ratio. The check decides on the two groups together; the provinces alone decide nothing.{maxNick && ` ${maxNick.label} rose the most, ${f(C32P[maxNick.label].R, 1)} times.`}</span></figcaption>
+          <figcaption><span class="ptitle">Province by province</span>
+            <span class="pdeck">Old-growth loss a year in the driver map's mining and energy squares, {span(...C32.mark.before)} and {span(...C32.mark.after)}, with each province's ratio. The test was set on the two groups, not on single provinces.{maxNick && ` ${maxNick.label} rose the most, ${f(C32P[maxNick.label].R, 1)} times.`}</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-pt k-mute"></i>{span(...C32.mark.before)}</li><li><i class="k-pt k-1"></i>{span(...C32.mark.after)}</li></ul>
           <div class="chartbox"><Fragment set:html={c32W} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={c32Table} /></div></details>
@@ -567,14 +601,15 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         </figure>}
 
         <h3>Where clearing falls, by land status</h3>
-        <p>Satellites show where land was cleared, not who cleared it, and this page names no one. It can say what kind of land the clearing fell on, as others have counted it.</p>
+        <p>Satellites show where land was cleared, not who cleared it, and this page says of no one that they cleared it. It can say what kind of land the clearing fell on, as others have counted it.</p>
         <ul class="facts">{facts(["auriga_estate_2025", "auriga_estate_2024", "ministry_estate_2024"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${ym(x.source_date)}` : ""}</a></li>)}</ul>
         <p>The map of the state forest estate has no licence, so it is never drawn here, and our own count of the share inside it has not run (see "How sure we are").</p>
         <p>The next part looks at the cause satellites see most directly: fire.</p>
 
         <!-- ── 4 ──────────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="fire"><span class="chn">Part four</span>Karhutla: do fires clear the forest, or follow the clearing?</h2>
-        {KF1 && <p class="result"><b>Both.</b> In {FIRE_PEAK}, after the {FIRE_PEAK - 1} fires, fire caused {pc(kf1Peak, 0)} of the old-growth loss; since 2021, {kf1Range} a year.{RARELY && " Forest killed by fire was rarely turned into oil palm."}</p>}
+        <h2 id="fire"><span class="chn">Part four</span>Fire (karhutla): do fires clear the forest, or follow the clearing?</h2>
+        {KF1 && <p class="result"><b>Both, and far less than in {FIRE_PEAK - 1}.</b> Fire kills old-growth forest: in {FIRE_PEAK}, after the {FIRE_PEAK - 1} fires, it caused {pc(kf1Peak, 0)} of the old-growth loss; since 2021, {kf1Range} a year. And most land that burns is not old-growth forest.{RARELY && " Forest killed by fire was rarely turned into oil palm."}</p>}
+        <p>Karhutla, short for kebakaran hutan dan lahan, is the Indonesian name for the forest and land fires of the dry season.</p>
         <ul class="facts">{facts(["glad_fire_def", "nikonovas_edge"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
         {kf1W && <figure class="pfig viz wide">
           <figcaption><span class="ptitle">{FIRE_DOWN ? `Fire killed old-growth forest on a large scale in ${FIRE_PEAK - 1}–${FIRE_PEAK}, and little since` : "Old-growth loss caused by fire, and the rest"}</span>
@@ -582,7 +617,8 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <ul class="legend" aria-label="Key"><li><i class="k-sw k-2"></i>caused by fire</li><li><i class="k-sw k-mute"></i>other loss</li></ul>
           <div class="chartbox"><Fragment set:html={kf1W} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={kf1Table} /></div></details>
-          <p class="psrc">Sources: University of Maryland GLAD, forest loss due to fire, 2001–2025 (Tyukavina et al. 2022; <Fragment set:html={lic("by4")} />, as Global Forest Watch's record of the map states), medium or high certainty; Global Forest Change v1.13. Our arithmetic.</p>
+          <p class="psrc">Sources: University of Maryland GLAD, forest loss due to fire, 2001–2025 (Tyukavina et al. 2022; <Fragment set:html={lic("by4")} />, as Global Forest Watch's record of the map states), medium or high certainty; Global Forest Change v1.13. Our arithmetic.
+            {TTM && V("ttm_shares_2024", "fire") != null && KN["2024"] && ` For 2024 this map gives fire ${pc(KN["2024"].fire_share, 1)} of the old-growth loss, and TheTreeMap's own count, in the chart of six causes above, gives ${f(V("ttm_shares_2024", "fire"), 1)}%: the two figures come from different maps.`}</p>
         </figure>}
         {KF1 && <div class="tiles">
           {Object.entries(PAIRS).map(([k, v]) => <div class="tile"><b>{kha(v)} ha</b><span>of old-growth forest killed by fire in {k.replace("+", " and ")}, a fire season counted with the next year</span></div>)}
@@ -593,7 +629,7 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         <p>Satellites show where land burned, not who lit the fire.</p>
 
         <h3>What did forest killed by fire become?</h3>
-        {KF3A && <p>We set a test down before computing it. Old-growth forest killed by fire in 2015–16 is set against two kinds of forest in the same quarter-degree squares, on the
+        {KF3A && <p>We wrote a test down before calculating it. Old-growth forest killed by fire in 2015–16 is set against two kinds of forest in the same quarter-degree squares, on the
           same soil and at the same distance from the forest edge: forest that did not burn, and forest cleared in the same years without fire. The question is how often each was
           oil palm by 2021. "Fire opened the way" needed fire-killed forest planted at least {f(KF3A.mark.opened_rr, 0)} times as often as forest that did not burn; "most planting
           followed direct clearing" needed it planted at most {f(KF3B.mark.direct_rr, 1)} times as often as forest cleared without fire.</p>}
@@ -607,41 +643,43 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <p class="psrc">Sources: GLAD forest loss due to fire; Descals et al. 2024, oil palm in 2021 (Zenodo 13379129, <Fragment set:html={lic("by4")} />); University of Maryland. Our arithmetic; intervals by resampling quarter-degree squares.</p>
         </figure>}
         {F("vetrita_fate") && <p>Others have followed burned forest for longer, on other maps. {F("vetrita_fate").claim}{" "}<a class="cite" href={F("vetrita_fate").url} title={F("vetrita_fate").source}>{F("vetrita_fate").short}</a>
-          {F("vetrita_fri") && <>{" "}{F("vetrita_fri").claim}{" "}<a class="cite" href={F("vetrita_fri").url} title={F("vetrita_fri").source}>{F("vetrita_fri").short}</a></>} That farmland includes small farms, which Descals's map of oil palm does not count. This page makes no claim about how burned land recovers.</p>}
+          {F("vetrita_fri") && <>{" "}{F("vetrita_fri").claim}{" "}<a class="cite" href={F("vetrita_fri").url} title={F("vetrita_fri").source}>{F("vetrita_fri").short}</a></>} That study is of peatland only, in other years and on another map, and its farmland includes small farms, which the 2021 oil palm map used here does not count; so its shares cannot be set directly against this page's. This page makes no claim about how burned land recovers.</p>}
 
-        <h3>“80% of burned land becomes plantation”</h3>
+        <h3>“80% of burned land turns into plantation land”</h3>
         {F("bnpb_80") && <div class="said">
           <p>{F("bnpb_80").claim}</p>
           <span class="q" lang="id">{wrapQ(F("bnpb_80").quotes[0])}</span>
           <span class="who">{F("bnpb_80").gloss} <a href={F("bnpb_80").url}>{F("bnpb_80").short}, {said(F("bnpb_80").source_date)}</a></span>
         </div>}
         {KF4 && <p>He said the figure rested on data he had gathered since taking office; the statement gives no method and names no area. So we set a test: land that burned in {KF4.mark.burn_year} and was natural, forest or shrub, in {KF4.mark.before_year}, and how much of it
-          was plantation or farmland in {KF4.mark.after_year}, counting every kind of plantation and farm to give the statement the benefit of the doubt. Consistent with it if the 95% interval
-          includes {pc(KF4.mark.statement, 0)}; well below if the interval stays under {pc(KF4.mark.well_below_upper, 0)}.</p>}
+          was plantation or farmland in {KF4.mark.after_year}, counting every kind of plantation and farm. Consistent with it if the 95% interval
+          includes {pc(KF4.mark.statement, 0)}; well below if the interval stays under {pc(KF4.mark.well_below_upper, 0)}. The statement spoke of burned land without saying which, so two wider
+          readings are given beside the test's: land that was forest in {KF4.mark.before_year}, and all land that burned, whatever it was before.</p>}
         {why("KF-4").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("KF-4").map((t) => <li>{t}</li>)}</ul></div>}
         {KF4 && <p class={`result ${CL.pill(KF4).cls}`}><b>{CL.pill(KF4).word}.</b> {CL.kf4(KF4)}</p>}
         {kf4W && <figure class="pfig viz">
-          <figcaption><span class="ptitle">{KF4?.status === "Well below" ? `${cap(aboutFrac(KF4.value))}, not ${pc(KF4.mark.statement, 0)}` : "Burned natural land that became plantation or farmland"}</span>
-            <span class="pdeck">Natural land burned in {KF4.mark.burn_year} that was plantation or farmland by {KF4.mark.after_year}: this page's measurement with its 95% interval, the statement, and each island group (reported beside the check).</span></figcaption>
+          <figcaption><span class="ptitle">{KF4?.status === "Well below" ? `${CL.kf4Range(KF4)}, not ${pc(KF4.mark.statement, 0)}` : "Burned land that became plantation or farmland"}</span>
+            <span class="pdeck">Land burned in {KF4.mark.burn_year} that was plantation or farmland by {KF4.mark.after_year}: the test's measurement on natural land with its 95% interval, the two wider readings, the statement, and each island group's natural land.</span></figcaption>
           <div class="chartbox"><Fragment set:html={kf4W} /></div>
           <p class="psrc">Sources: Gaveau, Descals and Salim 2026, Sentinel-2 burned area (Zenodo 19104282, <Fragment set:html={lic("by4")} />); MapBiomas Indonesia, Collection 5 (<Fragment set:html={lic("bysa")} />, statistics only). Our arithmetic.</p>
         </figure>}
         <p>{RARELY ? "Oil palm was rarely planted on forest that fire had killed. " : ""}Will the new demand for palm oil need new land?</p>
 
         <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="palm"><span class="chn">Part five</span>The oil palm program: will B40 and B50 need new forest? Is a plantation a forest?</h2>
-        {P1 && <p class={`result ${CL.pill(P1).cls}`}><b>{P1_HEAD}</b></p>}
+        <h2 id="palm"><span class="chn">Part five</span>The oil palm program: will B50 need new land?</h2>
+        {P1 && <p class={`result ${CL.pill(P1).cls}`}><b>{P1_HEAD}</b> {P1_SPARE}</p>}
+        {F("esdm_b50_land") && F("esdm_b50_no_land") && <p>Officials have given two answers: in {ym(F("esdm_b50_land").as_of)}, {f(V("esdm_b50_land", "mha"), 1)} million ha of extra land; in {ym(F("esdm_b50_no_land").as_of)}, none yet.</p>}
         <ul class="facts">{facts(["b50_decree", "b50_start", "esdm_b50_land", "esdm_b50_no_land", "esdm_b50_2026", "new_palm_600k", "new_palm_no_forest", "agrinas_papua", "agrinas_parliament"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${ym(x.source_date)}` : ""}</a></li>)}</ul>
         {P1 && <p>Published estimates of the land B50 needs differ in what they count, so we wrote the arithmetic down before running it, with every input shown. It is for {P1.year}, the
-          first full year of B50, on today's planted area: the palms planted by 2024 are all mature by then and nothing new is planted. This check is not blind: arithmetic close to it
-          had been seen while its rule was written.{P1_AMD && <>{" "}{CL.p1Amended(P1, said(P1_AMD.date), B50_FIG)}</>}</p>}
+          first full year of B50, on today's planted area: the palms planted by 2024 are all mature by then and nothing new is planted. We had seen arithmetic close to this before
+          writing its rule, so the rule was not written without knowing the likely answer.{P1_AMD && <>{" "}{CL.p1Amended(P1, said(P1_AMD.date), B50_FIG)}</>}</p>}
         {P1 && <ul class="facts">
-          <li><b>Demand</b>, {f(PD.demand_t / 1e6, 1)} million tonnes: biodiesel at {PD.biodiesel_range_t ? `the upper end of the energy ministry's ${B50_FIG} range, ` : "the energy ministry's figure, "}{f(PD.biodiesel_t / 1e6, 1)} Mt; other use at home at GAPKI's 2025 level, {f(PD.other_domestic_t / 1e6, 2)} Mt;
+          <li><b>Demand</b>, {f(PD.demand_t / 1e6, 1)} million tonnes: biodiesel at {PD.biodiesel_range_t ? `the upper end of the energy ministry's ${B50_FIG} range, ` : "the energy ministry's figure, "}{f(PD.biodiesel_t / 1e6, 1)} Mt; other use at home at its 2025 level as reported by GAPKI, the palm oil producers' association, {f(PD.other_domestic_t / 1e6, 2)} Mt;
             exports at {pc(PI.export_share, 0)} of GAPKI's {span(PD.export_years[0], PD.export_years[PD.export_years.length - 1])} average, {f(PD.exports_t / 1e6, 2)} Mt.</li>
           <li><b>Supply</b>: GAPKI's {PI.trend_line.to} output{PD.supply_base_parts_t ? " of crude palm oil and palm kernel oil" : ""}, {f((PD.supply_base_t ?? PI.gapki_2024_production_t) / 1e6, 2)} Mt, scaled up by BPS's {PI.trend_line.to} immature palms ({kha(PD.bps_2024.immature_ha)} ha, beside {kha(PD.bps_2024.mature_ha)} ha mature) and by the {P1.year} yield against {PI.trend_line.to}'s,
-            {f(PD.bps_2024.yield_t_per_ha, 2)} t per mature hectare. Case (a) keeps that yield; case (b) follows BPS's {PI.trend_line.from}–{PI.trend_line.to} trend, {f(PV.b_trend.yield_2027_t_per_ha, 2)} t.</li>
+            {f(PD.bps_2024.yield_t_per_ha, 2)} t per mature hectare. One case keeps that yield; the other follows BPS's {PI.trend_line.from}–{PI.trend_line.to} trend, {f(PV.b_trend.yield_2027_t_per_ha, 2)} t.</li>
         </ul>}
-        {why("P-1").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("P-1").map((t) => <li>{t}</li>)}</ul></div>}
+        {why("P-1").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{[P1 ? CL.p1Young(P1) : "", ...why("P-1")].filter(Boolean).map((t) => <li>{t}</li>)}</ul></div>}
         {P1 && <p class={`result ${CL.pill(P1).cls}`}><b>{CL.pill(P1).word}.</b> {CL.p1(P1)}</p>}
         {p1W && <figure class="pfig viz">
           <figcaption><span class="ptitle">{P1_NEEDS ? "Demand runs ahead of supply in both cases" : P1_FITS ? "Supply covers demand in both cases" : `Demand and supply in ${P1?.year}`}</span>
@@ -651,7 +689,7 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <p class="psrc">Sources: the energy ministry{B50_FIG && ` (${B50_FIG})`}; GAPKI's annual figures; BPS's plantation statistics. Our arithmetic.</p>
         </figure>}
         {yW && <figure class="pfig viz">
-          <figcaption><span class="ptitle">{(P1?.detail?.trend?.slope_t_per_ha_per_year ?? 0) < 0 ? `Yields have fallen since ${TL?.from}` : `Palm oil yields since ${TL?.from}`}</span>
+          <figcaption><span class="ptitle">{(P1?.detail?.trend?.slope_t_per_ha_per_year ?? 0) < 0 ? `On the ${TL?.from}–${TL?.to} trend, yields are falling` : `Palm oil yields since ${TL?.from}`}</span>
             <span class="pdeck">Palm oil per mature hectare, tonnes (BPS). BPS warns that its series before {TL?.from} cannot be compared with later years, so the trend starts in {TL?.from}.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-ln k-1"></i>BPS</li><li><i class="k-dash"></i>the {TL?.from}–{TL?.to} trend, carried to {P1?.year}</li></ul>
           <div class="chartbox"><Fragment set:html={yW} /></div>
@@ -668,6 +706,7 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         {P1 ? <><p>Move the yield and the share of exports to see what fits. The two buttons set the two cases above.</p><B50Calc P={P1} idp="calc" /></> : <p>The calculator needs P-1's record, which is not in this build.</p>}
 
         <h3>Is a plantation a forest?</h3>
+        {F("fao_excludes_palm") && F("frel_estate_crop") && <p class="result"><b>Not by the definitions in use.</b> FAO's definition of forest excludes oil palm plantations, and Indonesia's own land-cover classes put oil palm in cropland, not forest.</p>}
         {F("president_tree") && <div class="said">
           <p>{F("president_tree").claim}</p>
           <span class="q" lang="id">{wrapQ(F("president_tree").quotes[0])}</span>
@@ -675,42 +714,44 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         </div>}
         <ul class="facts">{facts(["fao_excludes_palm", "frel_estate_crop", "klhk_not_forest_plant"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
         <p>Nothing about carbon is measured on this page: the check that would measure it has not run (see "How sure we are"). For scale only, two defaults, not measurements:
-          {F("ipcc_palm") && <>{" "}{F("ipcc_palm").claim}</>}{F("ipcc_forest") && <>{" "}{F("ipcc_forest").claim.replace(/\.$/, "")}{agbC != null && `, about ${f(agbC, 0)} t of carbon at the IPCC's default carbon fraction of ${V("ipcc_carbon_fraction", "cf")}`}.</>}
+          {F("ipcc_palm") && <>{" "}{F("ipcc_palm").claim}</>}{F("ipcc_forest") && <>{" "}{F("ipcc_forest").claim.replace(/\.$/, "")}{agbC != null && `, about ${f(agbC, 0)} t of carbon at the IPCC's default carbon fraction of ${V("ipcc_carbon_fraction", "cf")}`}.{agbC != null && V("ipcc_palm", "avg_tc") != null && ` By these defaults a hectare of primary rainforest holds about ${f(agbC / V("ipcc_palm", "avg_tc"), 1)} times the carbon of a hectare of oil palm (${f(agbC, 0)} ÷ ${f(V("ipcc_palm", "avg_tc"), 0)}).`}</>}
           {F("ipcc_palm") && <>{" "}<a class="cite" href={F("ipcc_palm").url} title={F("ipcc_palm").source}>{F("ipcc_palm").short}</a></>}</p>
         <p>Oil palm is one flagship program. The food estates are the other.</p>
 
         <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="food"><span class="chn">Part six</span>Food estates: did they clear forest, and did they grow food?</h2>
-        {F1U.length > 0 && <p class="result"><b>{f1Rose.length > 0 && `In ${join(f1Rose)}, clearing rose against its neighbours${F3.merauke?.status === "Rose" ? ", and so did rice output" : ""}.`} {f1NoneIds.length > 0 && `In ${byProvince(f1NoneIds)}, no change beyond the neighbours' could be measured at regency scale.`}</b></p>}
-        <p>The food estates are flagship government programs, and this page measures them without judging them. Officials described the plans:</p>
-        <ul class="facts">{facts(["kalteng_plan", "sumut_plan", "merauke_plan", "merauke_release", "mentan_kalteng_2022", "jokowi_humbahas", "merauke_fields", "wanam_harvest"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${said(x.source_date)}` : ""}</a></li>)}</ul>
+        {F1U.length > 0 && <p class="result"><b>{FOOD_ROSE}</b> {FOOD_RICE} {FOOD_NONE}</p>}
+        <p>A food estate is a government program to open large farm areas for rice and other crops. They are flagship programs, and this page measures them without judging them. Officials described the plans, and the landowners objected to one decree:</p>
+        <ul class="facts">{facts(["kalteng_plan", "sumut_plan", "merauke_plan", "merauke_release", "merauke_objection", "mentan_kalteng_2022", "jokowi_humbahas", "wanam_harvest", "merauke_fields"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}{x.source_date ? `, ${said(x.source_date)}` : ""}</a></li>)}</ul>
         <p>Others have counted the clearing.{" "}{facts(["kalteng_pantau"]).map((x) => <>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a>{" "}</>)}
           {facts(["merauke_cleared_low", "merauke_cleared_gp", "merauke_cleared_high"]).length > 0 && <>In Merauke the published counts differ by what they cover.{" "}{facts(["merauke_cleared_low", "merauke_cleared_gp", "merauke_cleared_high"]).map((x) => <>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a>{" "}</>)}</>}</p>
         <h3>Did clearing rise?</h3>
         <p>No openly licensed map of any food estate exists, so the test measures the regencies officials named: tree cover loss after the program began against before, set
-          against the neighbouring regencies over the same years. Clearing counts as risen only if it grew at least {f(F1._mark?.rose_ratio, 0)} times as much as the neighbours' and
-          by at least {int(F1._mark?.rose_excess_ha)} ha; each place is scored on its own.</p>
+          against a comparison group of other regencies over the same years. The groups: {F1U.map((id, i) => `${i ? "; " : ""}for ${F1[id].unit}, ${CL.f1Group(F1[id], s1(id)).long}`).join("")}.
+          The test counts tree cover loss, a wider count than old-growth forest, because much of Merauke's land is outside the old-growth map. Clearing counts as risen only if it
+          grew at least {f(F1._mark?.rose_ratio, 0)} times as much as the group's and by at least {int(F1._mark?.rose_excess_ha)} ha; each place is scored on its own.</p>
         {why("F-1").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("F-1").map((t) => <li>{t}</li>)}</ul></div>}
-        <ul class="clist">{F1U.map((id) => { const o = CL.pill(F1[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f1(F1[id], s1(id))}{F1[id].status === "No measurable change" && ` ${CL.f1Ratios(F1[id], s1(id))}`}</li>; })}</ul>
-        {F1_SHARED.length > 0 && <p class="small">The 2025 decree that released forest estate in Merauke also released land in {join(F1_SHARED)}, {F1_SHARED.length === 1 ? "one" : word(F1_SHARED.length)} of the {word(s1("merauke").control.length)} neighbours Merauke is compared with.</p>}
+        <ul class="clist">{F1U.map((id) => { const o = CL.pill(F1[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f1(F1[id], s1(id), F1._mark)}</li>; })}</ul>
+        {F1_SHARED.length > 0 && <p class="small">The 2025 decree that released forest estate in Merauke also released land in {join(F1_SHARED)}, {F1_SHARED.length === 1 ? "one" : word(F1_SHARED.length)} of the {word(s1("merauke").control.length)} regencies Merauke is compared with.</p>}
         {F1U.length > 0 && <figure class="pfig viz wide">
-          <figcaption><span class="ptitle">Each program regency against its neighbours' trend</span>
-            <span class="pdeck">Tree cover loss each year, hectares, in the regencies officials named. The dashed line is the average before the program, then what the neighbours' change predicts after it; the shaded years are the windows compared.</span></figcaption>
-          <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>tree cover loss</li><li><i class="k-dash"></i>before, then the neighbours' trend</li></ul>
+          <figcaption><span class="ptitle">Each program regency against its comparison group's trend</span>
+            <span class="pdeck">Tree cover loss each year, hectares, in the regencies officials named. The dashed line is the average before the program, then what the comparison group's change predicts after it; the shaded years are the windows compared.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>tree cover loss</li><li><i class="k-dash"></i>before, then the group's trend</li></ul>
           <div class="small-multiples">{F1U.map((id) => <div><p class="sm-h">{F1[id].unit}<span class={`pill ${CL.pill(F1[id]).cls}`}><span class="ic" aria-hidden="true">{CL.pill(F1[id]).icon}</span>{CL.pill(F1[id]).word}</span></p><div class="chartbox"><Fragment set:html={f1Chart(id)} /></div></div>)}</div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={f1Table} /></div></details>
-          <p class="psrc">Sources: University of Maryland, tree cover loss at 30% canopy (<Fragment set:html={lic("by4")} />); regencies from geoBoundaries (<Fragment set:html={lic("by3igo")} />). Our arithmetic. Merauke's neighbours: {s1("merauke") && join(s1("merauke").control)}.</p>
+          <p class="psrc">Sources: University of Maryland, tree cover loss at 30% canopy (<Fragment set:html={lic("by4")} />); regencies from geoBoundaries (<Fragment set:html={lic("by3igo")} />). Our arithmetic. The comparison groups are named above the results.</p>
         </figure>}
         <h3>Did rice output rise?</h3>
-        <p>The government's own measured statistics answer the second half: BPS's rice output by regency, from its area-sampling survey, against the neighbouring regencies.</p>
+        <p>The government's own measured statistics answer the second half: BPS's rice output by regency, from its area-sampling survey, against other regencies: {F3U.map((id, i) => `${i ? "; " : ""}for ${F3[id].unit}, ${CL.f3Group(F3[id]).long}`).join("")}.</p>
         {why("F-3").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("F-3").map((t) => <li>{t}</li>)}</ul></div>}
         <ul class="clist">{F3U.map((id) => { const o = CL.pill(F3[id]); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> {CL.f3(F3[id], s3(id))}</li>; })}</ul>
+        {RICE_WHERE && <p>{RICE_WHERE}</p>}
         {f3W && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Rice output against the neighbours'</span>
+          <figcaption><span class="ptitle">Rice output against the comparison group's</span>
             <span class="pdeck">Change in BPS's rice output, the years after the program against the years before.</span></figcaption>
-          <ul class="legend" aria-label="Key"><li><i class="k-sw k-2"></i>program regency</li><li><i class="k-sw k-1"></i>its neighbours</li></ul>
+          <ul class="legend" aria-label="Key"><li><i class="k-sw k-2"></i>program regency</li><li><i class="k-sw k-1"></i>its comparison group</li></ul>
           <div class="chartbox"><Fragment set:html={f3W} /></div>
-          <p class="psrc">Source: BPS, rice harvest area and production by regency (KSA). Our arithmetic. {F3.merauke?.dropped?.length > 0 && `Merauke's neighbours with a missing year are left out: ${join(F3.merauke.dropped)}.`}</p>
+          <p class="psrc">Source: BPS, rice harvest area and production by regency (KSA). Our arithmetic. {F3.merauke?.dropped?.length > 0 && `Regencies of Papua with a missing year are left out of Merauke's group: ${join(F3.merauke.dropped)}.`}</p>
         </figure>}
         {F("merauke_swamp") && <p>{F("merauke_swamp").claim}{" "}<a class="cite" href={F("merauke_swamp").url} title={F("merauke_swamp").source}>{F("merauke_swamp").short}</a></p>}
         {F("envoy_rice") && <div class="said">
@@ -722,16 +763,17 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
 
         <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="promises"><span class="chn">Part seven</span>Did the promises work?</h2>
-        {C72 && <p class={`result ${CL.pill(C72).cls}`}><b>{CL.c72(C72)}</b> That is a change, not proof that the pledges worked.</p>}
+        {C72 && <p class={`result ${CL.pill(C72).cls}`}><b>{C72.status === "No longer follows the price" ? "It is not clear. " : ""}{CL.c72(C72)}</b> That is a change, not proof that the pledges worked.</p>}
+        <p>Two kinds of promise are in question: the government's stop on new licences in primary forest and peatland, and palm oil companies' pledges to stop clearing forest.</p>
         <ul class="facts">{facts(["moratorium_2019", "moratorium_exception", "pledge_coverage", "gaveau_price"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
-        {C72 && <p>We set a test down before computing it: does forest cleared for big oil palm plantations still rise and fall with the palm oil price of the year before, as it did
+        {C72 && <p>We wrote a test down before calculating it: does forest cleared for big oil palm plantations still rise and fall with the palm oil price of the year before, as it did
           before most company pledges? It compares the link in {CC?.fits.early.from}–{CC?.fits.early.to} with {CC?.fits.late.from}–{CC?.fits.late.to}.</p>}
         {why("C7-2").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("C7-2").map((t) => <li>{t}</li>)}</ul></div>}
         {C72 && <p class={`result ${CL.pill(C72).cls}`}><b>{CL.pill(C72).word}.</b> {CL.c72(C72)} In {CC?.fits.early.from}–{CC?.fits.early.to}, a price 1% higher went with about {f(C72.value.b1, 1)}% more clearing the
-          next year; in {CC?.fits.late.from}–{CC?.fits.late.to} the fitted link was {f(C72.value.b2, 2)}{C72.value.b2 <= 0 ? ", so a higher price no longer went with more clearing" : ""}.</p>}
+          next year; in {CC?.fits.late.from}–{CC?.fits.late.to} the same sum gives about {f(Math.abs(C72.value.b2), 1)}% {C72.value.b2 <= 0 ? "less" : "more"}{C72.value.b2 <= 0 ? ", so a higher price no longer went with more clearing" : ""}.</p>}
         {c72W && <figure class="pfig viz wide">
           <figcaption><span class="ptitle">{C72?.status === "No longer follows the price" ? `Clearing followed the price until ${CC?.fits.early.to}, and not since` : "Clearing and the palm oil price"}</span>
-            <span class="pdeck">Each dot is a year: forest cleared for industrial oil palm against the palm oil price of the year before. The curves are each period's fitted link.</span></figcaption>
+            <span class="pdeck">Each dot is a year: forest cleared for industrial oil palm against the palm oil price of the year before. The curves show how clearing moved with the price in each period.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-pt k-1"></i>{CC.fits.early.from}–{CC.fits.early.to}</li><li><i class="k-pt k-2"></i>{CC.fits.late.from}–{CC.fits.late.to}</li></ul>
           <div class="chartbox"><Fragment set:html={c72W} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={c72Table} /></div></details>
@@ -747,13 +789,13 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         <h2 id="alerts"><span class="chn">Part eight</span>Can satellites catch clearing as it happens?</h2>
         {L4 && L5 && <p class="result"><b>Partly.</b> {CL.l4(L4)} {CL.l5(L5)}</p>}
         <ul class="facts">{facts(["radd_domain", "radd_high", "radd_swamp", "radd_no_totals", "radd_congo", "balling_sumatra"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
-        {L4 && <p>We set two tests down before computing them, with radar alerts against the University of Maryland's yearly map, which is made from other satellites. First: how much of
+        {L4 && <p>We wrote two tests down before calculating them, with radar alerts against the University of Maryland's yearly map, which is made from other satellites. First: how much of
           {" "}{LAST}'s old-growth loss had an alert dated {said(L4.mark.window[0])} to {said(L4.mark.window[1])}? Catching most of it meant at least {pc(L4.mark.mark, 0)}.</p>}
         {why("L-4").length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{why("L-4").map((t) => <li>{t}</li>)}</ul></div>}
         {L4 && <p class={`result ${CL.pill(L4).cls}`}><b>{CL.pill(L4).word}.</b> {CL.l4(L4)} {pc(L4R.earlier_alert_share, 1)} of it lay under an alert from before {said(L4.mark.window[0])}; a pixel's alert keeps the date its disturbance was first detected.</p>}
         {l4W && <figure class="pfig viz">
-          <figcaption><span class="ptitle">{L4 && L4.value < 2 / 3 && L4.reported.peat["1"] < L4.reported.peat["0"] ? "Alerts caught under two-thirds of the loss, less on peat" : "Loss with a radar alert, by island group and soil"}</span>
-            <span class="pdeck">Share of {LAST}'s old-growth loss with a radar alert, by island group and soil (reported beside the check).</span></figcaption>
+          <figcaption><span class="ptitle">{L4 && L4.value < 2 / 3 && L4.reported.peat["1"] < L4.reported.peat["0"] ? `Alerts caught ${pc(L4.value, 0)} of the loss, less on peat` : "Loss with a radar alert, by island group and soil"}</span>
+            <span class="pdeck">Share of {LAST}'s old-growth loss with a radar alert, by island group and soil.</span></figcaption>
           <div class="chartbox"><Fragment set:html={l4W} /></div>
           <p class="psrc">Sources: RADD alerts, version of August 2026 (Wageningen University, <Fragment set:html={lic("by4")} />); University of Maryland; Global Forest Watch's peat map (<Fragment set:html={lic("by4")} />). Our arithmetic.</p>
         </figure>}
@@ -772,9 +814,9 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           legendUnit="under alerts that month, per square" headingLevel={3} />}
         {EAR && <>
           <h3>An alert near a palm oil mill</h3>
-          <p>A narrower question sits inside this one: does an alert near a palm oil mill mean anything? By itself, little: {pc(EAR.mill_base_national, 1)} of the forest radar
-            alerts can fire on lies within {EAR.mill_km} km of a mill, and in Riau {pc(EAR.mill_base_riau, 1)}. Where radar and optical alerts saw the same large clearing, radar came
-            first in {pc(EAR.radar_first_share, 0)} of cases, by a median of {f(EAR.radar_lead_median_days, 0)} days.</p>
+          <p>A narrower question sits inside this one: does an alert near a palm oil mill mean anything? By itself, little: {pc(EAR.mill_base_national, 1)} of the forest
+            that radar alerts cover lies within {EAR.mill_km} km of a mill, and in Riau {pc(EAR.mill_base_riau, 1)}. Radar was also compared with alerts made from optical satellite
+            images: where both saw the same large clearing, radar came first in {pc(EAR.radar_first_share, 0)} of cases, by a median of {f(EAR.radar_lead_median_days, 0)} days.</p>
           <p>This is a study with a fixed data window, not a live feed: the alert map above was pulled once.</p>
         </>}
 
@@ -790,8 +832,9 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         {RG ? <>
           <p>Pick a province and a regency or city. The finder gives its old-growth forest in {FIRST}, what was lost by {LAST} and in the last five years, what was left,
             its tree cover loss, and the driver map's main cause of its loss. It opens on the regency that lost the most old-growth forest in 2021–2025.</p>
+          <p class="small">Provinces, regencies and their names are those of the {RG.boundaries_year ?? 2020} boundary file, before Papua's 2022 split: Merauke, Boven Digoel, Mappi and Asmat, now in South Papua, are listed under Papua.</p>
           <RegencyFinder R={RG} idp="finder" pitchHa={SAY.pitch_ha} />
-          <p class="small">Sums over each regency's 30 m pixels; the {int(RG.units.length)} regencies and cities are geoBoundaries' of 2020 (from BPS, WFP and OCHA; <Fragment set:html={lic("by3igo")} />). Old-growth forest outside any regency's outline, {int(RG.outside_regencies_lost)} ha lost in all, is counted in the national figures only.</p>
+          <p class="small">Sums over each regency's 30 m pixels; the {int(RG.units.length)} regencies and cities are geoBoundaries' of {RG.boundaries_year ?? 2020} (from BPS, WFP and OCHA; <Fragment set:html={lic("by3igo")} />).{(RG.other_outlines ?? []).length > 0 && ` The file also holds ${word(RG.other_outlines.length)} outlines that are not regencies or cities (lakes, reservoirs and a block named “Hutan”, forest); they are in the national figures and left out of the list.`} Old-growth forest outside any regency's outline, {int(RG.outside_regencies_lost)} ha lost in all, is counted in the national figures only.</p>
         </> : <p>The regency finder needs its table, which is not in this build.</p>}
         <p class="small">Also in the story: <a href="#top">the map of the forest lost each year since {FIRST}</a>{P1 && <> · <a href="#b50">the B50 arithmetic</a></>}{A26 && <> · <a href="#alerts2026">radar alerts in 2026, month by month</a></>}</p>
       </article>
@@ -800,7 +843,7 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
         <h2 id="limits">What this does not show</h2>
         <p class="misuse"><b>{MISUSE_B}</b> {MISUSE}</p>
         <ul class="limits">
-          <li>Who cleared or burned any piece of land. Satellites show where and when; this page names no one.</li>
+          <li>Who cleared or burned any piece of land. Satellites show where and when; this page says of no one that they cleared or burned it.</li>
           <li>Land beyond the 2001 map of humid tropical forest: savanna, dry monsoon forest, and much of Merauke.</li>
           <li>How burned land recovers, which needs its own test.</li>
           <li>Whether the pledges, the moratorium or anything else caused the change in how clearing follows the price.</li>
@@ -825,10 +868,10 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
           <ul class="clist">{Object.keys(COND).map((id) => <li><span class={`pill ${CL.NOT_RUN.cls}`}><span class="ic" aria-hidden="true">{CL.NOT_RUN.icon}</span>{CL.NOT_RUN.word}</span> <b>{CL.NAME[id]}</b> {CL.WAITS[id]}</li>)}</ul>
         </div>
         {EAR && <div class="cgroup">
-          <h3>The alert study's checks (August 2026)</h3>
+          <h3>Checks on the loss and alert data themselves</h3>
           <ul class="clist">
-            {G["G-H1"] && <li><span class={`pill ${G["G-H1"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H1"].status === "pass" ? "✓" : "✕"}</span>{G["G-H1"].status === "pass" ? "Passed" : "Failed"}</span> <b>Its tree cover loss matched Global Forest Watch's.</b> Within {G["G-H1"].tolerance_pct}% in {pc(G["G-H1"].within_tolerance_share, 1)} of {int(G["G-H1"].n_comparisons)} province-years; the one miss was {G["G-H1"].worst?.province} in {G["G-H1"].worst?.year}, {f(G["G-H1"].worst?.ours_ha, 2)} against {f(G["G-H1"].worst?.gfw_ha, 2)} ha.</li>}
-            {G["G-H2"] && <li><span class={`pill ${G["G-H2"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H2"].status === "pass" ? "✓" : "✕"}</span>{G["G-H2"].status === "pass" ? "Passed" : "Failed"}</span> <b>Its alert area matched Global Forest Watch's</b> within {G["G-H2"].tolerance_pct}% in {join(G["G-H2"].provinces ?? [])}.</li>}
+            {G["G-H1"] && <li><span class={`pill ${G["G-H1"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H1"].status === "pass" ? "✓" : "✕"}</span>{G["G-H1"].status === "pass" ? "Passed" : "Failed"}</span> <b>Does our tree cover loss match Global Forest Watch's in every province and year?</b> It had to be within {G["G-H1"].tolerance_pct}% everywhere. It was in {int(Math.round(G["G-H1"].n_comparisons * G["G-H1"].within_tolerance_share))} of {int(G["G-H1"].n_comparisons)} province-years ({pc(G["G-H1"].within_tolerance_share, 1)}); the one outside was {G["G-H1"].worst?.province} in {G["G-H1"].worst?.year}, {f(G["G-H1"].worst?.ours_ha, 2)} against {f(G["G-H1"].worst?.gfw_ha, 2)} ha.</li>}
+            {G["G-H2"] && <li><span class={`pill ${G["G-H2"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H2"].status === "pass" ? "✓" : "✕"}</span>{G["G-H2"].status === "pass" ? "Passed" : "Failed"}</span> <b>Our alert area matched Global Forest Watch's</b> within {G["G-H2"].tolerance_pct}% in {join(G["G-H2"].provinces ?? [])}.</li>}
             {G["G-H3"] && <li><span class={`pill ${G["G-H3"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H3"].status === "pass" ? "✓" : "✕"}</span>{G["G-H3"].status === "pass" ? "Passed" : "Failed"}</span> <b>Optical alerts agreed with radar's large events.</b> {pc(G["G-H3"].agreement_share, 1)} of {int(G["G-H3"].n_clusters)} large high-confidence radar events had an optical alert within {G["G-H3"].window_days} days (mark {pc(G["G-H3"].threshold, 0)}).</li>}
             {G["G-H4"] && <li><span class={`pill ${G["G-H4"].status === "pass" ? "agree" : "differ"}`}><span class="ic" aria-hidden="true">{G["G-H4"].status === "pass" ? "✓" : "✕"}</span>{G["G-H4"].status === "pass" ? "Passed" : "Failed"}</span> <b>Alerts in Riau fell near mills and plantations</b>, {pc(G["G-H4"].riau_linked_share, 1)} of their area (floor {pc(G["G-H4"].floor, 0)}); it says little, because most of Riau's forest already lies near a mill.</li>}
           </ul>
