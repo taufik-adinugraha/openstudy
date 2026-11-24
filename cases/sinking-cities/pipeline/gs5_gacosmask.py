@@ -1,4 +1,6 @@
-"""PREPARED, NOT RUN (2026-11-24): option 2 for G-S5's uncorrected LiCSBAS run, waiting for the owner's decision.
+"""Amendment B8 (decisions.py; config.GS5_KEEP_GACOS_MASK), the owner's 'option 2 for G-S5' of 2026-11-24, decided after
+the first uncorrected run was seen: G-S5's LiCSAR runs keep LiCSBAS step 03's blank pixels and subtract no delay.
+(Prepared earlier the same day as option 2, before the owner's decision; this note added on approval.)
 
 What happened: without LiCSBAS step 03 (GACOS), Jakarta 98A's 2024-2025 run lost 183 of its 234 pairs at the
 loop-closure step (67 with step 03 in the HISTORY run) and step 15 masked every pixel. Step 03 does more than subtract
@@ -81,12 +83,14 @@ def main() -> None:
     if (site, track) not in g5.TRACKS:
         raise SystemExit(f"G-S5's re-fetched clauses are {g5.TRACKS}")
     config.require_gates()
+    assert getattr(config, "GS5_KEEP_GACOS_MASK", False) is True, "amendment B8 is not in config.py"
     if g5.free_gb() < g5.FLOOR_GB:
         raise SystemExit(f"free disk below {g5.FLOOR_GB} GB")
     root = g5.workdir(site, track)
     stats_path = root / "run_stats_gacosmask.json"
     stats = json.loads(stats_path.read_text()) if stats_path.exists() else {"site": site, "track": track, "steps": {}}
     stats.update({"option": "G-S5 option 2: LiCSBAS step 03's mask kept, no delay subtracted",
+                  "amendment": "decisions.B8 (2026-11-24, owner: 'option 2 for G-S5'); config.GS5_KEEP_GACOS_MASK",
                   "decided": "after the 98A uncorrected run's step-15 result was seen (owner's call)"})
     if "masked_copy" not in stats:
         stats["masked_copy"] = make_masked(site, track)

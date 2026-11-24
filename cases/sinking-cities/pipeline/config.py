@@ -484,6 +484,11 @@ HYP3_LOOP_MIN_COH = 0.4
 # offset per radar burst is measured across the burst seams and removed (burst_seams.py).
 BURST_SEAMS = {"bin_m": 160, "half_window_m": 4000, "search_step_m": 80, "min_bins_side": 5, "min_px_bin": 20}
 
+# 2026-11-24, amends G-S5's LiCSAR + LiCSBAS side (decisions.B8), made after the first run of it was seen (Jakarta 98A:
+# every pixel masked) and before the second: G-S5's runs without weather correction keep LiCSBAS step 03's blank pixels
+# (either date's GACOS map without a value, or a phase of zero) and subtract no delay (gs5_gacosmask.py).
+GS5_KEEP_GACOS_MASK = True
+
 # Station positions (lon, lat): NGL DataHoldings.txt (server copy of 25 Sep 2026) and the Susilo 2023
 # files. Positions, spans and solution counts only; no position series was read.
 GNSS_COORDS = {

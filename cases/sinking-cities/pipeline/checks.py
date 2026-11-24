@@ -1217,7 +1217,12 @@ def gs5() -> dict:
                 "code at the coordinator's request after the 98A run's step-15 result was seen; they describe the run and "
                 "change no rule or outcome.",
                 "Neither chain is called right; where a clause disagrees, the monitor's link to that track's history is "
-                "published with the measured offset map."],
+                "published with the measured offset map."] + ([
+                "Amendment B8 (decisions.py, 2026-11-24, the owner's 'option 2 for G-S5'; config.GS5_KEEP_GACOS_MASK), "
+                "decided after the first run was seen: the LiCSAR side keeps LiCSBAS step 03's blank pixels (either "
+                "date's GACOS map without a value, or a phase of zero) and subtracts no delay (gs5_gacosmask.py, "
+                "TS_GEOCml1M). The first result, without the step altogether, stays in data/checks/G-S5.json."]
+                if GS5_TS == "TS_GEOCml1M" else []),
             "readings": [READINGS["gs5"], READINGS["cmp"], READINGS["reference"], READINGS["tier"], READINGS["years"],
                          READINGS["b6b"]]}
 
@@ -1762,6 +1767,11 @@ def summary() -> None:
         p = OUT / (f"{gid}.json" if not VARIANT else f"{gid}.{VARIANT}.json")
         if p.exists():
             recs[gid] = json.loads(p.read_text())
+        if not VARIANT:                      # re-scores under a dated amendment, shown beside the first result
+            for v in sorted(OUT.glob(f"{gid}.*.json")):
+                r = json.loads(v.read_text())
+                r["name"] = f"{r['name']} (re-scored under amendment {r.get('variant')}, beside the first result)"
+                recs[f"{gid} {r.get('variant')}"] = r
     L = ["# Sinking coast: the pre-registered checks, scored", "",
          f"Computed {min(r['computed'] for r in recs.values())} to {max(r['computed'] for r in recs.values())} (UTC), code "
          f"commit {next(iter(recs.values()))['code']['commit'][:10]}. Each check's full record, with the rule quoted, "

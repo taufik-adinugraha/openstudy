@@ -317,6 +317,44 @@ DECISIONS = [
                   "also writes eunit/uunit grids for decompose.py (the pre-registered two-geometry vertical). First fields "
                   "kept in data/velocity/before-B6b/. Diagnostics ~/seam_diag.py, ~/diff_transect.py, ~/vel_transect.py "
                   "on the research VM. The owner chose 'remove the seams, then combine as planned' on 2026-10-28.")},
+
+    {"id": "B8", "date": "2026-11-24",
+     "before": "the second run of the LiCSAR side of the check that the two processing chains agree, and any comparison under it",
+     "choice": (
+         "This amends the pre-registration's check that the two processing chains agree, which compares them with no "
+         "weather correction in either chain. LiCSBAS applies the GACOS weather correction in its third step, and that "
+         "step does two things: it subtracts each pair's delay difference, and it leaves blank every pixel where either "
+         "date's GACOS map has no value, and every pixel whose unwrapped phase is zero. The first run made for this check "
+         "(24 November 2026, Jakarta's ascending track, its 234 pairs of 2024-2025) left that step out entirely, so the "
+         "pixels without a GACOS value stayed in. From now on the check's LiCSAR runs keep the step's blank pixels and "
+         "subtract no delay. Nothing else changes: the same pairs, the same fixed settings for every other step, the "
+         "same comparison and pass marks. The first run stays in the record as the first result."),
+     "why": (
+         "Without the step, LiCSBAS's loop-closure check judged 183 of the 234 pairs bad, against 67 of the same pairs "
+         "when the step ran in the 2017-2025 run. The network that remained fell apart: its largest connected part was "
+         "0.99 years and 22 dates long. The final masking step then rejected 282,605 of the 282,606 pixels, so the "
+         "check had nothing to compare. About 32% of the area has no GACOS value (the sea and the coast), and LiCSAR "
+         "unwraps about 5% of the area there; those pixels, which the step removes, decided the loop check, as amendment "
+         "B6a found for the HyP3 chain. A delay that belongs to single dates cancels around a loop, so the delay itself "
+         "was not the cause. This choice was made after the first run's result was seen, so it is declared, and the "
+         "first result stays."),
+     "internal": (
+         "Owner, 2026-11-24, verbatim: 'option 2 for G-S5'. First run (option A, the owner's earlier choice: LiCSAR "
+         "2024-2025 pairs re-fetched, LiCSBAS 02 and 11-15 without 03): gs5_licsbas.py, data/licsbas/jakarta_98A_gs5/ "
+         "{TS_GEOCml1, run_stats.json, logs/step15.log}: step 11 0 of 234 bad; step 12 183 of 234 bad "
+         "(TS_GEOCml1/info/12bad_ifg.txt) against 67 of the same 234 in the HISTORY run "
+         "(jakarta_98A/TS_GEOCml1GACOS/info/12bad_ifg.txt), all 67 among the 183; 12network_gap_info.txt: gap "
+         "20250604-20250803, parts 20240609-20250604 (0.99, 22) and 20250803-20251014 (0.20, 6); step 15: n_unw "
+         "(threshold 84) and maxTlen (1 yr) masked 100% each, 'Masked pixels : 282605/282606'. No GACOS value "
+         "(jakarta_98A/GEOCml1GACOS/sltd/<date>.sltd.geo, 0 or NaN): 0.321 of the clip, rows 0-296; LiCSAR unwrapped "
+         "0.046-0.052 of the clip there (first four 2024 pairs). Semarang-Demak 127A and 76D got the same first run; "
+         "their results are in their run_stats.json. Rerun: gs5_gacosmask.py SITE TRACK for jakarta 98A, "
+         "semarang_demak 127A and 76D: GEOCml1 -> GEOCml1M with the phase set to NaN where either date's sltd is 0 or "
+         "NaN or the phase is 0 (LiCSBAS03op_GACOS lines 516-525 without the subtraction); a pair whose date has no "
+         "GACOS map left out, as step 03 leaves it out; LiCSBAS 11-15 at the fixed settings into TS_GEOCml1M; "
+         "run_stats_gacosmask.json, logs/gacosmask_step*.log. Scored with checks.py run G-S5 --gs5-ts TS_GEOCml1M "
+         "--variant B8 -> data/checks/G-S5.B8.json, beside data/checks/G-S5.json (the first result). Paired value: "
+         "config.GS5_KEEP_GACOS_MASK.")},
 ]
 
 # ══ DRAFTS ═══════════════════════════════════════════════════════════════════════════════════════════
