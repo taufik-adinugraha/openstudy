@@ -425,9 +425,11 @@ SITES = {
 
 # ══ DATED AMENDMENTS (each replaces an entry above; the original stays in `was`) ═══════════════════
 # Applied to SITES at import, so every script sees the amended value. Each was made before the step in
-# `before`, under orchestrator decision 5: discs that failed the land-cover check (decisions.B1/B1a) are
-# replaced by candidates chosen from land cover and terrain only. No velocity, coherence or interferogram
-# of this case was seen for any of these sites. Candidates and their cell counts: data/disc_proposals.json.
+# `before`. The four reference-area entries follow orchestrator decision 5: discs that failed the land-cover check
+# (decisions.B1/B1a) are replaced by candidates chosen from land cover and terrain only; no velocity, coherence or
+# interferogram of this case was seen for any of these sites. Candidates and their cell counts: data/disc_proposals.json.
+# The chain entry of 2026-11-24 is decisions.B7, approved by the owner; it was made after Semarang-Demak's registered
+# history gave up and after its 2024-2026 HyP3 rates were seen, as B7 discloses.
 AMENDMENTS = [
     {"date": "2026-09-26", "site": "mekong", "field": "reference",
      "before": "any Mekong Delta interferogram was processed",
@@ -470,6 +472,15 @@ AMENDMENTS = [
              "The Phnom Tamao hills are bedrock 9.5 km south of the site's box. The Chaom Chau area is built-up "
              "terrace ground, the weakest of the three: if it moves, the check that compares reference areas with "
              "each other (G-S2) shows it.")},
+    {"date": "2026-11-24", "site": "semarang_demak", "field": "chain",
+     "before": "any HyP3 HISTORY pair was ordered for Semarang-Demak",
+     "was": SITES["semarang_demak"]["chain"],
+     "now": {"127A": "hyp3", "76D": "hyp3"},
+     "why": ("decisions.B7, approved by the owner on 2026-11-24. The registered LiCSAR + LiCSBAS history gave up on both "
+             "tracks: LiCSBAS's final masking step kept 1 of 114,991 pixels on 127A and 1 of 134,972 on 76D under the "
+             "fixed settings. The 2017-2025 history is measured again through HyP3 + MintPy, the route Pekalongan 76D "
+             "takes; the registered result stays in the record and every check line scored on it stays, with the new "
+             "chain's result beside it.")},
 ]
 for _a in AMENDMENTS:
     SITES[_a["site"]][_a["field"]] = _a["now"]
