@@ -330,8 +330,8 @@ DRAFTS = [
      "choice": (
          "This amends the pre-registration's processing chain for Semarang-Demak. Its chain rule sent both tracks, "
          "ascending 127A and descending 76D, through LiCSAR and LiCSBAS for 2017-2025. Both runs gave up at LiCSBAS's "
-         "final masking step under the fixed settings: on the ascending track it kept 1 of 114,991 pixels (every "
-         "pixel lay in more than 50 interferograms outside any loop), on the descending track 1 of 134,972 (every "
+         "final masking step under the fixed settings: on the ascending track it kept 1 of 114,991 pixels (at every "
+         "pixel more than 50 interferograms belonged to no closed loop), on the descending track 1 of 134,972 (every "
          "pixel had more than 10 gaps in its network, 11 at the fewest), even after the pairs on a shifted grid were "
          "resampled. On 24 November 2026 the owner decided: \"redownload Semarang-Demak history\". Semarang-Demak's "
          "2017-2025 history is therefore measured again through the pre-registration's other chain, ASF HyP3 and "
@@ -353,10 +353,10 @@ DRAFTS = [
          "median difference of 5 mm/yr), and a vertical had been combined from them. No Semarang-Demak HyP3 pair "
          "before 2024 had been ordered or looked at."),
      "why": ("Without it Semarang-Demak, a first-phase site, has no 2017-2025 rate: the registered chain kept one pixel "
-             "per track. Loosening LiCSBAS's masking limits would change pass marks after their result. HyP3 and "
-             "MintPy are the pre-registration's own chain for a track LiCSAR cannot serve, and they already measure "
-             "Pekalongan's history on the same descending track. The choice follows a result, so it is declared, and "
-             "the first result stays."),
+             "per track. Loosening LiCSBAS's fixed masking limits after they masked everything would tune a setting on "
+             "its result. HyP3 and MintPy are the pre-registration's own chain for a track LiCSAR cannot serve, and "
+             "they already measure Pekalongan's history on the same descending track. The choice follows a result, "
+             "so it is declared, and the first result stays."),
      "internal": (
          "Owner, 2026-11-24, verbatim: 'redownload Semarang-Demak history'. Registered result kept as it is: "
          "data/licsbas/semarang_demak_{127A,76D}/ (gaveup.reason, run_stats.json, logs/step15.log 'Kept pixels : "
@@ -366,10 +366,11 @@ DRAFTS = [
          "TODAY 2026-09-26; burst search of 2026-11-24): 127A 7 bursts, 408 full dates (378 in 2017-2025), 1,218 "
          "pairs, 277 already ordered, 941 new; 76D 7 bursts, 258 dates (236), 768 pairs, 189 ordered, 579 new; 1,520 "
          "new pairs x 5 credits = 7,600 (live cost table, 20x4: 5-12 bursts 5 credits), of which 38 (190 credits) "
-         "end after 2025 (the network continued; the history inversion does not use them). ASF has added dates since "
-         "plan v2 (127A 2025-11-15, 2026-05-08, -05-15, -06-20, -06-26; 76D 2026-05-28, -06-09, -06-21, -06-28), so "
-         "17 ordered and fetched monitor pairs (127A 11, 76D 6) are not in this network: kept on disk, out of the "
-         "history inversion. hyp3_plan_v2.json is not re-planned. Order: hyp3_submit.py --plan "
+         "end after 2025 (the network continued; the history inversion does not use them). Since plan v2 (26 Sep) "
+         "ASF has completed 7 dates that then lacked bursts (127A 2025-11-15, 2026-06-20, -06-26; 76D 2026-05-28, "
+         "-06-09, -06-21, -06-28) and listed 2 new ones (127A 2026-05-08, -05-15); the burst groups and the granules "
+         "of the 466 pairs in both plans are identical, but 17 ordered and fetched monitor pairs (127A 11, 76D 6) are "
+         "not in this network: kept on disk, out of the history inversion. hyp3_plan_v2.json is not re-planned. Order: hyp3_submit.py --plan "
          "../data/hyp3_plan_semarang_history.json (B4: stacks in this order, split by secondary date when a month's "
          "credits run out; pairs in hyp3_jobs.jsonl skipped; job names sinking-semarang-demak-<track>, as the "
          "monitor's); --submit refused while B7 is in DRAFTS. On approval: data/chains.json semarang_demak 127A and "
