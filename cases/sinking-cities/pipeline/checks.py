@@ -1051,6 +1051,88 @@ def gs4() -> dict:
 
 # ═════════════════════════════════════ G-S5 ═════════════════════════════════════════════════════════
 GS5_WINDOW = (dt.date(2024, 1, 1), dt.date(2025, 12, 31))
+GS5_TS = "TS_GEOCml1"                     # --gs5-ts: the uncorrected run's TS folder (TS_GEOCml1M for option 2)
+GS5_RUN = {"TS_GEOCml1": ("run_stats.json", "step15.log", "GEOCml1"),                  # gs5_licsbas.py
+           "TS_GEOCml1M": ("run_stats_gacosmask.json", "gacosmask_step15.log", "GEOCml1M")}   # gs5_gacosmask.py
+
+
+def _pairs(f) -> list[str]:
+    return [ln.split()[0] for ln in f.read_text().splitlines() if ln.strip() and not ln.startswith("#")] \
+        if f.exists() else []
+
+
+def gs5_diagnostics(site: str, track: str) -> dict:
+    """Facts about the uncorrected LiCSBAS run beside the GACOS-corrected HISTORY run on the same pairs (added at the
+    coordinator's request on 2026-11-24, after the 98A run's step-15 result was seen; descriptive only)."""
+    root = D / "licsbas" / f"{site}_{track}_gs5"
+    ts = root / GS5_TS
+    _, log15, din = GS5_RUN[GS5_TS]
+    hist = D / "licsbas" / f"{site}_{track}"
+    w8 = (GS5_WINDOW[0].strftime("%Y%m%d"), GS5_WINDOW[1].strftime("%Y%m%d"))
+    inwin = lambda p: p[:8] >= w8[0] and p[9:17] <= w8[1]          # noqa: E731
+    used(ts / "info" / "11ifg_stats.txt", ts / "info" / "12bad_ifg.txt", ts / "info" / "12network_gap_info.txt",
+         root / "logs" / log15, hist / "TS_GEOCml1GACOS" / "info" / "11ifg_stats.txt",
+         hist / "TS_GEOCml1GACOS" / "info" / "12bad_ifg.txt")
+    g_all, g_bad = set(_pairs(ts / "info" / "11ifg_stats.txt")), set(_pairs(ts / "info" / "12bad_ifg.txt"))
+    h_all = {p for p in _pairs(hist / "TS_GEOCml1GACOS" / "info" / "11ifg_stats.txt") if inwin(p)}
+    h_bad = {p for p in _pairs(hist / "TS_GEOCml1GACOS" / "info" / "12bad_ifg.txt") if inwin(p)}
+    out = {"pairs_in_window_uncorrected_run": len(g_all), "same_pairs_in_the_HISTORY_run": len(h_all & g_all),
+           "step12_rejected_without_step03": len(g_bad), "step12_rejected_with_step03_HISTORY_run": len(h_bad & g_all),
+           "rejected_in_both": len(g_bad & h_bad), "rejected_only_without_step03": len(g_bad - h_bad),
+           "rejected_only_with_step03": len((h_bad & g_all) - g_bad)}
+    gi = ts / "info" / "12network_gap_info.txt"
+    if gi.exists():
+        lines = [ln.strip() for ln in gi.read_text().splitlines() if ln.strip()]
+        out["network_after_step12"] = lines
+        parts = [re.match(r"(\d{8})-(\d{8}) \(([\d.]+), (\d+)\)", ln) for ln in lines]
+        parts = [(m.group(1), m.group(2), float(m.group(3)), int(m.group(4))) for m in parts if m]
+        if parts:
+            big = max(parts, key=lambda x: x[2])
+            out["largest_connected_part"] = {"from": big[0], "to": big[1], "years": big[2], "dates": big[3]}
+    lg = root / "logs" / log15
+    if lg.exists():
+        out["step15_log"] = [ln.strip() for ln in lg.read_text().splitlines()
+                             if ln.startswith(("- ", "Masked pixels", "Kept pixels", "All pixels"))]
+    # the pixels LiCSBAS step 03 blanks: where an epoch's GACOS map has no value (0 or NaN, LiCSBAS03op_GACOS)
+    sl = hist / "GEOCml1GACOS" / "sltd"
+    ml = root / din
+    if sl.exists() and ml.exists():
+        par = {}
+        for ln in (ml / "slc.mli.par").read_text().splitlines():
+            k, _, v = ln.partition(":")
+            if v.split():
+                par[k.strip()] = v.split()[0]
+        W, L = int(par["range_samples"]), int(par["azimuth_lines"])
+        hole, holes = {}, []
+        dates = sorted({p[:8] for p in g_all} | {p[9:17] for p in g_all})
+        for d in dates:
+            f = sl / f"{d}.sltd.geo"
+            if f.exists():
+                a = np.fromfile(f, np.float32).reshape(L, W)
+                hole[d] = (a == 0) | ~np.isfinite(a)
+                holes.append(float(hole[d].mean()))
+        out["epochs_with_a_gacos_map"] = f"{len(hole)} of {len(dates)}"
+        if holes:
+            out["clip_share_without_gacos_value"] = {"mean": float(np.mean(holes)), "min": float(np.min(holes)),
+                                                     "max": float(np.max(holes))}
+        sh_un, sh_in = [], []
+        for p in sorted(g_all):
+            f = ml / p / f"{p}.unw"
+            if f.exists() and p[:8] in hole and p[9:17] in hole:
+                u = np.fromfile(f, np.float32).reshape(L, W)
+                un = np.isfinite(u) & (u != 0)
+                hh = hole[p[:8]] | hole[p[9:17]]
+                sh_un.append(float(un.mean()))
+                sh_in.append(float((un & hh).mean()))
+        if sh_in:
+            out["clip_share_unwrapped_by_licsar"] = float(np.mean(sh_un))
+            out["clip_share_unwrapped_where_gacos_has_no_value"] = float(np.mean(sh_in))
+            out["pairs_measured"] = len(sh_in)
+    out["why"] = ("LiCSBAS step 03 (LiCSBAS03op_GACOS) subtracts each pair's delay difference and also leaves blank every "
+                  "pixel where either date's GACOS map has no value; without step 03 those pixels, unwrapped by LiCSAR, "
+                  "enter the loop check of step 12 (as amendment B6a found for HyP3). Per-date delays themselves cancel "
+                  "around a loop.")
+    return out
 
 
 def gs5_clause(site: str, track: str) -> dict:
@@ -1060,10 +1142,11 @@ def gs5_clause(site: str, track: str) -> dict:
         return line(NT, reason=f"gap year {gaps} inside the window (the rule's own clause)",
                     declared=config.NOT_TESTABLE_DECLARED["G-S5"].get(f"{site} {track}"))
     root = D / "licsbas" / f"{site}_{track}_gs5"
-    ts = root / "TS_GEOCml1"
-    rs = json.loads((root / "run_stats.json").read_text()) if (root / "run_stats.json").exists() else {}
+    ts = root / GS5_TS
+    rsf = root / GS5_RUN[GS5_TS][0]
+    rs = json.loads(rsf.read_text()) if rsf.exists() else {}
     fs = json.loads((root / "fetch_stats.json").read_text()) if (root / "fetch_stats.json").exists() else {}
-    used(root / "run_stats.json", root / "fetch_stats.json")
+    used(rsf, root / "fetch_stats.json")
     hy = D / "mintpy" / f"{site}_{track}_monitor"
     if not (hy / "timeseries.h5").exists():
         return line(PEN, reason="its HyP3 stack does not exist yet ('pending until its HyP3 stack exists')")
@@ -1072,7 +1155,8 @@ def gs5_clause(site: str, track: str) -> dict:
     lb = Stack(site, track, "licsbas", ts)
     hs = Stack(site, track, "mintpy", hy)
     shared = sorted({d for d in lb.dates if GS5_WINDOW[0] <= d <= GS5_WINDOW[1]} & set(hs.dates))
-    info = {"window": list(GS5_WINDOW), "shared_dates": len(shared),
+    info = {"window": list(GS5_WINDOW), "uncorrected_run": rel(ts), "shared_dates": len(shared),
+            "licsbas_run_facts": gs5_diagnostics(site, track),
             "licsbas_dates_in_window": len([d for d in lb.dates if GS5_WINDOW[0] <= d <= GS5_WINDOW[1]]),
             "hyp3_dates_in_window": len([d for d in hs.dates if GS5_WINDOW[0] <= d <= GS5_WINDOW[1]]),
             "licsbas_mask": lb.mask_note, "licsbas_step15": rs.get("steps", {}).get("15"),
@@ -1087,7 +1171,11 @@ def gs5_clause(site: str, track: str) -> dict:
     s5["mean_difference_licsbas_minus_hyp3_mm_yr"] = float(np.mean(a - b)) if a.size else None
     info.update(s5)
     if a.size < th["min_cells"]:
-        return line(NT, reason=f"{a.size} common built-up comparison cells < {th['min_cells']}", statistics=clean(info))
+        why = f"{a.size} common built-up comparison cells < {th['min_cells']}"
+        if not lb.ok.any():
+            why = ("the uncorrected LiCSBAS run has no valid cell (LiCSBAS step 15 masked every pixel under the fixed "
+                   f"thresholds), so {why}")
+        return line(NT, reason=why, statistics=clean(info))
     return line(cc.rule_gs5(s5["MAD_mm_yr"], s5["r"], s5["range_mm_yr"], th), statistics=clean(info))
 
 
@@ -1124,6 +1212,10 @@ def gs5() -> dict:
                 "semarang_demak 127A and 76D were fetched again on 2026-11-24 and inverted without step 03, because the "
                 "B3/B3a storage rule had deleted the HISTORY runs' uncorrected pairs after step 03 (owner's option A: the "
                 "rule applied as written, not an amendment). gs5_licsbas.py, data/licsbas/<site>_<track>_gs5/.",
+                "Each clause's licsbas_run_facts (the step-12 rejections with and without step 03, the network after step "
+                "12, the step-15 masking counts, and the clip's share without a GACOS value) were added to this record's "
+                "code at the coordinator's request after the 98A run's step-15 result was seen; they describe the run and "
+                "change no rule or outcome.",
                 "Neither chain is called right; where a clause disagrees, the monitor's link to that track's history is "
                 "published with the measured offset map."],
             "readings": [READINGS["gs5"], READINGS["cmp"], READINGS["reference"], READINGS["tier"], READINGS["years"],
@@ -1649,6 +1741,18 @@ def _clause_text(c: dict) -> str:
     if "W" in s and isinstance(s["W"], dict) and s["W"].get("MAD_mm_yr") is not None:
         bits.append(f"MAD {s['W']['MAD_mm_yr']:.1f} mm/yr in {s['W']['window'][0]}..{s['W']['window'][1]} against "
                     f"{s['Bw']['MAD_mm_yr']:.1f} in {s['Bw']['window'][0]}..{s['Bw']['window'][1]}")
+    f = s.get("licsbas_run_facts")
+    if f:
+        t = (f"{c.get('reason', '')}. Uncorrected LiCSBAS run: step 12 rejected {f['step12_rejected_without_step03']} of "
+             f"{f['pairs_in_window_uncorrected_run']} pairs without step 03 ({f['step12_rejected_with_step03_HISTORY_run']} "
+             "with it in the HISTORY run)")
+        if f.get("largest_connected_part"):
+            t += (f"; largest connected part {f['largest_connected_part']['years']} years, "
+                  f"{f['largest_connected_part']['dates']} dates")
+        if f.get("clip_share_without_gacos_value"):
+            t += (f"; {f['clip_share_without_gacos_value']['mean']:.0%} of the clip has no GACOS value, "
+                  f"{f.get('clip_share_unwrapped_where_gacos_has_no_value', 0):.0%} of the clip is unwrapped there")
+        bits.append(t)
     return "; ".join(bits)
 
 
@@ -1721,13 +1825,20 @@ def summary() -> None:
 
 
 def main() -> None:
-    global VARIANT
+    global VARIANT, GS5_TS
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=("inputs", "run", "summary"))
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--chain", action="append", default=[], help="SITE/TRACK=licsar|hyp3")
     ap.add_argument("--variant")
+    ap.add_argument("--gs5-ts", help="the uncorrected LiCSBAS run's TS folder for G-S5 (default TS_GEOCml1)")
     a = ap.parse_args()
+    if a.gs5_ts:
+        if not a.variant:
+            raise SystemExit("--gs5-ts changes G-S5's input: give --variant so the first record stays as it is")
+        if a.gs5_ts not in GS5_RUN:
+            raise SystemExit(f"--gs5-ts: one of {sorted(GS5_RUN)}")
+        GS5_TS = a.gs5_ts
     for c in a.chain:
         k, v = c.split("=")
         if v not in ("licsar", "hyp3"):
