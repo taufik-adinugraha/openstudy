@@ -3,6 +3,10 @@ split by secondary date, never above the credits HyP3 reports). Dry run by defau
 
     python hyp3_submit.py            # print the schedule this month's credits allow
     python hyp3_submit.py --submit   # submit it; records every job in data/hyp3_jobs.jsonl
+    python hyp3_submit.py --plan ../data/hyp3_plan_semarang_history.json
+                                     # the same from another plan file (draft decision B7's); a pair already in
+                                     # data/hyp3_jobs.jsonl is never ordered again. A plan whose decision is still in
+                                     # decisions.DRAFTS is a dry run only: --submit refuses it.
 """
 
 from __future__ import annotations
@@ -10,8 +14,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 
 import config
+import decisions
 from common import load_env, utcnow, write_json
 
 PLAN = config.DATA / "hyp3_plan_v2.json"   # decision B4b: valid burst groups
@@ -42,7 +48,7 @@ def schedule(plan: dict, credits: int, done: set) -> tuple[list, dict]:
     return todo, per_stack
 
 
-def retry(hyp3, do_submit: bool, only: list | None = None, limit: int | None = None) -> None:
+def retry(hyp3, do_submit: bool, only: list | None = None, limit: int | None = None, plan_path: Path = PLAN) -> None:
     """Resubmit, unchanged, every recorded pair none of whose jobs succeeded or is still queued or running; with
     `only` (site/track,...) just those stacks, and with `limit` at most that many pairs (a first test)."""
     recs = [json.loads(ln) for ln in JOBS.read_text().splitlines()]
@@ -55,7 +61,7 @@ def retry(hyp3, do_submit: bool, only: list | None = None, limit: int | None = N
     for nm in sorted({r["name"] for r in recs}):
         for j in hyp3.find_jobs(name=nm):
             status[j.job_id] = (j, j.status_code)
-    plan = json.loads(PLAN.read_text())
+    plan = json.loads(plan_path.read_text())
     pairs = {(st["site"], st["track"], p["ref_date"], p["sec_date"]): (st, p) for st in plan["stacks"] for p in st["pairs"]}
     failed = [k for k, rs in by_pair.items() if all(status.get(r["job_id"], (None, "?"))[1] == "FAILED" for r in rs)]
     todo = [k for k in failed if k in pairs and len(by_pair[k]) < 2]      # B4a: one more order only
@@ -96,15 +102,24 @@ def main() -> None:
                          "(2026-10-28: the owner chose the Java coast stacks ahead of the plan's order)")
     ap.add_argument("--retry-failed", action="store_true",
                     help="resubmit pairs whose every job failed (e.g. ASF burst service errors), within credits")
+    ap.add_argument("--plan", default=None,
+                    help="plan file to order from instead of data/hyp3_plan_v2.json (2026-11-24: draft decision B7's "
+                         "data/hyp3_plan_semarang_history.json)")
     a = ap.parse_args()
+    plan_path = Path(a.plan).resolve() if a.plan else PLAN
+    plan = json.loads(plan_path.read_text())
+    drafts = {d["id"] for d in getattr(decisions, "DRAFTS", [])}
+    if a.submit and plan.get("decision") in drafts:
+        raise SystemExit(f"{plan_path.name} orders under decision {plan['decision']}, still a draft awaiting the owner's "
+                         f"approval (decisions.DRAFTS): dry run only, nothing submitted")
+    tag = "" if plan_path == PLAN else f"_{plan_path.stem}"
     load_env()
     from hyp3_sdk import HyP3
     hyp3 = HyP3(token=os.environ["EARTHDATA_TOKEN"])
     if a.retry_failed:
-        retry(hyp3, a.submit, a.stacks.split(",") if a.stacks else None, a.limit)
+        retry(hyp3, a.submit, a.stacks.split(",") if a.stacks else None, a.limit, plan_path)
         return
     credits = int(hyp3.check_credits())
-    plan = json.loads(PLAN.read_text())
     if a.stacks:
         by = {f"{st['site']}/{st['track']}": st for st in plan["stacks"]}
         want = a.stacks.split(",")
@@ -114,14 +129,17 @@ def main() -> None:
         plan["stacks"] = [by[w] for w in want]
     done = submitted()
     todo, per = schedule(plan, credits, done)
-    summary = {"written": utcnow(), "credits_before": credits, "jobs_now": len(todo),
-               "credits_now": sum(st["credits_per_pair"] for st, _ in todo), "per_stack": per}
+    summary = {"written": utcnow(), "plan": plan_path.name, "credits_before": credits, "jobs_now": len(todo),
+               "credits_now": sum(st["credits_per_pair"] for st, _ in todo), "per_stack": per,
+               "jobs_after": sum(v["left_after"] for v in per.values()),
+               "credits_after": sum(v["credits_left_after"] for v in per.values())}
     for k, v in per.items():
         print(f"{k:24s} {v['kind']:16s} pairs {v['pairs_total']:5d} done {v['already_submitted']:5d} "
               f"now {v['submit_now']:5d} ({v['credits_now']:5d} cr)  after: {v['left_after']:5d} pairs, "
               f"{v['credits_left_after']:5d} cr")
-    print(f"credits {credits}; this run {summary['jobs_now']} jobs, {summary['credits_now']} credits")
-    write_json(config.DATA / ("hyp3_submit_last.json" if a.submit else "hyp3_submit_dryrun.json"), summary)
+    print(f"credits {credits}; this run {summary['jobs_now']} jobs, {summary['credits_now']} credits; left for a later "
+          f"month {summary['jobs_after']} jobs, {summary['credits_after']} credits")
+    write_json(config.DATA / (f"hyp3_submit_last{tag}.json" if a.submit else f"hyp3_submit_dryrun{tag}.json"), summary)
     if not a.submit:
         return
     if a.limit is not None:

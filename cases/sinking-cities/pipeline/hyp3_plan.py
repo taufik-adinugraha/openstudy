@@ -3,7 +3,9 @@
 Uses the ASF burst search (anonymous) and HyP3's public cost table. Submits nothing. Writes
 data/hyp3_plan.json with every pair's reference and secondary burst granules, so the submitter only reads it.
 
-    python hyp3_plan.py
+    python hyp3_plan.py                     # every stack -> data/hyp3_plan_v2.json (rewrites it)
+    python hyp3_plan.py semarang-history    # draft decision B7: Semarang-Demak's 2017-2025 history by HyP3,
+                                            # its two stacks only -> data/hyp3_plan_semarang_history.json
 """
 
 from __future__ import annotations
@@ -123,53 +125,64 @@ def valid_group(ids: list[str]) -> list[str]:
     return sorted(f"{trk}_{n:06d}_{sw}" for sw in sws for n in range(rng[sw][0], rng[sw][1] + 1))
 
 
-def main() -> None:
+def cost_table() -> dict:
+    """HyP3's live price list: credits per pair by burst count, INSAR_ISCE_MULTI_BURST at 20x4 looks."""
     cost = requests.get("https://hyp3-api.asf.alaska.edu/costs", timeout=60).json()["INSAR_ISCE_MULTI_BURST"]
-    table = cost["cost_table"]["20x4"]
+    return cost["cost_table"]["20x4"]
+
+
+def plan_stack(st: dict, table: dict) -> dict:
+    """One stack: its valid burst group, the dates holding every burst of it, the network and the price. Moved out of
+    main() unchanged on 2026-11-24, so that the Semarang-Demak history plan (draft decision B7) runs the same code."""
+    clip = clip_box(st["site"])
+    print(f"[plan] {st['site']} {st['track']} {st['kind']} {st['start']}..{st['end']} clip={clip}", flush=True)
+    props = burst_search(clip, st["track"], st["start"], st["end"])
+    by_date: dict = defaultdict(dict)
+    for p in props:
+        d = p["startTime"][:10]
+        fb = p["burst"]["fullBurstID"]
+        by_date[d][fb] = p["sceneName"]
+    touch = sorted({fb for v in by_date.values() for fb in v})
+    ids = valid_group(touch) if touch else []
+    extra = sorted(set(ids) - set(touch))
+    if extra:                                   # bursts added to make the group valid do not touch the clip
+        res = asf.search(dataset=asf.DATASET.SLC_BURST, fullBurstID=extra, polarization=asf.POLARIZATION.VV,
+                         start=f"{st['start']}T00:00:00Z", end=f"{st['end']}T23:59:59Z")
+        for r in res:
+            p = r.properties
+            by_date[p["startTime"][:10]][p["burst"]["fullBurstID"]] = p["sceneName"]
+    full = sorted(d for d, v in by_date.items() if set(v) >= set(ids))
+    partial = {d: sorted(set(ids) - set(v)) for d, v in by_date.items() if not set(v) >= set(ids)}
+    pairs = network(full)
+    nb = len(ids)
+    cpp = table.get(str(nb)) if nb <= 15 else None
+    hist_end = config.HISTORY[1]
+    rec = dict(st, clip=clip, burst_ids=ids, bursts_touching_clip=touch, bursts_added_for_validity=extra,
+               n_bursts=nb, contiguous=contiguous(ids) if ids else False,
+               credits_per_pair=cpp, dates_all=len(by_date), dates_full=len(full),
+               dates_partial=partial, dates_per_year={},
+               n_pairs=len(pairs), credits=None if cpp is None else cpp * len(pairs))
+    for d in full:
+        rec["dates_per_year"][d[:4]] = rec["dates_per_year"].get(d[:4], 0) + 1
+    if st["kind"] == "history+monitor":
+        rec["n_pairs_history"] = sum(1 for a, b in pairs if b <= hist_end)
+        rec["n_pairs_monitor_extension"] = sum(1 for a, b in pairs if b > hist_end)
+    rec["pairs"] = [{"ref_date": a, "sec_date": b,
+                     "reference": [by_date[a][fb] for fb in ids], "secondary": [by_date[b][fb] for fb in ids]}
+                    for a, b in pairs]
+    print(f"   bursts={nb} contiguous={rec['contiguous']} dates={len(by_date)} full={len(full)} "
+          f"pairs={len(pairs)} credits/pair={cpp} credits={rec['credits']} per_year={rec['dates_per_year']}",
+          flush=True)
+    return rec
+
+
+def main() -> None:
+    table = cost_table()
     out = {"written": utcnow(), "rule": "config PROCESSING['hyp3'] via decisions.B2", "job": "INSAR_ISCE_MULTI_BURST",
            "looks": "20x4", "apply_water_mask": False, "cost_table_20x4": table, "stopped_sites": STOPPED,
            "stacks": []}
     for st in stacks():
-        clip = clip_box(st["site"])
-        print(f"[plan] {st['site']} {st['track']} {st['kind']} {st['start']}..{st['end']} clip={clip}", flush=True)
-        props = burst_search(clip, st["track"], st["start"], st["end"])
-        by_date: dict = defaultdict(dict)
-        for p in props:
-            d = p["startTime"][:10]
-            fb = p["burst"]["fullBurstID"]
-            by_date[d][fb] = p["sceneName"]
-        touch = sorted({fb for v in by_date.values() for fb in v})
-        ids = valid_group(touch) if touch else []
-        extra = sorted(set(ids) - set(touch))
-        if extra:                                   # bursts added to make the group valid do not touch the clip
-            res = asf.search(dataset=asf.DATASET.SLC_BURST, fullBurstID=extra, polarization=asf.POLARIZATION.VV,
-                             start=f"{st['start']}T00:00:00Z", end=f"{st['end']}T23:59:59Z")
-            for r in res:
-                p = r.properties
-                by_date[p["startTime"][:10]][p["burst"]["fullBurstID"]] = p["sceneName"]
-        full = sorted(d for d, v in by_date.items() if set(v) >= set(ids))
-        partial = {d: sorted(set(ids) - set(v)) for d, v in by_date.items() if not set(v) >= set(ids)}
-        pairs = network(full)
-        nb = len(ids)
-        cpp = table.get(str(nb)) if nb <= 15 else None
-        hist_end = config.HISTORY[1]
-        rec = dict(st, clip=clip, burst_ids=ids, bursts_touching_clip=touch, bursts_added_for_validity=extra,
-                   n_bursts=nb, contiguous=contiguous(ids) if ids else False,
-                   credits_per_pair=cpp, dates_all=len(by_date), dates_full=len(full),
-                   dates_partial=partial, dates_per_year={},
-                   n_pairs=len(pairs), credits=None if cpp is None else cpp * len(pairs))
-        for d in full:
-            rec["dates_per_year"][d[:4]] = rec["dates_per_year"].get(d[:4], 0) + 1
-        if st["kind"] == "history+monitor":
-            rec["n_pairs_history"] = sum(1 for a, b in pairs if b <= hist_end)
-            rec["n_pairs_monitor_extension"] = sum(1 for a, b in pairs if b > hist_end)
-        rec["pairs"] = [{"ref_date": a, "sec_date": b,
-                         "reference": [by_date[a][fb] for fb in ids], "secondary": [by_date[b][fb] for fb in ids]}
-                        for a, b in pairs]
-        out["stacks"].append(rec)
-        print(f"   bursts={nb} contiguous={rec['contiguous']} dates={len(by_date)} full={len(full)} "
-              f"pairs={len(pairs)} credits/pair={cpp} credits={rec['credits']} per_year={rec['dates_per_year']}",
-              flush=True)
+        out["stacks"].append(plan_stack(st, table))
         write_json(OUT, out)
     tot = sum(s["credits"] or 0 for s in out["stacks"])
     out["total_credits"] = tot
@@ -223,5 +236,79 @@ def schedule(plan: dict, first_month: str = "2026-10", per_month: int = 8000) ->
     return months
 
 
+OUT_B7 = config.DATA / "hyp3_plan_semarang_history.json"
+B7_STACKS = (("semarang_demak", "127A"), ("semarang_demak", "76D"))     # B2's order: ascending first
+
+
+def semarang_history() -> None:
+    """Draft decision B7 (2026-11-24): Semarang-Demak's 2017-2025 history by HyP3 + MintPy, the route Pekalongan 76D's
+    history takes. Plans its two stacks only, by plan_stack (B2, B4b), as history+monitor stacks from HISTORY's first
+    day to TODAY, like Pekalongan 76D's in hyp3_plan_v2.json, and writes them to their own file; hyp3_plan_v2.json is
+    not touched. Every pair already ordered (the same site, track, reference date and secondary date in
+    data/hyp3_jobs.jsonl) is marked, so hyp3_submit.py --plan orders only the others. Submits nothing."""
+    table = cost_table()
+    jobs = [json.loads(ln) for ln in (config.DATA / "hyp3_jobs.jsonl").read_text().splitlines()] \
+        if (config.DATA / "hyp3_jobs.jsonl").exists() else []
+    fet = config.DATA / "hyp3" / "fetched.jsonl"
+    status = {d["job_id"]: d["status"] for d in map(json.loads, fet.read_text().splitlines())} if fet.exists() else {}
+    v2f = config.DATA / "hyp3_plan_v2.json"
+    v2 = json.loads(v2f.read_text())["stacks"] if v2f.exists() else []
+    out = {"written": utcnow(), "decision": "B7",
+           "awaiting_approval": "draft decision B7: the owner approves the price and the amendment text before any "
+                                "pair is ordered (hyp3_submit.py refuses --submit while B7 is in decisions.DRAFTS)",
+           "rule": "decisions.B7 (draft) with B2, B4, B4a and B4b, as Pekalongan 76D's history+monitor stack",
+           "job": "INSAR_ISCE_MULTI_BURST", "looks": "20x4", "apply_water_mask": False, "cost_table_20x4": table,
+           "today": TODAY.isoformat(), "ordered_from": "data/hyp3_jobs.jsonl", "stacks": []}
+    for site, trk in B7_STACKS:
+        st = {"site": site, "track": trk, "kind": "history+monitor", "start": config.HISTORY[0],
+              "end": TODAY.isoformat()}
+        rec = plan_stack(st, table)
+        mine = [j for j in jobs if (j["site"], j["track"]) == (site, trk)]
+        by_pair: dict = defaultdict(list)
+        for j in mine:
+            by_pair[(j["ref_date"], j["sec_date"])].append(j["job_id"])
+        for p in rec["pairs"]:
+            ids = by_pair.get((p["ref_date"], p["sec_date"]), [])
+            p["ordered"] = bool(ids)
+            if ids:
+                p["job_ids"] = ids
+                p["job_status"] = [status.get(i, "not fetched") for i in ids]
+        new = [p for p in rec["pairs"] if not p["ordered"]]
+        cpp = rec["credits_per_pair"]
+        planned = {(p["ref_date"], p["sec_date"]) for p in rec["pairs"]}
+        rec.update(n_pairs_ordered_before=rec["n_pairs"] - len(new), n_pairs_new=len(new),
+                   n_pairs_new_history=sum(p["sec_date"] <= config.HISTORY[1] for p in new),
+                   n_pairs_new_after_history=sum(p["sec_date"] > config.HISTORY[1] for p in new),
+                   credits_new=None if cpp is None else cpp * len(new),
+                   ordered_pairs_not_in_this_plan=sorted(f"{a}_{b}" for a, b in by_pair if (a, b) not in planned))
+        mon = next((s for s in v2 if (s["site"], s["track"]) == (site, trk)), None)
+        if mon:                                  # what the ordered pairs were ordered with (plan v2's stack)
+            vp = {(p["ref_date"], p["sec_date"]): p for p in mon["pairs"]}
+            both = [p for p in rec["pairs"] if (p["ref_date"], p["sec_date"]) in vp]
+            rec["plan_v2_stack"] = {
+                "kind": mon["kind"], "start": mon["start"], "end": mon["end"], "n_pairs": mon["n_pairs"],
+                "same_burst_group": mon["burst_ids"] == rec["burst_ids"],
+                "pairs_in_both_plans": len(both),
+                "pairs_in_both_with_same_granules": sum(
+                    vp[(p["ref_date"], p["sec_date"])]["reference"] == p["reference"]
+                    and vp[(p["ref_date"], p["sec_date"])]["secondary"] == p["secondary"] for p in both)}
+        out["stacks"].append(rec)
+        write_json(OUT_B7, out)
+        print(f"   ordered before {rec['n_pairs_ordered_before']}, new {len(new)} (history {rec['n_pairs_new_history']}, "
+              f"after 2025 {rec['n_pairs_new_after_history']}), credits for the new pairs {rec['credits_new']}; "
+              f"ordered but not in this plan {len(rec['ordered_pairs_not_in_this_plan'])}; "
+              f"plan v2: {rec.get('plan_v2_stack')}", flush=True)
+    out["total_pairs_new"] = sum(s["n_pairs_new"] for s in out["stacks"])
+    out["total_credits_new"] = sum(s["credits_new"] or 0 for s in out["stacks"])
+    write_json(OUT_B7, out)
+    print(f"[plan] {OUT_B7.name}: {out['total_pairs_new']} new pairs, {out['total_credits_new']} credits")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["semarang-history"]:
+        semarang_history()
+    elif not sys.argv[1:]:
+        main()
+    else:
+        raise SystemExit(__doc__)

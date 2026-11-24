@@ -318,3 +318,77 @@ DECISIONS = [
                   "kept in data/velocity/before-B6b/. Diagnostics ~/seam_diag.py, ~/diff_transect.py, ~/vel_transect.py "
                   "on the research VM. The owner chose 'remove the seams, then combine as planned' on 2026-10-28.")},
 ]
+
+# ══ DRAFTS ═══════════════════════════════════════════════════════════════════════════════════════════
+# Entries in the same format, written and committed before the step they precede but NOT in force: the owner approves
+# the text (and, for an order, its price) first. An approved draft moves into DECISIONS as approved, with any paired
+# value in config.py's amendment section. Nothing is ordered, run or scored under a draft; hyp3_submit.py refuses
+# --submit for a plan whose decision is listed here.
+DRAFTS = [
+    {"id": "B7", "date": "2026-11-24", "amends": "B2",
+     "before": "any HyP3 HISTORY pair was ordered for Semarang-Demak",
+     "choice": (
+         "This amends the pre-registration's processing chain for Semarang-Demak. Its chain rule sent both tracks, "
+         "ascending 127A and descending 76D, through LiCSAR and LiCSBAS for 2017-2025. Both runs gave up at LiCSBAS's "
+         "final masking step under the fixed settings: on the ascending track it kept 1 of 114,991 pixels (every "
+         "pixel lay in more than 50 interferograms outside any loop), on the descending track 1 of 134,972 (every "
+         "pixel had more than 10 gaps in its network, 11 at the fewest), even after the pairs on a shifted grid were "
+         "resampled. On 24 November 2026 the owner decided: \"redownload Semarang-Demak history\". Semarang-Demak's "
+         "2017-2025 history is therefore measured again through the pre-registration's other chain, ASF HyP3 and "
+         "MintPy, the route Pekalongan's descending track already takes. Each track gets one HyP3 stack from 1 "
+         "January 2017 to the last radar date the plan lists (September 2026), built by the same burst and pairing "
+         "rules as every HyP3 stack and continued past 2025 as a HyP3 history stack is. Pairs already ordered for the "
+         "2024-2026 stacks are not ordered again. The stacks are then inverted and turned into rates and a "
+         "two-geometry vertical by the HyP3 rules already fixed: the weather-correction rule, the loop check over "
+         "coherent pixels and the burst-seam correction. LiCSAR frames on both tracks cover the whole site and hold "
+         "weather-delay maps for at least 94% (ascending) and 98% (descending) of the new stacks' 2017-2025 dates, "
+         "so, by that rule, these two stacks are corrected and their dates without a map dropped, as the registered "
+         "chain was corrected. Nothing else changes: the 2017-2025 window, the network rule, the velocity definition "
+         "and its date tiers, the vertical, the reference areas, the checks and their pass marks. Every check line "
+         "already scored on the registered chain stays in the record, and the new chain's result is reported beside "
+         "it, never in its place. The comparison of the two chains on these two tracks over 2024-2025 is unchanged. "
+         "Before this was written, the 2024-2026 HyP3 rates of both tracks had been seen: over the cells both tracks "
+         "measured, their one-look vertical had a median of about -30 mm/yr (ascending) and -36 mm/yr (descending), "
+         "the fastest 1 km blocks sank about 12 to 13 cm a year, the two tracks agreed closely (correlation 0.98, a "
+         "median difference of 5 mm/yr), and a vertical had been combined from them. No Semarang-Demak HyP3 pair "
+         "before 2024 had been ordered or looked at."),
+     "why": ("Without it Semarang-Demak, a first-phase site, has no 2017-2025 rate: the registered chain kept one pixel "
+             "per track. Loosening LiCSBAS's masking limits would change pass marks after their result. HyP3 and "
+             "MintPy are the pre-registration's own chain for a track LiCSAR cannot serve, and they already measure "
+             "Pekalongan's history on the same descending track. The choice follows a result, so it is declared, and "
+             "the first result stays."),
+     "internal": (
+         "Owner, 2026-11-24, verbatim: 'redownload Semarang-Demak history'. Registered result kept as it is: "
+         "data/licsbas/semarang_demak_{127A,76D}/ (gaveup.reason, run_stats.json, logs/step15.log 'Kept pixels : "
+         "1/114991' with n_ifg_noloop masking 100%, '1/134972' with n_gap 100%; 76D's first run in run_stats.run1.json "
+         "and TS_GEOCml1GACOS.run1). Plan: hyp3_plan.py semarang-history -> data/hyp3_plan_semarang_history.json "
+         "(plan_stack, main()'s per-stack code moved into a function unchanged; kind history+monitor, HISTORY[0].."
+         "TODAY 2026-09-26; burst search of 2026-11-24): 127A 7 bursts, 408 full dates (378 in 2017-2025), 1,218 "
+         "pairs, 277 already ordered, 941 new; 76D 7 bursts, 258 dates (236), 768 pairs, 189 ordered, 579 new; 1,520 "
+         "new pairs x 5 credits = 7,600 (live cost table, 20x4: 5-12 bursts 5 credits), of which 38 (190 credits) "
+         "end after 2025 (the network continued; the history inversion does not use them). ASF has added dates since "
+         "plan v2 (127A 2025-11-15, 2026-05-08, -05-15, -06-20, -06-26; 76D 2026-05-28, -06-09, -06-21, -06-28), so "
+         "17 ordered and fetched monitor pairs (127A 11, 76D 6) are not in this network: kept on disk, out of the "
+         "history inversion. hyp3_plan_v2.json is not re-planned. Order: hyp3_submit.py --plan "
+         "../data/hyp3_plan_semarang_history.json (B4: stacks in this order, split by secondary date when a month's "
+         "credits run out; pairs in hyp3_jobs.jsonl skipped; job names sinking-semarang-demak-<track>, as the "
+         "monitor's); --submit refused while B7 is in DRAFTS. On approval: data/chains.json semarang_demak 127A and "
+         "76D: chain 'licsar' -> 'hyp3', add chain_registered 'licsar' and amended_by 'B7', append 'decisions.B7' to "
+         "reasons; frame_used and frames stay (the registered history's frame: gs5_licsbas.py's G-S5 (b) input and "
+         "disk_guard.frame_gb read them; gs5_licsbas.py refuses a track whose chain is not licsar, so flip only after "
+         "its Semarang-Demak fetches). Paired config AMENDMENTS entry: SITES['semarang_demak']['chain'] was "
+         "{'127A': 'licsar', '76D': 'licsar'}, now {'127A': 'hyp3', '76D': 'hyp3'}. Not to be re-run: chains.py "
+         "(it would write the rule's 'licsar' back), coverage.py, hyp3_plan.py main(). Other sites unchanged: their "
+         "plans, jobs, products, MintPy runs, velocity files and coverage keys are not touched; Pekalongan 76D shares "
+         "the track but has its own job name, folder and plan; no semarang_demak history velocity file or coverage "
+         "key exists yet (velocity.py mintpy ... history writes semarang_demak_<track>_history_* and "
+         "'semarang_demak/<track>'). Before the history inversion: hyp3_mintpy.py takes its pairs from "
+         "hyp3_plan_v2.json and must read this plan instead (as is, it would invert only the 2024-25 monitor pairs "
+         "as 'history'); data/hyp3_gacos_share.json has no semarang_demak entry (hyp3_mintpy defaults to 0.0): count "
+         "B6's share from LiCSAR's epoch listings (the maps on disk alone give 127A 358/378 = 94.7%, 76D 233/236 = "
+         "98.7%) and write B6's correction, which no HyP3 stack has needed before; hyp3_loops.py rewrites "
+         "data/hyp3/semarang_demak_<track>/{loops.json,12bad_ifg.txt}, so keep the monitor's copies first. Seen "
+         "before writing: data/velocity/before-B6b/semarang_demak_*_monitor_vert1.tif over the 54,151 common cells, "
+         "medians -30.1 and -36.0 mm/yr, r 0.977, median |difference| 5.0; fastest 1 km blocks -126 and -130 mm/yr; "
+         "the B6b fields and semarang_demak_monitor_vert.tif.")},
+]
