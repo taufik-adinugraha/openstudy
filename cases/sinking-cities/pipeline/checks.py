@@ -1145,9 +1145,10 @@ def ohenhen_points(site: str):
     if not f.exists():
         return None
     used(f, D / "deposits" / "manifest.json")
-    raw = np.genfromtxt(f, delimiter=",", skip_header=1, usecols=(0, 1, 2), dtype=str)
+    rows = [ln.split(",")[:3] for ln in f.read_text().splitlines()[1:] if ln.strip()]
+    raw = np.array(rows, dtype=str)
     key = np.char.add(np.char.add(raw[:, 0], ","), raw[:, 1])
-    vals = raw[:, 2].astype(float)
+    vals = np.array([float(x) if x.strip() else np.nan for x in raw[:, 2]])
     ok = np.isfinite(vals)
     key, vals = key[ok], vals[ok]
     uk, inv = np.unique(key, return_inverse=True)
