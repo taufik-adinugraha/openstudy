@@ -378,11 +378,13 @@ _STACK: dict = {}
 
 
 def chain_of(site: str, track: str) -> str:
+    """The registered HISTORY chain (data/chains.json 'chain_registered' where an amendment such as B7 changed 'chain',
+    else 'chain'); --chain SITE/TRACK=... (with --variant) scores another chain beside the first records."""
     if f"{site}/{track}" in OVERRIDE:
         return OVERRIDE[f"{site}/{track}"]
-    ch = json.loads((D / "chains.json").read_text())["sites"][site][track]["chain"]
+    rec = json.loads((D / "chains.json").read_text())["sites"][site][track]
     used(D / "chains.json")
-    return ch
+    return rec.get("chain_registered", rec["chain"])
 
 
 def history_track(site: str, track: str) -> dict:
