@@ -1139,6 +1139,9 @@ def gs5_diagnostics(site: str, track: str) -> dict:
 
 def gs5_clause(site: str, track: str) -> dict:
     th = GATE["G-S5"]["threshold"]
+    if chain_of(site, track) != "licsar":
+        return line(NT, reason=("not a clause in this scoring: G-S5 (b) covers tracks whose HISTORY is LiCSAR, and this "
+                                f"track's HISTORY chain is {chain_of(site, track)} here (--chain)"))
     gaps = gap_years(site, track, *GS5_WINDOW)
     if gaps:
         return line(NT, reason=f"gap year {gaps} inside the window (the rule's own clause)",
