@@ -28,6 +28,8 @@ import SUM from "../data/summary.json";
 import FlatLineHero from "../components/FlatLineHero.astro";
 import BaseYearToy from "../components/BaseYearToy.astro";
 import ProvinceFinder from "../components/ProvinceFinder.astro";
+import VideoEmbed from "../../../../../shared/components/VideoEmbed.astro";
+import VideoButton from "../../../../../shared/components/VideoButton.astro";
 import { builtISO, said } from "../lib/asof.js";
 import { f, pc, pct, spct, pts, int, word, Word, join, cap, tenth, qsaid, span, MONTHS } from "../lib/fmt.js";
 import { hbars, lines, columns, stacked, blocks, shareBars, both } from "../lib/story-charts.js";
@@ -495,6 +497,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <h1>{QUESTION}</h1>
         <p class="standfirst output">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
+        <VideoButton slug="gdp" />
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>The short answers</dt><dd><ul class="gl-ans">
@@ -522,6 +525,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
       <div class="kpis" role="list" aria-label="The findings in figures">
         {KPI.map((k) => <a class="kpi" role="listitem" href={k.href}><em>{k.e}</em><b>{k.b}</b><span>{k.s}</span></a>)}
       </div>
+
+      <VideoEmbed slug="gdp" />
 
       <nav class="secnav" aria-label="Sections of this page">
         <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={`#${id}`} data-sec={id}>{label}</a>)}</div>
