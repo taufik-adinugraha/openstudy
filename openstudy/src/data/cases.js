@@ -439,7 +439,7 @@ export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 // every slug/dir pair in this file, and the video tools read it too.
 // 19 November 2026, the owner: "let's start from the 4 revamped cases first, hide the others": only the four studies whose
 // pages and videos went through the November source audit are listed; GDP, air quality, forest and transport wait.
-const SHOWN = ["nightlights", "elnino", "electric-car", "fire"];
+const SHOWN = ["nightlights", "elnino", "electric-car", "fire", "forest"];   // forest listed with its video, 26 Nov 2026
 export const LISTED = SHOWN.map((s) => BY_SLUG[s]);
 export const isListed = (slug) => SHOWN.includes(slug);
 
