@@ -315,7 +315,7 @@ def air() -> dict:
     cal_note = next((n for n in t11.get("notes") or [] if n.startswith("Calibration")), "")
     cm = re.search(r"\((\d+) data sets.*?in (\d+) of \d+ \(T-10 pooled\), (\d+) of \d+ \(T-11\), (\d+) of \d+ \(T-13 NO2\) and "
                    r"(\d+) of \d+ \(T-13 PM2\.5\)\. For T-10 and T-11 the bounds came out about (\d+)% and (\d+)% narrower", cal_note, re.S)
-    calibration = ({"runs": int(cm.group(1)), "held": {"t10": int(cm.group(2)), "t11": int(cm.group(3)),
+    calibration = ({"data_sets": int(cm.group(1)), "held": {"t10": int(cm.group(2)), "t11": int(cm.group(3)),
                                                          "t13_no2": int(cm.group(4)), "t13_pm25": int(cm.group(5))},
                     "narrower_pct": {"t10": int(cm.group(6)), "t11": int(cm.group(7))}} if cm else None)
     return {"window": {"no2_first": days[0], "no2_last": days[-1], "pm25_first": pm[0], "pm25_last": pm[-1]},

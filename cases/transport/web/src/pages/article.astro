@@ -360,8 +360,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           day of the week, fitted on the valid days within 120 days of the event, the event windows left out, with event and baseline days from the same processor version. The 95%
           intervals come from a block bootstrap of the baseline days (7-day blocks, 2,000 draws). Lebaran's event days are the day before Idul Fitri to three days after, in 2019 and 2022
           to 2026; 2020 and 2021 are reported apart, below. The control box lies over the Suralaya–Cilegon power plants and industry; it also holds the Merak ferry port and part of Cilegon city.</p>
-        {CAL && <p><b>How far the intervals can be trusted.</b> Tested beforehand on {int(CAL.runs)} made-up data sets with a known effect, the 95% intervals held the true value in {int(CAL.held.t10)} of {int(CAL.runs)} for Lebaran,
-          {" "}{int(CAL.held.t11)} of {int(CAL.runs)} for Sundays, and {int(CAL.held.t13_no2)} and {int(CAL.held.t13_pm25)} of {int(CAL.runs)} for the 2020 restrictions (NO2 and PM2.5). For Lebaran and Sundays they came out about {int(CAL.narrower_pct.t10)}% and {int(CAL.narrower_pct.t11)}% narrower
+        {CAL && <p><b>How far the intervals can be trusted.</b> Tested beforehand on {int(CAL.data_sets)} made-up data sets with a known effect, the 95% intervals held the true value in {int(CAL.held.t10)} of {int(CAL.data_sets)} for Lebaran,
+          {" "}{int(CAL.held.t11)} of {int(CAL.data_sets)} for Sundays, and {int(CAL.held.t13_no2)} and {int(CAL.held.t13_pm25)} of {int(CAL.data_sets)} for the 2020 restrictions (NO2 and PM2.5). For Lebaran and Sundays they came out about {int(CAL.narrower_pct.t10)}% and {int(CAL.narrower_pct.t11)}% narrower
           than the true spread, so those intervals are somewhat too narrow.{AR.sunday_fit_days_median ? ` Each weather model rests on few days: a median of ${int(AR.sunday_fit_days_median)} for a Sunday.` : ""}</p>}
         <div class="tw"><Fragment set:html={airTable} /></div>
         <div class="tw"><Fragment set:html={lebTable} /></div>
