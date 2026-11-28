@@ -248,6 +248,97 @@ const __glossary = glossaryFor(__text, ...__rendered);
     <title>{TITLE}</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
     <style>
+      /* The page's frame (header band, opening, glance box, section menu), as on the fire page, whose index.astro holds
+         these rules in its own <style>; the haze app copied the fire app's stylesheets but not them, so until
+         28 November 2026 this page showed unstyled links and a full-width, left-aligned opening. */
+      .stamp-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 10px max(clamp(16px, 4vw, 32px), calc((100% - var(--content-width)) / 2 + clamp(16px, 4vw, 32px)));
+      background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .stamp-bar .home { font-family: "IBM Plex Sans", var(--font-body); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+      margin-right: auto; padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .stamp-bar .home .mark { display: block; flex: 0 0 auto; }
+      .stamp-bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .stamp-bar .home .words { display: none; } }
+      .stamp { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      @media (max-width: 40rem) { .stamp-bar .stamp:not(.dim), .stamp-bar .hash { display: none; } .stamp { font-size: 0.66rem; } }
+      /* the opening and the story: a reading column set in a serif; the map under the opening runs the page's full width */
+      .hero, .col { font-family: "Newsreader", Georgia, serif; }
+      .hero { max-width: 46rem; margin: 0 auto; padding: clamp(20px, 4vh, 40px) 1rem 0; }
+      .hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 4.6vw, 2.9rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+      /* when this was built and what its data cover: small, but on the first screen */
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
+      .asof .record { display: block; margin-top: 0.3rem; }
+      /* the first-minute summary: what this is, why it matters, what you can do here, the short answers */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+      padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      .glance ul.qa { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+      .glance ul.qa li { font-size: 1rem; line-height: 1.55; }
+      /* the three things to do, as buttons: the data to explore first, filled */
+      .gl-acts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.8rem; font-family: "IBM Plex Sans", sans-serif; }
+      .gl-acts a { padding: 0.5rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--radius, 3px); color: var(--accent);
+      font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background .16s ease, color .16s ease; }
+      .gl-acts a.go { background: var(--accent); color: var(--ground); }
+      .gl-acts a:hover, .gl-acts a:focus-visible { background: var(--accent); color: var(--ground); }
+      .gl-acts a.go:hover, .gl-acts a.go:focus-visible { background: var(--ground); color: var(--accent); }
+      .gl-acts a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .gl-acts a { transition: none; } }
+      /* running text in the reading column, at the specificity a bare p had on the plain page, so every class still wins */
+      :where(.hero, .col) p, :where(.hero, .col) li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+      :where(.hero, .col) p b, :where(.hero, .col) li b { color: var(--ink); font-weight: 600; }
+      /* the section chips */
+      .secnav { position: sticky; top: var(--hdr, 45px); z-index: 25; margin: 28px 0 0; background: color-mix(in srgb, var(--ground) 90%, transparent);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .secnav-in { max-width: var(--content-width); margin: 0 auto; padding: 8px clamp(16px, 4vw, 32px); display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+      .secnav-in::-webkit-scrollbar { display: none; }
+      .secnav a { flex: 0 0 auto; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.02em; padding: 0.35rem 0.75rem; border-radius: 999px;
+      border: 1px solid var(--hairline); color: var(--ink-muted); text-decoration: none; background: var(--surface); }
+      .secnav a:hover { color: var(--ink); border-color: var(--ink-muted); }
+      .secnav a[aria-current="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+      ul.facts { margin: 0.6rem 0 1rem; padding-left: 1.1rem; }
+      ul.facts li { margin: 0 0 0.45rem; font-size: 1rem !important; }
+      ul.facts .cite { font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); white-space: nowrap; }
+      .tl-y ul.facts { margin-top: 0.2rem; }
+      /* and the lower parts (limits, checks list, sources, word list, onward links, colophon, cite box), the same way */
+      /* the notes after the tools: limits, the checks, sources and the words */
+      .col.after { margin-top: clamp(40px, 7vh, 72px); }
+      ul.limits li { margin-bottom: 0.4rem; }
+      ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; }
+      ul.srclist li { font-size: 0.9rem; line-height: 1.5; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); }
+      ul.srclist .st { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; }
+      h3.srch { font-family: var(--font-display); font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+      font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.96rem; line-height: 1.6; color: var(--ink-muted); }
+      .col p.onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
+      .colophon { max-width: var(--content-width); margin: 3rem auto 0; padding: 2.4rem clamp(16px, 4vw, 32px) 1rem; border-top: 1px solid var(--hairline);
+      display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.88rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.82rem; }
+      .colophon .cite-as { color: var(--ink); user-select: all; }
+      .clist { list-style: none; padding: 0; margin: 0; }
+      .clist li { padding: 0.32rem 0; border-top: 1px solid var(--hairline); display: flex; align-items: baseline; }
+      .clist li > .pill { flex: 0 0 auto; }
+      /* a long name wraps beside its pill, not under it */
+      .clist .pill, .xchecks .pill { display: inline-flex; gap: 0.3rem; align-items: center; min-width: 6.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem;
+      border-radius: 999px; border: 1px solid var(--hairline); color: var(--ink-muted); margin-right: 0.5rem; }
+      .clist .pill.pass, .xchecks .pill.pass { color: var(--ink); border-color: #6FBF8E; }
+      .clist .pill.fail, .xchecks .pill.fail { color: var(--ink); border-color: #E06C6C; }
+      .glance ul.gl-ans { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+      .glance ul.gl-ans li { font-size: 1rem; line-height: 1.55; }
       .pill.null { border-style: solid; border-color: var(--ink-muted); color: var(--ink-muted); }
       .shero { padding: 1.4rem 0 0.4rem; }
       .shero .chartbox { margin: 0.6rem 0 0.2rem; }
@@ -262,7 +353,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .est th, .est td { text-align: left; padding: 0.45rem 0.6rem 0.45rem 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
       .est td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
       .dec { border-left: 3px solid var(--pending, var(--ink-muted)); padding: 0.2rem 0 0.2rem 0.9rem; color: var(--ink-muted); font-size: 0.95rem; }
-      .todo { margin: 1.2rem auto 1.6rem; padding: 1rem 1.2rem 0.8rem; border: 1px solid var(--alert); border-radius: 10px;
+      .todo { max-width: 44rem; margin: 1.2rem auto 1.6rem; padding: 1rem 1.2rem 0.8rem; border: 1px solid var(--alert); border-radius: 10px;
         background: color-mix(in srgb, var(--alert) 7%, var(--ground)); }
       .todo h2 { margin: 0 0 0.3rem; font-size: 1.25rem; }
       .todo h3 { margin: 1rem 0 0.35rem; font-size: 0.95rem; letter-spacing: 0.02em; }
@@ -278,6 +369,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .todo-grid li { font-size: 0.86rem; }
       .todo-grid .st { display: inline-block; min-width: 6.4em; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
       .todo-grid li.w .st { color: var(--ink-muted); } .todo-grid li.d .st { color: var(--official); }
+      @media (max-width: 48rem) { .todo { margin-inline: 1rem; } }
       .todo-grid code { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
     </style>
   </head>
