@@ -1,12 +1,12 @@
 ---
-// The home page's opening picture (the owner, 28 November 2026): a neural network in the shape of a brain, its neurons
-// firing as laser pulses, turns a little and flows into the shape of Indonesia, in about six seconds; the drawing is
+// The home page's opening picture (the owner, 28 November 2026): a network of neurons that keeps turning while it
+// becomes, in a loop, a brain, the map of Indonesia and the openstudy.id logo, about three seconds each; the drawing is
 // src/scripts/home/brain-map.js. An illustration, not data. Clicking replays it. Desktop only (the owner, the same day):
 // on phones and tablets nothing is shown or loaded. Readers who ask their system for less motion see the finished map,
 // still; without WebGL it is left out. The page places it to the right of the hero's text (index.astro).
 ---
 <div class="brainmap" data-brainmap role="img" title="Replay"
-  aria-label="A glowing network of neurons in the shape of a brain turns into a map of Indonesia"></div>
+  aria-label="A network of glowing neurons keeps turning into a brain, a map of Indonesia and the openstudy.id logo"></div>
 
 <script>
   const host = document.querySelector<HTMLElement>("[data-brainmap]");
@@ -33,7 +33,7 @@
 
 <style>
   .brainmap { display: none; position: relative; width: 100%; aspect-ratio: 1.25 / 1; border-radius: 6px;
-    overflow: hidden; background: var(--ground); cursor: pointer; }
+    overflow: visible; cursor: pointer; }   /* transparent: it adds its light to the page's own glow behind it */
   @media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .brainmap { display: block; } }
   .brainmap :global(canvas) { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
   .brainmap.on :global(canvas) { opacity: 1; }
