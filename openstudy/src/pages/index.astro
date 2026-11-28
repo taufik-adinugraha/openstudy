@@ -39,7 +39,6 @@ const TOPIC = {
       <a href={S.repo}>GitHub</a> ·
       <a href="/about/">About the author</a>
     </p>
-    <BrainMapHero />
     <p class="lead">
       openstudy.id studies questions about Indonesia that public records can help answer. The studies so far ask
       whether the night is getting brighter, whether El Niño shrinks the rice harvest or only delays it, how clean an
@@ -53,6 +52,7 @@ const TOPIC = {
       says so. These are not peer-reviewed papers. Each study shows how it was checked, including the tests that
       failed.
     </p>
+    <BrainMapHero />
   </section>
 
   <section class="sec wide" id="questions">
@@ -162,6 +162,13 @@ const TOPIC = {
 
 <style>
   .hero { padding-bottom: 0.5rem; }
+  /* On a desktop the opening picture stands to the right of the text (the owner, 28 November 2026); on phones and
+     tablets it is left out, and the hero stays one column. The query matches the picture's own. */
+  @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+    .hero { display: grid; grid-template-columns: minmax(0, 60ch) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); }
+    .hero > * { grid-column: 1; }
+    .hero > :global(.brainmap) { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  }
   /* Smaller than the site's default h1: the headline yields the first screen to the questions below it. */
   .hero h1 { font-size: clamp(1.85rem, 3.8vw, 2.6rem); max-width: 24ch; margin-bottom: 0.55rem; }
   .hero .lead { max-width: 60ch; }

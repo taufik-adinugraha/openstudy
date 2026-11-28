@@ -1,6 +1,7 @@
 // The home page's opening picture (the owner, 28 November 2026): a neural network in the shape of a brain, its neurons
 // firing as laser pulses along the connections; the brain turns a little, then the network flows into the shape of
-// Indonesia, in about six seconds. After that the map stays, still firing, and never goes fully still.
+// Indonesia, in about six seconds. Then the glow fades: the map stays as plain dots and lines, with now and then a
+// laser-like pulse running along it (the owner, the same day), so it never goes fully still.
 //
 //   import { brainMap } from "../scripts/home/brain-map.js";
 //   brainMap(hostElement, { reducedMotion });       // returns { replay, dispose }
@@ -14,6 +15,9 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import MAP from "../../data/brain-map-points.json";
 
 const MINT = new THREE.Color("#4FD8C0"), MINT_DEEP = new THREE.Color("#2A9C8C"), AMBER = new THREE.Color("#FFC56B");
@@ -103,7 +107,7 @@ function pointsMaterial(tex, px) {
 }
 
 export function brainMap(host, { reducedMotion = false } = {}) {
-  const small = host.clientWidth < 640;
+  const small = host.clientWidth < 380;                // the desktop column is about 450 to 520 px wide
   const R = rand(20261128);
   // ── Indonesia's neurons (fewer on a phone) and the brain's, the same count ──
   const pick = (arr, every) => arr.filter((_, i) => i % every === 0);
@@ -176,7 +180,9 @@ export function brainMap(host, { reducedMotion = false } = {}) {
     l.geometry.attributes.position.needsUpdate = true; };
 
   // laser pulses: a bright head and a short streak behind it, travelling along a connection
-  const PN = reducedMotion ? 0 : small ? 70 : 150, TAIL = 0.33;
+  // each pulse keeps its last TRAIL positions and draws them as a line that fades to its tail, so it reads as a laser
+  // streak even across several short connections
+  const PN = reducedMotion ? 0 : small ? 70 : 150, TRAIL = 14, MAP_PULSES = 4;
   const pulses = Array.from({ length: PN }, () => ({ on: false }));
   const hPos = new Float32Array(3 * PN), hSize = new Float32Array(PN), hCol = new Float32Array(3 * PN);
   const hGeo = new THREE.BufferGeometry();
@@ -185,29 +191,47 @@ export function brainMap(host, { reducedMotion = false } = {}) {
   hGeo.setAttribute("aColor", new THREE.BufferAttribute(hCol, 3));
   const hMat = pointsMaterial(tex, 1);
   group.add(new THREE.Points(hGeo, hMat));
-  const sPos = new Float32Array(6 * PN), sCol = new Float32Array(6 * PN);
-  const sGeo = new THREE.BufferGeometry();
-  sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
-  sGeo.setAttribute("color", new THREE.BufferAttribute(sCol, 3));
-  group.add(new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const sPos = new Float32Array(6 * (TRAIL - 1) * PN), sCol = new Float32Array(6 * (TRAIL - 1) * PN);
+  // the trails are drawn as lines a few pixels wide (as the CNN lesson's laser view does), so a pulse still reads as a
+  // laser once the glow is gone; their buffers are written in place every frame, nothing reallocated
+  const sGeo = new LineSegmentsGeometry();
+  sGeo.setPositions(sPos); sGeo.setColors(sCol);
+  const sPosBuf = sGeo.attributes.instanceStart.data, sColBuf = sGeo.attributes.instanceColorStart.data;
+  const sMat = new LineMaterial({ linewidth: 2.2, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const trails = new LineSegments2(sGeo, sMat); trails.frustumCulled = false; group.add(trails);
 
+  // the next connection: at random to start; after that, on the map, the one that goes on most nearly straight, so a
+  // pulse runs like a laser along the islands instead of zig-zagging
   const fire = (p, from, map) => {
     const E = map ? mE : bE, list = (map ? mAdj : bAdj)[from];
     if (!list.length) { p.on = false; return; }
-    const e = list[Math.floor(R() * list.length)], a = E[2 * e], b = E[2 * e + 1];
-    Object.assign(p, { on: true, map, a: a === from ? a : b, b: a === from ? b : a, t: 0, v: 1.4 + 1.6 * R(), hop: 0 });
+    let e = list[Math.floor(R() * list.length)];
+    if (map && p.on && p.b === from) {
+      const px = pos[3 * from] - pos[3 * p.a], py = pos[3 * from + 1] - pos[3 * p.a + 1], pl = Math.hypot(px, py) || 1;
+      let best = -9;
+      for (const c of list) {
+        const o = E[2 * c] === from ? E[2 * c + 1] : E[2 * c];
+        if (o === p.a) continue;                                   // never straight back
+        const qx = pos[3 * o] - pos[3 * from], qy = pos[3 * o + 1] - pos[3 * from + 1], ql = Math.hypot(qx, qy) || 1;
+        const score = (px * qx + py * qy) / (pl * ql) + 0.35 * R();
+        if (score > best) { best = score; e = c; }
+      }
+    }
+    const a = E[2 * e], b = E[2 * e + 1];
+    Object.assign(p, { on: true, map, a: a === from ? a : b, b: a === from ? b : a, t: 0,
+      v: map ? 1.3 + 0.6 * R() : 1.4 + 1.6 * R() });
   };
-  const spawn = (p, map) => fire(p, Math.floor(R() * n), map);
+  const spawn = (p, map) => { p.hop = 0; p.trail = []; fire(p, Math.floor(R() * n), map); };
 
   // ── sizing: the brain's height and the map's width both fit ──
   let W = 1, H = 1;
   function resize() {
     W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
-    renderer.setSize(W, H, false); composer.setSize(W, H);
+    renderer.setSize(W, H, false); composer.setSize(W, H); sMat.resolution.set(W, H);
     bloom.resolution.set(W / 2, H / 2);
     camera.aspect = W / H;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(1.9 / 2 / tan, (MAPW * 1.1) / 2 / (tan * camera.aspect));
+    const dist = Math.max(1.9 / 2 / tan, (MAPW * 1.22) / 2 / (tan * camera.aspect));
     camera.position.set(0, 0.15, dist); camera.lookAt(0, -0.02, 0); camera.updateProjectionMatrix();
     nMat.uniforms.uPx.value = hMat.uniforms.uPx.value = H * dpr * 0.017;   // sizes follow the picture's height
     if (reducedMotion) frame(99, 0);
@@ -235,25 +259,31 @@ export function brainMap(host, { reducedMotion = false } = {}) {
       for (let k = 0; k < 3; k++) pos[3 * i + k] = A[3 * i + k] + (B[3 * i + k] - A[3 * i + k]) * p + lift[3 * i + k] * arc;
       const to = isCoast[i] ? AMBER : MINT;
       const g = glow[i]; glow[i] = g * Math.exp(-dt * 3.2);
-      const w = Math.min(1, g * 0.8), dim = fadeIn * (isCoast[i] ? 0.34 + 0.3 * p : 0.34 - 0.04 * p) * (1 + 1.2 * w);
+      const w = Math.min(1, g * 0.8), dim = fadeIn * (isCoast[i] ? 0.34 + 0.46 * p : 0.34 + 0.12 * p) * (1 + 1.2 * w);
       col[3 * i] = ((MINT.r + (to.r - MINT.r) * p) * (1 - w) + WHITE.r * w) * dim;          // no objects made per frame
       col[3 * i + 1] = ((MINT.g + (to.g - MINT.g) * p) * (1 - w) + WHITE.g * w) * dim;
       col[3 * i + 2] = ((MINT.b + (to.b - MINT.b) * p) * (1 - w) + WHITE.b * w) * dim;
-      size[i] = base[i] * (1 + 0.95 * g) * (isCoast[i] ? 1 - 0.15 * p : 1 - 0.1 * p);
+      size[i] = base[i] * (1 + 0.95 * g) * (1 - 0.4 * p);
     }
     nGeo.attributes.position.needsUpdate = nGeo.attributes.aColor.needsUpdate = nGeo.attributes.aSize.needsUpdate = true;
+    const unglow = ramp(t, [T.mapOn[0], T.settle - 0.4]);          // the map is drawn plain: no bloom once it has formed
+    bloom.strength = 0.75 * (1 - unglow); bloom.enabled = unglow < 1;
     bLines.material.opacity = 0.5 * fadeIn * (1 - ramp(t, T.brainOff));
-    mLines.material.opacity = 0.42 * ramp(t, T.mapOn);
+    mLines.material.opacity = 0.5 * ramp(t, T.mapOn);
     if (bLines.material.opacity > 0.001) writeLines(bLines, bE);
     if (mLines.material.opacity > 0.001 && (moving || !mLines.userData.written)) { writeLines(mLines, mE); mLines.userData.written = !moving; }
     bLines.visible = bLines.material.opacity > 0.001; mLines.visible = mLines.material.opacity > 0.001;
 
     // pulses: on the brain until it dissolves, on the map once it has formed; a pulse that arrives lights its neuron
     // and often sets off the next one from there, so activity runs through the network in chains
-    const onBrain = t < T.brainOff[1] - 0.3, onMap = t > T.mapOn[0], rate = t > T.settle ? 0.55 : 1;
+    const onBrain = t < T.brainOff[1] - 0.3, onMap = t > T.mapOn[0];
+    let mapLive = 0; for (const P of pulses) if (P.on && P.map) mapLive++;
     for (let q = 0; q < PN; q++) {
       const P = pulses[q];
-      if (!P.on) { if ((onBrain || onMap) && R() < dt * 6 * rate) spawn(P, !onBrain); }
+      if (!P.on) {
+        if (onBrain) { if (R() < dt * 6) spawn(P, false); }
+        else if (onMap && mapLive < MAP_PULSES && R() < dt * 1.2) { spawn(P, true); mapLive++; }   // now and then
+      }
       else {
         if ((P.map && !onMap) || (!P.map && !onBrain)) P.on = false;
         else {
@@ -261,26 +291,34 @@ export function brainMap(host, { reducedMotion = false } = {}) {
           const len = Math.hypot(pos[3 * P.b] - ax, pos[3 * P.b + 1] - ay, pos[3 * P.b + 2] - az) || 0.01;
           P.t += (dt * P.v * 0.5) / len;
           if (P.t >= 1) {
-            glow[P.b] = 1; P.hop++;
-            if (P.hop < 7 && R() < 0.78) fire(P, P.b, P.map); else P.on = false;
+            if (!P.map) glow[P.b] = 1;                 // neurons flare in the brain only
+            P.hop++;
+            if (P.hop < (P.map ? 22 : 7) && R() < (P.map ? 0.96 : 0.78)) fire(P, P.b, P.map); else P.on = false;
           }
         }
       }
       const show = P.on ? 1 : 0;
       if (show) {
         const ax = pos[3 * P.a], ay = pos[3 * P.a + 1], az = pos[3 * P.a + 2], bx = pos[3 * P.b], by = pos[3 * P.b + 1], bz = pos[3 * P.b + 2];
-        const h = P.t, tl = Math.max(0, P.t - TAIL);
-        hPos[3 * q] = ax + (bx - ax) * h; hPos[3 * q + 1] = ay + (by - ay) * h; hPos[3 * q + 2] = az + (bz - az) * h;
-        sPos[6 * q] = ax + (bx - ax) * tl; sPos[6 * q + 1] = ay + (by - ay) * tl; sPos[6 * q + 2] = az + (bz - az) * tl;
-        sPos[6 * q + 3] = hPos[3 * q]; sPos[6 * q + 4] = hPos[3 * q + 1]; sPos[6 * q + 5] = hPos[3 * q + 2];
-        const c = P.map ? AMBER : WHITE, k = fadeIn;
-        hCol[3 * q] = c.r * k; hCol[3 * q + 1] = c.g * k; hCol[3 * q + 2] = c.b * k; hSize[q] = small ? 13 : 11;
-        sCol[6 * q] = 0; sCol[6 * q + 1] = 0; sCol[6 * q + 2] = 0;                  // the streak fades to its tail
-        sCol[6 * q + 3] = c.r * 0.9 * k; sCol[6 * q + 4] = c.g * 0.9 * k; sCol[6 * q + 5] = c.b * 0.9 * k;
-      } else { hSize[q] = 0; sCol.fill(0, 6 * q, 6 * q + 6); }
+        const h = Math.min(1, P.t);
+        const x = ax + (bx - ax) * h, y = ay + (by - ay) * h, z = az + (bz - az) * h;
+        hPos[3 * q] = x; hPos[3 * q + 1] = y; hPos[3 * q + 2] = z;
+        P.trail.push(x, y, z); if (P.trail.length > 3 * TRAIL) P.trail.splice(0, 3);
+        const c = P.map ? AMBER : WHITE, k = fadeIn, m = P.trail.length / 3, o = 6 * (TRAIL - 1) * q;
+        hCol[3 * q] = c.r * k; hCol[3 * q + 1] = c.g * k; hCol[3 * q + 2] = c.b * k; hSize[q] = P.map ? 4.5 : small ? 13 : 11;
+        for (let j = 0; j < TRAIL - 1; j++) {
+          const v = o + 6 * j;
+          if (j + 1 >= m) { sCol.fill(0, v, v + 6); continue; }
+          const lit = (P.map ? 1 : 0.38) * k;                                   // under the brain's bloom, dimmer
+          const f0 = (j + 1) / (m - 1 || 1) * lit, f1 = (j + 2) / (m - 1 || 1) * lit;   // brighter toward the head
+          for (let d = 0; d < 3; d++) { sPos[v + d] = P.trail[3 * j + d]; sPos[v + 3 + d] = P.trail[3 * j + 3 + d]; }
+          sCol[v] = c.r * f0 * (j ? 1 : 0); sCol[v + 1] = c.g * f0 * (j ? 1 : 0); sCol[v + 2] = c.b * f0 * (j ? 1 : 0);
+          sCol[v + 3] = c.r * f1; sCol[v + 4] = c.g * f1; sCol[v + 5] = c.b * f1;
+        }
+      } else { hSize[q] = 0; if (P.trail) P.trail.length = 0; sCol.fill(0, 6 * (TRAIL - 1) * q, 6 * (TRAIL - 1) * (q + 1)); }
     }
     hGeo.attributes.position.needsUpdate = hGeo.attributes.aColor.needsUpdate = hGeo.attributes.aSize.needsUpdate = true;
-    sGeo.attributes.position.needsUpdate = sGeo.attributes.color.needsUpdate = true;
+    sPosBuf.array.set(sPos); sPosBuf.needsUpdate = true; sColBuf.array.set(sCol); sColBuf.needsUpdate = true;
     composer.render();
   }
 
@@ -304,7 +342,7 @@ export function brainMap(host, { reducedMotion = false } = {}) {
   document.addEventListener("visibilitychange", vis);
 
   return {
-    replay() { if (reducedMotion) return; for (const p of pulses) p.on = false; glow.fill(0); mLines.userData.written = false; t0 = performance.now(); last = t0; start(); },
+    replay() { if (reducedMotion) return; bloom.enabled = true; for (const p of pulses) p.on = false; glow.fill(0); mLines.userData.written = false; t0 = performance.now(); last = t0; start(); },
     dispose() { stop(); io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", vis); renderer.dispose(); renderer.domElement.remove(); },
   };
 }
