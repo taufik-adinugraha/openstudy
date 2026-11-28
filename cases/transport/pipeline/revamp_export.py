@@ -217,14 +217,30 @@ def access(W: dict) -> dict:
             rows.append({"area": a, "say": SAY.get(a, a), "population": round(g["population"]),
                          "w500": g["within_500m_pct"], "w1k": g["within_1km_pct"],
                          "check_w500": c and c["within_500m_pct"], "check_w1k": c and c["within_1km_pct"]})
+    # how many TransJakarta stops were tested for frequency at all: the stops served only by Mikrotrans minibuses carry
+    # a placeholder headway, so they are set aside, not found infrequent (counts only; no stop row leaves the laptop)
+    ss = (load(DATA / "acc" / "stops_summary.json") or {}).get("transjakarta") or {}
+    stops = {k: ss.get(k) for k in ("stops_served", "mikrotrans_only_stops", "frequent_stops", "brt_stops")}
     return {"w3": W["W-3"], "rows": rows, "frequent": ma["frequent"], "frequent_stops": ma["frequent_stops"],
-            "service_date": ma["service_date"],
+            "transjakarta_stops": stops, "service_date": ma["service_date"],
             "t3": {k: t3[k] for k in ("status", "value", "pass_mark", "unit", "check_grid_ghspop", "stops_counted")},
             "t4": {k: t4[k] for k in ("status", "value", "pass_mark", "unit", "check_grid_ghspop", "by_area_worldpop", "stations_and_stops")},
             "inputs": [{k: i.get(k) for k in ("dataset", "url", "version")} for i in ma["inputs"]]}
 
 
 # ── time and cost (W-4, W-5, T-5, T-6) ────────────────────────────────────────────────────────────────────────────
+def model_rules(mc: dict) -> dict:
+    """The model's fixed inputs a reader needs beside its answers, read from the measurement's own notes: the main
+    parking price per working day (amendment A1), the longest walk to a stop and the longest trip searched."""
+    n = mc.get("notes") or ""
+    park = re.search(r"A1 main: Rp ([\d,]+) motorbike, Rp ([\d,]+) car", n)
+    walk = re.search(r"no stop within the ([\d.]+) km walk at either end, or over (\d+) min", n)
+    num = lambda x: int(x.replace(",", ""))  # noqa: E731
+    return {"parking_main_rp_per_day": {"motorbike": num(park.group(1)), "car": num(park.group(2))} if park else None,
+            "max_walk_km": float(walk.group(1)) if walk else None,
+            "max_trip_min": int(walk.group(2)) if walk else None}
+
+
 def timecost(W: dict) -> dict:
     mb, mc = load(MEAS / "M-B.json"), load(MEAS / "M-C.json")
     t5, t6 = load(CHK / "T-5.json"), load(CHK / "T-6.json")
@@ -235,7 +251,9 @@ def timecost(W: dict) -> dict:
                             "ratio_pt_over_motorbike_shares_pct", "by_home_area_pt_within_1_5x_pct", "sensitivity_W4_pct")),
             "mc": pick(mc, ("daily_cost_rp_weighted_median", "fare_found_pct_of_routable", "car_tolls_rp_weighted_mean",
                             "car_variants_daily_rp_weighted_median", "ownership_variant", "sensitivity_W5_pct")),
-            "t5": pick(t5, ("status", "value", "pass_mark", "bps_2023_table20_pct", "difference_points", "largest_gap_points")),
+            "t5": pick(t5, ("status", "value", "pass_mark", "bps_2023_table20_pct", "difference_points", "largest_gap_points",
+                            "public_transport_weight_dropped_pct")),
+            "rules": model_rules(mc),
             "t6": pick(t6, ("status", "value", "pass_mark", "bps_2023_table35_pct", "difference_points", "bands_model_pct",
                             "bands_bps_pct", "parking_variants_not_judged"))}
 
@@ -274,10 +292,13 @@ def jams() -> dict:
 
 def jamcost() -> dict:
     me, t9 = load(MEAS / "M-E.json"), load(CHK / "T-9.json")
+    yr = re.search(r"x (\d+) trips x (\d+) days", t9.get("notes") or "")
     return {"me": {k: me.get(k) for k in ("per_commuter_who_rides_or_drives_rp_a_year", "region_floor_rp_a_year",
                                             "region_floor_basis", "car_queue_fuel_range_rp_a_year_per_car_commuter",
                                             "value_of_an_hour")},
-            "t9": {k: t9.get(k) for k in ("status", "value", "unit", "pass_mark", "by_mode", "time_only", "delay_hours_a_year")}}
+            "t9": {k: t9.get(k) for k in ("status", "value", "unit", "pass_mark", "by_mode", "time_only", "delay_hours_a_year")},
+            # the year the delay is counted over (the check's own note): trips a day and working days
+            "year": {"trips_a_day": int(yr.group(1)), "working_days": int(yr.group(2))} if yr else None}
 
 
 # ── the air (T-10..T-13, M-F) ──────────────────────────────────────────────────────────────────────────────────────
@@ -291,7 +312,15 @@ def air() -> dict:
     ctl10 = {y: {"ratio": v.get("ratio"), "ci": v.get("ci")} for y, v in t10["control_box"]["per_year"].items()}
     apart = {y: {"ratio": v.get("ratio"), "ci": v.get("ci"), "skipped": v.get("skipped"),
                  "valid_event_days": len(v.get("valid_event_days") or [])} for y, v in t10["reported_apart"].items()}
+    cal_note = next((n for n in t11.get("notes") or [] if n.startswith("Calibration")), "")
+    cm = re.search(r"\((\d+) data sets.*?in (\d+) of \d+ \(T-10 pooled\), (\d+) of \d+ \(T-11\), (\d+) of \d+ \(T-13 NO2\) and "
+                   r"(\d+) of \d+ \(T-13 PM2\.5\)\. For T-10 and T-11 the bounds came out about (\d+)% and (\d+)% narrower", cal_note, re.S)
+    calibration = ({"runs": int(cm.group(1)), "held": {"t10": int(cm.group(2)), "t11": int(cm.group(3)),
+                                                         "t13_no2": int(cm.group(4)), "t13_pm25": int(cm.group(5))},
+                    "narrower_pct": {"t10": int(cm.group(6)), "t11": int(cm.group(7))}} if cm else None)
     return {"window": {"no2_first": days[0], "no2_last": days[-1], "pm25_first": pm[0], "pm25_last": pm[-1]},
+            # the intervals' test on synthetic data with a known effect, from the checks' own note
+            "calibration": calibration, "sunday_fit_days_median": (t11.get("regression") or {}).get("n_fit_days_median"),
             "t10": {"status": t10["status"], "pooled": t10["pooled"], "criteria": t10["criteria"], "per_year": per10,
                     "control_pooled": t10["control_box"]["pooled"], "control_per_year": ctl10, "apart": apart,
                     "pass_mark": t10["pass_mark"], "box": t10["control_box"]["box_lon_lat"]},

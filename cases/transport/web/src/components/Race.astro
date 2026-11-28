@@ -1,5 +1,5 @@
 ---
-// "The morning race", in the chapter on time: a hundred commuter trips that cross a city line, as the time model weighs
+// "The morning race", in the chapter on time: a hundred commuter trips that cross a city or regency boundary, as the time model weighs
 // them, set off together twice: once by motorbike, once by bus or train. The clock runs in multiples of the motorbike's
 // door-to-door time for the same trip, so every motorbike arrives at 1×. The bus or train trips arrive band by band
 // (each group drawn arriving at the top of its band: by 1.5×, by 2×, by 3×, later), and the trips with no bus or train
@@ -51,14 +51,14 @@ const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
     <div class="rc-canvas-box">
       <svg class="rc-still" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}><Fragment set:html={still} /></svg>
       <canvas class="rc-canvas" width={W} height={H} hidden role="img" aria-label={summary}></canvas>
-      <div class="rc-clock" aria-hidden="true"><span class="rc-x">end</span><small>× the motorbike's time</small></div>
+      <div class="rc-clock" aria-hidden="true"><span class="rc-x">over 3</span><small>× the motorbike's time</small></div>
     </div>
     <div class="rc-side">
       <dl class="rc-count" aria-live="off">
         <div class="k-moto"><dd data-c="moto">100</dd><dt>of 100 trips by motorbike have arrived</dt></div>
         <div class="k-arrived"><dd data-c="within">{within}</dd><dt>by bus or train arrived within 1.5 times the motorbike's time</dt></div>
         <div class="k-arrived"><dd data-c="pt">{ROUTED}</dd><dt>by bus or train have arrived at all</dt></div>
-        <div><dd data-c="none">{NONE}</dd><dt>have no bus or train route within a 1.5 km walk</dt></div>
+        <div><dd data-c="none">{NONE}</dd><dt>have no bus or train the model can find within a 1.5 km walk</dt></div>
       </dl>
     </div>
   </div>
@@ -74,7 +74,7 @@ const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
   <ul class="rc-legend" aria-label="Key">
     <li><i class="k-moto"></i>a trip by motorbike</li>
     <li><i class="k-pt"></i>the same trip by bus or train</li>
-    <li><i class="k-none"></i>no bus or train route</li>
+    <li><i class="k-none"></i>no bus or train within a 1.5 km walk</li>
   </ul>
   <p class="psrc">{credit}</p>
   <details class="data"><summary>Show the numbers</summary><div class="tw">
@@ -180,12 +180,12 @@ const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
       const within = dots.filter((d) => d.edge != null && d.edge <= 1.5 && tt >= d.edge).length;
       const set = (k: string, v: number) => { const el = cnt(k); if (el) el.textContent = String(v); };
       set("moto", tt >= 1 ? 100 : 0); set("pt", arrived); set("within", tt >= 1.5 ? D.within : within); set("none", tt >= 0.25 ? none : 0);
-      if (clock) clock.textContent = tt >= END ? "end" : `${tt.toFixed(1)}×`;
+      if (clock) clock.textContent = tt >= END ? "over 3" : `${tt.toFixed(1)}×`;
     };
     if (reduce) {
       const set = (k: string, v: number) => { const el = cnt(k); if (el) el.textContent = String(v); };
       set("moto", 100); set("pt", routed); set("within", D.within); set("none", none);
-      if (clock) clock.textContent = "end";
+      if (clock) clock.textContent = "over 3";
       continue;
     }
     canvas.hidden = false; if (stillEl) stillEl.style.display = "none";

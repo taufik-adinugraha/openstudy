@@ -1,5 +1,5 @@
 ---
-// The opening picture, "the commute across city lines": BPS's 2023 commuter survey drawn on a map of Greater Jakarta's
+// The opening picture, "the commute between cities": BPS's 2023 commuter survey drawn on a map of Greater Jakarta's
 // thirteen cities and regencies. A line runs from each city where commuters live to each city where they work or study,
 // as wide as the number who make that trip (Table 2); a circle at each city grows with the people who come in. Pressing
 // play runs the day through Table 19's six hours of leaving home: each city's dots leave in its own proportions, each
@@ -72,7 +72,7 @@ const MODE_TOTAL = modeRows.reduce((a, m) => a + m.share, 0);
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
         </button>
         <div class="cm-track">
-          <p class="cm-hk">Leaving home, share of all who cross a city line</p>
+          <p class="cm-hk">Leaving home, share of all who cross a city or regency boundary</p>
           <div class="cm-hist" aria-hidden="true">
             {B.map((b: any, i: number) => <div class={`cm-col${i <= I7 ? " now" : ""}`} data-b={i}><span class="cm-v">{pc0(b.total)}</span><span class="cm-bar"><i style={`height:${((100 * b.total) / B_MAX).toFixed(1)}%`}></i></span></div>)}
             <div class="cm-col tail"></div>
@@ -103,7 +103,7 @@ const MODE_TOTAL = modeRows.reduce((a, m) => a + m.share, 0);
   <p class="cm-credit">{credit}</p>
   <details class="data"><summary>Show the numbers</summary><div class="tw">
     <table class="vals"><caption>{tableCaption}</caption>
-      <thead><tr><th scope="col">Where they live</th><th scope="col">Cross a city line</th><th scope="col">Leave before 7 am</th><th scope="col">Own motorbike or car</th><th scope="col">Public transport</th><th scope="col">Most go to</th></tr></thead>
+      <thead><tr><th scope="col">Where they live</th><th scope="col">Cross a boundary</th><th scope="col">Leave before 7 am</th><th scope="col">Own motorbike or car</th><th scope="col">Public transport</th><th scope="col">Most go to</th></tr></thead>
       <tbody>{cityRows.map((r) => <tr><th scope="row">{r[0]}</th>{r.slice(1).map((c) => <td>{c}</td>)}</tr>)}</tbody></table>
     <table class="vals"><caption>{streamCaption}</caption>
       <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">People</th></tr></thead>
