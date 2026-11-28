@@ -250,7 +250,7 @@ export function brainMap(host, { reducedMotion = false } = {}) {
   }).catch(() => { /* the logo step then shows the map */ });
 
   // laser pulses: each keeps its last TRAIL positions, drawn as a line a few pixels wide that fades to its tail
-  const PN = reducedMotion ? 0 : 150, TRAIL = 14, PLAIN_PULSES = 4;
+  const PN = reducedMotion ? 0 : 40, TRAIL = 14, PLAIN_PULSES = 4, BRAIN_PULSES = 8;   // occasional, in the brain too (the owner)
   const pulses = Array.from({ length: PN }, () => ({ on: false, trail: [] }));
   const hPos = new Float32Array(3 * PN), hSize = new Float32Array(PN), hCol = new Float32Array(3 * PN);
   const hGeo = new THREE.BufferGeometry();
@@ -324,7 +324,7 @@ export function brainMap(host, { reducedMotion = false } = {}) {
       const arc = Math.sin(Math.PI * p);
       for (let q = 0; q < 3; q++) pos[3 * i + q] = A[3 * i + q] + (B[3 * i + q] - A[3 * i + q]) * p + lift[3 * i + q] * arc;
       const g = glow[i]; glow[i] = g * Math.exp(-dt * 3.2);
-      const w = Math.min(1, g * 0.8), f = fadeIn * (1 + 1.1 * w);
+      const w = Math.min(1, g * 0.6), f = fadeIn * (1 + 0.7 * w);
       for (let q = 0; q < 3; q++) col[3 * i + q] = ((CA[3 * i + q] + (CB[3 * i + q] - CA[3 * i + q]) * p) * (1 - w) + WH[q] * w) * f;
       size[i] = base[i] * (zA + (zB - zA) * p) * (1 + 0.8 * g);
     }
@@ -342,12 +342,12 @@ export function brainMap(host, { reducedMotion = false } = {}) {
     // pulses run on the shape that is holding: many in the brain, where a neuron flares as one lands; now and then on
     // the map and the logo, which stay plain
     const live = s < HOLD - 0.1 ? from : s > STEP - 0.15 ? to : -1;
-    let plain = 0; for (const P of pulses) if (P.on && P.shape !== BRAIN) plain++;
+    let plain = 0, inBrain = 0; for (const P of pulses) if (P.on) { if (P.shape === BRAIN) inBrain++; else plain++; }
     for (let q = 0; q < PN; q++) {
       const P = pulses[q];
       if (P.on && P.shape !== live) P.on = false;
       if (!P.on) {
-        if (live === BRAIN) { if (R() < dt * 6) spawn(P, BRAIN); }
+        if (live === BRAIN) { if (inBrain < BRAIN_PULSES && R() < dt * 2) { spawn(P, BRAIN); inBrain++; } }
         else if (live >= 0 && plain < PLAIN_PULSES && R() < dt * 1.2) { spawn(P, live); plain++; }
       } else {
         const ax = pos[3 * P.a], ay = pos[3 * P.a + 1], az = pos[3 * P.a + 2];
@@ -365,11 +365,11 @@ export function brainMap(host, { reducedMotion = false } = {}) {
         const h = Math.min(1, P.t), x = ax + (bx - ax) * h, y = ay + (by - ay) * h, z = az + (bz - az) * h;
         hPos[3 * q] = x; hPos[3 * q + 1] = y; hPos[3 * q + 2] = z;
         P.trail.push(x, y, z); if (P.trail.length > 3 * TRAIL) P.trail.splice(0, 3);
-        const brain = P.shape === BRAIN, c = brain ? WHITE : AMBER, hb = fadeIn * (brain ? 0.75 : 1);
+        const brain = P.shape === BRAIN, c = brain ? WHITE : AMBER, hb = fadeIn * (brain ? 0.6 : 1);
         const m = P.trail.length / 3, o = 6 * (TRAIL - 1) * q;
         hCol[3 * q] = c.r * hb; hCol[3 * q + 1] = c.g * hb; hCol[3 * q + 2] = c.b * hb;
         hSize[q] = brain ? 9 : 4.5;
-        const lit = (brain ? 0.55 : 1) * fadeIn;
+        const lit = (brain ? 0.45 : 1) * fadeIn;
         for (let j = 0; j < TRAIL - 1; j++) {
           const v = o + 6 * j;
           if (j + 1 >= m) { sCol.fill(0, v, v + 6); sPos.fill(0, v, v + 6); continue; }       // unused: nothing drawn
