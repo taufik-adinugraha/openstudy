@@ -26,6 +26,7 @@ import SmokeTrace from "../components/SmokeTrace.astro";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
 import { int, f, pc, pct, join, word, Word, cap } from "../lib/fmt.js";
 import { cite } from "../lib/cite.js";
+import TODO from "../data/todo.json";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 // the site's operational record (written by ops/readiness from the case register); until this case is registered, the
@@ -208,6 +209,15 @@ const ORD_LINE = `${int(REG.n_orders)} orders in ${word(N_PROV_ORDERS)} province
 const EST = [["crippa_2015", "2015", "Short-term, September and October; Indonesia, Malaysia and Singapore; all ages"], ["kiely_2015", "2015", "Over the following years; Equatorial Asia; adults"], ["koplitz_2015", "2015", "Over the following years; adults; Indonesia's figure with its range"], ["grosvenor_2019", "2019", "Over the following years; Indonesia; a model checked against sensors in Palangka Raya"], ["crea_2026", "August 2026", "Short-term, one month; Indonesia"]].filter(([id]) => fx(id));
 
 // ── sections, sources, glossary ────────────────────────────────────────────────────────────────────────────────
+// The owner's to-do list (28 November 2026; the page is behind a password): which checks are done comes from the records,
+// each check's plain name and the open tasks from data/todo.json.
+const TD_LABEL = { waiting: "Waiting", "see seasons": "Done", measured: "Done", "not usable": "Done: not usable",
+  "not shown": "Done: inconclusive, not shown", undecidable: "Done: undecidable" };
+const TD_STATE = (id) => (SUM.records[id] ? SUM.records[id].status : "waiting");
+const TD_PARTLY = (SUM.pass1 && SUM.pass1.partly) || {};
+const TD_GROUPS = TODO.groups.map(([pre, title]) => ({ title, items: SUM.order.filter((id) => id.startsWith(pre + "-"))
+  .map((id) => ({ id, name: TODO.names[id] || id, state: TD_STATE(id), partly: TD_PARTLY[id] })) }));
+const TD_ALL = SUM.order.length, TD_WAIT = SUM.order.filter((id) => TD_STATE(id) === "waiting").length;
 const SECTIONS = [["smoke", "How much smoke"], ["who", "Who breathed it"], ["count", "The count"], ["fast", "How fast"], ["children", "Children"], ["satellites", "Satellites"], ["lives", "Lives"], ["protect", "Protection"], ["answer", "The answer"], ["explore", "Explore"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 const FACTS_USED = Object.values(FACT);
 const ALSO = [...new Map(FACTS_USED.map((x) => [x.url, x])).values()].sort((a, b) => a.source.localeCompare(b.source));
@@ -252,6 +262,25 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .est th, .est td { text-align: left; padding: 0.45rem 0.6rem 0.45rem 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
       .est td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
       .dec { border-left: 3px solid var(--pending, var(--ink-muted)); padding: 0.2rem 0 0.2rem 0.9rem; color: var(--ink-muted); font-size: 0.95rem; }
+      .todo { margin: 1.2rem auto 1.6rem; padding: 1rem 1.2rem 0.8rem; border: 1px solid var(--alert); border-radius: 10px;
+        background: color-mix(in srgb, var(--alert) 7%, var(--ground)); }
+      .todo h2 { margin: 0 0 0.3rem; font-size: 1.25rem; }
+      .todo h3 { margin: 1rem 0 0.35rem; font-size: 0.95rem; letter-spacing: 0.02em; }
+      .todo .todo-sum { margin: 0; color: var(--ink-muted); }
+      .todo ul { margin: 0; padding-left: 1.1rem; }
+      .todo li { margin: 0.3rem 0; line-height: 1.45; font-size: 0.93rem; }
+      .todo .who { display: inline-block; min-width: 3.6em; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      .todo .who.you { color: var(--alert); } .todo .who.me { color: var(--accent); }
+      .todo .when { color: var(--ink-muted); font-size: 0.82rem; white-space: nowrap; }
+      .todo .when::before { content: "· "; }
+      .todo details { margin: 1rem 0 0.2rem; } .todo summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+      .todo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.4rem 1.6rem; margin-top: 0.6rem; }
+      .todo h4 { margin: 0.8rem 0 0.25rem; font-size: 0.88rem; }
+      .todo-grid ul { list-style: none; padding: 0; }
+      .todo-grid li { font-size: 0.86rem; }
+      .todo-grid .st { display: inline-block; min-width: 6.4em; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+      .todo-grid li.w .st { color: var(--ink-muted); } .todo-grid li.d .st { color: var(--official); }
+      .todo-grid code { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
     </style>
   </head>
   <body>
@@ -285,6 +314,23 @@ const __glossary = glossaryFor(__text, ...__rendered);
               <a href="#checks">What has been scored</a>
             </span></dd></div>
         </dl>
+      </section>
+
+      <section class="todo col" id="todo" aria-labelledby="todo-h">
+        <h2 id="todo-h">Not finished yet</h2>
+        <p class="todo-sum">As of {said(TODO.as_of)}: {TD_ALL - TD_WAIT} of {TD_ALL} checks scored, {TD_WAIT} waiting for the December data pull.</p>
+        <h3>To do</h3>
+        <ul class="todo-tasks">{TODO.tasks.map((t) => <li><b class={`who ${t.who === "You" ? "you" : "me"}`}>{t.who}</b> {t.what} <span class="when">{t.when}</span></li>)}</ul>
+        <h3>Issues with Kemenkes's data</h3>
+        <ul class="todo-issues">{TODO.kemenkes.map((x) => <li>{x}</li>)}</ul>
+        <details class="todo-checks">
+          <summary>All {TD_ALL} checks, done and waiting</summary>
+          <div class="todo-grid">{TD_GROUPS.map((g) => (
+            <div><h4>{g.title}</h4><ul>{g.items.map((it) => (
+              <li class={it.state === "waiting" ? "w" : "d"}><span class="st">{TD_LABEL[it.state] || it.state}</span> <code>{it.id}</code> {it.name}{it.partly && <em> ({it.partly})</em>}</li>
+            ))}</ul></div>
+          ))}</div>
+        </details>
       </section>
 
       <nav class="secnav" aria-label="Sections of this page">
