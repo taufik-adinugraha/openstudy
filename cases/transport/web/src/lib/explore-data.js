@@ -53,14 +53,17 @@ function city(CM, FL, AC) {
 function riders(RD) {
   const C = RD.w1?.counts ?? {}, DM = RD.dki_monthly ?? {};
   if (!C.krl) return null;
-  const SYS = [["krl", "KRL", "k-1", RD.krl_monthly, RD.bps_source?.title], ["transjakarta", "TransJakarta", "k-2", DM.transjakarta, RD.dki_source?.title],
-    ["mrt", "MRT", "k-3", DM.mrt_jakarta, RD.dki_source?.title], ["lrt_jakarta", "LRT Jakarta", "k-4", DM.lrt_jakarta, RD.dki_source?.title],
+  // a monthly table's name as a reader would say it: the record's own source line, less its variable number and unit
+  const plain = (t) => (t ? String(t).replace(/\s*\([^)]*\)/g, "").replace(/,\s*variable\s*\d+/i, "") : null);
+  const mKrl = plain(C.krl?.["2025"]?.source), mDki = plain(C.transjakarta?.["2025"]?.source);
+  const SYS = [["krl", "KRL", "k-1", RD.krl_monthly, mKrl], ["transjakarta", "TransJakarta", "k-2", DM.transjakarta, mDki],
+    ["mrt", "MRT", "k-3", DM.mrt_jakarta, mDki], ["lrt_jakarta", "LRT Jakarta", "k-4", DM.lrt_jakarta, mDki],
     ["lrt_jabodebek", "LRT Jabodebek", "k-mute", null, null], ["airport_train", "Airport train", "k-mute", null, null]];
-  return { sys: SYS.filter(([k]) => C[k]).map(([k, say, cls, monthly, msrc]) => {
+  return { sources: { krl: mKrl, dki: mDki }, sys: SYS.filter(([k]) => C[k]).map(([k, say, cls, monthly, msrc]) => {
     const c19 = C[k]["2019"] ?? {}, c25 = C[k]["2025"] ?? {};
     const ran = Array.isArray(c19.months_running) ? c19.months_running : null;         // the months of 2019 the system ran, where not all twelve
     const yearly = {};
-    if (k === "krl") for (const [y, v] of Object.entries(RD.krl_yearly ?? {})) yearly[y] = [v, RD.bps_source?.title ?? ""];
+    if (k === "krl") for (const [y, v] of Object.entries(RD.krl_yearly ?? {})) yearly[y] = [v, mKrl ?? ""];
     else {
       // a calendar year is summed from the monthly table only where all twelve months are in it
       const by = {};
@@ -141,7 +144,7 @@ function cost(TC) {
     s.parking_free != null && { k: "parking_free", group: "Parking at work", say: "Free parking", detail: "staff parking, nothing to pay", share: s.parking_free, car: carOf("parking_free"), bands: pvOf("parking_free")?.[1] ?? null },
     ...Object.entries(s).filter(([k]) => k.startsWith("km_per_l_")).map(([k, v]) => ({ k, group: "The motorbike's fuel use", say: `${k.slice(9)} km a litre`, kml: Number(k.slice(9)), share: v, car: null, bands: null })),
   ].filter(Boolean);
-  return { variants: V, bands: COST_BANDS, median: { pt: med.public_transport ?? null, mb: med.motorbike ?? null, car: med.car ?? null },
+  return { variants: V, bands: COST_BANDS, words: [costWord(COST_BANDS[0]), costWord(COST_BANDS[1]), costWord(0)], median: { pt: med.public_transport ?? null, mb: med.motorbike ?? null, car: med.car ?? null },
     noroute: TC.w4?.ratio_distribution?.shares_pct?.["no public-transport route"] ?? null, walkKm: TC.rules?.max_walk_km ?? null,
     t6: T6.status === "fail" ? { model: T6.value, bps: T6.bps_2023_table35_pct } : null };
 }

@@ -1,0 +1,47 @@
+// "Is it cheaper? What if": the share of modelled commuter trips on which a day by bus or train costs no more than a
+// day by motorbike, under each parking and fuel case the study computed. Only the recorded cases can be picked; nothing
+// is worked out between them. The plan's wording rule is applied to the chosen case, and the cost model's failed check
+// stays beside it.
+import { data, s, f, int, pct, r1, rp, lin, frame, svg, table, legend, say, h } from "./explore-dom.js";
+
+export function initCost(root) {
+  const D = data().cost;
+  if (!D || !root) return;
+  const plot = root.querySelector("[data-plot]"), read = root.querySelector("[data-read]"), tab = root.querySelector('[data-table="cost"]'), big = root.querySelector("[data-big]"), wordEl = root.querySelector("[data-word]");
+  const groups = [...root.querySelectorAll("[data-variant]")];
+  const [HI, LO] = D.bands, word = (v) => (v >= HI ? D.words[0] : v >= LO ? D.words[1] : D.words[2]);
+  const st = { k: "main" };
+  const leg = h("ul", { class: "legend xd-leg" });
+  plot.before(leg);
+  legend(leg, [["zone z0", `below ${LO}%: ${D.words[2]}`], ["zone z1", `${LO}% to ${HI}%: ${D.words[1]}`], ["zone z2", `${HI}% or more: ${D.words[0]}`], ["k-1", "the chosen case"], ["k-n", "the other cases"]]);
+  const name = (v) => `${v.group}: ${v.say.toLowerCase()}`;
+
+  const paint = frame(plot, (W, narrow) => {
+    const H = 96, m = { l: 14, r: 14 }, x = lin(0, 100, m.l, W - m.r), y0 = 26, bh = 34;
+    const cur = D.variants.find((v) => v.k === st.k) ?? D.variants[0];
+    const el = svg(W, H, "xd-cost", `The share of trips on which the bus or train costs no more than the motorbike, in each case computed: ${D.variants.map((v) => `${name(v)} ${pct(v.share, 0)}`).join("; ")}.`);
+    [[0, LO, "z0"], [LO, HI, "z1"], [HI, 100, "z2"]].forEach(([a, b, c]) => el.append(s("rect", { class: `zone ${c}`, x: r1(x(a) + 1), y: y0, width: r1(x(b) - x(a) - 2), height: bh, rx: 3 })));
+    for (const t of [0, LO, HI, 100]) el.append(s("text", { class: "tick", x: r1(x(t)), y: y0 + bh + 16, "text-anchor": t === 0 ? "start" : t === 100 ? "end" : "middle" }, `${t}%`));
+    for (const v of D.variants.filter((q) => q !== cur)) el.append(s("circle", { class: "pt k-n", cx: r1(x(v.share)), cy: y0 + bh / 2, r: 6, "data-tip": `${name(v)}\n${pct(v.share, 0)} of trips\n"${word(v.share)}"` }));
+    el.append(s("circle", { class: "pt k-1", cx: r1(x(cur.share)), cy: y0 + bh / 2, r: 9, "data-tip": `${name(cur)}\n${pct(cur.share, 0)} of trips\n"${word(cur.share)}"` }));
+    el.append(s("text", { class: "end-l", x: r1(x(cur.share)), y: y0 - 8, "text-anchor": cur.share > 85 ? "end" : cur.share < 15 ? "start" : "middle" }, narrow ? pct(cur.share, 0) : `${cur.say}: ${pct(cur.share, 0)}`));
+    return el;
+  });
+
+  const draw = () => {
+    const v = D.variants.find((q) => q.k === st.k) ?? D.variants[0];
+    for (const g of groups) for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.v === st.k ? "true" : "false");
+    big.textContent = pct(v.share, 0);
+    wordEl.textContent = word(v.share);
+    const what = v.kml != null ? `If a motorbike goes ${f(v.kml, 1).replace(/\.0$/, "")} km on a litre` : v.k === "main" ? `With paid parking at work${v.mb != null ? ` (${rp(v.mb)} a day for a motorbike, ${rp(v.carPark)} for a car)` : ""}`
+      : v.detail ? `With ${v.say.toLowerCase()} (${v.detail})` : `With ${v.say.toLowerCase()}${v.carPark != null ? ` (${rp(v.carPark)} a day for a car)` : ""}`;
+    say(read, [`${what}, a day by bus or train costs no more than a day by motorbike on `, [pct(v.share, 0)], " of the modelled commuter trips. By the rule set beforehand that reads ", [`"${word(v.share)}"`], ".",
+      v.car != null ? ` A car's typical day in this case: ${rp(v.car)}.` : "",
+      v.bands && v.k !== "main" && D.t6 ? ` With this parking, ${pct(v.bands.share_lt_10000_pct, 0)} of the model's commutes would cost under Rp 10,000 a day (BPS's survey: ${pct(D.t6.bps.share_lt_10000_pct, 1)}) and ${pct(v.bands.share_ge_25000_pct, 0)} would cost Rp 25,000 or more (${pct(D.t6.bps.share_ge_25000_pct, 1)}).` : ""]);
+    paint();
+  };
+  table(tab, "The share of modelled commuter trips on which a day by bus or train costs no more than a day by motorbike, in each case computed", ["Case", "Share of trips (%)", "Reads", "A car's typical day (Rp)"],
+    D.variants.map((v) => [`${name(v)}${v.detail ? ` (${v.detail})` : ""}`, f(v.share, 1), word(v.share), v.car != null ? int(v.car) : "—"]));
+  for (const g of groups) for (const b of g.querySelectorAll("button")) b.addEventListener("click", () => { st.k = b.dataset.v; draw(); });
+  draw();
+}

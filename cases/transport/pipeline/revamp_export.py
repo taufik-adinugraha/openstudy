@@ -298,7 +298,19 @@ def jamcost() -> dict:
                                             "value_of_an_hour")},
             "t9": {k: t9.get(k) for k in ("status", "value", "unit", "pass_mark", "by_mode", "time_only", "delay_hours_a_year")},
             # the year the delay is counted over (the check's own note): trips a day and working days
-            "year": {"trips_a_day": int(yr.group(1)), "working_days": int(yr.group(2))} if yr else None}
+            "year": {"trips_a_day": int(yr.group(1)), "working_days": int(yr.group(2))} if yr else None,
+            # the model's own inputs behind M-E, for the jam calculator of the Explore dashboard: the fuel a queued
+            # hour burns, the fuel's price and the working hours a monthly wage is divided by (acc_common.py)
+            "inputs": jam_inputs()}
+
+
+def jam_inputs() -> dict | None:
+    try:
+        import acc_common as C
+        return {"queue_l_per_h": dict(C.QUEUE_L_PER_H), "fuel_rp_per_l": C.FUEL_RP_PER_L["pertalite"],
+                "hours_per_month": C.HOURS_PER_MONTH}
+    except Exception:
+        return None
 
 
 # ── the air (T-10..T-13, M-F) ──────────────────────────────────────────────────────────────────────────────────────

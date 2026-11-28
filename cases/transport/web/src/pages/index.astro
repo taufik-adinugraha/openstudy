@@ -23,6 +23,7 @@ import { mainGlossaryFor } from "../data/glossary_main.js";
 import __src from "./index.astro?raw";
 import CommuteHero from "../components/CommuteHero.astro";
 import Race from "../components/Race.astro";
+import ExploreDashboard from "../components/ExploreDashboard.astro";
 import { builtISO, said } from "../lib/asof.js";
 import { f, int, pct, word, Word, join, cap, aboutFrac } from "../lib/fmt-page.js";
 import { hbars, hstack, lines, columns, both, dumbbell, forest } from "../lib/story-charts.js";
@@ -269,7 +270,7 @@ const clockW = (area) => {
       aria: `How much longer a trip takes than on empty roads, each hour of the week, ${area === "center" ? "the centre of Jakarta (TomTom's city-centre zone)" : "the metro area"}, TomTom 2025` }), null, {}, {});
 };
 const TOPC = WEEK("center").length ? topOf(WEEK("center")) : null;
-const clockCenter = clockW("center"), clockMetro = clockW("metro");
+const clockCenter = clockW("center");
 const D19 = JM.dishub_2019?.monthly_mean_kmh ?? [];
 const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dishubW = D19.length ? both((a, o) => lines({ ...o, x0: 1, x1: 12, xticks: o.narrow ? [1, 4, 7, 10, 12] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], xfmt: (v) => MON3[v - 1],
@@ -380,7 +381,7 @@ const ANSWERS = [
 ].filter(Boolean);
 const GL_WHAT = `Five tests of whether public transport is winning in Greater Jakarta (Jakarta and Bodetabek, the cities and regencies around it), set down before any was measured: its riders; its share of trips${TGT.pct ? ` against the government's target of ${TGT.pct}% by ${TGT.year}` : ""}; a frequent stop within a short walk; and its time and its cost, door to door, against a motorbike. Then the jams, what they cost and what traffic does to the air. The data are the commuter survey and rider counts of BPS (Statistics Indonesia), Jakarta's own transport figures, the TransJakarta timetable, OpenStreetMap, TomTom's traffic index and satellite data.`;
 const GL_WHY = NCOM && H_MB != null ? `${mil(NCOM)} people cross a city or regency boundary to work or school every day, ${p1(PRIV)} of them on their own motorbike or in their own car. By our time model, the jams take about ${f(H_MB, 0)} hours a year from a commuter who rides a motorbike to another city or regency.` : "";
-const GL_USE = "See your city's commute (when people leave, how far they go, by what and at what cost), the train and bus riders month by month, and the jam clock hour by hour. This page cannot say which is faster or cheaper for one person's own trip: the calculation that would have done so did not pass its test.";
+const GL_USE = "See your city's commute (when people leave, how far they go, by what and at what cost), the train and bus riders month by month, the share of trips against its targets, the jam clock hour by hour, what the jams take from a year, and the air on Sundays. This page cannot say which is faster or cheaper for one person's own trip: the calculation that would have done so did not pass its test.";
 
 // ── the opening picture: the commute between cities (BPS 2023, Tables 2, 19 and 27, on a map) ─────────────────────
 const FU = FL.units ?? [], FT = FL.totals ?? {}, FB = FL.bands ?? [];
@@ -466,31 +467,6 @@ const SILVER = TJ19 && TJ25 && TJ25 > TJ19 ? `What is moving the right way: Tran
 const ONTIME = F("krl_on_time_2025");
 const MISUSE_B = "Do not read the time or cost model's answers as your own trip.";
 const MISUSE = "Both models failed their checks against what commuters report, so the page shows only their shares and typical values, and no look-up for a single trip.";
-
-// ── explore: your city's commute ───────────────────────────────────────────────────────────────────────────────────
-const CITY = (CM.cities ?? []).map(({ bps, say, jakarta }) => {
-  const g = (t) => T[t]?.rows?.[bps] ?? null;
-  const r1 = g("1"), r15 = g("15"), r19 = g("19"), r20 = g("20"), r27 = g("27"), r35 = g("35"), r62 = g("62");
-  const ac = AROW[bps] ?? null;
-  const hh = r62 ? r62["walk_<=500m"] + r62["walk_501-1000m"] + r62["walk_>1000m"] + r62.walk_unknown : null;
-  return { bps, say, jakarta, commuters: r1?.commuters, residents: r1?.total, cpct: r1?.commuters_pct,
-    early: r19 ? sh(r19["00:00-05:59"] + r19["06:00-06:59"], r19.total) : null,
-    under10: r15 ? sh(r15["<10"], r15.total) : null, over30: r15 ? sh(r15["30-39"] + r15["40-49"] + r15["50-59"] + r15["60+"], r15.total) : null,
-    hourplus: r20 ? sh(r20["60-89"] + r20["90-119"] + r20["120+"], r20.total) : null,
-    priv: r27 ? sh(r27.private, r27.total) : null, pub: r27 ? sh(r27.public, r27.total) : null, act: r27 ? sh(r27.active + r27.other, r27.total) : null,
-    cost25: r35 ? sh(r35["25000+"], r35.total) : null, costlt10: r35 ? sh(r35["<5000"] + r35["5000-9999"], r35.total) : null,
-    near: ac?.w500 ?? null, near1k: ac?.w1k ?? null, hh500: r62 ? sh(r62["walk_<=500m"], hh) : null };
-});
-const CITY_JSON = JSON.stringify(CITY);
-// riders month by month
-const DM = RD.dki_monthly ?? {};
-const monthLine = (pts, label) => (pts.length ? both((a, o) => lines({ ...o, x0: pts[0].x, x1: pts[pts.length - 1].x, series: [{ cls: "k-1", pts, end: o.narrow ? null : "" }],
-  xticks: [...new Set(pts.map((p) => Math.floor(p.x)))].filter((y, i, arr) => o.narrow ? i % Math.ceil(arr.length / 4) === 0 : arr.length > 10 ? i % 2 === 0 : true),
-  tips: pts.map((p) => ({ x: p.x, text: `${label}, ${p.m}\n${int(p.v)} boardings` })), yfmt: (v) => f(v, 1), ylab: "million boardings a month", y0: 0,
-  aria: `${label}, boardings a month` }), null, {}, {}) : "");
-const toPts = (arr) => (arr ?? []).map(([m, v]) => ({ x: Number(m.slice(0, 4)) + (Number(m.slice(5, 7)) - 1) / 12, y: v / 1e6, v, m: said(m) }));
-const RIDE_TABS = [["krl", "KRL", toPts(RD.krl_monthly)], ["tj", "TransJakarta", toPts(DM.transjakarta)], ["mrt", "MRT", toPts(DM.mrt_jakarta)], ["lrt", "LRT Jakarta", toPts(DM.lrt_jakarta)]]
-  .filter(([, , p]) => p.length).map(([k, lab, p]) => ({ k, lab, svg: monthLine(p, lab), from: p[0].m, to: p[p.length - 1].m }));
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
 const RENDERED = [STANDFIRST, ...ANSWERS.map((x) => `${x.q} ${x.a}`), GL_WHAT, GL_WHY, GL_USE, HERO_TITLE, HERO_DECK, HERO_DECK_MOVING, HERO_NOTE_MOVING, HERO_NOTE, HERO_CREDIT, HERO_SUMMARY,
@@ -827,38 +803,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         {SILVER && <p class="result agree"><b>{SILVER}</b></p>}
 
         <h2 id="explore">Explore the data</h2>
-        <div class="explore">
-          <a href="#city"><b>Your city's commute</b><span>Pick one of the {word(CITY.length)} cities and regencies: when people leave, how far they go, by what, what they pay, and how many live near a frequent stop.</span></a>
-          <a href="#rides"><b>Riders month by month</b><span>The KRL since 2006; TransJakarta, the MRT and LRT Jakarta since 2023.</span></a>
-          <a href="#clock"><b>The jam clock</b><span>Every hour of the week, in the centre of Jakarta or across the metro area.</span></a>
-        </div>
-
-        <h3 id="city">Your city's commute</h3>
-        <div class="tool city-tool">
-          <div class="t-pick"><label for="city-pick">Where commuters live</label>
-            <select id="city-pick">{CITY.map((c) => <option value={c.bps}>{c.say}</option>)}</select></div>
-          <div class="t-grid" id="city-out" aria-live="polite"></div>
-          <p class="t-note">From BPS's commuter survey of {CM.survey} (commuters who cross a city or regency boundary) and this study's walk to a frequent stop. No trip times or costs: the models behind them failed their checks.</p>
-          <script type="application/json" id="city-data" set:html={CITY_JSON}></script>
-        </div>
-
-        <h3 id="rides">Riders month by month</h3>
-        <div class="tool">
-          <div class="t-tabs" role="group" aria-label="Which system">{RIDE_TABS.map((t, i) => <button type="button" data-tab={t.k} aria-pressed={i === 0 ? "true" : "false"}>{t.lab}</button>)}</div>
-          {RIDE_TABS.map((t, i) => <div class="tabs-panel" data-panel={t.k} hidden={i !== 0}>
-            <p class="t-note">{t.lab}, {t.from} to {t.to}.</p>
-            <div class="chartbox"><Fragment set:html={t.svg} /></div>
-          </div>)}
-          <p class="t-note">Sources: BPS for the KRL; BPS Jakarta's monthly table for TransJakarta, the MRT and LRT Jakarta. Boardings, not trips.</p>
-        </div>
-
-        <h3 id="clock">The jam clock</h3>
-        <div class="tool">
-          <div class="t-tabs" role="group" aria-label="Which area"><button type="button" data-tab="center" aria-pressed="true">City centre (TomTom's zone)</button><button type="button" data-tab="metro" aria-pressed="false">The metro area</button></div>
-          <div class="tabs-panel" data-panel="center"><div class="chartbox"><Fragment set:html={clockCenter} /></div></div>
-          <div class="tabs-panel" data-panel="metro" hidden><div class="chartbox"><Fragment set:html={clockMetro} /></div></div>
-          <p class="t-note">How much longer a trip takes than on empty roads, each hour of the week, 2025: the stronger the yellow, the slower. TomTom Traffic Index, TomTom International BV.</p>
-        </div>
+        <p>Tools on the same records: pick, compare and hover, and the page answers at once. None of them works out one person's own trip: the time and cost models failed their checks, and each tool built on one says so beside it.</p>
+        <ExploreDashboard />
       </article>
 
       <div class="col after">
@@ -1017,54 +963,6 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { rootMargin: "0px 0px -8% 0px" });
         vizzes.forEach((v) => io.observe(v));
       } else vizzes.forEach((v) => v.classList.add("in"));
-      // the explore tabs: one panel at a time
-      for (const tool of document.querySelectorAll<HTMLElement>(".tool")) {
-        const tabs = [...tool.querySelectorAll<HTMLButtonElement>(".t-tabs button[data-tab]")];
-        const panels = [...tool.querySelectorAll<HTMLElement>(".tabs-panel[data-panel]")];
-        for (const b of tabs) b.addEventListener("click", () => {
-          for (const x of tabs) x.setAttribute("aria-pressed", x === b ? "true" : "false");
-          for (const p of panels) p.hidden = p.dataset.panel !== b.dataset.tab;
-        });
-      }
-      // your city's commute: the figures of the chosen city, written with textContent only
-      const pick = document.getElementById("city-pick") as HTMLSelectElement | null;
-      const out = document.getElementById("city-out");
-      const data = JSON.parse(document.getElementById("city-data")?.textContent || "[]");
-      const pc = (v: number | null, d = 1) => (v == null ? "—" : `${v.toFixed(d)}%`);
-      const n = (v: number | null) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
-      const card = (k: string, big: string, text: string, bars?: [string, number | null, string][]) => {
-        const el = document.createElement("div"); el.className = "t-card";
-        const kk = document.createElement("span"); kk.className = "t-k"; kk.textContent = k; el.appendChild(kk);
-        const b = document.createElement("b"); b.className = "big"; b.textContent = big; el.appendChild(b);
-        const p = document.createElement("p"); p.textContent = text; el.appendChild(p);
-        if (bars) {
-          const wrap = document.createElement("div"); wrap.className = "t-bars";
-          for (const [lab, v, cls] of bars) {
-            const row = document.createElement("div"); row.className = "t-bar";
-            const l = document.createElement("span"); l.textContent = lab;
-            const box = document.createElement("span"); const i = document.createElement("i"); i.className = cls; i.style.width = `${Math.max(0, Math.min(100, v ?? 0))}%`; box.appendChild(i);
-            const r = document.createElement("span"); r.textContent = pc(v, 0);
-            row.append(l, box, r); wrap.appendChild(row);
-          }
-          el.appendChild(wrap);
-        }
-        return el;
-      };
-      const show = (bps: string) => {
-        const c = data.find((x: any) => x.bps === bps);
-        if (!c || !out) return;
-        out.replaceChildren(
-          card("Commuters", n(c.commuters), `${pc(c.cpct)} of ${c.say}'s residents aged 5 and over cross a city or regency boundary every day.`),
-          card("Leaving home", pc(c.early, 0), "leave before seven in the morning."),
-          card("How far", pc(c.over30, 0), `travel 30 km or more each way; ${pc(c.under10, 0)} under 10 km.`),
-          card("How long", pc(c.hourplus, 0), "spend an hour or more getting there."),
-          card("By what", pc(c.priv, 0), "ride or drive their own motorbike or car.", [["own vehicle", c.priv, "k-2"], ["public, ojek too", c.pub, "k-1"], ["walk, cycle, other", c.act, "k-mute"]]),
-          card("What it costs", pc(c.cost25, 0), `spend Rp 25,000 or more a day on the round trip; ${pc(c.costlt10, 0)} under Rp 10,000.`),
-          card("A frequent stop near", pc(c.near, 1), `of residents live within a 500 m walk of a stop served at least every 10 minutes (${pc(c.near1k, 1)} within 1 km).`),
-          card("What households say", pc(c.hh500, 0), "of commuter households live within a 500 m walk of a bus, train, MRT or LRT stop."),
-        );
-      };
-      if (pick) { pick.addEventListener("change", () => show(pick.value)); show(pick.value); }
       const totop = document.querySelector(".totop");
       if (totop) {
         const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
