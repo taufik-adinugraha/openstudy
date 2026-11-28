@@ -269,8 +269,6 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .todo .todo-sum { margin: 0; color: var(--ink-muted); }
       .todo ul { margin: 0; padding-left: 1.1rem; }
       .todo li { margin: 0.3rem 0; line-height: 1.45; font-size: 0.93rem; }
-      .todo .who { display: inline-block; min-width: 3.6em; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
-      .todo .who.you { color: var(--alert); } .todo .who.me { color: var(--accent); }
       .todo .when { color: var(--ink-muted); font-size: 0.82rem; white-space: nowrap; }
       .todo .when::before { content: "· "; }
       .todo details { margin: 1rem 0 0.2rem; } .todo summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
@@ -320,7 +318,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h2 id="todo-h">Not finished yet</h2>
         <p class="todo-sum">As of {said(TODO.as_of)}: {TD_ALL - TD_WAIT} of {TD_ALL} checks scored, {TD_WAIT} waiting for the December data pull.</p>
         <h3>To do</h3>
-        <ul class="todo-tasks">{TODO.tasks.map((t) => <li><b class={`who ${t.who === "You" ? "you" : "me"}`}>{t.who}</b> {t.what} <span class="when">{t.when}</span></li>)}</ul>
+        <ul class="todo-tasks">{TODO.tasks.map((t) => <li>{t.what} <span class="when">{t.when}</span></li>)}</ul>
         <h3>Issues with Kemenkes's data</h3>
         <ul class="todo-issues">{TODO.kemenkes.map((x) => <li>{x}</li>)}</ul>
         <details class="todo-checks">
