@@ -26,6 +26,7 @@ export function initRiders(root) {
     return { ...y, pts: pts.filter((p) => p.val != null) };
   }).filter((y) => y.pts.length);
 
+  let gaps = false;      // whether the picture just drawn has a dotted join
   const paint = frame(plot, (W, narrow) => {
     const S = series(), pct = st.measure === "pct", month = st.period === "month";
     const H = narrow ? 260 : 330, m = { t: 28, r: narrow ? 12 : 104, b: 28, l: 46 };
@@ -44,10 +45,14 @@ export function initRiders(root) {
     for (let t = Math.ceil(x0); t <= Math.floor(x1); t += every) el.append(s("text", { class: "tick", x: r1(x(t)), y: H - 8, "text-anchor": "middle" }, narrow && span > 4 ? `’${String(t).slice(2)}` : String(t)));
     if (pct) { el.append(s("line", { class: "refline", x1: m.l, x2: W - m.r, y1: r1(y(100)), y2: r1(y(100)) })); el.append(s("text", { class: "note", x: m.l + 4, y: r1(y(100)) - 5 }, "the 2019 level")); }
     const gap = month ? 1 / 12 + 0.01 : 1.01, ends = [];
+    gaps = false;
     for (const sy of S) {
       // a line joins only neighbouring months or years; where the table has a gap the line stops
-      let run = [];
+      // by year, a system with no count for the years between (2019, then 2024) is joined by a dotted line
+      let run = [], before = null;
       const flush = () => {
+        if (!month && before && before.v > 0 && run.length) { gaps = true; el.append(s("path", { class: `ln gap ${sy.cls}`, d: `M${r1(x(before.x))} ${r1(y(before.val / unit))}L${r1(x(run[0].x))} ${r1(y(run[0].val / unit))}` })); }
+        if (run.length) before = run[run.length - 1];
         if (run.length > 1) el.append(s("path", { class: `ln ${sy.cls}${sy.monthly ? "" : " dash"}`, d: run.map((p, i) => `${i ? "L" : "M"}${r1(x(p.x))} ${r1(y(p.val / unit))}`).join("") }));
         if (run.length === 1 || !month) for (const p of run) el.append(s("circle", { class: `pt ${sy.cls}`, cx: r1(x(p.x)), cy: r1(y(p.val / unit)), r: run.length === 1 || sy.pts.length < 8 ? 4.5 : 3 }));
         run = [];
@@ -77,7 +82,6 @@ export function initRiders(root) {
   const draw = () => {
     lock();
     const S = series(), pct = st.measure === "pct", month = st.period === "month";
-    legend(leg, S.map((y) => [y.cls, y.say, "k-ln"]));
     const parts = [];
     for (const y of S) {
       const p = y.pts[y.pts.length - 1];
@@ -87,8 +91,10 @@ export function initRiders(root) {
       if (pct && y.opened) parts.push(`${y.say} opened in ${y.opened} 2019, so its 2019 level covers ${y.months2019} ${y.months2019 === 1 ? "month" : "months"}. `);
       if (pct && !y.y2019 && y.note2019) parts.push(`${y.say} has no 2019 level (${y.note2019}). `);
     }
-    say(read, parts);
     paint();
+    if (gaps) parts.push("A dotted line joins two yearly counts where the records hold none for the years between: it is not a measurement of those years. ");
+    legend(leg, [...S.map((y) => [y.cls, y.say, "k-ln"]), gaps && ["", "no yearly count between", "k-gap"]].filter(Boolean));
+    say(read, parts);
     const keys = [...new Map(S.flatMap((y) => y.pts.map((p) => [p.key, p.x]))).entries()].sort((a, b) => a[1] - b[1]);
     table(tab, `Boardings ${month ? "a month" : "a year"}${pct ? ", with the percentage of each system's 2019 level" : ""}`, [month ? "Month" : "Year", ...S.map((y) => y.say)],
       keys.map(([key]) => [month ? ymSaid(key) : key, ...S.map((y) => { const p = y.pts.find((q) => q.key === key); return p ? `${int(p.v)}${pct ? ` (${f(p.val, 0)}%)` : ""}` : "—"; })]));

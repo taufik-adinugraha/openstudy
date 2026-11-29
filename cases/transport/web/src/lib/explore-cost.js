@@ -13,17 +13,24 @@ export function initCost(root) {
   const st = { k: "main" };
   const leg = h("ul", { class: "legend xd-leg" });
   plot.before(leg);
-  legend(leg, [["zone z0", `below ${LO}%: ${D.words[2]}`], ["zone z1", `${LO}% to ${HI}%: ${D.words[1]}`], ["zone z2", `${HI}% or more: ${D.words[0]}`], ["k-1", "the chosen case"], ["k-n", "the other cases"]]);
+  legend(leg, [["zone z0", `below ${LO}%: ${D.words[2]}`], ["zone z1", `${LO}% to ${HI}%: ${D.words[1]}`], ["zone z2", `${HI}% or more: ${D.words[0]}`], ["k-1", "the chosen case", "k-dot"], ["", "the other cases", "k-ring"]]);
+  for (const i of leg.querySelectorAll("i.k-ring")) i.style.borderColor = "var(--ink)";
+  // each band named inside the track, in the plan's words less "on cost"
+  const short = D.words.map((w) => w.replace(" on cost", ""));
   const name = (v) => `${v.group}: ${v.say.toLowerCase()}`;
 
   const paint = frame(plot, (W, narrow) => {
-    const H = 96, m = { l: 14, r: 14 }, x = lin(0, 100, m.l, W - m.r), y0 = 26, bh = 34;
+    const H = 122, m = { l: 14, r: 14 }, x = lin(0, 100, m.l, W - m.r), y0 = 26, bh = 60;
     const cur = D.variants.find((v) => v.k === st.k) ?? D.variants[0];
     const el = svg(W, H, "xd-cost", `The share of trips on which the bus or train costs no more than the motorbike, in each case computed: ${D.variants.map((v) => `${name(v)} ${pct(v.share, 0)}`).join("; ")}.`);
     [[0, LO, "z0"], [LO, HI, "z1"], [HI, 100, "z2"]].forEach(([a, b, c]) => el.append(s("rect", { class: `zone ${c}`, x: r1(x(a) + 1), y: y0, width: r1(x(b) - x(a) - 2), height: bh, rx: 3 })));
+    [[0, LO, short[2]], [LO, HI, short[1]], [HI, 100, short[0]]].forEach(([a, b, t]) => {
+      // a name that does not fit its band on a narrow screen is left to the legend above
+      if (t.length * 7.2 + 12 <= x(b) - x(a)) el.append(s("text", { class: "zone-l", x: r1(x(a) + 8), y: y0 + bh - 9 }, t));
+    });
     for (const t of [0, LO, HI, 100]) el.append(s("text", { class: "tick", x: r1(x(t)), y: y0 + bh + 16, "text-anchor": t === 0 ? "start" : t === 100 ? "end" : "middle" }, `${t}%`));
-    for (const v of D.variants.filter((q) => q !== cur)) el.append(s("circle", { class: "pt k-n", cx: r1(x(v.share)), cy: y0 + bh / 2, r: 6, "data-tip": `${name(v)}\n${pct(v.share, 0)} of trips\n"${word(v.share)}"` }));
-    el.append(s("circle", { class: "pt k-1", cx: r1(x(cur.share)), cy: y0 + bh / 2, r: 9, "data-tip": `${name(cur)}\n${pct(cur.share, 0)} of trips\n"${word(cur.share)}"` }));
+    for (const v of D.variants.filter((q) => q !== cur)) el.append(s("circle", { class: "pt k-n", cx: r1(x(v.share)), cy: y0 + 20, r: 6, "data-tip": `${name(v)}\n${pct(v.share, 0)} of trips\n"${word(v.share)}"` }));
+    el.append(s("circle", { class: "pt k-1", cx: r1(x(cur.share)), cy: y0 + 20, r: 9, "data-tip": `${name(cur)}\n${pct(cur.share, 0)} of trips\n"${word(cur.share)}"` }));
     el.append(s("text", { class: "end-l", x: r1(x(cur.share)), y: y0 - 8, "text-anchor": cur.share > 85 ? "end" : cur.share < 15 ? "start" : "middle" }, narrow ? pct(cur.share, 0) : `${cur.say}: ${pct(cur.share, 0)}`));
     return el;
   });

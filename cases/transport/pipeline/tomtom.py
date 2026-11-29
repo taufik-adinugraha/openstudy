@@ -51,7 +51,7 @@ def main() -> None:
             break
     if blob is None:
         raise SystemExit("the page no longer carries the traffic properties; read it again before going on")
-    rec = {"credit": CREDIT, "url": URL, "edition": "2025 data, published 20 January 2026",
+    rec = {"credit": CREDIT, "url": URL, "edition": "2025 data, published 21 January 2026",
            "retrieved": (RAW / "jakarta_2025.html").stat().st_mtime,
            "fields": {"c": "congestion level, % extra travel time over free flow", "v": "average speed, km/h",
                       "fv": "free-flow speed, km/h"},

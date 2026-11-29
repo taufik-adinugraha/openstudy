@@ -67,6 +67,8 @@ const JAM_BESIDE = T5 ? `The hours come from our road model, and its door-to-doo
 const COST_BESIDE = T6 ? `The cost model failed its check against the commuter survey: ${pct(T6.model.share_lt_10000_pct, 0)} of its commutes cost under Rp 10,000 a day, against ${pct(T6.bps.share_lt_10000_pct, 1)} in BPS's survey.${T6.model.share_lt_10000_pct < T6.bps.share_lt_10000_pct ? " It has too few cheap commutes." : ""} Read these shares as an estimate.` : "";
 const LEB = AIR?.lebaran ?? null;
 const AIR_BESIDE = LEB?.failed && LEB.control ? `The Lebaran test failed. It needed the air over the power plants and industry to the west of Jakarta to stay near the level the weather predicted; that air was ${lowerPct(LEB.control.v)}% lower too. So the holiday's fall over Jakarta cannot be set down to its traffic alone.` : "";
+// TomTom's edition: the release date and the data's year from the verified fact, never from a typed string
+const TT_REL = FX.tomtom_2025_edition_release ?? null, TT_YEAR = TT_REL?.values?.data_year ?? null;
 const MAIN = COST?.variants?.[0] ?? null;
 const WAGE0 = JAM?.wage?.[0] ?? null;
 const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RID.sources.dki ?? "BPS Jakarta"} for TransJakarta, the MRT and LRT Jakarta; each yearly count's source is in the table. Boardings, not trips: a trip with a transfer counts twice.` : "";
@@ -124,9 +126,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
       </div>
     </div>
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table="city"></div></details>
-    <p class="xd-src">Sources: BPS, Statistik Komuter Jabodetabek 2023 (survey of {CITY.survey}); the walk to a frequent stop is this study's own measure, from the timetables of {CITY.service ? said(CITY.service) : "2026"}: a stop where one route or line comes at least every 10 minutes in the morning peak.
-      {CITY.seribu && ` ${CITY.seribu.say}, with ${int(CITY.seribu.population)} residents, is not in BPS's commuter tables; ${pct(CITY.seribu.w500, 1)} of its residents live within a 500 m walk of a frequent stop.`}
-      This tool shows no trip times or costs from our models: both failed their checks.</p>
+    <p class="xd-src">Sources: BPS, Statistik Komuter Jabodetabek 2023 (survey of {CITY.survey}); the walk to a frequent stop is this study's own measure, from the timetables of {CITY.service ? said(CITY.service) : "2026"}: a stop where one route or line comes at least every 10 minutes in the morning peak.{`${CITY.seribu ? ` ${CITY.seribu.say}, with ${int(CITY.seribu.population)} residents, is not in BPS's commuter tables; ${pct(CITY.seribu.w500, 1)} of its residents live within a 500 m walk of a frequent stop.` : ""} This tool shows no trip times or costs from our models: both failed their checks.`}</p>
   </section>
 
   {/* ── 2. riders ── */}
@@ -197,7 +197,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <p class="xd-read" data-read aria-live="polite"></p>
     <div class="xd-facet chart" data-roads role="group" aria-label="Extra travel time on highways and on other roads"></div>
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table="clock"></div></details>
-    <p class="xd-src">Source: {CLK.credit}, {CLK.edition}. The city centre is TomTom's own city-centre zone, not the city of Central Jakarta.</p>
+    <p class="xd-src">{`Source: ${CLK.credit}, ${TT_YEAR != null ? `${TT_YEAR} data` : CLK.edition}${TT_REL ? ` (released ${said(TT_REL.as_of)})` : ""}.`} The city centre is TomTom's own city-centre zone, not the city of Central Jakarta.</p>
   </section>
   )}
 
@@ -224,7 +224,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
         <ol class="xd-sums" data-sums aria-label="The arithmetic"></ol>
       </div>
     </div>
-    {JAM_BESIDE && <p class="xd-beside"><b>Beside this figure.</b> {JAM_BESIDE}</p>}
+    {JAM_BESIDE && <p class="xd-beside"><b>Beside this figure.</b>{` ${JAM_BESIDE}`}</p>}
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table="jam"></div></details>
     <p class="xd-src">Delay: the time a modelled commuter trip spends on the road at its own hour, less the same trip on empty roads, over {JAM.trips} trips a day and {JAM.days} working days. Time is not cash: it is valued here so that it can be set beside the fuel.</p>
   </section>
@@ -245,9 +245,9 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <div class="xd-verdict" aria-live="polite"><b class="xd-big" data-big>{pct(MAIN.share, 0)}</b><span data-word>{costWord(MAIN.share)}</span></div>
     <div class="xd-plot short" data-plot></div>
     <p class="xd-read" data-read aria-live="polite"></p>
-    {COST_BESIDE && <p class="xd-beside"><b>Beside this figure.</b> {COST_BESIDE}</p>}
+    {COST_BESIDE && <p class="xd-beside"><b>Beside this figure.</b>{` ${COST_BESIDE}`}</p>}
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table="cost"></div></details>
-    <p class="xd-src">The wording follows the rule set before anything was measured: {COST.bands[0]}% of trips or more reads "competitive on cost", {COST.bands[1]}% to {COST.bands[0]}% "competitive on cost for some trips", below {COST.bands[1]}% "not competitive on cost".{COST.noroute != null && ` The ${pct(COST.noroute, 0)} of trips for which the model finds no bus or train within a ${COST.walkKm} km walk count as not cheaper.`} The motorbike's day is fuel and parking only.</p>
+    <p class="xd-src">The wording follows the rule set before anything was measured: {COST.bands[0]}% of trips or more reads "competitive on cost", {COST.bands[1]}% to {COST.bands[0]}% "competitive on cost for some trips", below {COST.bands[1]}% "not competitive on cost".{`${COST.noroute != null ? ` The ${pct(COST.noroute, 0)} of trips for which the model finds no bus or train within a ${COST.walkKm} km walk count as not cheaper.` : ""} The motorbike's day is fuel and parking only.`}</p>
   </section>
   )}
 
@@ -264,7 +264,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <ul class="legend xd-leg" data-legend></ul>
     <div class="xd-plot" data-plot></div>
     <p class="xd-read" data-read aria-live="polite"></p>
-    {AIR_BESIDE && <p class="xd-beside" data-beside hidden><b>Beside this figure.</b> {AIR_BESIDE}</p>}
+    {AIR_BESIDE && <p class="xd-beside" data-beside hidden><b>Beside this figure.</b>{` ${AIR_BESIDE}`}</p>}
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table="air"></div></details>
     <p class="xd-src">Sources: NO2 from the Sentinel-5P satellite (Copernicus), {said(AIR.window.no2_first)} to {said(AIR.window.no2_last)}; fine dust (PM2.5) from the US Embassy's monitor in Jakarta, to {said(AIR.window.pm25_last)}; weather from ERA5. The comparison area is the air over the power plants and industry to the west of Jakarta.</p>
   </section>

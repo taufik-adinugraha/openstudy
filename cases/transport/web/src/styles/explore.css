@@ -10,7 +10,14 @@
 .col .xd p { font-size: 0.92rem; line-height: 1.55; }
 
 /* the headline strip */
-.xd-kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.xd-kpis { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 30rem) { .xd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .xd-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 46rem) {
+  .xd-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .xd-kpi, .xd-kpi:last-child:nth-child(odd) { grid-column: span 2; }
+  /* five tiles: three, then two that share the second row evenly; four: two and two */
+  .xd-kpi:nth-child(4):nth-last-child(2), .xd-kpi:nth-child(5):last-child, .xd-kpi:first-child:nth-last-child(4), .xd-kpi:first-child:nth-last-child(4) ~ .xd-kpi { grid-column: span 3; }
+}
 .xd-kpi { display: grid; gap: 5px; align-content: start; padding: 14px 14px 12px; border: 1px solid var(--hairline); border-radius: 10px;
   background: linear-gradient(165deg, var(--surface-raised), var(--surface)); text-decoration: none; color: var(--ink); transition: border-color .16s ease, transform .16s ease; }
 .xd-kpi:hover, .xd-kpi:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
@@ -93,12 +100,18 @@
 .xd .chart .own { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
 .xd .chart .iv { stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; }
 .xd .chart .iv.cut { stroke-dasharray: 2 3; }
-.xd .chart .zone { fill: color-mix(in srgb, var(--ink-muted) 10%, transparent); }
-.xd .chart .zone.z1 { fill: color-mix(in srgb, var(--ink-muted) 21%, transparent); }
-.xd .chart .zone.z2 { fill: color-mix(in srgb, var(--ink-muted) 34%, transparent); }
-.legend i.zone { background: color-mix(in srgb, var(--ink-muted) 10%, transparent); outline: 1px solid var(--hairline); }
-.legend i.zone.z1 { background: color-mix(in srgb, var(--ink-muted) 21%, transparent); }
-.legend i.zone.z2 { background: color-mix(in srgb, var(--ink-muted) 34%, transparent); }
+.xd .chart .zone { fill: color-mix(in srgb, var(--ink) 7%, var(--surface)); stroke: var(--hairline); stroke-width: 1; }
+.xd .chart .zone.z1 { fill: color-mix(in srgb, var(--ink) 22%, var(--surface)); }
+.xd .chart .zone.z2 { fill: color-mix(in srgb, var(--ink) 42%, var(--surface)); }
+.xd .chart .zone-l { fill: var(--ink); font-size: 11.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.legend i.zone { background: color-mix(in srgb, var(--ink) 7%, var(--surface)); outline: 1px solid var(--hairline); }
+.legend i.zone.z1 { background: color-mix(in srgb, var(--ink) 22%, var(--surface)); }
+.legend i.zone.z2 { background: color-mix(in srgb, var(--ink) 42%, var(--surface)); }
+.xd .chart .pt.k-n { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+/* hover leaves no band behind on these charts; the keyboard's own mark stays (main.css .hit.on) */
+.xd .chart .hit:hover { fill: transparent; }
+.xd .chart .ln.gap { stroke-dasharray: 1 6; stroke-width: 2; stroke-linecap: round; }
+.legend i.k-gap { width: 18px; height: 0; border-top: 2px dotted var(--ink-muted); }
 .xd .chart .dim { opacity: 0.45; }
 .xd .chart .sel { stroke: var(--ink); stroke-width: 2; }
 .xd .chart .heat-c { cursor: pointer; }
@@ -108,6 +121,7 @@
 /* bar lists built from HTML rows */
 .xd-facets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .xd-facet { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface-raised); min-width: 0; }
+.xd-facet { container-type: inline-size; }
 .xd-facet.chart { margin-top: 12px; }
 .xd-facets .xd-facet.chart { margin-top: 0; }
 .xd-facet h4 { margin: 0 0 8px; font-family: var(--font-data); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
@@ -121,7 +135,14 @@
 .xd-bar { position: relative; display: block; height: 10px; }
 .xd-bar > i { display: block; height: 100%; min-width: 1px; border-radius: 0 4px 4px 0; background: var(--mute-line); }
 .xd-bar > i.k-1 { background: var(--s1); } .xd-bar > i.k-2 { background: var(--s2); } .xd-bar > i.k-3 { background: var(--s3); } .xd-bar > i.k-4 { background: var(--s4); }
-.xd-bar > u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface-raised); }
+.xd-bar > u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface-raised); }
+
+@container (max-width: 30rem) {
+  .xd-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l v" "b b"; gap: 3px 8px; padding: 4px 0 6px; }
+  .xd-row > span:first-child { grid-area: l; }
+  .xd-row > .xd-bar { grid-area: b; }
+  .xd-row > span:last-child { grid-area: v; }
+}
 
 /* your city */
 .xd-city { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 16px; align-items: start; }
