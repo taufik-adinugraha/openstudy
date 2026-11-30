@@ -89,7 +89,7 @@ export function sentence(id, A, X = {}) {
     case "T-8":
       return "Retired before any result: hours lost would only restate TomTom's own figure, because the road speeds come from TomTom.";
     case "T-9":
-      return `The jams cost a commuter who rides or drives to another city or regency Rp ${f(v / 1e6, 1)} million a year in time and fuel, inside the range of Rp 2 million to Rp 10 million set beforehand from TomTom's hours lost and Jakarta's minimum wage. The range is wide, so the pass shows the figure is plausible, not that it is exact; and the delays behind it come from the same road model whose door-to-door times failed their check against the commuter survey.`;
+      return `The jams cost a commuter who rides or drives to another city or regency Rp ${f(v / 1e6, 1)} million a year in time and fuel, inside the range of Rp 2 million to Rp 10 million set beforehand from TomTom's hours lost and Jakarta's minimum wage. The range is wide, so the pass shows the figure is plausible, not that it is exact; and the delays behind it come from the same time model whose door-to-door times failed their check against the commuter survey.`;
     case "T-10": {
       const t = X.air?.t10 ?? {};
       return `Over Lebaran, from the day before Idul Fitri to three days after, NO2 over Jakarta was ${r2(v)} of the level the weather predicted (${lower(v)}; 95% interval ${ci(c.ci)}), and below 0.90 in ${t.criteria?.years_below_0_90 ?? t.criteria?.["years_below_0.90"]} of the 6 years. But over the Suralaya–Cilegon power plants and industry, the area watched for comparison, it fell too, to ${r2(t.control_pooled?.ratio)}, where the check required 0.90 or more. So the drop cannot be blamed on traffic alone.`;

@@ -17,9 +17,10 @@ export function initCity(root) {
   const top = Object.fromEntries(FACETS.map(([q]) => [q, Math.max(...[...D.units, ...groups].flatMap((u) => u.p[q]))]));
   const st = { bps: sel.value, cmp: "none" };
 
-  // a share too small to round to a whole percent is said so, never shown as 0%
-  const small = (v, d) => (d === 0 && v > 0 && v < 0.5 ? "under 1%" : pct(v, d));
-  const row = (label, v, max, cls, cv, tip, d = 0) => h("div", { class: "xd-row", "data-tip": tip }, [h("span", { text: label }),
+  // BPS's shares to one decimal, as on the story page (in whole percent a city's three ways of travelling add to 99
+  // or 101); a share too small to show at that precision is said so, never shown as 0.0%
+  const small = (v, d) => (v > 0 && v < 0.5 * 10 ** -d ? `under ${d ? (10 ** -d).toFixed(d) : 1}%` : pct(v, d));
+  const row = (label, v, max, cls, cv, tip, d = 1) => h("div", { class: "xd-row", "data-tip": tip }, [h("span", { text: label }),
     h("span", { class: "xd-bar" }, [h("i", { class: cls || null, style: `width:${Math.max(0, (100 * v) / max).toFixed(1)}%` }), cv != null && h("u", { style: `left:${Math.min(100, (100 * cv) / max).toFixed(1)}%` })]),
     h("span", {}, [small(v, d), cv != null && h("small", { text: ` · ${small(cv, d)}` })])]);
   const facet = (title, rows) => h("div", { class: "xd-facet chart", role: "group", "aria-label": title }, [h("h4", { text: title }), ...rows]);
@@ -36,9 +37,12 @@ export function initCity(root) {
     const dmax = Math.max(...u.dest.map((x) => x[2]), u.outside?.[1] ?? 0);
     out.push(facet("Where they go", [...u.dest.slice(0, 5).map(([to, n, p]) => row(to, p, dmax, "k-n", null, `${u.say} to ${to}\n${int(n)} commuters\n${pct(p, 1)} of ${u.say}'s commuters`)),
       u.outside && u.outside[0] > 0 && row("Outside Greater Jakarta", u.outside[1], dmax, "", null, `${u.say} to places outside Greater Jakarta\n${int(u.outside[0])} commuters`)]));
+    // Jakarta's reach is a minimum (the minibus stops are not counted): said on the card wherever a Jakarta figure stands
+    const minimum = D.stops && (u.jakarta || st.cmp === "jakarta" || st.cmp === "region");
     if (u.w500 != null) out.push(facet("Residents near a frequent stop", [
       row("Within a 500 m walk", u.w500, 100, "k-1", c?.w500, `A frequent bus or train stop within a 500 m walk\n${u.say}: ${pct(u.w500, 1)} of residents${vs(c?.w500, 1)}`, 1),
-      row("Within a 1 km walk", u.w1k, 100, "k-1", c?.w1k, `A frequent bus or train stop within a 1 km walk\n${u.say}: ${pct(u.w1k, 1)} of residents${vs(c?.w1k, 1)}`, 1)]));
+      row("Within a 1 km walk", u.w1k, 100, "k-1", c?.w1k, `A frequent bus or train stop within a 1 km walk\n${u.say}: ${pct(u.w1k, 1)} of residents${vs(c?.w1k, 1)}`, 1),
+      minimum && h("p", { class: "xd-hint", text: `${u.jakarta ? "A minimum" : st.cmp === "jakarta" ? "Jakarta's figure is a minimum" : "The region's figure is a minimum in its Jakarta part"}: stops served only by Mikrotrans minibuses are not counted.` })]));
     box.replaceChildren(...out);
 
     // the map: the city lit, and a line to each place its commuters go

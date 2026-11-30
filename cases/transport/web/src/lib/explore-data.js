@@ -47,7 +47,9 @@ function city(CM, FL, AC) {
     labels: Object.fromEntries(Object.entries(BANDS).map(([q, [, bands]]) => [q, bands.map(([, lab]) => lab)])),
     cmp: { jakarta: group("Jakarta", jk, "Jakarta"), bodetabek: group("Bodetabek", bd, "Bodetabek"), region: group("Greater Jakarta", ["Jabodetabek"], "Jabodetabek") },
     seribu: seribu ? { say: seribu.say, population: seribu.population, w500: seribu.w500, w1k: seribu.w1k } : null,
-    service: AC.service_date ?? null };
+    service: AC.service_date ?? null,
+    // Jakarta's reach is a minimum: these TransJakarta stops are served only by minibuses whose timetable gives no frequency
+    stops: AC.transjakarta_stops?.mikrotrans_only_stops != null ? { served: AC.transjakarta_stops.stops_served, mikro: AC.transjakarta_stops.mikrotrans_only_stops } : null };
 }
 
 function riders(RD) {
@@ -74,7 +76,7 @@ function riders(RD) {
     }
     const n19 = ran ? ran.length : 12;
     return { k, say, cls, monthly: monthly ?? null, msrc: msrc ?? null, y2019: c19.riders ?? null, months2019: n19,
-      opened: ran ? MONTH[Number(ran[0]) - 1] : null, note2019: c19.note ?? null,
+      ran2019: ran ? [MONTH[Number(ran[0]) - 1], MONTH[Number(ran[ran.length - 1]) - 1]] : null, note2019: c19.note ?? null,
       base: c19.riders ? c19.riders / n19 : null,                                    // an average month of 2019, over the months it ran
       yearly: Object.entries(yearly).map(([y, [v, s]]) => [Number(y), v, s]).sort((a, b) => a[0] - b[0]) };
   }) };
@@ -101,7 +103,7 @@ function share(W2, FX) {
       source: wc.source, area: wc.area } : null };
 }
 
-function clock(JM) {
+function clock(JM, FX) {
   const TT = JM.tomtom ?? {};
   if (!TT.week?.center) return null;
   const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
@@ -112,7 +114,8 @@ function clock(JM) {
     const road = (r) => (cur[r] ? { base: cur[r].base?.c, kmh: cur[r].base?.v, free: cur[r].base?.fv, am: cur[r].am?.c, amH: Number(cur[r].am?.time), pm: cur[r].pm?.c, pmH: Number(cur[r].pm?.time) } : null);
     return { say, c, v, roads: [["All roads", road("all")], ["Highways", road("highways")], ["Other roads", road("nonHighways")]].filter(([, r]) => r) };
   };
-  return { areas: { center: area("center", "the city centre (TomTom's zone)"), metro: area("metro", "the metro area") }, steps: [15, 30, 50, 75, 100], credit: TT.credit, edition: TT.edition, url: TT.url };
+  return { areas: { center: area("center", "the city centre (TomTom's zone)"), metro: area("metro", "the metro area") }, steps: [15, 30, 50, 75, 100], credit: TT.credit, edition: TT.edition, url: TT.url,
+    year: FX.tomtom_2025_edition_release?.values?.data_year ?? null };
 }
 
 function jam(JC, TC, CM) {
@@ -124,7 +127,7 @@ function jam(JC, TC, CM) {
     wage: Object.entries(me.value_of_an_hour?.minimum_wage_rp_by_home ?? {}).map(([bps, v]) => [bps, say[bps] ?? bps, v]),
     mean: { total: t9.value, time: t9.time_only, fuel: t9.value != null && t9.time_only != null ? t9.value - t9.time_only : null }, byMode: t9.by_mode ?? {},
     // the fuel burned in a queued hour and the hours in a working month, where the export carries them
-    inputs: JC.inputs ?? null,
+    inputs: JC.inputs ?? null, wageYear: JC.wage_year ?? null,
     t5: T5.status === "fail" ? { model: T5.value?.["<30"], bps: T5.bps_2023_table20_pct?.["<30"] } : null };
 }
 
@@ -134,20 +137,26 @@ function cost(TC) {
   const med = mc.daily_cost_rp_weighted_median ?? {}, park = TC.rules?.parking_main_rp_per_day ?? {};
   const pv = T6.parking_variants_not_judged ?? {};
   const pvOf = (k) => Object.entries(pv).find(([key]) => key.startsWith(k)) ?? null;
-  const said = (k) => { const e = pvOf(k); return e ? e[0].split(":")[1].trim() : null; };          // "Rp 5,000 motorbike, Rp 15,000 car"
   const carOf = (k) => { const e = Object.entries(car).find(([key]) => key.startsWith(k)); return e ? e[1] : null; };
-  const carAmt = (k) => { const e = Object.keys(car).find((key) => key.startsWith(k)); const n = e ? Number(e.split("_").pop()) : NaN; return isFinite(n) ? n : null; };
+  // what a day's parking costs in each case, for both vehicles, and how far a motorbike goes on a litre in the main case
+  const pk = TC.rules?.parking_variants_rp_per_day ?? null, kmMain = TC.rules?.km_per_l?.motorbike?.main ?? null;
+  // without the exported prices only the main case's are known; another case then prints no price, never the car's alone
+  const P = (c) => ({ mb: pk?.motorbike?.[c] ?? (c === "main" ? park.motorbike ?? null : null), carPark: pk?.car?.[c] ?? (c === "main" ? park.car ?? null : null) });
   const V = [
-    { k: "main", group: "Parking at work", say: "Paid, the main case", mb: park.motorbike ?? null, carPark: park.car ?? null, share: TC.w5.share_pct, car: med.car ?? null, bands: T6.value ?? null },
-    s.parking_low != null && { k: "parking_low", group: "Parking at work", say: "Cheaper parking", detail: said("parking_low"), carPark: carAmt("parking_low"), share: s.parking_low, car: carOf("parking_low"), bands: pvOf("parking_low")?.[1] ?? null },
-    s.parking_high != null && { k: "parking_high", group: "Parking at work", say: "Dearer parking", carPark: carAmt("parking_high"), share: s.parking_high, car: carOf("parking_high"), bands: null },
-    s.parking_free != null && { k: "parking_free", group: "Parking at work", say: "Free parking", detail: "staff parking, nothing to pay", share: s.parking_free, car: carOf("parking_free"), bands: pvOf("parking_free")?.[1] ?? null },
+    { k: "main", group: "Parking at work", say: "Paid, the main case", ...P("main"), share: TC.w5.share_pct, car: med.car ?? null, bands: T6.value ?? null },
+    s.parking_low != null && { k: "parking_low", group: "Parking at work", say: "Cheaper parking", ...P("low"), share: s.parking_low, car: carOf("parking_low"), bands: pvOf("parking_low")?.[1] ?? null },
+    s.parking_high != null && { k: "parking_high", group: "Parking at work", say: "Dearer parking", ...P("high"), share: s.parking_high, car: carOf("parking_high"), bands: null },
+    s.parking_free != null && { k: "parking_free", group: "Parking at work", say: "Free parking", ...P("free"), share: s.parking_free, car: carOf("parking_free"), bands: pvOf("parking_free")?.[1] ?? null },
     ...Object.entries(s).filter(([k]) => k.startsWith("km_per_l_")).map(([k, v]) => ({ k, group: "The motorbike's fuel use", say: `${k.slice(9)} km a litre`, kml: Number(k.slice(9)), share: v, car: null, bands: null })),
   ].filter(Boolean);
-  return { variants: V, bands: COST_BANDS, words: [costWord(COST_BANDS[0]), costWord(COST_BANDS[1]), costWord(0)], median: { pt: med.public_transport ?? null, mb: med.motorbike ?? null, car: med.car ?? null },
+  return { variants: V, kmMain, bands: COST_BANDS, words: [costWord(COST_BANDS[0]), costWord(COST_BANDS[1]), costWord(0)], median: { pt: med.public_transport ?? null, mb: med.motorbike ?? null, car: med.car ?? null },
     noroute: TC.w4?.ratio_distribution?.shares_pct?.["no public-transport route"] ?? null, walkKm: TC.rules?.max_walk_km ?? null,
     t6: T6.status === "fail" ? { model: T6.value, bps: T6.bps_2023_table35_pct } : null };
 }
+
+// why a Lebaran year stands outside the total, in the article's words (the check's own note: 2020's baseline falls
+// inside the pandemic restrictions); a year with no ratio had no valid day (the record's "skipped")
+const APART = { 2020: "during the pandemic restrictions" };
 
 function air(AR) {
   const a10 = AR.t10 ?? {}, a11 = AR.t11 ?? {}, a12 = AR.t12 ?? {};
@@ -157,11 +166,12 @@ function air(AR) {
   return { window: AR.window ?? {},
     sunday: { years: Object.entries(a11.by_year_descriptive ?? {}).map(([y, o]) => [Number(y), iv(o)]), all: { v: a11.value, lo: a11.ci?.[0], hi: a11.ci?.[1], n: a11.n_sundays },
       control: iv(a11.control), same: a12.sunday ? { n: a12.sunday.event_days_with_pm25, no2: iv(a12.sunday.no2), pm25: iv(a12.sunday.pm25) } : null },
-    lebaran: { failed: a10.status === "fail", years: years.map((y) => [Number(y), iv(a10.per_year?.[y] ?? a10.apart?.[y]), iv(a10.control_per_year?.[y]), !a10.per_year?.[y]]),
+    lebaran: { failed: a10.status === "fail", years: years.map((y) => { const j = iv(a10.per_year?.[y] ?? a10.apart?.[y]); return [Number(y), j, iv(a10.control_per_year?.[y]), a10.per_year?.[y] ? null : !j ? "no usable day over Jakarta" : APART[y] ?? "not in the total"]; }),
+      controlFailed: a10.criteria?.["control_at_least_0.90"] === false,
       pooled: iv(a10.pooled), control: iv(a10.control_pooled), pooledYears: a10.pooled?.years ?? [] } };
 }
 
 // R: the records as pages/index.astro reads them. FX: the outside facts by id.
 export function exploreData({ WJ = {}, CM = {}, FL = {}, RD = {}, AC = {}, TC = {}, JM = {}, JC = {}, AR = {}, FX = {} }) {
-  return { city: city(CM, FL, AC), riders: riders(RD), share: share(WJ["W-2"], FX), clock: clock(JM), jam: jam(JC, TC, CM), cost: cost(TC), air: air(AR) };
+  return { city: city(CM, FL, AC), riders: riders(RD), share: share(WJ["W-2"], FX), clock: clock(JM, FX), jam: jam(JC, TC, CM), cost: cost(TC), air: air(AR) };
 }

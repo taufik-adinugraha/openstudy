@@ -2,7 +2,7 @@
 // of equal yearly steps from its 2019 value to the 60% target, and the transport agency's own yearly target where a
 // verified fact holds one. A switch shows what the share counts: all twelve kinds of transport, or trains and
 // TransJakarta only (the agency's table of trips gives that for the latest year alone).
-import { data, h, s, f, int, pct, r1, lin, ticks, niceMax, chips, frame, svg, table, legend, say } from "./explore-dom.js";
+import { data, h, s, f, int, pct, r1, lin, ticks, niceMax, chips, frame, svg, table, legend, say, Word } from "./explore-dom.js";
 
 export function initShare(root) {
   const D = data().share;
@@ -37,7 +37,8 @@ export function initShare(root) {
     el.append(s("text", { class: "end-l", x: r1(x(LY) + (close ? -10 : 10)), y: r1(y(LP) + (close ? -12 : 4)), "text-anchor": close ? "end" : "start" }, pct(LP, 1)));
     if (sched()) {
       el.append(s("circle", { class: "pt ring k-1", cx: r1(x(LY)), cy: r1(y(C.schedPct)), r: 6 }));
-      el.append(s("text", { class: "end-l", x: r1(x(LY) - 10), y: r1(y(C.schedPct) + 4), "text-anchor": "end" }, `trains and TransJakarta: ${pct(C.schedPct, 1)}`));
+      // the ring's value only, on the side with room: its name is in the legend, so no label runs across earlier years
+      el.append(s("text", { class: "end-l", x: r1(x(LY) + (close ? -11 : 11)), y: r1(y(C.schedPct) + 4), "text-anchor": close ? "end" : "start" }, pct(C.schedPct, 1)));
     }
     for (let yr = X0; yr <= X1; yr++) {
       const lines = [String(yr)], r = meas[yr], o = own[yr];
@@ -67,10 +68,14 @@ export function initShare(root) {
     }
     const a = h("div"), b = h("div");
     tab.replaceChildren(a, b);
-    table(a, "Jakarta's public-transport share of trips (%), the straight line to the target and the agency's own target", ["Year", "Counted share", `Equal steps to ${T.pct}%`, "Own target", "Where the share is from"],
-      D.path.map(([yr, v]) => [yr, meas[yr] ? f(meas[yr][1], 2) : "—", f(v, 1), own[yr] ? f(own[yr].pct, 2) : "—", meas[yr] ? meas[yr][3] : "—"]));
+    table(a, "Jakarta's public-transport share of trips (%), the straight line to the target and the agency's own target", ["Year", "Counted share", `Equal steps to ${T.pct}%`, "Own target"],
+      D.path.map(([yr, v]) => [yr, meas[yr] ? f(meas[yr][1], 2) : "—", f(v, 1), own[yr] ? f(own[yr].pct, 2) : "—"]));
+    // where each year's share is from, under the table: one line for each source, with the years it gives
+    const from = new Map();
+    for (const [yr, , , src] of D.series) if (src) from.set(src, [...(from.get(src) ?? []), yr]);
+    a.append(h("p", { class: "xd-hint", text: `Where each year's share is from. ${[...from].map(([src, yrs]) => `${yrs.length > 1 && yrs[yrs.length - 1] - yrs[0] === yrs.length - 1 ? `${yrs[0]} to ${yrs[yrs.length - 1]}` : yrs.join(", ")}: ${src}`).join("; ")}.` }));
     if (C) table(b, `Trips a day in Jakarta by kind of transport, ${C.year} (${C.source})`, ["Kind", "Trips a day", "% of all trips"],
-      [...C.modes.map(([name, n]) => [name, int(n), f((100 * n) / C.all, 2)]), ["All twelve", int(C.publicTrips), f(C.allPct, 2)], ["Trains and TransJakarta", int(C.sched), f(C.schedPct, 2)], ["All trips, public or not", int(C.all), "100"]]);
+      [...C.modes.map(([name, n]) => [name, int(n), f((100 * n) / C.all, 2)]), [`All ${Word(C.modes.length).toLowerCase()}`, int(C.publicTrips), f(C.allPct, 2)], ["Trains and TransJakarta", int(C.sched), f(C.schedPct, 2)], ["All trips, public or not", int(C.all), "100"]]);
   };
   chips(root.querySelector("[data-counts]"), (v) => { st.counts = v; draw(); });
   chips(root.querySelector("[data-zoom]"), (v) => { st.zoom = v; draw(); });

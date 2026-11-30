@@ -19,7 +19,7 @@ import JC from "../data/revamp/jamcost.json";
 import AR from "../data/revamp/air.json";
 import CX from "../data/revamp/context.json";
 import { exploreData, costWord } from "../lib/explore-data.js";
-import { f, int, pct } from "../lib/fmt-page.js";
+import { f, int, pct, word, join } from "../lib/fmt-page.js";
 import { said } from "../lib/asof.js";
 
 const FX = Object.fromEntries(((CX as any).facts ?? []).map((x: any) => [x.id, x]));
@@ -32,6 +32,7 @@ const cl = (v: number) => Math.max(0, Math.min(100, v));
 
 // ── the headline strip: each figure with a small picture of what it is measured against ───────────────────────────
 const SH = D.share, JAM = D.jam, AIR = D.air;
+const CITY_MIN = D.city?.stops ?? null;
 const own25 = SH?.own?.find((o: any) => o.y === SH.latest[0]) ?? null;
 const J500 = W3.Jakarta?.within_500m_walk_of_frequent_stop_pct, B500 = W3.Bodetabek?.within_500m_walk_of_frequent_stop_pct;
 const MIN_DAY = JAM?.days ? (JAM.hours.motorbike * 60) / JAM.days : null;
@@ -39,16 +40,17 @@ const HMAX = JAM ? Math.max(JAM.hours.motorbike, JAM.hours.car) : 1;
 // the air's little axis: 60% to 110% of the level the weather predicts
 const ax = (v: number) => cl(((v * 100 - 60) / 50) * 100);
 const KPIS = [
-  W1.ratio != null && { href: "#rides", k: "Riders", big: `+${f((W1.ratio - 1) * 100, 0)}%`, text: "boardings on the six train and bus systems, 2025 against 2019",
+  W1.ratio != null && { href: "#rides", k: "Riders", big: `+${f((W1.ratio - 1) * 100, 0)}%`, text: `boardings on the ${word(Object.keys(W1.counts ?? {}).length)} train and bus systems, 2025 against 2019`,
     rows: [["2019", cl((100 * W1.total_2019) / W1.total_2025), mil(W1.total_2019), "mute"], ["2025", 100, mil(W1.total_2025), "s1"]] },
   SH && { href: "#sharetool", k: "Share of trips", big: pct(SH.latest[1], 1), text: `of Jakarta's trips by public transport, ${SH.latest[0]}, as its transport agency counts them`,
     track: { fill: cl((100 * SH.latest[1]) / SH.target.pct), marks: [own25 && [cl((100 * own25.pct) / SH.target.pct), `the agency's own ${own25.y} target, ${pct(own25.pct, 1)}`],
       [cl((100 * SH.latest[2]) / SH.target.pct), `equal yearly steps to ${SH.target.pct}%: ${pct(SH.latest[2], 1)}`]].filter(Boolean), end: `${SH.target.pct}% by ${SH.target.year}` } },
-  J500 != null && { href: "#city", k: "A frequent stop near", big: `${pct(J500, 1)} · ${pct(B500, 1)}`, text: "of residents live within a 500 m walk of one",
+  J500 != null && { href: "#city", k: "A frequent stop near", big: `${pct(J500, 1)} · ${pct(B500, 1)}`, text: "of residents live within a 500 m walk of one: Jakarta · Bodetabek",
+    note: CITY_MIN ? "Jakarta's figure is a minimum: stops served only by Mikrotrans minibuses are not counted." : null,
     rows: [["Jakarta", cl(J500), pct(J500, 1), "s1"], ["Bodetabek", cl(B500), pct(B500, 1), "s1"]] },
-  JAM && { href: "#jamcalc", k: "The jams", big: `${f(JAM.hours.motorbike, 0)} hours`, text: `a year for a commuter who rides a motorbike to another city or regency${MIN_DAY != null ? `: about ${f(MIN_DAY, 0)} minutes every working day` : ""}, by our road model`,
+  JAM && { href: "#jamcalc", k: "The jams", big: `${f(JAM.hours.motorbike, 0)} hours`, text: `a year for a commuter who rides a motorbike to another city or regency${MIN_DAY != null ? `: about ${f(MIN_DAY, 0)} minutes every working day` : ""}, by our time model, a rough estimate`,
     rows: [["Motorbike", (100 * JAM.hours.motorbike) / HMAX, `${f(JAM.hours.motorbike, 0)} h`, "s2"], ["Car", (100 * JAM.hours.car) / HMAX, `${f(JAM.hours.car, 0)} h`, "s3"]] },
-  AIR && { href: "#airtool", k: "Sunday air", big: `${lowerPct(AIR.sunday.all.v)}% lower`, text: "NO2 over Jakarta on Sundays than on a midweek day with the same weather",
+  AIR && { href: "#airtool", k: "Sunday air", big: `${lowerPct(AIR.sunday.all.v)}% lower`, text: `NO2 over Jakarta on Sundays than on a midweek day with the same weather${AIR.sunday.control ? `; ${lowerPct(AIR.sunday.control.v)}% lower over the power plants to the west` : ""}`,
     ivs: [["Jakarta", AIR.sunday.all, "s1"], AIR.sunday.control && ["Plants to the west", AIR.sunday.control, "mute"]].filter(Boolean) },
 ].filter(Boolean) as any[];
 
@@ -63,7 +65,7 @@ const hourSaid = (h: number) => (h === 0 ? "midnight" : h < 12 ? `${h} am` : h =
 // the busiest hour of the week in the centre: where the clock's pick starts
 const TOPI = CLK ? CLK.areas.center.c.reduce((a: number, v: number, i: number) => (v > CLK.areas.center.c[a] ? i : a), 0) : 0;
 const T5 = JAM?.t5 ?? null, T6 = COST?.t6 ?? null;
-const JAM_BESIDE = T5 ? `The hours come from our road model, and its door-to-door times failed their check against the commuter survey: ${pct(T5.model, 1)} of its trips take under 30 minutes, against ${pct(T5.bps, 1)} in BPS's survey. Read them as an estimate, not a measurement.` : "";
+const JAM_BESIDE = T5 ? `The hours come from our time model, and its door-to-door times failed their check against the commuter survey: ${pct(T5.model, 1)} of its trips take under 30 minutes, against ${pct(T5.bps, 1)} in BPS's survey. Read them as an estimate, not a measurement.` : "";
 const COST_BESIDE = T6 ? `The cost model failed its check against the commuter survey: ${pct(T6.model.share_lt_10000_pct, 0)} of its commutes cost under Rp 10,000 a day, against ${pct(T6.bps.share_lt_10000_pct, 1)} in BPS's survey.${T6.model.share_lt_10000_pct < T6.bps.share_lt_10000_pct ? " It has too few cheap commutes." : ""} Read these shares as an estimate.` : "";
 const LEB = AIR?.lebaran ?? null;
 const AIR_BESIDE = LEB?.failed && LEB.control ? `The Lebaran test failed. It needed the air over the power plants and industry to the west of Jakarta to stay near the level the weather predicted; that air was ${lowerPct(LEB.control.v)}% lower too. So the holiday's fall over Jakarta cannot be set down to its traffic alone.` : "";
@@ -71,9 +73,18 @@ const AIR_BESIDE = LEB?.failed && LEB.control ? `The Lebaran test failed. It nee
 const TT_REL = FX.tomtom_2025_edition_release ?? null, TT_YEAR = TT_REL?.values?.data_year ?? null;
 // sentences built here, not inside the markup: nested template strings in the markup broke the compiler
 const CLK_SRC = CLK ? `Source: ${CLK.credit}, ${TT_YEAR != null ? `${TT_YEAR} data` : CLK.edition}${TT_REL ? ` (released ${said(TT_REL.as_of)})` : ""}.` : "";
-const CITY_SRC_TAIL = (CITY?.seribu ? ` ${CITY.seribu.say}, with ${int(CITY.seribu.population)} residents, is not in BPS's commuter tables; ${pct(CITY.seribu.w500, 1)} of its residents live within a 500 m walk of a frequent stop.` : "") + " This tool shows no trip times or costs from our models: both failed their checks.";
+// Jakarta's reach is a minimum, in the story's words, with the two counts from the record
+const CITY_MIN_SAY = CITY_MIN ? ` Jakarta's figures are minimums: of TransJakarta's ${int(CITY_MIN.served)} stops, ${int(CITY_MIN.mikro)} are served only by Mikrotrans minibuses, whose timetable gives no real frequency, so none of them is counted.` : "";
+const CITY_SRC_TAIL = CITY_MIN_SAY + (CITY?.seribu ? ` ${CITY.seribu.say}, with ${int(CITY.seribu.population)} residents, is not in BPS's commuter tables; ${CITY.seribu.w500 > 0 ? `${pct(CITY.seribu.w500, 1)} of its residents live` : "none of its residents lives"} within a 500 m walk of a frequent stop.` : "") + " This tool shows no trip times or costs from our models: both failed their checks.";
 const COST_SRC_TAIL = (COST?.noroute != null ? ` The ${pct(COST.noroute, 0)} of trips for which the model finds no bus or train within a ${COST.walkKm} km walk count as not cheaper.` : "") + " The motorbike's day is fuel and parking only.";
 const MAIN = COST?.variants?.[0] ?? null;
+// counts said from the records' own lists, never typed
+const N_KINDS = SH?.counts ? word(SH.counts.modes.length) : "";
+const YEARLY_ONLY = RID ? RID.sys.filter((s: any) => !s.monthly).map((s: any) => s.say) : [];
+const SYS_HINT = YEARLY_ONLY.length ? `${join(YEARLY_ONLY)} ${YEARLY_ONLY.length > 1 ? "have" : "has"} yearly counts only: choose "Year" to add ${YEARLY_ONLY.length > 1 ? "them" : "it"}.` : "";
+const KM_MAIN = COST?.kmMain != null ? f(COST.kmMain, 1).replace(/\.0$/, "") : null;
+const CLK_YEAR = CLK?.year != null ? ` in ${CLK.year}` : "";
+const WAGE_YEAR = JAM?.wageYear != null ? ` ${JAM.wageYear}` : "";
 const WAGE0 = JAM?.wage?.[0] ?? null;
 const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RID.sources.dki ?? "BPS Jakarta"} for TransJakarta, the MRT and LRT Jakarta; each yearly count's source is in the table. Boardings, not trips: a trip with a transfer counts twice.` : "";
 ---
@@ -90,6 +101,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
         {k.track && <span class="xd-kn">Marked: {k.track.marks.map(([, t]: any) => t).join("; ")}.</span>}
         {k.ivs && <span class="xd-mini" aria-hidden="true">{k.ivs.map(([lab, o, c]: any) => <span class="xd-mrow iv"><span>{lab}</span><span class="xd-mtrack line"><s style={`left:${ax(o.lo).toFixed(1)}%;width:${(ax(o.hi) - ax(o.lo)).toFixed(1)}%`}></s><i class={`dot c-${c}`} style={`left:${ax(o.v).toFixed(1)}%`}></i><u style={`left:${ax(1).toFixed(1)}%`}></u></span><span>{lowerPct(o.v)}% lower</span></span>)}</span>}
         {k.ivs && <span class="xd-kn">The line marks the level the weather predicts; each bar is the 95% range.</span>}
+        {k.note && <span class="xd-kn">{k.note}</span>}
         <span class="xd-go" aria-hidden="true">Open the tool ↓</span>
       </a>
     ))}
@@ -141,6 +153,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <div class="xd-controls">
       <fieldset class="xd-seg"><legend>Systems</legend>
         <div class="xd-chips" data-sys>{RID.sys.map((s: any, i: number) => <button type="button" data-v={s.k} data-yearly={s.monthly ? null : "1"} aria-pressed={i < 2 ? "true" : "false"}><i class={`sw ${s.cls}`}></i>{s.say}</button>)}</div>
+        {SYS_HINT && <p class="xd-hint" data-sys-hint>{SYS_HINT}</p>}
       </fieldset>
       <fieldset class="xd-seg"><legend>Show</legend>
         <div class="xd-chips" data-measure><button type="button" data-v="count" aria-pressed="true">Boardings</button><button type="button" data-v="pct" aria-pressed="false">Percent of 2019</button></div>
@@ -167,7 +180,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <p class="xd-deck">Jakarta's public-transport share of trips, as its transport agency counts it, {SH.series[0][0]} to {SH.latest[0]}: against equal yearly steps to {SH.target.pct}% by the end of {SH.target.year}, and against the agency's own yearly target where its report gives one.</p>
     <div class="xd-controls">
       <fieldset class="xd-seg"><legend>What the share counts</legend>
-        <div class="xd-chips" data-counts><button type="button" data-v="all" aria-pressed="true">All twelve kinds of transport</button><button type="button" data-v="sched" aria-pressed="false">Trains and TransJakarta only</button></div>
+        <div class="xd-chips" data-counts><button type="button" data-v="all" aria-pressed="true">All {N_KINDS} kinds of transport</button><button type="button" data-v="sched" aria-pressed="false">Trains and TransJakarta only</button></div>
       </fieldset>
       <fieldset class="xd-seg"><legend>View</legend>
         <div class="xd-chips" data-zoom><button type="button" data-v="path" aria-pressed="true">The whole path to {SH.target.year}</button><button type="button" data-v="close" aria-pressed="false">Close up, to {SH.latest[0]}</button></div>
@@ -186,7 +199,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
   {CLK && (
   <section class="xd-tool" aria-labelledby="clock" data-tool="clock">
     <h3 class="xd-h" id="clock">The jam clock</h3>
-    <p class="xd-deck">How much longer a trip takes than on empty roads, each hour of the week in 2025. Pick an area, then an hour to leave: on the grid, or with the two menus.</p>
+    <p class="xd-deck">How much longer a trip takes than on empty roads, each hour of the week{CLK_YEAR}. Pick an area, then an hour to leave: on the grid, or with the two menus.</p>
     <div class="xd-controls">
       <fieldset class="xd-seg"><legend>Area</legend>
         <div class="xd-chips" data-area><button type="button" data-v="center" aria-pressed="true">City centre (TomTom's zone)</button><button type="button" data-v="metro" aria-pressed="false">The metro area</button></div>
@@ -194,7 +207,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
       <div class="xd-seg"><label for="xd-day">Leaving on</label>
         <select id="xd-day" data-day>{DAYS.map((d, i) => <option value={i} selected={i === Math.floor(TOPI / 24)}>{d}</option>)}</select></div>
       <div class="xd-seg"><label for="xd-hour">at</label>
-        <select id="xd-hour" data-hour>{Array.from({ length: 24 }, (_, hh) => <option value={hh} selected={hh === TOPI % 24}>{hourSaid(hh)}</option>)}</select></div>
+        <select id="xd-hour" data-hour aria-label="Hour of leaving">{Array.from({ length: 24 }, (_, hh) => <option value={hh} selected={hh === TOPI % 24}>{hourSaid(hh)}</option>)}</select></div>
     </div>
     <ul class="legend xd-leg" data-legend></ul>
     <div class="xd-plot" data-plot></div>
@@ -209,19 +222,22 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
   {JAM && WAGE0 && (
   <section class="xd-tool" aria-labelledby="jamcalc" data-tool="jam">
     <h3 class="xd-h" id="jamcalc">What the jams take from a year</h3>
-    <p class="xd-deck">The average for a commuter who rides or drives to another city or regency: not any one person's trip. The hours are the same average whichever city is picked; the city only sets what an hour is worth, at its 2026 minimum wage.</p>
+    <p class="xd-deck">The average for a commuter who rides or drives to another city or regency: not any one person's trip. The hours are the same average whichever city is picked; the city only sets what an hour is worth, at its{WAGE_YEAR} minimum wage.</p>
     <div class="xd-calc">
       <div class="xd-calc-in">
         <fieldset class="xd-seg"><legend>The commuter travels by</legend>
           <div class="xd-chips" data-mode><button type="button" data-v="motorbike" aria-pressed="true">Motorbike</button><button type="button" data-v="car" aria-pressed="false">Car</button></div>
         </fieldset>
         <div class="xd-seg"><label for="xd-home">An hour valued at the minimum wage of</label>
-          <select id="xd-home" data-home>{JAM.wage.map(([bps, say, v]: any) => <option value={bps}>{say}: Rp {int(v)} an hour</option>)}</select></div>
+          <select id="xd-home" data-home>{JAM.wage.map(([bps, say, v]: any) => <option value={bps}>{say}: Rp {int(v)} an hour</option>)}</select>
+          <span class="xd-hint" data-home-note hidden>Not used while a monthly wage is typed below. Clear that box to use a city's minimum wage.</span></div>
         {JAM.inputs?.hours_per_month && <div class="xd-seg"><label for="xd-wage">Or at a monthly wage of (Rp)</label>
-          <input id="xd-wage" data-wage type="number" inputmode="numeric" min="0" step="100000" placeholder="for example 6000000" />
-          <span class="xd-hint">Divided by {JAM.inputs.hours_per_month} working hours a month. Leave empty to use the city's minimum wage.</span></div>}
+          <input id="xd-wage" data-wage type="text" inputmode="numeric" autocomplete="off" placeholder="for example 6000000" aria-describedby="xd-wage-hint xd-wage-msg" />
+          <span class="xd-hint" id="xd-wage-hint">Divided by {JAM.inputs.hours_per_month} working hours a month. Leave empty to use the city's minimum wage.</span>
+          <span class="xd-hint xd-warn" id="xd-wage-msg" data-wage-msg role="status" hidden></span></div>}
       </div>
-      <div class="xd-calc-out" aria-live="polite">
+      <div class="xd-calc-out">
+        <p class="xd-read" data-read aria-live="polite"></p>
         <div class="xd-stats" data-stats></div>
         <ul class="legend xd-leg" data-legend></ul>
         <div class="xd-plot short" data-plot></div>
@@ -241,7 +257,7 @@ const SRC_RIDERS = RID ? `Sources: ${RID.sources.krl ?? "BPS"} for the KRL; ${RI
     <p class="xd-deck">On what share of the modelled commuter trips does a day by bus or train cost no more than a day by motorbike? The answer moves with what parking at work costs and how far a motorbike goes on a litre. These are the cases the study computed, and only those.</p>
     <div class="xd-controls">
       {[...new Set(COST.variants.map((v: any) => v.group))].map((g: any) => (
-        <fieldset class="xd-seg"><legend>{g}</legend>
+        <fieldset class="xd-seg"><legend>{g}{g !== MAIN.group && KM_MAIN ? ` (main case: ${KM_MAIN} km a litre, paid parking)` : ""}</legend>
           <div class="xd-chips" data-variant>{COST.variants.filter((v: any) => v.group === g).map((v: any) => <button type="button" data-v={v.k} aria-pressed={v.k === "main" ? "true" : "false"}>{v.say}</button>)}</div>
         </fieldset>
       ))}

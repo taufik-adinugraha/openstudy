@@ -1,9 +1,10 @@
 // What the dashboard's tools share in the browser: the data written into the page, small DOM and SVG builders, scales,
 // number formats (the page's own, lib/fmt-page.js), the chip groups and a chart frame that redraws at the width it has.
 // Text is always set with textContent. Charts carry class "chart" and `data-tip` marks, so the page's one tooltip
-// (lib/tips.js) serves them on hover and on the arrow keys.
-import { f, int, pct } from "./fmt-page.js";
-export { f, int, pct };
+// (lib/tips.js) serves them under the pointer and on the arrow keys.
+import { f, int, pct, word, join } from "./fmt-page.js";
+export { f, int, pct, word, join };
+export const Word = (k) => { const w = word(k); return w[0].toUpperCase() + w.slice(1); };
 
 const NS = "http://www.w3.org/2000/svg";
 let DATA = null;
@@ -23,7 +24,7 @@ export const s = (tag, attrs = {}, text) => {
 };
 export const r1 = (x) => Math.round(x * 10) / 10;
 export const rp = (v) => `Rp ${int(v)}`;
-export const rpM = (v, d = 2) => `Rp ${f(v / 1e6, d)} million`;
+export const rpM = (v, d = 1) => `Rp ${f(v / 1e6, d)} million`;
 export const mil = (v, d = 1) => (Math.abs(v) >= 1e6 ? `${f(v / 1e6, d)} million` : int(v));
 export const lower = (ratio) => (ratio <= 1 ? `${f((1 - ratio) * 100, 0)}% lower` : `${f((ratio - 1) * 100, 0)}% higher`);
 export const hourSaid = (hh) => (hh === 0 ? "midnight" : hh < 12 ? `${hh} am` : hh === 12 ? "noon" : `${hh - 12} pm`);

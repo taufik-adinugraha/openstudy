@@ -238,7 +238,19 @@ def model_rules(mc: dict) -> dict:
     num = lambda x: int(x.replace(",", ""))  # noqa: E731
     return {"parking_main_rp_per_day": {"motorbike": num(park.group(1)), "car": num(park.group(2))} if park else None,
             "max_walk_km": float(walk.group(1)) if walk else None,
-            "max_trip_min": int(walk.group(2)) if walk else None}
+            "max_trip_min": int(walk.group(2)) if walk else None,
+            **cost_cases()}
+
+
+def cost_cases() -> dict:
+    """The parking price a day and the fuel economy of every case the cost model computed, for both vehicles
+    (acc_common.py, amendment A1): the Explore dashboard's cost tool names the prices behind each case it shows."""
+    try:
+        import acc_common as C
+        return {"parking_variants_rp_per_day": {veh: dict(v) for veh, v in C.PARKING_RP_PER_DAY.items()},
+                "km_per_l": {veh: dict(v) for veh, v in C.KM_PER_L.items()}}
+    except Exception:
+        return {"parking_variants_rp_per_day": None, "km_per_l": None}
 
 
 def timecost(W: dict) -> dict:
@@ -293,12 +305,15 @@ def jams() -> dict:
 def jamcost() -> dict:
     me, t9 = load(MEAS / "M-E.json"), load(CHK / "T-9.json")
     yr = re.search(r"x (\d+) trips x (\d+) days", t9.get("notes") or "")
+    wy = re.search(r"home city's (\d{4}) minimum wage", me.get("notes") or "")
     return {"me": {k: me.get(k) for k in ("per_commuter_who_rides_or_drives_rp_a_year", "region_floor_rp_a_year",
                                             "region_floor_basis", "car_queue_fuel_range_rp_a_year_per_car_commuter",
                                             "value_of_an_hour")},
             "t9": {k: t9.get(k) for k in ("status", "value", "unit", "pass_mark", "by_mode", "time_only", "delay_hours_a_year")},
             # the year the delay is counted over (the check's own note): trips a day and working days
             "year": {"trips_a_day": int(yr.group(1)), "working_days": int(yr.group(2))} if yr else None,
+            # the year of the minimum wages an hour is valued at (the measurement's own note)
+            "wage_year": int(wy.group(1)) if wy else None,
             # the model's own inputs behind M-E, for the jam calculator of the Explore dashboard: the fuel a queued
             # hour burns, the fuel's price and the working hours a monthly wage is divided by (acc_common.py)
             "inputs": jam_inputs()}

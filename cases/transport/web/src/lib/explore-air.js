@@ -2,7 +2,7 @@
 // over Lebaran, year by year, each with its 95% range; the same measure over the power plants and industry to the
 // west beside it; and fine dust beside NO2 on the Sundays that have both. Values are shown as a percentage of the
 // weather-predicted level, so 100% means "as predicted". The tool states what was measured and claims no cause.
-import { data, s, f, r1, lin, ticks, lower, chips, frame, svg, table, legend, say } from "./explore-dom.js";
+import { data, s, f, r1, lin, ticks, lower, chips, frame, svg, table, legend, say, word, join } from "./explore-dom.js";
 
 export function initAir(root) {
   const D = data().air;
@@ -12,6 +12,9 @@ export function initAir(root) {
   const S = D.sunday, L = D.lebaran;
   const JK = "NO2 over Jakarta", WEST = "NO2 over the plants and industry to the west", DUST = "Fine dust in Jakarta";
   const range = (o) => (o.lo != null ? `${lower(o.lo)} to ${lower(o.hi)}` : "—");
+  // the Lebaran years in the total, said as the story says them ("over the six years together"), and the years left out
+  const TOGETHER = `The ${word(L.pooledYears.length)} years together`;
+  const outYears = L.years.filter(([, , , why]) => why);
 
   // each row: a label and one or two marks {o, cls, name, unit}
   const rows = () => (st.view === "sunday" ? [
@@ -21,12 +24,12 @@ export function initAir(root) {
     S.same?.no2 && { label: `NO2, the ${S.same.n} Sundays with fine-dust readings`, short: `NO2, ${S.same.n} Sundays`, gap: true, marks: [{ o: S.same.no2, cls: "k-1", name: JK, unit: "Sundays" }] },
     S.same?.pm25 && { label: `Fine dust, the same ${S.same.n} Sundays`, short: `Dust, same ${S.same.n}`, marks: [{ o: S.same.pm25, cls: "k-2", name: DUST, unit: "Sundays" }] },
   ] : [
-    ...L.years.map(([y, j, c, apart]) => ({ label: `${y}${apart ? " (kept apart)" : ""}`, short: `${y}${apart ? " (apart)" : ""}`, marks: [j && { o: j, cls: "k-1", name: JK, unit: "holiday days with a reading" }, c && { o: c, cls: "k-mute", name: WEST, unit: null }].filter(Boolean) })),
-    L.pooled && { label: "The years pooled", short: "Pooled", strong: true, gap: true, marks: [{ o: L.pooled, cls: "k-1", name: JK, unit: "holiday days with a reading" }, L.control && { o: L.control, cls: "k-mute", name: WEST, unit: "holiday days with a reading" }].filter(Boolean) },
+    ...L.years.map(([y, j, c, why]) => ({ label: `${y}${why ? ` (${why})` : ""}`, short: `${y}${why ? " (left out)" : ""}`, marks: [j && { o: j, cls: "k-1", name: JK, unit: "holiday days with a reading" }, c && { o: c, cls: "k-mute", name: WEST, unit: null }].filter(Boolean) })),
+    L.pooled && { label: TOGETHER, short: "Together", strong: true, gap: true, marks: [{ o: L.pooled, cls: "k-1", name: JK, unit: "holiday days with a reading" }, L.control && { o: L.control, cls: "k-mute", name: WEST, unit: "holiday days with a reading" }].filter(Boolean) },
   ]).filter(Boolean);
 
   const paint = frame(plot, (W, narrow) => {
-    const R = rows(), lw = narrow ? 118 : 250, rh = st.view === "sunday" ? 28 : 34, m = { t: 26, r: 16, b: 30 };
+    const R = rows(), lw = narrow ? 118 : 290, rh = st.view === "sunday" ? 28 : 34, m = { t: 26, r: 16, b: 30 };
     const all = R.flatMap((r) => r.marks.map((k) => k.o));
     const lo = Math.max(0, Math.floor((Math.min(...all.map((o) => o.lo ?? o.v)) * 100) / 10) * 10), hi = Math.min(160, Math.ceil((Math.max(...all.map((o) => o.hi ?? o.v), 1.05) * 100) / 10) * 10);
     const gaps = R.filter((r) => r.gap).length, H = m.t + R.length * rh + gaps * 10 + m.b, x = lin(lo, hi, lw, W - m.r);
@@ -61,9 +64,12 @@ export function initAir(root) {
     for (const i of leg.querySelectorAll("i.k-dot")) i.style.background = i.classList.contains("k-1") ? "var(--s1)" : i.classList.contains("k-2") ? "var(--s2)" : "var(--mute-line)";
     if (sun) say(read, [`Over ${S.all.n} Sundays, NO2 over Jakarta was `, [lower(S.all.v)], ` than on a midweek day with the same weather (95% range: ${range(S.all)}).`,
       S.control ? ` Over the power plants and industry to the west it was ${lower(S.control.v)}.` : "",
-      S.same?.pm25 ? ` Fine dust, on the ${S.same.n} Sundays that have readings, was ${lower(S.same.pm25.v)}, with a range from ${range(S.same.pm25)}${S.same.pm25.lo < 1 && S.same.pm25.hi > 1 ? ": no clear change" : ""}.` : ""]);
-    else say(read, L.pooled ? [`Over Lebaran, with the years ${L.pooledYears.join(", ")} pooled (${L.pooled.n} holiday days with a reading), NO2 over Jakarta was `, [lower(L.pooled.v)], ` than the weather predicts (95% range: ${range(L.pooled)})`,
-      L.control ? `; over the power plants and industry to the west it was ${lower(L.control.v)}.` : ".", " A year with one or two usable days has a wide range. Years marked \"kept apart\" are not in the pooled figure.",
+      S.same?.pm25 ? ` Fine dust, on the ${S.same.n} Sundays that have readings, was ${lower(S.same.pm25.v)}, with a range from ${range(S.same.pm25)}${S.same.pm25.lo < 1 && S.same.pm25.hi > 1 ? ": no clear change" : ""}.` : "",
+      // the story's own sentence, wherever the Sunday figure stands: lower air on Sundays is not shown to be the traffic's doing
+      L.failed && L.controlFailed ? " The Sunday comparison has no test that singles out traffic, and the one check built with such a test, over the Lebaran holiday, failed on it (see \"Lebaran, year by year\")." : ""]);
+    else say(read, L.pooled ? [`Over Lebaran, taking the ${word(L.pooledYears.length)} years ${join(L.pooledYears.map(String))} together (${L.pooled.n} holiday days with a reading), NO2 over Jakarta was `, [lower(L.pooled.v)], ` than the weather predicts (95% range: ${range(L.pooled)})`,
+      L.control ? `; over the power plants and industry to the west it was ${lower(L.control.v)}.` : ".", " A year with one or two usable days has a wide range.",
+      outYears.length ? ` Not in that figure: ${join(outYears.map(([y, , , why]) => `${y} (${why})`))}.` : "",
       " A range that goes past the right edge is cut there; the table has its end."] : []);
     if (beside) beside.hidden = sun;
     paint();
