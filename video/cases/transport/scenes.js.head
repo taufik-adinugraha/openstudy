@@ -1,0 +1,362 @@
+/* Is public transport winning in Greater Jakarta? The transport study's video (30 November 2026): story first, led by animation,
+ * in the style of the GDP pilot the owner approved ("very good", 26 November) and the GDP and forest remakes. The plan for every
+ * picture is direction/DIRECTION.md, section 3.
+ *
+ * One object carries the story: THE HUNDRED, a hundred commuter trips on one morning, each a small house with a lit window and the
+ * vehicle that leaves its door (no person is drawn: the vehicles have their lights on, no rider, no driver). Over their road stands
+ * THE GANTRY of five lamps, one for each test of "winning": dark until its chapter's "In short", then teal for yes, amber for no,
+ * half teal for "for some trips"; the speed and cost lamps carry a frosted ring, "rough". Never red or green.
+ * Three worlds, each for a reason:
+ *   - the road: a dark studio floor at dawn; a highway from the hundred houses (west) to the office towers (east), a rail line and
+ *     a station beside it (south), a staircase of light beyond the station; most of the video;
+ *   - the map: Greater Jakarta in 3D relief (its own region, region/: Sentinel-2 true colour on ETOPO heights), the thirteen
+ *     cities and regencies as named tiles, only where place is the point;
+ *   - orbit: the real Earth with Sentinel-5P, in the air chapter only.
+ * One picture turns into the next (a dive, a rise, a soft light between worlds): no cut to a slide. Numbers are small labels fixed
+ * to what they measure; where a number needs a scale, lit 3D bars true to scale. Every picture is cued to a line of the recorded
+ * narration or a word in it: wx() matches the word exactly as timings.json has it, punctuation included, and throws on a word the
+ * voice did not say. Every number on screen comes from figures.json (F) or the study's records through visuals.py (D).
+ * Deterministic only: no clock, no Math.random, no callbacks while seeking. Words stay inside x 60-1860 and y 80-880; the left
+ * margin is x 110; the top right is the brand's.
+ * Helpers are the GDP and forest remakes' (video/cases/gdp/scenes.js.head), copied; the kit and the other videos are not changed.
+ */
+(function () {
+  const V = window.V, S = V.S, tl = V.tl, D = V.D, $ = V.$;
+  const { at, end, F, nf, scene, layer: layer0, box, T, svgEl, el, on, off, pop, addU, label3d, zap3, gmod } = V;
+  const LX = 110, RX = 1810, END = (c) => V.chap(c).end, BEG = (c) => V.chap(c).start, TOTAL = S.total;
+  const D3 = V.d3(), U = D3.studio, SP = D3.space, SAT = D3.sat, RL = D3.relief;
+  Object.assign(U, { night: 0 });
+  const p1 = (v) => Number(v).toFixed(1).replace("-", "−");
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const ym = (s) => MON[+String(s).slice(5, 7) - 1] + " " + String(s).slice(0, 4);
+  // the as-of line (the owner's rule: "Made <month year> · data <from> to <to>"), read from the records (visuals.py: D.asof)
+  const MADE = "Made " + V.month(D.asof.made) + " · data " + ym(D.asof.data_from) + " to " + ym(D.asof.data_to);
+  const SUBSCRIM = el("div", "subscrim"); $("#subs").before(SUBSCRIM); tl.set(SUBSCRIM, { autoAlpha: 1 }, 0);
+
+  // ── words: a cue on a spoken word matches it exactly as the voice's timings have it (punctuation included), its nth match ──
+  const wi = (id, w, nth, from) => { const L = V.L[id]; if (!L) throw new Error("no line " + id); let n = 0;
+    for (let k = from || 0; k < L.words.length; k++) if (L.words[k][0] === w && ++n === (nth || 1)) return k; return -1; };
+  const wx = (id, w, plus, nth) => { const k = wi(id, w, nth); if (k < 0) throw new Error("no word '" + w + "' (" + (nth || 1) + ") in " + id); return V.L[id].words[k][1] + (plus || 0); };
+  const wxEnd = (id, w, plus, nth) => { const k = wi(id, w, nth); if (k < 0) throw new Error("no word '" + w + "' (" + (nth || 1) + ") in " + id); return V.L[id].words[k][2] + (plus || 0); };
+
+  // ── grounds: dawn in every chapter; no chapter cards (each chapter opens on its own picture, a small kicker in the top left) ──
+  V.atmosphere({
+    hook: { base: ["#04070C", "#0C121B"], a: "#1A3446", b: "#2E2012", motes: "dust" },
+    commute: { base: ["#05080D", "#0F151E"], a: "#24405A", b: "#4A3016", motes: "dust" },
+    riders: { base: ["#04080C", "#0C141B"], a: "#14454E", b: "#3A2A14", motes: "dust" },
+    share: { base: ["#06080C", "#10161E"], a: "#1E3A4A", b: "#4A3A14", motes: "dust" },
+    reach: { base: ["#05080C", "#0E141C"], a: "#1E3A4A", b: "#3A2A14", motes: "dust" },
+    time: { base: ["#06070B", "#12131A"], a: "#2A3046", b: "#4A3016", motes: "dust" },
+    cost: { base: ["#07070A", "#14121A"], a: "#3A2A1A", b: "#1A3A40", motes: "dust" },
+    jams: { base: ["#0A0706", "#1A100E"], a: "#5A3418", b: "#46203A", motes: "dust" },
+    air: { base: ["#05070B", "#0E121A"], a: "#2A3A4A", b: "#3A2A1A", motes: "star" },
+    close: { base: ["#05080C", "#0E141C"], a: "#1E3A4A", b: "#5A3A16", motes: "star" },
+  });
+  V.openers({}, { skip: S.chapters.map((c) => c.id) });
+  const layer = (t0, t1, how) => layer0(t0, t1, how);
+
+  // ── words on screen: a quiet note on the picture (a small kicker over a line, no box; kickers stay under 40 characters) ──
+  const tag = (parent, kicker, html, x, y, t0, t1, o) => { o = o || {};
+    if (kicker && kicker.length > 40) throw new Error("kicker over 40 characters: " + kicker);
+    const b = box(parent, "pic-tag " + (o.cls || ""), (kicker ? "<small>" + kicker + "</small>" : "") + html, x, y, o.w || 640); on(b, t0, t1, { y: 12, in: 0.35 }); return b; };
+  const chapKick = (cid, t1) => { const c = V.chap(cid), m = scene(c.start + 0.3, t1, "cut");
+    tag(m, String(c.n).padStart(2, "0") + " · " + c.title, "", LX, 104, c.start + 0.35, t1, { cls: "chapk", w: 640 }); return m; };
+  const credit = (t0, t1, text, o) => { o = o || {}; const g = gmod(); tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 }, t0); tl.to(g, { autoAlpha: 0, duration: 0.35 }, t1 - 0.35);
+    const x = o.x == null ? LX : o.x, y = o.y || 846, w = Math.min(1720, text.length * 10.4 + 60);
+    svgEl("rect", { x: (o.anchor === "end" ? x - w + 30 : x - 30), y: y - 25, width: w, height: 36, rx: 18, class: "credit-band" }, g);
+    T(g, x, y, text, "credit-svg", o.anchor || "start"); return g; };
+  const inShort = (id, t1) => tag(scene(at(id, -0.2), t1, "cut"), "In short", "", LX, 112, at(id, -0.1), null, { cls: "soft short", w: 300 });
+  const plated = (html, cls) => (/\bplate\b/.test(cls || "") ? '<span class="pl">' + html + "</span>" : html);
+  const lastAnchor = () => D3.anchors[D3.anchors.length - 1];
+  // a label on a studio point, centred over it (w wide) unless dx says otherwise; "up" grows it upward from its point
+  const lab3 = (html, x, y, z, t0, t1, cls, o) => { o = o || {}; const w = o.w || 160;
+    return label3d("studio", plated(html, cls), { x, y, z, dx: o.dx == null ? -w / 2 : o.dx, dy: o.dy == null ? -40 : o.dy }, t0, t1, { cls: "s3 " + (cls || ""), w }); };
+  // a label pinned to a place on the relief
+  const place = (html, lon, lat, t0, t1, o) => { o = o || {}; const w = o.w || 320;
+    return label3d("relief", plated(html, o.cls), { lon, lat, alt: o.alt == null ? 0.004 : o.alt, dx: o.dx == null ? 18 : o.dx, dy: o.dy == null ? -18 : o.dy }, t0, t1, { cls: "place " + (o.cls || ""), w }); };
+
+  // ═════════════ the studio ═════════════
+  const studioOn = (t0, cam0, fin) => { tl.set(U, Object.assign({ tx: 0, ty: 1, tz: 0, dist: 20, az: 0, el: 12, fov: 30, shiftX: 0, shiftY: 0 }, cam0), Math.max(0, t0 - 0.05));
+    tl.fromTo(U, { on: 0 }, { on: 1, duration: fin || 0.7, ease: "sine.out", immediateRender: false }, t0); };
+  const studioOff = (t, d) => tl.to(U, { on: 0, duration: d || 0.6, ease: "sine.in" }, t - (d || 0.6));
+  const camU = (t, d, cam, ease) => tl.to(U, Object.assign({}, cam, { duration: Math.max(0.3, d), ease: ease || "sine.inOut" }), t);
+  const model = (name, o, t0, t1) => addU(Object.assign({ kind: "model", name, on: 0, drop: 2 }, o), t0, t1);
+  const growIn = (it, t, d) => tl.to(it, { on: 1, duration: d || 0.7, ease: "back.out(1.4)" }, t);
+  const sinkOut = (it, t, d) => tl.to(it, { on: 0, duration: d || 0.5, ease: "power2.in" }, t);
+  const board = (lines, o, t, t1) => { const it = addU(Object.assign({ kind: "plaque", lines, x: 0, y: 1, z: 0, w: 3, h: 1, rot: 0, tilt: 0, roll: 0, on: 0, drop: 2.2, bg: "#0E1A24", fg: "#7FE9FF" }, o), t - 0.05, t1);
+    tl.to(it, { on: 1, duration: 0.55, ease: "power3.out" }, t); return it; };
+  // a row of studio columns true to the scale (the GDP builder's cols3): C.rise(i, t, d), C.to(i, v, t, d), C.sink(i, t, d)
+  const cols3 = (o, t0, t1) => {
+    const K = o.K, y0 = o.y0 || 0, X = (i) => o.x + i * o.dx, sty = (i, v) => (typeof o.style === "function" ? o.style(i, v) : o.style), z = o.z || 0, d = o.d || o.w;
+    const P = addU({ kind: "bars", x: 0, y: y0, z: 0, bars: o.vals.map((v, i) => ({ x: X(i), z, w: o.w, d, h: 0.001, style: sty(i, v), grow: 0, laser: !!o.laser, zap: 0 })) }, t0, t1);
+    const C = { P, X, y0, K, v: o.vals.map(() => 0),
+      to(i, v, t, dd, ease) { tl.to(P.bars[i], { h: Math.max(0.001, v * K), duration: dd, ease: ease || "power2.out" }, t); C.v[i] = v; return C; },
+      rise(i, t, dd) { tl.set(P.bars[i], { grow: 1 }, t); if (o.laser) zap3(P.bars[i], t, dd || 0.8); return C.to(i, o.vals[i], t, dd || 0.8); },
+      sink(i, t, dd) { tl.to(P.bars[i], { grow: 0, duration: dd || 0.5, ease: "power2.in" }, t); return C; },
+      top: (i) => y0 + Math.max(0, C.v[i]) * K };
+    return C; };
+  // one box anywhere (an axis-x bar: from x to x+len, y to y+t, centred on z, d deep): the kit's bars stand on their item's floor,
+  // so every raised part of the things below is one of these
+  const bx = (x, y, z, len, t, d, style, o) => Object.assign({ axis: "x", x, y, z, h: len, t, d, style, grow: 0 }, o || {});
+  const block3 = (x, y, z, w, d, h, style, t0, t1, o) => addU({ kind: "bars", x, y, z, rot: (o && o.rot) || 0, bars: [{ x: 0, z: 0, w, d, h, style, grow: 0, laser: !!(o && o.laser), zap: 0 }] }, t0, t1);
+  // a soft spot of light at a point (a lit window, a lamp, a glow): k 0..1
+  // (its brightness is "on", 0..1: the kit's lights item switches each point at k, so k stays 1)
+  const spot = (x, y, z, t0, t1, o) => { o = o || {}; return addU({ kind: "lights", n: 1, w: 0, d: 0, x, y, z, size: o.size || 1.5, color: o.color || 0xffd9a0, k: 1, t: 0, on: 0, seed: o.seed || 3 }, t0, t1); };
+  // a flow of beads along a path, its time running from tOn (so the beads move), on from tOn, off at tOff
+  const beads = (pts, color, tOn, tOff, o) => { o = o || {};
+    const it = addU({ kind: "flow", pts, color, bead: o.bead, n: o.n || 12, speed: o.speed || 0.42, t: 0, on: 0 }, tOn - 0.1, tOff + 0.6);
+    tl.fromTo(it, { t: 0 }, { t: tOff + 0.6 - tOn, duration: tOff + 0.6 - tOn, ease: "none", immediateRender: false }, tOn - 0.05);
+    tl.to(it, { on: 1, duration: 0.5 }, tOn); tl.to(it, { on: 0, duration: 0.5 }, tOff); return it; };
+  const clock = (it, t0, t1) => tl.fromTo(it, { t: 0 }, { t: t1 - t0, duration: t1 - t0, ease: "none", immediateRender: false }, t0);
+  // a soft light that hides the moment one world (or one view) gives way to another (a glow, never a flash)
+  const veilLight = (t, o) => { o = o || {}; const v = el("div", "worldveil " + (o.cls || ""), $("#left"));
+    tl.set(v, { autoAlpha: 0 }, 0); tl.to(v, { autoAlpha: o.k || 0.85, duration: o.in || 0.28, ease: "power1.in" }, t - (o.in || 0.28)); tl.to(v, { autoAlpha: 0, duration: o.out || 0.45, ease: "power1.out" }, t); return v; };
+
+  // ═════════════ the search box of the opening; the questions back in it for the promise (the GDP and forest remakes') ═════════════
+  const curly = (s) => s.replace(/'/g, "’");
+  const LENS = (stroke) => '<svg viewBox="0 0 24 24" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const blink = (e, t0, t1) => { for (let t = t0, v = 1; t < t1 - 0.05; t += 0.53, v = 1 - v) tl.set(e, { opacity: v }, t); };
+  const sayIt = (id) => curly(V.L[id].words.map((w) => w[0]).join(" "));
+  function searchAsk(parent, ids, o) {
+    const k = (o.size || 42) / 42, u = (n) => n * k, tOut = o.out;
+    ids.forEach((id) => V.nosub(id));
+    const b = box(parent, "sask", "", o.x, o.y, o.w);
+    b.style.setProperty("--k", k.toFixed(4));
+    el("div", "sask-lab", b, "<i></i><span>" + (o.label || "") + "</span>");
+    const bar = el("div", "sask-bar", b, LENS("#9fdbe8")), q = el("div", "sask-q", bar);
+    const tIn = Math.max(0, at(ids[0]) - 0.7);
+    tl.fromTo(b, { autoAlpha: 0, y: u(18) }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out" }, tIn);
+    const chars = [], ws = V.L[ids[0]].words;
+    ws.forEach((w, j) => { const s = curly(w[0]), d = Math.max(0.12, w[2] - w[1]);
+      [...s].forEach((ch, i) => chars.push([ch, w[1] + (d * i) / s.length])); if (j < ws.length - 1) chars.push([" ", w[2]]); });
+    chars.forEach(([ch, t]) => { const sp = el("span", "", q); sp.textContent = ch; sp.style.display = "none"; tl.set(sp, { display: "inline" }, t); });
+    const caret = el("i", "sask-caret", q), tA = chars[0][1], tZ = chars[chars.length - 1][1] + 0.1;
+    blink(caret, tIn, tA); tl.set(caret, { opacity: 1 }, tA); blink(caret, tZ + 0.45, tOut);
+    const panel = el("div", "sask-panel", b), hl = el("div", "sask-hl", panel), RH = u(102), PAD = u(15), H = (n) => u(3) + 2 * PAD + n * RH;
+    ids.slice(1).forEach((id, i) => {
+      const r = el("div", "sask-row", panel, LENS("#7d93a8") + "<span></span>");
+      r.lastChild.textContent = sayIt(id); r.style.top = (PAD + i * RH).toFixed(2) + "px";
+      const t = at(id, -0.12);
+      if (i === 0) { gsap.set(panel, { height: H(1) }); tl.fromTo(panel, { autoAlpha: 0, y: -u(10) }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, t - 0.05); }
+      else tl.to(panel, { height: H(i + 1), duration: 0.35, ease: "power2.out" }, t);
+      tl.fromTo(r, { autoAlpha: 0, y: -u(14) }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }, t);
+      if (i === 0) tl.fromTo(hl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 }, t + 0.05);
+      else tl.to(hl, { y: i * RH, duration: 0.3, ease: "power2.inOut" }, t);
+    });
+    tl.to(hl, { autoAlpha: 0, duration: 0.3 }, end(ids[ids.length - 1], 0.1));
+    tl.to(b, { autoAlpha: 0, y: -u(24), duration: 0.45, ease: "power2.in" }, tOut - 0.45);
+    return b;
+  }
+  const TICK = '<svg class="sask-tick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="#9fdbe8" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="#9fdbe8"/></svg>';
+  function recapAsk(parent, ids, o) {
+    const k = (o.size || 30) / 42, u = (n) => n * k;
+    const b = box(parent, "sask recap", "", o.x, o.y, o.w);
+    b.style.setProperty("--k", k.toFixed(4));
+    el("div", "sask-lab", b, "<i></i><span>" + (o.label || "") + "</span>");
+    el("div", "sask-q", el("div", "sask-bar", b, LENS("#9fdbe8"))).textContent = sayIt(ids[0]);
+    const panel = el("div", "sask-panel", b), RH = u(102), PAD = u(15);
+    panel.style.height = (u(3) + 2 * PAD + (ids.length - 1) * RH).toFixed(1) + "px";
+    ids.slice(1).forEach((id, i) => { const r = el("div", "sask-row", panel, LENS("#7d93a8") + "<span></span>"); r.lastChild.textContent = sayIt(id); r.style.top = (PAD + i * RH).toFixed(2) + "px";
+      tl.fromTo(r, { autoAlpha: 0, x: -u(20) }, { autoAlpha: 1, x: 0, duration: 0.35, ease: "power2.out" }, o.t + 0.25 + i * 0.18); });
+    const ticks = [b.querySelector(".sask-bar"), ...panel.querySelectorAll(".sask-row")].map((row) => { const tk = el("span", "sask-tk", row, TICK); tl.set(tk, { autoAlpha: 0 }, 0); return tk; });
+    (o.ticks || []).forEach((t, i) => { if (ticks[i]) tl.fromTo(ticks[i], { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)", immediateRender: false }, t); });
+    tl.fromTo(b, { autoAlpha: 0, y: u(18) }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out" }, o.t);
+    tl.to(b, { autoAlpha: 0, y: -u(20), duration: 0.45, ease: "power2.in" }, o.out - 0.45);
+    return b;
+  }
+
+  // ═════════════ the map: Greater Jakarta in 3D relief (its own region: region/region.json) ═════════════
+  // The thirteen units are D.map's shapes (codes: BPS's names); hot = warm highlight, borders = faint outlines, litOrder/litN = lit
+  // in cyan one by one, heat = each its own colour. Arcs (the flows) and markers (pins) are made once, in fixed places in their
+  // lists. Before dawn: night high, the lights are where people live (pop-glow.png as the relief's night texture).
+  const DAWNR = { night: 0.78, lightsK: 1.0, sweepLon: 200, dim: 0, glow: 0, lift: 0, exag: 3.2, borders: 0, hotK: 0, hotLift: 0, litK: 0, lowK: 0, fog: 0.42, lightsMix: 1 };
+  const UN = Object.fromEntries(D.units.map((u) => [u.code, u]));
+  const ARCS = [], arcix = {};
+  const arc = (key, lon0, lat0, lon1, lat1, o) => { arcix[key] = ARCS.length; ARCS.push(Object.assign({ lon0, lat0, lon1, lat1, lift: 0.03, r: 0.004, k: 0, color: 0x9fe9ff }, o || {})); return ARCS[arcix[key]]; };
+  const MKS = [], mk = (lon, lat, o) => { MKS.push(Object.assign({ lon, lat, on: 0, h: 0.12, size: 1, pulse: 0 }, o || {})); return MKS[MKS.length - 1]; };
+  const RINGS = [], ring = (lon, lat, km, o) => { RINGS.push(Object.assign({ lon, lat, km, k: 0, color: 0x9fe9ff }, o || {})); return RINGS[RINGS.length - 1]; };
+  const SPK = { pts: [], n: 0, fallN: 12, h: 0.02, size: 0.022, color: 0xbff4ff, k: 0 };
+  // (hot starts as a placeholder, not empty: the kit draws the map's shapes only when the set changes from its last drawing,
+  // which starts empty, so an empty set would leave the outlines and the land mask undrawn)
+  Object.assign(RL, DAWNR, { on: 0, camLon: 106.84, camLat: -7.1, camAlt: 0.6, tgtLon: 106.84, tgtLat: -6.3, tgtAlt: 0, fov: 34, shiftX: 0, shiftY: 0,
+    map: D.map, hot: ["-"], litOrder: [], litN: 0, columns: [], rings: RINGS, arcs: ARCS, markers: MKS, sparks: SPK });
+  const reliefOn = (t0, cfg, fin) => { tl.set(RL, Object.assign({}, DAWNR, cfg), Math.max(0, t0 - 0.05));
+    tl.fromTo(RL, { on: 0 }, { on: 1, duration: fin || 0.8, ease: "sine.out", immediateRender: false }, t0); };
+  const reliefOff = (t, d) => tl.to(RL, { on: 0, duration: d || 0.6, ease: "sine.in" }, t - (d || 0.6));
+  const camR = (t, d, cam, ease) => tl.to(RL, Object.assign({}, cam, { duration: Math.max(0.3, d), ease: ease || "sine.inOut" }), t);
+  // the thirteen names on the map, quiet (each on the point where its people live); the five of Jakarta smaller
+  // (where two names would meet, one stands a little off its point: Tangerang regency west of Tangerang city, Bekasi regency east)
+  const NAMEOFF = { Tangerang: [-0.1, 0.02], Bekasi: [0.06, 0], "Kota Bekasi": [0.05, 0.005], "Jakarta Utara": [0, 0.035], "Jakarta Barat": [-0.035, 0.0],
+    "Jakarta Pusat": [0.005, 0.0], "Jakarta Timur": [-0.015, -0.012], "Jakarta Selatan": [0.0, -0.025], "Kota Tangerang Selatan": [-0.035, 0.0],
+    Bogor: [-0.12, -0.05] };
+  const unitName = (code, t0, t1, o) => { o = o || {}; const u = UN[code], off = NAMEOFF[code] || [0, 0];
+    return place(o.html || u.say, u.lon + off[0] + (o.dlon || 0), u.lat + off[1] + (o.dlat || 0), t0, t1, { cls: "unit nodot " + (u.jakarta ? "jkt " : "") + (o.cls || ""), w: o.w || 220, dx: o.dx == null ? -110 : o.dx, dy: o.dy == null ? -14 : o.dy }); };
+
+  // ═════════════ an analogue clock with a digital time and a ring (the morning: commute.1 and commute.3) ═════════════
+  // K.set(h, m, t) jumps; K.run(h0, h1, t, d) runs the hands; K.ring(frac, t, d) fills the ring round the face
+  const clockFace = (parent, x, y, r, t0, t1) => {
+    const g = svgEl("g", { transform: `translate(${x},${y})` }, parent);
+    svgEl("circle", { cx: 0, cy: 0, r: r + 14, class: "clk-track" }, g);
+    const arcR = r + 14, C = 2 * Math.PI * arcR;
+    const ringP = svgEl("circle", { cx: 0, cy: 0, r: arcR, class: "clk-ring", "stroke-dasharray": `0 ${C.toFixed(1)}`, transform: "rotate(-90)" }, g);
+    svgEl("circle", { cx: 0, cy: 0, r, class: "clk-face" }, g);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * Math.PI; svgEl("line", { x1: Math.sin(a) * (r - 10), y1: -Math.cos(a) * (r - 10), x2: Math.sin(a) * (r - 3), y2: -Math.cos(a) * (r - 3), class: "clk-tick" }, g); }
+    const hh = svgEl("line", { x1: 0, y1: 6, x2: 0, y2: -r * 0.52, class: "clk-h" }, g), mm = svgEl("line", { x1: 0, y1: 8, x2: 0, y2: -r * 0.8, class: "clk-m" }, g);
+    svgEl("circle", { cx: 0, cy: 0, r: 5, class: "clk-hub" }, g);
+    V.origin(hh, "0 0"); V.origin(mm, "0 0");
+    const K = { g, ringP, C,
+      set(h, m, t) { tl.set(hh, { rotation: ((h % 12) + m / 60) * 30 }, t); tl.set(mm, { rotation: m * 6 }, t); return K; },
+      run(h0, h1, t, d) { tl.fromTo(hh, { rotation: (h0 % 12) * 30 }, { rotation: (h0 % 12) * 30 + (h1 - h0) * 30, duration: d, ease: "none", immediateRender: false }, t);
+        tl.fromTo(mm, { rotation: 0 }, { rotation: (h1 - h0) * 360, duration: d, ease: "none", immediateRender: false }, t); return K; },
+      ring(f, t, d) { tl.to(ringP, { attr: { "stroke-dasharray": `${(C * f).toFixed(1)} ${C.toFixed(1)}` }, duration: d || 0.6, ease: "power2.out" }, t); return K; } };
+    return K; };
+
+  // ═════════════ THE ROAD: the shared world of the studio ═════════════
+  // x runs west (the houses) to east (the towers); z runs north (-) to south (+); the camera usually stands south (az near 0).
+  // THE HUNDRED: five rows of twenty houses (the kit's village, one item a row, so the lanes between the rows stay clear), each row
+  // facing south onto its lane; a vehicle at every door. The highway: ten lanes from x 0 to the towers; under its gantry the
+  // hundred form up in ten rows of ten. South of the highway: a bus lane, the rail line, the station of six bays; beyond the
+  // station, east, the staircase of light (chapter 4).
+  const HN = 100, HROWS = 5, HCOLS = 20, HGAPX = 1.3, HGAPZ = 2.3, HX = -14.4, HZ0 = -4.6;
+  const rowZ = (r) => HZ0 + r * HGAPZ;
+  const villageRow = (r) => { const n = HCOLS, cols = HCOLS, gap = HGAPX, seed = 7 + r * 13; let sd = seed >>> 0;
+    const rr = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296), out = [];
+    for (let i = 0; i < n; i++) { const c = i % cols;
+      const w = 0.95 + rr() * 0.4, h = 0.72 + rr() * 0.22, d = 0.85 + rr() * 0.3, rot = (rr() - 0.5) * 0.35;
+      const x = (c - (cols - 1) / 2) * gap + (rr() - 0.5) * gap * 0.35, z = (rr() - 0.5) * gap * 0.35;
+      rr(); if (rr() < 0.3) rr(); else rr(); rr();
+      const turn = (lx, ly, lz) => [HX + x + lx * Math.cos(rot) + lz * Math.sin(rot), ly, rowZ(r) + z - lx * Math.sin(rot) + lz * Math.cos(rot)];
+      out.push({ i: r * HCOLS + c, r, c, x: HX + x, z: rowZ(r) + z, w, h, d, rot, win: turn(-w * 0.18, h * 0.48, d / 2 + 0.05), door: turn(w * 0.22, 0.02, d / 2 + 0.36) }); }
+    return { seed, houses: out }; };
+  const ROWS = Array.from({ length: HROWS }, (_, r) => villageRow(r));
+  const HOUSES = ROWS.flatMap((R) => R.houses);
+  const VROWS = ROWS.map((R, r) => addU({ kind: "village", n: HCOLS, cols: HCOLS, gap: HGAPX, x: HX, z: rowZ(r), seed: R.seed, lit: 0, t: 0 }, 0, TOTAL));
+  VROWS.forEach((it) => clock(it, 0, TOTAL));
+  const laneZ = (r) => rowZ(r) + 1.15;
+  // the highway: ten lanes (five roads of two), from x HW0 to HW1; the hundred's slots: ten rows (along x) of ten lanes (along z)
+  const HW0 = -1.0, HW1 = 46, LANE = 1.0, NL = 10, laneC = (j) => (j - (NL - 1) / 2) * LANE;
+  const ROADS = [0, 1, 2, 3, 4].map((k) => model("road", { x: (HW0 + HW1) / 2, z: laneC(2 * k) + LANE / 2, len: HW1 - HW0, w: 2 * LANE, on: 1, drop: 0, roll: 0 }, 0, TOTAL));
+  const SLOTX0 = 1.6, SLOTDX = 1.15, slotX = (c) => SLOTX0 + c * SLOTDX;      // formation: column c (0 at the front, east) .. slot
+  // south of the highway: the rail line (from x RAIL0 east) and, west of it, the busway that serves the station's first bay
+  const RAILZ = 7.3, BUSZ = RAILZ, RAIL0 = 2.3;
+  addU({ kind: "bars", x: 0, y: 0, z: 0, bars: [bx(-9, 0, RAILZ, RAIL0 + 9, 0.014, 1.05, "dim", { grow: 1 }),
+    bx(-9, 0.014, RAILZ - 0.5, RAIL0 + 9, 0.01, 0.04, "rkSteel", { grow: 1 }), bx(-9, 0.014, RAILZ + 0.5, RAIL0 + 9, 0.01, 0.04, "rkSteel", { grow: 1 }),
+    bx(RAIL0, 0, RAILZ, HW1 - RAIL0, 0.05, 0.9, "dim", { grow: 1 }), bx(RAIL0, 0.05, RAILZ - 0.3, HW1 - RAIL0, 0.04, 0.05, "steelLit", { grow: 1 }),
+    bx(RAIL0, 0.05, RAILZ + 0.3, HW1 - RAIL0, 0.04, 0.05, "steelLit", { grow: 1 })] }, 0, TOTAL);
+
+  // ── vehicles from boxes (no rider, no driver; lights on). Each is one bars item at (x, z), nose to +x; o.s scales it ──
+  const STY = { amber: "rkAmber", teal: "cyan", grey: "steelLit" };
+  const VEH = {
+    moto: (c, s) => [bx(-0.3 * s, 0, -0.03 * s, 0.2 * s, 0.2 * s, 0.07 * s, "dim"), bx(0.14 * s, 0, -0.03 * s, 0.2 * s, 0.2 * s, 0.07 * s, "dim"),
+      bx(-0.22 * s, 0.1 * s, 0, 0.46 * s, 0.13 * s, 0.13 * s, c), bx(-0.2 * s, 0.23 * s, 0, 0.24 * s, 0.05 * s, 0.11 * s, "dim"),
+      bx(0.22 * s, 0.2 * s, 0, 0.06 * s, 0.07 * s, 0.07 * s, "rkSteel")],
+    ojek: (c, s) => [...VEH.moto(c, s), bx(-0.1 * s, 0.3 * s, 0, 0.05 * s, 0.17 * s, 0.05 * s, "rkSteel")],
+    car: (c, s) => [bx(-0.31 * s, 0, 0, 0.16 * s, 0.15 * s, 0.44 * s, "dim"), bx(0.17 * s, 0, 0, 0.16 * s, 0.15 * s, 0.44 * s, "dim"),
+      bx(-0.42 * s, 0.07 * s, 0, 0.84 * s, 0.17 * s, 0.4 * s, c), bx(-0.24 * s, 0.24 * s, 0, 0.42 * s, 0.14 * s, 0.36 * s, c),
+      bx(0.42 * s, 0.11 * s, 0, 0.03 * s, 0.06 * s, 0.34 * s, "rkSteel")],
+    bus: (c, s) => [bx(-0.42 * s, 0, 0, 0.16 * s, 0.14 * s, 0.46 * s, "dim"), bx(0.26 * s, 0, 0, 0.16 * s, 0.14 * s, 0.46 * s, "dim"),
+      bx(-0.5 * s, 0.07 * s, 0, 1.0 * s, 0.44 * s, 0.42 * s, c), bx(-0.46 * s, 0.32 * s, 0, 0.92 * s, 0.12 * s, 0.43 * s, "dim"),
+      bx(0.5 * s, 0.12 * s, 0, 0.03 * s, 0.07 * s, 0.34 * s, "rkSteel")],
+    bike: (c, s) => [bx(-0.3 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c), bx(0.12 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c),
+      bx(-0.2 * s, 0.17 * s, 0, 0.42 * s, 0.03 * s, 0.03 * s, c), bx(0.1 * s, 0.2 * s, 0, 0.03 * s, 0.14 * s, 0.03 * s, c)],
+  };
+  const veh = (kind, col, x, z, t0, t1, o) => { o = o || {}; const s = o.s || 1;
+    return addU({ kind: "bars", x, y: 0, z, rot: o.rot || 0, bars: VEH[kind](STY[col] || col, s) }, t0, t1); };
+  const vOn = (v, t, d) => tl.to(v.bars, { grow: 1, duration: d || 0.35, ease: "back.out(1.6)", stagger: 0.02 }, t);
+  const vOff = (v, t, d) => tl.to(v.bars, { grow: 0, duration: d || 0.3, ease: "power2.in" }, t);
+  const vSet = (v, t) => tl.set(v.bars, { grow: 1 }, t);
+  // a train of n cars on the rail line (or anywhere), nose to +x; o.pant: a pantograph on each car (the KRL)
+  const train = (x, z, n, col, t0, t1, o) => { o = o || {}; const L = o.len || 2.1, g = 0.12, bars = [];
+    for (let i = 0; i < n; i++) { const x0 = -i * (L + g);
+      bars.push(bx(x0 - L, 0.08, 0, L, 0.62, 0.62, col), bx(x0 - L + 0.12, 0.4, 0, L - 0.24, 0.16, 0.63, "dim"));
+      if (o.pant) bars.push(bx(x0 - L * 0.6, 0.7, 0, 0.5, 0.06, 0.36, "steelLit"), bx(x0 - L * 0.4, 0.76, 0, 0.06, 0.18, 0.06, "steelLit")); }
+    bars.push(bx(0, 0.2, 0, 0.03, 0.12, 0.4, "rkSteel"));
+    return addU({ kind: "bars", x, y: 0, z, rot: o.rot || 0, bars }, t0, t1); };
+
+  // ── THE HUNDRED's vehicles: 79 own (amber: motorbikes and cars, in 2019's proportion between them), 20 public (teal: buses,
+  //    ojek with an app pin, taxis), 1 walking or cycling (grey). Which house is which is seeded, spread through the rows; the
+  //    formation is sorted by colour, so its ten rows can be counted (79 amber, 20 teal, 1 grey). Mix inside each colour is
+  //    illustration (the 2023 survey has only the three groups): no label counts it ──
+  const N_OWN = Math.round(F("private_pct")), N_PUB = Math.round(F("public_pct")), N_OTH = HN - N_OWN - N_PUB;
+  if (N_OWN !== 79 || N_PUB !== 20 || N_OTH !== 1) throw new Error("the hundred no longer splits 79 / 20 / 1");
+  const N_CAR = Math.round(N_OWN * F("car_2019_pct") / (F("car_2019_pct") + F("moto_2019_pct")));
+  const rng = V.rng(31), order = Array.from({ length: HN }, (_, i) => i);
+  for (let i = HN - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const COLOF = {}; order.forEach((h, k) => { COLOF[h] = k < N_OWN ? "amber" : k < N_OWN + N_PUB ? "teal" : "grey"; });
+  const PUBK = ["bus", "ojek", "bus", "car", "ojek", "bus", "ojek", "bus", "car", "ojek", "bus", "ojek", "bus", "ojek", "bus", "ojek", "bus", "ojek", "bus", "ojek"];
+  let nOwn = 0, nPub = 0;
+  const HUN = HOUSES.map((H) => { const col = COLOF[H.i]; let kind;
+    if (col === "amber") kind = (nOwn++ % Math.round(N_OWN / N_CAR)) === 3 ? "car" : "moto";
+    else if (col === "teal") kind = PUBK[nPub++ % PUBK.length]; else kind = "bike";
+    return { H, col, kind }; });
+  // formation slots: sorted amber, teal, grey; slot s at row (lane) s % 10, column floor(s / 10) from the front (east)
+  const byCol = ["amber", "teal", "grey"].flatMap((c) => HUN.filter((v) => v.col === c).sort((a, b) => a.H.r - b.H.r || b.H.c - a.H.c));
+  byCol.forEach((v, s) => { v.slot = s; v.sx = slotX(9 - Math.floor(s / NL)); v.sz = laneC(s % NL); });
+  HUN.forEach((v) => { v.it = veh(v.kind, v.col, v.H.door[0], v.H.door[2], 0, TOTAL); });
+  // a vehicle's drive from its door: down its lane to the highway's start, then into its slot (two straight legs, eased)
+  const EXITX = HW0 - 0.6;
+  const leave = (v, t, d) => { const z1 = laneZ(v.H.r), d1 = d * 0.62, d2 = d - d1;
+    tl.to(v.it, { z: z1, duration: 0.25, ease: "sine.inOut" }, t);
+    tl.to(v.it, { x: EXITX, duration: d1, ease: "power1.in" }, t + 0.2);
+    tl.to(v.it, { x: v.sx, z: v.sz, duration: d2, ease: "power2.out" }, t + 0.2 + d1); };
+  const home = (v, t) => tl.set(v.it, { x: v.H.door[0], z: v.H.door[2] }, t);
+  const inSlot = (v, t) => tl.set(v.it, { x: v.sx, z: v.sz }, t);
+
+  // ── THE GANTRY of five lamps over the highway at x GX: two posts and a beam across the lanes; the lamps hang from the beam,
+  //    facing west (the camera finds them from the houses' end, looking east). Lamp i: dark, lit teal / amber / half teal; the
+  //    speed and cost lamps carry a frosted ring ("rough") from their In short on ──
+  // (seen from the south-east, az near 60: the first lamp, riders, on the left, so it stands at +z)
+  const GX = 15.6, GH = 4.3, GZ = [4.4, 2.2, 0, -2.2, -4.4];
+  const GANTRY = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: [
+    { x: GX, z: -6.2, w: 0.32, d: 0.32, h: GH + 0.5, style: "steelLit", grow: 1 }, { x: GX, z: 6.2, w: 0.32, d: 0.32, h: GH + 0.5, style: "steelLit", grow: 1 },
+    bx(GX - 0.18, GH + 0.25, 0, 0.36, 0.4, 12.8, "slate", { grow: 1 })] }, 0, TOTAL);
+  const LAMPN = ["riders", "share of trips", "a stop within a walk", "speed", "cost"];
+  const LAMP = GZ.map((z, i) => { const it = addU({ kind: "bars", x: GX, y: GH - 0.55, z, bars: [
+      bx(-0.3, 0.55, 0, 0.6, 0.25, 0.08, "steelLit", { grow: 1 }),                       // its hanger
+      bx(-0.36, 0, -0.36, 0.72, 0.62, 0.72, "slate", { grow: 1 }), bx(-0.36, 0, 0.36, 0.72, 0.62, 0.72, "slate", { grow: 1 }),   // its two halves (slate: dark, still seen)
+    ] }, 0, TOTAL);
+    const G = spot(GX + 0.45, GH - 0.25, z + 0.3, 0, TOTAL, { size: 3.2, color: 0x35c6e0, seed: 40 + i });
+    const A = spot(GX + 0.45, GH - 0.25, z + 0.3, 0, TOTAL, { size: 3.2, color: 0xffb547, seed: 50 + i });
+    return { it, G, A, z, i }; });
+  // lamp i lights: "teal" | "amber" | "half" (teal on its left half); flicker(i, t): a short flicker as its chapter begins
+  const lampLit = (i, kind, t) => { const L = LAMP[i];
+    if (kind === "teal") { tl.set(L.it.bars[1], { style: "cyan" }, t); tl.set(L.it.bars[2], { style: "cyan" }, t); tl.to(L.G, { on: 1, duration: 0.5 }, t); }
+    else if (kind === "amber") { tl.set(L.it.bars[1], { style: "rkAmber" }, t); tl.set(L.it.bars[2], { style: "rkAmber" }, t); tl.to(L.A, { on: 1, duration: 0.5 }, t); }
+    else { tl.set(L.it.bars[1], { style: "cyan" }, t); tl.to(L.G, { on: 0.6, duration: 0.5 }, t); }
+    return L; };
+  const lampFlicker = (i, t, kind) => { const L = LAMP[i], G = kind === "amber" ? L.A : L.G;
+    [[0, 0.7], [0.12, 0.1], [0.24, 0.8], [0.4, 0.15], [0.6, 0.5], [0.8, 0]].forEach(([dt, v]) => tl.to(G, { on: v, duration: 0.1, ease: "none" }, t + dt)); };
+  const lampName = (i, t0, t1, o) => lab3(LAMPN[i], GX + 0.3, GH - 0.62, GZ[i], t0, t1, "nm lamp " + ((o && o.cls) || ""), { w: 200, dy: 8 });
+  // the camera on the gantry: from the south-east, its five lamps left to right, the road and the hundred beyond
+  const CAMG = { tx: GX, ty: GH - 1.4, tz: 0.2, dist: 15.5, az: 62, el: 9 };
+
+  // ── the towers at the east end (the work end of every trip) ──
+  const TOWX = 40, TW = [[0, -3.6, 1.6, 6.2], [1.9, -2.0, 1.3, 4.6], [-0.4, -0.6, 1.5, 7.4], [2.0, 0.9, 1.4, 5.4], [0.3, 2.6, 1.7, 4.2], [2.4, 3.6, 1.2, 3.4]];
+  const TOWERS = addU({ kind: "bars", x: TOWX, y: 0, z: 0, bars: TW.flatMap(([dx, z, w, h]) => [{ x: dx, z, w, d: w, h, style: "slate", grow: 1 },
+    ...[0.22, 0.45, 0.68].map((f) => bx(dx - w / 2 - 0.01, h * f, z, w + 0.02, 0.06, w + 0.02, "rkSteel", { grow: 1 }))]) }, 0, TOTAL);
+
+  // ── THE STATION: a long platform south of the rail line, six bays along it, each with a gate ──
+  const STX0 = 0.6, STDX = 3.4, STZ = 9.2, bayX = (i) => STX0 + i * STDX;
+  const SYS = ["krl", "transjakarta", "mrt", "lrt_jakarta", "lrt_jabodebek", "airport_train"];
+  const STN = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: [bx(STX0 - STDX / 2 - 0.2, 0, STZ, 6 * STDX + 0.4, 0.22, 2.0, "slate"),
+    ...SYS.map((_, i) => bx(bayX(i) - STDX / 2 + 0.12, 0.22, STZ - 1.0, STDX - 0.24, 0.03, 0.06, "rkSteel")),             // each bay's edge line
+    ...SYS.map((_, i) => bx(bayX(i) + 0.55, 0.22, STZ + 0.35, 0.08, 0.5, 0.5, "steelLit")),               // gate posts
+    ...SYS.map((_, i) => bx(bayX(i) - 0.63, 0.22, STZ + 0.35, 0.08, 0.5, 0.5, "steelLit")),
+    ] }, 0, TOTAL);
+  const GATE = SYS.map((_, i) => addU({ kind: "bars", x: bayX(i), y: 0.22, z: STZ + 0.35, bars: [bx(-0.55, 0.22, 0, 1.1, 0.05, 0.05, "rkSteel"), bx(-0.55, 0.35, 0, 1.1, 0.05, 0.05, "rkSteel")] }, 0, TOTAL));
+  const stationOn = (t, d) => { tl.to(STN.bars, { grow: 1, duration: d || 0.6, ease: "power2.out", stagger: 0.01 }, t); tl.to(GATE.flatMap((g) => g.bars), { grow: 1, duration: 0.4, stagger: 0.02 }, t + 0.3); };
+  const stationOff = (t, d) => { tl.to(STN.bars.concat(GATE.flatMap((g) => g.bars)), { grow: 0, duration: d || 0.5, ease: "power2.in" }, t); };
+
+  // ── THE STAIRCASE of light (chapter 4, glimpsed in hook.7 and riders.7): ten yearly steps from 2019 to 2029 rising to the
+  //    master plan's 60% (equal steps from Jakarta's 2019 share), to scale: KS units a percentage point ──
+  const KS = 0.085, SX0 = 23.5, SDX = 1.25, SZ = 11.5, STEPS = Array.from({ length: 11 }, (_, i) => F("share_2019") + (F("target_pct") - F("share_2019")) * i / 10);
+  const STAIR = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: STEPS.map((v, i) => bx(SX0 + i * SDX, 0, SZ, SDX - 0.04, v * KS, i === 10 ? 3.2 : 2.2, i === 10 ? "rkSteel" : "blue", { laser: false })) }, 0, TOTAL);
+  const stairsUp = (t, d) => tl.to(STAIR.bars, { grow: 1, duration: 0.5, ease: "power2.out", stagger: (d || 1.4) / 11 }, t);
+  const stairsDown = (t) => tl.to(STAIR.bars, { grow: 0, duration: 0.4, ease: "power2.in" }, t);
+  const STAIRTOP = [SX0 + 10 * SDX + SDX / 2, STEPS[10] * KS, SZ];
+
+  // ── the sky over the towers: a veil of gas and a drift of fine motes (the air; glimpsed in hook.9) ──
+  const VEIL = addU({ kind: "gas", mode: "field", color: "grey", n: 650, x: TOWX + 1, z: 0, box: [20, 8.5, 14], size: 7, t: 0, on: 0, alpha: 0.045, seed: 9 }, 0, TOTAL);
+  clock(VEIL, 0, TOTAL);
+  const MOTES = [4.2, 6.0].map((y, k) => addU({ kind: "lights", n: 300, w: 14, d: 10, x: TOWX + 1, y, z: 0, size: 0.13, color: 0xc9d1dc, k: 1, t: 0, on: 0, seed: 17 + k }, 0, TOTAL));
+  MOTES.forEach((it) => clock(it, 0, TOTAL));

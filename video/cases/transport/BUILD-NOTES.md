@@ -1,0 +1,222 @@
+# Transport video: the builder's notes
+
+Kept as the build goes, so another builder can take over. The brief is `direction/BUILD-BRIEF.md`; the plan is
+`direction/DIRECTION.md`; the approved words are `direction/APPROVED-2026-11-30.md` (the owner, 30 November 2026: "approve
+all"). The models are the GDP and forest remakes (`video/cases/gdp/remake/BUILD-NOTES.md`,
+`video/cases/forest/remake/BUILD-NOTES.md`); `video/cases/gdp/` is the template folder.
+
+Tools: every vk command through `video/tools/vkx.sh` (vk from video/cases with CONDA_* unset); every browser job through
+`video/tools/one-browser.sh`; after each, `pgrep -fl -- --headless` checked for leftovers of mine.
+
+## Stage A: the words and the voice (30 November 2026)
+
+### 1. The folder
+
+- `vkx.sh new transport --like gdp --title "Is public transport winning in Greater Jakarta?"`: vk new accepted the folder
+  (it holds `direction/` and no video.json). It copied brand, theme, voice, music, mix, pace, subtitles, end, lint and render
+  from GDP. Then `video.json` was rewritten from GDP's own file with: title, slug `transport`, url
+  `openstudy.id/transport` / "openstudy dot i d slash transport", length 780 / 892 / 60 (GDP's), `three_d` on, music key F
+  at 120 bpm (only so the score differs from GDP's; `vk score` comes later). Voice: Patrick, `zs057lc0shdaAFXkm2Fm`,
+  eleven_v3, stability 0.5, similarity 0.8 (GDP's). The openstudy brand and its 8 s opening, subtitles one row (64,
+  clause), as GDP.
+- The template's `scenes.js`, `cues.py`, `film.css`, `figures.json`, `script.py` were replaced (below).
+
+### 2. Figures (make_figures.py → figures.json)
+
+- `make_figures.py` reads every number the lines say and the labels B1 shows from `cases/transport/web/src/data/revamp/`
+  (meta, flows, commute, w, access, timecost, jams, jamcost, air, context) and `data/records/commute_map.json` (the map's
+  frame). Shown arithmetic keeps its formula in `key`. 139 figures. Nothing typed: the 500 m is read from the record's own
+  key name, the ten minutes from access.json `frequent`, the 1.5 times from the plan's W-4 text (and checked against the
+  bins that make up W-4's 3.05%), the opening months of MRT and LRT Jakarta from W-1's `months_running`, LRT Jabodebek's
+  from the verified fact's date.
+- Every value the direction's main-session review lists was matched: 4,414,974; 51.88%; 79.02% and 19.52%; 63.27% and
+  8.84% (2019); ratio 1.3426; TransJakarta 69.73% of the rise; KRL +3.82%; 23.63, 44.676 and 12.27%; 23.01% target; 12.53%
+  "far to reach", third of eight; 24.49 and 1.2; 4,681 of 7,819; 92.4 and 91.5 (T-3 pass); 3.05, 60.94, p50 2.21; 29.9 and
+  29.9 ÷ 39.06 = 76.55; 13.85 free parking; 59.8 and 120.5 (18:00, 15.5 km/h); 99.6 h and 23.9 min; time 3,176,861 of
+  3,500,156; NO2 0.7416 (113 Sundays, 2019–2026), control 0.9173, T-10 fail on its control; PM2.5 0.96 (0.8457–1.109);
+  TransJakarta +149,692,455 (+56.56%); the share series 2019–2025.
+
+### 3. script.py
+
+- Written for the 81 lines, 10 chapters, ids and titles as approved. Numbers through the helpers (`pct`, `about`, `n`,
+  `word`, `year`), plus three small ones of this script: `mil()` ("4.4 million", without "about", as approved), `num()`
+  (a bare "60" and "about 45" where "percent" is already said, share.8), `P()` (pct in percent units).
+- Claims hold the wordings to the records: the five W wordings, "few ... kept up, for most the reason was not speed"
+  (60.94 ÷ 96.95 > 0.5), "most commuters rode" a motorbike in 2019, "most of the rise" (TransJakarta 69.7%), "only a
+  little more" (KRL < 5%), the equal-steps path, the agency's own target "lower ... met", "third test" (rank 3 of 8),
+  "agrees" (T-3), "more than twice" (2 < p50 < 3), "too few short trips" / "too few cheap commutes", "the answer becomes
+  no" (free parking 13.85 < 20), six in the evening "more than twice as long" (hour 18, +120.5%), "nearly all ... time"
+  (90.8%), the Sunday years, the Lebaran test's control, "risen every year since 2020 ... in 2024 passed 2019". Outcomes
+  asserted with `expect`: T-3 pass, T-5 fail, T-6 fail, T-9 pass, T-10 fail, T-11 pass.
+- Word guards: no "film", no first person, no causal word in the air chapter, none of the review's removed short answers,
+  "61 percent" never without its 1.5 kilometre walk, "you" only in hook.10, close.4 and close.7.
+- **The APPROVED check:** at its end the script reads `direction/APPROVED-2026-11-30.md` (a two-column table: id | line)
+  and stops if the chapter titles, the ids or any line's text differ. Checked separately too: narration.json's 81 texts
+  equal the approved 81, in order; no invisible marks left; 9,215 characters.
+- Teasers: hook.7 → share.1 (share), hook.8 → time.5 (race), hook.9 → air.1 (air), hook.10 → close.2 (promise).
+- **HOLDS** (GDP's stage B3 rule, set now): 0.5 s after every line that has no hold of its own (67 lines), so with the
+  0.5 s gap there is about 1 s of rest before each change of picture; the eight In-short lines 0.8 s; hook.4 0.6;
+  hook.10 0.8; close.8 3.0; hook.1–3 run on (typed into the search box). Pace: lead 2.8, tail 1.2, gap 0.5.
+  `s.length(772, 892)`.
+- **Subtitles show NO2:** the kit merges only the address into its written form. script.py adds one pair for the shown
+  words ("N O two" → "NO2") by wrapping the kit's `shown` and `shown_words` for this run only (the kit's files are not
+  changed). narration.json, the voice and the APPROVED check see the spoken words; story.json's `show` and its word list
+  say "NO2," (one word, timed from "N" to "two,"). Cue on "NO2," in air.2.
+- `vk story transport`: **0 errors, 0 warnings** (estimate 12:49 before the voice).
+
+### 4. The voice
+
+- `vk voice transport --plan`: "to record: 81 of 81 lines, 9,215 characters", voice Patrick (zs057lc0shdaAFXkm2Fm),
+  eleven_v3, stability 0.5, similarity 0.8; the credit left is not readable with this key.
+- `vk voice transport`: all 81 lines recorded once, **9,215 characters**; timings.json 81 of 81. vk re-ran story:
+  13:14 from the voice, 0 errors, 1 warning (past the aim of 12:52).
+- **The takes, checked** (scratchpad `transport-a/check_takes.py`: faster-whisper small, two CPU threads, int8, nice 15, one
+  process, offline (HF_HUB_OFFLINE=1), audio decoded by ffmpeg to a 16 kHz array; doubtful words again with
+  `check_words.py`, small and medium, word times):
+  - Words: on the first pass 79 of 81 said their line exactly (the two others below); after the two retakes all 81 do. The differences in the first transcripts are spellings of the same sounds ("meter",
+    "center", "Trans Jakarta", "OJEC", "12" for "twelve", "U.S.", "NO2" for "N O two", "studies" for "study's", "weight" for
+    "wait", "buy" for "by", "city's" for "cities'") or names heard loosely ("Bodetebec", "Boda, Tb", "microtrans"). air.7's
+    extra "But" is the small model's alone on the whole take (its clip and the medium model hear "Fine dust has more
+    sources").
+  - **Two takes recorded again** (moved aside to `voice/aside-2026-11-30-first-takes/`, with a README; then
+    `vk voice transport --only hook.4,cost.6`, plan "2 of 81 lines, 135 characters"):
+    - hook.4: small and medium both heard "How much of a year **did** the jams take?" (p 0.85, 0.68);
+    - cost.6: small heard "This model **filled** its test" (p 0.87-0.91; medium "failed"), which would turn the line.
+    The retakes: small, medium and base all hear the line as written.
+  - Doubtful, kept: commute.5's "a count in which" (small heard "account in which"; medium hears "a count"): the same sounds,
+    so a retake would not change what a listener hears; the subtitle shows "a count".
+  - Pauses inside: every pause of 0.5 s or more falls at punctuation (the longest: air.8, 1.05 s after "change.").
+  - Ends: the alignment ends before the file's end on every take (0.026 to 0.051 s), but share.9 (0.52 s: a silent tail of
+    0.46 s in the audio), riders.1 (0.23 s), cost.7 (0.20 s) and commute.5 (0.15 s) carry a longer silence after the last
+    word. Left as they are for now; the hub's lesson (dakwah-lens#8) says a tail over 0.1 s can make `vk audit` flag the last
+    word's highlight at the line's end: trim them in B3 if the audit does (cut the mp3, keep its json, run `vk voice` again,
+    0 characters).
+- **Characters recorded: 9,350** (9,215 + 135).
+
+### 5. The length
+
+- `vk story transport` on the recorded takes: **794.3 s (13:14.3); 802.3 s, 13:22.3, with the 8 s opening**. Under 14:00, so
+  nothing goes back to the owner on length.
+- Made of: takes 669.5 s, gaps 40.5 s, chapter leads 28.0 s (10 × 2.8), tails 12.0 s, holds 44.3 s. Chapters: the question
+  72.3 s, one morning 73.0, riders 68.3, share 87.7, reach 88.9, time 90.4, cost 78.4, jams 70.4, air 90.5, close 74.4.
+- `vk story transport`: 0 errors, 1 warning (past the aim of 12:52, set by `s.length(772, 892)`).
+
+## Stage B1: the shared pieces and chapters 1 to 3 (30 November 2026)
+
+Stopped after B1 for the main session's style check, as briefed. Nothing rendered; no `vk score`, `vk sound`, `vk sync`,
+`vk audit`, `vk scan`, opening or render run. script.py unchanged since stage A.
+
+### Files
+
+- `make_region.py` → `region/` (day.jpg, elev.png, region.json; `video.json` `three_d.region` = "region"): **Greater Jakarta's
+  own relief region**, box 105.80–107.40 °E, 7.05–5.30 °S (the thirteen units, the coast west to Suralaya and Cilegon for
+  air.4, sea to the north). The kit's Indonesia region has 120 px a degree (about 900 m) and draws the map's shapes on one
+  2048-px canvas over all of Indonesia, so the thirteen tiles would be a blur a few pixels wide; on this box the outlines
+  are sharp. day.jpg: EOX Sentinel-2 cloudless **2016** (CC BY 4.0, "EOxCloudless https://cloudless.eox.at by EOX IT Services
+  GmbH (Contains modified Copernicus Sentinel data 2016)"), WGS84 tiles at zoom 10 (1,456 px a degree, about 76 m), 110 tiles
+  fetched once with curl into the scratchpad (`transport-a/eox-tiles/`, not in the repo; `region/tiles/` is in .gitignore if a
+  later run caches there). The 2017 layer is CC BY too but has no data over Java at zoom 10; 2018 on is CC BY-NC-SA.
+  elev.png: the kit's own Indonesia heights (ETOPO 2022, public domain) cut to the box and resampled. The map's credit line
+  names both.
+- `visuals.py` (new): `D.asof` (made = the folder's last commit month, else today; data window from meta.json:
+  "Made November 2026 · data January 2006 to October 2026"); `D.map` (the thirteen units' shapes from the study's own
+  geoBoundaries ADM2 file, in the region box's units, codes = BPS's names); `D.units` (names as the page says them, the point
+  where each unit's people live from commute_map.json, out/in, modes, leaving times); `D.flows` (BPS 2023 Table 2's 156
+  flows, largest first, with their points); `assets/pics/pop-glow.png` = **the map's lights: where people live** (each of the
+  study's 1 km GHS-POP cells scattered as points of light, one a 600 people, seeded), written to `assets-3d/textures.json`
+  as the relief's `t-bm` night texture; `D.region`, `D.credits`.
+- `scenes.js.head` (new, the GDP head's helpers copied: wx/wxEnd, tag, chapKick, credit, inShort, plated, lab3, place,
+  studioOn/Off, camU, model, growIn, sinkOut, board, cols3, block3, spot, beads, clock, veilLight, searchAsk, recapAsk) plus:
+  - the map: `DAWNR` (night, lights, exag 3.2, fog 0.42), `arc`, `mk` (pins), `ring`, `SPK` (sparks), `reliefOn/Off`,
+    `camR`, `unitName` (the thirteen names, with offsets where two would meet); RL starts with every number a tween uses and
+    `hot: ["-"]` (**the kit draws the map's shapes only when the hot set changes from its last drawing, which starts empty:
+    with `hot: []` no outline or land mask is ever drawn**);
+  - `clockFace` (an SVG clock: hands, a ring that fills, a digital time);
+  - THE ROAD: the hundred houses (five kit village rows of twenty, one item a row, so the lanes between rows stay clear; doors
+    and windows found by replaying the kit's seeded layout, `villageRow`), a ten-lane highway (five kit roads of two lanes)
+    from x −1 to 46, the busway and rail line south of it, the vehicles from boxes (`VEH`: moto, ojek with an app pin, car,
+    bus, bike; `train` with pantographs for the KRL), THE HUNDRED's vehicles (79 amber: motorbikes and cars in 2019's
+    proportion, so 9 cars; 20 teal: buses, ojek, taxis; 1 grey bicycle; seeded spread through the rows; formation slots
+    sorted amber, teal, grey into ten lanes × ten rows; `leave()` drives a vehicle down its lane and into its slot), THE
+    GANTRY at x 15.6 (two posts, a beam, five lamps of two halves with a teal and an amber glow each; `lampLit` teal / amber /
+    half, `lampFlicker`, `lampName`; seen from the south-east, `CAMG`, so riders is on the left), the towers at x 40 (out of
+    the gantry's view), THE STATION (a platform of six bays 3.4 apart, each with a gate), THE STAIRCASE (ten yearly steps from
+    Jakarta's 2019 share to 60% at the end of 2029, to scale, 0.085 a point, x 23.5–37), the veil and motes over the towers.
+- `scenes.body1.js` (the question), `scenes.body2.js` (one morning), `scenes.body3.js` (riders). B2 adds body4 on.
+  **Placeholder to remove in B2:** body3 ends with `studioOff(cEnd + 1.2, 0.5)` (chapter 4 picks the staircase up).
+- `cues.py` (chapters 1 to 3, 32 cues; no score yet: run `vk score` before `vk sound`). `film.css`: GDP's as it is, then this
+  video's rules (map names, the big tag number, the clock, the row of five lamps, counters).
+
+### Chapters 1 to 3, as built (departures from DIRECTION.md section 3)
+
+- hook.1: the map's lights are **where people live** (GHS-POP points), not NASA night lights (Black Marble at 500 m is a blur
+  at this scale); they come on west to east. The Made line stands above the search box in the opening (GDP's place).
+- hook.2: on the map, an amber light and a teal light pull out side by side on one road (Bekasi city to East Jakarta), not a
+  motorbike and a bus on a street. hook.3 (0.9 s): the row lights; **no coin, fare gate or fuel pump** (no time to stage
+  them). hook.4: the road of tail lights is **amber, not red** (the colour rule), from Bekasi regency into Bekasi city, under
+  a small clock whose hand sweeps.
+- hook.5: lines of light for the flows of 30,000 and more, from each unit's population point to the other's, width by √n;
+  "the largest flow: Depok to South Jakarta" plated; "4.4 million" as the top-left tag ("cross into another city or regency
+  for work or school · BPS, 2023").
+- hook.6: the dive into South Jakarta, a soft light, the studio top-down (the match), the whole street, then the gantry from
+  the south-east (lamps named on their words). "SET BEFORE MEASURING" is a sign on the gantry's beam, not a card under it.
+- hook.7: the KRL comes in from the east, the bus on its busway; beads through three gates; the glass 2019 outline and the
+  lit bar at the station's east end; the staircase (blue steps, a white far platform) rises on "asks"; no share shown.
+- hook.8: the 79 own vehicles leave for the towers (the camera follows them); for the same hundred by bus or train, a teal
+  light at every door: 3 arrive with them, 36 later, **61 never move** (the race's split, from w4_pct and the no-route share);
+  the camera comes back to the houses and pushes in on one still house's door.
+- hook.9: the Sunday road (three vehicles); the veil is a soft grey haze of particles, the motes small lights; the veil thins
+  on "lower.", the motes stay. Neither is named.
+- hook.10: the box with every question, and **the five lamps as five dark circles with their names under it** (HTML, not
+  the 3D gantry); the pin drops on **Bekasi city** (it stands clear of the box and the row).
+- commute.1–3 on the map: the clock is an SVG face at the lower right; the plaque is a plated tag. commute.2 is seen from
+  the east so the crossing runs across the picture; Depok and South Jakarta glow softly (hot 0.32); "not counted" is a short
+  grey light inside East Jakarta. commute.3: **603 points of light, each 2,500 people** (the page's own dot; 1,508,200 into
+  Jakarta, checked against the record), spread along the flows from Bodetabek into Jakarta and lit in order of how far along
+  they are, over faint lines; the city's lights dim meanwhile; BO · DE · TA · BEK as lit letters on the four names.
+- commute.4: the camera drops into Depok, a soft light, the studio from straight above the houses, then down; the 79 amber
+  vehicles leave east first and form up in ten lanes before the gantry; "own motorbike or car 79%" above them.
+- commute.5: the 20 teal and the grey bicycle; a train passes on the rail line (not one of the hundred); "public transport
+  19.5%, taxis and ojek included"; **"ojek: a motorbike taxi" is a top-left tag** (on the vehicle it collided with the other
+  labels); the bicycle reaches its slot in commute.6, so its label is there.
+- commute.6 (In short): the formation from above, 79 amber, 20 teal, 1 grey, labelled; **no map lines on the floor**.
+- commute.7: one amber motorbike rolls out, its headlight brightening; a plaque "2019: THE LAST COUNT THAT SEPARATES THEM"
+  with "motorbike 63% · car 9% of commuters, BPS, 2019"; on "But" the camera turns to the gantry and the first lamp flickers.
+- riders: the bays are **TransJakarta (west end, on its busway), KRL, MRT, LRT Jakarta, LRT Jabodebek, airport train**; the
+  trains come in from the east, the MRT rises out of a tunnel mouth at its bay; the airport train under an "AIRPORT" sign.
+  riders.2: the bead passes gate 1 onto the bus ("1"), **steps off and walks along the platform** (it does not ride the
+  bus), passes gate 2 onto the KRL ("2"). riders.4: "opened April 2019 / December 2019 / August 2023" above their bays'
+  columns; the slide stacks the columns at the **station's west end**, and the six glass outlines give way to one of 2019's
+  total; "+34%" glows. riders.5: the pieces lie west of the stack (TransJakarta's lit, the others blue); the gate counters
+  count up **millions more boardings, 2025 against 2019** (TransJakarta 150 in 24 quick steps, the KRL 13 in 6).
+  riders.6: the first lamp lights teal, "riders: yes". riders.7: the staircase, its far platform "60%".
+- The station has **no canopy** (from the In-short's height it hid the trains).
+
+### Checks run (B1)
+
+- Cue words: `scratchpad/transport-b/cuecheck.py` (the GDP builder's, pointed here): "80 cues in the scenes, 32 in cues.py;
+  0 problems".
+- `vk build transport`: "794.3 s (voice), 81 lines, 139 figures, theme midnight, data.js 67 KB, with 3D"; `node --check
+  film/scenes.js` clean; no PAGE ERROR in any stills run (the one 404 is assets/sound.wav, not made until B3); no GSAP
+  "Invalid property" warning after RL was given every number up front.
+- `python3 video/cases/rules_check.py transport`: **0 errors, 1 warning** (map in hook and commute: hook.1–5 and hook.10 are
+  the commute between the thirteen cities and the look-up; commute.1–3 the morning across them; place is the point).
+- Stills at the middle and the end (0.2 s before it) of all 24 lines of chapters 1 to 3, through `one-browser.sh`, four
+  rounds, every frame looked at; plus six transition moments (the dive, the studio's first frame, the drop, the road, the
+  gantry at commute.7's end, chapter 3's first second). Contact sheets (four frames a sheet, story order):
+  `qa/sheets/b1-1.jpg` to `b1-12.jpg` and `b1-trans-1.jpg`, `b1-trans-2.jpg`. qa/stills deleted.
+- After every browser job, `pgrep -fl -- --headless`: none of mine left (one other session's Chrome, pid 59529, was there
+  throughout; not touched).
+
+### Open for the style check
+
+- The veil (hook.9) reads as soft haze dots, not a sheet; the motes are faint. The kit's gas item has no sheet mode.
+- The station is plain (a slate platform, gates, bay lines). The lamps are slate boxes with a glow when lit.
+- Vehicles are small in the widest shots (hook.8's run to the towers).
+- Chapter cards: none (as GDP and forest): a small kicker in the top left while each chapter's picture comes up.
+
+### Scratch tools (session scratchpad, may vanish)
+
+`transport-a/`: check_takes.py, check_words.py, takes-report.json, eox-tiles/. `transport-b/`: cuecheck.py, lt.py (name=time
+pairs), stills.sh (vk stills through one-browser.sh), sheets4.py (four-a-sheet contact sheets in story order), look/ (the
+working sheets of each round).
