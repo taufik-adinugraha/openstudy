@@ -152,8 +152,6 @@ const SCHED_TRIPS = WC.trips_by_mode_per_day ? ["transjakarta", "krl", "mrt", "l
 const BPTJ75 = V("trips_per_day_bptj_2024_statement", "trips_per_day_million_more_than");
 const ROUTE = TC.mb?.public_transport_route_found_pct_weighted ?? null;
 const t27 = CM.tables?.["27"]?.rows?.Jabodetabek ?? null;
-const PT_W = t27 ? sh(t27.public, t27.public + t27.private) : null;
-const DROPPED = T5.public_transport_weight_dropped_pct ?? null;
 const FULL19 = ["krl", "transjakarta", "airport_train"];          // the systems that ran the whole of 2019
 const R_FULL = cnt("krl", 2019) ? FULL19.reduce((a, k) => a + cnt(k, 2025).riders, 0) / FULL19.reduce((a, k) => a + cnt(k, 2019).riders, 0) : null;
 const TJ_RISE = cnt("transjakarta", 2019) ? sh(cnt("transjakarta", 2025).riders - cnt("transjakarta", 2019).riders, W1.total_2025 - W1.total_2019) : null;
@@ -166,7 +164,7 @@ const INPUTS = [
   ["Fuel price", "Pertalite Rp 10,000 a litre; Pertamax Rp 15,950 as a variant for cars", "Prices of October 2026"],
   ["Fuel burned in queues", "Motorbike 0.24 litres an hour; car 1.0 (range 0.76 to 1.89)", "Nguyen et al. 2021; Argonne National Laboratory"],
   ["Parking at work, a day", "Motorbike Rp 10,000 (low 5,000, high 18,000, free 0); car Rp 25,000 (low 15,000, high 37,000, free 0)", "The cap for private office parking, Pergub DKI 120/2012, priced as a monthly pass; the same values are assumed outside Jakarta, where no city publishes a cap"],
-  ["Tolls, cars only", "By road and by entry and exit, vehicle class I", "The toll-road regulator BPJT's tariff tables (Jabodetabek, 5 November 2025; Trans Jawa, 10 November 2025); motorbikes may not use the region's toll roads (PP 23/2024, Pasal 65)"],
+  ["Tolls, cars only", "By road and by entry and exit, vehicle class I", "The toll-road regulator BPJT's tariff tables (Jabodetabek, 5 November 2025; Trans Jawa, 10 November 2025); by law a motorbike may use a toll road only where it has a separate lane of its own (PP 23/2024, Pasal 65), and the model keeps motorbikes off toll roads"],
   ["TransJakarta fare", "Rp 3,500, or Rp 2,000 before 07:00; Mikrotrans free", "The operator's fare in force in October 2026"],
   ["MRT fare", "The station table, Rp 3,000 to Rp 14,000", "Pergub DKI 34/2019, Lampiran A"],
   ["LRT Jakarta fare", "Rp 5,000 flat, the Manggarai extension included", "Pergub DKI 34/2019; the transport agency's release of 25 September 2026"],
@@ -306,8 +304,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           Motorbike and car: the shortest time on OpenStreetMap's roads at TomTom's 2025 speeds for that hour and road class, the motorbike barred from toll roads and riding at 1.25 times
           the car's speed elsewhere (1.0 to 1.5 as the range), with 5 minutes at each end for a motorbike and 10 for a car. Car times take no account of the odd-even number-plate rule (ganjil-genap). A trip with no stop
           within the walk at one end or the other, or over four hours, counts as public transport not within 1.5 times and not cheaper. The model has no ojek, motorbike or angkot leg to a station, and no bus network but TransJakarta's.
-          {F("jutpi_ojol_station_access_2018") && <>{" "}{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2, Annex 02")} /></>}
-          {DROPPED != null && PT_W && ` By this rule the model finds no route for trips carrying ${f(DROPPED, 1)}% of the commuter weight that BPS's mode shares assign to public transport, out of public transport's ${f(PT_W, 1)}%: about ${f((100 * DROPPED) / PT_W, 0)}% of the commuters who told BPS they travel by public transport.`}</p>
+          {F("jutpi_ojol_station_access_2018") && <>{" "}{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2, Annex 02")} /></>}</p>
         <p><b>Costs.</b> Fares by each operator's rules (TransJakarta, the MRT's station table, LRT Jakarta's flat fare, LRT Jabodebek's distance fare with its caps, the KRL's distance fare,
           the city's cap on combined fares); fuel at Pertalite's price over published fuel use per km; parking at work at the top of the cap Jakarta sets for office parking, priced as a
           monthly pass; tolls for cars from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek at the two ends of the transport ministry's fare band. A day is two trips. Buying, taxing and servicing a vehicle are not counted, nor is an ojek ride or parking at a station.</p>

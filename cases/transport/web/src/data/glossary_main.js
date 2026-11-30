@@ -35,7 +35,7 @@ const MAIN = {
   freeflow: { term: "empty roads (free flow)", names: ["empty roads", "free flow", "free-flow"], plain: "Driving speed when traffic does not slow anyone down, typically at night." },
   bpjt: { term: "BPJT", names: ["BPJT"], plain: "Badan Pengatur Jalan Tol, the government's toll-road regulator, which publishes each toll road's tariff. Not the same body as BPTJ." },
   psbb: { term: "PSBB", names: ["PSBB"], plain: "Pembatasan Sosial Berskala Besar, the large-scale restrictions on movement and work during the 2020 pandemic." },
-  toll: { term: "toll road", names: ["toll road", "toll roads", "inner-city toll"], plain: "A motorway that charges for each trip. Motorbikes are not allowed on Jakarta's toll roads." },
+  toll: { term: "toll road", names: ["toll road", "toll roads", "inner-city toll"], plain: "A motorway that charges for each trip. By law, toll roads are for vehicles with four or more wheels; a motorbike may use one only where it has a lane of its own, physically separate from the rest." },
   vc: { term: "volume-to-capacity ratio", names: ["volume-to-capacity"], plain: "Traffic on a road divided by what it is built to carry. Near 1, the road is full and speeds collapse." },
   minwage: { term: "minimum wage", names: ["minimum wage"], plain: "The lowest monthly pay allowed in a province (UMP) or in a city or regency (UMK), set each year by the province's governor. Here it values an hour lost in traffic." },
   carpool: { term: "3-in-1 carpool rule", names: ["three-in-one", "3-in-1", "carpool"], plain: "A rule, in force on some central Jakarta roads from 1992 to 2016, that cars at the peaks carry at least three people." },

@@ -355,9 +355,6 @@ const JAM_BESIDE = T5.status === "fail" ? "The delays come from the time model, 
 // the air: which Sundays each figure covers
 const CTL = A11.control ?? null, S12 = A12.sunday ?? {};
 // commuters by public transport whose trips the model cannot route: the weight dropped, over public transport's share
-const PT_W = t27 ? sh(t27.public, t27.public + t27.private) : null;
-const DROPPED = T5.public_transport_weight_dropped_pct ?? null;
-const PT_NOROUTE = PT_W && DROPPED != null ? (100 * DROPPED) / PT_W : null;
 // BPS's households by how far the nearest stop of any kind is (Table 62), Jakarta's five cities and the rest apart
 const HH_ROWS = Object.entries(T["62"]?.rows ?? {}).filter(([k]) => k !== "Jabodetabek");
 const hhShare = (rows) => { const a = rows.reduce((s, [, r]) => s + r["walk_<=500m"], 0), n = rows.reduce((s, [, r]) => s + r["walk_<=500m"] + r["walk_501-1000m"] + r["walk_>1000m"] + r.walk_unknown, 0); return n ? sh(a, n) : null; };
@@ -662,8 +659,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         {HP.time && <p class="result"><b>{cap(YN.time)}, by our model: {HP.time}.</b> {CL.besideT5(T5)} On about {p0(W4.share_pct)} of the modelled commuter trips, a bus or train takes at most
           1.5 times as long as a motorbike, door to door. For {p0(NOROUTE)} the model finds no bus or train trip: no stop within a {WALK_KM} km walk of home or of work{MAX_H ? `, or a trip of more than ${f(MAX_H, 0)} hours` : ""}.</p>}
         <p>"No route" is a limit of the model, not of the network. The model lets a commuter reach a stop only on foot. It has no ojek, motorbike or angkot ride to the station, and its only bus
-          timetable is TransJakarta's, so local buses in Bodetabek are missing. {F("jutpi_ojol_station_access_2018") && <>{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2")} /></>}
-          {PT_NOROUTE != null && ` By this rule the model finds no route for about ${pct(PT_NOROUTE, 0)} of the commuters who told BPS they travel by public transport (${f(DROPPED, 1)} of the ${f(PT_W, 1)} in every 100 commuters who ride or drive or use public transport).`}</p>
+          timetable is TransJakarta's, so local buses in Bodetabek are missing. {F("jutpi_ojol_station_access_2018") && <>{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2")} /></>}</p>
         {T5.status === "fail" && T5.value && <p><b>What "failed its check" means.</b> The model's commute times were tested against what commuters told BPS, and missed the mark set beforehand: the model has
           {" "}{DP["<30"] < 0 ? "too few" : "too many"} trips under half an hour ({pct(T5.value["<30"], 1)}, against BPS's {pct(T5.bps_2023_table20_pct["<30"], 1)}). So its answers are rough, and are no one's own trip.</p>}
         {MED.motorbike != null && <p>Where the model finds a bus or train trip, it typically takes {f(MED.public_transport, 0)} minutes door to door, {f(TC.mb?.ratio_pt_over_motorbike_quantiles_routable?.p50, 1)} times
@@ -701,7 +697,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <figcaption><span class="ptitle">{COST_TITLE}</span>
             <span class="pdeck">Typical daily cost of the modelled trips, there and back, rupiah. Parking at work is priced at the cap Jakarta sets for office parking, as a monthly pass: of the motorbike's {rp(MC.motorbike)}, {rp(PARK_MB)} is parking. The bus or train figure covers only the trips with a route; the others cover every trip.</span></figcaption>
           <div class="chartbox"><Fragment set:html={costW} /></div>
-          <p class="psrc">Model: fares as set by each operator's rules; fuel at the price of Pertalite, the subsidised petrol, and published fuel use; tolls from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek from the transport ministry's fare band.</p>
+          <p class="psrc">Model: fares as set by each operator's rules; fuel at Pertalite's price and published fuel use; tolls from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek from the transport ministry's fare band.</p>
         </figure>}
         {costW && <p>The motorbike's cost here is fuel and parking only, not buying, taxing or servicing it. The bus or train's cost is fares only, not an ojek ride or parking at the station. The fares are those in force in October 2026.</p>}
         {ck("T-6") && <p><span class={`pill ${ck("T-6").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-6").o.icon}</span>{ck("T-6").o.word}</span>{" "}<b>The cost model against the survey.</b> {ck("T-6").text}</p>}
