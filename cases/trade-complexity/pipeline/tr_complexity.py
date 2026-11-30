@@ -74,7 +74,11 @@ def compute(edition: str, years=None) -> None:
     keep = [(int(t), int(c)) for t, cs in smp.items() for c in cs]
     w = w.merge(pd.DataFrame(keep, columns=["t", "country"]), on=["t", "country"])
     w = w[w.v > 0]
-    cdf = ecomplexity(w[["t", "country", "hs4", "v"]], COLS)
+    del trade
+    # one year at a time: ecomplexity computes each year on its own, so the result is the same as one call over all
+    # years, and the 1.9 GB VM does not run out of memory (spec Amendment 5)
+    cdf = pd.concat([ecomplexity(w.loc[w.t == t, ["t", "country", "hs4", "v"]], COLS) for t in sorted(w.t.unique())],
+                    ignore_index=True)
     flips = []
     for t, g in cdf.groupby("t"):
         pci = g.drop_duplicates("hs4").set_index("hs4")["pci"].to_dict()
