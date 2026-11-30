@@ -9,6 +9,7 @@
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
+import { PUBLISHED } from "../data/published.js";
 // A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
 // 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
 import VideoButton from "../../../shared/components/VideoButton.astro";
@@ -53,6 +54,7 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
             <div class="qbody">
               <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
               <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
+              {PUBLISHED[c.slug] && <p class="pub">Published <time datetime={PUBLISHED[c.slug].iso}>{PUBLISHED[c.slug].said}</time></p>}
               <p class="qans">{c.answer}</p>
               <p class="qlinks">
                 <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
@@ -100,6 +102,7 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
   .qindex h2 { font-family: var(--serif); font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }
   .qindex h2 a { color: var(--ink); text-decoration: none; }
   .qindex h2 a:hover { color: var(--accent); }
+  .pub { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: -0.2rem 0 0.55rem; }
   .qans { font-family: var(--sans); font-size: 0.9rem; line-height: 1.58; color: var(--ink); margin: 0; max-width: 62ch; }
   .qlinks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.9rem 0 0;
     font-family: var(--sans); font-size: 0.8rem; }

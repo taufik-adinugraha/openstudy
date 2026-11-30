@@ -9,6 +9,7 @@
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
+import { PUBLISHED } from "../data/published.js";
 // A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
 // 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
 import VideoButton from "../../../shared/components/VideoButton.astro";
@@ -81,6 +82,7 @@ const TOPIC = {
             )}
             <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
             <h3><a href={`/${c.slug}/`}>{c.question}</a></h3>
+            {PUBLISHED[c.slug] && <p class="pub">Published <time datetime={PUBLISHED[c.slug].iso}>{PUBLISHED[c.slug].said}</time></p>}
             <p class="claim">{c.answer}</p>
             <p class="links">
               <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
@@ -219,6 +221,7 @@ const TOPIC = {
     line-height: 1.25; margin: 0 0 0.5rem; }
   .cards h3 a { color: var(--ink); text-decoration: none; }
   .cards h3 a:hover { color: var(--accent); }
+  .pub { font-family: var(--sans); font-size: 0.75rem; color: var(--muted); margin: -0.2rem 0 0.55rem; }
   .claim { font-family: var(--sans); font-size: 0.875rem; line-height: 1.56; color: var(--ink); margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: auto 0 0; padding-top: 0.9rem;
     font-family: var(--sans); font-size: 0.8rem; }
