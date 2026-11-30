@@ -235,7 +235,7 @@ def exports_by_partner(years) -> tuple[dict, list]:
                     i3 = f"BPS:{r.code}"
                 acc[i3] = acc.get(i3, 0.0) + float(r.value_usd or 0.0)
         out[y] = acc
-    return out, sorted(unmatched)
+    return out, sorted(unmatched, key=str)   # a book row can lack a code (NaN): listed, its value kept in the total
 
 
 def by_chapter(flow: str, years) -> dict[int, dict[str, float]]:
