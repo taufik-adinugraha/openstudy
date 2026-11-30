@@ -856,6 +856,8 @@ the address. One on-screen pointer is proposed, small, during time.6: "The whole
 
 ## 6. Decisions for the owner
 
+**APPROVED by the owner, 30 November 2026: "approve all"** (every line word for word and the recommendation on each decision below). Record: APPROVED-2026-11-30.md.
+
 1. **Approve the 81 lines word for word** (section 2).
    *Recommended: yes.* No line carries a fact that is not on the fixed page or in the study's records, and section 2
    names the record or verified fact behind each.
