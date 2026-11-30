@@ -96,7 +96,7 @@ def build(edition: str) -> None:
             z.extract(name, RAWB)
             csv = RAWB / name
             src = (f"(SELECT t, i, j, lpad(trim(k), 6, '0') AS k, v, q FROM read_csv('{csv}', header=true, "
-                   f"types={CSV_TYPES}, nullstr='NA'))")
+                   f"types={CSV_TYPES}, nullstr=['NA', '']))")   # V202601 writes a missing quantity as an empty field (spec Amendment 4)
             try:
                 con.execute(f"CREATE OR REPLACE TEMP TABLE f AS SELECT * FROM {src}")
                 if edition == "HS92":
