@@ -12,9 +12,19 @@ study's records, never typed:
 - assets/pics/pop-glow.png: where people live, as the lights of the map before dawn (GHS-POP 2025, 1 km cells, as the study
   summed them; CC BY 4.0), laid on the region's box (the relief's "t-bm" night texture).
 - D.region: the region's credit (EOX Sentinel-2 cloudless 2016, CC BY 4.0) and box.
+- D.week (stage B2): TomTom's typical week in the city centre, hour by hour (jams.json tomtom.week.center): [day 0-6 from
+  Monday, hour, % extra travel time, km/h].
+- D.rail: the study's own rail timetable (data/acc/gtfs/rail_handencoded_2026-09.zip): every line station [lon, lat] and each
+  line's stations in order (the first trip of each route), for the map of a stop within a walk.
+- D.boxes: the air test's box over the plants west of Jakarta (air.json t10.box: west, south, east, north).
+- D.endCredits, D.bpsNotice: the sources the video shows, and BPS's notice for its API as the page has it (index.astro BPS_NOTICE).
 """
+import csv
 import datetime
+import io
 import json
+import re
+import zipfile
 import math
 import subprocess
 from pathlib import Path
@@ -111,7 +121,35 @@ def build(video_dir, assets, F, cfg):
     (here / "assets-3d").mkdir(exist_ok=True)
     (here / "assets-3d" / "textures.json").write_text(json.dumps({"t-bm": "assets/pics/pop-glow.png"}, indent=1) + "\n")
 
-    return {"asof": asof, "map": {"vb": vb, "provinces": provs}, "units": units, "flows": fl,
+    # ── stage B2: the week of the jams, the rail stations and lines, the plants' box, the end credits ──
+    DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+    jams = rd(rv / "jams.json")
+    week = sorted([[DAYS.index(d), h, c, v] for d, h, c, v in jams["tomtom"]["week"]["center"]])
+    assert len(week) == 168
+    with zipfile.ZipFile(root / "cases/transport/data/acc/gtfs/rail_handencoded_2026-09.zip") as z:
+        rows = lambda n: list(csv.DictReader(io.TextIOWrapper(z.open(n), "utf-8-sig")))
+        stops = {r["stop_id"]: (float(r["stop_lon"]), float(r["stop_lat"])) for r in rows("stops.txt")}
+        trips = rows("trips.txt")
+        st = rows("stop_times.txt")
+    first = {}
+    for t in trips:
+        first.setdefault(t["route_id"], t["trip_id"])
+    lines = []
+    for rid, tid in first.items():
+        seq = sorted((int(r["stop_sequence"]), r["stop_id"]) for r in st if r["trip_id"] == tid)
+        lines.append({"route": rid, "pts": [list(stops[sid]) for _, sid in seq]})
+    page = (root / "cases/transport/web/src/pages/index.astro").read_text()
+    notice = re.search(r'const BPS_NOTICE = "([^"]+)"', page).group(1)
+    air = rd(rv / "air.json")
+    end = ("Data: BPS, Statistik Komuter Jabodetabek 2023 and 2019, and BPS's rail riders (BPS WebAPI) · Jakarta's transport agency "
+           "(Dinas Perhubungan DKI Jakarta), LKIP 2025 · TransJakarta, KAI Commuter, MRT Jakarta, LRT Jakarta, LRT Jabodebek, Railink · "
+           "OpenStreetMap contributors (ODbL) · WorldPop and GHSL (CC BY 4.0) · TomTom Traffic Index 2025, TomTom International BV · "
+           "Contains modified Copernicus Sentinel data (Sentinel-5P TROPOMI, via NASA GES DISC) · ERA5, Copernicus Climate Change "
+           "Service · US Embassy fine dust via OpenAQ · JICA · ITB · geoBoundaries · EOxCloudless 2016 · ETOPO 2022 · "
+           "the study's model and checks: openstudy.id/transport")
+    return {"week": week, "rail": {"stations": sorted({tuple(v) for v in stops.values()}), "lines": lines},
+            "boxes": {"plants": air["t10"]["box"]}, "endCredits": end, "bpsNotice": notice,
+            "asof": asof, "map": {"vb": vb, "provinces": provs}, "units": units, "flows": fl,
             "region": {"box": region["box"], "credit": region["credit"]},
             "credits": {"bps": "BPS, commuter survey of October 2023",
                         "map": "Map: geoBoundaries (CC BY 3.0 IGO) · EOxCloudless 2016, Copernicus Sentinel data (CC BY 4.0) · "

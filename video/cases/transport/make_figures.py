@@ -262,6 +262,61 @@ rec("pm_hi", AIR, "t12.sunday.pm25.ci[1]", "PM2.5 Sunday ratio, upper bound", AI
 F = fact("air_itb_2026_bodetabek_38_51")
 add("itb_pct", F["values"]["bodetabek_share_pct"], "Share of Jakarta's fine dust from the cities around it (ITB, 2026)", F["source"], CX, "air_itb_2026_bodetabek_38_51.values.bodetabek_share_pct")
 
+# ── stage B2 (30 November 2026): the labels and counts chapters 4 to 10 show ──
+F = fact("ritj_target_60_by_2029")
+add("plan_year", int(re.search(r"set in (\d{4})", F["as_of"]).group(1)), "The year the master plan set the 60% target", F["source"], CX,
+    "ritj_target_60_by_2029.as_of ('target set in <year>')")
+MODES = resolve(W, "W-2.what_it_counts.trips_by_mode_per_day")
+ALLT = rec("all_trips", WW, "W-2.what_it_counts.all_trips_per_day", "All trips a day inside Jakarta, 2025", DISHUB)
+for k, v in MODES.items():
+    add("mode_" + k, v, f"Trips a day inside Jakarta, 2025: {k}", DISHUB, WW, f"W-2.what_it_counts.trips_by_mode_per_day.{k}")
+# Jakarta's hundred trips: round(23.63) = 24 lit, split by the agency's twelve kinds into three groups by the largest remainder
+GROUPS = {"sched": ("transjakarta", "krl", "mrt", "lrt_jakarta", "lrt_jabodebek", "railink"), "app": ("ojek_online", "taxi_bajaj", "ask"),
+          "other": ("bus_angkot", "kapal", "bus_sekolah")}
+assert sorted(sum(GROUPS.values(), ())) == sorted(MODES)
+N24 = round(resolve(W, "W-2.latest_pct"))
+sh = {g: sum(MODES[k] for k in ks) / ALLT * 100 for g, ks in GROUPS.items()}
+cnt = {g: int(v) for g, v in sh.items()}
+for g in sorted(sh, key=lambda g: -(sh[g] - int(sh[g])))[: N24 - sum(cnt.values())]:
+    cnt[g] += 1
+assert sum(cnt.values()) == N24
+for g in GROUPS:
+    add(f"hund_{g}", cnt[g], f"Of Jakarta's hundred trips, lit as {g} ({', '.join(GROUPS[g])})", DISHUB, WW,
+        f"round(latest_pct) = {N24} split by trips_by_mode_per_day, largest remainder; {g} = {sh[g]:.3f}%")
+# the two failed checks' bands (the model against BPS)
+for b, v in resolve(load(TC), "t5.value").items():
+    s = re.sub(r"[^0-9a-z]+", "_", b.replace("<", "lt").replace("+", "plus")).strip("_")
+    add(f"t5m_{s}", v, f"Model: share of commutes in the band {b} minutes", MODEL, TC, f"t5.value.{b}")
+    add(f"t5b_{s}", resolve(load(TC), f"t5.bps_2023_table20_pct.{b}"), f"BPS: share of commutes in the band {b} minutes", BPS23 + ", Table 20", TC, f"t5.bps_2023_table20_pct.{b}")
+for b, v in resolve(load(TC), "t6.bands_model_pct").items():
+    s = re.sub(r"[^0-9a-z]+", "_", b.replace("<", "lt").replace("+", "plus")).strip("_")
+    add(f"t6m_{s}", v, f"Model: share of commutes costing Rp {b} a day", MODEL, TC, f"t6.bands_model_pct.{b}")
+    add(f"t6b_{s}", resolve(load(TC), f"t6.bands_bps_pct.{b}"), f"BPS: share of commutes costing Rp {b} a day", BPS23 + ", Table 35", TC, f"t6.bands_bps_pct.{b}")
+add("t5_bands", list(resolve(load(TC), "t5.value")), "The time test's five bands (minutes)", MODEL, TC, "t5.value (keys)")
+add("t6_bands", list(resolve(load(TC), "t6.bands_model_pct")), "The cost test's five bands (rupiah a day)", MODEL, TC, "t6.bands_model_pct (keys)")
+add("t6_lt_rp", int(re.search(r"share_lt_(\d+)_pct", next(k for k in resolve(load(TC), "t6.value") if k.startswith("share_lt_"))).group(1)),
+    "The cost test's cheap end: under this many rupiah a day", MODEL, TC, "t6.value.share_lt_<N>_pct (the key's own number)")
+F = fact("jutpi_ojol_station_access_2018")
+add("ojek_station_lo", min(F["values"]["east_line_pct"], F["values"]["west_line_pct"]), "Riders reaching edge-of-region stations by online ojek, 2018 (lower of the East and West lines)",
+    F["source"], CX, "jutpi_ojol_station_access_2018.values (east, west: lower)")
+add("ojek_station_hi", max(F["values"]["east_line_pct"], F["values"]["west_line_pct"]), "Riders reaching edge-of-region stations by online ojek, 2018 (higher of the East and West lines)",
+    F["source"], CX, "jutpi_ojol_station_access_2018.values (east, west: higher)")
+add("ojek_station_year", int(F["as_of"]), "The year of JICA's station survey", F["source"], CX, "jutpi_ojol_station_access_2018.as_of")
+ratio("jam_time_pct", resolve(load(JC), "t9.time_only"), resolve(load(JC), "t9.value"), "Share of the jams' cost that is time, not money paid out", MODEL,
+      "t9.time_only / t9.value")
+rec("no2_ctl", AIR, "t11.control.ratio", "NO2 over the plants west of Jakarta on Sundays / midweek with the same weather", AIRS)
+rec("t10_jkt", AIR, "t10.pooled.ratio", "NO2 over Jakarta at Lebaran / the weather-predicted level", AIRS)
+rec("t10_ctl", AIR, "t10.control_pooled.ratio", "NO2 over the plants at Lebaran / the weather-predicted level", AIRS)
+add("t10_ctl_mark", float(re.search(r"control_at_least_([0-9.]+)", next(k for k in A["t10"]["criteria"] if k.startswith("control_at_least"))).group(1)),
+    "The Lebaran test's mark for the plants (at least this, or the test fails)", STUDY, AIR, "t10.criteria.control_at_least_<mark>")
+rec("pm_sundays", AIR, "t12.sunday.event_days_with_pm25", "Sundays with fine-dust readings in the comparison", AIRS)
+GL = (ROOT / f"{CASE}/web/src/data/glossary_main.js").read_text()
+add("s5p_time", re.search(r"once a day, around ([0-9:]+ in the afternoon)", GL).group(1), "When Sentinel-5P passes over Jakarta",
+    "the study's word list (glossary_main.js: satellite)", f"{CASE}/web/src/data/glossary_main.js", "satellite.plain ('once a day, around <time>')")
+PG = (ROOT / f"{CASE}/web/src/pages/index.astro").read_text()
+add("pm_monitors", ("one", "two", "three", "four").index(re.search(r"fine dust comes from only (\w+) monitors", PG).group(1)) + 1,
+    "Fine-dust monitors (the US Embassy's)", "the study's page (index.astro: 'fine dust comes from only <n> monitors')", f"{CASE}/web/src/pages/index.astro", "How sure we are")
+
 # ── the map: the thirteen units, their points and the frame (for the pictures) ──
 add("map_frame", resolve(load(MAP), "frame"), "The commuter map's frame (lon/lat box and pixels)", "geoBoundaries (CC BY 3.0 IGO); the study's map", MAP, "frame")
 

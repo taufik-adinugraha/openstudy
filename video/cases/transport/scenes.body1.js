@@ -52,7 +52,7 @@
     credit(tCity + 0.3, t6 + 0.2, "Commuters: " + D.credits.bps + " · " + D.credits.map);
     // the widest line: Depok to South Jakarta, named once it is drawn
     place("<small>the largest flow</small>" + F("largest_from") + " to " + F("largest_to"), (FLW[0].lon0 + FLW[0].lon1) / 2, (FLW[0].lat0 + FLW[0].lat1) / 2,
-      t44 + 1.6, t6 + 0.2, { cls: "plate tl", w: 300, dx: 60, dy: 20, alt: 0.012 });
+      t44 + 1.6, t6 + 0.2, { cls: "plate tl", w: 300, dx: 120, dy: 24, alt: 0.012 });
 
     // ── hook.6 · the dive to one street, which becomes the road on the studio floor: the hundred houses, the highway, the towers;
     //    the gantry rises with five dark lamps, each named as it is said; a sealed card under it, "set before measuring" ──
@@ -67,12 +67,13 @@
     const tSp = wx("hook.6", "speed", -0.1), tCo = wx("hook.6", "cost.", -0.1);
     camU(tCut + 0.1, tAny - tCut - 0.3, { tx: 9, ty: 1.0, tz: 0.6, dist: 48, az: -26, el: 30 }, "power2.inOut");           // the whole street: houses, gantry, towers
     camU(tAny - 0.15, tCo - tAny + 0.7, CAMG, "sine.inOut");                                                            // the gantry, its lamps left to right
-    tl.fromTo([GANTRY].concat(LAMP.map((L) => L.it)), { y: (i) => (i ? GH - 0.55 : 0) - 6 }, { y: (i) => (i ? GH - 0.55 : 0), duration: 1.2, ease: "power3.out", immediateRender: false }, tAny - 0.9);
+    gantryRise(tAny - 0.9, 1.2);
+    LAMP.forEach((L, i) => tl.to(L.W, { on: WK, duration: 0.6 }, tAny + 0.2 + i * 0.12));                  // the lamps, waiting to light
     [tRid, tSh, tWk, tSp, tCo].forEach((t, i) => lampName(i, t, t7 - 0.35));
     const CARD = board(["SET BEFORE MEASURING"], { x: GX + 0.26, y: GH + 0.27, z: 0, w: 4.6, h: 0.36, depth: 0.06, rot: 90, tilt: 0, bg: "#0E1A24", fg: "#9FE9FF", drop: 0.9 }, tCo + 0.5, t7);
     credit(tCut + 0.6, t7 - 0.25, "The five tests and their wordings: the study's plan, written before any result (October 2026)");
     studioOff(t7, 0.3);
-    tl.set(GANTRY, { y: 0 }, t7); LAMP.forEach((L) => tl.set(L.it, { y: GH - 0.55 }, t7));
+    gantrySet(t7);
 
     // ── hook.7 · the glimpse of chapters 3 and 4: a train and a bus pull into the station; beads of light pass its gates; a lit bar
     //    rises past its glass outline of 2019; on "asks for more" a staircase of light rises behind into the dark, toward a far
@@ -80,7 +81,7 @@
     const t8 = at("hook.8", 0.3), tAsk = wx("hook.7", "asks", -0.2), tMore7 = wx("hook.7", "riders", -0.3);
     studioOn(t7 + 0.05, { tx: 6.0, ty: 1.0, tz: 8.6, dist: 17, az: 14, el: 16, night: 0.45 }, 0.32);
     veilLight(t7 + 0.1, { k: 0.4, in: 0.2, out: 0.45 });
-    stationOn(t7 - 0.02, 0.01);
+    stationOn(t7 - 0.02, 0.01); stationSigns(t7 + 0.2, t8);
     camU(t7 + 0.1, tAsk - t7 - 0.1, { tx: 9.5, ty: 1.2, tz: 8.8, dist: 18, az: 6, el: 15 }, "sine.inOut");
     camU(tAsk, t8 - 0.3 - tAsk, { tx: 26, ty: 2.6, tz: 10.0, dist: 34, az: -8, el: 11 }, "power2.inOut");                     // up and on to the stairs
     const TR7 = train(30, RAILZ, 4, "cyan", t7, t8, { pant: true, rot: 180 });
@@ -104,7 +105,9 @@
     const t9 = at("hook.9", 0.3), tMoto8 = wx("hook.8", "motorbike", -0.3), tFew = wx("hook.8", "Few", -0.2), tMost = wx("hook.8", "most", -0.3);
     studioOn(t8 + 0.05, { tx: -9, ty: 0.6, tz: 0.6, dist: 27, az: -6, el: 32, night: 0.45 }, 0.32);
     veilLight(t8 + 0.1, { k: 0.4, in: 0.2, out: 0.45 });
-    camU(tMoto8 + 0.2, tFew - tMoto8 - 0.3, { tx: 22, ty: 0.6, tz: 0.4, dist: 30, az: 4, el: 26 }, "power2.inOut");    // with the motorbikes, to the towers
+    // (B1 fix: in the widest shot the motorbikes were specks; the camera now comes in low and rides with them to the towers)
+    camU(tMoto8 - 0.3, 0.9, { tx: -8, ty: 0.4, tz: 1.6, dist: 12.5, az: -24, el: 17 }, "power2.inOut");
+    camU(tMoto8 + 0.6, tFew - tMoto8 + 0.2, { tx: 29, ty: 0.5, tz: 0.8, dist: 13.5, az: -16, el: 18 }, "sine.inOut");    // with the motorbikes, to the towers
     const STILLH = HOUSES[3 * HCOLS + 15];
     camU(tMost - 0.4, 1.6, { tx: -9, ty: 0.6, tz: 0.6, dist: 26, az: -4, el: 30 }, "power2.inOut");                     // back: most lights have not moved
     camU(tMost + 1.25, t9 - 0.4 - tMost - 1.25, { tx: STILLH.door[0], ty: 0.35, tz: STILLH.door[2], dist: 6.5, az: -14, el: 14 }, "sine.inOut");

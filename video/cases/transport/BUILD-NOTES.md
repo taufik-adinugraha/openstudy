@@ -220,3 +220,163 @@ Stopped after B1 for the main session's style check, as briefed. Nothing rendere
 `transport-a/`: check_takes.py, check_words.py, takes-report.json, eox-tiles/. `transport-b/`: cuecheck.py, lt.py (name=time
 pairs), stills.sh (vk stills through one-browser.sh), sheets4.py (four-a-sheet contact sheets in story order), look/ (the
 working sheets of each round).
+
+## Stage B1 fixes, B2 and B3 (30 November 2026, a second builder)
+
+The brief: `direction/BUILD-BRIEF-B2.md` (the main session's style check of B1, then chapters 4 to 10, then the whole video's
+checks). No render, no commit. script.py and the approved words not touched; two takes recorded again (below).
+
+### The seven B1 fixes (each against `qa/sheets/b1-*.jpg`)
+
+1. **Lamps, not dark boxes** (head: THE GANTRY). Each lamp is a dark housing hanging from the beam, a slate rim (the kit's
+   ring item, `donut`, turned to face east) round a glass lens (a second ring, steel-lit glass), and a faint warm-grey glow
+   (`W`, a soft spot at 0.2) while unlit, so it reads as a lamp waiting. Lit (`lampLit(i, t)`): a lens in the colour of its
+   answer springs in over the glass (teal, amber, or half teal: a half ring for cost), its glow comes up, the warm-grey goes.
+   The answer each lamp gives is set once (`LANS`) and shows only at its chapter's In short. The speed and cost lamps take a
+   **frosted ring** (`frostOn`): a pale ring round the lamp, drawn round, with a wide soft white halo, and a plated "rough"
+   label under it. The lamps were made larger (lens 1 unit across) so they read from the gantry views.
+2. **hook.9's two layers** (head: VEIL, MOTES). The gas is a smooth translucent sheet low over the road and the towers' lower
+   floors (10,000 faint, large soft dots that merge; thins on "lower."); the fine dust is a fine grain of 2,600 tiny specks
+   through the whole air, which stays. Unnamed, grey, as before.
+3. **No colour before the answer** (head: `lampPoint`). The pointer as a test begins is a neutral white light that flickers on
+   the lamp and rests on it; commute.7's end, riders.1, and each later chapter's start use it. No lamp shows teal or amber
+   before its In short.
+4. **riders.1 acts out the yes**: the bus and the KRL pull in as the line starts; beads of light pass the two gates onto them;
+   each gate's counter counts the beads that pass it (the kit's flow item: the times are worked out from its formula) and its
+   gate glows as it counts; on "Yes." both glow.
+5. **The station's detail**: a row of 18 edge lights along the platform, a sign over each bay on two posts (TRANSJAKARTA, KRL,
+   MRT, LRT JAKARTA, LRT JABODEBEK, AIRPORT TRAIN; the old single AIRPORT sign is gone), and a glow over each gate counter
+   that lights when it counts (riders.1, riders.5, close.5). No canopy.
+6. **hook.8**: the camera comes in low (dist 12.5 to 13.5, from 30) and rides with the motorbikes to the towers.
+7. **commute.2's Bogor**: the warm opaque fill is now the kit's `heat` drawn as added glow (`heatOn`): a faint warm tint on
+   the regency, a paler brighter one on the city, borders faintly lit; the satellite map and the lights show through.
+   Depok and South Jakarta (the crossing) the same way.
+
+### Files (stage B2)
+
+- `make_figures.py` → 190 figures (was 139; none of the 139 changed): the plan's year (2018, from the fact's "target set in
+  2018"), the agency's twelve kinds of trips a day and the total, **Jakarta's hundred split** (round 23.63 = 24 lit: 12 trains
+  and TransJakarta, 10 online ojek, taxis and bajaj, ride-hailing cars, 2 other buses, boats and school buses: the twelve
+  kinds' shares, largest remainder), the two failed tests' five bands each (model and BPS) and their band names, the cost
+  test's cheap end (Rp 10,000, from the key's own number), JICA's 26 to 28% (station access by online ojek, 2018), the
+  jams' time share (90.76%), the NO2 control ratios (Sunday 0.9173, Lebaran 0.6449 and 0.7701, its mark 0.90), 49 Sundays
+  with fine dust, Sentinel-5P's "1:30 in the afternoon" (the word list) and the two monitors (the page).
+- `visuals.py`: `D.week` (TomTom's typical week, the centre, 168 hours), `D.rail` (the study's rail timetable: 138 stations
+  and each line's stations in order), `D.boxes.plants` (the air test's box), `D.endCredits` and `D.bpsNotice` (read from the
+  page's own `BPS_NOTICE`: "Layanan ini menggunakan API Badan Pusat Statistik (BPS)"; the page shows it because BPS WebAPI
+  data is used, so the end card shows it on its own line).
+- `scenes.js.head`: the lamps, pointer and frost (above); `gantryRise/gantrySet` (every part of the gantry); the station's
+  signs, edge lights and gate glows; `heatOn/heatOff`; `RCOLS` (every relief column is made once); orbit (`spaceOn/Off`,
+  the plants' box as a region); `TRAF` (fifty vehicles on the ten lanes for cost.8, the jams and air.3); `bandId/bandSay`.
+- `scenes.body4.js` to `scenes.body10.js` (new). B1's placeholder at body3's end (`studioOff(cEnd + 1.2)`) removed.
+- `cues.py`: chapters 4 to 10 (137 cues in all). `film.css`: the dial, the frosted ring, the row of five lamps over the map,
+  teal values on the map, place labels' second lines.
+
+### Chapters 4 to 10, as built (departures from DIRECTION.md section 3)
+
+- **Share.** The "hundred parking bays" are a waffle of 100 on the floor before the top of the stairs, 60 lit teal (the kit has
+  no bays on a platform); the walking light up the steps is a small lit block; the gap glows as a glass band on the 2025 bar;
+  the agency's target is a thin line across the bar that turns teal, "met". share.6: the twelve kinds drive in as small
+  models in a row (trains as short boxes; online ojek and ride-hailing cars carry an app pin; a boat); Jakarta's hundred as a
+  10 × 10 grid with 24 lit (not the road's houses). share.7: the 12 pulse teal, the 10 turn pale blue, the 2 slate. share.9:
+  one house, a stop far down its lane, a dotted walk that stops short; the camera then turns to the gantry for the third
+  lamp's pointer.
+- **Reach.** reach.1's points of light are **the study's rail stations and lines only** (the timetable on this machine); the
+  TransJakarta stops' places are not here (the GTFS is not kept in the repository), so no bus stops are drawn. reach.2 is on
+  the road (a stop on the busway, two buses within ten minutes, a clock, paths of light along the lanes to a 500 m walk, the
+  houses along them lit). The two hundreds are 10 × 10 blocks of small columns on the map (dim grey, lit teal) with a lit bar
+  for each figure; Bodetabek's has a dashed outline at Jakarta's height. reach.4: "a minimum" is a dashed outline above
+  Jakarta's bar; the Mikrotrans stop counts are in the tag (no minibuses or open rings are drawn). reach.5: the rail lines
+  lit, the eight cities and regencies around Jakarta tinted grey, "not in the count". reach.6: Jakarta's tiles tinted teal,
+  92 of the hundred lit, the two figures in one plate. reach.7: the gantry is not on the map, so **a row of five lamps**
+  (HTML) stands over it; the third lights amber, with "a stop within a walk: few people" (the gantry's own lamp is lit at the
+  same moment for the road scenes after). reach.8: one house's door with a motorbike, a stop glowing down the lane.
+- **Time.** time.2: the motorbike runs on the highway; the bead walks (footprints), waits (a clock in the corner), rides a
+  bus on the busway, changes to a train, walks the last stretch; "door to door" a tag. The race: a hundred motorbikes and a
+  hundred teal lights leave the houses; a dial (SVG, top right) counts in the motorbike's time, its needle held between the
+  marks; each light arrives at its own multiple (3 by 1.5×, 14 by 2×, 34 by 3×, 39 after), so the counts are the record's
+  bands. time.4: a grey ring round each of the 61 doors (the kit's ring on the floor), not paths along the streets. time.5:
+  an ojek, a station and a local bus, grey, each in a dashed outline; JICA's figure in the tag. time.6's "typically 2.2 times"
+  is a tag. time.7: the model's and BPS's five bands as pairs of lit bars (white, blue), keyed in a plate; the frosted ring
+  closes round the dial; "no one's own trip" a tag while the lights dim. time.8: the camera behind the gantry, the houses
+  with their rings beyond, the fourth lamp amber with its frost.
+- **Cost.** The trays are two plates with coin stacks (the kit's stack); the bead taps the fare gate there and back; the
+  motorbike fills at the pump and passes the barrier. The block is a 10 × 10 of small bars (30 teal, 61 dark, 9 slate); the
+  61 slide away and sink; the 77% bar; with free parking lit trips turn slate until 14 are left. cost.6: pairs of lit bars,
+  south of the rail line; the frosted ring is drawn round the trays after them. cost.7 is seen from the north-east (the
+  towers stood in front of the gantry from the south), with "not counted: buying or servicing the motorbike; an ojek to the
+  station" as a tag. cost.8: the fifty vehicles merge and their brake lights come on.
+- **Jams.** jams.1 runs the two cars on the two halves of the highway (north empty, south full); their timers are two lit bars
+  that grow while they run (the full one 60% taller). jams.2: the week as 7 × 24 columns (TomTom's typical week, the centre),
+  the weekday 6 pm columns amber; the queue brakes. jams.3: 250 tiles, a stack of hour blocks to 99.6 (the kit's stack, one
+  block an hour); jams.4: one tile lifts, a clock fills 24 minutes. jams.5: a glass column (time) and a small solid block
+  (fuel), true to one scale, rupiah only as labels. jams.6: a frosted ring round the column. jams.8: exhaust as four soft grey
+  plumes; the camera rises.
+- **Air.** air.1: the two layers again; the camera rises through them. air.2: the real Earth, Java below, Sentinel-5P passing
+  south to north with its strip; the gas is not drawn on the globe (no NO2 field for this region on this machine; "the veil
+  over Jakarta" inside the swath is left out). air.3 back on the road: the weekday traffic, then most of it leaves and the
+  sheet thins to 74% (the record's ratio); two lit bars. air.4 on the map: a column over Jakarta and one over the plants'
+  box, each with a dashed outline at its midweek level; no line joins them; no chimneys or jetty are modelled. air.5:
+  streams of light leave along six roads; both columns fall to their Lebaran ratios (0.64 and 0.77); the amber test card is
+  a plated tag, "the Lebaran test: failed". air.6: a monitor on a tower's roof; its bar on the floor beside, in a glass
+  bracket from 0.85 to 1.11, a line at the midweek level. air.7: fine dust drifts in as plumes from chimneys and a town to
+  the west and burning fields to the east; ITB's figure in a tag. air.8: the sheet thinned, the dust as it was, the test card
+  and an "On Sundays" plate.
+- **Close.** close.1: the map at dawn and the box with the title question alone. close.2: the five lamps go dark, then light
+  one by one on their words, each with its answer above. close.3: the two frosted halos pulse; "rough" under each. close.4:
+  the hundred in their slots, a dotted line from one door that fades, the ojek and a local bus in grey outline. close.5: the
+  station warms (a soft warm light), three TransJakarta buses pull in, the counter runs 265 to 414 (million boardings a
+  year), the glass 2019 column and the lit 2025 bar; "+57% · 150 million more". close.6: the yearly bars; a glass line at 2019;
+  a lit block steps up from 2020 to 2025. close.7: pins on Depok, Bekasi city and South Tangerang, each "when they leave ·
+  how far · by what". close.8: the end card (the address, the Made line, the BPS notice, every source).
+
+### Takes recorded again (B3)
+
+`vk sync` found the voice back before its word after a pause in two takes: jams.4 "24" (−211 ms) and riders.6 "34" (−153 ms).
+As the kit says, both were moved aside (md5-checked copies in `voice/aside-2026-11-30-sync/`, with a README) and recorded once
+more: `vk voice transport --only jams.4,riders.6`, plan "2 of 81 lines, 163 characters". The new takes checked with
+faster-whisper small (offline, one process, nice 15): jams.4 word for word; riders.6 word for word but "Transjocarta" for
+TransJakarta (a spelling of the same sounds, as stage A's checks found for other takes). **Characters recorded in all: 9,513**
+(9,350 + 163).
+
+### Checks (B3), their output
+
+- HOLDS: every line rests at least 0.95 s before the next (the gap and the 0.5 s hold), but hook.1 to hook.3 (0.53 to
+  0.55 s), which run on as typed questions (set in stage A). script.py unchanged.
+- Cue check (`scratchpad/transport-b/cuecheck.py`): "297 cues in the scenes, 137 in cues.py; 0 problems".
+- `vk score transport`: "120 bpm, major on F; 799 s; sections intro lift move drive drive drive drive drive full calm".
+- `vk sound transport`: "162 cues + 81 voice lines, 13:15, -16.1 LUFS".
+- `vk sync transport`: "voice starts vs first word lit: median +21 ms, range -51 ms (air.7) to +64 ms (jams.1) · after 187
+  pauses inside lines, voice back vs next word lit: median +23 ms, range -25 ms (air.1 'yes.') to +141 ms (close.1 'is') ·
+  **in sync**".
+- `vk build transport`: "795.0 s (voice), 81 lines, 190 figures, theme midnight, data.js 77 KB, with 3D"; `node --check`
+  clean; no PAGE ERROR in any stills or audit run (the one 404 was assets/sound.wav before `vk sound`).
+- `python3 video/cases/rules_check.py transport`: **0 errors, 1 warning** (map or globe in air, close, commute, hook, reach:
+  air.2 the satellite and air.4-5 the plants, close.1 and close.7 the look-up, the morning, a stop within a walk; place is
+  the point in each, as DIRECTION.md sets it).
+- `vk audit transport`: first run 35 issues (names on the map overlapping, labels past the frame in jams.2, cost.1-5, reach.3,
+  air.6, two credit lines overlapping, the lamp names in close.2-3, labels left after their scene); all fixed over four runs;
+  **"81 moments checked, 0 issues"**. Every line's audit frame looked at (nine-to-a-sheet in the scratchpad).
+- `vk scan transport` (whole video): **"frames 23852 flags 0"** (499 s). Ten frames noted "odd", not flagged: 27.4, 93.8,
+  103.8, 302.6, 310.6, 322.7, 363.5, 383.3, 647.8 and 662.3 s (the dive in hook.6, commute.2-4 on the map, the sink into the
+  map and the drops in reach, air.2-4 in orbit and on the map). After the last share fixes (share.2's and share.5's cameras,
+  share.6's labels): `vk scan transport 213 302`, "frames 2671 flags 0"; `vk audit` again, 81 moments, 0 issues; `vk sync`
+  in sync (cues.py and the takes not touched after `vk sound`).
+- `vk voice transport --plan`: "0 of 81 lines, 0 characters".
+- qa: `qa/stills` deleted, `qa/audit` keeps only report.json; `qa/sheets` 13 MB. After every browser job, no headless Chrome of
+  this build left (the other session's, pid 59529, untouched).
+- Not in git yet (for the main session's commit): `voice/` (every take, never committed), `region/`, `scenes.body4-10.js`;
+  narration.md and timings.json changed only by the two retakes' timings (lines after riders.6 start 0.3 s later).
+- Length: **795.0 s (13:15.0); 803.0 s, 13:23.0, with the 8 s opening.** Under 15:00 (and 14:00).
+- Contact sheets (four frames a sheet, every line's middle and end): `qa/sheets/b2-share-1..5`, `b2-reach-1..4`,
+  `b2-time-1..4`, `b2-cost-1..4`, `b2-jams-1..4`, `b2-air-1..4`, `b2-close-1..4`; the B1 lines changed: `qa/sheets/b1fix-1..8`
+  (hook.5-9, commute.2, 3, 6, 7, all of riders). B1's own sheets `b1-*.jpg` kept.
+
+### Gotchas found
+
+- The kit's `lights` item sets its point's height at build time (`y` is baked in); only x and z move. A light that must climb
+  (the walk up the steps) is a small lit block instead.
+- The kit's `zonering` model adds its own `y` to the item's `y`: give half the height you want.
+- A `place()` label's second line wants `<br>` (the place labels are not "up" labels).
+- `relief.arcs` k is how much of an arc is drawn: tweening it to 0.35 shortens the line, it does not dim it.
+- `vk sync` flags a take whose word timing runs ahead of the voice after a pause: a new take is the kit's fix.

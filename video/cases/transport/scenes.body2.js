@@ -24,20 +24,25 @@
     camR(t2, tReg - t2 - 0.2, { camLon: SJ.lon + 0.52, camLat: -6.62, camAlt: 0.30, tgtLon: SJ.lon - 0.02, tgtLat: -6.33 }, "sine.inOut");
     const C2 = arc("c2-one", DP.lon - 0.02, DP.lat - 0.03, SJ.lon - 0.01, SJ.lat + 0.02, { lift: 0.01, r: 0.0026, color: 0xbff4ff });
     tl.to(C2, { k: 1, duration: 1.6, ease: "power1.inOut" }, tCr);
-    tl.set(RL, { hot: ["Kota Depok", "Jakarta Selatan"] }, tCr - 0.05); tl.to(RL, { hotK: 0.32, duration: 0.5 }, tCr + 1.0);
+    // (B1 fix: a light, translucent highlight, the map and its lights showing through; the borders of the two glow faintly)
+    tl.set(RL, { hot: ["Kota Depok", "Jakarta Selatan"] }, tCr - 0.05); tl.to(RL, { hotK: 0.1, duration: 0.5 }, tCr + 1.0);
+    heatOn(tCr + 1.0, "c2-cross", { "Kota Depok": [215, 236, 248, 0.34], "Jakarta Selatan": [215, 236, 248, 0.34] }, 0.5);
     const C2b = arc("c2-in", EJ.lon - 0.03, EJ.lat + 0.03, EJ.lon + 0.025, EJ.lat - 0.01, { lift: 0.006, r: 0.0018, color: 0x8a99ad });
     tl.to(C2b, { k: 1, duration: 1.0 }, wx("commute.2", "work", -0.2));
     const m2 = scene(t2, t3 + 0.2, "cut");
     tag(m2, "A commuter", "crosses into another city or regency, every day", LX, 112, tCr + 0.2, tReg - 0.2, { cls: "plate", w: 600 });
     place("not counted", EJ.lon + 0.03, EJ.lat - 0.01, wx("commute.2", "school.", -0.4), tReg, { cls: "plate grey tl", w: 200, dx: 16, alt: 0.006 });
-    tl.to([C2, C2b], { k: 0, duration: 0.5 }, tReg - 0.2); tl.to(RL, { hotK: 0, duration: 0.3 }, tReg - 0.2);
+    tl.to([C2, C2b], { k: 0, duration: 0.5 }, tReg - 0.2); tl.to(RL, { hotK: 0, duration: 0.3 }, tReg - 0.2); heatOff(tReg - 0.2, 0.3);
     const BC = UN["Kota Bogor"], BR = UN["Bogor"];
     camR(tReg - 0.2, t3 - tReg + 0.4, { camLon: BC.lon + 0.06, camLat: -7.18, camAlt: 0.38, tgtLon: BC.lon - 0.02, tgtLat: -6.56 }, "sine.inOut");
-    tl.set(RL, { hot: ["Kota Bogor", "Bogor"] }, tReg + 0.15); tl.to(RL, { hotK: 0.3, duration: 0.5 }, tReg + 0.2);
+    // (B1 fix: the regency was an opaque ochre wash; now a light warm glow over the regency and a paler, brighter one over the
+    //  city, so the satellite map and the lights show through and the two read apart; their borders glow faintly)
+    tl.set(RL, { hot: ["Kota Bogor", "Bogor"] }, tReg + 0.15); tl.to(RL, { hotK: 0.08, duration: 0.5 }, tReg + 0.2);
+    heatOn(tReg + 0.2, "c2-bogor", { Bogor: [255, 222, 168, 0.13], "Kota Bogor": [205, 242, 255, 0.42] }, 0.5);
     place("Bogor <b>city</b>", BC.lon, BC.lat, tReg + 0.3, t3 + 0.1, { cls: "plate mid", w: 180, dx: -90, dy: -40, alt: 0.006 });
     place("Bogor <b>regency</b>", BR.lon - 0.12, BR.lat - 0.04, tReg + 0.5, t3 + 0.1, { cls: "plate mid", w: 220, dx: -110, dy: -40, alt: 0.006 });
     tag(m2, "Regency (kabupaten)", "a district at the same level as a city", LX, 112, tReg + 0.25, t3 + 0.1, { cls: "plate", w: 560 });
-    tl.to(RL, { hotK: 0, duration: 0.4 }, t3 - 0.1);
+    tl.to(RL, { hotK: 0, duration: 0.4 }, t3 - 0.1); heatOff(t3 - 0.1);
     // ── commute.3 · the clock runs from 5:00 to 7:00; the lights of the commute stream into Jakarta, each 2,500 people; a ring
     //    round the clock fills to 52%; the four names around Jakarta light their letters, BO · DE · TA · BEK ──
     const tSev = wx("commute.3", "seven", -0.3), tLeft = wx("commute.3", "left", 0), JK = D.units.filter((u) => u.jakarta).map((u) => u.code);
@@ -77,7 +82,7 @@
     studioOn(tCut, { tx: -12, ty: 0, tz: 0.6, dist: 26, az: 4, el: 82, night: 0.45 }, 0.35);
     VROWS.forEach((it) => tl.set(it, { lit: 1 }, tCut));
     HUN.forEach((v) => { home(v, tCut - 0.06); vSet(v.it, tCut - 0.05); });
-    tl.set(LAMP.map((L) => L.it).concat([GANTRY]), { y: (i) => (i < 5 ? GH - 0.55 : 0) }, tCut - 0.05);
+    gantrySet(tCut - 0.05);
     camU(tCut + 0.1, t79 - tCut, { tx: -9, ty: 0.4, tz: 0.8, dist: 22, az: -18, el: 34 }, "power2.inOut");
     camU(t79 + 0.1, t5 - t79 + 1.0, { tx: 2.5, ty: 0.4, tz: 0.4, dist: 24, az: -10, el: 32 }, "sine.inOut");
     const OWN = HUN.filter((v) => v.col === "amber"), PUB = HUN.filter((v) => v.col !== "amber");
@@ -102,7 +107,7 @@
     camU(t6 + 1.95, t7 - t6 - 2.4, { az: 8, el: 56, dist: 24.5 }, "sine.inOut");
     lab3("<b>" + Math.round(F("private_pct")) + "</b>own motorbike or car", slotX(5.5), 0.2, laneC(0) - 1.1, t6 + 2.1, t7 - 0.3, "amber up plate", { w: 300, dy: -6 });
     lab3("<b>" + Math.round(F("public_pct")) + "</b>public transport", slotX(1), 0.2, laneC(0) - 1.1, t6 + 2.3, t7 - 0.3, "teal up plate", { w: 220, dy: -6 });
-    lab3("<b>" + (HN - Math.round(F("private_pct")) - Math.round(F("public_pct"))) + "</b>walking, cycling or other", BIKE.sx, 0.2, BIKE.sz + 0.9, t6 + 2.5, t7 - 0.3, "grey plate", { w: 300, dy: 6 });
+    lab3("<b>" + (HN - Math.round(F("private_pct")) - Math.round(F("public_pct"))) + "</b>walking, cycling or other", BIKE.sx, 0.2, BIKE.sz + 0.9, t6 + 2.5, t7 - 0.3, "grey plate", { w: 300, dx: 30, dy: -120 });
     // ── commute.7 · one amber motorbike rolls to the front, its headlight brightening; 2019's split, motorbike against car; on
     //    "the first test" the camera turns to the gantry and the first lamp flickers ──
     const tTwo = wx("commute.7", "Two", 0), tVeh = wx("commute.7", "vehicle", -0.2), tBut = wx("commute.7", "But", -0.2), tFirst = tBut + 1.5;
@@ -116,6 +121,6 @@
       tVeh + 0.5, tBut + 0.4, "amber up plate nmx", { w: 330, dy: -12 });
     credit(tVeh, tBut + 0.3, "Main mode, 2019: BPS, Statistik Komuter Jabodetabek 2019, Table 27");
     camU(tBut, 1.5, CAMG, "power2.inOut");
-    lampFlicker(0, tFirst + 0.1, "teal");
+    lampPoint(0, tFirst + 0.1, cEnd + 0.9);                                      // (B1 fix: a neutral white light, not teal)
     lampName(0, tFirst - 0.2, cEnd + 1.0);
   }

@@ -15,10 +15,10 @@
     // the hundred leave the picture; the studio turns from the gantry to the station
     HUN.forEach((v) => vOff(v.it, c0 + 0.6, 0.4));
     chapKick("riders", t1 + 0.4);
-    stationOn(c0 + 0.3, 0.9);
+    stationOn(c0 + 0.3, 0.9); stationSigns(c0 + 0.7, cEnd + 0.4);
     camU(c0 + 0.2, t1 - c0 + 0.3, { tx: bayX(2), ty: 0.8, tz: STZ - 0.6, dist: 22, az: -36, el: 18 }, "power2.inOut");
     camU(t1 + 0.6, t2 - t1, { tx: bayX(1.2), ty: 0.7, tz: STZ - 0.4, dist: 16, az: -28, el: 16 }, "sine.inOut");     // along the platform
-    lampFlicker(0, wx("riders.1", "Yes.", -0.1), "teal");
+    lampPoint(0, t1 - 0.6, t1 + 1.6);                                            // (B1 fix: the neutral pointer, no colour before its answer)
     // ── the six vehicles: each pulls in on its name in riders.3 (the KRL's pantographs up; the MRT up out of a tunnel mouth; the
     //    airport train under a small sign); the bus on its busway ──
     const VE = {
@@ -32,15 +32,27 @@
     const MOUTH = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: [bx(bayX(2) - STDX / 2 + 0.05, 0, RAILZ, 3.3, 0.02, 1.0, "base")] }, c0, cEnd);
     const tName = { krl: wx("riders.3", "KRL,", -0.2), transjakarta: wx("riders.3", "TransJakarta,", -0.2), mrt: wx("riders.3", "MRT,", -0.2),
       lrt_jakarta: wx("riders.3", "light-rail", -0.2), lrt_jabodebek: wx("riders.3", "LRT.", -0.4), airport_train: wx("riders.3", "airport", -0.2) };
-    // (the bus is in at riders.2, for the bead; it lights on its name)
-    vSet(VE.transjakarta, t2 - 1.6); tl.fromTo(VE.transjakarta, { x: -9 }, { x: bayX(0) - 0.05, duration: 1.5, ease: "power2.out", immediateRender: false }, t2 - 1.6);
+    // ── riders.1 · (B1 fix: the yes acted out) a bus and a train pull in; beads of light pass the two gates onto them, each gate's
+    //    counter counting the beads that pass it and glowing as it counts; on "Yes." the last ones pass and both counters glow ──
     const NOSE = (i) => bayX(i) - STDX / 2 + 0.15;                     // (a train comes in from the east, nose first: its cars trail east)
-    vSet(VE.krl, t2 - 1.4); tl.fromTo(VE.krl, { x: 40 }, { x: NOSE(1), duration: 1.6, ease: "power2.out", immediateRender: false }, t2 - 1.4);
+    vSet(VE.transjakarta, t1 + 0.1); tl.fromTo(VE.transjakarta, { x: -9 }, { x: bayX(0) - 0.05, duration: 1.6, ease: "power2.out", immediateRender: false }, t1 + 0.1);
+    vSet(VE.krl, t1 - 0.1); tl.fromTo(VE.krl, { x: 40 }, { x: NOSE(1), duration: 1.8, ease: "power2.out", immediateRender: false }, t1 - 0.1);
+    {
+      const tYes1 = wx("riders.1", "Yes.", 0), tOn = t1 + 1.5, tOff = t2 - 0.9, N = 4, SPD = 0.5, FG = 0.95 / 2.1;
+      [0, 1].forEach((g) => {
+        const x = bayX(g) - 0.05;
+        beads([[x, 0.4, STZ + 1.3], [x, 0.4, STZ + 0.35], [x, 0.4, STZ - 0.8]], "cyan", tOn + g * 0.13, tOff, { n: N, speed: SPD });
+        // the times a bead passes the gate (the kit's flow: bead i at (t x speed + i/n) mod 1 of its path, t from tOn - 0.05)
+        const ts = []; for (let q = -N; q < 200; q++) { const t = tOn + g * 0.13 - 0.05 + (FG + q / N) / SPD; if (t < tOn + g * 0.13 + 0.2) continue; if (t > tOff + 0.3) break; ts.push(t); }
+        const C = lab3("0", bayX(g), 0.95, STZ + 0.35, tOn - 0.2, t2 - 0.15, "count plate", { w: 70, dy: -10 });
+        ts.forEach((t, k) => { tl.set(C, { innerHTML: String(k + 1) }, t); gateGlow(g, t, Math.abs(t - tYes1) < 0.45 ? 1 : 0.7); });
+        tl.to(GGLOW[g], { on: 0.9, duration: 0.15 }, tYes1); tl.to(GGLOW[g], { on: 0, duration: 0.4 }, t2 - 0.4);
+      });
+    }
     ["lrt_jakarta", "lrt_jabodebek", "airport_train"].forEach((s) => { vSet(VE[s], tName[s] - 0.9);
       tl.fromTo(VE[s], { x: 40 }, { x: NOSE(BAY[s]), duration: 1.4, ease: "power2.out", immediateRender: false }, tName[s] - 0.9); });
     vSet(VE.mrt, tName.mrt - 0.6); tl.fromTo(VE.mrt, { y: -1.0 }, { y: 0, duration: 1.0, ease: "power2.out", immediateRender: false }, tName.mrt - 0.5);
     tl.to(MOUTH.bars, { grow: 1, duration: 0.3 }, tName.mrt - 0.8);
-    const SIGN = board(["AIRPORT"], { x: bayX(5), y: 1.45, z: STZ - 0.4, w: 1.4, h: 0.38, tilt: 0, bg: "#0E1A24", fg: "#9FE9FF", drop: 0.8 }, tName.airport_train + 0.2, cEnd);
     // the names, each with its gloss, as it is said
     const GLOSS = { krl: "electric commuter train", transjakarta: "Jakarta's bus company", mrt: "metro", lrt_jakarta: "light rail", lrt_jabodebek: "light rail", airport_train: "" };
     ORD.forEach((s) => lab3("<b>" + NAME[s] + "</b>" + (GLOSS[s] ? "<em>" + GLOSS[s] + "</em>" : ""), bayX(BAY[s]), 1.95, STZ - 0.9, tName[s] + 0.15, t4 + 0.4, "nmx teal up", { w: 220, dy: -8 }));
@@ -107,10 +119,12 @@
     lab3("KRL <b>+" + p1(F("krl_more_pct")) + "%</b>", PCS[3].x, PCS[3].h + 0.15, SZt + 0.2, tKRL + 0.4, t6 - 0.1, "teal up plate nmx", { w: 160, dx: 10, dy: -30 });
     camU(t5 - 0.1, t6 - t5 - 0.3, { tx: SXa + 0.4, ty: 1.4, tz: SZt - 0.6, dist: 19, az: 12, el: 14 }, "sine.inOut");
     // the gate counters: the bus gate's spins, the KRL's turns slowly (whole millions of boardings in 2025, counted up)
-    const cnt = (x, nMax, t0, d, steps) => { const L = lab3("", x, 1.0, STZ + 0.35, t0 - 0.1, t6, "count big", { w: 140, dy: -10 });
-      for (let i = 0; i <= steps; i++) tl.set(L, { innerHTML: nf(Math.round(nMax * i / steps)) }, t0 + d * i / steps); return L; };
-    cnt(bayX(0), F("b_transjakarta_2025") / 1e6 - F("b_transjakarta_2019") / 1e6, tTJ, 1.6, 24);
-    cnt(bayX(1), F("b_krl_2025") / 1e6 - F("b_krl_2019") / 1e6, tKRL, 1.6, 6);
+    // (each counter glows as it counts: B1 fix)
+    const cnt = (g, nMax, t0, d, steps) => { const L = lab3("", bayX(g), 1.0, STZ + 0.35, t0 - 0.1, t6, "count big", { w: 140, dy: -10 });
+      for (let i = 0; i <= steps; i++) { tl.set(L, { innerHTML: nf(Math.round(nMax * i / steps)) }, t0 + d * i / steps); if (i % 2 === 0 || steps < 10) gateGlow(g, t0 + d * i / steps, 0.8); }
+      tl.to(GGLOW[g], { on: 0, duration: 0.4 }, t6 - 0.3); return L; };
+    cnt(0, F("b_transjakarta_2025") / 1e6 - F("b_transjakarta_2019") / 1e6, tTJ, 1.6, 24);
+    cnt(1, F("b_krl_2025") / 1e6 - F("b_krl_2019") / 1e6, tKRL, 1.6, 6);
     lab3("<small>million more boardings,<br>2025 against 2019</small>", bayX(0.5), 1.5, STZ + 0.35, tTJ + 0.2, t6, "nmx", { w: 300, dy: -70 });
 
     // ── riders.6 · In short: the station, its six vehicles, the two columns; the first lamp lights teal ("riders: yes") ──
@@ -118,7 +132,7 @@
     const tYes = wx("riders.6", "yes.", -0.1);
     camU(t6 - 0.3, 2.0, { tx: 6.0, ty: 2.2, tz: 4.0, dist: 34, az: 14, el: 20 }, "power2.inOut");
     camU(t6 + 1.75, t7 - t6 - 2.1, { az: 4, dist: 33, el: 19 }, "sine.inOut");
-    lampLit(0, "teal", tYes);
+    lampLit(0, tYes);
     lab3("riders: <b>yes</b>", GX + 0.3, GH + 0.5, GZ[0], tYes + 0.2, cEnd + 0.6, "teal up plate nmx lamp", { w: 200, dy: -6 });
     lab3("2019<b>" + Math.round(F("b2019") / 1e6) + "m</b>", SXa, F("b2019") * K + 0.15, SZt, t6 + 0.6, t7 - 0.2, "teal up nmx", { w: 120, dx: -140, dy: -6 });
     lab3("2025<b>" + Math.round(F("b2025") / 1e6) + "m</b>", SXb, F("b2025") * K + 0.15, SZt, t6 + 0.7, t7 - 0.2, "teal up nmx", { w: 120, dx: 14, dy: -6 });
@@ -129,6 +143,4 @@
     const STG = spot(STAIRTOP[0], STAIRTOP[1] + 0.25, STAIRTOP[2], t7, cEnd + 1.5, { size: 6, color: 0xbff4ff, seed: 62 });
     tl.to(STG, { on: 1, duration: 0.8 }, tAskR);
     lab3("<b>" + F("target_pct") + "%</b>", STAIRTOP[0], STAIRTOP[1] + 0.3, STAIRTOP[2], tAskR + 0.4, cEnd + 1.5, "teal up big2", { w: 140, dy: -10 });
-    // (B2 picks the staircase up in chapter 4; until then the studio closes on it)
-    studioOff(cEnd + 1.2, 0.5);
   }
