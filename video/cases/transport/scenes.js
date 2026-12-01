@@ -450,8 +450,11 @@
   const gantryRise = (t, d) => GPARTS.forEach(([o, y]) => tl.fromTo(o, { y: y - 6 }, { y, duration: d, ease: "power3.out", immediateRender: false }, t));
   const gantrySet = (t) => GPARTS.forEach(([o, y]) => tl.set(o, { y }, t));
   // (stage C: each name on a dark plate, on one line, so it reads over the houses behind)
-  const lampName = (i, t0, t1, o) => { const w = Math.round(Math.max(60, LAMPN[i].length * 10.5 + 10)) + 34;
-    return lab3(LAMPN[i], GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp plate nw " + ((o && o.cls) || ""), { w, dy: 8 }); };
+  // (1 Dec, the owner: "i barely notice it": larger, brighter names on an edged plate; the long name on two lines so it keeps
+  //  clear of its neighbours)
+  const lampName = (i, t0, t1, o) => { const nm = LAMPN[i] === "a stop within a walk" ? "a stop<br>within a walk" : LAMPN[i];
+    const w = Math.round(Math.max(80, Math.max(...nm.split("<br>").map((x) => x.length)) * 13.5 + 12)) + 36;
+    return lab3(nm, GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp plate nw " + ((o && o.cls) || ""), { w, dy: 10 }); };
   // the camera on the gantry: from the south-east, its five lamps left to right, the road and the hundred beyond
   const CAMG = { tx: GX, ty: GH - 1.4, tz: 0.2, dist: 15.5, az: 62, el: 9 };
 
@@ -692,7 +695,8 @@
     gantryRise(tAny - 0.9, 1.2);
     LAMP.forEach((L, i) => tl.to(L.W, { on: WK, duration: 0.6 }, tAny + 0.2 + i * 0.12));                  // the lamps, waiting to light
     [tRid, tSh, tWk, tSp, tCo].forEach((t, i) => lampName(i, t, t7 - 0.35));
-    const CARD = board(["SET BEFORE MEASURING"], { x: GX + 0.26, y: GH + 0.27, z: 0, w: 4.6, h: 0.36, depth: 0.06, rot: 90, tilt: 0, bg: "#0E1A24", fg: "#9FE9FF", drop: 0.9 }, tCo + 0.5, t7);
+    // (1 Dec, the owner: the sign on the beam was hidden behind the lamps: now a plate above the beam, over the middle lamp)
+    lab3("set before measuring", GX + 0.3, GH + 0.95, GZ[2], tCo + 0.5, t7 - 0.2, "nm kick plate nw", { w: 380, dy: -6 });
     credit(tCut + 0.6, t7 - 0.25, "The five tests and their wordings: the study's plan, written before any result (October 2026)");
     studioOff(t7, 0.3);
     gantrySet(t7);
