@@ -1,5 +1,5 @@
 {
- "about": "The outside facts the trade page prints, each tied to the research note that holds its checked quote. cases/trade-complexity/pipeline/revamp_export.py reads this file, checks that every string under `quotes` is in the named note (docs/trade/research/<note>, or docs/<path> when the note's name holds a slash), stops if one is missing, and writes web/src/data/revamp/history.json and context.json. `text` is the sentence the page prints; `source` and `url` are from the note's own source list. Nothing here is a finding of the study.",
+ "about": "The outside facts the trade page prints, each tied to the research note that holds its checked quote. cases/trade-complexity/pipeline/revamp_export.py reads this file, checks that every string under `quotes` is in the named note (docs/trade/research/<note>, or docs/<path> when the note's name holds a slash), stops if one is missing, and writes web/src/data/revamp/history.json and context.json. `text` is the sentence the page prints; `source` and `url` are from the note's own source list. Nothing here is a finding of the study. A string under `quotes` may also be an object {note, q} when its note differs from the fact's own. `claims` holds what the page needs to show a claim fairly and that the claims record does not carry as a field: who wrote a figure's sentence, one form for a role, a company's name taken out of a quote, and an entry the page shows as not tested; each is tied to a string in claims.md in the same way, and the export stops if one is missing.",
  "sources": {
   "loc": {
    "label": "Library of Congress, Indonesia: A Country Study (2011)",
@@ -69,21 +69,13 @@
    "label": "Trade ministry regulations, BPK legal database",
    "url": "https://peraturan.bpk.go.id/Details/223564"
   },
-  "art": {
-   "label": "The White House, fact sheet of 19 February 2026",
-   "url": "https://www.whitehouse.gov/fact-sheets/2026/02/fact-sheet-trump-administration-finalizes-trade-deal-with-indonesia/"
-  },
   "eu": {
    "label": "European Commission, EU–Indonesia agreements",
    "url": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/indonesia/eu-indonesia-agreements_en"
   },
   "bps_tables": {
-   "label": "BPS statistics tables",
+   "label": "BPS, oil and gas trade by value and by weight (statistics tables)",
    "url": "https://www.bps.go.id/id/statistics-table/1/MTAwNCMx/"
-  },
-  "wdi": {
-   "label": "World Bank, World Development Indicators",
-   "url": "https://api.worldbank.org/v2/country/IDN/indicator/TX.VAL.FUEL.ZS.UN"
   },
   "uu4": {
    "label": "Law 4/2009 on mining, BPK legal database",
@@ -100,10 +92,6 @@
   "esdm11": {
    "label": "Energy ministry regulation 11/2019",
    "url": "https://peraturan.go.id/files/bn984-2019.pdf"
-  },
-  "kemenperin": {
-   "label": "Industry ministry statement, as reported by industry.co.id, 14 August 2023",
-   "url": "https://www.industry.co.id/read/124379/catat-baik-baik-kemenperin-beberkan-sederet-untung-program-hilirisasi-nikel-ri"
   },
   "imip": {
    "label": "IMIP, 2 September 2026",
@@ -133,9 +121,45 @@
    "label": "Energy ministry (ESDM) decrees and releases, and the US Department of Agriculture's attaché reports",
    "url": null
   },
-  "self": {
-   "label": "this study's search of published sources",
+  "art_text": {
+   "label": "Agreement on Reciprocal Trade between the United States and Indonesia, text published by the US Trade Representative, 19 February 2026",
+   "url": "https://ustr.gov/sites/default/files/files/Press/Releases/2026/02.19.26%20US-IDN%20ART%20Full%20Agreement%20-%20US%20Final%20for%20Website%20sanitized.pdf"
+  },
+  "wh_joint": {
+   "label": "The White House, joint statement of 22 July 2025",
+   "url": "https://www.whitehouse.gov/briefings-statements/2025/07/joint-statement-on-framework-for-united-states-indonesia-agreement-on-reciprocal-trade/"
+  },
+  "bps_dest": {
+   "label": "BPS, exports by main destination country (statistics table)",
+   "url": "https://www.bps.go.id/id/statistics-table/1/MTAxMCMx/"
+  },
+  "wdi_mrch": {
+   "label": "World Bank, World Development Indicators: goods exports and imports in current US dollars",
+   "url": "https://data.worldbank.org/indicator/TX.VAL.MRCH.CD.WT?locations=ID"
+  },
+  "kemenperin_detik": {
+   "label": "Industry ministry spokesman's written statement, as reported by detikFinance, 15 August 2023",
+   "url": "https://finance.detik.com/industri/d-6877154/bantah-faisal-basri-kemenperin-blak-blakan-manfaat-hilirisasi-nikel"
+  },
+  "harita": {
+   "label": "Harita Nickel, company site, read 30 November 2026",
+   "url": "https://tbpnickel.com/"
+  },
+  "none": {
+   "label": "",
    "url": null
+  },
+  "lakin": {
+   "label": "ESDM, performance reports of the Directorate General of Minerals and Coal, 2023 and 2025",
+   "url": "https://www.esdm.go.id/assets/media/content/content-laporan-kinerja-ditjen-mineral-dan-batubara-tahun-2025.pdf"
+  },
+  "setneg_rice": {
+   "label": "The President's press bureau (BPMI Setpres), release of 7 January 2026, on the State Secretariat's site",
+   "url": "https://www.setneg.go.id/baca/index/swasembada_pangan_2025_tonggak_sejarah_kemandirian_pangan_indonesia"
+  },
+  "bapanas_special": {
+   "label": "Bapanas, release of 2 December 2025",
+   "url": "https://badanpangan.go.id/blog/post/ri-tidak-impor-beras-konsumsi-atau-beras-umum"
   }
  },
  "history": [
@@ -197,7 +221,7 @@
    "title": "Forced export crops",
    "kind": "turn",
    "sold": "sugar, coffee, indigo",
-   "bought": "not found in a source for these years",
+   "bought": "",
    "facts": [
     {
      "text": "Under the Cultivation System, Java's farmers had to grow crops for export and deliver them to the colonial government at fixed prices.",
@@ -274,7 +298,7 @@
   {
    "id": "independence",
    "years": "1950–1966",
-   "title": "Independence and the closed years",
+   "title": "The first years after independence",
    "kind": "turn",
    "sold": "rubber, oil",
    "bought": "rice, manufactured goods",
@@ -477,7 +501,7 @@
   },
   {
    "id": "rattan",
-   "years": "1979–2012",
+   "years": "1979 onward",
    "title": "Second try: rattan into furniture",
    "kind": "hilir",
    "sold": "rattan furniture in place of raw rattan",
@@ -501,12 +525,21 @@
      "src": "wto2013"
     },
     {
-     "text": "No figures for rattan furniture exports before and after were found for this study.",
+     "text": "The WTO Secretariat still listed raw and semi-processed rattan among Indonesia's prohibited exports in 2020.",
+     "note": "history.md",
+     "quotes": [
+      "Certain wood products, including raw and semi-processed rattan",
+      "Still prohibited in 2020 (WTO 2020)"
+     ],
+     "src": "wto2020"
+    },
+    {
+     "text": "The sources read for this chapter give no figures for rattan furniture exports before and after the ban.",
      "note": "history.md",
      "quotes": [
       "Furniture export values before and after 2012 were not obtained"
      ],
-     "src": "self"
+     "src": "none"
     }
    ],
    "table": [
@@ -530,12 +563,13 @@
      "src": "loc"
     },
     {
-     "text": "In 1998 imports fell 31.2% and exports 10.5%, by the World Bank's series.",
+     "text": "In 1998 exports fell 10.5% and imports 31.2%, in the World Bank's series of goods trade in current dollars.",
      "note": "history.md",
      "quotes": [
-      "Imports fell 31.2% in 1998 and exports 10.5%"
+      "Exports fell 10.5% and imports 31.2% from 1997 to 1998",
+      "World Bank WDI series TX.VAL.* and TM.VAL.* for Indonesia"
      ],
-     "src": "wdi"
+     "src": "wdi_mrch"
     },
     {
      "text": "In its letter to the IMF of 15 January 1998 the government undertook to phase out export taxes and, within three years, export quotas.",
@@ -564,12 +598,12 @@
      "src": "bps_tables"
     },
     {
-     "text": "China has been the largest buyer of Indonesia's exports since 2016.",
+     "text": "China has been the largest single-country buyer of Indonesia's exports in every year since 2016, in BPS's table of exports by destination.",
      "note": "history.md",
      "quotes": [
-      "It has been the largest buyer since 2016"
+      "Japan was the largest buyer every year 2000–2015, China every year since 2016"
      ],
-     "src": "bps_tables"
+     "src": "bps_dest"
     }
    ]
   },
@@ -632,7 +666,7 @@
      "src": "wto2020"
     },
     {
-     "text": "Indonesia mined 29.6% of the world's nickel in 2019 and 66.7% in 2025, the second an estimate, by the US Geological Survey's figures.",
+     "text": "Indonesia mined 29.6% of the world's nickel in 2019 and 66.7% in 2025, both estimates when published, by the US Geological Survey's summaries of 2020 and 2026.",
      "note": "history.md",
      "quotes": [
       "29.6% (2019, estimate), 62.3% (2024), 66.7% (2025, estimate)"
@@ -655,12 +689,13 @@
    "bought": "",
    "facts": [
     {
-     "text": "The 2022 surplus in goods, US$54.3 billion in BPS's revised figures, is the largest in the World Bank's series, which starts in 1960.",
+     "text": "The 2022 surplus in goods, US$54.5 billion in the World Bank's series (US$54.3 billion in BPS's revised figures), is the largest in that series, which starts in 1960.",
      "note": "history.md",
      "quotes": [
-      "The 2022 goods surplus of US$54.3 billion (BPS, revised) is the largest in the World Bank series since 1960"
+      "The 2022 surplus is the largest in the WDI series since 1960 (WDI: US$54.5 billion)",
+      "surpluses of US$35.5 billion and US$54.3 billion"
      ],
-     "src": "wdi"
+     "src": "wdi_mrch"
     },
     {
      "text": "Palm oil exports were banned from 28 April 2022 and the ban was replaced by an export rule on 23 May 2022, under trade ministry regulations 22/2022 and 30/2022.",
@@ -682,20 +717,33 @@
    "bought": "US energy, aircraft, farm goods",
    "facts": [
     {
-     "text": "The Agreement on Reciprocal Trade with the United States, signed on 19 February 2026, commits Indonesia to facilitate up to US$33 billion of purchases from the United States: US$15 billion of energy, US$13.5 billion of aircraft and US$4.5 billion of farm goods.",
+     "text": "Under the joint statement of 22 July 2025, the United States would \"reduce to 19 percent the reciprocal tariffs, as set forth in Executive Order 14257 of April 2, 2025, on originating goods of Indonesia\".",
      "note": "history.md",
      "quotes": [
-      "(signed 19 February 2026) commits Indonesia to facilitate up to US$33 billion of US imports: US$15 billion of energy, US$13.5 billion of aircraft and US$4.5 billion of farm goods"
+      "The United States will reduce to 19 percent the reciprocal tariffs, as set forth in Executive Order 14257 of April 2, 2025, on originating goods of Indonesia"
      ],
-     "src": "art"
+     "src": "wh_joint"
     },
     {
-     "text": "The same agreement commits Indonesia to \"remove restrictions on exports to the United States of industrial commodities, including critical minerals\".",
+     "text": "The Agreement on Reciprocal Trade with the United States, signed on 19 February 2026, says Indonesia \"shall support and facilitate commercial arrangements\" to import goods and services from the United States worth up to US$33 billion: US$15 billion of energy, US$13.5 billion of aircraft and US$4.5 billion of farm goods.",
      "note": "history.md",
      "quotes": [
-      "remove restrictions on exports to the United States of industrial commodities, including critical minerals"
+      "Indonesia shall support and facilitate commercial arrangements to import goods and services from the United States with an indicative total value of up to USD 33 billion",
+      "import U.S. energy commodities valued at USD 15 billion",
+      "import U.S. agricultural commodities valued at USD 4.5 billion",
+      "from the United States valued at USD 13.5 billion",
+      "The signed agreement (19 February 2026)"
      ],
-     "src": "art"
+     "src": "art_text"
+    },
+    {
+     "text": "The agreement's text says Indonesia \"shall remove restrictions on exports to the United States of industrial commodities, including critical minerals\". Whether this covers nickel ore, and whether any export rule has changed, is open: the sources read for this chapter do not say.",
+     "note": "history.md",
+     "quotes": [
+      "Indonesia shall remove restrictions on exports to the United States of industrial commodities, including critical minerals.",
+      "Whether this covers nickel ore, and whether any rule has changed, is open"
+     ],
+     "src": "art_text"
     },
     {
      "text": "The trade agreement with the European Union was signed on 21 November 2026; no source found says it is in force.",
@@ -711,32 +759,44 @@
  "context": [
   {
    "id": "kemenperin_ladder",
-   "text": "In August 2023 the industry ministry said a tonne of nickel ore worth US$30 becomes worth 3.3 times as much as nickel pig iron, 6.76 times as ferronickel, 43.9 times as nickel matte and about 120.94 times as the battery material MHP.",
-   "note": "metals.md",
+   "text": "In August 2023 the industry ministry's spokesman gave an example: if a tonne of nickel ore is priced at US$30, it is worth 3.3 times as much as nickel pig iron, 6.76 times as ferronickel, 43.9 times as nickel matte and about 120.94 times as the battery material MHP. These are ratios of selling prices, before any cost is paid.",
+   "note": "claims.md",
    "quotes": [
-    "harganya akan naik 3,3 kali mencapai USD90/ton",
-    "akan naik 6,76 kali",
+    "Febri menyampaikan misal nilai nikel ore mentah dihargai US$ 30/ton ketika menjadi Nikel Pig Iron (NPI) naik 3,3 kali mencapai US$ 90/ton",
+    "menjadi Ferronikel 6.76 kali",
     "43,9 kali",
-    "sekitar 120,94 kali"
+    "sekitar 120,94 kali",
+    {
+     "note": "metals.md",
+     "q": "These are gross price ratios. They do not subtract imported inputs, energy or capital costs."
+    }
    ],
-   "src": "kemenperin"
+   "src": "kemenperin_detik"
   },
   {
    "id": "imip_jobs",
-   "text": "IMIP, the Morowali industrial park, reports 98,266 workers at the end of August 2026, 92% of them from Sulawesi.",
+   "text": "IMIP, the industrial park at Morowali in Central Sulawesi, reports 98,266 workers at the end of August 2026, 92% of them from the island of Sulawesi.",
    "note": "metals.md",
    "quotes": [
     "jumlah tenaga kerja telah mencapai 98.266 orang",
-    "92 persen atau 90.405 orang dari Pulau Sulawesi"
+    "92 persen atau 90.405 orang dari Pulau Sulawesi",
+    {
+     "note": "claims.md",
+     "q": "citing Central Sulawesi's revenue agency"
+    }
    ],
    "src": "imip"
   },
   {
    "id": "iwip_jobs",
-   "text": "IWIP, the Weda Bay industrial park, shows 91,000 workers on its site.",
+   "text": "IWIP, the industrial park at Weda Bay in North Maluku, shows 91,000 workers on its site.",
    "note": "metals.md",
    "quotes": [
-    "data-to-value=\"91000\""
+    "data-to-value=\"91000\"",
+    {
+     "note": "claims.md",
+     "q": "BPS Sakernas, manufacturing employment in North Maluku"
+    }
    ],
    "src": "iwip"
   },
@@ -760,15 +820,6 @@
     "- 10% on other RBD products;"
    ],
    "src": "pmk128"
-  },
-  {
-   "id": "philippines_ore",
-   "text": "Indonesia imported 15.3 million tonnes of nickel ore from the Philippines in 2025, against almost none before 2024.",
-   "note": "metals.md",
-   "quotes": [
-    "Indonesia imported 15.3 Mt of nickel ore from the Philippines in 2025 (US$0.73 bn), against almost none before 2024."
-   ],
-   "src": "bps_tables"
   },
   {
    "id": "blend_steps",
@@ -801,6 +852,298 @@
     "Kementan, Analisis Komoditas Pangan Strategis 2023"
    ],
    "src": "kementan"
+  },
+  {
+   "id": "harita_jobs",
+   "text": "Harita Nickel's site shows 26,529 workers, 45.5% of them from North Maluku.",
+   "note": "claims.md",
+   "quotes": [
+    "«26.529» «Tenaga Kerja» «45.5% berasal dari Maluku Utara»"
+   ],
+   "src": "harita"
+  },
+  {
+   "id": "lakin_basis",
+   "text": "The ministry's reports give the same tonnage for ore mined and ore processed at home. Its 2025 report says the figure for ore processed comes from smelters tied to a mining licence, and its 2023 report says almost 80% of nickel smelters are not tied to a mine.",
+   "note": "metals.md",
+   "quotes": [
+    "«Nikel 313,67 Juta Ton/ 313,67 Juta Ton»",
+    "«**Data angka produksi material yang diolah dalam negeri berasal dari Smelter yang terintegrasi IUP/IUPK»",
+    "«Nikel yang ditambang sebesar 175,600 Juta Ton dan yang telah diproses di dalam negeri sebesar 175,600 Juta Ton»",
+    "«hampir 80% smelter nikel tidak terintegrasi»"
+   ],
+   "src": "lakin"
+  },
+  {
+   "id": "rice_statement",
+   "text": "Kenaikan produksi tersebut menghasilkan surplus beras sebesar 3,52 juta ton, sehingga Indonesia tidak melakukan impor beras konsumsi sepanjang tahun 2025.",
+   "note": "trade/research/rice-statement-2026-12-01.md",
+   "quotes": [
+    "«Kenaikan produksi tersebut menghasilkan surplus beras sebesar 3,52 juta ton, sehingga Indonesia tidak melakukan impor beras konsumsi sepanjang tahun 2025.»",
+    "the page is dated Rabu, 07 Januari 2026"
+   ],
+   "src": "setneg_rice"
+  },
+  {
+   "id": "rice_statement_en",
+   "text": "The rise in production gave a rice surplus of 3.52 million tonnes, so Indonesia did not import consumption rice throughout 2025.",
+   "note": "trade/research/rice-statement-2026-12-01.md",
+   "quotes": [
+    "\"The rise in production gave a rice surplus of 3.52 million tonnes, so Indonesia did not import consumption rice throughout 2025.\""
+   ],
+   "src": "setneg_rice"
+  },
+  {
+   "id": "japonica",
+   "text": "Bapanas, the National Food Agency, counts Japonica rice as special rice, not consumption rice, and Japonica is recorded on this same customs line. So the tonnes may include some Japonica; the sources do not say how much. Taking it out could only lower the share.",
+   "note": "trade/research/rice-statement-2026-12-01.md",
+   "quotes": [
+    "Japonica dengan kode HS 10063099",
+    "Leaving it out could only lower the 2.24%"
+   ],
+   "src": "bapanas_special"
   }
- ]
+ ],
+ "claims": {
+  "outlets": {
+   "cnbcindonesia.com": "CNBC Indonesia",
+   "finance.detik.com": "detikFinance",
+   "news.detik.com": "detikcom",
+   "kontan.co.id": "Kontan",
+   "republika.co.id": "Republika",
+   "katadata.co.id": "Katadata",
+   "hukumonline.com": "Hukumonline",
+   "investortrust.id": "Investortrust",
+   "wartaekonomi.co.id": "Warta Ekonomi"
+  },
+  "figure_text_by": [
+   {
+    "id": "G-02",
+    "figures": [
+     1,
+     2
+    ],
+    "by": "CNBC Indonesia",
+    "how": "CNBC Indonesia's own sentence, given as background to the speech",
+    "quotes": [
+     "the figures are CNBC's text, given as background to the speech"
+    ]
+   },
+   {
+    "id": "G-03",
+    "figures": [
+     1,
+     2
+    ],
+    "by": "CNBC Indonesia",
+    "how": "CNBC Indonesia's own sentence, paraphrasing him",
+    "quotes": [
+     "nickel US$1.1 bn → US$30 bn (CNBC's paraphrase)"
+    ]
+   },
+   {
+    "id": "G-04",
+    "figures": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "by": "Republika",
+    "how": "reported speech in Republika's report",
+    "quotes": [
+     "Republika's own report, in reported speech."
+    ]
+   },
+   {
+    "id": "G-14",
+    "figures": [
+     1,
+     2,
+     3
+    ],
+    "by": "detikFinance",
+    "how": "a detikFinance sentence, reporting his written statement",
+    "quotes": [
+     "written statement, 12 August 2023; detikFinance",
+     "[detik's words:] \"In 2022 exports of matte and MHP were US$3.8 bn and US$2.1 bn."
+    ]
+   },
+   {
+    "id": "G-39",
+    "figures": [
+     1,
+     2
+    ],
+    "by": "Kontan",
+    "how": "a paraphrase by Kontan, outside quotation marks",
+    "quotes": [
+     "the US$30 bn figure is the reporter's paraphrase, not in quotation marks"
+    ]
+   },
+   {
+    "id": "G-23",
+    "figures": [
+     1,
+     2,
+     3
+    ],
+    "by": "the energy ministry's release",
+    "how": "the energy ministry's release, in its own text",
+    "quotes": [
+     "[Release:] \"The government targets nickel exports of at least US$45 bn in 2026"
+    ]
+   },
+   {
+    "id": "G-18",
+    "figures": [
+     1,
+     2,
+     3
+    ],
+    "by": "the ministry's release",
+    "how": "the ministry's release, in its own text",
+    "quotes": [
+     "the first quote is his; the rest is the release's text."
+    ]
+   },
+   {
+    "id": "G-19",
+    "figures": [
+     1,
+     2
+    ],
+    "by": "the ministry's release",
+    "how": "the ministry's release, in its own text",
+    "quotes": [
+     "[Release:] \"processed nickel exports reached US$9.73 bn in 2025."
+    ]
+   },
+   {
+    "id": "G-16",
+    "figures": [
+     1,
+     2,
+     3
+    ],
+    "by": "the ministry's release",
+    "how": "the ministry's release, in its own text",
+    "quotes": [
+     "the ministry's release text except the last quote (his words)."
+    ]
+   }
+  ],
+  "roles": [
+   {
+    "ids": [
+     "G-12",
+     "G-13",
+     "G-14",
+     "G-15",
+     "G-43"
+    ],
+    "role": "Deputy for Investment and Mining Coordination, Coordinating Ministry for Maritime Affairs and Investment",
+    "quotes": [
+     "- Who: Septian Hario Seto, Deputy for Investment and Mining Coordination, Coordinating Ministry for Maritime Affairs and Investment"
+    ]
+   },
+   {
+    "ids": [
+     "K-19"
+    ],
+    "role": "presidential candidate (before registration with the KPU)",
+    "quotes": [
+     "presidential candidate (before registration with the KPU)"
+    ]
+   },
+   {
+    "ids": [
+     "K-15"
+    ],
+    "role": "presidential candidate (ticket 2)",
+    "quotes": [
+     "- Who: Prabowo Subianto and Gibran Rakabuming Raka (ticket 2)"
+    ]
+   },
+   {
+    "ids": [
+     "K-16"
+    ],
+    "role": "spokesman and deputy chair of the Prabowo–Gibran national campaign team (TKN)",
+    "quotes": [
+     "spokesman and deputy chair of the Prabowo–Gibran national campaign team (TKN)"
+    ]
+   },
+   {
+    "ids": [
+     "K-07"
+    ],
+    "role": "representative of the Anies–Muhaimin team",
+    "quotes": [
+     "representative of the Anies–Muhaimin team"
+    ]
+   },
+   {
+    "ids": [
+     "A-12"
+    ],
+    "role": "deputy head of business climate and global value chain studies, LPEM FEB UI",
+    "quotes": [
+     "deputy head of business climate and global value chain studies, LPEM FEB UI"
+    ]
+   },
+   {
+    "ids": [
+     "G-23"
+    ],
+    "role": "Coordinating Minister for Downstreaming and Energy Transition and Minister of Energy and Mineral Resources, representing the President",
+    "quotes": [
+     "Coordinating Minister for Downstreaming and Energy Transition and Minister of Energy and Mineral Resources"
+    ]
+   }
+  ],
+  "dates": [
+   {
+    "id": "G-05",
+    "date": "about 10 August 2023",
+    "quotes": [
+     "about 10 August 2023, doorstop at Dukuh Atas LRT station"
+    ]
+   }
+  ],
+  "names_out": [
+   {
+    "id": "K-06",
+    "find": "Tesla",
+    "put": "[…]",
+    "english_find": "Tesla's",
+    "english_put": "[a carmaker's]",
+    "note_on_page": "The bracket stands for a carmaker's name. This page names a company only where the company itself or an official body is the source.",
+    "quotes": [
+     "Saat ini 100% mobil listrik baru Tesla di Tiongkok menggunakan baterai LFP"
+    ]
+   }
+  ],
+  "two_versions": [
+   {
+    "id": "K-04",
+    "say": "The two reports give his first sentence differently: Katadata has \"Tambang yang ilegal saja\" (\"illegal mines alone\") and Hukumonline has \"Tambang yang legal saja\" (\"even legal mines\"). Both are shown, each with its outlet.",
+    "quotes": [
+     "report his first sentence differently: \"Tambang yang ilegal saja\" against \"Tambang yang legal saja\""
+    ]
+   }
+  ],
+  "in_words": [
+   {
+    "id": "P-05",
+    "say": "IWIP's home page shows two counters, drawn by the page's script: «Nilai investasi yang telah direalisasi» (investment realised), USD 20,000,000,000; and «Penyerapan tenaga kerja» (jobs), 91,000 +.",
+    "english": "",
+    "quotes": [
+     "the counters are drawn by script; values are read from the page source",
+     "«Nilai investasi yang telah direalisasi» «data-to-value=\"20000000000\"» «Penyerapan tenaga kerja» «data-to-value=\"91000\"»"
+    ]
+   }
+  ],
+  "not_tested": []
+ }
 }

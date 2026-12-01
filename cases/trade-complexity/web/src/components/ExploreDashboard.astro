@@ -16,17 +16,22 @@ import CM from "../data/revamp/claims.json";
 import MT from "../data/revamp/meta.json";
 import { f, int, pct } from "../lib/fmt-page.js";
 import { said } from "../lib/asof.js";
+import { figSaid, whoSaid, matchedSaid } from "../lib/claim-fmt.js";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const Y = (KP as any).year;
 const S: any = (NK as any).series, MG: any = (FU as any).migas, F2b: any = (FU as any).tr2b;
-const CLAIMS: any[] = (CM as any).available ? ((CM as any).claims ?? []).filter((c: any) => c.fig?.usd != null && c.year && (c.counts ?? []).some((k: any) => k.value_usd != null)) : [];
+// the figures for nickel exports that name one year and have a count beside them; a floor ("more than") stays a floor
+const CLAIMS: any[] = (CM as any).available ? ((CM as any).claims ?? []).flatMap((c: any) => c.figures
+  .filter((g: any) => g.kind === "nickel" && g.usd != null && g.year && (g.counts ?? []).some((k: any) => k.value_usd != null)).map((g: any) => ({ c, g }))) : [];
+const isFloor = (g: any) => g.qualifier === "more than" || g.qualifier === "at least";
 const D = {
   base: BASE, year: Y,
   flows: { groups: (FL as any).groups, exports: (FL as any).exports, imports: (FL as any).imports },
   chain: { groups: S.groups.filter((g: any) => g.k !== "other"), months: S.months, monthly: S.monthly },
   bill: F2b.years,
-  claims: CLAIMS.map((c: any) => ({ id: `${c.id}-${c.n}`, who: c.who, role: c.role, date: c.date, quote: c.fig.text, year: c.year, outcome: c.outcome, reason: c.reason, counts: c.counts, usd: c.fig.usd })),
+  claims: CLAIMS.map(({ c, g }: any) => ({ id: `${c.slug}-${g.n}`, who: whoSaid(c, g), role: c.role, date: c.date, quote: g.text, year: g.year, outcome: g.outcome, reason: g.reason, counts: g.counts,
+    usd: g.usd, floor: isFloor(g), said: figSaid(g), scored: g.group === "scored", matched: matchedSaid(g) })),
 };
 const JSON_ISLAND = JSON.stringify(D).replace(/</g, "\\u003c");
 const bnM = (v: number, d = 1) => `US$${f(v / 1e3, d)} bn`;
@@ -133,8 +138,8 @@ const SP: any = (NX as any).space;
 
   {CLAIMS.length > 0 && <section class="xd-tool" aria-labelledby="claimtool" data-tool="claims">
     <h3 class="xd-h" id="claimtool">A claim and its record</h3>
-    <p class="xd-deck">Choose a claim about nickel exports. The bars set the claim's figure beside the record's counts for the same year.</p>
-    <div class="xd-controls"><div class="xd-seg" style="flex:1 1 20rem"><label for="xd-claim-sel">Claim</label><select id="xd-claim-sel" data-sel>{D.claims.map((c: any) => <option value={c.id}>{c.who}, {c.date}: US${f(c.usd / 1e9, 1)} billion for {c.year}</option>)}</select></div></div>
+    <p class="xd-deck">Choose a claim about nickel exports. The bars set the claim's figure beside the record's counts for the same year. A claim that gives a floor ("more than") has no bar of its own.</p>
+    <div class="xd-controls"><div class="xd-seg" style="flex:1 1 20rem"><label for="xd-claim-sel">Claim</label><select id="xd-claim-sel" data-sel>{D.claims.map((c: any) => <option value={c.id}>{c.who}, {c.date}: {c.said}{c.floor || !c.scored ? (c.floor ? " (a floor" : " (") + (c.scored ? ")" : ((c.outcome ?? "").includes("estimate") ? (c.floor ? "; an estimate, not scored)" : "an estimate, not scored)") : (c.floor ? ", not scored)" : "not scored)"))) : ""}</option>)}</select></div></div>
     <p class="xd-lead" data-lead aria-live="polite"></p>
     <div class="xd-chart" data-chart></div>
     <p class="xd-src">Source: each claim as quoted in "The claims, beside the records" above; the counts are BPS's export records (FOB), summed for the year and products named.</p>

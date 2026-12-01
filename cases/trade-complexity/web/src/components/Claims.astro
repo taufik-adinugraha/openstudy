@@ -1,99 +1,129 @@
 ---
 // "The claims, beside the records": what the government, the tickets of the 2024 election, critics and analysts,
-// international bodies and companies have said about hilirisasi, each as quoted, with who said it, their role and
-// the date, and beside it the record's figures for the same year and products. An outcome word appears only where
-// the plan allows one ("matches the records", within 5% of a count for the same year); otherwise the figures stand
-// beside the claim with no verdict word. A figure that could not be scored is shown with the reason. Every side is
-// treated the same way and no finding carries a party label: the record this component reads holds no grouping by
-// side, and the claims are ordered by date within what they are about.
-// D is data/revamp/claims.json (the claims record, one entry per figure); nothing here is typed.
-import { f, int } from "../lib/fmt-page.js";
+// international bodies and companies have said about hilirisasi. The chapter opens with one table of the nickel-export
+// figures the rule could score, each row opening for the figure's own words and the record's counts; an outcome word
+// appears only where the plan allows one ("matches the records", within 5% of a count for the same year), and otherwise
+// the figures stand beside the claim with no verdict word. Everything else is folded: the figures that could not be
+// scored, with the reason; the claims on a subject a check covers; and the claims no check covers, by subject. Each
+// claim is shown once, with every quoted piece, and a sentence written by an outlet or a release is marked as theirs.
+// Every side is treated the same way and no finding carries a party label: the record this component reads holds no
+// grouping by side.
+// D is data/revamp/claims.json (the claims record, one entry per claim with its figures); B and J are the records of
+// the two checks whose results are set beside some claims. Nothing here is typed.
+import { f, int, word, Word, cap } from "../lib/fmt-page.js";
 import { lines, both } from "../lib/story-charts.js";
-interface Props { D: any }
-const { D } = Astro.props;
-const ALL: any[] = D?.available ? (D.claims ?? []) : [];
+import * as CL from "../lib/claims.js";
+import { figSaid, countShort, countSaid, whoParts, byDate, matchedSaid, matchedShort, ratioShort, MATCH } from "../lib/claim-fmt.js";
+import ClaimCard from "./ClaimCard.astro";
+interface Props { D: any; B?: any; J?: any }
+const { D, B, J } = Astro.props;
+const ALL: any[] = D?.available ? [...(D.claims ?? [])].sort(byDate) : [];
+const N = D?.n ?? {};
+const FIGS = ALL.flatMap((c) => c.figures.map((g: any) => ({ c, g })));
+const SCORED = FIGS.filter((x) => x.g.group === "scored"), UNSCORED = FIGS.filter((x) => x.g.group === "unscored");
+const NICKEL = ALL.filter((c) => c.group === "nickel"), CHECKED = ALL.filter((c) => c.group === "checked"), REST = ALL.filter((c) => c.group === "rest");
+const THEMES = (D?.themes ?? []).map((t: string) => ({ t, cs: REST.filter((c) => c.theme === t) })).filter((x: any) => x.cs.length);
 const bn = (v: number, d = 1) => `US$${f(v / 1e9, d)} billion`;
-const MATCH = "matches the records";
-const t = (s: string) => { const m = String(s ?? "").match(/(\d{1,2})? ?([A-Z][a-z]+) (\d{4})/); return m ? Date.parse(`${m[1] ?? 1} ${m[2]} ${m[3]}`) || 0 : 0; };
-const byDate = (a: any, b: any) => t(a.date) - t(b.date);
-const NICKEL = ALL.filter((c) => c.kind === "nickel export value").sort(byDate);
-const SCORED = NICKEL.filter((c) => c.outcome === MATCH || c.outcome === "beside the records");
-const UNSCORED = NICKEL.filter((c) => !SCORED.includes(c));
-const CHECKED = ALL.filter((c) => c.kind !== "nickel export value" && c.check).sort(byDate);
-const REST = ALL.filter((c) => c.kind !== "nickel export value" && !c.check).sort(byDate);
-const N_MATCH = SCORED.filter((c) => c.outcome === MATCH).length;
-const N_CLAIMS = new Set(ALL.map((c) => c.id)).size;
-const who = (c: any) => `${c.who}${c.role ? `, ${c.role}` : ""}`;
-const figSaid = (c: any) => (c.fig?.usd != null ? bn(c.fig.usd) : c.fig?.unit === "times" ? `${f(c.fig.value, 1)} times` : "");
+const RY = B?.years ?? [], SHORT = RY.filter((y: number) => B.R[y] < CL.MARKS.r_ladder);
+// the study's own check, in the plan's wording, set beside a claim on the same subject; it does not test the claim's figure
+const CHECK_SAID: Record<string, string> = {
+  ...(J?.rise != null ? { "TR-7b": `This study's check on the same subject: ${CL.say7b(J)} The survey counts whole provinces, not one park or one company.` } : {}),
+  ...(B?.R ? { "TR-4b": `This study's check on the same subject: ${CL.say4b(B, RY, SHORT)} ${CL.caveat4b(B)} The check takes imported inputs off first, which these price ratios do not.` } : {}),
+};
 const S = D?.series;
-const YS: number[] = (S?.years ?? []).filter((y: number) => S.chain[y] != null);
+const YS: number[] = S?.chain && S?.chain72 ? (S.years ?? []).filter((y: number) => S.chain[y] != null) : [];
+const CHAIN_SAY = S?.chain_has_ore ? "the nickel chain with nickel ore" : "the nickel chain";
 const seriesW = YS.length ? both((a: any, o: any) => lines({ ...o, x0: YS[0], x1: YS[YS.length - 1], y0: 0, yfmt: (v: number) => f(v, 0), ylab: "US$ billion",
   series: [{ cls: "k-mute", pts: YS.map((y) => ({ x: y, y: S.chain72[y] / 1e9 })), end: o.narrow ? "" : "with all steel" }, { cls: "k-2", w: 2.6, pts: YS.map((y) => ({ x: y, y: S.chain[y] / 1e9 })), end: o.narrow ? "" : "nickel chain" }],
   tips: YS.map((y) => ({ x: y, text: `${y}\nThe nickel chain: ${bn(S.chain[y])}\nWith all iron and steel: ${bn(S.chain72[y])}` })),
   aria: "Indonesia's exports of the nickel chain, and of the nickel chain with all iron and steel, each year, US$ billion" }), null, {}, {}) : "";
+const counted = (g: any) => g.counts.filter((k: any) => k.value_usd != null);
 ---
 {!D?.available && <p>This part sets what has been said about hilirisasi beside the same records: each claim as quoted, with who said it, their role and the date, and the record's figure for the same year and products. The comparison is being prepared, and this part will show it when it is done.</p>}
 {D?.available && <Fragment>
-  <p class="result"><b>Of {int(SCORED.length)} figures for nickel exports that name a year, {int(N_MATCH)} match the records.</b> The other {int(SCORED.length - N_MATCH)} are shown with the record's figures beside them and no verdict word. A figure "matches the records" when it is within 5% of a count of BPS's export records for the same year.</p>
-  <p>The study collected {int(N_CLAIMS)} claims about hilirisasi from the government, the three tickets of the 2024 election, critics and analysts, international bodies and companies, each checked word for word against a saved copy of its source. They are treated alike: the same counts, the same 5% rule, and no label by side.
-    Where a claim names its products, those products are counted. Where it names none, two counts are given, because "nickel exports" is used both ways: the nickel chain as this study defines it, and the nickel chain with all iron and steel.</p>
+  <p class="result"><b>Of the {int(N.scored + N.unscored)} figures for nickel exports, {int(N.scored)} could be scored by the rule, and {int(N.match)} of those match the records.</b> The other {int(N.scored - N.match)} are shown with the record's figures beside them and no verdict word. A figure "matches the records" when it is within 5% of a count of BPS's export records for the same year.</p>
+  <p>The study collected {int(N.claims)} claims about hilirisasi from the government, the three tickets of the 2024 election, critics and analysts, international bodies and companies, each checked word for word against a saved copy of its source. Some claims give more than one figure, so the {int(N.claims)} claims make {int(N.entries)} entries:
+    {" "}{int(N.scored + N.unscored)} figures for nickel exports{N.checked > 0 ? `, ${int(N.checked)} on a subject one of this study's checks covers,` : ""} and {int(N.rest)} others. They are treated alike: the same counts, the same 5% rule, and no label by side.
+    Where a claim names its products, those products are counted. {D.amended
+      ? `Where it names none, it is set against each count that "nickel exports" is used for: ${CHAIN_SAY}, the same with all iron and steel, and three of BPS's own totals (all iron and steel, all nickel and nickel articles, and the products the IMF counts). Every match names the count it matched and what that count holds, the same way for every speaker. A figure for a span of years is set against the average of those years. A floor ("more than") matches when a count is above it, and is always shown as a floor. A figure given before its year had ended is an estimate, shown and not scored.`
+      : `Where it names none, two counts are given, because "nickel exports" is used both ways: the nickel chain as this study defines it, and the nickel chain with all iron and steel.`}
+    Where the sentence that holds a figure was written by a news outlet or by a ministry's release, the entry says so.</p>
   {seriesW && <figure class="pfig viz">
     <figcaption><span class="ptitle">Two counts of "nickel exports": {bn(S.chain[YS[YS.length - 1]])} and {bn(S.chain72[YS[YS.length - 1]])} in {YS[YS.length - 1]}</span>
-      <span class="pdeck">Exports of the nickel chain (ferronickel and nickel pig iron, stainless steel, matte, MHP, nickel metal and nickel sulphate), and of the nickel chain with all iron and steel, each year.</span></figcaption>
-    <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>the nickel chain</li><li><i class="k-ln k-mute"></i>with all iron and steel</li></ul>
+      <span class="pdeck">Exports of {CHAIN_SAY} (ferronickel and nickel pig iron, stainless steel, matte, MHP, nickel metal and nickel sulphate{S.chain_has_ore ? ", and the ore" : ""}), and of the same with all iron and steel, each year.</span></figcaption>
+    <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>{CHAIN_SAY}</li><li><i class="k-ln k-mute"></i>with all iron and steel</li></ul>
     <div class="chartbox"><Fragment set:html={seriesW} /></div>
-    <p class="psrc">Source: BPS, exports by HS code (FOB): annual books to 2022, monthly records from 2023. Records for 2014 and earlier could not be read. Our arithmetic.</p>
+    <p class="psrc">Source: BPS, exports by HS code (FOB): annual books to 2022, monthly records from 2023. The series starts in {YS[0]}, the first year read from the books. Our arithmetic.</p>
   </figure>}
-  <ol class="claims">
-    {SCORED.map((c) => <li class="claim" id={`claim-${c.id}-${c.n}`}>
-      <p class="cl-who"><b>{c.who}</b>{c.role && <span>, {c.role}</span>} · {c.date}</p>
-      <blockquote lang="id">«{c.fig.text}»</blockquote>
-      <p class="cl-fig">The figure: {figSaid(c)}{c.year ? ` for ${c.year}` : ""}{c.products ? `; products as named: ${c.products}` : ""}. {c.urls[0] && <a class="cite" href={c.urls[0]}>source</a>}</p>
-      <div class="cl-rec">
-        <p class="cl-k">The record{c.outcome === MATCH && <span class="pill agree"><span class="ic" aria-hidden="true">✓</span>matches the records</span>}</p>
-        {c.ratio ? <ul>{c.ratio.recomputed.map((k: any) => <li><b>{k.value != null ? `${f(k.value, 1)} times` : "no count"}</b> {k.name}, {c.ratio.start_year} to {c.ratio.end_year}</li>)}</ul>
-          : <ul>{c.counts.map((k: any) => <li><b>{k.value_usd != null ? bn(k.value_usd, 2) : "no count"}</b> {k.name}{k.year ? `, ${k.year}` : ""}</li>)}</ul>}
-        {c.reason && <p class="small">{c.reason}</p>}
-        {c.not_reproduced && <p class="small">A part of this claim cannot be reproduced from the records: {typeof c.not_reproduced === "string" ? c.not_reproduced : (c.not_reproduced.text ?? c.not_reproduced.reason ?? "")}</p>}
+
+  <h3 id="claims-scored">The {int(N.scored)} figures the rule could score</h3>
+  <p class="small">In order of date. A row opens for the figure's own words and the reason.</p>
+  <div class="ctab">
+    <p class="ctab-h" aria-hidden="true"><span>Who and when</span><span>The figure</span><span>BPS's count for that year</span><span>Outcome</span></p>
+    {SCORED.map(({ c, g }) => <details class="crow">
+      <summary>
+        <span class="c-who"><b>{whoParts(c, g).b}</b>{whoParts(c, g).rest} · {c.date}</span>
+        <span class="c-fig"><i class="c-lab">The figure </i>{figSaid(g)}</span>
+        <span class="c-rec"><i class="c-lab">BPS's count </i>{g.ratio ? ratioShort(g) : g.matched_by ? matchedShort(g)
+          : counted(g).length > 2 ? `none of BPS's ${word(counted(g).length)} counts is within 5%` : counted(g).map((k: any) => countShort(k)).join("; ")}</span>
+        <span class="c-out">{g.outcome === MATCH ? <span class="pill agree"><span class="ic" aria-hidden="true">✓</span>matches the records</span> : <span class="c-none">no verdict word</span>}</span>
+      </summary>
+      <div class="crow-in">
+        <blockquote lang={c.english ? "id" : "en"}>«{g.text}»</blockquote>
+        {g.how && <p class="small">{cap(g.how)}.</p>}
+        {c.role && <p class="small">{c.who}: {c.role}.</p>}
+        {g.products && <p class="small">Products as the claim names them: {g.products}.</p>}
+        {g.reason ? <p class="small">{g.reason}</p> : g.matched_by && <p class="small">{matchedSaid(g)}</p>}
+        {g.ratio && g.ratio.recomputed.some((k: any) => k.value != null) && <ul>{g.ratio.recomputed.filter((k: any) => k.value != null).map((k: any) => <li><b>{f(k.value, 1)} times</b> {k.name}, {g.ratio.start_year} to {g.ratio.end_year}</li>)}</ul>}
+        {!g.ratio && counted(g).length > 1 && <ul>{counted(g).map((k: any) => <li set:html={countSaid(k)} />)}</ul>}
+        {g.not_reproduced && <p class="small">One part of this claim cannot be made again from the records: «{g.not_reproduced}».</p>}
+        <p class="small"><a class="cl-jump" href={`#${c.slug}`}>The whole claim, with every quoted piece</a>{c.urls[0] && <> · <a class="cite" href={c.urls[0]}>source</a></>}</p>
       </div>
-      <details class="data"><summary>The full quote</summary>{c.quotes.map((q: string) => <p lang="id">{q}</p>)}{c.english && <p class="small">In English (our translation): {c.english}</p>}</details>
-    </li>)}
-  </ol>
+    </details>)}
+  </div>
+
   {UNSCORED.length > 0 && <details class="data claims-rest"><summary>Show the {int(UNSCORED.length)} figures for nickel exports that were not scored, each with the reason</summary>
-    <ol class="claims">
-      {UNSCORED.map((c) => <li class="claim">
-        <p class="cl-who"><b>{c.who}</b>{c.role && <span>, {c.role}</span>} · {c.date}</p>
-        <blockquote lang="id">«{c.fig?.text}»</blockquote>
-        <div class="cl-rec"><p class="cl-k">Not scored</p><p class="small">{c.undecided ?? c.reason}</p>
-          {c.counts.some((k: any) => k.value_usd != null) && <ul>{c.counts.filter((k: any) => k.value_usd != null).map((k: any) => <li><b>{bn(k.value_usd, 2)}</b> {k.name}{k.year ? `, ${k.year}` : ""}</li>)}</ul>}</div>
-      </li>)}
-    </ol>
+    <div class="ctab three">
+      <p class="ctab-h" aria-hidden="true"><span>Who and when</span><span>The figure</span><span>Why it is not scored</span></p>
+      {UNSCORED.map(({ c, g }) => <details class="crow">
+        <summary>
+          <span class="c-who"><b>{whoParts(c, g).b}</b>{whoParts(c, g).rest} · {c.date}</span>
+          <span class="c-fig"><i class="c-lab">The figure </i>{figSaid(g)}</span>
+          <span class="c-rec">{g.reason}</span>
+        </summary>
+        <div class="crow-in">
+          <blockquote lang={c.english ? "id" : "en"}>«{g.text}»</blockquote>
+          {counted(g).length > 0 && <ul>{counted(g).map((k: any) => <li set:html={countSaid(k)} />)}</ul>}
+          <p class="small"><a class="cl-jump" href={`#${c.slug}`}>The whole claim, with every quoted piece</a>{c.urls[0] && <> · <a class="cite" href={c.urls[0]}>source</a></>}</p>
+        </div>
+      </details>)}
+    </div>
   </details>}
+  <details class="data claims-rest"><summary>Show the {int(NICKEL.length)} claims these figures come from, each with every quoted piece</summary>
+    <ol class="claims">{NICKEL.map((c) => <ClaimCard c={c} checkSaid={CHECK_SAID} />)}</ol>
+  </details>
 
   {CHECKED.length > 0 && <Fragment>
-    <h3>Claims that a check covers</h3>
-    <p>These {int(CHECKED.length)} are about jobs or about the value left after imported inputs, two subjects on which this study has a check. The check's own outcome is the judgement; no verdict word is added.</p>
-    <ol class="claims">
-      {CHECKED.map((c) => <li class="claim" id={`claim-${c.id}`}>
-        <p class="cl-who"><b>{c.who}</b>{c.role && <span>, {c.role}</span>} · {c.date}</p>
-        {c.quotes.slice(0, 1).map((q: string) => <blockquote lang="id">{q}</blockquote>)}
-        {c.english && <p class="cl-fig">In English (our translation): {c.english} {c.urls[0] && <a class="cite" href={c.urls[0]}>source</a>}</p>}
-        <div class="cl-rec"><p class="cl-k">The record</p>{c.reason && <p class="small">{c.reason}</p>}</div>
-      </li>)}
-    </ol>
+    <h3 id="claims-checked">Claims on a subject a check covers</h3>
+    <p>{Word(CHECKED.length)} more claims{N.checked > CHECKED.length ? `, and ${word(N.checked - CHECKED.length)} figure in a release listed above,` : ""} are about jobs or about the value left after imported inputs, two subjects on which this study has a check. The check's result is set beside each claim. It does not test the claim's own figure, and no verdict word is added.</p>
+    <details class="data claims-rest"><summary>Show the {int(CHECKED.length)} claims</summary>
+      <ol class="claims">{CHECKED.map((c) => <ClaimCard c={c} checkSaid={CHECK_SAID} />)}</ol>
+    </details>
   </Fragment>}
 
   {REST.length > 0 && <Fragment>
-    <h3>Claims this study did not test</h3>
-    <p>The other {int(REST.length)} entries are about value added, taxes, investment, the environment and other subjects that no check here covers, or state no figure. They are shown as said, with the reason, and with no judgement.</p>
-    <details class="data claims-rest"><summary>Show the {int(REST.length)} entries</summary>
-      <ol class="claims">
-        {REST.map((c) => <li class="claim">
-          <p class="cl-who"><b>{c.who}</b>{c.role && <span>, {c.role}</span>} · {c.date}</p>
-          {c.quotes.slice(0, 1).map((q: string) => <blockquote lang="id">{q}</blockquote>)}
-          <div class="cl-rec"><p class="cl-k">Not tested</p><p class="small">{c.reason} {c.urls[0] && <a class="cite" href={c.urls[0]}>source</a>}</p></div>
-        </li>)}
-      </ol>
-    </details>
+    <h3 id="claims-rest">Claims this study did not test</h3>
+    <p>The other {int(REST.length)} claims are about value added, taxes, investment, the environment and other subjects that no check here covers, or state no figure. They are shown as said, with the reason, with the record beside them where the study holds one, and with no judgement. They are sorted by subject, then by date.</p>
+    {THEMES.map((x: any) => <details class="data claims-rest"><summary>{`${x.t}: show the ${int(x.cs.length)} ${x.cs.length === 1 ? "claim" : "claims"}`}</summary>
+      <ol class="claims">{x.cs.map((c: any) => <ClaimCard c={c} checkSaid={CHECK_SAID} />)}</ol>
+    </details>)}
   </Fragment>}
+  <script is:inline>
+    // a link to a claim's own entry opens the folds around it first
+    (() => {
+      const show = (id) => { const el = id && document.getElementById(id); if (!el) return; for (let p = el.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true; el.scrollIntoView({ block: "start" }); };
+      document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a.cl-jump"); if (a) { e.preventDefault(); show(a.getAttribute("href").slice(1)); history.replaceState(null, "", a.getAttribute("href")); } });
+      if (/^#claim-\d+$/.test(location.hash)) show(location.hash.slice(1));
+    })();
+  </script>
 </Fragment>}

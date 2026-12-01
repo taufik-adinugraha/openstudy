@@ -199,10 +199,10 @@ function initClaims(el) {
   const paint = frame(el.querySelector("[data-chart]"), (W, narrow) => hbars(W, narrow, rows, aria, (v) => f(v, 1)));
   const update = () => {
     const c = C.find((x) => x.id === sel.value) ?? C[0];
-    const fig = c.usd;
+    const fig = c.floor ? null : c.usd;   // a floor is not one figure: no bar is drawn for it
     rows = [...(fig != null ? [{ label: "The claim's figure", v: fig / 1e9, cls: "k-mute", lab: f(fig / 1e9, 1) }] : []), ...c.counts.filter((k) => k.value_usd != null).map((k) => ({ label: cap(k.name), v: k.value_usd / 1e9, cls: "k-1", lab: f(k.value_usd / 1e9, 1), tip: `${cap(k.name)}${k.year ? `, ${k.year}` : ""}\n${bn(k.value_usd, 2)}` }))];
     aria = `The claim's figure beside the record's counts, US$ billion.`;
-    say(lead, [`${c.who}${c.role ? `, ${c.role}` : ""}, ${c.date}: «${c.quote}» `, c.outcome === "matches the records" ? ["Matches the records. "] : "", c.reason ?? ""]);
+    say(lead, [`${c.who}${c.role ? `, ${c.role}` : ""}, ${c.date}: «${c.quote}» `, c.floor ? `The claim gives a floor, ${c.said}, not one figure. ` : "", c.outcome === "matches the records" ? ["Matches the records. "] : "", c.reason ?? c.matched ?? ""]);
     paint();
   };
   sel.addEventListener("change", update);

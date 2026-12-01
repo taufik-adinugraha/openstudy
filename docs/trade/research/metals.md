@@ -1378,3 +1378,19 @@ Saved copies are under `/tmp/session/0591c8db-cb22-4ce4-bd33-5932bdb3cd5e/scratc
 | 108 | Keppres 1/2025 task force | Kontan, 10 Jan 2025 | https://industri.kontan.co.id/news/bahlil-ditunjuk-jadi-ketua-satgas-hilirisasi-dan-ketahanan-energi-ini-tugasnya | roadmap/kontan_satgas_keppres1_2025.html | Chair |
 | 109 | 18 projects to Danantara | ESDM, 22 Jul 2025 | https://www.esdm.go.id/id/media-center/arsip-berita/satgas-percepatan-hilirisasi-serahkan-dokumen-pra-studi-kelayakan-proyek-prioritas-hilirisasi-energi | roadmap/esdm_satgas_18_proyek_2025.html | Projects |
 | 110 | Danantara's first groundbreakings | Investortrust, 6 Feb 2026 | https://investortrust.id/business/93856/danantara-resmikan-groundbreaking-proyek-hilirisasi-fase-pertama-nilainya-us-7-miliar | roadmap/investortrust_danantara_fase1_2026.html | US$7 bn, 30% of investment |
+
+## Added 1 December 2026, after the page review: what ESDM's ore count covers
+
+Read from the saved reports with `pdftotext -layout` (no new download). The page's caveat on the ore count behind TR-4b quotes these.
+
+- ESDM, Laporan Kinerja Ditjen Minerba 2025, table of the ratio of minerals processed at home. URL: https://www.esdm.go.id/assets/media/content/content-laporan-kinerja-ditjen-mineral-dan-batubara-tahun-2025.pdf
+  - Saved: `cases/trade-complexity/data/revamp/raw/small/lakin/lakin_2025.pdf`
+  - Quote [saved]: «Nikel 313,67 Juta Ton/ 313,67 Juta Ton» (ore processed over ore produced: the same tonnage).
+  - Quote [saved]: «**Data angka produksi material yang diolah dalam negeri berasal dari Smelter yang terintegrasi IUP/IUPK»
+  - English (ours): "The figures for material processed at home come from smelters integrated with a mining licence (IUP/IUPK)."
+- ESDM, Laporan Kinerja Ditjen Minerba 2023, page 57. URL: https://www.esdm.go.id/assets/media/content/content-laporan-kinerja-direktorat-jenderal-mineral-dan-batubara-tahun-2023.pdf
+  - Saved: `cases/trade-complexity/data/revamp/raw/small/lakin/lakin_2023.pdf`
+  - Quote [saved]: «Nikel yang ditambang sebesar 175,600 Juta Ton dan yang telah diproses di dalam negeri sebesar 175,600 Juta Ton»
+  - Quote [saved]: «hampir 80% smelter nikel tidak terintegrasi»
+  - English (ours): "Nickel mined was 175.600 million tonnes and nickel processed at home 175.600 million tonnes." "Almost 80% of nickel smelters are not integrated [with a mine]."
+- Not confirmed: whether the 2023, 2024 and 2025 figures count the same set of smelters. The 2024 report's saved copy is not on the laptop.

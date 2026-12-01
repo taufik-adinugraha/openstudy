@@ -56,7 +56,7 @@ const mt = (t, d = 2) => `${f(t / 1e6, d)} million tonnes`;
 const thou = (v) => `${int(v / 1e3)} thousand`;
 const FACT = (id) => CX.facts?.[id] ?? null;
 const FACT_BI = () => FACT("bi_wp"), FACT_KEM = () => FACT("kementan_idr");
-const cite = (x) => (x ? (x.url ? `<a class="cite" href="${esc(x.url)}">${esc(x.source)}</a>` : `<span class="cite">${esc(x.source)}</span>`) : "");
+const cite = (x) => (x && x.source ? (x.url ? `<a class="cite" href="${esc(x.url)}">${esc(x.source)}</a>` : `<span class="cite">${esc(x.source)}</span>`) : "");
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -82,6 +82,10 @@ const topW = (rows, cls, aria) => (rows.length ? both((a, o) => hbars(rows.map((
 const xTopW = topW(XTOP, "k-2", `Indonesia's six largest export chapters in ${Y}, US$ billion`);
 const mTopW = topW(MTOP, "k-1", `Indonesia's six largest import chapters in ${Y}, US$ billion`);
 const SOLD3 = join(XTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)})`)), BOUGHT3 = join(MTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)})`));
+const top3 = (rows) => rows.slice(0, 3).reduce((t, r) => t + r.share, 0);
+const SOLD3_SUM = top3(XTOP), BOUGHT3_SUM = top3(MTOP);
+// chapter 27 both ways, to set BPS's oil and gas beside it (filled in below, once the oil and gas table is read)
+const FUEL_CH = (flow) => EX[flow]?.[Y]?.ch?.["27"]?.[0] ?? null;
 
 // ── the stages (TR-1a), the two records (TR-1b, TR-1c), China (TR-M1) ─────────────────────────────────────────────
 const A1 = BK.tr1a ?? {}, B1 = BK.tr1b ?? {}, C1 = BK.tr1c ?? {}, M1 = BK.trm1 ?? {};
@@ -111,7 +115,7 @@ const RY = N4b.years ?? [];
 const MARK_R = CL.MARKS.r_ladder, MARK_BATT = CL.MARKS.battery_share;
 const rW = RY.length ? both((a, o) => columns(RY.map((y) => ({ label: String(y), v: N4b.R[y], cls: N4b.R[y] >= MARK_R ? "k-1" : "k-2",
     tip: `${y}\nNickel-chain exports: ${bn(N4b.X[y])}\nImported inputs: ${bn(N4b.M[y])}\nOre processed at home: ${f(N4b.O[y], 1)} million tonnes\nRatio: ${f(N4b.R[y], 2)}` })),
-  { ...o, H: 240, y1: 4.5, yfmt: (v) => f(v, 0), refs: [{ y: MARK_R, label: `the ministry's smallest multiple, ${f(MARK_R, 1)}` }, { y: 1, label: "the ore's own value" }],
+  { ...o, H: 240, y1: 4.5, yfmt: (v) => f(v, 0), refs: [{ y: MARK_R, label: `the plan's mark, ${f(MARK_R, 1)} times` }, { y: 1, label: "the ore's own value" }],
     aria: "Nickel-chain exports less imported inputs, as a multiple of what the same ore would have fetched raw, each year" }), null, {}, {}) : "";
 const INPUTS = Object.entries(N4b.inputs ?? {}).map(([k, v]) => ({ k, v })).sort((a, b) => b.v[RY[RY.length - 1]] - a.v[RY[RY.length - 1]]);
 const inputsW = INPUTS.length ? both((a, o) => hbars(INPUTS.map((r) => ({ label: cap(r.k), v: r.v[RY[RY.length - 1]] / 1e9, cls: "k-mute", lab: f(r.v[RY[RY.length - 1]] / 1e9, 2),
@@ -128,6 +132,8 @@ const jobsW = PROV.length ? both((a, o) => dumbbell(PROV.map((p) => ({ label: PR
 const DEST = NS.destinations_2025 ?? {};
 const chinaOf = (g) => { const d = DEST[g]; const c = d?.partners?.find(([n]) => n === "China"); return d && c ? (100 * c[1]) / d.total : null; };
 const SHORT_YEARS = RY.filter((y) => N4b.R[y] < MARK_R);
+const OC = N4b.ore_count ?? null, RL = RY[RY.length - 1], RPREV = RY[RY.length - 2];
+const OIMP = NS.ore_imports ?? {};
 const R_MIN = RY.length ? Math.min(...RY.map((y) => N4b.R[y])) : null, R_MAX = RY.length ? Math.max(...RY.map((y) => N4b.R[y])) : null;
 
 // ── palm oil (TR-3a) ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -156,12 +162,16 @@ const COUNTED = (F2a.years ?? []).filter((r) => r.counts).map((r) => r.year), NO
 const blendW = F2a.years ? both((a, o) => hstack(F2a.years.map((r) => ({ label: String(r.year), parts: { fall: Math.max(0, r.gasoil_fall), need: Math.max(0, r.biodiesel_rise / 2 - Math.max(0, r.gasoil_fall)) },
     lab: r.counts ? "counts" : "does not", tip: `${r.year}\nDiesel imports fell by ${f(r.gasoil_fall, 2)} million kL\nBiodiesel use rose by ${f(r.biodiesel_rise, 2)} million kL\nHalf the rise: ${f(r.biodiesel_rise / 2, 2)}` })),
   [{ key: "fall", cls: "k-1", ink: "light" }, { key: "need", cls: "k-mute" }], { ...o, lw: o.narrow ? 52 : 70, r: o.narrow ? 70 : 84, fmt: (v) => f(v, 1), unit: "million kL", aria: "In each year the blend rose: the fall in diesel imports, against half the rise in biodiesel use" }), null, {}, {}) : "";
+const LAST_SURPLUS = MGY.filter((y) => MG[y].x - MG[y].m >= 0).pop();
+const FUELS = MG[Y] && FUEL_CH("X") && FUEL_CH("M") && MG[Y].x * 1e6 < FUEL_CH("X") && MG[Y].m * 1e6 < FUEL_CH("M") ? { x: FUEL_CH("X"), m: FUEL_CH("M") } : null;
 const SAVED = (FM2.claims ?? []).filter((x) => x.unit === "US$ bn").sort((a, b) => +b.year - +a.year)[0] ?? null;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DM = F2c.diesel?.months ?? [];
 const DIESEL_MONTHS = DM.length ? `${MONTHS[DM[0][1] - 1]} to ${MONTHS[DM[DM.length - 1][1] - 1]} ${DM[0][0]}` : "";
 const stmt = (s) => { const m = String(s ?? "").match(/^«(.*?)»\s*\((.*)\)$/); return m ? { q: m[1], who: m[2] } : { q: s, who: "" }; };
-const ST_D = stmt(F2c.statements?.diesel), ST_R = stmt(F2c.statements?.rice);
+const ST_D = stmt(F2c.statements?.diesel);
+// the diesel statement's own published text, where the claims record holds the same words with their source
+const ST_D_URL = (CM.claims ?? []).find((c) => c.quotes?.some((q) => ST_D.q && q.text.includes(ST_D.q)))?.urls?.[0] ?? null;
 
 // ── food (TR-M4, TR-6a) ───────────────────────────────────────────────────────────────────────────────────────────
 const RICE = FD.trm4?.rice_tonnes ?? {}, RICEY = Object.keys(RICE).map(Number).sort((a, b) => a - b);
@@ -212,7 +222,7 @@ const FUEL_PEAK = WDI.reduce((a, r) => (r.x.fuel > a.x.fuel ? r : a), WDI[0] ?? 
 const MANUF_PEAK = WDI.reduce((a, r) => (r.x.manuf > a.x.manuf ? r : a), WDI[0] ?? { x: {} });
 const ERAS = HS.eras ?? [];
 const HILIR = ERAS.filter((e) => e.kind === "hilir");
-const ERA_OPEN = 2;   // sentences shown for a period before "More from these years"; the three tries are shown whole
+const TURNS = ERAS.filter((e) => e.kind !== "hilir");   // each is one line that opens; the three tries are shown whole
 
 // ── the opening ───────────────────────────────────────────────────────────────────────────────────────────────────
 const XY = FL.exports?.[Y], MYR = FL.imports?.[Y];
@@ -223,11 +233,9 @@ const HERO_ROWS = Object.keys(FL.exports ?? {}).map(Number).sort((a, b) => a - b
   FL.imports[y] ? f(FL.imports[y].total / 1e3, 1) : "—", FL.imports[y] ? p1((100 * FL.imports[y].parts.china) / FL.imports[y].total) : "—"]);
 // The standfirst: what is sold and bought, then hilirisasi, each sentence in a check's own allowed wording
 const PAID = CL.paid(N4b, N7b, N7a);
-const STANDFIRST = [
-  XTOP.length && `Indonesia sells mostly ${SOLD3}, and buys mostly ${BOUGHT3}, by BPS's ${Y} records.`,
-  M1.exports && `China is the largest partner both ways: it took ${p1(KP.china_x_pct)} of what Indonesia sold in ${Y} and supplied ${p1(KP.china_m_pct)} of what it bought.`,
-  PAID.short && `Did hilirisasi pay off? ${PAID.short}`,
-].filter(Boolean).join(" ");
+const BASKET_SAID = XTOP.length ? `Indonesia's three largest export groups are ${SOLD3}, together ${p1(SOLD3_SUM)} of what it sells. Its three largest import groups are ${BOUGHT3}, together ${p1(BOUGHT3_SUM)} of what it buys, by BPS's ${Y} records.` : "";
+const CHINA_SAID = M1.exports ? `China is the largest partner both ways: it took ${p1(KP.china_x_pct)} of what Indonesia sold in ${Y} and supplied ${p1(KP.china_m_pct)} of what it bought.` : "";
+const STANDFIRST = [BASKET_SAID, CHINA_SAID, PAID.yn && `Did hilirisasi pay off? ${PAID.yn}`].filter(Boolean).join(" ");
 const KPI = [
   KP.exports_musd && { href: "#basket", e: `Sold, ${Y}`, b: bnM(KP.exports_musd), s: "goods exported, BPS's revised table" },
   KP.imports_musd && { href: "#basket", e: `Bought, ${Y}`, b: bnM(KP.imports_musd), s: "goods imported, BPS's table" },
@@ -237,14 +245,14 @@ const KPI = [
   KP.migas_balance_musd != null && { href: "#fuel", e: `Oil and gas, ${Y}`, b: `${f(KP.migas_balance_musd / 1e3, 1)}`, s: "US$ billion: exports less imports of oil and gas" },
 ].filter(Boolean);
 const SECTIONS = [["history", "History"], ["basket", "Sold and bought"], ["nickel", "Nickel"], ["palm", "Palm oil"], ["fuel", "Fuel"], ["food", "Food"], ["goods", "Factory goods"], ["next", "What next"],
-  ["claims", "The claims"], ["answer", "The answer"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
-const ANSWERS_BASKET = XTOP.length ? `It sells ${join(XTOP.slice(0, 3).map((r) => r.say))}; it buys ${join(MTOP.slice(0, 3).map((r) => r.say))}.` : "";
+  ["answer", "The answer"], ["claims", "The claims"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+const ANSWERS_BASKET = XTOP.length ? `Most of all it sells ${join(XTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of exports)`))}, and buys ${join(MTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of imports)`))}.` : "";
 const ANSWERS = [
   XTOP.length && { href: "#basket", q: "What does Indonesia sell and buy?", a: ANSWERS_BASKET },
   N4a.share != null && { href: "#nickel", q: "Did nickel exports grow because more was shipped, or because prices rose?", a: `${CL.yn4a(N4a.status)} ${cap(CL.say4a(N4a))}` },
-  N4b.R && { href: "#net", q: "After paying for imported inputs, did processing beat selling the ore?", a: `${CL.yn4b(N4b.status)} ${cap(CL.say4b(N4b, RY, SHORT_YEARS))}` },
+  N4b.R && { href: "#net", q: "After paying for imported inputs, did processing beat selling the ore?", a: `${CL.yn4b(N4b.status, SHORT_YEARS)} ${cap(CL.say4b(N4b, RY, SHORT_YEARS))} ${SHORT_YEARS.length ? CL.caveat4b(N4b) : ""}` },
   N7b.rise != null && { href: "#jobs", q: "Do the jobs show up in the official survey?", a: `${CL.yn7b(N7b.status)} ${CL.say7b(N7b)}` },
-  F2b.n_price != null && { href: "#fuel", q: "Is the fuel import bill about prices or volumes?", a: `${CL.yn2b(F2b.status)} ${cap(CL.say2b(F2b))}.` },
+  F2b.n_price != null && { href: "#fuel", q: "Is the fuel import bill about prices or volumes?", a: `${CL.yn2b(F2b.status)} ${cap(CL.say2b(F2b))}.${F2b.whole ? ` ${CL.say2bWhole(F2b.whole)}` : ""}` },
 ].filter(Boolean);
 const GL_WHAT = `A study of what Indonesia sells to the world and buys from it, read from the customs records of BPS, Statistics Indonesia, up to ${ym(W.to)}, with a history of how the trade got here. Hilirisasi, processing raw materials at home before export, is tested with checks whose pass marks were written down before any result was seen.`;
 const GL_WHY = "What a country sells abroad pays for the fuel, food and machines it buys, and hilirisasi is argued over in election campaigns. The page sets each side's claims beside the same records and takes no side.";
@@ -255,11 +263,17 @@ const CIDS = Object.keys(CK);
 const CROWS = CIDS.map((id) => ({ id, o: CL.pill(CK[id].status), what: CK[id].what, status: CK[id].status }));
 const NSCORED = CROWS.filter((r) => r.o.kind === "scored").length, NNOT = CROWS.filter((r) => r.o.kind === "notrun").length;
 const NPEND = CROWS.filter((r) => r.o.kind === "pending").length, NMEAS = CROWS.filter((r) => r.o.kind === "measured").length;
-const SILVER = P3.windows && P_NOW ? `Indonesia now sells most of its palm oil refined, not crude: refined oil was ${p1(P3.windows.IDN.before)} of palm oil exports by weight in 2008–2010 and ${p1(P_NOW.mean)} in ${yrs(P_NOW.ys)}, by CEPII's records${BSPLIT.length ? `, and ${p1(P3.bps_split[BSPLIT[BSPLIT.length - 1]])} in ${BSPLIT[BSPLIT.length - 1]} by BPS's own split` : ""}.` : "";
+const meanOf = (o, a, b) => { const ys = Object.keys(o ?? {}).map(Number).filter((y) => y >= a && y <= b); return ys.length ? ys.reduce((t, y) => t + o[y], 0) / ys.length : null; };
+const P_EARLY = meanOf(P3.yearly?.IDN, 2000, 2007);
+const P_LOW3 = PY.length ? Math.min(...PY.slice(0, -2).map((y) => (P3.yearly.IDN[y] + P3.yearly.IDN[y + 1] + P3.yearly.IDN[y + 2]) / 3)) : null;
+const P_IS_LOW = P3.windows && P_LOW3 != null && Math.abs(P_LOW3 - P3.windows.IDN.before) < 1e-6;
+const SILVER = P3.windows && P_NOW ? `Indonesia now sells most of its palm oil refined, not crude. Refined oil was ${P_EARLY != null ? `${p1(P_EARLY)} of palm oil exports by weight on average in 2000–2007, ` : ""}${p1(P3.windows.IDN.before)} ${P_IS_LOW ? "at the low point " : ""}in 2008–2010 and ${p1(P_NOW.mean)} in ${yrs(P_NOW.ys)}, by CEPII's records${BSPLIT.length ? `; BPS's own split gives ${p1(P3.bps_split[BSPLIT[BSPLIT.length - 1]])} in ${BSPLIT[BSPLIT.length - 1]}` : ""}. Refining is done in Indonesia, so more of the work on each tonne is done at home.` : "";
 const MISUSE_B = "This page does not say whether hilirisasi is good policy.";
 const MISUSE = "It measures trade in goods on customs records. It does not count profits sent abroad, taxes forgone, pollution or the health of people near the smelters, and none of its figures is a forecast.";
+const NOT_COVERED = "Of the hilirisasi rules, this study tests the nickel ore ban and the 2011 palm oil duty. It does not cover bauxite, copper or tin; the number of foreign workers; what the state received in royalties, duties and taxes; who owns the smelters; or wheat imports.";
 
-const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, SILVER, ...ERAS.flatMap((e) => e.facts.map((x) => x.text)), ...Object.values(CX.facts ?? {}).map((x) => x.text), ...ANSWERS.map((a) => a.a)];
+const CLAIM_WORDS = (CM.claims ?? []).flatMap((c) => [c.role ?? "", c.english ?? "", c.in_words ?? ""]);
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, SILVER, NOT_COVERED, ...CLAIM_WORDS, ...ERAS.flatMap((e) => e.facts.map((x) => x.text)), ...Object.values(CX.facts ?? {}).map((x) => x.text), ...ANSWERS.map((a) => a.a)];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 ---
@@ -311,7 +325,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
       </section>
 
       {XY && <TradeHero D={FL} kicker="The opening picture" title="Indonesia's trade, both ways" importsFrom={IMP_FROM}
-        deck={`What Indonesia sold to each partner (gold) and bought from it (blue), every year from ${X0Y} to ${Y}. A lane is as wide as the value on it.`}
+        deck={`What Indonesia sold to each partner (gold) and bought from it (blue), every year from ${X0Y} to ${Y}. A lane is as wide as the value on it. Dollar amounts on this page are in the dollars of each year unless the text says constant dollars.`}
         note={`The picture runs through BPS's years. Its table of imports by country of origin starts in ${IMP_FROM}, so the blue lanes appear from that year. The partners' places around Indonesia are a drawing choice, roughly by direction; "Everyone else" is the total less the six named.`}
         credit="Sources: BPS, exports by main destination country and imports by main country of origin (statistics tables). Exports are valued at the port of loading (FOB), imports on arrival (CIF)."
         summary={HERO_SUMMARY} dotLabel="one moving dot is US$1 billion a year"
@@ -331,7 +345,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {WF && <p class="result"><b>What Indonesia sells has changed with each turn in world trade: farm raw materials, then oil, then factory goods, then a mix.</b> In {WF.year}, the first year of the World Bank's
           series, farm raw materials such as rubber were {p1(WF.x.agri)} of exports and manufactures {p1(WF.x.manuf)}. Fuel reached {p1(FUEL_PEAK.x.fuel)} in {FUEL_PEAK.year}, and
           manufactures {p1(MANUF_PEAK.x.manuf)} in {MANUF_PEAK.year}. In {WL.year} manufactures were {p1(WL.x.manuf)}, food, a group that includes palm oil, {p1(WL.x.food)}, and fuel {p1(WL.x.fuel)}.</p>}
-        <p>This part is history, told from published sources: each sentence names where it comes from, and none of it is a result of this study. The three tries at processing at home are marked with a filled dot and told in full; the other periods open for more. It follows two threads. One is the turns in
+        <p>This part is history, told from published sources: each sentence names where it comes from, and none of it is a result of this study. The three tries at processing at home are marked with a filled dot and told in full; each other period is one line that opens. It follows two threads. One is the turns in
           world trade that changed what the archipelago sold and bought. The other is hilirisasi, processing at home before export, which Indonesia tried with logs and with rattan before it tried it with nickel ore.</p>
         {histW && <figure class="pfig viz">
           <figcaption><span class="ptitle">From rubber, to oil, to factories, to a mix</span>
@@ -343,14 +357,17 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </figure>}
 
         <ol class="eras">
-          {ERAS.map((e) => <li class={`era ${e.kind}`} id={`era-${e.id}`}>
+          {ERAS.map((e) => (e.kind === "hilir" ? <li class={`era ${e.kind}`} id={`era-${e.id}`}>
             <p class="era-y">{e.years}</p>
             <h3>{e.title}</h3>
             {(e.sold || e.bought) && <p class="era-sb">{e.sold && <span><b>Sold</b> {e.sold}</span>}{e.bought && <span><b>Bought</b> {e.bought}</span>}</p>}
-            {e.facts.slice(0, e.kind === "hilir" ? e.facts.length : ERA_OPEN).map((x) => <p>{x.text}{" "}<Fragment set:html={cite(x)} /></p>)}
-            {e.kind !== "hilir" && e.facts.length > ERA_OPEN && <details class="era-more"><summary>More from these years</summary>
-              {e.facts.slice(ERA_OPEN).map((x) => <p>{x.text}{" "}<Fragment set:html={cite(x)} /></p>)}</details>}
-          </li>)}
+            {e.facts.map((x) => <p>{x.text}{" "}<Fragment set:html={cite(x)} /></p>)}
+          </li> : <li class={`era ${e.kind}`} id={`era-${e.id}`}>
+            <details class="era-fold">
+              <summary><span class="era-y">{e.years}</span><span class="era-t">{e.title}</span>{(e.sold || e.bought) && <span class="era-sb">{e.sold && <span><b>Sold</b> {e.sold}</span>}{e.bought && <span><b>Bought</b> {e.bought}</span>}</span>}</summary>
+              {e.facts.map((x) => <p>{x.text}{" "}<Fragment set:html={cite(x)} /></p>)}
+            </details>
+          </li>))}
         </ol>
 
         {histMW && <figure class="pfig viz">
@@ -361,36 +378,29 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <p class="psrc">Source: {HS.wdi_credit}.</p>
         </figure>}
 
-        {HILIR.length > 0 && <div class="tries">
-          <h3>Three tries at processing at home, side by side</h3>
-          <div class="tw"><table class="vals"><caption>Each line is from the sources named in the list above; none is a result of this study</caption>
-            <thead><tr><th scope="col">The try</th><th scope="col">Years</th><th scope="col">What the sources record</th></tr></thead>
-            <tbody>{HILIR.map((e) => <tr><th scope="row">{cap(e.title.replace(/^.*?: /, ""))}</th><td>{e.years}</td><td>{(e.table ?? [1]).map((i) => e.facts[i]?.text).filter(Boolean).join(" ")}</td></tr>)}</tbody>
-          </table></div>
-        </div>}
         <p>The third try, ore into metal, is the one this study tests. Before that, the next part looks at the whole of what Indonesia sells and buys now.</p>
 
         <!-- ── sold and bought ─────────────────────────────────────────────────────────────────── -->
         <h2 id="basket"><span class="chn">Part two</span>What does Indonesia sell and buy today, and with whom?</h2>
-        {XTOP.length > 0 && <p class="result"><b>{ANSWERS_BASKET}</b> Of the {bnM(KP.exports_musd)} of goods Indonesia sold abroad in {Y},
-          the largest groups were {SOLD3}. Of the {bnM(KP.imports_musd)} it bought, the largest were {BOUGHT3}.</p>}
+        {XTOP.length > 0 && <p class="result"><b>{ANSWERS_BASKET}</b> The three groups it sells most are together {p1(SOLD3_SUM)} of the {bnM(KP.exports_musd)} of goods sold abroad in {Y}; the three it buys most are {p1(BOUGHT3_SUM)} of the {bnM(KP.imports_musd)} bought.
+          {FUELS && ` Fuels are on both lists, and they are not the same fuels. Oil and gas were ${bnM(MG[Y].x)} of the ${bn(FUELS.x)} of fuels sold, and the rest is mainly coal; oil and gas were ${bnM(MG[Y].m)} of the ${bn(FUELS.m)} of fuels bought.`}</p>}
         <p>Customs offices sort goods into numbered chapters of the HS code. The names here are short forms of the chapters' own.
           Sold goods are valued at the port they leave (FOB) and bought goods at the port they arrive, with shipping and insurance (CIF).</p>
         {xTopW && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Sold: {cap(XTOP[0].say)} leads, at {p0(XTOP[0].share)} of exports</span>
+          <figcaption><span class="ptitle">Sold: {(CL.CHAPTER_SHORT[XTOP[0].c] ?? cap(XTOP[0].say)).toLowerCase()} are the largest group, at {p0(XTOP[0].share)} of exports</span>
             <span class="pdeck">The six largest chapters of what Indonesia sold in {Y}: US$ billion, then the share of all exports.</span></figcaption>
           <div class="chartbox"><Fragment set:html={xTopW} /></div>
           <p class="psrc">Source: BPS, exports by HS chapter, {Y}. Our arithmetic.</p>
         </figure>}
         {mTopW && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Bought: {cap(MTOP[0].say)} leads, at {p0(MTOP[0].share)} of imports</span>
+          <figcaption><span class="ptitle">Bought: {(CL.CHAPTER_SHORT[MTOP[0].c] ?? cap(MTOP[0].say)).toLowerCase()} are the largest group, at {p0(MTOP[0].share)} of imports</span>
             <span class="pdeck">The six largest chapters of what Indonesia bought in {Y}: US$ billion, then the share of all imports.</span></figcaption>
           <div class="chartbox"><Fragment set:html={mTopW} /></div>
           <p class="psrc">Source: BPS, imports by HS chapter, {Y}. Our arithmetic.</p>
         </figure>}
 
         <h3 id="china">With whom: the shift to China</h3>
-        {M1.exports && <p>{CL.sayM1(M1, yrs)} These are measurements; no pass mark was set for them, because the figures were visible before one could be written.</p>}
+        {M1.exports && <p>{CL.sayM1(M1, yrs)} These are measurements, with no pass mark: the figures were already public when the plan was written.</p>}
         {chinaW && <figure class="pfig viz">
           <figcaption><span class="ptitle">China's share rose both ways: {p1(KP.china_x_pct)} of what Indonesia sold in {Y}, {p1(KP.china_m_pct)} of what it bought</span>
             <span class="pdeck">China as a share of Indonesia's exports and of its imports. BPS's export table names China from {CHN[0]}; its import table starts in {IMP_FROM}, and the earlier points are from its annual books.</span></figcaption>
@@ -400,7 +410,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </figure>}
 
         <h3 id="stages">Raw, processed or finished?</h3>
-        {A1.status && <p class="result unsure"><b>{CL.yn1a(A1.status)}</b> {CL.say1a(A1)}</p>}
+        {A1.status && <p class="result unsure"><b>{CL.yn1a(A1.status, A1)}</b> {CL.say1a(A1)}</p>}
         <p>The United Nations' Broad Economic Categories sort every product into raw, processed or finished. Some placements are not what a reader would expect:
           crude palm oil, nickel pig iron, ferronickel, matte and liquefied natural gas count as processed, and milled rice as finished. So "processed" includes lightly processed commodities.
           Coal, crude oil and nickel ore are raw.</p>
@@ -414,16 +424,12 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {A1.tonnes && <p>Prices move these shares by several points a year, so the same shares were counted in tonnes: processed and finished goods were {p1(A1.tonnes.before)} of the weight
           exported in 2000–2002 and {p1(A1.tonnes.after)} in 2022–2024. Finished goods alone were {p1(A1.finished["2000_2002"])} of export value in 2000–2002 and {p1(A1.finished["2022_2024"])} in 2022–2024.</p>}
 
-        <h3 id="records">Two sets of records</h3>
-        {B1.n_agree != null && <p>The stage shares above come from CEPII's BACI, which reconciles what every country reports. Its totals for Indonesia do not match BPS's, so this page takes
-          every dollar amount from BPS and uses BACI for shares only. {CL.say1b(B1, C1)}</p>}
-        {C1.status && <p>{CL.say1c(C1)} BPS records the last known destination of a shipment and partners record the country of origin, so goods routed through a port such as Singapore are counted differently;
-          naming where the records differ says nothing about why.</p>}
+        {C1.excess_pct != null && <p id="records">The shares by stage come from CEPII's records, which put Indonesia's exports about {p0(C1.excess_pct)} above BPS's. This page takes every dollar amount from BPS and uses CEPII's for shares only; the <a href={`${CASE_BASE}/article/`}>technical article</a> shows how closely the two agree.</p>}
         <p>With the basket in view, the next part turns to the product at the centre of the hilirisasi argument.</p>
 
         <!-- ── nickel ───────────────────────────────────────────────────────────────────────────── -->
         <h2 id="nickel"><span class="chn">Part three</span>Did hilirisasi pay off in nickel?</h2>
-        {PAID.yn && <p class="result"><b>{PAID.yn}</b></p>}
+        {PAID.yn && <p class="result unsure"><b>{PAID.yn}</b></p>}
         <p>Hilirisasi means processing a raw material at home before selling it. For nickel, the rule is a ban on exporting the ore, in full since January 2020 (the dates and legal texts are in
           {" "}<a href="#era-ore">the history above</a>). The ore now goes to smelters in Indonesia, which turn it into nickel pig iron (NPI) and ferronickel for stainless steel, into matte,
           and into MHP, a paste used for electric-car batteries. This page calls those products, with stainless steel and nickel metal, the nickel chain. In {Y} their exports came to {bn(KP.nickel_chain_usd)}.</p>
@@ -432,7 +438,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h3 id="volume">More nickel, or higher prices?</h3>
         {N4a.share != null && <p class="result agree"><b>{CL.yn4a(N4a.status)}</b> {cap(CL.say4a(N4a))}</p>}
         {N4a.share != null && <p>BPS's export value of nickel ore and the nickel chain rose from {bn(N4a.V_before)} a year in 2017–2019 to {bn(N4a.V_after)} a year in 2023–2025: {f(VR, 1)} times.
-          The nickel in Indonesia's mine output rose from {kt(N4a.Q_before)} a year to {kt(N4a.Q_after)}: {f(QR, 1)} times. So each tonne of nickel earned about {f(VR / QR, 1)} times as much as before,
+          The nickel in Indonesia's mine output rose from {kt(N4a.Q_before)} a year to {kt(N4a.Q_after)}: {f(QR, 1)} times. So each tonne of nickel mined earned about {f(VR / QR, 1)} times as much as before,
           and the world nickel price accounts for {p0(100 * N4a.price_part)} of the rise in value, by the World Bank's price series.</p>}
         {growW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Export value rose {f(VR, 1)} times; the nickel mined rose {f(QR, 1)} times</span>
@@ -445,31 +451,39 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           {FACT("imf_third") && <> {FACT("imf_third").text}{" "}<Fragment set:html={cite(FACT("imf_third"))} /></>}</p>
 
         <h3 id="net">After paying for imported inputs, did processing beat selling the ore?</h3>
-        {N4b.R && <p class={`result ${SHORT_YEARS.length ? "unsure" : "agree"}`}><b>{CL.yn4b(N4b.status)}</b> {cap(CL.say4b(N4b, RY, SHORT_YEARS))}</p>}
-        {FACT("kemenperin_ladder") && <p>The yardstick is the government's own. {FACT("kemenperin_ladder").text}{" "}<Fragment set:html={cite(FACT("kemenperin_ladder"))} /> The check took the
-          smallest of those multiples, {f(MARK_R, 1)}, as its pass mark.</p>}
-        {N4b.R && <p>The sum for each year: take the nickel chain's exports, subtract the imports of what smelters need (coal, coke, sulphur, sulphuric acid, chromium ore, graphite electrodes, lime and imported nickel ore),
+        {N4b.R && <p class={`result ${SHORT_YEARS.length ? "unsure" : "agree"}`}><b>{CL.yn4b(N4b.status, SHORT_YEARS)}</b> {cap(CL.say4b(N4b, RY, SHORT_YEARS))}{SHORT_YEARS.length > 0 && ` ${CL.caveat4b(N4b)}`}</p>}
+        {FACT("kemenperin_ladder") && <p>The pass mark was set in the plan, before any figure was computed: {f(MARK_R, 1)} times, from the industry ministry's example of how much more processed nickel sells for than ore.
+          {" "}{FACT("kemenperin_ladder").text}{" "}<Fragment set:html={cite(FACT("kemenperin_ladder"))} /> The check took the smallest of those multiples as its mark and asks more of it: what is left after the imported inputs are paid for. The ministry's example makes no claim about that.</p>}
+        {N4b.R && OC && <p>The sum for each year: take the nickel chain's exports, subtract the imports of what smelters need (coal, coke, sulphur, sulphuric acid, chromium ore, graphite electrodes, lime and imported nickel ore),
           and divide by what the ore processed at home would have fetched at the price Indonesia's ore exports got in 2017–2019, all in constant dollars.
-          In {RY[RY.length - 1]} that is {bn(N4b.X[RY[RY.length - 1]])} of exports less {bn(N4b.M[RY[RY.length - 1]])} of inputs, against {f(N4b.O[RY[RY.length - 1]], 1)} million tonnes of ore: a ratio of {f(N4b.R[RY[RY.length - 1]], 2)}.
-          The ore processed at home, by the energy ministry's reports, went from {f(N4b.O[RY[0]], 1)} million tonnes in {RY[0]} to {f(N4b.O[RY[RY.length - 1]], 1)} million in {RY[RY.length - 1]}, while exports rose from {bn(N4b.X[RY[0]])} to {bn(N4b.X[RY[RY.length - 1]])}.</p>}
+          In {RL} that is {bn(N4b.X[RL])} of exports less {bn(N4b.M[RL])} of inputs: {bn(OC.parts[RL].net_usd)}. The {f(N4b.O[RL], 1)} million tonnes of ore processed that year, at the 2017–2019 price of US${f(OC.parts[RL].ore_price_usd_t, 1)} a tonne in {RL} dollars, would have fetched {bn(OC.parts[RL].ore_value_usd)}.
+          {" "}{f(OC.parts[RL].net_usd / 1e9, 1)} divided by {f(OC.parts[RL].ore_value_usd / 1e9, 1)} is {f(N4b.R[RL], 2)}.</p>}
         {rW && <figure class="pfig viz">
           <figcaption><span class="ptitle">{RY.map((y) => `${f(N4b.R[y], 1)} times in ${y}`).join(", ")}</span>
-            <span class="pdeck">Nickel-chain exports less imported inputs, as a multiple of what the same ore would have fetched raw. The dashed lines are the pass mark and the ore's own value.</span></figcaption>
+            <span class="pdeck">Nickel-chain exports less imported inputs, as a multiple of what the same ore would have fetched raw. The dashed lines are the pass mark and the ore's own value. The {RL} bar rests on an ore count that is uncertain.</span></figcaption>
           <div class="chartbox"><Fragment set:html={rW} /></div>
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={table("The parts of the ratio, by year", ["Year", "Exports, US$ bn", "Imported inputs, US$ bn", "Ore processed, Mt", "Ratio", "Ratio without coal"],
             RY.map((y) => [String(y), f(N4b.X[y] / 1e9, 2), f(N4b.M[y] / 1e9, 2), f(N4b.O[y], 2), f(N4b.R[y], 2), f(N4b.R_without_coal[y], 2)]))} /></div></details>
           <p class="psrc">Sources: BPS (exports and imports); ESDM, minerals and coal performance reports (ore processed at home); World Bank (price index for constant dollars). Our arithmetic.</p>
         </figure>}
+        {OC && <p><b>The ore count is the weakest part of this sum.</b> The energy ministry's reports put the ore processed at home at {f(N4b.O[RPREV], 1)} million tonnes in {RPREV} and {f(N4b.O[RL], 1)} million in {RL}: {p0(100 * OC.O_rise)} more in one year.
+          In the same year the nickel mined rose {p1(100 * OC.mined_rise)}, by the US Geological Survey's estimate, and nickel-chain exports rose {p1(100 * OC.X_rise)}.
+          {FACT("lakin_basis") && <> {FACT("lakin_basis").text}{" "}<Fragment set:html={cite(FACT("lakin_basis"))} /></>}
+          {" "}Whether the three years count the same smelters could not be confirmed, so the fall from {f(N4b.R[RPREV], 1)} to {f(N4b.R[RL], 1)} times may be partly a change in what was counted. The result stands as computed, and it is uncertain in both directions:</p>}
+        {OC && <ul class="facts">
+          <li>With ore growing from {RPREV} to {RL} as the nickel mined did ({f(OC.grown_2025_mt, 1)} million tonnes in place of {f(N4b.O[RL], 1)} million), the {RL} multiple would be {f(OC.R_2025_at_mined_growth, 2)}, above the mark.</li>
+          <li>With the {f(OC.minister_2023_mt, 0)} million tonnes the energy minister gave for what smelters needed in {RY[0]}, in place of the report's {f(N4b.O[RY[0]], 1)} million, the {RY[0]} multiple would be {f(OC.R_2023_at_minister, 2)}, below the mark. His statement is in <a class="cl-jump" href={`#${(CM.claims ?? []).find((c) => c.figures?.some((g) => g.beside?.some((b) => b.name === "nickel ore processed at home")))?.slug ?? "claims"}`}>the claims below</a>.</li>
+        </ul>}
         {inputsW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Coal is the largest imported input</span>
-            <span class="pdeck">Imports of the smelter inputs in {RY[RY.length - 1]}, US$ billion. All imported coal is counted, though not all of it goes to smelters.</span></figcaption>
+            <span class="pdeck">Imports of the smelter inputs in {RL}, US$ billion. All imported coal is counted, though not all of it goes to smelters.</span></figcaption>
           <div class="chartbox"><Fragment set:html={inputsW} /></div>
           <p class="psrc">Source: BPS, imports by HS code (CIF). Our arithmetic.</p>
         </figure>}
-        <p><b>What to hold against this result.</b> The check covers {yrs(RY)} only: the energy ministry's count of ore processed at home is on one basis from {RY[0]}, and its earlier reports count only some smelters.
-          With {word(RY.length)} years in place of five, "in every year" was an easier bar to clear. Had all that ore been exported raw, world ore prices would have been lower, which flatters the ore;
-          the 2017–2019 exports were low-grade ore, which flatters processing. Smelters also burn Indonesian coal, a cost that is not an import. Profits paid to owners abroad are not subtracted here.
-          {FACT("philippines_ore") && <> {FACT("philippines_ore").text}{" "}<span class="cite">BPS, as compiled in this study's research</span></>}</p>
+        <p><b>What else could make this result mislead.</b> The check covers {yrs(RY)} only, because the ministry's 2022 report counts only some smelters.
+          With {word(RY.length)} years in place of five, "in every year" was an easier bar to clear. Had all that ore been exported raw, world ore prices would have been lower, which makes the ore look better;
+          the 2017–2019 exports were low-grade ore, which makes processing look better. Smelters also burn Indonesian coal, a cost that is not an import. Profits paid to owners abroad are not subtracted here.
+          {OIMP[RL] && OIMP[RY[0]] && ` Imported ore is one of the inputs: Indonesia bought ${f(OIMP[RL].kg / 1e9, 1)} million tonnes of nickel ore abroad in ${RL}, ${p1(100 * OIMP[RL].top_share)} of it from ${OIMP[RL].top === "Philippines" ? "the Philippines" : OIMP[RL].top}, against ${f(OIMP[RY[0]].kg / 1e9, 1)} million tonnes in ${RY[0]}, by BPS's import records.`}</p>
 
         <h3 id="battery">Has the battery side grown?</h3>
         {N4c.share && <p class="result agree"><b>{CL.yn4c(N4c.status)}</b> {cap(CL.say4c(N4c, BY))}</p>}
@@ -485,9 +499,13 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
 
         <h3 id="jobs">Do the jobs show up in the official survey?</h3>
         {N7b.rise != null && <p class="result agree"><b>{CL.yn7b(N7b.status)}</b> {cap(CL.say7b(N7b))}</p>}
-        {N7b.rise != null && <p>That is {int(N7b.rise)} more people, {f(N7b.ratio, 1)} times the 2014 number, in Central Sulawesi, Southeast Sulawesi and North Maluku together. The mark set beforehand was a rise of at least {int(CL.MARKS.jobs_rise)} and at least a doubling.
-          {FACT("imip_jobs") && <> The parks' own counts are of the same order. {FACT("imip_jobs").text}{" "}<Fragment set:html={cite(FACT("imip_jobs"))} /></>}
-          {FACT("iwip_jobs") && <> {FACT("iwip_jobs").text}{" "}<Fragment set:html={cite(FACT("iwip_jobs"))} /></>}</p>}
+        {N7b.rise != null && <p>That is {int(N7b.rise)} more people: the 2025 number is {f(N7b.ratio, 2)} times the 2014 number. The mark set beforehand was a rise of at least {int(CL.MARKS.jobs_rise)} and at least a doubling.
+          By province: {join(PROV.map((p) => `${PROV_SAY[p] ?? p} from ${int(N7b.provinces["2014"][p])} to ${int(N7b.provinces["2025"][p])}`))}. The three provinces were named in the plan before the count; other provinces with nickel plants are not in it.</p>}
+        {N7b.rise != null && <p>The companies' own counts, each from the company itself:
+          {FACT("imip_jobs") && <> {FACT("imip_jobs").text}{" "}<Fragment set:html={cite(FACT("imip_jobs"))} /></>}
+          {FACT("iwip_jobs") && <> {FACT("iwip_jobs").text}{" "}<Fragment set:html={cite(FACT("iwip_jobs"))} /></>}
+          {FACT("harita_jobs") && <> {FACT("harita_jobs").text}{" "}<Fragment set:html={cite(FACT("harita_jobs"))} /></>}
+          {" "}"From Sulawesi" covers an island of six provinces, and "from North Maluku" one province, so the two local shares are not alike.</p>}
         {jobsW && <figure class="pfig viz">
           <figcaption><span class="ptitle">North Maluku's factory workers: from {thou(N7b.provinces["2014"]["Maluku Utara"])} to {thou(N7b.provinces["2025"]["Maluku Utara"])}</span>
             <span class="pdeck">People whose main work is in manufacturing, August 2014 (grey) and August 2025 (blue), thousand.</span></figcaption>
@@ -495,16 +513,16 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <div class="chartbox"><Fragment set:html={jobsW} /></div>
           <p class="psrc">Source: BPS, labour force survey (Sakernas), August rounds, by province.</p>
         </figure>}
-        <p>The survey asks households, so workers who live in dormitories may be missed, and foreign workers are not in it. Smelting counts as manufacturing; mining does not. The survey does not say which factory a person works in, so not every one of these jobs is in a nickel plant.</p>
+        <p>These are survey estimates. The survey asks households, so workers who live in dormitories may be missed, and foreign workers are not in it; this study collected no count of foreign workers. Smelting counts as manufacturing; mining does not. The survey does not say which factory a person works in, so not every one of these jobs is in a nickel plant.</p>
 
         <h3 id="profits">Did the profits stay?</h3>
         {N7a.status && <p class="result unsure"><b>Nobody can say from this study.</b> The check on profits paid abroad was not run: it needed {CL.MARKS.quarters_needed} complete quarters of matching records and had {N7a.n_quarters}, because BPS's monthly records by product start in January 2023. Without the check, nothing here links profits paid abroad to nickel.</p>}
-        <p>Trade records count the value of what crosses the border, not who keeps it. Where the smelters' coal power comes from is in the <a href="/energy/">energy study</a>, and land cleared for mines in the <a href="/forest/">forest study</a>.</p>
+        <p>Trade records count the value of what crosses the border, not who keeps it or who owns the smelters. What households near the smelters earn and spend is in the <a href="/gdp/">GDP study</a>, where the smelters' coal power comes from is in the <a href="/energy/">energy study</a>, and land cleared for mines is in the <a href="/forest/">forest study</a>.</p>
 
         <!-- ── palm oil ─────────────────────────────────────────────────────────────────────────── -->
-        <h2 id="palm"><span class="chn">Part four</span>Palm oil: did a tax push exports toward refined oil?</h2>
+        <h2 id="palm"><span class="chn">Part four</span>Palm oil: did exports turn toward refined oil after the 2011 duty change?</h2>
         {P3.D != null && <p class="result agree"><b>{CL.yn3a(P3.status)}</b> {cap(CL.say3a(P3))}</p>}
-        {FACT("pmk128") && <p>Palm oil was processed at home through a tax, not a ban. {FACT("pmk128").text}{" "}<Fragment set:html={cite(FACT("pmk128"))} /> Malaysia, which also sells palm oil, made no such change that year, so the check compares the two countries.</p>}
+        {FACT("pmk128") && <p>Palm oil was processed at home through a tax, not a ban. {FACT("pmk128").text}{" "}<Fragment set:html={cite(FACT("pmk128"))} /> Malaysia, which also sells palm oil, made no such change that year, so the check compares the two countries. It shows what happened after the change, not that the duty caused it.</p>}
         {palmW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Indonesia's refined share rose by {pts(P3.delta_idn, 1)}; Malaysia's fell by {pts(-P3.delta_mys, 1)}</span>
             <span class="pdeck">Refined oil as a share of palm oil exports by weight. The check compares the average of 2008–2010 with that of 2012–2014.</span></figcaption>
@@ -518,11 +536,11 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
 
         <!-- ── fuel ─────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="fuel"><span class="chn">Part five</span>Fuel: what moves the import bill?</h2>
-        {F2b.n_price != null && <p class="result"><b>{CL.yn2b(F2b.status)}</b> {cap(CL.say2b(F2b))}, {F2b.years[0].year} to {F2b.years[F2b.years.length - 1].year}.</p>}
-        {FIRST_DEF && <p>In oil and gas, BPS's three groups of crude oil, oil products and natural gas, Indonesia has bought more than it sold in every year since {MGY.filter((y) => MG[y].x - MG[y].m >= 0).pop() + 1}.
+        {F2b.n_price != null && <p class="result"><b>{CL.yn2b(F2b.status)}</b> {cap(CL.say2b(F2b))}, {F2b.years[0].year} to {F2b.years[F2b.years.length - 1].year}.{F2b.whole && ` ${CL.say2bWhole(F2b.whole)} So prices decide the swings from one year to the next, and the growth over the period came from buying more.`}</p>}
+        {FIRST_DEF && <p>In oil and gas, BPS's three groups of crude oil, oil products and natural gas, Indonesia has bought more than it sold in every year since {LAST_SURPLUS + 1}.
           In {Y} it sold {bnM(MG[Y].x)} and bought {bnM(MG[Y].m)}.</p>}
         {balW && <figure class="pfig viz">
-          <figcaption><span class="ptitle">Oil and gas: a surplus until {MGY.filter((y) => MG[y].x - MG[y].m >= 0).pop()}, a deficit since</span>
+          <figcaption><span class="ptitle">Oil and gas: a deficit in every year since {LAST_SURPLUS + 1}</span>
             <span class="pdeck">Exports less imports of crude oil, oil products and natural gas, US$ billion a year. Coal is not in this group.</span></figcaption>
           <div class="chartbox"><Fragment set:html={balW} /></div>
           <p class="psrc">Source: BPS, exports and imports of oil and gas by value. Our arithmetic.</p>
@@ -539,16 +557,16 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         {F2a.n != null && <p class="result unsure"><b>{CL.yn2a(F2a.status)}</b> {cap(CL.say2a(F2a, COUNTED, NOT_COUNTED))}</p>}
         {blendW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Diesel imports fell enough in {join(COUNTED.map(String))}, and not in {join(NOT_COUNTED.map(String))}</span>
-            <span class="pdeck">Blue: the fall in diesel imports from the year before. The whole bar is half the rise in biodiesel use, the fall the check asked for. Million kilolitres.</span></figcaption>
+            <span class="pdeck">Blue: the fall in diesel imports that happened, from the year before. The whole bar: the fall the check asked for, half the rise in biodiesel use. Million kilolitres.</span></figcaption>
           <div class="chartbox"><Fragment set:html={blendW} /></div>
           <p class="psrc">Sources: ESDM, Handbook of Energy and Economic Statistics (diesel imports) and ESDM's year-end biodiesel figures. Our arithmetic.</p>
         </figure>}
         <p>Refinery output and demand also move diesel imports, and the ministry's handbook revises past years.
-          {SAVED && `The energy ministry states a yearly figure of foreign exchange saved by biodiesel: US$${SAVED.amount} billion for ${SAVED.year} (${SAVED.who_when}); its method is not published.`}
+          {SAVED && `The energy ministry states a yearly figure of foreign exchange saved by biodiesel: US$${SAVED.amount} billion for ${SAVED.year} (${String(SAVED.who_when).replace(/ \((\w+)\)$/, ", as reported by $1")}); its method is not published.`}
           {FM2.bi && <> A Bank Indonesia working paper, giving its authors' views and not the bank's, sets those savings against the palm oil exports forgone: "{FM2.bi.quote}".{" "}<Fragment set:html={cite(FACT_BI())} /></>}</p>
 
-        <h3 id="nodiesel">"No more diesel imports"</h3>
-        {F2c.diesel && <p>The statement: «{ST_D.q}» ({ST_D.who}). {CL.say2c(F2c.diesel, DIESEL_MONTHS, "diesel", kt)}
+        <h3 id="nodiesel">The statement on diesel imports</h3>
+        {F2c.diesel && <p>The statement: <span lang="id">«{ST_D.q}»</span> ({ST_D.who}{ST_D_URL && <>; <a class="cite" href={ST_D_URL}>the address as published</a></>}). In everyday Indonesian, "solar" is diesel fuel. {CL.say2c(F2c.diesel, DIESEL_MONTHS, "diesel", kt)}
           {" "}The lines are those the tariff book describes as automotive diesel fuel and other diesel fuel. A tariff line may not match what the speaker meant, monthly figures are revised later, and the three months are the first that BPS had published when the check ran. This is the record beside the statement, with no verdict on the speaker.</p>}
 
         <!-- ── food ─────────────────────────────────────────────────────────────────────────────── -->
@@ -560,54 +578,54 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <div class="chartbox"><Fragment set:html={riceW} /></div>
           <p class="psrc">Source: BPS, imports by HS code (heading 1006). Our arithmetic. See the <a href="/elnino/">El Niño study</a> for the weather and the harvest.</p>
         </figure>}
-        {F2c.rice && <p><b>"No consumption rice imported in 2025."</b> The statement: «{ST_R.q}» ({ST_R.who}). {CL.say2c(F2c.rice, "January to December 2025", "rice", kt)}
-          {" "}The line is ordinary milled rice; glutinous, fragrant, parboiled and broken rice are other lines. A similar statement about feed corn was not checked, because it was not found in a source that could be saved and cited.</p>}
+        {F2c.rice && FACT("rice_statement") && <p id="norice"><b>The statement on consumption rice.</b> The President's press bureau wrote, in its own release of 7 January 2026: <span lang="id">«{FACT("rice_statement").text}»</span> ("{FACT("rice_statement_en")?.text}"){" "}<Fragment set:html={cite(FACT("rice_statement"))} />
+          {" "}{CL.say2c(F2c.rice, "January to December 2025", "rice", kt).replace("on these lines", "on the customs line for ordinary milled rice")} The mark is not zero because small lots for special uses or in transit arrive in most years.
+          {FACT("japonica") && <> {FACT("japonica").text}{" "}<Fragment set:html={cite(FACT("japonica"))} /></>} Glutinous, fragrant, parboiled and broken rice are other lines. This is the record beside the statement, with no verdict on the bureau.</p>}
         {kemW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Soybeans and sugar come mostly from abroad; rice and corn mostly from home</span>
             <span class="pdeck">Imports as a share of supply in {KEM_Y}, as the agriculture ministry published them.</span></figcaption>
           <div class="chartbox"><Fragment set:html={kemW} /></div>
           <p class="psrc">Source: <Fragment set:html={cite(FACT_KEM())} />, Tables 3.1.2 and 3.1.3, quoted as published.</p>
         </figure>}
-        <p>The study set out to reproduce these ratios and extend them to 2025. That check was not run: the production figures it needs were not found in a saved publication of the ministry or of BPS, so the ministry's ratios are quoted as published and none of our own is given.</p>
+        <p>The study set out to make these ratios again and extend them to 2025. That check was not run, so the ministry's ratios are quoted as published and none of our own is given; the <a href={`${CASE_BASE}/article/`}>technical article</a> says why.</p>
 
         <!-- ── finished goods ───────────────────────────────────────────────────────────────────── -->
         <h2 id="goods"><span class="chn">Part seven</span>Are the factories selling more?</h2>
-        <p class="result unsure"><b>This study cannot say.</b> The check on finished goods was not run: our figures did not reproduce the World Bank's.</p>
-        {G5.wdi && <p>The World Bank counts manufactures as {p1(G5.wdi["2012"])} of Indonesia's exports in 2012 and {p1(G5.wdi["2024"])} in 2024. Its definition counts ferronickel, pig iron and stainless steel as manufactures,
-          so the check asked how much of that rise is iron and steel. It first had to match the World Bank's own share within {f(CL.MARKS.wdi_gate, 0)} points; ours came out {f(Math.min(...GAPS.map(Math.abs)), 1)} to {f(Math.max(...GAPS.map(Math.abs)), 1)} points lower in every year from {GAPY[0]} to {GAPY[GAPY.length - 1]}. So no result is given.</p>}
+        <p class="result unsure"><b>This study cannot say.</b> The two checks planned here were not run, and the <a href={`${CASE_BASE}/article/`}>technical article</a> says why.
+          {M3X && ` What the records do show is a measurement: clothing exports averaged ${bn(M3X.a)} a year in ${yrs(M3X.early)} and ${bn(M3X.b)} in 2022–2024, in the dollars of each year, not adjusted for price rises.`}</p>
         {clothW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Clothing sold: {M3X ? `${bn(M3X.a)} a year, then ${bn(M3X.b)}` : ""}</span>
-            <span class="pdeck">Yearly averages before (grey; {M3X ? yrs(M3X.early) : ""} for exports, {M3M ? yrs(M3M.early) : ""} for imports) and in 2022–2024 (blue), US$ billion. Measured, with no pass mark.</span></figcaption>
+            <span class="pdeck">Yearly averages before (grey; {M3X ? yrs(M3X.early) : ""} for exports, {M3M ? yrs(M3M.early) : ""} for imports) and in 2022–2024 (blue), US$ billion, in the dollars of each year. Measured, with no pass mark.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-pt k-mute"></i>before</li><li><i class="k-pt k-1"></i>2022–2024</li></ul>
           <div class="chartbox"><Fragment set:html={clothW} /></div>
           <p class="psrc">Source: BPS, exports and imports by HS chapter (61 and 62 clothing, 64 footwear, 50 to 60 fibres, yarn and fabric). Our arithmetic.</p>
         </figure>}
-        <p>A second check, comparing China's records of clothing shipped to Indonesia with Indonesia's records of receiving it, was not run: it needs the United Nations' country-by-country records, and no written permission to republish them was given.</p>
 
         <!-- ── what next ────────────────────────────────────────────────────────────────────────── -->
         <h2 id="next"><span class="chn">Part eight</span>What could Indonesia make next?</h2>
         {T8a.n != null && <p class="result"><b>{CL.yn8a(T8a.status)}</b> {cap(CL.say8a(T8a))}{NEW_OUT.length > 0 && `: ${joinSemi(NEW_OUT.map((p) => plainName(p.name)))}`}.</p>}
         <p>A product is "new" here when Indonesia did not export it competitively in 2007–2009 and did in 2022–2024, and "complex" when its product complexity is above the middle of all products. By that count {T8a.products?.length} products became new exports;
           the others are metals or are not complex. A new product may have nothing to do with the smelters.</p>
-        {T8b.status && <p>{CL.say8b(T8b)} The first twelve: {joinSemi(SHORTLIST.slice(0, 12).map((p) => plainName(p.name)))}. Nearness describes what a country already exports, not what would pay, and the method sees goods only, not services.</p>}
+        {T8b.status && <p>The method ranks products by likeness to what Indonesia already sells. It does not say any of them would pay, and it sees goods only, not services. {CL.say8b(T8b)} Five from the list: {joinSemi(SHORTLIST.slice(0, 5).map((p) => plainName(p.name)))}.</p>}
         {SHORTLIST.length > 0 && <details class="data"><summary>Show all {SHORTLIST.length} products on the list</summary><div class="tw"><Fragment set:html={table("The 50 products nearest to what Indonesia already exports competitively, 2022–2024 (HS 1992 headings)", ["Heading", "Product", "On all three lists"], SHORTLIST.map((p) => [p.hs4, p.name, p.in_all ? "yes" : "no"]))} /></div></details>}
         <section class="space" id="space" data-space data-base={CASE_BASE}>
           <h3>The product space, in three dimensions</h3>
-          <p class="small">Each dot is one of {int(SP.products)} products traded in {SP.year}; a line joins two products that the same countries tend to export. The {int(SP.lit)} lit dots are products Indonesia exports competitively. Drag to turn it, scroll or pinch to zoom, and point at a dot for its name.</p>
+          <p class="small">Each dot is one of {int(SP.products)} products traded in {SP.year}; a line joins two products that the same countries tend to export. The {int(SP.lit)} lit dots are products Indonesia exports competitively. Drag to turn it, scroll or pinch to zoom, and tap or point at a dot for its name.</p>
           <div class="space-box"><canvas aria-label={`The product space of ${SP.year} in three dimensions, with the ${SP.lit} products Indonesia exports competitively lit`} role="img"></canvas>
             <p class="space-tip" hidden></p><button type="button" class="space-go">Load the 3-D picture</button></div>
           <p class="psrc">Source: CEPII, BACI (HS 1992, {SP.year}), by the product-space method of Hidalgo and others. The positions are a drawing of the links, not a measurement.</p>
         </section>
 
-        <!-- ── the claims ───────────────────────────────────────────────────────────────────────── -->
-        <h2 id="claims"><span class="chn">Part nine</span>The claims, beside the records</h2>
-        <Claims D={CM} />
-
         <!-- ── the answer ───────────────────────────────────────────────────────────────────────── -->
         <h2 id="answer"><span class="chn">The answer</span>{QUESTION}</h2>
-        <p class="result"><b>{STANDFIRST}</b> {PAID.yn}</p>
+        <p class="result"><b>{BASKET_SAID}</b> {CHINA_SAID}</p>
+        {PAID.yn && <p class="result unsure"><b>Did hilirisasi pay off?</b> {PAID.yn}</p>}
         <ul class="five">{CL.five({ N4a, N4b, N4c, N7a, N7b, P3, F2a, F2b, A1, T8a, RY, SHORT_YEARS, BY, COUNTED, NOT_COUNTED }).map((x) => <li><span class="w-k">{x.k}</span><span><b>{x.a}</b><span class="w-x">{x.x}</span></span></li>)}</ul>
-        {SILVER && <p class="result agree"><b>{SILVER}</b></p>}
+        {SILVER && <p class="result agree hope"><span class="hope-k">One hopeful fact from these records</span><b>{SILVER}</b></p>}
+
+        <!-- ── the claims ───────────────────────────────────────────────────────────────────────── -->
+        <h2 id="claims"><span class="chn">Part nine</span>The claims, beside the records</h2>
+        <Claims D={CM} B={N4b} J={N7b} />
 
         <h2 id="explore">Explore the data</h2>
         <p>Tools on the same records: pick a product group, a partner or a month, and the page answers at once.</p>
@@ -618,9 +636,11 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h2 id="limits">What this does not show</h2>
         <p class="misuse"><b>{MISUSE_B}</b> {MISUSE}</p>
         <ul class="limits">
+          <li>{NOT_COVERED}</li>
           <li>Every dollar amount is from BPS's customs records. CEPII's reconciled records put Indonesia's exports higher, and are used for shares only.</li>
           <li>BPS's monthly records by product start in January 2023; earlier years come from its annual books, and some earlier years could not be read from them.</li>
-          <li>The nickel results count nickel in mine output, not nickel in each shipment, and cover three years for the comparison with ore.</li>
+          <li>The nickel results count nickel in mine output, not nickel in each shipment. The comparison with ore covers three years and rests on the energy ministry's count of ore processed, which is uncertain.</li>
+          <li>Dollar amounts are in the dollars of each year unless the text says constant dollars.</li>
           <li>Profits paid abroad, the manufactures share without iron and steel, the import-dependency ratios and the clothing records were not tested; each says so where it appears.</li>
           <li>The stage of a product follows the United Nations' categories, in which crude palm oil and nickel pig iron count as processed.</li>
           <li>The history chapter reports what its sources say. Dates on which the sources differ are given as they differ.</li>
@@ -653,7 +673,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         </ul>
         <h3 class="srch">Cited in the history and in the story</h3>
         <ul class="srclist">
-          {[...new Map([...ERAS.flatMap((e) => e.facts), ...Object.values(CX.facts ?? {})].map((x) => [x.source, x])).values()].map((x) => <li>{x.url ? <a href={x.url}>{x.source}</a> : x.source}</li>)}
+          {[...new Map([...ERAS.flatMap((e) => e.facts), ...Object.values(CX.facts ?? {})].filter((x) => x.source).map((x) => [x.source, x])).values()].map((x) => <li>{x.url ? <a href={x.url}>{x.source}</a> : x.source}</li>)}
         </ul>
         <p class="bps" lang="id">{BPS_NOTICE}</p>
 

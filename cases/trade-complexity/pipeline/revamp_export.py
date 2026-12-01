@@ -10,7 +10,8 @@ Standard library only, so it runs on the laptop that builds the page. Everything
   - spec/revamp-2026-10.md: the ids of its checks table and the dates and titles of its amendments;
   - docs/trade/page-facts.json: the outside facts the page prints (the history chapter and a few rules and statements),
     each tied to a quote in a research note; every quote is looked up in its note here and the export stops if one is
-    missing;
+    missing. Its `claims` part says who wrote a figure's sentence, gives one form to a role, takes a company's name out
+    of a quote and marks an entry the page shows as not tested, each tied to claims.md in the same way;
   - data/research-2026-11-30/history/calc/: the World Bank series behind the history chapter's chart (Amendment 3);
   - data/revamp/claims/claims_vs_records.json: the claims set beside the records, when it exists.
 Nothing is typed and nothing is computed beyond sums, shares and ratios of what the records hold. Where a sum here
@@ -129,6 +130,29 @@ def hs2_names() -> dict:
     return out
 
 
+# Headings whose name, built from the first words of their first line, misleads (heading 0804 holds dates first and
+# mangoes last). Each name below lists what the heading's own lines hold in BACI's product table; hs4_names() checks
+# that every word given under "holds" is in those lines and stops if one is not.
+HS4_SAID = {
+    "0804": ("Dates, figs, pineapples, avocados, guavas, mangoes and mangosteens", ["dates", "figs", "pineapples", "avocados", "guavas, mangoes and mangosteens"]),
+    "0302": ("Fish, fresh or chilled", ["fresh or chilled"]),
+    "6505": ("Hats and other headgear, knitted or of textile fabric, and hair-nets", ["Hats and other headgear", "Hair-nets"]),
+    "0714": ("Cassava, sweet potatoes and similar roots and tubers", ["manioc (cassava)", "sweet potatoes"]),
+    "0910": ("Ginger, saffron, turmeric and other spices", ["ginger", "saffron", "turmeric"]),
+    "0708": ("Peas and beans, fresh or chilled", ["peas", "beans", "fresh or chilled"]),
+    "0713": ("Peas, beans and lentils, dried", ["peas", "beans", "lentils", "dried"]),
+    "6307": ("Other made-up textile articles (cleaning cloths, life-jackets and others)", ["cleaning cloths", "Life-jackets", "made up articles"]),
+    "1006": ("Rice", ["rice"]),
+    "5305": ("Coconut fibre (coir), abaca and other plant fibres", ["Coconut (coir)", "Abaca", "other vegetable textile fibres"]),
+    "0501": ("Human hair, unworked", ["hair, human, unworked"]),
+    "7108": ("Gold", ["gold"]),
+    "2709": ("Crude petroleum oil", ["petroleum oils", "crude"]),
+    "2301": ("Flours and meals of meat or fish", ["of meat", "of fish"]),
+    "4007": ("Vulcanised rubber thread and cord", ["vulcanised, thread and cord"]),
+    "6405": ("Other footwear", ["Footwear"]),
+}
+
+
 def hs4_names() -> dict:
     """An HS4 heading's name, from BACI's own HS6 descriptions: the part before the colon, then what the heading's
     lines have in common after it (or, where they share nothing, the first line's first clause, marked "and similar")."""
@@ -153,6 +177,12 @@ def hs4_names() -> dict:
         clause = re.sub(r"\s+(of|with|for|in)$", "", clause)
         clause = "" if clause in ("of", "with", "for", "in") else clause
         out[h] = f"{head}: {clause}" + ("" if common or len(tails) == 1 else " and similar") if clause else head
+    for h, (said, holds) in HS4_SAID.items():
+        text = " ".join(lines.get(h, []))
+        for w in holds:
+            if w not in text:
+                raise SystemExit(f"HS4_SAID {h}: {w!r} is not in the heading's lines")
+        out[h] = said
     return out
 
 
@@ -237,7 +267,10 @@ def nickel_series(recs: list[dict], tr4b: dict, tr4c: dict) -> dict:
     dest = defaultdict(lambda: defaultdict(float))
     cells = defaultdict(float)
     ore = defaultdict(lambda: [0.0, 0.0])
+    ore_m = defaultdict(lambda: defaultdict(float))
     for r in recs:
+        if r["flow"] == "M" and r["code"].startswith("2604"):
+            ore_m[int(r["year"])][pn.get(_norm(r["partner"]), r["partner"])] += num(r["netweight_kg"]) or 0.0
         if r["flow"] != "X":
             continue
         y, mth, code = int(r["year"]), int(r["month"]), r["code"]
@@ -284,6 +317,8 @@ def nickel_series(recs: list[dict], tr4b: dict, tr4c: dict) -> dict:
             "complete_years": sorted(y for y, ok in full.items() if ok),
             "cells_usd": {y: round(v) for y, v in sorted(cells.items())},
             "ore_exports": {y: {"usd": round(v[0]), "kg": round(v[1])} for y, v in sorted(ore.items())},
+            "ore_imports": {y: {"kg": sum(d.values()), "top": max(d, key=d.get), "top_share": max(d.values()) / sum(d.values())}
+                            for y, d in sorted(ore_m.items()) if sum(d.values()) > 0},
             "destinations_2025": top}
 
 
@@ -355,6 +390,31 @@ def basket(fl: dict) -> dict:
     }
 
 
+def oil_split(b: dict) -> dict:
+    """TR-2b's own sum (its rule: u = value / weight per group; P = sum (u1 - u0) q0; V = sum (q1 - q0) u0), made once
+    between the first and the last year the check reads. The yearly parts are made again here first and must equal the
+    check's, or the export stops."""
+    v = {int(r["year"]): r for r in rows(INP / "bps_tables" / "migas_value.csv")}
+    w = {int(r["year"]): r for r in rows(INP / "bps_tables" / "migas_weight.csv")}
+
+    def parts(y0: int, y1: int) -> tuple[float, float, float]:
+        P = V = ch = 0.0
+        for g in ("crude_m", "products_m"):
+            q0, q1, v0, v1 = num(w[y0][g]), num(w[y1][g]), num(v[y0][g]), num(v[y1][g])
+            P += (v1 / q1 - v0 / q0) * q0
+            V += (q1 - q0) * (v0 / q0)
+            ch += v1 - v0
+        return P, V, ch
+    for r in b["value"]["years"]:
+        P, V, ch = parts(r["year"] - 1, r["year"])
+        if not (close(P, r["P"], 1e-6) and close(V, r["V"], 1e-6) and close(ch, r["change"], 1e-6)):
+            raise SystemExit(f"TR-2b {r['year']}: the export's split ({P:.1f}, {V:.1f}) differs from the check's ({r['P']:.1f}, {r['V']:.1f})")
+    y0, y1 = b["value"]["years"][0]["year"] - 1, b["value"]["years"][-1]["year"]
+    P, V, ch = parts(y0, y1)
+    kt = lambda y: num(w[y]["crude_m"]) + num(w[y]["products_m"])  # noqa: E731
+    return {"from": y0, "to": y1, "P": P, "V": V, "change": ch, "remainder": ch - P - V, "kt_from": kt(y0), "kt_to": kt(y1)}
+
+
 def fuel(mg: dict) -> dict:
     a, b, c, m2 = C("TR-2a"), C("TR-2b"), C("TR-2c"), C("TR-M2")
     lines = {k: [{"code": x["code"], "description": x["description"]} for x in v if x["included"]]
@@ -367,7 +427,7 @@ def fuel(mg: dict) -> dict:
                  "usda": {"status": a["reported"]["usda_series_in_place_of_esdm"]["status"],
                           "n": a["reported"]["usda_series_in_place_of_esdm"]["n_counting"]}},
         "tr2b": {"status": b["status"], "n_price": b["value"]["n_price"], "n_volume": b["value"]["n_volume"],
-                 "n_years": b["value"]["n_years"], "years": b["value"]["years"],
+                 "n_years": b["value"]["n_years"], "years": b["value"]["years"], "whole": oil_split(b),
                  "apart": b["reported"]["crude_and_products_apart"], "exports": b["reported"]["exports"],
                  "corr_tonnes": b["reported"]["correlation_balance_vs_oil_deficit_tonnes"],
                  "corr_price": b["reported"]["correlation_balance_vs_crude_price"]},
@@ -400,6 +460,31 @@ def palm() -> dict:
             "tr3b": {"status": b["status"]}}
 
 
+def ore_count(b: dict, usgs: dict) -> dict:
+    """TR-4b's ratio with its parts, and what the ratio would be on two other ore counts the study's records hold: the
+    energy minister's figure for 2023 (claim G-24, read from the claims record), and ore growing from 2024 to 2025 as
+    the nickel mined did (USGS). The check's own outcome is not touched; these are shown beside it."""
+    v = b["value"]
+    R, X, M, O, p, muv = v["R"], v["X_usd"], v["M_usd"], v["O_mt"], v["p_const_2010_usd_per_t"], v["muv"]
+    parts = {}
+    for y in R:
+        price = p * muv[y] / 100                      # the 2017-2019 ore price in that year's dollars
+        ore_value = O[y] * 1e6 * price
+        if not close((X[y] - M[y]) / ore_value, R[y], 1e-6):
+            raise SystemExit(f"TR-4b {y}: the export's ratio {(X[y] - M[y]) / ore_value:.4f} differs from the check's {R[y]:.4f}")
+        parts[y] = {"net_usd": X[y] - M[y], "ore_price_usd_t": price, "ore_value_usd": ore_value}
+    g24 = [c for c in (load(CLAIMS) or {"claims": []})["claims"] if c["id"] == "G-24"]
+    m = re.search(r"smelter need (\d+) Mt \(2023\)", (g24[0].get("figure") or {}).get("text") or "") if g24 else None
+    if not m:
+        raise SystemExit("claim G-24's 2023 smelter figure is not in the claims record")
+    minister_2023 = float(m.group(1))
+    grown_2025 = O["2024"] * usgs["2025"] / usgs["2024"]
+    return {"parts": parts,
+            "O_rise": O["2025"] / O["2024"] - 1, "mined_rise": usgs["2025"] / usgs["2024"] - 1, "X_rise": X["2025"] / X["2024"] - 1,
+            "minister_2023_mt": minister_2023, "R_2023_at_minister": R["2023"] * O["2023"] / minister_2023,
+            "grown_2025_mt": grown_2025, "R_2025_at_mined_growth": R["2025"] * O["2025"] / grown_2025}
+
+
 def nickel(recs: list[dict]) -> dict:
     a, b, c, s7a, s7b = C("TR-4a"), C("TR-4b"), C("TR-4c"), C("TR-7a"), C("TR-7b")
     usgs = {r["year"]: int(r["tonnes_ni"]) for r in rows(INP / "usgs" / "nickel_mine_output.csv")}
@@ -408,10 +493,10 @@ def nickel(recs: list[dict]) -> dict:
         "tr4b": {"status": b["status"], "R": b["value"]["R"], "X": b["value"]["X_usd"], "M": b["value"]["M_usd"],
                  "O": b["value"]["O_mt"], "p": b["value"]["p_const_2010_usd_per_t"], "muv": b["value"]["muv"],
                  "R_without_coal": b["reported"]["R_without_coal"], "inputs": b["reported"]["imports_by_input_usd"],
-                 "years": b["value"]["scored_years"]},
+                 "years": b["value"]["scored_years"], "ore_count": ore_count(b, usgs)},
         "tr4c": {"status": c["status"], "share": c["value"]["share"], "with_matte": c["reported"]["share_with_matte"],
                  "from_2019": c["reported"]["series_from_2019"]},
-        "tr7a": {"status": s7a["status"], "n_quarters": s7a["value"]["n_quarters"]},
+        "tr7a": {"status": s7a["status"], "n_quarters": s7a["value"]["n_quarters"], "yearly": (s7a.get("reported") or {}).get("yearly_version")},
         "tr7b": {"status": s7b["status"], **s7b["value"], "provinces": s7b["reported"]["each_province"]},
         "series": nickel_series(recs, b, c),
     }
@@ -470,8 +555,9 @@ def facts() -> tuple[dict, dict]:
 
     def one(f: dict, where: str) -> dict:
         for q in f["quotes"]:
-            if _nq(q) not in note(f["note"]):
-                raise SystemExit(f"page-facts {where}: quote not found in {f['note']}: {q[:80]}")
+            n, q = (q["note"], q["q"]) if isinstance(q, dict) else (f["note"], q)
+            if _nq(q) not in note(n):
+                raise SystemExit(f"page-facts {where}: quote not found in {n}: {q[:80]}")
         s = d["sources"][f["src"]]
         return {"text": f["text"], "source": s["label"], "url": s["url"]}
     eras = [{"id": e["id"], "years": e["years"], "title": e["title"], "kind": e["kind"], "sold": e["sold"], "bought": e["bought"],
@@ -497,34 +583,137 @@ def facts() -> tuple[dict, dict]:
             {"facts": ctx})
 
 
-def claims() -> dict:
-    """The claims record as the page needs it: one entry per figure, without the grouping by side (the page never
-    labels a finding by side), the saved-copy paths or the working fields."""
+THEMES = [("export value", "Export value"), ("value added / multiplier", "Value added"), ("who benefits", "Who benefits"), ("jobs", "Jobs"),
+          ("investment", "Investment"), ("imports and inputs", "Imports and inputs"), ("environment and health", "Environment and health"),
+          ("trade disputes", "Trade disputes")]
+CHAIN72 = ("the nickel chain plus all of chapter 72", "the nickel chain with all iron and steel")
+ORGS = [("BPS", "BPS"), ("USGS", "US Geological Survey"), ("World Bank", "World Bank"), ("ESDM", "ESDM")]
+
+
+def claims(nk: dict) -> dict:
+    """The claims record as the page needs it: one entry per claim, holding every quoted piece once and its figures
+    under it, without the grouping by side (the page never labels a finding by side), the saved-copy paths or the
+    working fields. No outcome word is changed. docs/trade/page-facts.json (`claims`) adds what the record does not
+    carry as a field, each item tied to a string in claims.md: who wrote a figure's sentence, one form for a role, a
+    company's name taken out of a campaign spokesman's quote (decision 7), a quote given in words where the saved copy
+    holds page code, and one entry shown as not tested because its check counts another thing."""
     d = load(CLAIMS)
     if d is None:
         return {"available": False}
-    out = []
+    F = load(FACTS)["claims"]
+    note = _nq((DOCS / "trade" / "research" / "claims.md").read_text())
+    for part in ("figure_text_by", "roles", "dates", "names_out", "two_versions", "in_words", "not_tested"):
+        for it in F[part]:
+            for q in it["quotes"]:
+                if _nq(q) not in note:
+                    raise SystemExit(f"page-facts claims.{part} {it.get('id') or it.get('ids')}: not found in claims.md: {q[:80]}")
+    by_fig = {(it["id"], n): it for it in F["figure_text_by"] for n in it["figures"]}
+    roles = {i: it["role"] for it in F["roles"] for i in it["ids"]}
+    dates = {it["id"]: it["date"] for it in F["dates"]}
+    names_out = {it["id"]: it for it in F["names_out"]}
+    two = {it["id"]: it["say"] for it in F["two_versions"]}
+    words = {it["id"]: it for it in F["in_words"]}
+    untested = {it["id"]: it["say"] for it in F["not_tested"]}
+    first = {}
     for c in d["claims"]:
+        first.setdefault(c["id"], c)
+
+    def outlet(url: str) -> str | None:
+        host = re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
+        return next((v for k, v in F["outlets"].items() if host == k or host.endswith("." + k)), None)
+
+    def who_role(c: dict) -> tuple[str, str | None]:
+        who, role = c["who"], roles.get(c["id"], c.get("role") or None)
+        m = re.search(r"\s*\(same \w+(?: as ([A-Z]-\d+))?\)", f"{who} | {role or ''}")
+        if m:                                           # a pointer to another entry: say whose report it is, in words
+            who = re.sub(r"\s*\(same \w+(?: as [A-Z]-\d+)?\)", "", who)
+            role = re.sub(r"\s*\(same \w+(?: as [A-Z]-\d+)?\)", "", role or "") or None
+            ref = first.get(m.group(1)) if m.group(1) else None
+            if ref and not role:
+                role = roles.get(ref["id"], ref.get("role"))
+        return who, role
+
+    def src(record: str) -> str:
+        return ", ".join(say for k, say in ORGS if k in (record or ""))
+
+    out, seen = [], {}
+    for c in d["claims"]:
+        cid = c["id"]
+        if cid not in seen:
+            who, role = who_role(c)
+            quotes = []
+            saved_url = {sv: s_["url"] for s_ in c.get("source") or [] for sv in s_.get("saved") or []}
+            outlets = {outlet(u) for u in saved_url.values()}
+            for q in c.get("quote") or []:
+                t = q["text"]
+                if cid in names_out:
+                    t = t.replace(names_out[cid]["find"], names_out[cid]["put"])
+                quotes.append({"text": t, "outlet": outlet(saved_url.get(q.get("saved"), "")) if len(outlets) > 1 else None})
+            en = c.get("english")
+            if cid in names_out:
+                o = names_out[cid]
+                if o["find"] not in " ".join(q["text"] for q in c["quote"]) or o["english_find"] not in (en or ""):
+                    raise SystemExit(f"{cid}: the name to take out is not in the quote")
+                en = en.replace(o["english_find"], o["english_put"])
+                if o["find"] in en or any(o["find"] in q["text"] for q in quotes):
+                    raise SystemExit(f"{cid}: the name is still in the quote")
+            if cid in words:
+                quotes, en = [], words[cid]["english"]
+            marks = re.findall(r"\[([^\]]*?)(?:'s)? (?:own )?(?:words|paraphrase):\]", en or "")
+            told = sorted({o for o in outlets if o} if any(not re.match(r"(His|Her|Their)$", m) for m in marks) else set())
+            theme = c["theme"].split(" (")[0]
+            seen[cid] = {"id": cid, "slug": f"claim-{len(out) + 1}", "who": who, "role": role, "date": dates.get(cid, c.get("date")),
+                         "reported_by": told[0] if len(told) == 1 and "as reported by" not in (role or "") else None,
+                         "quotes": quotes, "english": en, "urls": [s_["url"] for s_ in c.get("source") or [] if s_.get("url")],
+                         "theme": dict(THEMES)[theme], "in_words": (words.get(cid) or {}).get("say"),
+                         "note": (names_out.get(cid) or {}).get("note_on_page") or two.get(cid), "figures": []}
+            out.append(seen[cid])
         g = c.get("figure") or {}
         r = c.get("ratio")
-        out.append({
-            "id": c["id"], "n": c.get("figure_no"), "nf": c.get("n_figures"), "who": c["who"], "role": c.get("role"), "date": c.get("date"),
-            "quotes": [q["text"] for q in c.get("quote") or []], "english": c.get("english"),
-            "urls": [s["url"] for s in c.get("source") or [] if s.get("url")], "kind": c["kind"],
-            "fig": {"text": g.get("text"), "value": g.get("value"), "unit": g.get("unit"), "currency": g.get("currency"),
-                    "usd": g.get("figure_usd"), "qualifier": g.get("qualifier_text")} if c["kind"] == "nickel export value" else None,
-            "year": c.get("year"), "year_text": c.get("year_text"), "products": (c.get("products") or {}).get("as_named"),
-            "counts": [{k: x.get(k) for k in ("name", "value_usd", "year", "record")} for x in c.get("counts") or []],
+        nickel = c["kind"] == "nickel export value"
+        scored = nickel and c.get("outcome") in ("matches the records", "beside the records")
+        checked = (not nickel) and bool(c.get("check")) and c.get("outcome") == "beside the records" and cid not in untested
+        joined = " ".join(q["text"] for q in c.get("quote") or [])
+        text = g.get("text")
+        exact = bool(text) and all(piece.strip() in joined for piece in text.split(" … "))
+        by = by_fig.get((cid, c.get("figure_no")))
+        reason = untested.get(cid, c.get("outcome_reason"))
+        seen[cid]["figures"].append({
+            "n": c.get("figure_no"), "kind": "nickel" if nickel else ("other" if c["kind"] == "other figure" else "none"),
+            "group": "scored" if scored else "unscored" if nickel else "checked" if checked else "rest",
+            "text": text if exact else None, "part": g.get("part"), "by": by["by"] if by else None, "how": by["how"] if by else None,
+            "value": g.get("value"), "unit": g.get("unit"), "currency": g.get("currency"), "usd": g.get("figure_usd"),
+            "qualifier": g.get("qualifier"), "qualifier_text": g.get("qualifier_text"),
+            "year": c.get("year"), "years": c.get("years"), "year_text": c.get("year_text"), "products": (c.get("products") or {}).get("as_named"),
+            "counts": [{"name": (x.get("name") or "").replace(*CHAIN72), "value_usd": x.get("value_usd"), "year": x.get("year")} for x in c.get("counts") or []],
             "ratio": {"figure": r.get("figure"), "start_year": r.get("start_year"), "end_year": r.get("end_year"),
-                      "recomputed": [{"name": x.get("name"), "value": x.get("value")} for x in r.get("recomputed") or []]} if r else None,
-            "outcome": c.get("outcome"), "reason": c.get("outcome_reason"), "undecided": (c.get("undecided") or {}).get("question"),
-            "check": c.get("check"), "check_status": c.get("check_status"),
-            "beside": [{k: x.get(k) for k in ("name", "value", "unit", "year", "record")} for x in c.get("beside") or []],
-            "not_reproduced": c.get("not_reproduced")})
-    s = d["series"]
-    return {"available": True, "claims": out,
-            "series": {"years": s["years"], "chain": s["nickel_chain_usd"], "chain72": s["nickel_chain_plus_chapter_72_usd"]},
-            "counts": d["about"].get("outcome_counts")}
+                      "recomputed": [{"name": (x.get("name") or "").replace(*CHAIN72), "value": x.get("value")} for x in r.get("recomputed") or []]} if r else None,
+            "outcome": "not tested" if cid in untested else c.get("outcome"), "reason": (reason or "").replace(*CHAIN72) or None,
+            "check": c.get("check") if checked else None,
+            "beside": [{"name": re.sub(r"\((\d{4})\)", r"(HS \1)", x.get("name") or "").replace(*CHAIN72), "value": x.get("value"), "unit": x.get("unit"), "year": x.get("year"),
+                        "src": src(x.get("record"))} for x in c.get("beside") or []],
+            "not_reproduced": c.get("not_reproduced"),
+            # Amendment 6: the count a match was made on and what that count holds. The record's `first_outcome` is
+            # not exported: pages show the latest version only.
+            "matched_by": ({k: (str(v).replace(*CHAIN72) if k in ("name", "holds") and v else v) for k, v in c["matched_by"].items() if k in ("name", "holds", "year", "years", "value_usd")}
+                           if isinstance(c.get("matched_by"), dict) else None)})
+    for c in out:
+        kinds = {f["group"] for f in c["figures"]}
+        c["group"] = "nickel" if kinds & {"scored", "unscored"} else "checked" if "checked" in kinds else "rest"
+    # the ore imports the record sets beside claim G-20, made again from the 8-digit lines the nickel chapter reads
+    g20 = next((f for c in out if c["id"] == "G-20" for f in c["figures"]), None)
+    oi = nk["series"]["ore_imports"].get(2025)
+    if g20 and oi and not (close(g20["beside"][0]["value"], oi["kg"] / 1e3, 1e-6) and close(g20["beside"][1]["value"], oi["top_share"], 1e-6)):
+        raise SystemExit("nickel ore imports 2025: the export's sum differs from the claims record's")
+    figs = [f for c in out for f in c["figures"]]
+    n = lambda grp: sum(1 for f in figs if f["group"] == grp)  # noqa: E731
+    sr = d["series"]
+    return {"available": True, "claims": out, "themes": [say for _, say in THEMES],
+            "n": {"claims": len(out), "entries": len(figs), "scored": n("scored"), "unscored": n("unscored"), "checked": n("checked"), "rest": n("rest"),
+                  "match": sum(1 for f in figs if f["outcome"] == "matches the records")},
+            "amended": any(f["matched_by"] for f in figs),
+            # the two yearly counts the chart draws; Amendment 6 makes the first one the chain with nickel ore
+            "series": {"years": sr["years"], "chain": sr["nickel_chain_plus_ore_usd"], "chain_has_ore": True, "chain72": sr["nickel_chain_plus_chapter_72_usd"]}}
 
 
 # A record's rule, as a reader can follow it: the pointers to working notes and to the plan's numbered decisions are
@@ -532,7 +721,7 @@ def claims() -> dict:
 RULE_SAID = [(" as fuel-food.md 3.2 lists them", ""),
              (" (spec Amendment 2: ESDM's 2021 report is not published and its 2022 figure counts only the smelters that report to ESDM)",
               " (2021 and 2022 are left out: ESDM's 2021 report is not published, and its 2022 figure counts only the smelters that report to ESDM)"),
-             (" (decision 3)", ""), ("the old case's complexity definitions", "the complexity definitions of this study's first version"),
+             (" (decision 3)", ""), ("the old case's complexity definitions", "this study's fixed definitions of product complexity"),
              ("ESDM's LAKIN", "ESDM's minerals and coal performance report")]
 
 
@@ -547,6 +736,30 @@ def checks(spec: dict) -> dict:
     return out
 
 
+# A source line, as a reader can follow it: the working pointers in the records' own labels (the plan's check ids, the
+# names of working notes and files, request parameters) are taken out or said in words. A line that names no outside
+# source (a table the study wrote itself) is left out. No dataset, licence or date is changed.
+SRC_SAID = [("BPS partner -> ISO3", None), ("TR-2c tariff lines", None),
+            ("ESDM's foreign-exchange savings claims for biodiesel", "ESDM's yearly statements of the foreign exchange saved by biodiesel, one for each year"),
+            ("USGS nickel content of Indonesia's mine output", "US Geological Survey: nickel content of Indonesia's mine output (Minerals Yearbook and Mineral Commodity Summaries)"),
+            ("World Bank Pink Sheet, nickel (LME cathodes), annual nominal US$/t", "World Bank commodity price data (\"Pink Sheet\"): nickel, yearly average price in US dollars a tonne"),
+            ("ESDM LAKIN Ditjen Minerba", "ESDM, performance reports of the Directorate General of Minerals and Coal: nickel ore processed at home, in million tonnes"),
+            ("Bank Indonesia SEKI table V.4, row 13", "Bank Indonesia, balance-of-payments statistics (SEKI table V.4): equity income paid on direct investment, US$ million, by quarter"),
+            ("Complexity tables on BACI HS92", "CEPII, BACI (HS 1992, 1995-2024, and HS 2012, 2020-2024): product complexity and the product space, computed for this study"),
+            ("WDI TX.VAL.MANF.ZS.UN", "World Bank, World Development Indicators: manufactures exports as a share of goods exports"),
+            ("Product concordances:", "Tables that link product classifications: HS 1992 to the Broad Economic Categories and to SITC Rev.3, and HS 2012 to HS 1992 (World Bank WITS); HS 2012 to the Broad Economic Categories, Rev.5 (UN Statistics Division)")]
+SRC_CUT = [r" \(MTAxMCMx, updated 2026-08-03\)", r" \(MTAzNiMx\)", r" \(1004\)", r" \(1003\)", r" \(WebAPI dataexim, jenishs \d, periode \d\)", r" \(report ID2025-0029, 13 August 2025\)"]
+
+
+def source_said(label: str) -> str | None:
+    for key, said in SRC_SAID:
+        if label.startswith(key):
+            return said
+    for pat in SRC_CUT:
+        label = re.sub(pat, "", label)
+    return label
+
+
 def sources() -> list[dict]:
     seen = {}
     for cid in IDS:
@@ -559,8 +772,14 @@ def sources() -> list[dict]:
                            "retrieved": (i.get("retrieved") or "")[:10] or None}
     baci = load(DER / "baci_hs92" / "manifest.json") or {}
     cx = load(DER / "complexity" / "manifest.json") or {}
-    return list(seen.values()) + [{"dataset": cx.get("dataset"), "licence": cx.get("licence"), "url": "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37",
-                                   "retrieved": None, "baci": {k: baci.get(k) for k in ("dataset", "release", "licence") if baci.get(k)}}]
+    every = list(seen.values()) + [{"dataset": cx.get("dataset"), "licence": cx.get("licence"), "url": "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37",
+                                    "retrieved": None}]
+    out = []
+    for x in every:
+        said = source_said(x["dataset"] or "")
+        if said:
+            out.append({**x, "dataset": said})
+    return out
 
 
 def main() -> None:
@@ -585,7 +804,7 @@ def main() -> None:
            "migas_balance_musd": mg[y]["x"] - mg[y]["m"], "nickel_chain_usd": nk["tr4b"]["X"][str(y)]}
     files = {"meta.json": meta, "kpi.json": kpi, "flows.json": fl, "basket.json": bk, "fuel.json": fu, "food.json": food(),
              "palm.json": palm(), "nickel.json": nk, "goods.json": goods(), "next.json": nx, "history.json": hist,
-             "context.json": ctx, "claims.json": claims(), "checks.json": checks(spec), "sources.json": sources()}
+             "context.json": ctx, "claims.json": claims(nk), "checks.json": checks(spec), "sources.json": sources()}
     sizes = {n: write(n, o) for n, o in files.items()}
     sizes["public/space_2024.json"] = write("space_2024.json", space, PUB)
     sizes["public/explorer.json"] = write("explorer.json", explorer(), PUB)

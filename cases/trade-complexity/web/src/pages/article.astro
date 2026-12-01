@@ -25,6 +25,7 @@ const PM = read("src/data/revamp/palm.json", {}), NK = read("src/data/revamp/nic
 const NX = read("src/data/revamp/next.json", {}), CK = read("src/data/revamp/checks.json", {}), SR = read("src/data/revamp/sources.json", []);
 const CM = read("src/data/revamp/claims.json", { available: false });
 const HS = read("src/data/revamp/history.json", { eras: [] });
+const CX = read("src/data/revamp/context.json", { facts: {} });
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
   + `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
@@ -46,6 +47,7 @@ const N4a = NK.tr4a ?? {}, N4b = NK.tr4b ?? {}, N4c = NK.tr4c ?? {}, N7a = NK.tr
 const F2a = FU.tr2a ?? {}, F2b = FU.tr2b ?? {}, F2c = FU.tr2c ?? {}, P3 = PM.tr3a ?? {}, G5 = GD.tr5a ?? {}, T8a = NX.tr8a ?? {}, T8b = NX.tr8b ?? {};
 const RY = N4b.years ?? [], BY = Object.keys(N4c.share ?? {}).map(Number).sort((a, b) => a - b);
 const SHORT_YEARS = RY.filter((y) => N4b.R[y] < CL.MARKS.r_ladder);
+const OC = N4b.ore_count ?? null, RL = RY[RY.length - 1], RPREV = RY[RY.length - 2];
 const COUNTED = (F2a.years ?? []).filter((r) => r.counts).map((r) => r.year), NOT_COUNTED = (F2a.years ?? []).filter((r) => !r.counts).map((r) => r.year);
 const DM = F2c.diesel?.months ?? [];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -57,18 +59,18 @@ const M3 = GD.trm3 ?? {};
 const RESULT = {
   "TR-1a": A1.status && `${cap(CL.say1a(A1))} Finished goods alone: ${p1(A1.finished["2000_2002"])} and ${p1(A1.finished["2022_2024"])}. In tonnes, processed and finished goods were ${p1(A1.tonnes.before)} and ${p1(A1.tonnes.after)}. On the newer fifth revision of the categories, read on HS 2012 codes, the share was ${p1(A1.bec5.before)} in 2012–2014 and ${p1(A1.bec5.after)} in 2022–2024.`,
   "TR-1b": B1.n_agree != null && `${CL.say1b(B1, C1)} The pairs that differ by more are ${join(B1.differing.map((d) => `${d.id.replace("exports ", "")} (${f(d.diff, 1)} points)`))}; all are export shares. This check decides whether BACI may draw Indonesia's structure on the page: it may, as shares.`,
-  "TR-1c": C1.status && `${CL.say1c(C1)} Singapore's gap alone is ${p1(C1.singapore_share)} of the difference.`,
+  "TR-1c": C1.status && `${CL.say1c(C1)} Singapore's gap alone is ${p1(C1.singapore_share)} of the difference. BPS records the last known destination of a shipment and partners record the country of origin, so goods routed through a port such as Singapore are counted differently.`,
   "TR-M1": M1.exports && `${CL.sayM1(M1, yrs)} BPS's destination table leaves China blank for 2000 and 2001, and its first three years of imports by origin come from its annual books.`,
   "TR-4a": N4a.share != null && `${cap(CL.say4a(N4a))} Export value rose from ${bn(N4a.V_before)} to ${bn(N4a.V_after)} a year; nickel in mine output from ${kt(N4a.Q_before)} to ${kt(N4a.Q_after)} a year. The share is the logarithm of the second ratio over the logarithm of the first: ${f(N4a.share, 3)}. The part that follows the world nickel price, by the same sum, is ${f(N4a.price_part, 3)}.`,
-  "TR-4b": N4b.R && `${cap(CL.say4b(N4b, RY, SHORT_YEARS))} Without coal among the inputs the ratios are ${join(RY.map((y) => `${f(N4b.R_without_coal[y], 2)} (${y})`))}. The ore price is ${f(N4b.p, 2)} constant 2010 dollars a tonne.`,
+  "TR-4b": N4b.R && `${cap(CL.say4b(N4b, RY, SHORT_YEARS))} Without coal among the inputs the ratios are ${join(RY.map((y) => `${f(N4b.R_without_coal[y], 2)} (${y})`))}. The ore price is ${f(N4b.p, 2)} constant 2010 dollars a tonne${OC ? `, which is US$${f(OC.parts[RL].ore_price_usd_t, 2)} in ${RL} dollars` : ""}.${OC ? ` The ore count behind ${RL} is uncertain. ESDM's reports give ${f(N4b.O[RPREV], 2)} million tonnes for ${RPREV} and ${f(N4b.O[RL], 2)} million for ${RL}, ${p1(100 * OC.O_rise)} more in one year, while the nickel mined rose ${p1(100 * OC.mined_rise)} (US Geological Survey, an estimate) and nickel-chain exports rose ${p1(100 * OC.X_rise)}. ${CX.facts?.lakin_basis?.text ?? ""} Whether the three years count the same smelters could not be confirmed. The outcome stands as computed, and it is uncertain in both directions: with ore growing from ${RPREV} to ${RL} as the nickel mined did (${f(OC.grown_2025_mt, 1)} million tonnes), the ${RL} ratio would be ${f(OC.R_2025_at_mined_growth, 2)}; with the ${f(OC.minister_2023_mt, 0)} million tonnes the energy minister gave for what smelters needed in ${RY[0]}, the ${RY[0]} ratio would be ${f(OC.R_2023_at_minister, 2)}.` : ""}`,
   "TR-4c": N4c.share && `${cap(CL.say4c(N4c, BY))} By year: ${join(BY.map((y) => `${p1(100 * N4c.share[y])} (${y})`))}. With matte: ${join(BY.map((y) => `${p1(100 * N4c.with_matte[y])} (${y})`))}.`,
-  "TR-7b": N7b.rise != null && `${CL.say7b(N7b)} The rise is ${int(N7b.rise)}, and the 2025 number is ${f(N7b.ratio, 2)} times the 2014 number.`,
-  "TR-7a": N7a.status && `Not run: fewer than ${CL.MARKS.quarters_needed} complete quarters. A quarter is complete when Bank Indonesia's table has the payment and BPS has all three months of each export series in it and in the quarter four earlier; BPS's monthly records start in January 2023, which leaves ${N7a.n_quarters}. Without the check, nothing links profits paid abroad to nickel.`,
+  "TR-7b": N7b.rise != null && `${CL.say7b(N7b)} The rise is ${int(N7b.rise)}, and the 2025 number is ${f(N7b.ratio, 2)} times the 2014 number. By province: ${join(Object.keys(N7b.provinces["2014"]).map((k) => `${k} ${int(N7b.provinces["2014"][k])} to ${int(N7b.provinces["2025"][k])}`))}. The three provinces were named in the plan before the count.`,
+  "TR-7a": N7a.status && `Not run: fewer than ${CL.MARKS.quarters_needed} complete quarters. A quarter is complete when Bank Indonesia's table has the payment and BPS has all three months of each export series in it and in the quarter four earlier; BPS's monthly records start in January 2023, which leaves ${N7a.n_quarters}. Without the check, nothing links profits paid abroad to nickel.${N7a.yearly ? ` Reported beside it, and not scored: the same sum on yearly totals, ${N7a.yearly.years[0]} to ${N7a.yearly.years[N7a.yearly.years.length - 1]}, gives ${f(100 * N7a.yearly.b, 1)} cents of profits paid abroad for each extra dollar of nickel exports, with a 95% interval from ${f(100 * N7a.yearly.lo, 0)} to ${f(100 * N7a.yearly.hi, 0)} cents: ${N7a.yearly.years.length} points are too few to tell a link from none.` : ""}`,
   "TR-3a": P3.D != null && `${cap(CL.say3a(P3))} Indonesia's change is ${f(P3.delta_idn, 1)} points and Malaysia's ${f(P3.delta_mys, 1)}. Counted in value in place of weight, the difference is ${f(P3.values.D, 1)} points and the outcome is the same.`,
-  "TR-3b": "Waiting: scored once, on GAPKI's 2026 figures, in early 2027. No data collection is scheduled.",
-  "TR-2b": F2b.n_price != null && `${cap(CL.say2b(F2b))}. Crude oil alone: prices led in ${F2b.apart.crude.n_price} of ${F2b.apart.crude.n_years} years; oil products alone: ${F2b.apart.products.n_price} of ${F2b.apart.products.n_years}.`,
+  "TR-3b": "Waiting: scored once, on GAPKI's 2026 figures, in early 2027.",
+  "TR-2b": F2b.n_price != null && `${cap(CL.say2b(F2b))}.${F2b.whole ? ` ${CL.say2bWhole(F2b.whole)} The rule counts years, so the outcome describes the swings from one year to the next, not the growth over the period.` : ""} Crude oil alone: prices led in ${F2b.apart.crude.n_price} of ${F2b.apart.crude.n_years} years; oil products alone: ${F2b.apart.products.n_price} of ${F2b.apart.products.n_years}.`,
   "TR-2a": F2a.n != null && `${cap(CL.say2a(F2a, COUNTED, NOT_COUNTED))} With the US Department of Agriculture's consumption series in place of ESDM's figures, ${word(F2a.usda.n)} of the years count and the outcome is the same.`,
-  "TR-2c": F2c.diesel && `Diesel: ${CL.say2c(F2c.diesel, DIESEL_MONTHS, "diesel", kt)} Rice: ${CL.say2c(F2c.rice, "January to December 2025", "rice", kt)} Corn: not run, because the statement that feed corn was not imported in 2025 was not found in a source that could be saved and cited. The lines were listed from the tariff book's descriptions before any value was read: ${join(F2c.lines.diesel.map((l) => `${l.code} (${l.description.toLowerCase()})`))} for diesel, and ${join(F2c.lines.rice.map((l) => l.code))} for consumption rice.`,
+  "TR-2c": F2c.diesel && `Diesel: ${CL.say2c(F2c.diesel, DIESEL_MONTHS, "diesel", kt)} Rice: ${CL.say2c(F2c.rice, "January to December 2025", "rice", kt).replace("on these lines", `on the line for ordinary milled rice (${join(F2c.lines.rice.map((l) => l.code))})`)} The statement is the President's press bureau's own release of 7 January 2026: «${CX.facts?.rice_statement?.text ?? ""}» ${CX.facts?.japonica?.text ?? ""} Corn: not run, because the statement that feed corn was not imported in 2025 was not found in a source that could be saved and cited. The lines were listed from the tariff book's descriptions before any value was read: ${join(F2c.lines.diesel.map((l) => `${l.code} (${l.description.toLowerCase()})`))} for diesel.`,
   "TR-M2": FU.trm2 && `Reported side by side on the main page: BPS's oil and gas imports, ESDM's diesel import volumes, ESDM's yearly statements of foreign exchange saved (its method is not published), and the Bank Indonesia working paper, which gives its authors' views.`,
   "TR-6a": "Not run: a production figure it needs was not found in a saved Kementan or BPS publication. Kementan's ratios are quoted as published, and no ratio of our own is given.",
   "TR-M4": RICE[2024] && `Rice imports were ${f(RICE[2023] / 1e6, 2)} million tonnes in 2023, ${f(RICE[2024] / 1e6, 2)} million in 2024 and ${f(RICE[2025] / 1e6, 2)} million in 2025. Years before 2019 could not be read from the annual books.`,
@@ -81,11 +83,12 @@ const RESULT = {
 const CIDS = Object.keys(CK);
 const NSCORED = CIDS.filter((id) => CL.pill(CK[id].status).kind === "scored").length, NNOT = CIDS.filter((id) => CL.pill(CK[id].status).kind === "notrun").length;
 const NMEAS = CIDS.filter((id) => CL.pill(CK[id].status).kind === "measured").length;
-const STANDFIRST = `${Word(CIDS.length)} checks and measurements on Indonesia's trade were fixed on 28 October 2026, before any was computed: ${word(NSCORED)} were scored, ${word(NNOT)} were not run by their own rules, one waits for 2026 figures and ${word(NMEAS)} are measurements. ${CL.paid(N4b, N7b, N7a).yn}`;
+const PAID = CL.paid(N4b, N7b, N7a).yn;
+const STANDFIRST = `${Word(CIDS.length)} checks and measurements on Indonesia's trade were fixed on 28 October 2026, before any was computed: ${word(NSCORED)} were scored, ${word(NNOT)} were not run by their own rules, one waits for 2026 figures and ${word(NMEAS)} are measurements.${PAID ? ` Did hilirisasi pay off? ${PAID}` : ""}`;
 const GL_WHAT = "The method behind the trade study: for each check, its rule as written beforehand, the records it reads, its outcome and what could make that outcome mislead.";
 const GL_WHY = "A reader who wants to test a result, or reuse one, needs the exact rule and the exact record. A check that was not run is listed with the reason, and nothing is said in its place.";
 const GL_USE = "Every rule and outcome, the dated changes to the plan, the rule for setting claims beside the records, and the sources with their licences.";
-const checksTable = table("Every check and measurement, with its outcome", ["Id", "Question", "Outcome"], CIDS.map((id) => [id, CK[id].what, CL.pill(CK[id].status).kind === "scored" ? CK[id].status.replace(/ \(spec\)/g, "") : CL.reason(id, CK[id].status) || CK[id].status]));
+const checksTable = table("Every check and measurement, with its outcome", ["Id", "Question", "Outcome"], CIDS.map((id) => [id, CK[id].what, id === "TR-2c" ? CL.outcome(CK[id].status) : CL.pill(CK[id].status).kind === "scored" ? CK[id].status.replace(/ \(spec\)/g, "") : CL.reason(id, CK[id].status) || CK[id].status]));
 const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ...Object.values(RESULT).filter(Boolean), ...Object.values(LIMITS).flat(), ...Object.values(AMEND), ...CIDS.map((id) => CK[id].rule)];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
@@ -161,7 +164,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
 
         <h2 id="amend">{GROUPS.length + 4}. Changes to the plan, each made before the results it affects</h2>
         <ul class="facts">
-          {(MT.amendments ?? []).map((a) => <li><b>{a.date}: {a.title}.</b> {AMEND[a.n]}</li>)}
+          {(MT.amendments ?? []).map((a) => <li><b>{a.date}: {a.title.replace(/TR-\w+/g, (id) => (CK[id]?.what ? `the check “${CK[id].what}”` : "a check"))}.</b> {AMEND[a.n]}{a.n === 6 && CM.amended ? ` By the rule as it now stands, ${int(CM.n.match)} of the ${int(CM.n.scored)} figures that could be scored match the records.` : ""}</li>)}
         </ul>
 
         <h2 id="claims">{GROUPS.length + 5}. How the claims were set beside the records</h2>
@@ -171,9 +174,13 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <li>Where the claim names its products, those products are counted. Where it names none, two counts are given: the nickel chain as defined above, and the nickel chain with all of HS chapter 72, iron and steel.</li>
           <li>A claim "matches the records" when its figure is within 5% of a count for the same year. Otherwise the record's figures stand beside the claim, with no verdict word.</li>
           <li>A claim that names no year, or is an estimate or projection for a year not yet complete, is shown and not scored.</li>
-          <li>A figure in rupiah is converted at Bank Indonesia's average rate for the year, only where the claim gives no dollar figure, and the rate is shown.</li>
+          <li>A figure in rupiah would be converted at Bank Indonesia's average rate for the year, only where the claim gives no dollar figure. No scored figure needed it: the rupiah-only figures name no year.</li>
+          {CM.amended
+            ? <li>From 1 December 2026, after the first comparison (the change is listed with its reason in the part above): a claim that names no products is also set against BPS's totals for all iron and steel, for all nickel and nickel articles and for the products the IMF counts, and the first count includes nickel ore. Every match names the count it matched and what that count holds. A figure for a span of years is set against the average of those years. A floor ("more than") matches when a count for the year is above it, and is shown as a floor. A figure given before its year had ended is an estimate and is not scored.</li>
+            : <li>A claim that gives a floor ("more than") or one figure for a span of years is shown beside the record and not scored.</li>}
+          <li>Where the sentence that holds a figure was written by a news outlet or by a ministry's release, the page says so and does not give it as the speaker's own words. Every quoted piece of a claim is shown, each claim once.</li>
           <li>A claim about a multiple, such as "19 times", is recomputed from the same counts at the years it names.</li>
-          <li>Claims about jobs, value added, taxes, investment or the environment are judged only where a check above covers them; the rest are shown as not tested.</li>
+          <li>Claims about jobs, value added, taxes, investment or the environment are set beside a check's result only where a check above covers the same subject; the check does not test the claim's own figure. The rest are shown as not tested, with the record beside them where the study holds one.</li>
           <li>Every side is treated the same way, and no finding carries a party label. A company is named only where the company itself or an official body is the source.</li>
         </ul>
         {!CM.available && <p>The comparison is being prepared; the main page will show it when it is done.</p>}
@@ -187,13 +194,14 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <li>Customs records count goods crossing the border. They do not show who owns them, what was paid in tax, or where the profit went.</li>
           <li>{Word(NNOT)} checks were not run and one waits; on those questions the study has no result.</li>
           <li>BPS's monthly records by product start in January 2023, and some earlier years could not be read from its annual books.</li>
-          <li>The nickel comparison with ore covers three years and depends on one ministry's count of ore processed.</li>
+          <li>The nickel comparison with ore covers three years and depends on one ministry's count of ore processed, which is uncertain for 2025.</li>
+          <li>The study does not cover bauxite, copper or tin, the number of foreign workers, what the state received in royalties, duties and taxes, who owns the smelters, or wheat imports.</li>
           <li>Monthly figures for 2026 are first releases.</li>
         </ul>
 
         <h2 id="sources">{GROUPS.length + 8}. Sources and licences</h2>
         <ul class="srclist">
-          {SR.filter((s) => s.dataset).map((s) => <li>{s.url ? <a href={s.url}>{s.dataset.replace(/ \(spec:.*$/, "").replace(/, as fuel-food\.md.*$/, "")}</a> : s.dataset.replace(/ \(spec:.*$/, "").replace(/, as fuel-food\.md.*$/, "").replace(/ \(listed before.*$/, "")}<span class="st">{s.licence ?? "No licence stated; quoted with credit."}{s.retrieved ? ` Retrieved ${said(s.retrieved)}.` : ""}</span></li>)}
+          {SR.filter((s) => s.dataset).map((s) => <li>{s.url ? <a href={s.url}>{s.dataset}</a> : s.dataset}<span class="st">{s.licence ?? "No licence stated; quoted with credit."}{s.retrieved ? ` Retrieved ${said(s.retrieved)}.` : ""}</span></li>)}
         </ul>
         <p class="bps" lang="id">{BPS_NOTICE}</p>
 

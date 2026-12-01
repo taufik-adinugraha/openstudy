@@ -8,7 +8,7 @@ const p1 = (v) => pct(v, 1), p0 = (v) => pct(v, 0);
 export const MARKS = { r_ladder: 3.3, battery_share: 20, jobs_rise: 100000, quarters_needed: 40, wdi_gate: 3, palm_duty_year: 2011,
   stage_move: 10, share_points: 2, concentrated: 200 / 3, no_import_share: 5 };
 // plain names for the HS chapters the story names (labels only; BPS's own chapter names are in the Explore tool)
-export const CHAPTER_SAY = { "27": "mineral fuels (coal, oil and gas)", "15": "palm oil and other fats and oils", "72": "iron and steel", "85": "electrical goods and electronics",
+export const CHAPTER_SAY = { "27": "fuels such as coal, oil and gas", "15": "palm oil and other fats and oils", "72": "iron and steel", "85": "electrical goods and electronics",
   "84": "machinery", "87": "vehicles and parts", "71": "gold and jewellery", "75": "nickel", "39": "plastics", "64": "footwear", "26": "ores",
   "38": "chemical products", "40": "rubber", "48": "paper", "29": "organic chemicals", "10": "cereals", "23": "animal feed", "73": "articles of iron and steel",
   "62": "woven clothing", "61": "knitted clothing", "03": "fish and shrimp", "47": "wood pulp", "44": "wood", "74": "copper", "76": "aluminium", "31": "fertilisers", "17": "sugar", "12": "oil seeds" };
@@ -21,7 +21,8 @@ export const HISTORY_MARKS = [{ x: 1973, label: "oil boom" }, { x: 1986, label: 
 const is = (status, re) => re.test(String(status ?? ""));
 
 // ── stages and the two records ──────────────────────────────────────────────────────────────────────────────────
-export const yn1a = (s) => (is(s, /^Moved toward processed/) ? "Yes." : is(s, /^Moved toward raw/) ? "No: toward raw goods." : is(s, /^No clear change/) ? "No clear change." : "A small shift, not clear.");
+export const yn1a = (s, a) => (is(s, /^Moved toward processed/) ? "Yes." : is(s, /^Moved toward raw/) ? "No: toward raw goods." : is(s, /^No clear change/) ? "No clear change."
+  : a?.delta != null ? `A small shift toward ${a.delta < 0 ? "raw" : "processed"} goods, not clear.` : "A small shift, not clear.");
 export function say1a(a) {
   const base = `By the UN's Broad Economic Categories, processed and finished goods were ${p1(a.S_before)} of Indonesia's exports in 2000–2002 and ${p1(a.S_after)} in 2022–2024`;
   if (is(a.status, /^Moved toward/) || is(a.status, /^No clear change/)) return `${base}.`;
@@ -38,7 +39,8 @@ export function say1c(c) {
   return `The records differ most for ${join(d.top3.map(([n]) => n))} among destinations (${p1(d.share)} of the difference) and for three product chapters (${p1(h.share)}).`;
 }
 export function sayM1(m, yrs) {
-  return `China bought ${p1(m.exports.first.mean_pct)} of Indonesia's exports in ${yrs(m.exports.first.years)} and ${p1(m.exports.last.mean_pct)} in ${yrs(m.exports.last.years)}, and supplied ${p1(m.imports.first.mean_pct)} of its imports in ${yrs(m.imports.first.years)} and ${p1(m.imports.last.mean_pct)} in ${yrs(m.imports.last.years)}.`;
+  const avg = (w) => (w.years.length > 1 ? "on average " : "");
+  return `China bought ${p1(m.exports.first.mean_pct)} of what Indonesia sold ${avg(m.exports.first)}in ${yrs(m.exports.first.years)} and ${p1(m.exports.last.mean_pct)} ${avg(m.exports.last)}in ${yrs(m.exports.last.years)}. It supplied ${p1(m.imports.first.mean_pct)} of what Indonesia bought ${avg(m.imports.first)}in ${yrs(m.imports.first.years)}, the earliest years BPS's books give, and ${p1(m.imports.last.mean_pct)} ${avg(m.imports.last)}in ${yrs(m.imports.last.years)}.`;
 }
 
 // ── fuel ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -49,7 +51,12 @@ export function say2a(a, counted, not) {
   if (is(a.status, /^Only in some/)) return `only in ${a.n} of the ${n} years when the blend rose (${join(counted.map(String))}) did diesel imports fall by at least half the rise in biodiesel; in ${join(not.map(String))} they did not.`;
   return `diesel imports did not fall with the blend steps: in ${n - a.n} of the ${n} years (${join(not.map(String))}) they fell by less than half the rise in biodiesel, or rose.`;
 }
-export const yn2b = (s) => (is(s, /price story/) ? "Mostly prices." : is(s, /volume story/) ? "Mostly volumes." : "Prices and volumes both.");
+export const yn2b = (s) => (is(s, /price story/) ? "Year to year, prices more than volumes." : is(s, /volume story/) ? "Year to year, volumes more than prices." : "Prices and volumes both.");
+// the same sum made once between the first and the last year the check reads (the export makes it from the same tables)
+export function say2bWhole(w) {
+  const bn = (v) => `US$${f(Math.abs(v) / 1e3, 1)} billion`, part = (v) => (v >= 0 ? `added ${bn(v)} to` : `took ${bn(v)} off`);
+  return `Over the whole period the amount bought grew: ${f(w.kt_from / 1e3, 1)} million tonnes of crude oil and oil products in ${w.from}, ${f(w.kt_to / 1e3, 1)} million in ${w.to}. Split once between those two years by the same sum, volumes ${part(w.V)} the bill and prices ${part(w.P)} it.`;
+}
 export function say2b(b) {
   if (is(b.status, /price story/)) return `in ${b.n_price} of ${b.n_years} years, prices moved the oil-and-gas import bill more than volumes did`;
   if (is(b.status, /volume story/)) return `volumes moved the oil-and-gas import bill more than prices in ${b.n_volume} of ${b.n_years} years`;
@@ -58,15 +65,16 @@ export function say2b(b) {
 export function say2c(o, months, what, kt) {
   const share = p1(100 * o.share_of_base);
   return is(o.status, /^Consistent/)
-    ? `BPS recorded ${kt(o.recorded_t)} on these lines in ${months}, ${share} of the same months in 2023–2024. That is within the ${MARKS.no_import_share}% set beforehand for calling the record consistent with the statement.`
-    : `The record shows ${kt(o.recorded_t)} on these lines in ${months}, ${share} of the same months in 2023–2024.`;
+    ? `BPS recorded ${kt(o.recorded_t)} on these lines in ${months}, ${share} of the average for the same months in 2023 and 2024. That is within the ${MARKS.no_import_share}% set beforehand for calling the record consistent with the statement.`
+    : `The record shows ${kt(o.recorded_t)} on these lines in ${months}, ${share} of the average for the same months in 2023 and 2024.`;
 }
 
 // ── palm oil ────────────────────────────────────────────────────────────────────────────────────────────────────
-export const yn3a = (s) => (is(s, /^Shifted toward refined/) ? "Yes, and beyond Malaysia." : is(s, /^Malaysia shifted more/) ? "No: Malaysia shifted more." : is(s, /^No clear difference/) ? "No clear difference from Malaysia." : "Some, not clear.");
+export const yn3a = (s) => (is(s, /^Shifted toward refined/) ? "Yes: the mix turned toward refined oil after the duty change, and Malaysia's did not." : is(s, /^Malaysia shifted more/) ? "No: Malaysia shifted more." : is(s, /^No clear difference/) ? "No clear difference from Malaysia." : "Some, not clear.");
 export function say3a(p) {
   const w = p.windows;
-  if (is(p.status, /^Shifted toward refined/)) return `after the ${MARKS.palm_duty_year} duty change, refined oil rose from ${p1(w.IDN.before)} to ${p1(w.IDN.after)} of Indonesia's palm oil exports, ${f(p.D, 1)} points more than Malaysia's share, which went from ${p1(w.MYS.before)} to ${p1(w.MYS.after)}.`;
+  // the plan's sentence with the two changes spelt out: its "Z points more than Malaysia's share" is the gap between the changes
+  if (is(p.status, /^Shifted toward refined/)) return `after the ${MARKS.palm_duty_year} duty change, refined oil rose from ${p1(w.IDN.before)} to ${p1(w.IDN.after)} of Indonesia's palm oil exports, a rise of ${f(p.delta_idn, 1)} points. Malaysia's share went from ${p1(w.MYS.before)} to ${p1(w.MYS.after)}, a ${p.delta_mys < 0 ? "fall" : "rise"} of ${f(Math.abs(p.delta_mys), 1)} points. The gap between the two changes is ${f(p.D, 1)} points.${w.IDN.after < w.MYS.after ? " Indonesia's share was still below Malaysia's." : ""}`;
   return `after the ${MARKS.palm_duty_year} duty change, refined oil went from ${p1(w.IDN.before)} to ${p1(w.IDN.after)} of Indonesia's palm oil exports and from ${p1(w.MYS.before)} to ${p1(w.MYS.after)} of Malaysia's.`;
 }
 
@@ -77,7 +85,14 @@ export function say4a(a) {
   if (is(a.status, /^Led by value/)) return `most of the export rise from 2017–2019 to 2023–2025 came from more value per tonne of nickel, world prices and processing together; ${p0(100 * a.share)} came from shipping more nickel.`;
   return `the export rise from 2017–2019 to 2023–2025 came from both: ${p0(100 * a.share)} from shipping more nickel, the rest from more value per tonne.`;
 }
-export const yn4b = (s) => (is(s, /^Processing beat/) ? "Yes." : is(s, /^Above the ore/) ? `Yes, but not by the ministry's ${f(MARKS.r_ladder, 1)} times in every year.` : "Not in every year.");
+export const yn4b = (s, short = []) => (is(s, /^Processing beat/) ? "Yes." : is(s, /^Above the ore/) ? `Yes, but less than ${f(MARKS.r_ladder, 1)} times in ${join(short.map(String))}.` : "Not in every year.");
+// The caveat that goes wherever the ratio's fall is stated: the outcome stands as computed, on an ore count that is
+// not shown to be on one basis. The figure is the export's, from the check's own values.
+export const caveat4b = (b) => {
+  const o = b?.ore_count, ys = b?.years ?? [];
+  if (!o) return "";
+  return `Whether it reached ${f(MARKS.r_ladder, 1)} times depends on the energy ministry's count of ore processed at home, which is not on one clear basis: with the minister's own ${f(o.minister_2023_mt, 0)} million tonnes for ${ys[0]}, the ${ys[0]} multiple is ${f(o.R_2023_at_minister, 2)}, and with ore growing as the nickel mined did, the ${ys[ys.length - 1]} multiple is ${f(o.R_2025_at_mined_growth, 2)}.`;
+};
 export function say4b(b, years, short) {
   const each = join(years.map((y) => `${f(b.R[y], 1)} times in ${y}`));
   const span = `${years[0]}–${years[years.length - 1]}`;
@@ -99,19 +114,16 @@ export function say7b(j) {
   if (is(j.status, /^A smaller rise/)) return `BPS's labour survey shows a rise of ${int(j.rise)} manufacturing jobs in the three nickel provinces, fewer than the parks' own counts.`;
   return "BPS's labour survey shows no rise in manufacturing jobs in the three nickel provinces.";
 }
-// The line that answers "did hilirisasi pay off?": assembled from the two checks that measure a payoff, and the one
-// that could not be run. Only the joining words are the page's own.
+// The lines that answer "did hilirisasi pay off?": the two checks' own allowed sentences, the check that was not run,
+// and what no check counts. No "yes" or "no" is given, because no check's allowed wording says the policy paid off.
+// Only the joining words are the page's own.
 export function paid(b, j, a7) {
   if (!b?.R || j?.rise == null) return { yn: "" };
-  const ys = b.years, lo = Math.min(...ys.map((y) => b.R[y])), hi = Math.max(...ys.map((y) => b.R[y])), span = `${ys[0]}–${ys[ys.length - 1]}`;
-  const short = ys.filter((y) => b.R[y] < MARKS.r_ladder);
-  const earn = is(b.status, /^Processing beat|^Above the ore/), jobs = is(j.status, /^The survey shows/);
-  const head = earn && jobs ? "In export earnings and in jobs, yes, on these records" : earn ? "In export earnings yes, in jobs not on these records" : jobs ? "In jobs yes, in export earnings not in every year" : "Not on these records";
-  const s1 = `${head}: after paying for imported inputs, processed nickel earned ${f(lo, 1)} to ${f(hi, 1)} times what the same ore would have fetched raw in ${span}, and BPS's labour survey counts ${int(j.sum_2025 / 1e3)} thousand people working in manufacturing in the three nickel provinces in 2025, against ${int(j.sum_2014 / 1e3)} thousand in 2014.`;
-  const s2 = short.length && earn ? ` In ${join(short.map(String))} the earnings were below the industry ministry's own smallest multiple, ${f(MARKS.r_ladder, 1)} times.` : "";
-  const s3 = is(a7?.status, /^Not run/) ? " Whether the profits stayed in Indonesia could not be tested." : "";
-  const brief = `${head}${short.length && earn ? `; by the industry ministry's own smallest multiple, not in ${join(short.map(String))}` : ""}${s3 ? "; and whether the profits stayed in Indonesia could not be tested" : ""}.`;
-  return { yn: s1 + s2 + s3, short: brief };
+  const ys = b.years, short = ys.filter((y) => b.R[y] < MARKS.r_ladder);
+  const head = "The records answer part of it, for nickel only.";
+  const earn = `${say4b(b, ys, short).replace(/^a/, "A")}${short.length ? ` ${caveat4b(b)}` : ""}`;
+  const rest = `${is(a7?.status, /^Not run/) ? "Whether the profits stayed in Indonesia could not be tested, and costs" : "Costs"} paid inside Indonesia, taxes forgone, pollution and health are not counted here.`;
+  return { yn: `${head} ${earn} ${say7b(j)} ${rest}` };
 }
 
 // ── what next ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -130,7 +142,7 @@ export const pill = (status) => (is(status, /^Not run/) ? { kind: "notrun", cls:
   : is(status, /^Measured/) ? { kind: "measured", cls: "unsure", word: "Measured", icon: "≈" }
   : { kind: "scored", cls: "agree", word: "Scored", icon: "✓" });
 export const outcome = (status) => (is(status, /^diesel:/)
-  ? "Outcome for diesel: “the record shows imports on these lines”. For rice: “consistent with the record”. Corn was not run."
+  ? `Outcome for diesel: “${String(status).match(/^diesel: ([^;]*)/)[1].toLowerCase()}”. For rice: “${String(status).match(/rice: ([^;]*)/)[1].toLowerCase()}”. Corn was not run.`
   : `Outcome: “${String(status).toLowerCase().replace(/baci/g, "BACI").replace(/bps/g, "BPS").replace(/malaysia/g, "Malaysia")}”.`);
 const REASON = {
   "TR-3b": "It is scored once, on the palm oil association's 2026 figures, in early 2027.",
@@ -145,14 +157,14 @@ export const reason = (id, status) => REASON[id] ?? (is(status, /^Measured/) ? "
 export function five(o) {
   const out = [];
   if (o.N4a?.share != null) out.push({ k: "Nickel: volume or price", a: yn4a(o.N4a.status), x: `${p0(100 * o.N4a.share)} of the export rise came from shipping more nickel` });
-  if (o.N4b?.R) out.push({ k: "Nickel: against the ore", a: yn4b(o.N4b.status), x: join(o.RY.map((y) => `${f(o.N4b.R[y], 1)} times in ${y}`)) });
+  if (o.N4b?.R) out.push({ k: "Nickel: against the ore", a: yn4b(o.N4b.status, o.SHORT_YEARS), x: `${join(o.RY.map((y) => `${f(o.N4b.R[y], 1)} times in ${y}`))}; the ore count behind ${o.RY[o.RY.length - 1]} is uncertain` });
   if (o.N4c?.share) out.push({ k: "Batteries", a: yn4c(o.N4c.status), x: `${p1(100 * o.N4c.share[o.BY[o.BY.length - 1]])} of nickel-chain exports in ${o.BY[o.BY.length - 1]}` });
   if (o.N7b?.rise != null) out.push({ k: "Jobs", a: yn7b(o.N7b.status), x: `${int(o.N7b.sum_2014)} to ${int(o.N7b.sum_2025)} in the labour survey` });
   if (o.N7a?.status) out.push({ k: "Profits abroad", a: "Not tested.", x: `${o.N7a.n_quarters} quarters of matching records, where the check needed ${MARKS.quarters_needed}` });
-  if (o.P3?.D != null) out.push({ k: "Palm oil", a: yn3a(o.P3.status), x: `refined oil from ${p1(o.P3.windows.IDN.before)} to ${p1(o.P3.windows.IDN.after)} of palm oil exports` });
-  if (o.F2b?.n_price != null) out.push({ k: "The fuel bill", a: yn2b(o.F2b.status), x: `prices led in ${o.F2b.n_price} of ${o.F2b.n_years} years` });
+  if (o.P3?.D != null) out.push({ k: "Palm oil", a: is(o.P3.status, /^Shifted toward refined/) ? "The mix turned toward refined oil." : yn3a(o.P3.status), x: `refined oil from ${p1(o.P3.windows.IDN.before)} to ${p1(o.P3.windows.IDN.after)} of palm oil exports after the ${MARKS.palm_duty_year} duty change` });
+  if (o.F2b?.n_price != null) out.push({ k: "The fuel bill", a: yn2b(o.F2b.status), x: `prices led in ${o.F2b.n_price} of ${o.F2b.n_years} years; over the whole period the amount bought grew` });
   if (o.F2a?.n != null) out.push({ k: "Biodiesel", a: yn2a(o.F2a.status), x: `diesel imports fell enough in ${o.F2a.n} of the ${o.F2a.years.length} years the blend rose` });
-  if (o.A1?.status) out.push({ k: "Raw or processed", a: yn1a(o.A1.status), x: `processed and finished goods ${p1(o.A1.S_before)} then ${p1(o.A1.S_after)} of exports` });
+  if (o.A1?.status) out.push({ k: "Raw or processed", a: yn1a(o.A1.status, o.A1), x: `processed and finished goods ${p1(o.A1.S_before)} then ${p1(o.A1.S_after)} of exports` });
   if (o.T8a?.n != null) out.push({ k: "Beyond metal", a: `${word(o.T8a.n)[0].toUpperCase()}${word(o.T8a.n).slice(1)} complex new exports.`, x: "outside ores and metals, since 2009" });
   return out;
 }

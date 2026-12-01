@@ -1,0 +1,33 @@
+---
+// One claim, shown once: who said it, their role and the date, every quoted piece from the saved copy (each with its
+// outlet where two reports differ), our English where the quote is Indonesian, and then each of the claim's figures
+// with the record or the reason beside it. A sentence written by the outlet or by a ministry's release is marked as
+// theirs, never as the speaker's own words. No verdict word is added beyond "matches the records".
+// c is one entry of data/revamp/claims.json; `checkSaid` gives the study's own check sentence for a figure a check
+// covers (in the plan's wording); nothing here is typed.
+import { f, int, pct, cap } from "../lib/fmt-page.js";
+import { figSaid, besideSaid, countSaid, matchedSaid, MATCH } from "../lib/claim-fmt.js";
+interface Props { c: any; checkSaid?: Record<string, string> }
+const { c, checkSaid = {} } = Astro.props;
+const many = c.figures.length > 1;
+const label = (g: any) => (g.kind === "nickel" ? (g.group === "scored" ? "The figure and the record" : "Not scored") : g.group === "checked" ? "A check on the same subject" : "Not tested");
+---
+<li class="claim" id={c.slug}>
+  <p class="cl-who"><b>{c.who}</b>{c.role && <span>, {c.role}</span>}{c.reported_by && <span> (as reported by {c.reported_by})</span>} · {c.date}</p>
+  {c.in_words && <p class="cl-words">{c.in_words}</p>}
+  {c.quotes.map((q: any) => <blockquote lang={c.english ? "id" : "en"}>{q.outlet && <span class="cl-outlet" lang="en">{q.outlet}: </span>}{q.text}</blockquote>)}
+  {c.note && <p class="cl-fig">{c.note}</p>}
+  {c.english && <p class="cl-fig">In English (our translation): {c.english}</p>}
+  {c.figures.map((g: any) => <div class="cl-rec">
+    <p class="cl-k">{label(g)}{g.outcome === MATCH && <span class="pill agree"><span class="ic" aria-hidden="true">✓</span>matches the records</span>}</p>
+    {(many || g.how) && g.text && <p class="small">{g.how ? `${cap(g.how)}: ` : ""}<span lang={c.english ? "id" : "en"}>«{g.text}»</span>{g.kind === "nickel" && figSaid(g) ? ` (${figSaid(g)})` : ""}</p>}
+    {!((many || g.how) && g.text) && g.kind === "nickel" && figSaid(g) && <p class="small">The figure: {figSaid(g)}.</p>}
+    {g.ratio ? <ul>{g.ratio.recomputed.map((k: any) => <li><b>{k.value != null ? `${f(k.value, 1)} times` : "no count"}</b> {k.name}, {g.ratio.start_year} to {g.ratio.end_year}</li>)}</ul>
+      : g.counts.some((k: any) => k.value_usd != null) && <ul>{g.counts.filter((k: any) => k.value_usd != null).map((k: any) => <li set:html={countSaid(k)} />)}</ul>}
+    {g.matched_by && !g.reason && <p class="small">{matchedSaid(g)}</p>}
+    {g.group === "checked" ? <p class="small">{checkSaid[g.check] ?? g.reason}</p> : g.reason && <p class="small">{g.reason}</p>}
+    {g.group !== "checked" && g.beside.length > 0 && <ul>{g.beside.map((b: any) => <li set:html={besideSaid(b)} />)}</ul>}
+    {g.not_reproduced && <p class="small">One part of this claim cannot be made again from the records: «{g.not_reproduced}».</p>}
+  </div>)}
+  {c.urls.length > 0 && <p class="cl-src">{c.urls.map((u: string, i: number) => <a class="cite" href={u}>{c.urls.length > 1 ? `source ${i + 1}` : "source"}</a>)}</p>}
+</li>

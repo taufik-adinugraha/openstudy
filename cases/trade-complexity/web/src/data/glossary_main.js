@@ -35,6 +35,15 @@ const MAIN = {
   muv: { term: "constant dollars", names: ["constant dollars"], plain: "Dollar values with world price rises taken out, so that two years can be compared. This page uses the World Bank's index of the prices of manufactured goods." },
   unit: { term: "unit value", names: ["unit value", "unit values"], plain: "The value of a group of goods divided by its weight: dollars per tonne. It moves with prices, and also when the mix of goods in the group changes." },
   surplus: { term: "trade surplus and deficit", names: ["surplus", "deficit"], plain: "A surplus is when a country sells more abroad than it buys; a deficit is the reverse." },
+  kemenperin: { term: "Kemenperin", names: ["Kemenperin", "industry ministry", "Ministry of Industry"], plain: "Kementerian Perindustrian, Indonesia's ministry of industry." },
+  bkpm: { term: "BKPM", names: ["BKPM"], plain: "Badan Koordinasi Penanaman Modal, Indonesia's investment board. Its head is the minister of investment." },
+  bapanas: { term: "Bapanas", names: ["Bapanas"], plain: "Badan Pangan Nasional, Indonesia's National Food Agency." },
+  kpu: { term: "KPU", names: ["KPU"], plain: "Komisi Pemilihan Umum, Indonesia's election commission, which runs the candidates' debates." },
+  ticket: { term: "ticket (1, 2 or 3)", names: ["ticket 1", "ticket 2", "ticket 3", "tickets"], plain: "A pair of candidates for president and vice-president in the 2024 election, known by its number on the ballot paper." },
+  hpal: { term: "HPAL", names: ["HPAL"], plain: "High-pressure acid leaching: dissolving nickel ore in acid under heat and pressure. It is how MHP, the paste used for batteries, is made." },
+  imip: { term: "IMIP", names: ["IMIP"], plain: "Indonesia Morowali Industrial Park, an industrial park of nickel smelters at Morowali in Central Sulawesi." },
+  iwip: { term: "IWIP", names: ["IWIP"], plain: "Indonesia Weda Bay Industrial Park, an industrial park of nickel smelters at Weda Bay in North Maluku." },
+  rkab: { term: "RKAB", names: ["RKAB"], plain: "Rencana Kerja dan Anggaran Biaya: a mine's yearly work plan and budget, which the energy ministry approves and which sets how much it may dig." },
   window: { term: "three-year window", names: ["three-year window", "three-year windows"], plain: "Three years taken together, so that one unusual year does not decide a comparison." },
 };
 

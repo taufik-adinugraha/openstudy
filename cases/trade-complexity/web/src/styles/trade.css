@@ -65,3 +65,51 @@
 .xd .chart .xl { fill: none; stroke-width: 2; }
 .xd-chips .sw.k-5 { background: var(--s5); }
 .xd input[type="range"] { display: block; width: min(100%, 26rem); accent-color: var(--accent); margin: 4px 0 0; }
+
+/* a turning-point period: one line that opens */
+.eras .era-fold > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 7.2rem 1fr; gap: 2px 12px; align-items: baseline; }
+.eras .era-fold > summary::-webkit-details-marker { display: none; }
+.eras .era-fold > summary .era-t { font-family: var(--font-display, "Archivo", sans-serif); font-weight: 600; font-size: 1.05rem; color: var(--ink); }
+.eras .era-fold > summary .era-t::after { content: " +"; color: var(--accent); font-weight: 500; }
+.eras .era-fold[open] > summary .era-t::after { content: " –"; }
+.eras .era-fold > summary .era-sb { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 16px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; color: var(--ink-muted); }
+.eras .era-fold[open] > summary { margin-bottom: 0.55rem; }
+.col .eras .era-fold p { margin-left: 0; }
+.eras { gap: 0.95rem; }
+@media (max-width: 34rem) { .eras .era-fold > summary { grid-template-columns: 1fr; } .eras .era-fold > summary .era-sb { grid-column: 1; } }
+
+/* the hopeful fact, labelled */
+.col .result.hope .hope-k { display: block; margin: 0 0 4px; font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ok); }
+
+/* the claims: a table of figures whose rows open */
+.ctab { margin: 0.8rem 0 1rem; border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.col .ctab .ctab-h, .ctab .crow > summary { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr) minmax(0, 1.6fr) 11.4rem; gap: 4px 14px; margin: 0; padding: 9px 12px; align-items: start; }
+.col .ctab.three .ctab-h, .ctab.three .crow > summary { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 2.2fr); }
+.col .ctab .ctab-h { font-family: var(--font-data); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); line-height: 1.3; }
+.ctab .crow { border-top: 1px solid var(--hairline); }
+.ctab .crow > summary { cursor: pointer; list-style: none; font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; line-height: 1.42; color: var(--ink-muted); }
+.ctab .crow > summary::-webkit-details-marker { display: none; }
+.ctab .crow > summary b { color: var(--ink); }
+.ctab .crow > summary .c-who::before { content: "+ "; color: var(--accent); font-family: var(--font-data); }
+.ctab .crow[open] > summary .c-who::before { content: "– "; }
+.ctab .crow > summary .c-fig { color: var(--ink); }
+.ctab .c-lab { display: none; font-style: normal; font-family: var(--font-data); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.ctab .c-none { font-size: 0.8rem; }
+.ctab .pill { font-size: 0.76rem; white-space: nowrap; }
+.ctab .crow-in { padding: 2px 12px 12px 26px; }
+.ctab .crow-in blockquote { margin: 0 0 8px; padding: 0 0 0 12px; border-left: 3px solid var(--ink-muted); font-size: 1rem; line-height: 1.55; }
+.col .ctab .crow-in p.small { margin: 0 0 6px; }
+.col .ctab .crow-in ul { margin: 0 0 6px; padding-left: 1.1rem; font-size: 0.92rem; }
+@media (max-width: 44rem) {
+  .col .ctab .ctab-h { display: none; }
+  .ctab .crow > summary, .ctab.three .crow > summary { grid-template-columns: 1fr; }
+  .ctab .c-lab { display: inline; }
+  .ctab .crow-in { padding-left: 12px; }
+}
+.claims .cl-rec + .cl-rec { margin-top: 8px; }
+.col .claims .cl-words { margin: 0 0 8px; font-size: 1rem; line-height: 1.55; }
+.claims .cl-outlet { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.col .claims .cl-src { margin: 8px 0 0; display: flex; gap: 12px; }
+.claims blockquote + blockquote { margin-top: 8px; }
+.claims-rest + .claims-rest { margin-top: 8px; }
+.col .claims .cl-rec p.small:first-of-type { margin-top: 0; }
