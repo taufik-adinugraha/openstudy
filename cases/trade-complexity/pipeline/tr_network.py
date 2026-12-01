@@ -768,6 +768,9 @@ def run_n2(pairs, eco) -> dict:
                "Group numbers belong to one window and one resolution: the same number in two windows is not the "
                "same group. 'Stable' says only that the group's three largest economies stay the same at resolutions "
                "0.8, 1.0 and 1.2; its other members may change.",
+               "The ten runs need not agree: 'distinct_partitions_in_10_runs' and 'runs_modularity' show how much "
+               "they differed. Smaller economies can move between groups from run to run; the record keeps the best "
+               "run only.",
                f"networkx {nx.__version__}: Louvain's outcome can depend on the library version and on the order the "
                "network is built in (economies and links are added in code order)."],
         does_not_say=DOES_NOT_SAY + " A group is a set of economies that trade more with each other than their "
@@ -841,7 +844,13 @@ def run_n3(flows, eco) -> dict:
                "Stage 2 counts everything those economies export of these goods, made from any nickel or none; it "
                "cannot follow Indonesia's nickel itself.",
                "Electric cars (870380) are left out: the code exists only from HS 2017, which neither BACI release "
-               "used here holds."],
+               "used here holds.",
+               "850760 holds every lithium-ion cell and battery, with nickel in it or not (lithium iron phosphate "
+               "cells carry none); the code does not say which.",
+               "Stainless steel (7218-7223) is in both stages: in stage 1 as Indonesia's own exports, in stage 2 as "
+               "the three destinations' exports.",
+               "The dollar values are BACI's (CEPII's reconciled records), used for structure only (Amendment 9, "
+               "decision 2): the page shows them as shares, and every dollar level on the page comes from BPS."],
         does_not_say=DOES_NOT_SAY + " Stage 2 shows where those economies' downstream goods go. It cannot follow "
                                     "Indonesia's nickel itself.",
         outputs=["data/revamp/derived/network/tr_n3_stage1.csv", "data/revamp/derived/network/tr_n3_stage2.csv"])
@@ -898,6 +907,8 @@ def run_viz(pairs, eco) -> dict:
                                for a, b in N2["windows"]},
                      "pagerank": {"export_score": col("export_score", float), "export_rank": col("export_rank", int),
                                   "import_score": col("import_score", float), "import_rank": col("import_rank", int)}})
+    gaps = {e["name"]: [y for y, r in zip(years, e["pagerank"]["export_rank"]) if r is None] for e in econ}
+    gaps = {k: v for k, v in gaps.items() if v}
     gsum = {}
     for a, b in N2["windows"]:
         key = f"{a}-{b}"
@@ -917,6 +928,10 @@ def run_viz(pairs, eco) -> dict:
                 "records, FOB, current US$, used for the shape of trade only (Amendment 9).",
         "years": years,
         "economies": econ,
+        "empty_years": {"by_economy": gaps,
+                        "note": "PageRank is null in years when BACI records the economy only inside a former "
+                                "grouping (BACI's codes such as 58, Belgium-Luxembourg to 1998, and 711, the Southern "
+                                "African Customs Union to 1999), which is not among the economies shown."},
         "groups": {"resolution": N2["resolution"], "by_window": gsum,
                    "note": "Group numbers are per window, largest total trade first; the same number in two windows "
                            "is not the same group."},
