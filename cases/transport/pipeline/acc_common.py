@@ -194,10 +194,9 @@ BUS_FARE_RP = {"BisKita Trans Pakuan": 4000,      # Kota Bogor, 2 Jan 2026: "tar
                "Trans Tangerang": 2000,           # Kota Tangerang, 7 Jun 2023: "jarak jauh dekat hanya Rp2 ribu"
                "Trans Depok": None,               # none found (a Jan 2026 headline: the Rp 0 fare would end) -> TJ_FARE
                "Trans Wibawa Mukti": None}        # none found -> TJ_FARE ("TransJakarta's flat fare ... an assumption")
-# NOT SET BY A3: how fast the four services run between stops. acc_a3_buses.py refuses to build their timetable until
-# the owner fixes it by amendment, before the run. Accepted forms: {"rule": "dt7"} (D-T7's car speed of each road
-# class, area and hour along the mapped path) or {"rule": "kmh", "kmh": <float>} (one speed for every route and hour).
-BUS_RUNNING_SPEED = None
+# How fast the four services run between stops, as the owner settled it ("A3, settled on 1 December 2026"): Trans Wibawa
+# Mukti's published 40 km both ways in 163 minutes, 14.7 km/h, for all four, along the mapped path.
+BUS_RUNNING_SPEED = {"rule": "kmh", "kmh": 14.7}
 
 
 def log(*a) -> None:
