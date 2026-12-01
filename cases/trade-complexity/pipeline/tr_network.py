@@ -643,6 +643,12 @@ def run_n1(pairs, eco) -> dict:
     par = partner_counts(pairs)
     r = compute_n1(pr, par)
     alt = compute_n1(pagerank_table(pairs, drop=(tc.BACI_TWN,)), par)
+    d = points(pairs)
+    by_value = {}
+    for t, g in d.groupby("t", sort=True):
+        x, m = g.groupby("i").v.sum(), g.groupby("j").v.sum()
+        by_value[int(t)] = {"export_rank": int(1 + (x > x.get(IDN, 0.0)).sum()),
+                            "import_rank": int(1 + (m > m.get(IDN, 0.0)).sum())}
     top = {}
     for t in (N1["before"][0], N1["after"][1]):
         g = pr[pr.t == t]
@@ -653,6 +659,9 @@ def run_n1(pairs, eco) -> dict:
         inputs=_inputs(), amendment=AMENDMENT, network=NETWORK_RULE,
         value={"indonesia_by_year": r["by_year"], "summary_mean_rank": r["summary"]},
         reported={"ten_highest_ranked": top,
+                  "rank_by_value_for_scale": {"note": "Indonesia's rank by the value of its exports and of its "
+                                                      "imports among the same economies, not a centrality",
+                                              "by_year": by_value},
                   "with_490_left_out_too": {"summary_mean_rank": alt["summary"],
                                             "by_year_ranks": {y: {"export_rank": v["export_rank"],
                                                                   "import_rank": v["import_rank"]}
@@ -665,7 +674,11 @@ def run_n1(pairs, eco) -> dict:
                "link spreads its score evenly; solved to tolerance 1e-12 (networkx). Scores sum to 1 over the "
                "economies of a year. Rank 1 is the highest score.",
                "Partners: importers that bought at least US$10 million from Indonesia in the year (BACI's values, "
-               "FOB, current US$).",
+               "FOB, current US$). The floor is in current dollars, so it is easier to reach in later years, as "
+               "prices and trade grow; the count is not adjusted for that.",
+               "A PageRank score is a share of the whole network's weight (all scores in a year sum to 1), so it "
+               "moves with the number of economies and with everyone else's trade; the rank is the steadier reading. "
+               "Centrality and size go together; Indonesia's rank by value is under 'reported' for scale.",
                "BACI's values are CEPII's reconciled records, which put Indonesia's exports about a sixth above BPS's "
                "(G-B5; TR-1b). They are used here for the shape of the network only (Amendment 9), never as levels."],
         does_not_say=DOES_NOT_SAY, units={"score": "PageRank score (sums to 1 over the year's economies)"},
@@ -689,6 +702,12 @@ def run_n2(pairs, eco) -> dict:
                 rows += [(key, gamma, n, _who(n, eco)["iso3"], _who(n, eco)["name"], gid, s[n]) for n in g]
         lb, rep = res[N2["resolution"]]
         idn_total = rep["node_total_trade"]
+        overall = sorted(((n, G[IDN][n]["weight"]) for n in G[IDN]), key=lambda x: (-x[1], x[0]))[:N2["partners"]]
+        gid_of = {n: gid for gid, g in enumerate(lb["groups"]) for n in g}
+        alt.setdefault("_overall", {})[key] = [{**_who(n, eco), "trade_both_ways_usd": v * 1000,
+                                                "share_of_indonesia_trade": v / idn_total,
+                                                "in_indonesia_group": gid_of[n] == rep["group"]}
+                                               for n, v in overall]
         largest = {str(g): [_who(n, eco)["name"] for n in res[g][1]["largest"]] for g in res}
         windows[key] = {
             "years": list(range(w[0], w[1] + 1)), "economies": G.number_of_nodes(), "links": G.number_of_edges(),
@@ -725,12 +744,17 @@ def run_n2(pairs, eco) -> dict:
                     "three_largest_by_resolution": {str(g): [_who(n, eco)["name"] for n in ra[g]["largest"]]
                                                     for g in ra},
                     "economies": Ga.number_of_nodes()}
+    overall = alt.pop("_overall")
     pd.DataFrame(rows, columns=["window", "resolution", "code", "iso3", "name", "group", "total_trade_kusd"]) \
         .to_csv(OUT / "groups.csv", index=False)
     import networkx as nx
     return tc.record(
         "TR-N2", "Trading groups (a measurement, not judged)", N2_RULE, "Measured", inputs=_inputs(),
-        amendment=AMENDMENT, network=NETWORK_RULE, value=windows, reported={"with_490_left_out_too": alt},
+        amendment=AMENDMENT, network=NETWORK_RULE, value=windows,
+        reported={"with_490_left_out_too": alt,
+                  "indonesia_five_largest_partners_overall": {
+                      "note": "Indonesia's five largest partners in the whole network, beside the five inside its "
+                              "group, so the two are not confused", "by_window": overall}},
         notes=[_taiwan_note(),
                "The window's network: for each pair, the trade both ways summed over the window's three years and "
                "divided by three (a year without trade counts as zero); the points are the economies that appear in "
@@ -741,6 +765,9 @@ def run_n2(pairs, eco) -> dict:
                "Groups are numbered by their total trade, largest first.",
                "Total trade: an economy's exports plus imports with every other point, the window's yearly mean (its "
                "weighted degree), in current US$. The three largest economies are compared as a set.",
+               "Group numbers belong to one window and one resolution: the same number in two windows is not the "
+               "same group. 'Stable' says only that the group's three largest economies stay the same at resolutions "
+               "0.8, 1.0 and 1.2; its other members may change.",
                f"networkx {nx.__version__}: Louvain's outcome can depend on the library version and on the order the "
                "network is built in (economies and links are added in code order)."],
         does_not_say=DOES_NOT_SAY + " A group is a set of economies that trade more with each other than their "
