@@ -9,6 +9,7 @@ study's records, never typed:
 - D.units: each unit's name as the page says it, whether it is in Jakarta, its commuters out and in, how they leave and
   travel (flows.json), and the point where its people live (data/records/commute_map.json, GHS-POP weighted).
 - D.flows: the commuter flows between the units (BPS 2023, Table 2) with their two points, largest first.
+- assets/pics/moto-wheels.png (stage C): a motorbike's two wheels seen side-on, the cut-out laid beside each motorbike.
 - assets/pics/pop-glow.png: where people live, as the lights of the map before dawn (GHS-POP 2025, 1 km cells, as the study
   summed them; CC BY 4.0), laid on the region's box (the relief's "t-bm" night texture).
 - D.region: the region's credit (EOX Sentinel-2 cloudless 2016, CC BY 4.0) and box.
@@ -16,6 +17,9 @@ study's records, never typed:
   Monday, hour, % extra travel time, km/h].
 - D.rail: the study's own rail timetable (data/acc/gtfs/rail_handencoded_2026-09.zip): every line station [lon, lat] and each
   line's stations in order (the first trip of each route), for the map of a stop within a walk.
+- D.rail.freq (stage C): the stretches between two frequent stations of one line, by the study's own rule (access.json "frequent":
+  a headway of 10 minutes or less in every minute 07:00-09:00 on one route and direction, the rates of all its patterns summed,
+  as cases/transport/pipeline/acc_stops.py does); its frequent stations must be the record's count (rail_line_stations).
 - D.boxes: the air test's box over the plants west of Jakarta (air.json t10.box: west, south, east, north).
 - D.endCredits, D.bpsNotice: the sources the video shows, and BPS's notice for its API as the page has it (index.astro BPS_NOTICE).
 """
@@ -30,7 +34,7 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 GB_NAME = {"Jakarta Selatan": "Kota Jakarta Selatan", "Jakarta Timur": "Kota Jakarta Timur", "Jakarta Pusat": "Kota Jakarta Pusat",
@@ -119,7 +123,36 @@ def build(video_dir, assets, F, cfg):
     pics.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgba, "RGBA").save(pics / "pop-glow.png", optimize=True)
     (here / "assets-3d").mkdir(exist_ok=True)
-    (here / "assets-3d" / "textures.json").write_text(json.dumps({"t-bm": "assets/pics/pop-glow.png"}, indent=1) + "\n")
+    # the motorbike's two wheels seen side-on (stage C follow-up: the kit's boxes read as square blocks): a dark tyre with a lighter
+    # rim, a light hub with five spokes and a bright cap, on a clear ground; laid as a cut-out beside each motorbike (scenes: veh()).
+    # The picture spans the motorbike from x -0.32 to 0.34 and y 0 to 0.21 (its units), 1,000 px a unit, drawn 4x and reduced
+    wheels = Image.new("RGBA", (2640, 840), (0, 0, 0, 0))
+    dw = ImageDraw.Draw(wheels)
+    for cx in (110, 550):
+        X, Y, R = cx * 4, 120 * 4, 90 * 4
+        circ = lambda r, fill: dw.ellipse((X - r, Y - r, X + r, Y + r), fill=fill)
+        circ(R, (22, 26, 32, 255)); circ(R - 14, (34, 40, 49, 255)); circ(R - 20, (20, 24, 30, 255))      # the tyre, its tread edge
+        circ(int(R * 0.64), (104, 114, 128, 255)); circ(int(R * 0.52), (150, 160, 173, 255))             # the rim, the hub
+        for k in range(5):
+            a = math.radians(90 + 72 * k)
+            dw.line((X, Y, X + R * 0.5 * math.cos(a), Y - R * 0.5 * math.sin(a)), fill=(104, 114, 128, 255), width=30)
+        circ(int(R * 0.15), (212, 220, 228, 255))                                                        # the cap
+    wheels.resize((660, 210), Image.LANCZOS).save(pics / "moto-wheels.png", optimize=True)
+    # the cost lamp's lit half (stage C follow-up: its glow alone made a dark disc with a teal sliver and a bright dot): the riders
+    # lamp's own lit lens as the video renders it (sampled from it, close.3: from near-white at the centre to the fill's teal at the
+    # rim), on the right half of the disc only, centred on the lens; the left half clear, so the cut-out leaves it dark
+    stops = [(0.0, (178, 231, 237)), (0.17, (145, 218, 228)), (0.34, (69, 181, 200)), (0.52, (0, 131, 160)), (0.69, (0, 97, 131)),
+             (0.86, (0, 72, 108)), (1.0, (0, 71, 107))]
+    N = 512
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    rr = np.hypot(xx - (N - 1) / 2, yy - (N - 1) / 2) / (N / 2 - 2)
+    half = np.zeros((N, N, 4), np.uint8)
+    for ch in range(3):
+        half[..., ch] = np.interp(np.clip(rr, 0, 1), [s[0] for s in stops], [s[1][ch] for s in stops]).astype(np.uint8)
+    half[..., 3] = ((rr <= 1.0) & (xx >= N / 2)).astype(np.uint8) * 255
+    Image.fromarray(half, "RGBA").save(pics / "lamp-half.png", optimize=True)
+    (here / "assets-3d" / "textures.json").write_text(json.dumps({"t-bm": "assets/pics/pop-glow.png", "t-wheels": "assets/pics/moto-wheels.png",
+                                                                 "t-lamphalf": "assets/pics/lamp-half.png"}, indent=1) + "\n")
 
     # ── stage B2: the week of the jams, the rail stations and lines, the plants' box, the end credits ──
     DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
@@ -131,6 +164,7 @@ def build(video_dir, assets, F, cfg):
         stops = {r["stop_id"]: (float(r["stop_lon"]), float(r["stop_lat"])) for r in rows("stops.txt")}
         trips = rows("trips.txt")
         st = rows("stop_times.txt")
+        freqs = rows("frequencies.txt")
     first = {}
     for t in trips:
         first.setdefault(t["route_id"], t["trip_id"])
@@ -138,6 +172,36 @@ def build(video_dir, assets, F, cfg):
     for rid, tid in first.items():
         seq = sorted((int(r["stop_sequence"]), r["stop_id"]) for r in st if r["trip_id"] == tid)
         lines.append({"route": rid, "pts": [list(stops[sid]) for _, sid in seq]})
+    # the frequent stretches: for each route, direction and station, the vehicles a second in each minute of 07:00-09:00 summed over
+    # its patterns; frequent where the worst minute's headway is at most the rule's (as the study's acc_stops.py)
+    acc = rd(rv / "access.json")
+    hmax = int(re.search(r"headway <= (\d+) min", acc["frequent"]).group(1)) * 60
+    secs = lambda s: int(s[:2]) * 3600 + int(s[3:5]) * 60 + int(s[6:8])
+    m0, m1 = 7 * 60, 9 * 60
+    rate = {}
+    for f in freqs:
+        a, b, hw = secs(f["start_time"]) // 60, secs(f["end_time"]) // 60, int(float(f["headway_secs"]))
+        lo, hi = max(a, m0), min(b, m1)
+        if hi > lo and hw > 0:
+            arr = rate.setdefault(f["trip_id"], [0.0] * (m1 - m0))
+            for m in range(lo, hi):
+                arr[m - m0] += 1.0 / hw
+    trip_of = {t["trip_id"]: (t["route_id"], t["direction_id"]) for t in trips}
+    tot = {}
+    for r in {(x["trip_id"], x["stop_id"]) for x in st}:
+        key = trip_of[r[0]] + (r[1],)
+        acc_r = tot.setdefault(key, [0.0] * (m1 - m0))
+        for i, v in enumerate(rate.get(r[0], [])):
+            acc_r[i] += v
+    fst = {k[2] for k, v in tot.items() if min(v) > 0 and 1.0 / min(v) <= hmax + 1e-6}
+    assert len(fst) == acc["frequent_stops"]["rail_line_stations"], (len(fst), acc["frequent_stops"])
+    fseg = set()
+    for t in trips:
+        seq = [sid for _, sid in sorted((int(r["stop_sequence"]), r["stop_id"]) for r in st if r["trip_id"] == t["trip_id"])]
+        for a, b in zip(seq, seq[1:]):
+            if a in fst and b in fst:
+                fseg.add(tuple(sorted((stops[a], stops[b]))))
+    freq_segs = [[p[0], p[1], q[0], q[1]] for p, q in sorted(fseg)]
     page = (root / "cases/transport/web/src/pages/index.astro").read_text()
     notice = re.search(r'const BPS_NOTICE = "([^"]+)"', page).group(1)
     air = rd(rv / "air.json")
@@ -147,7 +211,7 @@ def build(video_dir, assets, F, cfg):
            "Contains modified Copernicus Sentinel data (Sentinel-5P TROPOMI, via NASA GES DISC) · ERA5, Copernicus Climate Change "
            "Service · US Embassy fine dust via OpenAQ · JICA · ITB · geoBoundaries · EOxCloudless 2016 · ETOPO 2022 · "
            "the study's model and checks: openstudy.id/transport")
-    return {"week": week, "rail": {"stations": sorted({tuple(v) for v in stops.values()}), "lines": lines},
+    return {"week": week, "rail": {"stations": sorted({tuple(v) for v in stops.values()}), "lines": lines, "freq": freq_segs, "freqStations": len(fst)},
             "boxes": {"plants": air["t10"]["box"]}, "endCredits": end, "bpsNotice": notice,
             "asof": asof, "map": {"vb": vb, "provinces": provs}, "units": units, "flows": fl,
             "region": {"box": region["box"], "credit": region["credit"]},

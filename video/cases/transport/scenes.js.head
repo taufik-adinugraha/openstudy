@@ -35,6 +35,15 @@
   // the as-of line (the owner's rule: "Made <month year> · data <from> to <to>"), read from the records (visuals.py: D.asof)
   const MADE = "Made " + V.month(D.asof.made) + " · data " + ym(D.asof.data_from) + " to " + ym(D.asof.data_to);
   const SUBSCRIM = el("div", "subscrim"); $("#subs").before(SUBSCRIM); tl.set(SUBSCRIM, { autoAlpha: 1 }, 0);
+  // (stage C follow-up, the owner's "never red": the kit's village paints its tile roofs in three brick reds, set once per house
+  //  when the village is first drawn, inside the kit, where the video cannot reach the built houses. So those three reds, and only
+  //  they, become warm grey-browns as they are set: three.js's InstancedMesh.setColorAt is wrapped once, here, at load, in the very
+  //  module the stage draws with (the page's import map), which settles before the first studio frame (the village is built the
+  //  first time the road is seen, on a seek, after load). The kit's files are not changed; nothing here runs while seeking)
+  const ROOFS = { 0x8a4632: 0x6b6157, 0x7a3e2e: 0x5f554c, 0x9a5236: 0x7a6e62 };
+  import("three").then((T) => { const P = T.InstancedMesh.prototype; if (P.__roofsWarmGrey) return; const set0 = P.setColorAt; P.__roofsWarmGrey = true;
+    P.setColorAt = function (i, c) { const h = c && c.isColor ? c.getHex() : null;
+      return set0.call(this, i, h != null && ROOFS[h] != null ? new T.Color(ROOFS[h]) : c); }; });
 
   // ── words: a cue on a spoken word matches it exactly as the voice's timings have it (punctuation included), its nth match ──
   const wi = (id, w, nth, from) => { const L = V.L[id]; if (!L) throw new Error("no line " + id); let n = 0;
@@ -70,6 +79,9 @@
     T(g, x, y, text, "credit-svg", o.anchor || "start"); return g; };
   const inShort = (id, t1) => tag(scene(at(id, -0.2), t1, "cut"), "In short", "", LX, 112, at(id, -0.1), null, { cls: "soft short", w: 300 });
   const plated = (html, cls) => (/\bplate\b/.test(cls || "") ? '<span class="pl">' + html + "</span>" : html);
+  // a leader from a label's 3D point to the label, drawn inside the label (dx, dy: the label's offset from its point, as given to
+  // label3d; ex, ey: where the line meets the label, in the label's own pixels); a dot on the point
+  const leader = (dx, dy, ex, ey) => '<svg class="lead" aria-hidden="true"><line x1="' + (-dx) + '" y1="' + (-dy) + '" x2="' + ex + '" y2="' + ey + '"/><circle cx="' + (-dx) + '" cy="' + (-dy) + '" r="5"/></svg>';
   const lastAnchor = () => D3.anchors[D3.anchors.length - 1];
   // a label on a studio point, centred over it (w wide) unless dx says otherwise; "up" grows it upward from its point
   const lab3 = (html, x, y, z, t0, t1, cls, o) => { o = o || {}; const w = o.w || 160;
@@ -256,6 +268,16 @@
   // the highway: ten lanes (five roads of two), from x HW0 to HW1; the hundred's slots: ten rows (along x) of ten lanes (along z)
   const HW0 = -1.0, HW1 = 46, LANE = 1.0, NL = 10, laneC = (j) => (j - (NL - 1) / 2) * LANE;
   const ROADS = [0, 1, 2, 3, 4].map((k) => model("road", { x: (HW0 + HW1) / 2, z: laneC(2 * k) + LANE / 2, len: HW1 - HW0, w: 2 * LANE, on: 1, drop: 0, roll: 0 }, 0, TOTAL));
+  // (stage C, the Indonesian reader's S5: on Indonesian roads the dashes between lanes going the same way are white; the kit's road
+  //  paints them yellow. A thin white dash lies over each yellow one, in the texture's own places (four dashes in each 8 units, from
+  //  0.3125 to 1.40625 of every 2, on each road's centre line); greyer where the road fades into the floor, none where it has gone)
+  const DASHW = (() => { const out = [], L = HW1 - HW0;
+    for (let k = 0; k < 5; k++) { const zc = laneC(2 * k) + LANE / 2;
+      for (let j = 0; 2 * j + 0.3125 < L; j++) { const x0 = HW0 + 0.3125 + 2 * j - 0.03, x1 = Math.min(HW1, HW0 + 1.40625 + 2 * j + 0.03), u = ((x0 + x1) / 2 - HW0) / L;
+        const a = Math.min(1, u / 0.18, (1 - u) / 0.18); if (a < 0.3) continue;
+        out.push(bx(x0, 0.011, zc, x1 - x0, 0.004, 0.115, a > 0.9 ? "steelLit" : a > 0.6 ? "slate" : "dim", { grow: 1 })); } }
+    return out; })();
+  addU({ kind: "bars", x: 0, y: 0, z: 0, bars: DASHW }, 0, TOTAL);
   const SLOTX0 = 1.6, SLOTDX = 1.15, slotX = (c) => SLOTX0 + c * SLOTDX;      // formation: column c (0 at the front, east) .. slot
   // south of the highway: the rail line (from x RAIL0 east) and, west of it, the busway that serves the station's first bay
   const RAILZ = 7.3, BUSZ = RAILZ, RAIL0 = 2.3;
@@ -266,11 +288,26 @@
 
   // ── vehicles from boxes (no rider, no driver; lights on). Each is one bars item at (x, z), nose to +x; o.s scales it ──
   const STY = { amber: "rkAmber", teal: "cyan", grey: "steelLit" };
+  // a wheel seen from the side: two crossed boxes (the small far-away models of share.6, which are turned round and seen whole)
+  const wheel = (cx, cy, r, d) => [bx(cx - r, cy - r * 0.62, 0, 2 * r, 1.24 * r, d, "slate"), bx(cx - r * 0.62, cy - r, 0, 1.24 * r, 2 * r, d, "slate"),
+    bx(cx - r * 0.32, cy - r * 0.32, 0, 0.64 * r, 0.64 * r, d * 1.12, "steelLit")];
+  // (stage C follow-up: the boxes still read as square blocks. A motorbike on the road now carries round wheels drawn side-on, a dark
+  //  tyre and a lighter hub (assets/pics/moto-wheels.png, visuals.py), laid as a cut-out on its south side, the side every camera of
+  //  the road sees it from; under them only a small dark block a wheel, inside the circle, so the wheels still show from above)
+  const tyres = (s) => [-0.21, 0.23].map((cx) => bx((cx - 0.05) * s, 0.03 * s, 0, 0.1 * s, 0.12 * s, 0.05 * s, "dim"));
   const VEH = {
-    moto: (c, s) => [bx(-0.3 * s, 0, -0.03 * s, 0.2 * s, 0.2 * s, 0.07 * s, "dim"), bx(0.14 * s, 0, -0.03 * s, 0.2 * s, 0.2 * s, 0.07 * s, "dim"),
-      bx(-0.22 * s, 0.1 * s, 0, 0.46 * s, 0.13 * s, 0.13 * s, c), bx(-0.2 * s, 0.23 * s, 0, 0.24 * s, 0.05 * s, 0.11 * s, "dim"),
-      bx(0.22 * s, 0.2 * s, 0, 0.06 * s, 0.07 * s, 0.07 * s, "rkSteel")],
-    ojek: (c, s) => [...VEH.moto(c, s), bx(-0.1 * s, 0.3 * s, 0, 0.05 * s, 0.17 * s, 0.05 * s, "rkSteel")],
+    // (stage C, the panel's M1: it read as "a stapler or a forklift". Now a scooter: two round wheels, a slim body panel (the only
+    //  part in its colour), a dark seat, the stem up to a handlebar across it, a round headlight). round: the wheels come as the
+    //  cut-out (veh()), not as boxes
+    moto: (c, s, round) => [...(round ? tyres(s) : [...wheel(-0.21 * s, 0.09 * s, 0.09 * s, 0.065 * s), ...wheel(0.23 * s, 0.09 * s, 0.09 * s, 0.065 * s)]),
+      bx(-0.27 * s, 0.12 * s, 0, 0.33 * s, 0.13 * s, 0.11 * s, c),                              // the body panel, over the rear wheel
+      bx(-0.25 * s, 0.25 * s, 0, 0.27 * s, 0.04 * s, 0.1 * s, "dim"),                            // the seat
+      bx(0.05 * s, 0.1 * s, 0, 0.11 * s, 0.03 * s, 0.1 * s, "dim"),                              // the floorboard
+      bx(0.14 * s, 0.1 * s, 0, 0.05 * s, 0.27 * s, 0.09 * s, "dim"),                             // the front apron
+      bx(0.2 * s, 0.07 * s, 0, 0.03 * s, 0.24 * s, 0.04 * s, "slate"),                           // the fork
+      bx(0.14 * s, 0.37 * s, 0, 0.07 * s, 0.03 * s, 0.27 * s, "slate"),                          // the handlebar
+      bx(0.19 * s, 0.31 * s, 0, 0.035 * s, 0.055 * s, 0.06 * s, "rkSteel")],                     // the headlight
+    ojek: (c, s, round) => [...VEH.moto(c, s, round), bx(-0.11 * s, 0.31 * s, 0, 0.05 * s, 0.17 * s, 0.05 * s, "rkSteel")],
     car: (c, s) => [bx(-0.31 * s, 0, 0, 0.16 * s, 0.15 * s, 0.44 * s, "dim"), bx(0.17 * s, 0, 0, 0.16 * s, 0.15 * s, 0.44 * s, "dim"),
       bx(-0.42 * s, 0.07 * s, 0, 0.84 * s, 0.17 * s, 0.4 * s, c), bx(-0.24 * s, 0.24 * s, 0, 0.42 * s, 0.14 * s, 0.36 * s, c),
       bx(0.42 * s, 0.11 * s, 0, 0.03 * s, 0.06 * s, 0.34 * s, "rkSteel")],
@@ -280,8 +317,22 @@
     bike: (c, s) => [bx(-0.3 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c), bx(0.12 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c),
       bx(-0.2 * s, 0.17 * s, 0, 0.42 * s, 0.03 * s, 0.03 * s, c), bx(0.1 * s, 0.2 * s, 0, 0.03 * s, 0.14 * s, 0.03 * s, c)],
   };
-  const veh = (kind, col, x, z, t0, t1, o) => { o = o || {}; const s = o.s || 1;
-    return addU({ kind: "bars", x, y: 0, z, rot: o.rot || 0, bars: VEH[kind](STY[col] || col, s) }, t0, t1); };
+  // a vehicle: one bars item at (x, z), nose to +x. A motorbike or an ojek also gets its wheels' cut-out (the kit's photo item, cut out
+  // by the picture's alpha) just south of its body; what veh() returns then stands for both: its x, y and z move the body and the
+  // wheels together, and its bars (what vOn, vOff and vSet grow) hold one more entry whose grow is the wheels' fade. Every tween and
+  // set of the scenes on a vehicle works on it unchanged
+  const ROUND = { moto: 1, ojek: 1 };
+  const veh = (kind, col, x, z, t0, t1, o) => { o = o || {}; const s = o.s || 1, round = !!ROUND[kind] && !o.rot;
+    const it = addU({ kind: "bars", x, y: 0, z, rot: o.rot || 0, bars: VEH[kind](STY[col] || col, s, round) }, t0, t1);
+    if (!round) return it;
+    const DX = 0.01 * s, DZ = 0.052 * s;
+    const W = addU({ kind: "photo", a: "t-wheels", cut: true, x: x + DX, y: 0, z: z + DZ, w: 0.66 * s, h: 0.21 * s, rot: 0, tilt: 0, on: 0, drop: 0, bright: 1.15 }, t0, t1);
+    const fade = {}; Object.defineProperty(fade, "grow", { get: () => W.on, set: (v) => { W.on = v; }, enumerable: true });
+    const P = { it, W, bars: it.bars.concat([fade]) };
+    Object.defineProperty(P, "x", { get: () => it.x, set: (v) => { it.x = v; W.x = v + DX; }, enumerable: true });
+    Object.defineProperty(P, "z", { get: () => it.z, set: (v) => { it.z = v; W.z = v + DZ; }, enumerable: true });
+    Object.defineProperty(P, "y", { get: () => it.y, set: (v) => { it.y = v; W.y = v; }, enumerable: true });
+    return P; };
   const vOn = (v, t, d) => tl.to(v.bars, { grow: 1, duration: d || 0.35, ease: "back.out(1.6)", stagger: 0.02 }, t);
   const vOff = (v, t, d) => tl.to(v.bars, { grow: 0, duration: d || 0.3, ease: "power2.in" }, t);
   const vSet = (v, t) => tl.set(v.bars, { grow: 1 }, t);
@@ -346,52 +397,82 @@
   //  its colour wipes round the lens (the kit's ring, its fill as the lit glass) and it glows teal or amber; "for some trips"
   //  fills half the lens. The answer each lamp will give is its lens's colour (riders teal; share, reach, speed amber; cost half
   //  teal): set once, shown only at its chapter's In short. The speed and cost lamps take a frosted ring, "rough".)
-  const LANS = ["teal", "amber", "amber", "amber", "half"], LY = GH - 0.95, LC = LY + 0.6, LFX = GX + 0.31, WK = 0.2;
+  const LANS = ["teal", "amber", "amber", "amber", "half"], LY = GH - 0.95, LC = LY + 0.6, LFX = GX + 0.31, WK = 0.1;
   const ringU = (o) => addU(Object.assign({ kind: "donut", x: 0, y: 0, z: 0, r: 0.4, w: 0.08, h: 0.06, share: 1, k: 0, on: 0, rot: 90, tilt: 0, style: "rkSteel" }, o), 0, TOTAL);
+  // (stage C, the panel's lamp faults: an unlit lens read as lit, the speed lamp as half lit and the cost lamp as half white. Now
+  //  three clear states: dark (smoky glass, no highlight; a faint warm rim from a glow BEHIND the housing, which the housing hides
+  //  in the middle), the pointer (a dim white light, dimmer than any lit lamp) and lit (the lens in its answer's colour). The frost
+  //  of "rough" is only a pale ring round the lamp and a soft halo behind the housing: nothing washes over the glass. A glow in
+  //  front of a lens is a camera-facing sprite that cuts through the tilted lens: it whitened half of it, on a diagonal)
   const LAMP = GZ.map((z, i) => { const it = addU({ kind: "bars", x: GX, y: LY, z, bars: [
       { x: 0, z: 0, w: 0.6, d: 1.34, h: 1.2, style: "dim", grow: 1 }] }, 0, TOTAL);                              // the housing
     const bez = ringU({ x: LFX, y: LC, z, r: 0.6, w: 0.12, h: 0.12, share: 0, on: 1, style: "slate" });        // the rim (the kit's ring: slate)
-    const glass = ringU({ x: LFX + 0.01, y: LC, z, r: 0.49, w: 0.47, h: 0.04, share: 1, k: 1, on: 1, style: "steelLit" });   // the glass, unlit
+    const glass = ringU({ x: LFX + 0.01, y: LC, z, r: 0.49, w: 0.47, h: 0.04, share: 1, k: 1, on: 1, style: "base" });   // the glass, unlit: smoky
     const lens = ringU({ x: LFX + 0.05, y: LC, z, r: 0.5, w: 0.48, h: 0.04, share: LANS[i] === "half" ? 0.5 : 1, k: 1, on: 0,
       style: LANS[i] === "amber" ? "rkAmber" : "cyan" });                                                          // the glass, lit (on 0 .. 1)
-    const W = spot(LFX + 0.25, LC, z, 0, TOTAL, { size: 5.6, color: 0xd9cdb8, seed: 30 + i });                  // the warm-grey glow, unlit
-    const G = spot(LFX + 0.35, LC, z, 0, TOTAL, { size: 3.9, color: 0x35c6e0, seed: 40 + i });
-    const A = spot(LFX + 0.35, LC, z, 0, TOTAL, { size: 3.9, color: 0xffb547, seed: 50 + i });
-    const P = spot(LFX + 0.65, LC + 0.2, z, 0, TOTAL, { size: 6.2, color: 0xf2f6fa, seed: 60 + i });          // the pointer: neutral white
-    return { it, bez, glass, lens, W, G, A, P, z, i }; });
+    const W = spot(GX - 0.45, LC, z, 0, TOTAL, { size: 6.5, color: 0xd9cdb8, seed: 30 + i });                    // the warm-grey rim, unlit (behind)
+    // (the half lamp's glow is the riders lamp's own, the same size and strength, centred on its lit half: the donut fills
+    //  clockwise from the top, its right half facing north, -z; the glow's soft edge stops short of the dark half. Stage C
+    //  follow-up: a smaller glow made the lit half read as a dark disc with a teal sliver and a bright dot)
+    const G = spot(LFX + 0.3, LC, z - (LANS[i] === "half" ? 0.22 : 0), 0, TOTAL, { size: 3.9, color: 0x35c6e0, seed: 40 });
+    const A = spot(LFX + 0.3, LC, z, 0, TOTAL, { size: 3.9, color: 0xffb547, seed: 50 + i });
+    const P = spot(LFX + 0.55, LC + 0.1, z, 0, TOTAL, { size: 9.5, color: 0xdfe6ee, seed: 60 + i });          // the pointer: a faint white wash
+    // (the half lamp's lit half: the riders lamp's lit lens as it renders, painted on the right half of a disc the lens's size,
+    //  centred on the lens, cut out by its alpha (visuals.py: lamp-half.png); turned to face east like the lens, its right half to
+    //  the north, -z, as the donut's fill)
+    const H = LANS[i] === "half" ? addU({ kind: "photo", a: "t-lamphalf", cut: true, x: LFX + 0.16, y: LC - 0.5, z, w: 1.0, h: 1.0, rot: 90, tilt: 0, on: 0, drop: 0, bright: 1.0 }, 0, TOTAL) : null;
+    return { it, bez, glass, lens, W, G, A, P, H, z, i }; });
   // lamp i lights in the colour of its answer (LANS): the colour wipes round its lens, the glow comes up, the warm-grey goes
   const lampLit = (i, t, d) => { const L = LAMP[i], k = LANS[i];
     tl.fromTo(L.lens, { on: 0 }, { on: 1, duration: d || 0.6, ease: "back.out(1.8)", immediateRender: false }, t);
     tl.to(L.W, { on: 0, duration: 0.4 }, t);
-    if (k === "amber") tl.to(L.A, { on: 1, duration: 0.5 }, t + 0.1); else tl.to(L.G, { on: k === "half" ? 0.62 : 1, duration: 0.5 }, t + 0.1);
+    if (k === "amber") tl.to(L.A, { on: 1, duration: 0.5 }, t + 0.1); else if (L.H) tl.to(L.H, { on: 1, duration: 0.5 }, t + 0.1); else tl.to(L.G, { on: 1, duration: 0.5 }, t + 0.1);
     return L; };
   // all five dark again (the close lights them once more, one by one)
-  const lampsDark = (t) => LAMP.forEach((L) => { tl.set(L.lens, { on: 0 }, t); tl.set([L.G, L.A], { on: 0 }, t); tl.set(L.W, { on: WK }, t); });
-  // the pointer as a test begins: a neutral white light falls on the lamp, twice, and rests on it until tOut (no colour before
-  // its answer: teal means yes)
+  const lampsDark = (t) => LAMP.forEach((L) => { tl.set(L.lens, { on: 0 }, t); tl.set([L.G, L.A], { on: 0 }, t); if (L.H) tl.set(L.H, { on: 0 }, t); tl.set(L.W, { on: WK }, t); });
+  // the pointer as a test begins: a dim neutral white light falls on the lamp, twice, and rests on it until tOut (no colour before
+  // its answer: teal means yes; dimmer than any lit lamp, so it never reads as an answer; the lamp's name carries the pointing)
   const lampPoint = (i, t, tOut) => { const P = LAMP[i].P;
-    [[0, 0.85], [0.22, 0.2], [0.42, 0.9], [0.7, 0.45]].forEach(([dt, v]) => tl.to(P, { on: v, duration: 0.16, ease: "sine.inOut" }, t + dt));
+    [[0, 0.2], [0.22, 0.05], [0.42, 0.22], [0.7, 0.085]].forEach(([dt, v]) => tl.to(P, { on: v, duration: 0.16, ease: "sine.inOut" }, t + dt));
     tl.to(P, { on: 0, duration: 0.5 }, Math.max(t + 1.0, tOut || t + 2.5)); };
-  // the frosted ring, "rough": a pale ring drawn round the lamp, with a soft white halo (frost); on the speed and cost lamps
+  // the frosted ring, "rough": a pale ring drawn round the lamp, with a soft white halo behind the housing; on speed and cost
   const FROST = [3, 4].map((i) => ({ i, ring: ringU({ x: LFX + 0.06, y: LC, z: GZ[i], r: 0.9, w: 0.16, h: 0.1, share: 1, style: "rkSteel" }),
-    halo: spot(LFX + 0.12, LC, GZ[i], 0, TOTAL, { size: 9, color: 0xe6eef6, seed: 70 + i }) }));
+    halo: spot(GX - 0.6, LC, GZ[i], 0, TOTAL, { size: 12, color: 0xe6eef6, seed: 70 + i }) }));
+  const FROSTK = 0.42;
   const frostOn = (i, t) => { const R = FROST.find((f) => f.i === i);
     tl.set(R.ring, { on: 1 }, t); tl.fromTo(R.ring, { k: 0 }, { k: 1, duration: 0.8, ease: "power2.inOut", immediateRender: false }, t);
-    tl.to(R.halo, { on: 0.55, duration: 0.6 }, t + 0.2); return R; };
+    tl.to(R.halo, { on: FROSTK, duration: 0.6 }, t + 0.2); return R; };
+  // "rough" under a frosted lamp (the speed and cost lamps, wherever they show after their In short)
+  const roughLab = (i, t0, t1, o) => lab3("<b>rough</b>", GX + 0.3, LY - 0.08, GZ[i], t0, t1, "nmx plate nw " + ((o && o.cls) || ""), { w: 110, dy: (o && o.dy) != null ? o.dy : 6 });
   // every part of the gantry with its height, so it rises as one (hook.6) and is put back where a later scene begins
-  const GPARTS = [[GANTRY, 0]].concat(LAMP.flatMap((L) => [[L.it, LY], [L.bez, LC], [L.glass, LC], [L.lens, LC], [L.W, LC], [L.G, LC], [L.A, LC], [L.P, LC + 0.2]]),
+  const GPARTS = [[GANTRY, 0]].concat(LAMP.flatMap((L) => [[L.it, LY], [L.bez, LC], [L.glass, LC], [L.lens, LC], [L.W, LC], [L.G, LC], [L.A, LC], [L.P, LC + 0.2]].concat(L.H ? [[L.H, LC - 0.5]] : [])),
     FROST.flatMap((f) => [[f.ring, LC], [f.halo, LC]]));
   const gantryRise = (t, d) => GPARTS.forEach(([o, y]) => tl.fromTo(o, { y: y - 6 }, { y, duration: d, ease: "power3.out", immediateRender: false }, t));
   const gantrySet = (t) => GPARTS.forEach(([o, y]) => tl.set(o, { y }, t));
-  const lampName = (i, t0, t1, o) => { const w = Math.round(Math.max(60, LAMPN[i].length * 10.5 + 10));
-    return lab3(LAMPN[i], GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp " + ((o && o.cls) || ""), { w, dy: 8 }); };
+  // (stage C: each name on a dark plate, on one line, so it reads over the houses behind)
+  const lampName = (i, t0, t1, o) => { const w = Math.round(Math.max(60, LAMPN[i].length * 10.5 + 10)) + 34;
+    return lab3(LAMPN[i], GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp plate nw " + ((o && o.cls) || ""), { w, dy: 8 }); };
   // the camera on the gantry: from the south-east, its five lamps left to right, the road and the hundred beyond
   const CAMG = { tx: GX, ty: GH - 1.4, tz: 0.2, dist: 15.5, az: 62, el: 9 };
 
   // ── the towers at the east end (the work end of every trip) ──
   const TOWX = 40, TW = [[0, -3.6, 1.6, 6.2], [1.9, -2.0, 1.3, 4.6], [-0.4, -0.6, 1.5, 7.4], [2.0, 0.9, 1.4, 5.4], [0.3, 2.6, 1.7, 4.2], [2.4, 3.6, 1.2, 3.4]];
+  // (stage C: a few lit windows on each tower's south and west faces, so they read as offices, not server racks; seeded)
+  const TWIN = (() => { const r = V.rng(57), out = [];
+    TW.forEach(([dx, z, w, h]) => { for (let k = 0; k < 7; k++) { const f = 0.08 + r() * 0.84, south = r() < 0.6, u = (r() - 0.5) * (w - 0.4);
+      if (south) out.push(bx(dx + u - 0.14, h * f, z + w / 2 + 0.005, 0.28, 0.17, 0.02, "rkSteel", { grow: 1 }));
+      else out.push(bx(dx - w / 2 - 0.01, h * f, z + u, 0.02, 0.17, 0.28, "rkSteel", { grow: 1 })); } });
+    return out; })();
   const TOWERS = addU({ kind: "bars", x: TOWX, y: 0, z: 0, bars: TW.flatMap(([dx, z, w, h]) => [{ x: dx, z, w, d: w, h, style: "slate", grow: 1 },
-    ...[0.22, 0.45, 0.68].map((f) => bx(dx - w / 2 - 0.01, h * f, z, w + 0.02, 0.06, w + 0.02, "rkSteel", { grow: 1 }))]) }, 0, TOTAL);
+    ...[0.22, 0.45, 0.68].map((f) => bx(dx - w / 2 - 0.01, h * f, z, w + 0.02, 0.06, w + 0.02, "rkSteel", { grow: 1 }))]).concat(TWIN) }, 0, TOTAL);
+  // (stage C, the Indonesian reader's S6: one landmark every Indonesian knows among the boxes, Monas: a slim obelisk on a wide square
+  //  base, a cup near the top and a small gold flame)
+  // (south-east of the towers, between the highway's end and the rail line: seen beside the cluster from the usual south-west views)
+  const MONX = TOWX + 4.2, MONZ = 5.95;
+  addU({ kind: "bars", x: MONX, y: 0, z: MONZ, bars: [{ x: 0, z: 0, w: 1.3, d: 1.3, h: 0.22, style: "steelLit", grow: 1 }, { x: 0, z: 0, w: 0.72, d: 0.72, h: 0.5, style: "steelLit", grow: 1 },
+    { x: 0, z: 0, w: 0.24, d: 0.24, h: 3.7, style: "steelLit", grow: 1 }, bx(-0.3, 3.7, 0, 0.6, 0.1, 0.6, "slate", { grow: 1 }), { x: 0, z: 0, w: 0.16, d: 0.16, h: 4.05, style: "slate", grow: 1 },
+    { x: 0, z: 0, w: 0.12, d: 0.12, h: 4.26, style: "rkAmber", grow: 1 }] }, 0, TOTAL);
+  tl.set(spot(MONX, 4.32, MONZ, 0, TOTAL, { size: 2.2, color: 0xffd27a, seed: 58 }), { on: 0.85 }, 0);
 
   // ── THE STATION: a long platform south of the rail line, six bays along it, each with a gate ──
   const STX0 = 0.6, STDX = 3.4, STZ = 9.2, bayX = (i) => STX0 + i * STDX;
@@ -415,15 +496,20 @@
     tl.to(EDGEL, { on: 0.75, duration: 0.3, stagger: 0.03 }, t + 0.3); };
   const stationOff = (t, d) => { tl.to(STN.bars.concat(GATE.flatMap((g) => g.bars)), { grow: 0, duration: d || 0.5, ease: "power2.in" }, t); tl.to(EDGEL.concat(GGLOW), { on: 0, duration: d || 0.5 }, t); };
   // the signs over the bays, in the order of the bays (TransJakarta at the west end, on its busway; the trains along the rail)
-  const SIGNS = ["TRANSJAKARTA", "KRL", "MRT", "LRT JAKARTA", "LRT JABODEBEK", "AIRPORT TRAIN"];
+  // (stage C: the sixth sign carries the name people use, KA BANDARA; the label under it glosses it, "the airport train")
+  const SIGNS = ["TRANSJAKARTA", "KRL", "MRT", "LRT JAKARTA", "LRT JABODEBEK", "KA BANDARA"];
   const stationSigns = (t0, t1, only) => SIGNS.map((n, i) => (only && !only.includes(i)) ? null :
     board([n], { x: bayX(i) - 0.02, y: 1.47, z: STZ - 0.45, w: 1.58, h: 0.34, depth: 0.06, tilt: 0, bg: "#0E1A24", fg: "#9FE9FF", drop: 0.7 }, t0 + i * 0.05, t1));
 
   // ── THE STAIRCASE of light (chapter 4, glimpsed in hook.7 and riders.7): ten yearly steps from 2019 to 2029 rising to the
   //    master plan's 60% (equal steps from Jakarta's 2019 share), to scale: KS units a percentage point ──
+  // (stage C, the panel's M5: it was a royal-blue wall, the most saturated thing in the video, and the yearly bars in front of it lost
+  //  their contrast. Now dark steps, near the floor's own navy, each with only its top front edge lit; the 2029 platform pale)
   const KS = 0.085, SX0 = 23.5, SDX = 1.25, SZ = 11.5, STEPS = Array.from({ length: 11 }, (_, i) => F("share_2019") + (F("target_pct") - F("share_2019")) * i / 10);
-  const STAIR = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: STEPS.map((v, i) => bx(SX0 + i * SDX, 0, SZ, SDX - 0.04, v * KS, i === 10 ? 3.2 : 2.2, i === 10 ? "rkSteel" : "blue", { laser: false })) }, 0, TOTAL);
-  const stairsUp = (t, d) => tl.to(STAIR.bars, { grow: 1, duration: 0.5, ease: "power2.out", stagger: (d || 1.4) / 11 }, t);
+  const STAIR = addU({ kind: "bars", x: 0, y: 0, z: 0, bars: STEPS.flatMap((v, i) => { const d = i === 10 ? 3.2 : 2.2;
+    return [bx(SX0 + i * SDX, 0, SZ, SDX - 0.04, v * KS, d, i === 10 ? "carGrey" : "dim", { laser: false }),
+      bx(SX0 + i * SDX, v * KS, SZ + d / 2 - 0.04, SDX - 0.04, 0.03, 0.07, i === 10 ? "steelLit" : "rkSteel")]; }) }, 0, TOTAL);
+  const stairsUp = (t, d) => tl.to(STAIR.bars, { grow: 1, duration: 0.5, ease: "power2.out", stagger: (d || 1.4) / 22 }, t);
   const stairsDown = (t) => tl.to(STAIR.bars, { grow: 0, duration: 0.4, ease: "power2.in" }, t);
   const STAIRTOP = [SX0 + 10 * SDX + SDX / 2, STEPS[10] * KS, SZ];
 

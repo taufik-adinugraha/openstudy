@@ -317,6 +317,30 @@ PG = (ROOT / f"{CASE}/web/src/pages/index.astro").read_text()
 add("pm_monitors", ("one", "two", "three", "four").index(re.search(r"fine dust comes from only (\w+) monitors", PG).group(1)) + 1,
     "Fine-dust monitors (the US Embassy's)", "the study's page (index.astro: 'fine dust comes from only <n> monitors')", f"{CASE}/web/src/pages/index.astro", "How sure we are")
 
+# ── stage C (1 December 2026): what the panel's fixes show ──
+F = fact("jutpi_ojol_station_access_2018")
+add("ojek_station_south", F["values"]["south_line_pct"], "Riders reaching edge-of-region stations by online ojek, 2018: the South line", F["source"], CX,
+    "jutpi_ojol_station_access_2018.values.south_line_pct")
+add("jica_src", f"{F['source']} ({F['page'].split(',')[0]})", "JICA's station-access survey: the source as the fact names it", F["source"], CX,
+    "jutpi_ojol_station_access_2018.source, .page")
+F = fact("air_itb_2026_bodetabek_38_51")
+add("itb_src", F["source"], "ITB's fine-dust study: the source as the fact names it", F["source"], CX, "air_itb_2026_bodetabek_38_51.source")
+add("pm_first", A["window"]["pm25_first"], "First day of the US Embassy's fine-dust readings in the study", AIRS, AIR, "window.pm25_first")
+add("pm_last", A["window"]["pm25_last"], "Last day of the US Embassy's fine-dust readings in the study", AIRS, AIR, "window.pm25_last")
+rec("model_trips", TC, "mb.trips", "Commuter trips the model times", MODEL)
+rec("model_commuters", TC, "mb.commuters_represented", "Commuters the model's trips stand for (weighted by BPS's 2023 survey)", MODEL)
+# the Sunday road (air.3): it thins as TomTom's city-centre congestion does at the hour the satellite passes, Sunday against
+# midweek (Tuesday to Thursday); an illustration's count, read from the record, not a figure of the study
+HR = int(re.match(r"(\d+):\d+ in the afternoon", resolve({x["id"]: x for x in FIGS}, "s5p_time.value")).group(1)) + 12
+JW = resolve(load(JM), "tomtom.week.center")
+SUNC = next(c for d, h, c, v in JW if d == "SUNDAY" and h == HR)
+MIDC = [c for d, h, c, v in JW if d in ("TUESDAY", "WEDNESDAY", "THURSDAY") and h == HR]
+add("sun_traffic_ratio", round(SUNC / (sum(MIDC) / len(MIDC)), 4), "Sunday's congestion against midweek's, city centre, at the satellite's hour (the Sunday road's thinning)",
+    TOMTOM, JM, f"tomtom.week.center: SUNDAY {HR}:00 c / mean(TUESDAY, WEDNESDAY, THURSDAY {HR}:00 c)")
+MK = re.search(r'mikrotrans: \{[^}]*plain: "([^"]+)"', GL).group(1)
+add("mikro_free", bool(re.match(r"TransJakarta's free minibuses", MK)), "Mikrotrans rides are free (the study's word list)",
+    "the study's word list (glossary_main.js: mikrotrans)", f"{CASE}/web/src/data/glossary_main.js", "mikrotrans.plain ('TransJakarta's free minibuses ...')")
+
 # ── the map: the thirteen units, their points and the frame (for the pictures) ──
 add("map_frame", resolve(load(MAP), "frame"), "The commuter map's frame (lon/lat box and pixels)", "geoBoundaries (CC BY 3.0 IGO); the study's map", MAP, "frame")
 

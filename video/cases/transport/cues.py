@@ -114,14 +114,15 @@ def cues(cue, series):
     # ── 7 cheaper? ──
     c = C["cost"]["start"]
     cue("blip", c + 1.6, 0, 0.12)                                                # the fifth lamp's pointer
-    cue("tick", w("cost.2", "fares", plus=0.1), 0, 0.12); cue("tick", w("cost.2", "fares", plus=0.9), 0, 0.12)   # the fares' coins
-    series("tick", w("cost.2", "fuel", plus=-0.1), 3, 0.2, gain=0.1)             # the fuel's coins
-    cue("tick", w("cost.2", "parking", plus=0.1), 0, 0.12)                       # the barrier lifts
-    series("tick", w("cost.2", "parking", plus=0.15), 2, 0.22, gain=0.1)         # parking's coins
+    # (stage C: one coin at each payment, as the picture now has it: no stacks)
+    cue("tick", w("cost.2", "fares", plus=-0.2), 0, 0.12); cue("tick", w("cost.2", "fares", plus=0.6), 0, 0.12)   # a coin at the fare gate, there and back
+    cue("tick", w("cost.2", "fuel", plus=-0.3), 0, 0.12)                         # a coin at the pump
+    cue("blip", w("cost.2", "parking", plus=-0.2), 0, 0.08)                      # the barrier lifts
+    cue("tick", w("cost.2", "parking", plus=0.0), 0, 0.12)                       # a coin at the barrier
     cue("data-tick", w("cost.3", "all", plus=-0.2), 0, 0.06, ln=0.9, fout=0.3)  # the block
     cue("whoosh", w("cost.4", "Where", plus=0.0), 0, 0.05, ln=1.1, fout=0.4)    # the 61 slide away
     cue("rise", w("cost.4", "costs", plus=0.0), 0, 0.06, ln=0.9, fout=0.4)      # the 77% bar
-    cue("tick", w("cost.5", "pays", plus=0.0), 0, 0.12); cue("tick", w("cost.5", "pays", plus=0.4), 0, 0.12)
+    cue("blip", w("cost.5", "pays", plus=-0.3), 0, 0.08); cue("tick", w("cost.5", "pays", plus=0.1), 0, 0.12)   # the barrier lifts; a coin
     cue("data-tick", w("cost.5", "fewer", plus=-0.2), 0, 0.05, ln=1.0, fout=0.3)   # lit trips go dark
     cue("fill", w("cost.6", "set", plus=-0.6), 0, 0.06, ln=1.6, fout=0.5)       # the cost bands rise
     cue("rise", w("cost.6", "commutes.", plus=-0.6), 0, 0.06, ln=0.9, fout=0.4)   # the frosted ring
@@ -163,7 +164,7 @@ def cues(cue, series):
     for k in range(3):
         cue("whoosh", w("close.5", "TransJakarta", plus=-0.5 + k * 1.3), 0, 0.04, ln=1.0, fout=0.4)   # the buses pull in
     cue("data-tick", w("close.5", "TransJakarta", plus=0.5), 0, 0.06, ln=2.4, fout=0.4)   # the gate counter spins
-    cue("laser-zap", w("close.5", "TransJakarta", plus=1.2), 0, 0.08, ln=0.9, fout=0.4)   # 2025's bar
+    cue("rise", w("close.5", "TransJakarta", plus=1.2), 0, 0.07, ln=0.9, fout=0.4)        # 2025's bar (stage C: a solid bar, not a laser)
     series("tick", w("close.6", "risen", plus=-0.2), 5, (w("close.6", "2024,") - w("close.6", "risen") + 0.4) / 4, gain=0.1)   # the light steps up
     cue("chime", w("close.6", "passed", plus=-0.2), 0, 0.08, ln=1.0, fout=0.5)  # through the 2019 line
     cue("whoosh", at("close.7", 0.05), 0, 0.08, ln=1.2, fout=0.5)               # to the map

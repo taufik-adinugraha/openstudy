@@ -32,6 +32,9 @@
     const m2 = scene(t2, t3 + 0.2, "cut");
     tag(m2, "A commuter", "crosses into another city or regency, every day", LX, 112, tCr + 0.2, tReg - 0.2, { cls: "plate", w: 600 });
     place("not counted", EJ.lon + 0.03, EJ.lat - 0.01, wx("commute.2", "school.", -0.4), tReg, { cls: "plate grey tl", w: 200, dx: 16, alt: 0.006 });
+    // (stage C, the Indonesian reader's S11: the crossing's two places named while the light crosses)
+    place("Depok", DP.lon, DP.lat, tCr + 0.1, tReg - 0.2, { cls: "plate mid nw", w: 110, dx: -55, dy: 14, alt: 0.006 });
+    place("South Jakarta", SJ.lon, SJ.lat, tCr + 0.5, tReg - 0.2, { cls: "plate mid nw", w: 190, dx: -95, dy: -52, alt: 0.006 });
     tl.to([C2, C2b], { k: 0, duration: 0.5 }, tReg - 0.2); tl.to(RL, { hotK: 0, duration: 0.3 }, tReg - 0.2); heatOff(tReg - 0.2, 0.3);
     const BC = UN["Kota Bogor"], BR = UN["Bogor"];
     camR(tReg - 0.2, t3 - tReg + 0.4, { camLon: BC.lon + 0.06, camLat: -7.18, camAlt: 0.38, tgtLon: BC.lon - 0.02, tgtLat: -6.56 }, "sine.inOut");
@@ -49,7 +52,11 @@
     camR(t3 - 0.2, t4 - t3, { camLon: JX + 0.06, camLat: -7.1, camAlt: 0.58, tgtLon: JX, tgtLat: -6.3 }, "sine.inOut");
     CK.run(5, 7, tSev, 3.2); CK.ring(F("before7_pct") / 100, tSev + 0.4, 2.8);
     [["5:00", 0], ["5:30", 0.8], ["6:00", 1.6], ["6:30", 2.4], ["7:00", 3.2]].forEach(([s, d]) => tl.set(CKT, { textContent: s }, tSev + d));
-    const CKL = T(gK, 1680, 722, Math.round(F("before7_pct")) + "% have left home", "clk-l", "middle");
+    // (stage C, the statistician's S1: the 52% is of all 4.4 million commuters, not of the 1.5 million into Jakarta: said so, big)
+    const CKL = svgEl("g", {}, gK);
+    T(CKL, 1680, 736, Math.round(F("before7_pct")) + "%", "clk-big", "middle");
+    T(CKL, 1680, 772, "of all " + (F("commuters") / 1e6).toFixed(1) + " million commuters", "clk-l", "middle");
+    T(CKL, 1680, 802, "have left home", "clk-l", "middle");
     tl.set(CKL, { opacity: 0 }, 0); tl.to(CKL, { opacity: 1, duration: 0.4 }, tLeft);
     // the stream: each of the flows from the cities and regencies around Jakarta into Jakarta, as lights of 2,500 people (the
     // page's own dot) spread along its line; they light in order of how far along they are, so the lights run in
@@ -63,11 +70,14 @@
     tl.set(SPK, { n: 0, k: 1 }, t3 - 0.1); tl.to(SPK, { n: SPK.pts.length, duration: 3.6, ease: "none" }, tSev + 0.1);
     tl.to(SPK, { k: 0, duration: 0.5 }, t4 + 0.6);
     // (the lines they run along, faint, and the city's own lights dimmed, so the stream stands out)
-    IN.filter((f) => f.n >= 20000).forEach((f, i) => { const A = arc("c3-" + i, f.lon0, f.lat0, f.lon1, f.lat1, { lift: 0.004, r: 0.0011, color: 0x3aa8c4 });
+    // (stage C, the panel's M18: as wide as the number who make each trip, as in hook.5, on a gentler scale: the lights run on them)
+    const NIN0 = Math.max(...IN.map((f) => f.n));
+    IN.filter((f) => f.n >= 20000).forEach((f, i) => { const A = arc("c3-" + i, f.lon0, f.lat0, f.lon1, f.lat1, { lift: 0.004, r: 0.0045 * f.n / NIN0, color: 0x2f8fa8 });
       tl.to(A, { k: 1, duration: 0.8 }, tSev - 0.2 + i * 0.04); tl.to(A, { k: 0, duration: 0.5 }, t4 + 0.4); });
     tl.to(RL, { lightsK: 0.45, duration: 0.8 }, tSev - 0.4); tl.to(RL, { lightsK: 1, duration: 0.8 }, t4);
     const m3 = scene(t3, t4 + 0.4, "cut");
-    tag(m3, "Into Jakarta from around it", "<b>" + (F("into_jakarta") / 1e6).toFixed(1) + " million</b> a day<em>each light: " + nf(F("dot")) + " people</em>", LX, 112, tSev + 0.6, t4 + 0.2, { cls: "plate", w: 520 });
+    // (stage C, the editor's S14: the four lit syllables put together, Bodetabek, and what it is)
+    tag(m3, "Into Jakarta from Bodetabek", "<b>" + (F("into_jakarta") / 1e6).toFixed(1) + " million</b> a day · each light: " + nf(F("dot")) + " people<em>Bo·De·Ta·Bek: Bogor, Depok, Tangerang and Bekasi, around Jakarta</em>", LX, 112, tSev + 0.6, t4 + 0.2, { cls: "plate", w: 720 });
     const BDTB = { Bogor: ["<b>Bo</b>gor", 0.1], "Kota Depok": ["<b>De</b>pok", 0], Tangerang: ["<b>Ta</b>ngerang", 0], Bekasi: ["<b>Bek</b>asi", 0] };
     Object.entries(BDTB).forEach(([c, [h, dl]]) => unitName(c, tSev + 0.8, t4 + 0.3, { html: h, cls: "bdtb", dlat: dl }));
     JK.forEach((c, i) => unitName(c, tSev + 0.5 + i * 0.05, t4 + 0.3, { cls: "dim" }));
@@ -81,10 +91,15 @@
     veilLight(tCut, { k: 0.7, in: 0.3, out: 0.5 });
     studioOn(tCut, { tx: -12, ty: 0, tz: 0.6, dist: 26, az: 4, el: 82, night: 0.45 }, 0.35);
     VROWS.forEach((it) => tl.set(it, { lit: 1 }, tCut));
-    HUN.forEach((v) => { home(v, tCut - 0.06); vSet(v.it, tCut - 0.05); });
+    // (stage C, the motion designer's S3: the teal vehicles stayed visible between the roofs before their line; they now come to
+    //  their doors only as they roll out, in commute.5)
+    HUN.forEach((v) => { home(v, tCut - 0.06); if (v.col === "amber") vSet(v.it, tCut - 0.05); else vOff(v.it, tCut - 0.05, 0.01); });
     gantrySet(tCut - 0.05);
+    // (stage C, the viewer's M1: what the hundred houses are, said on screen as the doors open)
+    tag(scene(tCut + 0.2, t5 - 0.1, "cut"), "The hundred", "<b>100 houses</b> = every 100 commuters", LX, 112, tCut + 0.4, t5 - 0.3, { cls: "plate", w: 460 });
     camU(tCut + 0.1, t79 - tCut, { tx: -9, ty: 0.4, tz: 0.8, dist: 22, az: -18, el: 34 }, "power2.inOut");
-    camU(t79 + 0.1, t5 - t79 + 1.0, { tx: 2.5, ty: 0.4, tz: 0.4, dist: 24, az: -10, el: 32 }, "sine.inOut");
+    // (stage C, the motion designer's S4: a little higher and further south, so the train on the rail line passes above the subtitles)
+    camU(t79 + 0.1, t5 - t79 + 1.0, { tx: 2.5, ty: 0.4, tz: 2.6, dist: 25.5, az: -10, el: 43 }, "sine.inOut");
     const OWN = HUN.filter((v) => v.col === "amber"), PUB = HUN.filter((v) => v.col !== "amber");
     // (east first, so no vehicle drives through one still at its door)
     OWN.slice().sort((a, b) => b.H.c - a.H.c || a.H.r - b.H.r).forEach((v, k) => leave(v, t79 + 0.15 + k * 0.03, 2.6 + (19 - v.H.c) * 0.04));
@@ -93,20 +108,26 @@
     // ── commute.5 · twenty more roll out in teal (buses, taxis, ojek with an app pin), a train passes on the line beside the road;
     //    one bicycle last, grey ──
     const tPT = wx("commute.5", "public", -0.3), tOj = wx("commute.5", "ojek,", -0.2), tBk = wx("commute.5", "taxi.", 0);
-    PUB.filter((v) => v.col === "teal").sort((a, b) => b.H.c - a.H.c || a.H.r - b.H.r).forEach((v, k) => leave(v, Math.max(tPT, tFormed - 0.6) + k * 0.06, 2.4 + (19 - v.H.c) * 0.04));
-    const BIKE = PUB.find((v) => v.col === "grey"); leave(BIKE, tBk - 0.6, 3.0);
-    const TR5 = train(-14, RAILZ, 5, "cyan", t5, t6 + 0.4, { pant: true }); vSet(TR5, t5);
-    tl.fromTo(TR5, { x: -14 }, { x: 30, duration: t6 - t5 + 0.4, ease: "none", immediateRender: false }, t5);
-    lab3("public transport<b>" + p1(F("public_pct")) + "%</b><em>taxis and ojek included</em>", slotX(1), 0.4, laneC(0) - 1.0, tPT + 1.4, t6 - 0.2, "teal up plate", { w: 300, dy: -10 });
-    const m5 = scene(tOj - 0.3, t6, "cut");
-    tag(m5, "Ojek", "a motorbike taxi", LX, 112, tOj - 0.1, t6 - 0.2, { cls: "plate", w: 380 });
-    credit(t4 + 1.4, t6 - 0.3, "Main way to work or school, " + F("survey_year") + ": " + D.credits.bps + ", Table 27 · each colour's vehicles are illustration");
+    PUB.filter((v) => v.col === "teal").sort((a, b) => b.H.c - a.H.c || a.H.r - b.H.r).forEach((v, k) => { const t = Math.max(tPT, tFormed - 0.6) + k * 0.06;
+      vOn(v.it, t - 0.35, 0.3); leave(v, t, 2.4 + (19 - v.H.c) * 0.04); });
+    const BIKE = PUB.find((v) => v.col === "grey"); vOn(BIKE.it, tBk - 0.9, 0.3); leave(BIKE, tBk - 0.6, 3.0);
+    // (stage C, the motion designer's S4: three cars that come on in the right half and run east, above the subtitles)
+    const TR5 = train(6, RAILZ, 3, "cyan", t5, t6 + 0.4, { pant: true }); vOn(TR5, t5, 0.5);
+    tl.fromTo(TR5, { x: 6 }, { x: 36, duration: t6 - t5 + 0.4, ease: "none", immediateRender: false }, t5);
+    // (stage C, the editor's S4: the plate says "about 20%", as the voice does; the 19.5% stays in the source line)
+    lab3("public transport<b>about " + Math.round(F("public_pct")) + "%</b><em>taxis and ojek included</em>", slotX(1), 0.4, laneC(0) - 1.0, tPT + 1.4, t6 - 0.2, "teal up plate", { w: 300, dy: -10 });
+    // (the motion designer's S4: the gloss pinned to one ojek in the formation, on a dark plate, by a leader)
+    const OJK = PUB.filter((v) => v.kind === "ojek").sort((a, b) => a.sx - b.sx || Math.abs(a.sz - 0.5) - Math.abs(b.sz - 0.5))[0];
+    lab3(leader(-330, -70, 300, 24) + "<b>ojek</b>: a motorbike taxi", OJK.sx, 0.42, OJK.sz, tOj, t6 - 0.2, "plate nmx nw", { w: 300, dx: -330, dy: -70 });
+    credit(t4 + 1.4, t6 - 0.3, "Main way to work or school, " + F("survey_year") + ": " + D.credits.bps + ", Table 27 (public transport " + p1(F("public_pct")) + "%) · each colour's vehicles are illustration");
     // ── commute.6 · In short: the hundred from above, in ten rows: 79 amber, 20 teal, 1 grey; a slow circle, then a hold ──
     inShort("commute.6", t7 - 0.2);
     camU(t6 - 0.3, 2.2, { tx: slotX(4.5), ty: 0, tz: 0.6, dist: 25, az: -8, el: 58 }, "power2.inOut");
     camU(t6 + 1.95, t7 - t6 - 2.4, { az: 8, el: 56, dist: 24.5 }, "sine.inOut");
     lab3("<b>" + Math.round(F("private_pct")) + "</b>own motorbike or car", slotX(5.5), 0.2, laneC(0) - 1.1, t6 + 2.1, t7 - 0.3, "amber up plate", { w: 300, dy: -6 });
-    lab3("<b>" + Math.round(F("public_pct")) + "</b>public transport", slotX(1), 0.2, laneC(0) - 1.1, t6 + 2.3, t7 - 0.3, "teal up plate", { w: 220, dy: -6 });
+    lab3("<b>" + Math.round(F("public_pct")) + "</b>public transport<em>taxis and ojek included</em>", slotX(1), 0.2, laneC(0) - 1.1, t6 + 2.3, t7 - 0.3, "teal up plate", { w: 260, dy: -6 });
+    // (stage C, the viewer's M1: the three counts are of every 100 commuters)
+    tag(scene(t6 + 1.6, t7 - 0.2, "cut"), "", "of every <b>100</b> commuters", LX, 168, t6 + 1.9, t7 - 0.3, { cls: "plate", w: 360 });
     lab3("<b>" + (HN - Math.round(F("private_pct")) - Math.round(F("public_pct"))) + "</b>walking, cycling or other", BIKE.sx, 0.2, BIKE.sz + 0.9, t6 + 2.5, t7 - 0.3, "grey plate", { w: 300, dx: 30, dy: -120 });
     // ── commute.7 · one amber motorbike rolls to the front, its headlight brightening; 2019's split, motorbike against car; on
     //    "the first test" the camera turns to the gantry and the first lamp flickers ──

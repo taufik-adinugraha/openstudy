@@ -380,3 +380,174 @@ TransJakarta (a spelling of the same sounds, as stage A's checks found for other
 - A `place()` label's second line wants `<br>` (the place labels are not "up" labels).
 - `relief.arcs` k is how much of an arc is drawn: tweening it to 0.35 shortens the line, it does not dim it.
 - `vk sync` flags a take whose word timing runs ahead of the voice after a pause: a new take is the kit's fix.
+
+## Stage C: the panel's fixes (1 December 2026, a third builder)
+
+The brief: `direction/BUILD-BRIEF-C.md` (one fix round on `direction/panel/TRIAGE.md`: A all, B all, C where cheap; the five
+reports beside it for detail). No spoken word changed: script.py, narration.json/md, timings.json and the takes are as stage B3
+left them; no commit; no render. Every browser job through `video/tools/one-browser.sh`, vk through `video/tools/vkx.sh`.
+
+### Figures (make_figures.py → 199 figures; the 190 before unchanged, checked)
+
+- New, each read from its record: `ojek_station_south` 12.5 (context.json `jutpi_ojol_station_access_2018.values.south_line_pct`),
+  `jica_src` and `itb_src` (the facts' own source fields, for the two new source strips), `pm_first` 2018-12-01 and `pm_last`
+  2025-11-04 (air.json `window`), `model_trips` 6,700 and `model_commuters` (timecost.json `mb`; the race's credit typed "6,700"
+  before), `mikro_free` (the study's word list: "TransJakarta's free minibuses"), `sun_traffic_ratio` 0.5121 (jams.json TomTom
+  week: Sunday 13:00 congestion over the Tuesday-to-Thursday mean at 13:00, the satellite's hour from `s5p_time`).
+- The panel's quoted pairs checked against the records before use: time, under 30 minutes: model 18.53, BPS 25.81 (timecost.json
+  `t5`); cost, under Rp 10,000 a day: model 4.05, BPS 22.88 (`t6.value` / `t6.bps_2023_table35_pct`), which are the sums of the
+  chart's first two bands (1.21 + 2.84; 8.15 + 14.73): the scene sums the bands under the test's mark and throws if they drift.
+- visuals.py: `D.rail.freq`, the stretches between two frequent stations of one line, by the study's own rule (acc_stops.py: the
+  vehicles a second of all patterns of a route and direction in each minute 07:00-09:00, worst minute ≤ 10 min); it asserts the
+  frequent stations number the record's 90 (access.json `frequent_stops.rail_line_stations`): it does.
+
+### A (all done)
+
+- **A1** time.8: a card "61 of the hundred: no bus or train within a 1.5 km walk, in the model" (time.4's words, F max_walk_km);
+  cost.3: "61: no bus or train within a 1.5 km walk, in the model · counted as not cheaper", tied to the dark rows by a leader.
+- **A2** the lamps (head): the speed and cost halos were camera-facing sprites 0.07 in front of the lens; a sprite's quad cuts
+  through a tilted lens disc, so half of it washed white on a diagonal. Now the frost is the pale ring plus a soft halo BEHIND the
+  housing (the housing hides its middle: an outer glow). Speed reads full amber; cost's lit half is the riders lamp's teal at full
+  glow (its glow spot sits on that half), the other half dark. Unlit lens: "base" (smoky), not steelLit; the unlit warm glow sits
+  behind the housing too (WK 0.1). The pointer is a faint wide white wash (peaks 0.2), dimmer than any lit lamp. "rough" under
+  speed and cost (`roughLab`) in time.8, cost.7, cost.8, close.2, close.3; lamp names on dark plates, one line each.
+- **A3** jams.5: the two money stacks stand a clear step west of the hours column (the towers out of the shot); the glass one is a
+  pale glass band (the kit's `band` on a bar), its label on it ("time, valued at the minimum wage · Rp 3.2 million a year · for a
+  commuter who rides or drives"); "about 100 hours a year, in the model" on the hours column through jams.5 and jams.6; the timer
+  bars (the white pillar) sink from jams.3 and come back for jams.7; the year's tiles and the day tile go.
+- **A4** cost.7: "30 of all 100 trips" above the block, "77% of the 39 where the model finds a bus or train" below it; the 61 back.
+- **A5** cost.2 and cost.5: no stacks or trays; one coin (the kit's coin disc on a one-bead flow) drops at each payment and fades:
+  the fare gate there and back, the pump, the barrier. cues.py: the coins' ticks follow (one each); the barrier a blip.
+- **A6** reach.4: no outline; an arrow up out of Jakarta's bar carries "a minimum". The card in two lines ("free neighbourhood
+  minibuses · frequency not known" / "4,681 of 7,819 stops · drawn: grey runs and open rings"), clear of the grid; grey minibus
+  runs (arcs) and open grey rings (the relief's rings) as illustration (the stops' places are not on this machine). reach.7: "a
+  minimum" under Jakarta's 24.5%.
+- **A7** time.5: "2018: 26 to 28% of riders at edge stations on the East and West lines arrived by online ojek; 13% on the South
+  line (JICA)", strip "JICA, JUTPI 2 Annex 02 (Fig. 114)"; air.7's strip "ITB with ViriyaENB, via Katadata, 20 Aug 2026".
+- **A8** riders.1: the gates only glow; the counters come in riders.2 (1, 2) and riders.5 ("+150 million", "+13 million", under
+  "more boardings a year, 2025 against 2019").
+- **A9** commute.4 card "The hundred: 100 houses = every 100 commuters"; commute.6 "of every 100 commuters"; reach.6 "92 of the
+  hundred" with a leader; time.8 "of the hundred"; cost.7 "of all 100 trips".
+- **A10** time.1: a card "The study's model: the bus and train timetables and the roads, run over 6,700 commuter trips from BPS's
+  survey" (the triage's "run for every commuter's trip" would overstate a 6,700-trip sample; the words are the study's credit's),
+  a closer three-quarter view; the ground plaque removed. time.7 and cost.6: model bars rkSteel, survey bars slate (key
+  swatches match), never blue; the first band (cost: the two bands under Rp 10,000) labelled, its gap a glowing band on the
+  model's bar, the other bands dimmed; cost.6's block and props sink while the bars stand; no gantry behind the legend.
+- **A11** air.6: plaque "US Embassy · two monitors · readings December 2018 to November 2025" and the same window in the strip;
+  the camera raised so the monitor and its beam are whole.
+- **A12** the motorbike (VEH.moto): two round-reading wheels (two crossed boxes, a slate tyre, a bright hub), the body panel the
+  only amber part, a dark seat, floorboard and apron, the fork, the handlebar across, a small headlight. reach.8 seen side-on.
+- **A13** riders.6 ends with the gantry three-quarter on (az 50 to 46), the first lamp facing the camera, the columns and the
+  station below; riders.5's pieces sink at riders.6.
+- **A14** the staircase: dark ("dim") steps with only their top front edges lit; the 2029 platform pale grey ("carGrey"); share.5
+  pulled back (dist 14.5); the agency's plaque leaves before it.
+- **A15** share.3 travel stops a bar earlier; 2024's and 2025's year labels leave as the glass drops, 2025's figure on a plate to the
+  left of its bar; the target card to the right with a leader. reach.3 framed with the bar and "24.5%". cost.1 the three props
+  across the middle (about 260 px). cost.3 the 30% label above the block. jams.2 the hours along the week's far edge on plates;
+  jams.4 the clock on a dark card at the left. close.6 "the 2019 level" over the line inside the frame. air.3 the bars' floor
+  above the strip. air.6 "a weekday" above the strip. Objects lifted off the strip where cheap (time.4, air.3, jams.5).
+- **A16** share.9: seen from the south, the one lit house at the left third (the other windows dimmed), the stop at the right third,
+  the dotted walk stopping short, "stop too far ... 12.5%" over the gap.
+- **A17** reach.3-7: night 0.7, lights 0.14, dim 0.35 under the grids (cool and dark); the hundreds are small houses (a body and a
+  narrower warm grey-brown ridge), a lit body teal; Bodetabek's "dashed" outline (a hair line) replaced by a column of light at
+  Jakarta's height, labelled.
+- **A18** the race camera from the south-west, the towers behind the pack; the first three arrivals line up in the middle lanes,
+  three teal buses with pulsing rings, "3% ... in the model" on a solid card; the dial's words outside its arc, the count on a
+  plate under it ("bus or train in: 3 of 100"), a caption over it; the dial hidden over time.4, time.5 and time.7's bars; cost.8
+  rises clear of the tower before it pulls back.
+- **A19** air.2: Sentinel-5P from lat -14.5, 8.4 degrees along, lit softly (moon 0.55): through the middle and upper frame, whole.
+- **A20** hook.5: widths linear in commuters (r 0.0075 × n/max), colour too; Depok to South Jakarta plainly widest and brightened by a
+  second arc when named; the name tied to it by a leader. commute.3's lines in proportion too (gentler).
+- **A21** hook.2-4: three SVG pictures in the right half (440 × 330, a dark glass window): two headlights (a motorbike's amber lamp,
+  a bus's teal pair) pulling out side by side on a night street; a coin dropping into a fare gate (its flap opening) beside a pump
+  whose display segments run; a queue of tail lights under a sweeping clock. Each cleared before the next; the map's streaks gone.
+
+### B
+
+Done: st S1 (the clock's 52% "of all 4.4 million commuters", big; the triage's "by 6 am" is not the record's: it is by seven),
+st S2, S3, S4, S5, S6, S8 (time.3, cost.3-5, jams.3, jams.4), S9, S10, S11, S12 (26 of 50 vehicles stay; the road thins as the line
+begins, the veil on "26"), S13; ed S4, S6 (lines at half; frequent stretches lit, by D.rail.freq), S8, S13, S14; id S1 ("counted
+from April 2019", "counted from December 2019"), S2 (KA BANDARA; "KA Bandara · the airport train" under it), S3, S4, S5 (white
+lane dashes laid over the kit's yellow ones, in the texture's own places), S7, S8 (an angkot and a local bus in grey outline on a
+card), S9, S11, S13 (Depok city, Bekasi city, Bogor regency); mo S4, S7, S8, S9, S12, S16 (lit windows), S17.
+Not done: **mo S18** (roofs toward warm grey-brown): the village's roof colours are fixed inside the kit's studio3d.js (no option
+on the item), and the kit is not changed in this round; the reach map's ridges are warm grey-brown.
+
+### C
+
+Done where cheap: mo S1 for time.2 (closer, riding with the motorbike); S3; S5 (labels staggered on plates); S10 (reach.5's
+vehicles, reach.6's leftover grid gone, reach.7 closer); S13 (the deeper "amber" for the jams' bar and hours column); S14 (no
+blue left anywhere); id S6 (Monas: an obelisk on a square base with a gold flame, south-east of the towers); id S12 (three streams
+along the roads out). Not done: S1 for riders.1-3 and riders.7 (the station's framing is shared across the chapter); S2 (a
+distinct model per system is a larger job); S15 (air.4's motion; the veil and motes as before).
+
+### Checks (C), their output
+
+- `vk build transport`: "795.0 s (voice), 81 lines, 199 figures, theme midnight, data.js 81 KB, with 3D"; `node --check` clean; no
+  PAGE ERROR in any stills or audit run.
+- `python3 video/cases/rules_check.py transport`: **0 errors, 1 warning** (map or globe in air, close, commute, hook, reach: place is
+  the point, as before).
+- Cue check: "303 cues in the scenes, 137 in cues.py; 0 problems".
+- `vk sound transport` (cues changed): "159 cues + 81 voice lines, 13:15, -16.1 LUFS, 153 MB"; no long-sound warning.
+- `vk sync transport`: "voice starts vs first word lit: median +21 ms, range -51 ms (air.7) to +64 ms (jams.1) · voice stops vs
+  last word's end: median +0 ms, range -246 ms (riders.1) to +11 ms (share.9) · after 187 pauses ... median +23 ms, range -25 ms
+  (air.1 'yes.') to +141 ms (close.1 'is') · **in sync**".
+- `vk audit transport`: first run 8 issues (hook.5 the callout over "East Jakarta"; riders.6, reach.4, reach.7 labels past the safe
+  area; close.2-3 "rough" over the lamp names); fixed; **"81 moments checked, 0 issues"**. Every audit frame looked at (nine to a
+  sheet, scratchpad `transport-c2/aud/`).
+- `vk scan transport` (whole video): **"frames 23852 flags 0"** (485 s); five frames noted "odd", not flagged: 310.5, 348.9,
+  351.0, 369.1 (the reach chapter's map) and 662.3 s (air.4). Fixed after it, all checked again: air.2's satellite path (it left
+  the frame at the line's end; now lat0 -14.5, 8.4 degrees along), air.6's labels ("a weekday" off the strip, the US Embassy
+  plaque to the right of the monitor), close.5's "+57%" card (off the TransJakarta sign): `vk scan transport 638 654`, **"frames
+  481 flags 0"**; `vk audit` again, **81 moments, 0 issues**; cues 0 problems; rules_check 0 errors; `vk sync` **in sync**.
+- `vk voice transport --plan`: "0 of 81 lines, 0 characters"; script.py, narration.json/md and timings.json unchanged (git diff
+  empty): no spoken word changed.
+- After every browser job, `pgrep -fl -- --headless`: none of this build left (one other session's Chrome, pid 59529, untouched).
+- Length: **795.0 s (13:15.0); 803.0 s, 13:23.0, with the 8 s opening** (unchanged).
+- Contact sheets, every line's middle and end, four to a sheet: `qa/sheets/c-1.jpg` to `c-41.jpg`; every sheet looked at and the A
+  items checked on them (made again from the final build). The panel's `panel-*.jpg` deleted after; `qa/stills` deleted;
+  `qa/audit` keeps only report.json; qa 24 MB.
+
+- Files changed in stage C (none committed): make_figures.py, figures.json, visuals.py, scenes.js.head, scenes.body1-10.js,
+  scenes.js (vk build), film.css, cues.py, BUILD-NOTES.md; assets/sound.wav rebuilt. No new file in the folder.
+
+### Gotchas found
+
+- A camera-facing glow (the kit's lights) placed just in front of a tilted disc cuts through it: half the disc is washed, on a
+  diagonal. Put a halo behind the object: depth testing hides its middle and leaves an outer glow.
+- GSAP's x/y/scale on an SVG group inside a layer did not show in stills; tweening the group's `attr: {transform}` string did.
+- The kit's flow puts its bead at (t × speed) mod 1 of its path: a one-coin drop must stop t just short of a lap, or it jumps back.
+- A label's leader can live inside the label: an SVG at the label's corner drawing from (-dx, -dy), the 3D point, to the label.
+- The relief's column `ghost` is a hair-thin line at map scale; a second column with `laser: true` reads as a glass height.
+
+### Stage C follow-up (1 December 2026, the coordinator's four points)
+
+1. **The cost lamp's lit half.** The riders lamp's bright teal is its glow over a dim fill (the kit's donut fill is fixed at a low
+   glow), so the half lamp's own glow made a dark disc with a teal sliver and a bright dot. Its lit half is now the riders lamp's
+   lit lens as the video renders it, sampled from it (near-white at the centre to (0, 71, 107) at the rim), painted on the right
+   half of a disc the lens's size and laid over the lens as a cut-out (the kit's photo item, `cut: true`, `t-lamphalf`,
+   visuals.py `lamp-half.png`), centred on the lens and turned to face east like it; the left half stays dark; no separate glow.
+   It lights, darkens and rises with the lamp (lampLit, lampsDark, GPARTS). Seen in cost.7, cost.8, close.2 and close.3.
+2. **Round wheels.** The kit has no cylinder item and its code is not changed, so each motorbike and ojek on the road carries its
+   two wheels as a picture: a dark tyre with a lighter rim, a light hub with five spokes and a bright cap (visuals.py
+   `moto-wheels.png`, `t-wheels`), a cut-out laid on its south side, the side every camera of the road sees it from; two small dark
+   blocks stay inside the circles for the views from above. `veh()` now returns a small proxy for these: its x, y and z move the
+   body and the wheels together, its `bars` holds one more entry whose `grow` is the wheels' fade, so every scene's tweens, sets,
+   vOn, vOff and vSet work unchanged. share.6's small models (turned round, far) keep their box wheels.
+3. **"the study's time model"** in the jams' source strip (body8); no other "road model" on screen.
+4. **The roofs.** The kit's village paints its tile roofs in three brick reds (studio3d.js village `tile`, not the house model's
+   M.roof, which this video does not use), set once per house when the village is first drawn. The video cannot reach the built
+   houses, so those three reds alone become warm grey-browns as they are set: the head wraps three.js's
+   `InstancedMesh.prototype.setColorAt` once at load, through the page's import map (`import("three")`, the same module the stage
+   draws with). It settles before the first studio frame: a fresh page whose very first seek is hook.8-end shows 0 brick-red pixels.
+   HyperFrames' lint rules (non_deterministic_code, gsap_timeline_registered_before_async_build) do not match it. The kit's files
+   are not changed. (If the owner would rather not have the wrap, removing its six lines brings the red back.)
+
+Checks after the follow-up: `vk build transport` "795.0 s (voice), 81 lines, 199 figures ... with 3D", `node --check` clean, no page
+error; cues "303 cues in the scenes, 137 in cues.py; 0 problems"; rules_check 0 errors, 1 warning (as before); `vk sync` in sync
+(no cue or timing changed); `vk audit` 81 moments, 0 issues. Sheets: every line's stills taken again and each sheet made into a
+scratch folder; the 30 whose pixels changed replaced their c-N (3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 16, 17, 18, 21, 22, 23, 24, 25, 26,
+27, 28, 29, 30, 31, 32, 33, 34, 38, 39, 40); the other 11 are byte-identical (the map, orbit and end-card sheets, share.3 to 6).
+`vk scan transport` (whole video, since the wheels, roofs and lamp touch most road scenes): **"frames 23852 flags 0"** (714 s,
+against 485 s before: the wheels' cut-outs add drawing time, so a render will run longer too). After every browser job, no headless
+Chrome of this build left.
