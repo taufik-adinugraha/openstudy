@@ -28,10 +28,13 @@ say() { echo "$(date -u +%FT%TZ) $*"; }
 if [ ! -x "$VENV/bin/python" ]; then
   say "making $VENV (Python 3.12)"
   uv venv --python 3.12 "$VENV" || exit 1
-  uv pip install --python "$VENV/bin/python" "numpy>=1.26" "pandas>=2.2" "pyarrow>=17" "xarray>=2024.6" \
-      "netCDF4>=1.7" "h5netcdf>=1.3" "h5py>=3.11" "zarr>=2.18,<3" "s3fs>=2024.6" "fsspec>=2024.6" "dask>=2024.6" \
-      "requests>=2.32" "rasterio>=1.3" "shapely>=2.0" "pyshp>=2.3" || exit 1
 fi
+# Installed on every call, so a pin changed after the venv was made reaches it (packages that already satisfy the pins
+# stay as they are). xarray from 2026.4 reads zarr only with zarr 3 (with zarr 2: "open_group() got an unexpected
+# keyword argument 'zarr_format'"); TOMSEPL3 comes as HDF4 files, read with pyhdf.
+uv pip install --python "$VENV/bin/python" "numpy>=1.26" "pandas>=2.2" "pyarrow>=17" "xarray>=2025.1" \
+    "netCDF4>=1.7" "h5netcdf>=1.3" "h5py>=3.11" "zarr>=3,<4" "s3fs>=2024.6" "fsspec>=2024.6" "dask>=2024.6" \
+    "requests>=2.32" "rasterio>=1.3" "shapely>=2.0" "pyshp>=2.3" "pyhdf>=0.11" || exit 1
 PY="$VENV/bin/python"
 run() {
   say "=== $*"

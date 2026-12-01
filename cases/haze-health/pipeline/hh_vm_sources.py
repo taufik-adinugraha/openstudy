@@ -120,6 +120,14 @@ def merra2_day(day: date, area: dict = c.BOX) -> tuple[list[datetime], np.ndarra
     return times, pm * 1e9, ds["lat"].values, ds["lon"].values, prov
 
 
+def merra2_last_day() -> date | None:
+    """Where MERRA-2's coverage ends: the day of the latest M2T1NXAER granule in NASA's CMR."""
+    j = c.polite_get(CMR, params={"short_name": "M2T1NXAER", "version": "5.12.4", "sort_key": "-start_date",
+                                  "page_size": 1}, min_interval=1.0).json()
+    ent = j.get("feed", {}).get("entry", [])
+    return date.fromisoformat(ent[0]["time_start"][:10]) if ent else None
+
+
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # The Atmosphere Data Store (CAMS-F, CAMS-R): submit, poll, download; job ids kept so nothing is resubmitted
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -240,20 +248,44 @@ def geoscf_open(version: str):
 
 
 def geoscf_slice(ds, var: str, start: datetime, end: datetime, area: dict = c.BOX):
-    sub = ds[var].sel(time=slice(np.datetime64(start), np.datetime64(end)),
-                      lat=slice(area["lat0"] - MARGIN_DEG, area["lat1"] + MARGIN_DEG),
+    """Hourly fields over the area for the hours from start to end, found by the store's time labels.
+
+    Both replay stores repeat blocks of their time axis (seen 1 December 2026: v1 holds hours of April 2024 to March
+    2025 up to 13 times, v2 holds September 2025 twice), so a position on the axis is not an hour and the axis is not
+    sorted. Every position whose label falls in the span is read, and each hour takes the value its copies hold: a copy
+    without values (NaN, or the missing value 1e15) is passed over, and copies holding different values stop the run
+    for an amendment."""
+    tv = ds["time"].values
+    pos = np.flatnonzero((tv >= np.datetime64(start)) & (tv <= np.datetime64(end)))
+    labels = np.unique(tv[pos])
+    k = np.searchsorted(labels, tv[pos])                             # each position's hour
+    sub = ds[var].sel(lat=slice(area["lat0"] - MARGIN_DEG, area["lat1"] + MARGIN_DEG),
                       lon=slice(area["lon0"] - MARGIN_DEG, area["lon1"] + MARGIN_DEG))
     if "lev" in sub.dims:
         sub = sub.isel(lev=0)
-    vals = sub.load().values.astype(float)
-    vals[np.abs(vals) > 1e14] = np.nan                               # missing_value 1e15
-    times = [np.datetime64(t, "s").astype(datetime) for t in sub["time"].values]
-    return times, vals, sub["lat"].values, sub["lon"].values, {"variable": var, "units": sub.attrs.get("units")}
+    vals = np.full((len(labels), sub.sizes["lat"], sub.sizes["lon"]), np.nan)
+    cuts = np.flatnonzero((np.diff(pos) != 1) | (np.diff(k) != 1)) + 1  # runs: consecutive positions and hours
+    for run in np.split(np.arange(len(pos)), cuts):
+        if not len(run):
+            continue
+        block = sub.isel(time=slice(int(pos[run[0]]), int(pos[run[-1]]) + 1)).load().values.astype(float)
+        block[np.abs(block) > 1e14] = np.nan                         # missing_value 1e15
+        have = vals[k[run[0]]:k[run[-1]] + 1]                        # a view: these hours so far
+        both = np.isfinite(have) & np.isfinite(block)
+        if not np.array_equal(have[both], block[both]):
+            raise c.StopForAmendment(f"GEOS-CF {var}: two copies of the same hours hold different values "
+                                     f"(hours from {str(labels[k[run[0]]])[:16]})")
+        np.copyto(have, block, where=~np.isfinite(have))
+    times = [np.datetime64(t, "s").astype(datetime) for t in labels]
+    return times, vals, sub["lat"].values, sub["lon"].values, {"variable": var, "units": sub.attrs.get("units"),
+                                                               "hours": int(len(labels)),
+                                                               "positions_read": int(len(pos))}
 
 
 def geoscf_last_time(ds, var: str) -> datetime | None:
     """The last hour with values (the time axis is allocated beyond the present): bisect over time chunks on one
-    cell near Singapore."""
+    cell near Singapore. Positions are not hours (geoscf_slice), so the answer is the latest label up to the last
+    position with values."""
     t = ds["time"].values
     cell = ds[var].sel(lat=1.25, lon=103.75, method="nearest")
     if "lev" in cell.dims:
@@ -272,7 +304,7 @@ def geoscf_last_time(ds, var: str) -> datetime | None:
             lo = mid
         else:
             hi = mid - 1
-    return np.datetime64(t[lo], "s").astype(datetime)
+    return np.datetime64(t[:lo + 1].max(), "s").astype(datetime)
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -393,7 +425,7 @@ def omi_day(day: date, sites: dict, tmp: Path, radius_km: float = 25.0) -> dict:
                     if abs(la - lat) <= 1.0 and abs(lo - lon) <= 1.0 and _rect_km(lat, lon, la, lo, 0.5) <= radius_km:
                         ok |= math.isfinite(ai[i, j])
             out[s] = ok
-        out["_file"] = {"name": dest.name, "sha256": c.sha256_file(dest)}
+        out["_file"] = {"name": dest.name, "sha256": c.sha256_file(dest), "bytes": dest.stat().st_size}
     finally:
         dest.unlink(missing_ok=True)
     return out
@@ -413,31 +445,43 @@ def _rect_km(lat, lon, clat, clon, half) -> float:
     return float(haversine_km(lat, lon, plat, plon))
 
 
+def toms_cells(grid, lats, lons, fill, area: dict = c.BOX) -> np.ndarray:
+    """The box's cells of one day's aerosol index grid, rows from south to north and columns from west to east (the
+    order of the former ASCII files); the fill value becomes NaN and values keep the product's one decimal (F5.1)."""
+    g = np.array(grid, float)
+    la, lo = np.asarray(lats, float), np.asarray(lons, float)
+    if g.shape != (len(la), len(lo)):
+        raise ValueError(f"TOMS grid {g.shape} does not match its {len(la)} latitudes and {len(lo)} longitudes")
+    rows, cols = np.argsort(la), np.argsort(lo)
+    g, la, lo = g[np.ix_(rows, cols)], la[rows], lo[cols]
+    g[g == float(fill)] = np.nan
+    g = np.round(g, 1)
+    return g[np.ix_((la >= area["lat0"]) & (la <= area["lat1"]), (lo >= area["lon0"]) & (lo <= area["lon1"]))]
+
+
 def toms_day(day: date, tmp: Path, area: dict = c.BOX) -> dict:
-    """TOMSEPL3 (1 x 1.25 degree ASCII grid): the day's aerosol index cells inside the box (M-7, reported)."""
+    """TOMSEPL3 V008 (1 x 1.25 degrees): the day's aerosol index cells inside the box (M-7, reported). GES DISC serves
+    each day as one HDF4 (HDF-EOS2) file, grid 'TOMS Level 3': the field 'Aerosol' (fill 999) with its latitudes
+    (from 89.5 N southward) and longitudes beside it; read with pyhdf."""
     g = cmr_granules("TOMSEPL3", None, datetime(day.year, day.month, day.day), datetime(day.year, day.month, day.day,
                                                                                           23, 59))
     if not g:
         return {"cells": None}
-    url = data_link(g[0], ext=(".txt",))
+    url = data_link(g[0], ext=(".hdf",))
+    if url is None:
+        raise FileNotFoundError(f"no HDF data link in the CMR record of {g[0].get('title')}")
     dest = tmp / Path(url).name
     c.download(url, dest, headers=earthdata_headers(), secrets=_secrets(), min_interval=0.5)
     try:
-        lines = dest.read_text().splitlines()[3:]
-        vals, cur = [], ""
-        for l in lines:
-            if "lat =" in l:
-                cur += l.split("lat =")[0]
-                vals.append([int(cur[k:k + 3]) for k in range(1, len(cur) - 2, 3)])
-                cur = ""
-            else:
-                cur += l.rstrip("\n")
-        grid = np.array(vals, float)
-        grid[grid == 999] = np.nan
-        lats = np.arange(-89.5, 90, 1.0)
-        lons = np.arange(-179.375, 180, 1.25)
-        sel = grid[np.ix_((lats >= area["lat0"]) & (lats <= area["lat1"]),
-                          (lons >= area["lon0"]) & (lons <= area["lon1"]))] / 10.0
-        return {"cells": sel.tolist(), "sha256": c.sha256_file(dest)}
+        from pyhdf.SD import SD, SDC
+        f = SD(str(dest), SDC.READ)
+        try:
+            ai = f.select("Aerosol")
+            grid, fill = ai.get(), ai.attributes().get("_FillValue", 999.0)
+            lats, lons = f.select("YDim:TOMS Level 3").get(), f.select("XDim:TOMS Level 3").get()
+        finally:
+            f.end()
+        sel = toms_cells(grid, lats, lons, fill, area)
+        return {"cells": sel.tolist(), "sha256": c.sha256_file(dest), "bytes": dest.stat().st_size}
     finally:
         dest.unlink(missing_ok=True)

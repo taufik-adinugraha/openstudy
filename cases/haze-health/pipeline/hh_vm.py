@@ -123,14 +123,16 @@ def timing() -> int:
     month = c.days(date(2019, 9, 1), date(2019, 9, 30))
     issues = []
 
-    def timed(name, fn):
-        if name in out["products"] and out["products"][name].get("ok"):
+    def timed(name, fn, redo_without=None):
+        """A product timed before is skipped, unless its record lacks redo_without (a field the estimate needs)."""
+        old = out["products"].get(name) or {}
+        if old.get("ok") and (redo_without is None or redo_without in old):
             c.log(f"  {name}: done before")
             return
-        t0 = time.time()
+        t0, rx0 = time.time(), rx_bytes()
         try:
             rec = fn()
-            rec.update(ok=True, seconds=round(time.time() - t0, 1))
+            rec.update(ok=True, seconds=round(time.time() - t0, 1), rx_bytes=rx_since(rx0))
         except Exception as e:  # noqa: BLE001 - recorded, the run stops for review
             rec = {"ok": False, "error": c.redact(f"{type(e).__name__}: {e}", *src._secrets())}
             issues.append(name)
@@ -144,15 +146,15 @@ def timing() -> int:
             t, f, lat, lon, prov = src.merra2_day(d)
             nb += prov["bytes"]
             recs.append(prov)
-        return {"bytes_month": nb, "units": recs[0]["units"], "streams": sorted({r["stream"] for r in recs}),
-                "lat": lat.tolist(), "lon": lon.tolist(), "steps_per_day": len(t),
-                "fields_match_spec": recs[0]["units"].lower().startswith("kg")}
+        return {"bytes_month": nb, "days": len(month), "units": recs[0]["units"],
+                "streams": sorted({r["stream"] for r in recs}), "lat": lat.tolist(), "lon": lon.tolist(),
+                "steps_per_day": len(t), "fields_match_spec": recs[0]["units"].lower().startswith("kg")}
 
-    def cams(name, req, dataset):
+    def cams(name, req, dataset, ndays):
         ads = src.Ads(ADS_LEDGER)
         p = ads.get(f"timing:{name}", dataset, req, TMP / f"timing_{name}.nc", max_wait_s=3 * 3600)
         t, f, lat, lon, prov = src.read_cams(p)
-        rec = {"bytes_month": p.stat().st_size, **prov, "lat": np.asarray(lat).tolist(),
+        rec = {"bytes_month": p.stat().st_size, "days": ndays, **prov, "lat": np.asarray(lat).tolist(),
                "lon": np.asarray(lon).tolist(), "fields_match_spec": prov["variable"].startswith("pm2p5")}
         p.unlink(missing_ok=True)
         return rec
@@ -163,14 +165,19 @@ def timing() -> int:
         var = c.GEOSCF_V1_VAR if version == "v1" else ("pm25_rh35" if "pm25_rh35" in names else None)
         if var is None:
             raise ValueError(f"no total PM2.5 at 35% humidity among {names}")
+        t0, rx0 = time.time(), rx_bytes()
         t, f, lat, lon, prov = src.geoscf_slice(ds, var, start, start + timedelta(days=30))
+        slice_s, slice_rx = round(time.time() - t0, 1), rx_since(rx0)
         last = src.geoscf_last_time(ds, var)
         return {"variable": var, "pm25_variables": names, "units": prov["units"], "lat": lat.tolist(),
                 "lon": lon.tolist(), "last_time_with_values": last.isoformat() if last else None,
-                "bytes_month_estimate": int(f.size * 4), "fields_match_spec": prov["units"] == "ug m-3"}
+                "hours": prov["hours"], "positions_read": prov["positions_read"],
+                "hours_with_values": int(np.isfinite(f).any(axis=(1, 2)).sum()),
+                "slice_seconds": slice_s, "slice_rx_bytes": slice_rx, "fields_match_spec": prov["units"] == "ug m-3"}
 
     def tropomi():
         vers, n = set(), 0
+        t0, rx0 = time.time(), rx_bytes()
         for d in month[:3]:
             stream, orbits = src.tropomi_orbits(d)
             vers |= {f"{stream}:{src.processor_version(k)}" for k, _ in orbits}
@@ -178,20 +185,26 @@ def timing() -> int:
                 for s, (lon, lat) in (("Singapore", c.RECEPTORS["Singapore"]),):
                     v = src.window_mean(kc, kq, lat, lon, c.Q63["radius_km"])
                     n += v is not None
+        sample = {"site_days": 3, "sample_seconds": round(time.time() - t0, 1), "sample_rx_bytes": rx_since(rx0)}
         stream26, orb26 = src.tropomi_orbits(date(2026, 9, 1))
         vers |= {f"{stream26}:{src.processor_version(k)}" for k, _ in orb26}
-        return {"versions": sorted(vers), "orbits_near_singapore_3_days": n}
+        return {"versions": sorted(vers), "orbits_near_singapore_3_days": n, **sample}
 
     def viirs():
         r = src.viirs_site_day(month[0], c.RECEPTORS["Palangkaraya"], TMP)
         return {"granules": r["granules"], "overpass": r["overpass"]}
 
     def omi():
-        return {"day": str(month[0]), "sites": src.omi_day(month[0], c.RECEPTORS, TMP)}
+        sites = src.omi_day(month[0], c.RECEPTORS, TMP)
+        return {"day": str(month[0]), "sites": sites, "bytes": (sites.get("_file") or {}).get("bytes")}
 
     def toms():
-        r = src.toms_day(date(1997, 9, 1), TMP)
-        return {"cells": None if r["cells"] is None else len(r["cells"]), "parsed": r["cells"] is not None}
+        day = date(1997, 9, 1)
+        r = src.toms_day(day, TMP)
+        cells = None if r["cells"] is None else np.array(r["cells"], float)
+        return {"day": str(day), "parsed": cells is not None, "bytes": r.get("bytes"),
+                "rows_cols": None if cells is None else list(cells.shape),
+                "cells_with_values": None if cells is None else int(np.isfinite(cells).sum())}
 
     def firms():
         import requests
@@ -210,40 +223,132 @@ def timing() -> int:
         reps = sk.list_reports(html)
         return {"reports": len(reps), "years": sorted({y for y, _, _ in reps})}
 
+    sept26 = c.days(date(2026, 9, 1), date(2026, 9, 30))
     timed("MERRA-2", merra2)
-    timed("CAMS-F", lambda: cams("CAMS-F", src.camsf_request(c.days(date(2026, 9, 1), date(2026, 9, 30))), src.CAMSF))
-    timed("CAMS-R", lambda: cams("CAMS-R", src.camsr_request(month), src.CAMSR))
+    timed("CAMS-F", lambda: cams("CAMS-F", src.camsf_request(sept26), src.CAMSF, len(sept26)))
+    timed("CAMS-R", lambda: cams("CAMS-R", src.camsr_request(month), src.CAMSR, len(month)))
     timed("GEOS-CF v1", lambda: geoscf("v1", datetime(2019, 9, 1)))
     timed("GEOS-CF v2", lambda: geoscf("v2", datetime(2026, 9, 1)))
-    timed("TROPOMI", tropomi)
+    timed("TROPOMI", tropomi, redo_without="sample_rx_bytes")
     timed("VIIRS-DB", viirs)
-    timed("OMI", omi)
+    timed("OMI", omi, redo_without="bytes")
     timed("TOMS", toms)
     timed("FIRMS", firms)
     timed("SKDR", skdr)
+    try:
+        last = src.merra2_last_day()
+        out["merra2_last_day"] = last.isoformat() if last else None
+    except Exception as e:  # noqa: BLE001 - recorded; MERRA-2's coverage then stays open-ended
+        c.log(f"  MERRA-2's last day not found: {type(e).__name__}")
     out["coverage"] = coverage_table(out)
     out["estimate"] = size_estimate(out)
     c.write_json(TIMING, out)
     shutil.rmtree(TMP, ignore_errors=True)
     bad = [p for p, r in out["products"].items() if r.get("fields_match_spec") is False]
-    c.log(f"timing: issues {issues}; fields differing from the spec {bad}; estimate {out['estimate']}")
+    est = out["estimate"]
+    c.log(f"timing: issues {issues}; fields differing from the spec {bad}; MERRA-2 to {out.get('merra2_last_day')}; "
+          f"full pull at most {est['total']['GB']} GB in {est['total']['hours']} h (GB, h: "
+          + "; ".join(f"{p} {v.get('GB')}, {v.get('hours')}" for p, v in est["products"].items()) + ")")
     if bad:
         raise c.StopForAmendment(f"timing run: fields differ from the spec's definitions for {bad}")
     return REVIEW
 
 
+def rx_bytes() -> int | None:
+    """Bytes the machine has received so far (every interface but loopback; Linux), else None: the timing run's
+    transfer measure for readers that stream (GEOS-CF's chunks, TROPOMI's windows). It counts any other traffic too."""
+    try:
+        rows = Path("/proc/net/dev").read_text().splitlines()[2:]
+        return sum(int(r.split(":", 1)[1].split()[0]) for r in rows if r.split(":", 1)[0].strip() != "lo")
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def rx_since(rx0: int | None) -> int | None:
+    rx = rx_bytes()
+    return None if rx is None or rx0 is None else rx - rx0
+
+
 def coverage_table(t: dict) -> dict:
-    """First and last days each product covers (from the products' documentation and the timing run)."""
+    """First and last days each product covers (from the products' documentation and the timing run; MERRA-2's last
+    day is its latest granule in NASA's CMR at the timing run)."""
     last_v1 = (t["products"].get("GEOS-CF v1") or {}).get("last_time_with_values")
-    return {"MERRA-2": ("1980-01-01", None), "CAMS-F": ("2015-01-01", None), "CAMS-R": ("2003-01-01", "2025-12-31"),
-            "GEOS-CF v1": ("2018-01-01", last_v1[:10] if last_v1 else None),
+    return {"MERRA-2": ("1980-01-01", t.get("merra2_last_day")), "CAMS-F": ("2015-01-01", None),
+            "CAMS-R": ("2003-01-01", "2025-12-31"), "GEOS-CF v1": ("2018-01-01", last_v1[:10] if last_v1 else None),
             "GEOS-CF v2": (c.GEOSCF_V2_FROM.isoformat(), None), "TROPOMI": ("2018-04-30", None)}
 
 
+def _sample(p: str, r: dict) -> tuple:
+    """(unit, bytes per unit, seconds per unit, seconds per ADS request) from a product's timing record."""
+    if p == "MERRA-2":
+        d = r.get("days", 30)
+        return "day", r["bytes_month"] / d, r["seconds"] / d, 0.0
+    if p in ("CAMS-F", "CAMS-R"):                      # bytes grow with the days asked; time is per request
+        return "request-day", r["bytes_month"] / r.get("days", 30), 0.0, r["seconds"]
+    if p.startswith("GEOS-CF"):                        # whole chunks are read: one month's chunks per pull_month call
+        return "month", r.get("slice_rx_bytes"), r["slice_seconds"], 0.0
+    if p == "TROPOMI":
+        k, b = r.get("site_days"), r.get("sample_rx_bytes")
+        return ("site-day", None if b is None else b / k, r["sample_seconds"] / k, 0.0) if k else (None,) * 4
+    if p == "VIIRS-DB":                                # one receptor's day: its granules are downloaded whole
+        return "site-day", sum(g["bytes"] for g in r["granules"]), r["seconds"], 0.0
+    return "day", r.get("bytes"), r["seconds"], 0.0    # OMI, TOMS: one file a day
+
+
 def size_estimate(t: dict) -> dict:
-    per_month = {p: (r.get("bytes_month") or r.get("bytes_month_estimate") or 0) / 1e9
-                 for p, r in t["products"].items()}
-    return {"GB_per_month": per_month, "note": "the owner hears the estimate before the pulls start"}
+    """The full pull's download and time from the timing run's samples: bytes and seconds per unit (a day, a site-day,
+    an ADS request, or a month of GEOS-CF chunks) times the units the pull plan needs. Quiet years are chosen only at
+    step 2, so every product is counted with the most it can take (five covered years besides those it pulls anyway,
+    or all it has): an upper bound. Bytes are file sizes where files are downloaded and the machine's received bytes
+    where a reader streams (GEOS-CF, TROPOMI). 'kept_GB' is the daily cell fields the PM2.5 products keep (three
+    offsets, float32 before compression), also an upper bound."""
+    import hh_smoke as sm
+    cov = {p: (date.fromisoformat(a), date.fromisoformat(b) if b else None) for p, (a, b) in t["coverage"].items()}
+    pulled = set(c.SEASONS) | {2025}
+    quiet = {p: {"years": [y for y in c.FIRE_YEARS if y not in c.QUIET_EXCLUDED and y not in pulled
+                           and sm.covers_window(p, y, cov)][:c.QUIET_MAX]}
+             for p in ("MERRA-2", "CAMS-F", "CAMS-R", "GEOS-CF v1", "TROPOMI")}
+    plan = pull_plan(quiet)
+    prods = {}
+    for p in PM_PRODUCTS + OTHER_PRODUCTS:
+        r = t["products"].get(p) or {}
+        unit, b, s, per_req = _sample(p, r) if r.get("ok") else (None,) * 4
+        if unit is None:
+            prods[p] = {"missing": "no timing sample (the product failed or was not timed)"}
+            continue
+        n = req = nd = 0
+        for y in plan[p]:
+            ds_all = pull_days_of(p, y, t)
+            nd += len(ds_all)
+            if p == "CAMS-R":                          # one request a year, from the day before the first
+                req, n = req + bool(ds_all), n + (len(ds_all) + 1 if ds_all else 0)
+                continue
+            for ds in months_of(ds_all).values():      # one pull_month call each
+                a, z = utc_span(ds)
+                n += {"MERRA-2": (z.date() - a.date()).days + 1, "CAMS-F": len(ds) + 1, "TROPOMI": 2 * len(ds),
+                      "VIIRS-DB": len(c.RECEPTORS) * len(ds), "OMI": len(ds), "TOMS": len(ds)}.get(p, 1)
+                req += p == "CAMS-F"
+        gb = None if b is None else n * b / 1e9
+        sec = n * s + req * per_req
+        cells = len(r["lat"]) * len(r["lon"]) if p in PM_PRODUCTS and "lat" in r else 0
+        prods[p] = {"years": plan[p], "quiet_years_counted": len(quiet[p]["years"]) if p in quiet else 0,
+                    "days": nd, "unit": unit, "units": n, "ads_requests": req,
+                    "MB_per_unit": None if b is None else round(b / 1e6, 3), "seconds_per_unit": round(s, 2),
+                    "GB": None if gb is None else round(gb, 2), "hours": round(sec / 3600, 2),
+                    "GB_per_month": None if gb is None or not nd else round(gb / nd * 30, 3),
+                    "hours_per_month": round(sec / 3600 / nd * 30, 2) if nd else None,
+                    "kept_GB": round(nd * 3 * cells * 4 / 1e9, 2)}
+    done = [v for v in prods.values() if "GB" in v]
+    return {"products": prods,
+            "total": {"GB": round(sum(v["GB"] or 0 for v in done), 1), "hours": round(sum(v["hours"] for v in done), 1),
+                      "kept_GB": round(sum(v["kept_GB"] for v in done), 1),
+                      "missing": [p for p, v in prods.items() if "missing" in v],
+                      "bytes_not_measured": [p for p, v in prods.items() if "GB" in v and v["GB"] is None]},
+           "basis": "timing-run samples x the pull plan's units; up to five quiet years a product (step 2 fixes "
+                    "them), so an upper bound; GB_per_month is per 30 days of data",
+           "not_included": "FIRMS's country files (step 2), Natural Earth and WorldPop (places, worldpop), GHSL "
+                           "(M-7) and the SKDR reports (step 4); ADS queue times vary, so CAMS's hours may grow",
+           "note": "the owner hears the estimate before the pulls start"}
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -516,6 +621,16 @@ def reduce_and_keep(product: str, label: str, times: list[datetime], fields: np.
                                                     "provenance": prov, "written_utc": c.utc_now()})
 
 
+def pull_days_of(product: str, year: int, tim: dict) -> list[date]:
+    """The days a product is pulled for in a year: GEOS-CF v1 up to its last day, v2 from its first."""
+    if product == "GEOS-CF v1":
+        last = tim["coverage"]["GEOS-CF v1"][1]
+        return [d for d in needed_days(product, year) if last is None or d <= date.fromisoformat(last)]
+    if product == "GEOS-CF v2":
+        return [d for d in needed_days(product, year) if d >= c.GEOSCF_V2_FROM]
+    return needed_days(product, year)
+
+
 def pull(product: str) -> int:
     import hh_vm_sources as src
     c.setup_log(f"pull_{product.replace(' ', '_')}", "vm")
@@ -528,13 +643,7 @@ def pull(product: str) -> int:
     folder = DER / product.replace(" ", "_")
     with c.heavy_lock():
         for year in plan[product]:
-            if product == "GEOS-CF v1":
-                last = tim["coverage"]["GEOS-CF v1"][1]
-                ds_all = [d for d in needed_days(product, year) if last is None or d <= date.fromisoformat(last)]
-            elif product == "GEOS-CF v2":
-                ds_all = [d for d in needed_days(product, year) if d >= c.GEOSCF_V2_FROM]
-            else:
-                ds_all = needed_days(product, year)
+            ds_all = pull_days_of(product, year, tim)
             if not ds_all:
                 continue
             if product == "CAMS-R":
