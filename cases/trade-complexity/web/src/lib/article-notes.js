@@ -49,7 +49,7 @@ export const LIMITS = {
   "TR-5a": ["The table from HS codes to SITC moves some products between groups.", "The iron and steel division also holds steel with no nickel in it."],
   "TR-6a": ["Scope choices change the ratios: beans or meal, beef with or without live cattle, raw or refined sugar.", "Production series are revised."],
   "TR-7a": ["Reinvested earnings may be recorded as income paid although the money stays.", "A link would be an association, not a cause."],
-  "TR-7b": ["The survey samples households, so workers living in dormitories may be missed.", "Smelting is manufacturing; mining is not.", "Foreign workers are not in the survey."],
+  "TR-7b": ["The survey samples households, so workers living in dormitories may be missed.", "Smelting is manufacturing; mining is not.", "Workers in dormitories, Indonesian or foreign, may be missed; the study collected no count of foreign workers."],
   "TR-8a": ["A new product may have nothing to do with the metal build-out.", "The method sees goods only, not services."],
   "TR-8b": ["Nearness describes what a country already exports, not what would pay."],
 };

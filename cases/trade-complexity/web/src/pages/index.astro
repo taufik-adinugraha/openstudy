@@ -246,7 +246,7 @@ const KPI = [
 ].filter(Boolean);
 const SECTIONS = [["history", "History"], ["basket", "Sold and bought"], ["nickel", "Nickel"], ["palm", "Palm oil"], ["fuel", "Fuel"], ["food", "Food"], ["goods", "Factory goods"], ["next", "What next"],
   ["answer", "The answer"], ["claims", "The claims"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
-const ANSWERS_BASKET = XTOP.length ? `Most of all it sells ${join(XTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of exports)`))}, and buys ${join(MTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of imports)`))}.` : "";
+const ANSWERS_BASKET = XTOP.length ? `Its largest export groups are ${join(XTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of exports)`))}; its largest import groups are ${join(MTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of imports)`))}.` : "";
 const ANSWERS = [
   XTOP.length && { href: "#basket", q: "What does Indonesia sell and buy?", a: ANSWERS_BASKET },
   N4a.share != null && { href: "#nickel", q: "Did nickel exports grow because more was shipped, or because prices rose?", a: `${CL.yn4a(N4a.status)} ${cap(CL.say4a(N4a))}` },
@@ -513,7 +513,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <div class="chartbox"><Fragment set:html={jobsW} /></div>
           <p class="psrc">Source: BPS, labour force survey (Sakernas), August rounds, by province.</p>
         </figure>}
-        <p>These are survey estimates. The survey asks households, so workers who live in dormitories may be missed, and foreign workers are not in it; this study collected no count of foreign workers. Smelting counts as manufacturing; mining does not. The survey does not say which factory a person works in, so not every one of these jobs is in a nickel plant.</p>
+        <p>These are survey estimates. The survey asks households, so workers who live in dormitories, Indonesian or foreign, may be missed; this study collected no count of foreign workers. Smelting counts as manufacturing; mining does not. The survey does not say which factory a person works in, so not every one of these jobs is in a nickel plant.</p>
 
         <h3 id="profits">Did the profits stay?</h3>
         {N7a.status && <p class="result unsure"><b>Nobody can say from this study.</b> The check on profits paid abroad was not run: it needed {CL.MARKS.quarters_needed} complete quarters of matching records and had {N7a.n_quarters}, because BPS's monthly records by product start in January 2023. Without the check, nothing here links profits paid abroad to nickel.</p>}
