@@ -157,6 +157,10 @@ const ridersTable = W1.status === "complete" ? table("Boardings a year, 2019 and
   SYS.map(([k, lab]) => [lab, int(cnt(k, 2019)), int(cnt(k, 2025)), C1[k]["2019"].source ?? "", C1[k]["2025"].source ?? ""])) : "";
 const KRLY = Object.entries(RD.krl_yearly ?? {}).map(([y, v]) => ({ y: Number(y), v }));
 const K19 = RD.krl_yearly?.["2019"] ?? null;
+const K20 = RD.krl_yearly?.["2020"] ?? null;
+const KLY = Math.max(...Object.keys(RD.krl_yearly ?? {}).map(Number).filter((y) => isFinite(y)));
+const KLAST = RD.krl_yearly?.[String(KLY)] ?? null;
+const KDROP = K19 && K20 ? (1 - K20 / K19) * 100 : null;
 const KPAST = KRLY.find((r) => r.y > 2019 && r.v > K19)?.y ?? null;
 const krlW = KRLY.length ? both((a, o) => columns(KRLY.map((r) => ({ label: String(r.y), tickLabel: o.narrow ? `’${String(r.y).slice(2)}` : String(r.y), v: r.v / 1e6,
     cls: r.y === 2019 || r.y === KRLY[KRLY.length - 1].y ? "k-1" : "k-mute", tip: `KRL, ${r.y}\n${int(r.v)} boardings` })),
@@ -605,6 +609,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={table("Jakarta's public-transport share of trips (%)", ["Year", "Share", "Where it is printed"], SER.map((p) => [String(p.x), f(p.y, 2), p.where === "report" ? "the agency's 2025 performance report" : "the agency's chart (Busworld Southeast Asia 2026)"]))} /></div></details>
           <p class="psrc">Sources: Dinas Perhubungan DKI Jakarta, performance report (LKIP) 2025 and its presentation to Busworld Southeast Asia 2026; the target: the transport ministry's release of 12 August 2020 and BPTJ's terms of reference for revising the master plan (Perpres 55/2018).</p>
         </figure>}
+        {SER.some((p) => p.x === 2020) && K19 != null && K20 != null && <p><b>Why 2020 is so low.</b> It was the year of the pandemic restrictions (PSBB){" "}<Fragment set:html={cite("air_psbb_benchrif", "Benchrif et al. 2021")} />. BPS&#39;s train counts show the same fall: the KRL carried {mil(K20)} passengers in 2020,{" "}{pct(KDROP, 0)} fewer than the {mil(K19)} of 2019. By {KLY} it carried {mil(KLAST)}{KLAST > K19 ? ", more than in 2019" : ""}.</p>}
         {WC && <p><b>What the share counts.</b> Jakarta's figure counts trips by twelve modes, and only trips inside Jakarta, the province: {mil(WC.public_trips_per_day, 2)} public
           trips a day out of {mil(WC.all_trips_per_day, 2)}. Trains and TransJakarta are {pct(WC.scheduled_systems_share_of_public_trips * 100, 1)} of those public trips; online ojek, ride-hailing cars (which the agency lists as ASK),
           taxis and bajaj are {pct(WC.ojek_ridehailing_taxi_share_of_public_trips * 100, 1)}. Trains and TransJakarta alone carry {mil(SCHED_TRIPS, 2)} trips a day, {p1(SCHED_ALL)} of all trips in Jakarta, by the same table.
