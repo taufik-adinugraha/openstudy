@@ -450,8 +450,11 @@
   const gantryRise = (t, d) => GPARTS.forEach(([o, y]) => tl.fromTo(o, { y: y - 6 }, { y, duration: d, ease: "power3.out", immediateRender: false }, t));
   const gantrySet = (t) => GPARTS.forEach(([o, y]) => tl.set(o, { y }, t));
   // (stage C: each name on a dark plate, on one line, so it reads over the houses behind)
-  const lampName = (i, t0, t1, o) => { const w = Math.round(Math.max(60, LAMPN[i].length * 10.5 + 10)) + 34;
-    return lab3(LAMPN[i], GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp plate nw " + ((o && o.cls) || ""), { w, dy: 8 }); };
+  // (1 Dec, the owner: "i barely notice it": larger, brighter names on an edged plate; the long name on two lines so it keeps
+  //  clear of its neighbours)
+  const lampName = (i, t0, t1, o) => { const nm = LAMPN[i] === "a stop within a walk" ? "a stop<br>within a walk" : LAMPN[i];
+    const w = Math.round(Math.max(80, Math.max(...nm.split("<br>").map((x) => x.length)) * 13.5 + 12)) + 36;
+    return lab3(nm, GX + 0.3, LY - 0.06, GZ[i], t0, t1, "nm lamp plate nw " + ((o && o.cls) || ""), { w, dy: 10 }); };
   // the camera on the gantry: from the south-east, its five lamps left to right, the road and the hundred beyond
   const CAMG = { tx: GX, ty: GH - 1.4, tz: 0.2, dist: 15.5, az: 62, el: 9 };
 

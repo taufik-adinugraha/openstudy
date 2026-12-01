@@ -168,7 +168,8 @@
     gantryRise(tAny - 0.9, 1.2);
     LAMP.forEach((L, i) => tl.to(L.W, { on: WK, duration: 0.6 }, tAny + 0.2 + i * 0.12));                  // the lamps, waiting to light
     [tRid, tSh, tWk, tSp, tCo].forEach((t, i) => lampName(i, t, t7 - 0.35));
-    const CARD = board(["SET BEFORE MEASURING"], { x: GX + 0.26, y: GH + 0.27, z: 0, w: 4.6, h: 0.36, depth: 0.06, rot: 90, tilt: 0, bg: "#0E1A24", fg: "#9FE9FF", drop: 0.9 }, tCo + 0.5, t7);
+    // (1 Dec, the owner: the sign on the beam was hidden behind the lamps: now a plate above the beam, over the middle lamp)
+    lab3("set before measuring", GX + 0.3, GH + 0.95, GZ[2], tCo + 0.5, t7 - 0.2, "nm kick plate nw", { w: 380, dy: -6 });
     credit(tCut + 0.6, t7 - 0.25, "The five tests and their wordings: the study's plan, written before any result (October 2026)");
     studioOff(t7, 0.3);
     gantrySet(t7);
