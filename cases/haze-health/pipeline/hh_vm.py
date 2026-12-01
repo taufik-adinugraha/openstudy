@@ -47,6 +47,7 @@ CRIPPA_COUNTRIES = ("IDN", "MYS", "SGP", "BRN", "PHL", "THA", "VNM", "KHM", "LAO
 M5_COUNTRIES = ("MYS", "BRN", "SGP")
 PM_PRODUCTS = ("MERRA-2", "CAMS-F", "CAMS-R", "GEOS-CF v1", "GEOS-CF v2")
 OTHER_PRODUCTS = ("TROPOMI", "VIIRS-DB", "OMI", "TOMS")
+TROPOMI_SITES = ("Singapore", "Palangkaraya")      # the receptors TROPOMI CO is read at (Q6-3)
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -176,23 +177,27 @@ def timing() -> int:
                 "slice_seconds": slice_s, "slice_rx_bytes": slice_rx, "fields_match_spec": prov["units"] == "ug m-3"}
 
     def tropomi():
-        vers, n = set(), 0
+        """Three days as the pull reads them: every orbit's two files opened once, both sites read from them."""
+        sites = {s: c.RECEPTORS[s] for s in TROPOMI_SITES}
+        vers, n, n_orb = set(), 0, 0
         t0, rx0 = time.time(), rx_bytes()
         for d in month[:3]:
             stream, orbits = src.tropomi_orbits(d)
             vers |= {f"{stream}:{src.processor_version(k)}" for k, _ in orbits}
             for kc, kq in orbits:
-                for s, (lon, lat) in (("Singapore", c.RECEPTORS["Singapore"]),):
-                    v = src.window_mean(kc, kq, lat, lon, c.Q63["radius_km"])
-                    n += v is not None
-        sample = {"site_days": 3, "sample_seconds": round(time.time() - t0, 1), "sample_rx_bytes": rx_since(rx0)}
+                n += src.window_means(kc, kq, sites, c.Q63["radius_km"])["Singapore"] is not None
+                n_orb += 1
+        sample = {"sample_days": 3, "sites": list(TROPOMI_SITES), "sample_seconds": round(time.time() - t0, 1),
+                  "sample_rx_bytes": rx_since(rx0)}
         stream26, orb26 = src.tropomi_orbits(date(2026, 9, 1))
         vers |= {f"{stream26}:{src.processor_version(k)}" for k, _ in orb26}
-        return {"versions": sorted(vers), "orbits_near_singapore_3_days": n, **sample}
+        return {"versions": sorted(vers), "orbits_3_days": n_orb, "orbits_near_singapore_3_days": n, **sample}
 
     def viirs():
-        r = src.viirs_site_day(month[0], c.RECEPTORS["Palangkaraya"], TMP)
-        return {"granules": r["granules"], "overpass": r["overpass"]}
+        """One day as the pull reads it: every receptor, each granule downloaded once."""
+        r = src.viirs_day(month[0], c.RECEPTORS, TMP)
+        files = {g["name"]: g["bytes"] for v in r.values() for g in v["granules"]}
+        return {"day": str(month[0]), "sites": r, "granules_downloaded": len(files), "day_bytes": sum(files.values())}
 
     def omi():
         sites = src.omi_day(month[0], c.RECEPTORS, TMP)
@@ -229,8 +234,8 @@ def timing() -> int:
     timed("CAMS-R", lambda: cams("CAMS-R", src.camsr_request(month), src.CAMSR, len(month)))
     timed("GEOS-CF v1", lambda: geoscf("v1", datetime(2019, 9, 1)))
     timed("GEOS-CF v2", lambda: geoscf("v2", datetime(2026, 9, 1)))
-    timed("TROPOMI", tropomi, redo_without="sample_rx_bytes")
-    timed("VIIRS-DB", viirs)
+    timed("TROPOMI", tropomi, redo_without="sample_days")
+    timed("VIIRS-DB", viirs, redo_without="day_bytes")
     timed("OMI", omi, redo_without="bytes")
     timed("TOMS", toms)
     timed("FIRMS", firms)
@@ -287,17 +292,17 @@ def _sample(p: str, r: dict) -> tuple:
         return "request-day", r["bytes_month"] / r.get("days", 30), 0.0, r["seconds"]
     if p.startswith("GEOS-CF"):                        # whole chunks are read: one month's chunks per pull_month call
         return "month", r.get("slice_rx_bytes"), r["slice_seconds"], 0.0
-    if p == "TROPOMI":
-        k, b = r.get("site_days"), r.get("sample_rx_bytes")
-        return ("site-day", None if b is None else b / k, r["sample_seconds"] / k, 0.0) if k else (None,) * 4
-    if p == "VIIRS-DB":                                # one receptor's day: its granules are downloaded whole
-        return "site-day", sum(g["bytes"] for g in r["granules"]), r["seconds"], 0.0
+    if p == "TROPOMI":                                 # a day: both sites read from each orbit's files
+        k, b = r.get("sample_days"), r.get("sample_rx_bytes")
+        return ("day", None if b is None else b / k, r["sample_seconds"] / k, 0.0) if k else (None,) * 4
+    if p == "VIIRS-DB":                                # a day: every receptor, each granule downloaded once
+        return ("day", r["day_bytes"], r["seconds"], 0.0) if "day_bytes" in r else (None,) * 4
     return "day", r.get("bytes"), r["seconds"], 0.0    # OMI, TOMS: one file a day
 
 
 def size_estimate(t: dict) -> dict:
-    """The full pull's download and time from the timing run's samples: bytes and seconds per unit (a day, a site-day,
-    an ADS request, or a month of GEOS-CF chunks) times the units the pull plan needs. Quiet years are chosen only at
+    """The full pull's download and time from the timing run's samples: bytes and seconds per unit (a day, an ADS
+    request, or a month of GEOS-CF chunks) times the units the pull plan needs. Quiet years are chosen only at
     step 2, so every product is counted with the most it can take (five covered years besides those it pulls anyway,
     or all it has): an upper bound. Bytes are file sizes where files are downloaded and the machine's received bytes
     where a reader streams (GEOS-CF, TROPOMI). 'kept_GB' is the daily cell fields the PM2.5 products keep (three
@@ -325,8 +330,8 @@ def size_estimate(t: dict) -> dict:
                 continue
             for ds in months_of(ds_all).values():      # one pull_month call each
                 a, z = utc_span(ds)
-                n += {"MERRA-2": (z.date() - a.date()).days + 1, "CAMS-F": len(ds) + 1, "TROPOMI": 2 * len(ds),
-                      "VIIRS-DB": len(c.RECEPTORS) * len(ds), "OMI": len(ds), "TOMS": len(ds)}.get(p, 1)
+                n += {"MERRA-2": (z.date() - a.date()).days + 1, "CAMS-F": len(ds) + 1, "TROPOMI": len(ds),
+                      "VIIRS-DB": len(ds), "OMI": len(ds), "TOMS": len(ds)}.get(p, 1)
                 req += p == "CAMS-F"
         gb = None if b is None else n * b / 1e9
         sec = n * s + req * per_req
@@ -621,6 +626,20 @@ def reduce_and_keep(product: str, label: str, times: list[datetime], fields: np.
                                                     "provenance": prov, "written_utc": c.utc_now()})
 
 
+def tropomi_day(src, day: date, sites: dict) -> tuple[set, dict]:
+    """One day's TROPOMI orbits: (processor versions, {site: the orbit means with valid pixels, in orbit order}). Each
+    orbit's two files are opened once for all the sites (window_means)."""
+    stream, orbits = src.tropomi_orbits(day)
+    vers, vals = set(), {s: [] for s in sites}
+    for kc, kq in orbits:
+        vers.add(f"{stream}:{src.processor_version(kc)}")
+        got = src.window_means(kc, kq, sites, c.Q63["radius_km"])
+        for s in sites:
+            if got[s] is not None and math.isfinite(got[s]):
+                vals[s].append(got[s])
+    return vers, vals
+
+
 def pull_days_of(product: str, year: int, tim: dict) -> list[date]:
     """The days a product is pulled for in a year: GEOS-CF v1 up to its last day, v2 from its first."""
     if product == "GEOS-CF v1":
@@ -697,17 +716,15 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict) -> None
         t, f, lat, lon, prov = src.geoscf_slice(dsz, var, a, b)
         reduce_and_keep(product, label, t, f, lat, lon, ds, prov)
     elif product == "TROPOMI":
-        sites = {"Singapore": c.RECEPTORS["Singapore"], "Palangkaraya": c.RECEPTORS["Palangkaraya"]}
+        sites = {s: c.RECEPTORS[s] for s in TROPOMI_SITES}
         offs = {"Singapore": 8, "Palangkaraya": 7}
         out, vers = {s: {} for s in sites}, set()
         for d in ds:
-            stream, orbits = src.tropomi_orbits(d)
-            for kc, kq in orbits:
-                vers.add(f"{stream}:{src.processor_version(kc)}")
-                for s, (lon, lat) in sites.items():
-                    v = src.window_mean(kc, kq, lat, lon, c.Q63["radius_km"])
-                    if v is not None and math.isfinite(v):
-                        out[s].setdefault(d.isoformat(), []).append(v)
+            day_vers, vals = tropomi_day(src, d, sites)
+            vers |= day_vers
+            for s, vs in vals.items():
+                if vs:
+                    out[s][d.isoformat()] = vs
         folder = DER / "TROPOMI"
         folder.mkdir(parents=True, exist_ok=True)
         c.write_json(folder / f"sites_{label}.json", {s: {k: float(np.mean(v)) for k, v in dd.items()}
@@ -721,7 +738,7 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict) -> None
         rec = {}
         for d in ds:
             if product == "VIIRS-DB":
-                rec[d.isoformat()] = {s: src.viirs_site_day(d, xy, TMP) for s, xy in c.RECEPTORS.items()}
+                rec[d.isoformat()] = src.viirs_day(d, c.RECEPTORS, TMP)   # each granule downloaded once
             elif product == "OMI":
                 rec[d.isoformat()] = src.omi_day(d, c.RECEPTORS, TMP)
             else:

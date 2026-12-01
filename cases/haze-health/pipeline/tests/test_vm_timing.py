@@ -64,8 +64,8 @@ def _timing():
          "GEOS-CF v1": {"slice_rx_bytes": 1e6, "slice_seconds": 1.0, "last_time_with_values": "2026-01-02T11:30:00",
                         **ll},
          "GEOS-CF v2": {"slice_rx_bytes": 1e6, "slice_seconds": 1.0, **ll},
-         "TROPOMI": {"site_days": 3, "sample_rx_bytes": 3e6, "sample_seconds": 3.0},
-         "VIIRS-DB": {"granules": [{"bytes": 6e5}, {"bytes": 4e5}], "seconds": 1.0},
+         "TROPOMI": {"sample_days": 3, "sample_rx_bytes": 3e6, "sample_seconds": 3.0},
+         "VIIRS-DB": {"day_bytes": 1e6, "granules_downloaded": 2, "seconds": 1.0},
          "OMI": {"bytes": 1e6, "seconds": 1.0}, "TOMS": {"bytes": 1e6, "seconds": 1.0}}
     t = {"products": {k: {**v, "ok": True} for k, v in p.items()}, "merra2_last_day": "2026-11-01"}
     t["coverage"] = vm.coverage_table(t)
@@ -79,8 +79,10 @@ def test_size_estimate_counts_the_pull_plan():
     assert toms["years"] == [1997] and toms["days"] == len(vm.needed_days("TOMS", 1997)) == 125
     assert toms["GB"] == round(125 * 1e6 / 1e9, 2) and toms["hours"] == round(125 / 3600, 2)
     season_days = sum(len(vm.needed_days("OMI", y)) for y in c.SEASONS)
-    assert viirs["units"] == season_days * len(c.RECEPTORS) and viirs["GB"] == round(viirs["units"] * 1e6 / 1e9, 2)
+    assert viirs["units"] == season_days and viirs["GB"] == round(season_days * 1e6 / 1e9, 2)   # a day, all receptors
     assert omi["units"] == season_days and omi["GB_per_month"] == 0.03
+    tro = e["products"]["TROPOMI"]
+    assert tro["unit"] == "day" and tro["units"] == tro["days"] and tro["hours"] == round(tro["days"] / 3600, 2)
     m = e["products"]["MERRA-2"]
     assert 1997 in m["years"] and m["quiet_years_counted"] == 5 and len(m["years"]) == 11
     span = sum((vm.utc_span(ds)[1].date() - vm.utc_span(ds)[0].date()).days + 1

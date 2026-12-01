@@ -366,6 +366,37 @@ def window_mean(key_co: str, key_qa: str, lat: float, lon: float, radius_km: flo
     return float(v[ok].mean()) if ok.any() else math.nan
 
 
+def window_means(key_co: str, key_qa: str, sites: dict, radius_km: float, qa_min: float = 0.5) -> dict:
+    """window_mean for every site ({name: (lon, lat)}) from one opening of the orbit's two files: for each site the
+    same bounds test, window, reads and mean as window_mean (kept as the reference; tests check the two agree bit for
+    bit). Returns {name: None (outside the file), NaN (no valid pixel) or the mean}."""
+    import rasterio
+    from rasterio.windows import from_bounds
+    from hh_measures import haversine_km
+    out = {}
+    with rasterio.open(f"/vsicurl/{MEEO}/{key_co}") as co, rasterio.open(f"/vsicurl/{MEEO}/{key_qa}") as qa:
+        b = co.bounds
+        for name, (lon, lat) in sites.items():
+            dlat = radius_km / 111.0
+            dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
+            if lon + dlon < b.left or lon - dlon > b.right or lat + dlat < b.bottom or lat - dlat > b.top:
+                out[name] = None
+                continue
+            w = from_bounds(lon - dlon, lat - dlat, lon + dlon, lat + dlat, co.transform)
+            v = co.read(1, window=w, boundless=True, fill_value=np.nan).astype(float)
+            q = qa.read(1, window=w, boundless=True, fill_value=0).astype(float)
+            if co.nodata is not None:
+                v[v == co.nodata] = np.nan
+            q = q / 100.0 if np.nanmax(q) > 1.0 else q
+            t = rasterio.windows.transform(w, co.transform)
+            rows, cols = np.mgrid[0:v.shape[0], 0:v.shape[1]]
+            xs, ys = rasterio.transform.xy(t, rows.ravel(), cols.ravel(), offset="center")
+            d = haversine_km(lat, lon, np.asarray(ys), np.asarray(xs)).reshape(v.shape)
+            ok = (d <= radius_km) & np.isfinite(v) & (q >= qa_min)
+            out[name] = float(v[ok].mean()) if ok.any() else math.nan
+    return out
+
+
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # VIIRS Deep Blue, OMI, TOMS (NASA granules)
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -397,6 +428,50 @@ def viirs_site_day(day: date, site: tuple[float, float], tmp: Path, radius_km: f
                                         "sha256": c.sha256_file(dest)})
         finally:
             dest.unlink(missing_ok=True)
+    return out
+
+
+def viirs_day(day: date, sites: dict, tmp: Path, radius_km: float = 25.0) -> dict:
+    """viirs_site_day for every site ({name: (lon, lat)}) of a day, downloading each granule once. Each site keeps its
+    own granule search (the same CMR query, so the same granules in the same order) and the same per-granule test;
+    only the downloads are shared. viirs_site_day stays as the reference (tests check the two agree exactly)."""
+    import netCDF4
+    from hh_measures import haversine_km
+    urls = {}
+    for name, (lon, lat) in sites.items():
+        g = cmr_granules(*VIIRS_DB, datetime(day.year, day.month, day.day) - timedelta(hours=9),
+                         datetime(day.year, day.month, day.day, 23, 59) - timedelta(hours=7),
+                         bbox=(lon - 0.3, lat - 0.3, lon + 0.3, lat + 0.3))
+        urls[name] = [u for u in (data_link(e) for e in g) if u]
+    read = {}                                                  # url: (file record, {site: (overpass, valid)})
+    for url in dict.fromkeys(u for us in urls.values() for u in us):
+        dest = tmp / Path(url).name
+        c.download(url, dest, headers=earthdata_headers(), secrets=_secrets(), min_interval=0.5)
+        try:
+            with netCDF4.Dataset(dest) as nc:
+                la, lo = nc["Latitude"][:].filled(np.nan), nc["Longitude"][:].filled(np.nan)
+                aod = nc[VIIRS_AOD][:]
+                found = {}
+                for name, (lon, lat) in sites.items():
+                    if url not in urls[name]:
+                        continue
+                    near = haversine_km(lat, lon, la, lo) <= radius_km
+                    found[name] = (True, bool(np.ma.count(np.ma.masked_invalid(aod)[near]))) if near.any() \
+                        else (False, False)
+                read[url] = ({"name": dest.name, "bytes": dest.stat().st_size, "sha256": c.sha256_file(dest)}, found)
+        finally:
+            dest.unlink(missing_ok=True)
+    out = {}
+    for name in sites:
+        o = {"overpass": False, "valid": False, "granules": []}
+        for url in urls[name]:
+            rec, found = read[url]
+            near_any, valid = found[name]
+            if near_any:
+                o["overpass"] = True
+                o["valid"] |= valid
+            o["granules"].append(dict(rec))
+        out[name] = o
     return out
 
 
