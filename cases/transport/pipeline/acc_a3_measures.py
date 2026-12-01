@@ -226,7 +226,11 @@ def main() -> None:
         ("the wait at 10 minutes", "buses20", "wait10", "oneway_rp_low"),
         ("the assumed bus frequencies at 10 minutes", "buses10", "main", "oneway_rp_low"),
         ("the assumed bus frequencies at 30 minutes", "buses30", "main", "oneway_rp_low"),
-        ("the high end of the fare band", "buses20", "main", "oneway_rp_high")]
+        ("the high end of the fare band", "buses20", "main", "oneway_rp_high"),
+        ("the buses' speed, high bound (the car's road speed at the hour, no time at stops)", "buses_fast", "main",
+         "oneway_rp_low"),
+        ("the buses' speed, low bound (TransJakarta's mixed-traffic median, stop to stop)", "buses_slow", "main",
+         "oneway_rp_low")]
     sens = {}
     for label, net, scen, col in sens_def:
         s = score(case(net, scen, col))
@@ -311,7 +315,11 @@ def main() -> None:
                                           "T-6 failed: the cost model did not reproduce BPS's cost bands"},
                                   "amendment": A3_NOTE, "computed_utc": now,
                                   "notes": "W-3 is unchanged (A3). Every formula" + notes})
-    C.write_json(OUT / "sensitivities.json", {"what": "A3's 'reported beside the result, not judged'", "cases": sens,
+    bus = json.loads((C.A3_WORK / "bus_summary.json").read_text())
+    C.write_json(OUT / "sensitivities.json", {"what": ("A3's 'reported beside the result, not judged', and the two "
+                                                       "bounds of the buses' speed of the note of 1 Dec 2026"),
+                                              "cases": sens, "bus_running_speed_rules": bus["running_speed_rules"],
+                                              "tj_mixed_traffic_speed": bus["tj_mixed_traffic_speed"],
                                               "computed_utc": now})
     C.write_json(OUT / "reproduction_check.json", reproduction)
     C.log("T-5", res["T-5"]["status"], res["T-5"]["value"], "| T-6", res["T-6"]["status"], res["T-6"]["value"],

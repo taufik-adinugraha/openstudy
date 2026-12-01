@@ -26,7 +26,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acc_common as C  # noqa: E402
 
-NET_FEED = {"tj_rail": None, "buses20": "main", "buses10": "f10", "buses30": "f30"}
+NET_FEED = {"tj_rail": None, "buses20": "main", "buses10": "f10", "buses30": "f30", "buses_fast": "fast",
+            "buses_slow": "slow"}
 NO_RIDE = "no ride found by the fare router"     # it walks where R5 found a bus or train faster: fare unknown
 
 

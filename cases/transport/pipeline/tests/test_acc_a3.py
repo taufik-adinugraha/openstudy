@@ -100,13 +100,66 @@ def test_a_route_without_mapped_stops_gets_one_every_500_m_and_one_at_its_end():
     assert {s["source"] for s in out} == {"every_500m"}
 
 
-def test_running_speed_is_refused_until_the_owner_sets_it():
+def test_running_speed_is_refused_without_a_rule_and_is_the_owners_14_7_kmh():
     path = B.assemble_path([way([1, 2], [(0, 0), (3000, 0)])])
     with pytest.raises(SystemExit):
         B.running_minutes(path, np.array([0.0, 3000.0]), None, 7)
-    assert C.BUS_RUNNING_SPEED is None
+    assert C.BUS_RUNNING_SPEED == {"rule": "kmh", "kmh": 14.7}           # the plan's note of 1 Dec 2026
+    assert C.BUS_RUNNING_SPEED_BOUNDS["fast"] == {"rule": "dt7"}
     m = B.running_minutes(path, np.array([0.0, 1500.0, 3000.0]), {"rule": "kmh", "kmh": 18.0}, 7)
     assert m == pytest.approx([0.0, 5.0, 10.0], abs=0.05)
+    assert 40 / (163 / 60) == pytest.approx(14.7, abs=0.05)              # 40 km both ways in 163 minutes
+
+
+def test_the_low_bound_runs_over_the_straight_lines_from_stop_to_stop():
+    # the path bends (3 km of road), the two stops are 2 km apart in a straight line
+    path = B.assemble_path([way([1, 2, 3], [(0, 0), (1500, 1118), (2000, 0)])])
+    stop_xy = np.array([[0.0, 0.0], [2000.0, 0.0]])
+    m = B.running_minutes(path, np.array([0.0, path["cum_m"][-1]]), {"rule": "kmh_stop_to_stop", "kmh": 12.0}, 7,
+                          stop_xy=stop_xy)
+    assert m == pytest.approx([0.0, 10.0], abs=0.01)                      # 2 km at 12 km/h, not the 3.1 km of road
+
+
+def _tj_feed(tmp_path):
+    """Made-up TransJakarta feed: a BRT trip, a Mikrotrans trip and three mixed-traffic trips, one only after 09:00."""
+    rows = {
+        "routes.txt": [["route_id", "route_desc"], ["b", "BRT"], ["m", "Mikrotrans"], ["i", "Angkutan Umum Integrasi"],
+                       ["j", "Transjabodetabek"], ["k", "Rusun"]],
+        "trips.txt": [["route_id", "service_id", "trip_id"], ["b", "W", "tb"], ["m", "W", "tm"], ["i", "W", "ti"],
+                      ["j", "W", "tj"], ["k", "W", "tk"]],
+        "calendar.txt": [["service_id", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+                          "start_date", "end_date"], ["W", "1", "1", "1", "1", "1", "1", "1", "20250101", "20271231"]],
+        "stops.txt": [["stop_id", "stop_lat", "stop_lon"]] + [[f"s{x}", f"{ll(x * 1000, 0)[1]:.7f}", f"{ll(x * 1000, 0)[0]:.7f}"]
+                                                               for x in range(4)],
+        "frequencies.txt": [["trip_id", "start_time", "end_time", "headway_secs", "exact_times"],
+                            ["tb", "05:00:00", "22:00:00", "300", "0"], ["tm", "05:00:00", "22:00:00", "360", "0"],
+                            ["ti", "05:00:00", "22:00:00", "600", "0"], ["tj", "05:00:00", "22:00:00", "900", "0"],
+                            ["tk", "09:00:00", "22:00:00", "1200", "0"]],
+    }
+    # 3 km of stops: BRT 30 km/h, Mikrotrans 6, integrated 10, Transjabodetabek 12, Rusun 9 (km/h)
+    st = [["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"]]
+    for tid, kmh in (("tb", 30), ("tm", 6), ("ti", 10), ("tj", 12), ("tk", 9)):
+        for x in range(4):
+            sec = int(round(x / kmh * 3600))
+            t = f"05:{sec // 60:02d}:{sec % 60:02d}"
+            st.append([tid, t, t, f"s{x}", str(x + 1)])
+    rows["stop_times.txt"] = st
+    f = tmp_path / "tj.zip"
+    with zipfile.ZipFile(f, "w") as z:
+        for name, r in rows.items():
+            buf = io.StringIO()
+            csv.writer(buf, lineterminator="\n").writerows(r)
+            z.writestr(name, buf.getvalue())
+    return f
+
+
+def test_transjakarta_mixed_traffic_median_leaves_out_busway_and_minibuses(tmp_path):
+    import datetime as dt
+    got = B.tj_mixed_traffic_speed(_tj_feed(tmp_path), dt.date(2026, 9, 30))
+    assert got["trips"] == 3 and set(got["trips_by_type"]) == {"Angkutan Umum Integrasi", "Transjabodetabek", "Rusun"}
+    assert got["median_kmh"] == pytest.approx(10.0, abs=0.05)             # of 10, 12 and 9 km/h
+    assert got["by_hour"][7]["median_kmh"] == pytest.approx(11.0, abs=0.05)   # before 09:00 only 10 and 12 run
+    assert got["differs_by_hour"] is True
 
 
 def test_dt7_rule_uses_the_hours_car_speed_by_road_class_and_area():

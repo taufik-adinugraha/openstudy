@@ -8,6 +8,8 @@ Networks (the 27 July 2026 TransJakarta feed and the September 2026 rail timetab
   buses20   the four Bodetabek services at A3's frequencies (Trans Wibawa Mukti 12 min, the others 20): the main case
   buses10   the same with the assumed 20 minutes at 10 (A3's sensitivity)
   buses30   the same at 30
+  buses_fast  as buses20, the buses at the high bound of their speed (the car's road speed, no time at stops)
+  buses_slow  as buses20, at the low bound (TransJakarta's mixed-traffic median, stop to stop): the owner's note
 Every setting of the earlier runs stays: walking 4.8 km/h, at most 18 minutes (1.44 km) on foot at each end, transfers
 (r5py's default of at most 8 rides), Wednesday 30 Sep 2026, the median (r5py percentile 50) over the one-minute
 departures of the trip's hour with r5py's 60 Monte Carlo draws, nothing beyond 240 minutes.
@@ -48,9 +50,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acc_common as C  # noqa: E402
 
 MAX_INT32 = 2 ** 31 - 1
-THREADS = int(os.environ.get("ACC_THREADS", "4"))
+THREADS = int(os.environ.get("ACC_THREADS", "3"))
 CHUNK = 128                                      # origins per batch handed to the threads
-NETWORKS = {"tj_rail": None, "buses20": "main", "buses10": "f10", "buses30": "f30"}
+NETWORKS = {"tj_rail": None, "buses20": "main", "buses10": "f10", "buses30": "f30",
+            "buses_fast": "fast", "buses_slow": "slow"}
 # (name, longest ride km, wait minutes); the main case first
 SCENARIOS = {
     "tj_rail": [("main", C.OJEK_MAX_KM, C.OJEK_WAIT_MIN)],
@@ -58,6 +61,8 @@ SCENARIOS = {
                 ("wait2", C.OJEK_MAX_KM, C.OJEK_WAIT_SENS_MIN[0]), ("wait10", C.OJEK_MAX_KM, C.OJEK_WAIT_SENS_MIN[1])],
     "buses10": [("main", C.OJEK_MAX_KM, C.OJEK_WAIT_MIN)],
     "buses30": [("main", C.OJEK_MAX_KM, C.OJEK_WAIT_MIN)],
+    "buses_fast": [("main", C.OJEK_MAX_KM, C.OJEK_WAIT_MIN)],
+    "buses_slow": [("main", C.OJEK_MAX_KM, C.OJEK_WAIT_MIN)],
 }
 
 
@@ -158,7 +163,7 @@ def choose(ww: np.ndarray, best: Best, name: str) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------------------------ r5py -------------
-def configure(heap: str = os.environ.get("ACC_HEAP", "2600M")) -> None:
+def configure(heap: str = os.environ.get("ACC_HEAP", "2000M")) -> None:
     """JVM heap and r5py's folders, before r5py is imported (it reads sys.argv then)."""
     (C.A3_WORK / "tmp").mkdir(parents=True, exist_ok=True)
     (C.A3_WORK / "cache").mkdir(parents=True, exist_ok=True)
@@ -173,9 +178,16 @@ def network(name: str):
     for f in feeds:
         if not Path(f).exists():
             raise SystemExit(f"missing feed {f}")
+    cache = C.A3_WORK / "cache" / "r5py"
+    before = set(cache.glob("*")) if cache.exists() else set()
     t0 = time.time()
     tn = r5py.TransportNetwork(str(C.OSM_ROUTING), [str(f) for f in feeds])
-    C.log(f"network {name} ready in {time.time() - t0:.0f} s ({len(feeds)} feeds)")
+    made = [f for f in (set(cache.glob("*")) - before) if not f.name.endswith(".jar")]
+    mb = sum(f.stat().st_size for f in made if f.is_file() and not f.is_symlink()) / 1e6
+    for f in made:                      # r5py's copies of the built network: not reused here, and the disk is short
+        if f.is_file() or f.is_symlink():
+            f.unlink(missing_ok=True)
+    C.log(f"network {name} ready in {time.time() - t0:.0f} s ({len(feeds)} feeds); {mb:.0f} MB of cache deleted")
     return tn
 
 

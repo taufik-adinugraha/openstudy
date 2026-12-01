@@ -197,6 +197,11 @@ BUS_FARE_RP = {"BisKita Trans Pakuan": 4000,      # Kota Bogor, 2 Jan 2026: "tar
 # How fast the four services run between stops, as the owner settled it ("A3, settled on 1 December 2026"): Trans Wibawa
 # Mukti's published 40 km both ways in 163 minutes, 14.7 km/h, for all four, along the mapped path.
 BUS_RUNNING_SPEED = {"rule": "kmh", "kmh": 14.7}
+# The two runs reported beside it as bounds (the same note): the high bound at the model's own car road speed at each
+# hour along the bus path, no time at stops (D-T7); the low bound at the median speed of TransJakarta's own buses that
+# run in mixed traffic in the 27 July 2026 timetable, measured stop to stop (acc_a3_buses.tj_mixed_traffic_speed).
+BUS_RUNNING_SPEED_BOUNDS = {"fast": {"rule": "dt7"}, "slow": {"rule": "tj_mixed_traffic"}}
+TJ_NOT_MIXED_TRAFFIC = ("BRT", "Mikrotrans")    # route_desc left out: busway corridors; minibuses (not buses)
 
 
 def log(*a) -> None:

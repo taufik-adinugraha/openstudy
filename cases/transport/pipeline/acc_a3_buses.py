@@ -1,7 +1,7 @@
 """A3 (1 Dec 2026): Bodetabek's four OSM-mapped bus services, entered as frequency-based routes along their mapped paths.
 
     python3 -I acc_a3_buses.py extract   # the 15 route relations from the model's OSM clip -> data/acc/a3/bus_relations.json
-    python3 -I acc_a3_buses.py gtfs      # data/acc/a3/gtfs/bodetabek_buses_{main,f10,f30}.zip and bus_summary.json
+    python3 -I acc_a3_buses.py gtfs      # data/acc/a3/gtfs/bodetabek_buses_{main,f10,f30,fast,slow}.zip, bus_summary.json
 
 What A3 fixes, and how it is read here:
   - Services: Trans Tangerang, Trans Depok, Trans Wibawa Mukti and BisKita Trans Pakuan, "the four whose routes
@@ -29,7 +29,11 @@ What A3 fixes, and how it is read here:
     that bus has no OSM route relation, so it is not one of the four.
   - Hours: every route runs 04:00-22:00, covering every hour the trips use (departures 05:00-12:59, up to 240 min).
   - Fare: acc_common.BUS_FARE_RP (published, or TransJakarta's flat Rp 3,500 where none was found).
-  - Running speed: NOT set by A3. The build stops until acc_common.BUS_RUNNING_SPEED is fixed by the owner.
+  - Running speed: not set by A3; settled by the owner on 1 December 2026 (the plan's note): 14.7 km/h for all four
+    along the mapped path (Trans Wibawa Mukti's published 40 km both ways in 163 minutes); feeds main, f10, f30. Two
+    bounds, each with A3's frequencies: "fast", D-T7's car speed at each hour along the path with no time at stops;
+    "slow", the median speed of TransJakarta's own buses in mixed traffic in the 27 July 2026 timetable, measured stop
+    to stop (tj_mixed_traffic_speed), applied the same way, over the straight lines from stop to stop.
 """
 from __future__ import annotations
 
@@ -42,6 +46,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acc_common as C  # noqa: E402
@@ -49,12 +54,15 @@ import acc_common as C  # noqa: E402
 OUT = C.A3_WORK
 RELATIONS_JSON = OUT / "bus_relations.json"
 GTFS_DIR = OUT / "gtfs"
-VARIANTS = {"main": C.BUS_HEADWAY_ASSUMED_MIN, "f10": C.BUS_HEADWAY_ASSUMED_SENS_MIN[0],
-            "f30": C.BUS_HEADWAY_ASSUMED_SENS_MIN[1]}
+VARIANTS = {  # feed -> (minutes between buses where none is published, running speed)
+    "main": (C.BUS_HEADWAY_ASSUMED_MIN, "settled"), "f10": (C.BUS_HEADWAY_ASSUMED_SENS_MIN[0], "settled"),
+    "f30": (C.BUS_HEADWAY_ASSUMED_SENS_MIN[1], "settled"),
+    "fast": (C.BUS_HEADWAY_ASSUMED_MIN, "fast"), "slow": (C.BUS_HEADWAY_ASSUMED_MIN, "slow")}
 STOP_TAGS = {"stop_position", "platform", "station"}
 MERGE_M = 50.0               # consecutive stops closer than this (a stop position and its platform) are one stop
 JOIN_M = 50.0                # two member ways that end closer than this without sharing a node are joined (and reported)
 DROP_M = 200.0               # a mapped stop farther than this from the bus's path is not on it (left out, reported)
+TJ_HOURLY_TOLERANCE = 0.01   # TransJakarta's median "differs by hour" if an hour's is more than 1% from the all-day one
 ROUTE_PREFIX = "a3bus_"      # every route, trip and stop id of this feed starts with it (acc_measures.classify)
 
 
@@ -584,8 +592,11 @@ def _seg_in_city(path: dict) -> np.ndarray:
     return m[row, col].astype(bool)
 
 
-def running_minutes(path: dict, along_m: np.ndarray, rule: dict, hour: int, speeds=None, in_city=None) -> np.ndarray:
-    """Minutes from the first stop to each stop, by the owner's running-speed rule (acc_common.BUS_RUNNING_SPEED)."""
+def running_minutes(path: dict, along_m: np.ndarray, rule: dict, hour: int, speeds=None, in_city=None,
+                    stop_xy=None) -> np.ndarray:
+    """Minutes from the first stop to each stop, by the owner's running-speed rule (acc_common.BUS_RUNNING_SPEED):
+    "kmh" along the mapped path; "dt7" the car speed of each road's class and area at the hour, along the path;
+    "kmh_stop_to_stop" over the straight lines from stop to stop (stop_xy, metres), as TransJakarta's speed is measured."""
     if rule is None:
         raise SystemExit("A3 does not set the buses' running speed: acc_common.BUS_RUNNING_SPEED must be fixed by the "
                          "owner, by amendment, before this timetable is built")
@@ -593,6 +604,10 @@ def running_minutes(path: dict, along_m: np.ndarray, rule: dict, hour: int, spee
     if rule.get("rule") == "kmh":
         v = float(rule["kmh"]) * 1000 / 60
         t_cum = cum / v
+    elif rule.get("rule") == "kmh_stop_to_stop":
+        v = float(rule["kmh"]) * 1000 / 60
+        legs = np.hypot(*np.diff(np.asarray(stop_xy, dtype=float), axis=0).T)
+        return np.r_[0.0, np.cumsum(legs)] / v
     elif rule.get("rule") == "dt7":
         sp = speeds[hour]                                     # (mw_city, mw_metro, oth_city, oth_metro) car km/h
         mw = np.array([h in ("motorway", "motorway_link") for h in path["highway"]])
@@ -636,11 +651,12 @@ def write_gtfs(routes: list, assumed_headway: int, rule: dict, out: Path, speeds
             stops_rows.append([f"{ROUTE_PREFIX}{r['id']}_{k:02d}", s["name"] or f"{svc} {r['ref']} {k + 1}",
                                f"{s['lat']:.7f}", f"{s['lon']:.7f}"])
         along = np.array([s["along_m"] for s in stops])
+        stop_xy = _xy([[s["lon"], s["lat"]] for s in stops])
         in_city = _seg_in_city(path) if rule.get("rule") == "dt7" else None
         hw = headway_min(svc, assumed_headway)
         for a, b in blocks:
             tid = f"{rid}_h{a:02d}"
-            mins = running_minutes(path, along, rule, a, speeds=speeds, in_city=in_city)
+            mins = running_minutes(path, along, rule, a, speeds=speeds, in_city=in_city, stop_xy=stop_xy)
             trips_rows.append([rid, "A3DAY", tid, stops[-1]["name"] or r["name"], "0"])
             for k, m in enumerate(mins):
                 t = hms(a * 3600 + 60 * m)
@@ -675,23 +691,80 @@ def write_gtfs(routes: list, assumed_headway: int, rule: dict, out: Path, speeds
     return {"routes": summary, "file": out.name}
 
 
-def gtfs() -> None:
-    rule = C.BUS_RUNNING_SPEED
-    if rule is None:
+def tj_mixed_traffic_speed(feed=None, date=None) -> dict:
+    """The low bound's speed: the median, over TransJakarta's bus trips that run on the service day outside the BRT
+    corridors (route_desc not BRT; the Mikrotrans minibuses left out: acc_common.TJ_NOT_MIXED_TRAFFIC), of each trip's
+    speed measured stop to stop: the straight lines between its consecutive stops, summed, over its scheduled time
+    from first stop to last. Also the same median over the trips running at hh:30 of each hour 04-21."""
+    import acc_stops as S
+
+    def secs(x):
+        try:
+            h, m, q = (int(v) for v in str(x).split(":"))
+            return h * 3600 + m * 60 + q
+        except ValueError:
+            return np.nan
+    g = S.read_gtfs(feed or C.TJ_GTFS)
+    act = S.active_services(g, date or C.SERVICE_DATE)
+    tr = g["trips"][g["trips"].service_id.isin(act)].merge(g["routes"][["route_id", "route_desc"]], on="route_id")
+    tr = tr[~tr.route_desc.isin(C.TJ_NOT_MIXED_TRAFFIC)]
+    st = g["stop_times"][g["stop_times"].trip_id.isin(tr.trip_id)].copy()
+    st["seq"] = st.stop_sequence.astype(int)
+    st = st.merge(g["stops"][["stop_id", "stop_lat", "stop_lon"]], on="stop_id").sort_values(["trip_id", "seq"])
+    rows = {}
+    for tid, grp in st.groupby("trip_id"):
+        la, lo = grp.stop_lat.astype(float).values, grp.stop_lon.astype(float).values
+        km = float(C.haversine_m(la[:-1], lo[:-1], la[1:], lo[1:]).sum()) / 1000
+        t0 = secs(grp.departure_time.iat[0]) if grp.departure_time.iat[0] else secs(grp.arrival_time.iat[0])
+        t1 = secs(grp.arrival_time.iat[-1]) if grp.arrival_time.iat[-1] else secs(grp.departure_time.iat[-1])
+        if np.isfinite(t0) and np.isfinite(t1) and t1 > t0 and km > 0:
+            rows[tid] = km / ((t1 - t0) / 3600)
+    v = pd.Series(rows)
+    fq = g["frequencies"]
+    a, b = fq.start_time.map(secs), fq.end_time.map(secs)
+    by_hour = {}
+    for h in range(4, 22):
+        run = set(fq.trip_id[(a <= h * 3600 + 1800) & (b > h * 3600 + 1800)])
+        vh = v[v.index.isin(run)]
+        by_hour[h] = {"median_kmh": round(float(vh.median()), 3) if len(vh) else None, "trips": int(len(vh))}
+    med = float(v.median())
+    # "differs by hour": an hour's median more than 1% from the all-day one (each trip keeps one timetable all day, so
+    # the hourly medians move only with which trips run)
+    differs = any(x["median_kmh"] is not None and abs(x["median_kmh"] - med) > TJ_HOURLY_TOLERANCE * med
+                  for x in by_hour.values())
+    return {"median_kmh": med, "trips": int(len(v)),
+            "trips_by_type": tr[tr.trip_id.isin(v.index)].route_desc.value_counts().to_dict(),
+            "p25_kmh": float(v.quantile(.25)), "p75_kmh": float(v.quantile(.75)), "by_hour": by_hour,
+            "differs_by_hour": bool(differs), "hourly_tolerance": TJ_HOURLY_TOLERANCE,
+            "left_out": list(C.TJ_NOT_MIXED_TRAFFIC)}
+
+
+def speed_rules() -> dict:
+    """The settled speed and the two bounds, as rules running_minutes takes."""
+    if C.BUS_RUNNING_SPEED is None:
         raise SystemExit("A3 does not set the buses' running speed: acc_common.BUS_RUNNING_SPEED must be fixed by the "
                          "owner, by amendment, before this timetable is built")
+    tj = tj_mixed_traffic_speed()
+    if tj["differs_by_hour"]:
+        raise SystemExit("TransJakarta's mixed-traffic median differs by hour: use it by hour (not built)")
+    return {"settled": C.BUS_RUNNING_SPEED, "fast": C.BUS_RUNNING_SPEED_BOUNDS["fast"],
+            "slow": {"rule": "kmh_stop_to_stop", "kmh": tj["median_kmh"], "from": "tj_mixed_traffic"}}, tj
+
+
+def gtfs() -> None:
+    rules, tj = speed_rules()
     doc = json.loads(RELATIONS_JSON.read_text())
     routes = build_routes(doc)
-    speeds = None
-    if rule.get("rule") == "dt7":
-        from acc_roads import speeds_kmh
-        speeds = speeds_kmh()
+    from acc_roads import speeds_kmh
+    speeds = speeds_kmh()
     out = {}
-    for variant, assumed in VARIANTS.items():
-        out[variant] = write_gtfs(routes, assumed, rule, bus_gtfs_path(variant), speeds=speeds)
-        C.log(f"bus feed {variant}: {bus_gtfs_path(variant).name}")
+    for variant, (assumed, speed) in VARIANTS.items():
+        out[variant] = write_gtfs(routes, assumed, rules[speed], bus_gtfs_path(variant), speeds=speeds)
+        out[variant]["running_speed"] = rules[speed]
+        C.log(f"bus feed {variant}: {bus_gtfs_path(variant).name} ({rules[speed]})")
     C.write_json(OUT / "bus_summary.json", {
-        "variants": out, "running_speed_rule": rule, "service_hours": C.BUS_SERVICE_HOURS,
+        "variants": out, "running_speed_rules": rules, "tj_mixed_traffic_speed": tj,
+        "service_hours": C.BUS_SERVICE_HOURS,
         "kab_bogor_electric_bus": "A3's 30 minutes applies to no route: the bus has no OSM route relation",
         "osm": doc["osm_file"], "computed_utc": C.utc_now()})
 

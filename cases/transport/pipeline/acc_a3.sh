@@ -3,7 +3,8 @@
 #   nohup cases/transport/pipeline/acc_a3.sh > cases/transport/data/acc/a3/run.log 2>&1 < /dev/null &
 # Before each step: no video render running, at least 15% memory free, more than 4 GB of disk free; otherwise it waits
 # (up to an hour) and then stops. While a step runs, a watchdog stops the run if free disk falls under 4 GB.
-# JVM heap capped (ACC_HEAP, default 2600M); R5 sees at most 6 processors; r5py's origins in 4 Python threads.
+# JVM heap capped (ACC_HEAP, default 2000M, as the earlier runs on the VM); R5 sees at most 6 processors; r5py's
+# origins in 3 Python threads; each network's r5py cache files are deleted once it is built (acc_a3_pt.network).
 # Each finished step leaves its outputs in data/acc/a3/, and a rerun skips what is done.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -16,7 +17,7 @@ export JAVA_HOME="/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 export OMP_NUM_THREADS=1
 export JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=6"
-export ACC_HEAP="${ACC_HEAP:-2600M}" ACC_THREADS="${ACC_THREADS:-4}"
+export ACC_HEAP="${ACC_HEAP:-2000M}" ACC_THREADS="${ACC_THREADS:-3}"
 MIN_FREE_KB=$((4 * 1024 * 1024))
 
 free_kb() { df -k "$W" | tail -1 | awk '{print $4}'; }
@@ -54,11 +55,13 @@ step cells    "$W/cells_nres.parquet"        acc_a3_prep.py cells
 step trips    "$W/trips_a.parquet"           acc_a3_prep.py trips
 step roads    "$W/roads_a.parquet"           acc_a3_prep.py roads
 step ojek     "$W/ojek_legs.parquet"         acc_a3_ojek.py
-step buses    "$W/gtfs/bodetabek_buses_f30.zip" acc_a3_buses.py gtfs
+step buses    "$W/gtfs/bodetabek_buses_slow.zip" acc_a3_buses.py gtfs
 step pt_tj_rail "$W/pt_tj_rail.parquet"      acc_a3_pt.py tj_rail
 step pt_buses20 "$W/pt_buses20.parquet"      acc_a3_pt.py buses20
 step pt_buses10 "$W/pt_buses10.parquet"      acc_a3_pt.py buses10
 step pt_buses30 "$W/pt_buses30.parquet"      acc_a3_pt.py buses30
+step pt_buses_fast "$W/pt_buses_fast.parquet" acc_a3_pt.py buses_fast
+step pt_buses_slow "$W/pt_buses_slow.parquet" acc_a3_pt.py buses_slow
 step offset   "$W/offset_check.json"         acc_a3_pt.py offset_check
 step fares    "$W/fares.parquet"             acc_a3_fares.py
 step measures -                              acc_a3_measures.py
