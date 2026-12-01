@@ -1,0 +1,147 @@
+---
+// "Explore the data": the dashboard of the trade page. A strip of headline figures, a row of chips, and the tools a
+// reader can work: any product group and partner (BPS, 2023 to 2025), the partners over the years, the nickel chain
+// month by month in value, weight and value per tonne, the fuel bill year by year, a product look-up on the product
+// space, and, when the claims record exists, a claim beside its record.
+//
+// Every figure comes from the case's records (data/revamp/ and public/data/), written into the page as JSON or fetched
+// when a tool first needs it; lib/explore-trade.js draws the tools. Nothing here is typed.
+import "../styles/explore.css";
+import KP from "../data/revamp/kpi.json";
+import FL from "../data/revamp/flows.json";
+import FU from "../data/revamp/fuel.json";
+import NK from "../data/revamp/nickel.json";
+import NX from "../data/revamp/next.json";
+import CM from "../data/revamp/claims.json";
+import MT from "../data/revamp/meta.json";
+import { f, int, pct } from "../lib/fmt-page.js";
+import { said } from "../lib/asof.js";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const Y = (KP as any).year;
+const S: any = (NK as any).series, MG: any = (FU as any).migas, F2b: any = (FU as any).tr2b;
+const CLAIMS: any[] = (CM as any).available ? ((CM as any).claims ?? []).filter((c: any) => c.fig?.usd != null && c.year && (c.counts ?? []).some((k: any) => k.value_usd != null)) : [];
+const D = {
+  base: BASE, year: Y,
+  flows: { groups: (FL as any).groups, exports: (FL as any).exports, imports: (FL as any).imports },
+  chain: { groups: S.groups.filter((g: any) => g.k !== "other"), months: S.months, monthly: S.monthly },
+  bill: F2b.years,
+  claims: CLAIMS.map((c: any) => ({ id: `${c.id}-${c.n}`, who: c.who, role: c.role, date: c.date, quote: c.fig.text, year: c.year, outcome: c.outcome, reason: c.reason, counts: c.counts, usd: c.fig.usd })),
+};
+const JSON_ISLAND = JSON.stringify(D).replace(/</g, "\\u003c");
+const bnM = (v: number, d = 1) => `US$${f(v / 1e3, d)} bn`;
+const bn = (v: number, d = 1) => `US$${f(v / 1e9, d)} bn`;
+const cl = (v: number) => Math.max(0, Math.min(100, v));
+const X = (FL as any).exports[Y], M = (FL as any).imports[Y];
+const top = Math.max(X.total, M.total);
+const yr = S.yearly[Y];
+const chain3 = S.groups.map((g: any) => ({ say: g.say, v: yr[g.k]?.usd ?? 0 })).sort((a: any, b: any) => b.v - a.v).slice(0, 3);
+const KPIS = [
+  { href: "#products", k: `Sold and bought, ${Y}`, big: `${bnM(X.total, 0)} · ${bnM(M.total, 0)}`, text: "goods exported and imported, on BPS's tables",
+    rows: [["Sold", cl((100 * X.total) / top), bnM(X.total, 0), "s2"], ["Bought", cl((100 * M.total) / top), bnM(M.total, 0), "s1"]] },
+  { href: "#partners", k: "China", big: `${pct((KP as any).china_x_pct, 0)} · ${pct((KP as any).china_m_pct, 0)}`, text: `of what Indonesia sold and of what it bought in ${Y}`,
+    rows: [["Sold", cl((KP as any).china_x_pct), pct((KP as any).china_x_pct, 1), "s2"], ["Bought", cl((KP as any).china_m_pct), pct((KP as any).china_m_pct, 1), "s1"]] },
+  { href: "#chain", k: `The nickel chain, ${Y}`, big: bn((KP as any).nickel_chain_usd), text: "exported, by product",
+    rows: chain3.map((r: any) => [r.say.split(" and ")[0], cl((100 * r.v) / chain3[0].v), bn(r.v), "s4"]) },
+  { href: "#bill", k: `Oil and gas, ${Y}`, big: `${f((MG[Y].x - MG[Y].m) / 1e3, 1)}`, text: "US$ billion: sold less bought",
+    rows: [["Sold", cl((100 * MG[Y].x) / Math.max(MG[Y].x, MG[Y].m)), bnM(MG[Y].x), "s2"], ["Bought", cl((100 * MG[Y].m) / Math.max(MG[Y].x, MG[Y].m)), bnM(MG[Y].m), "s1"]] },
+];
+const TOOLS = [["products", "Products and partners"], ["partners", "Partners over time"], ["chain", "The nickel chain"], ["bill", "The fuel bill"], ["lookup", "Look up a product"], ...(CLAIMS.length ? [["claimtool", "A claim and its record"]] : [])];
+const CG = D.chain.groups;
+const CLS = ["k-1", "k-2", "k-3", "k-4", "k-5", "k-mute", "k-1"];
+const SP: any = (NX as any).space;
+---
+<div class="xd" id="xd">
+  <div class="xd-kpis">
+    {KPIS.map((k) => (
+      <a class="xd-kpi" href={k.href}>
+        <em>{k.k}</em>
+        <b>{k.big}</b>
+        <span class="xd-kt">{k.text}</span>
+        <span class="xd-mini" aria-hidden="true">{k.rows.map(([lab, w, val, c]: any) => <span class="xd-mrow"><span>{lab}</span><span class="xd-mtrack"><i class={`c-${c}`} style={`width:${w.toFixed(1)}%`}></i></span><span>{val}</span></span>)}</span>
+        <span class="xd-go" aria-hidden="true">Open the tool ↓</span>
+      </a>
+    ))}
+  </div>
+
+  <nav class="xd-nav" aria-label="The tools">
+    <div class="xd-nav-in">{TOOLS.map(([id, lab]) => <a href={`#${id}`} data-x={id}>{lab}</a>)}</div>
+  </nav>
+  <p class="xd-nojs">The tools below need JavaScript to run.</p>
+
+  <section class="xd-tool" aria-labelledby="products" data-tool="products">
+    <h3 class="xd-h" id="products">Any product group, any partner</h3>
+    <p class="xd-deck">Choose what Indonesia sold or bought, a year, and then a product group or a country. The bars show the largest partners for a product group, or the largest product groups for a country.</p>
+    <div class="xd-controls">
+      <fieldset class="xd-seg"><legend>Flow</legend><div class="xd-chips" data-flow><button type="button" data-v="X" aria-pressed="true">Sold</button><button type="button" data-v="M" aria-pressed="false">Bought</button></div></fieldset>
+      <fieldset class="xd-seg"><legend>Year</legend><div class="xd-chips" data-year></div></fieldset>
+      <fieldset class="xd-seg"><legend>Look by</legend><div class="xd-chips" data-by><button type="button" data-v="ch" aria-pressed="true">Product group</button><button type="button" data-v="pt" aria-pressed="false">Country</button></div></fieldset>
+      <div class="xd-seg"><label for="xd-prod-sel" data-sel-label>Product group</label><select id="xd-prod-sel" data-sel></select></div>
+    </div>
+    <p class="xd-lead" data-lead aria-live="polite">Loading BPS's records…</p>
+    <div class="xd-chart" data-chart></div>
+    <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
+    <p class="xd-src">Source: BPS, exports (FOB) and imports (CIF) by HS chapter and partner country, 2023 to 2025. Product groups are the chapters of the HS code, under BPS's own names. Our arithmetic.</p>
+  </section>
+
+  <section class="xd-tool" aria-labelledby="partners" data-tool="partners">
+    <h3 class="xd-h" id="partners">Partners over the years</h3>
+    <p class="xd-deck">Choose the partners, then switch between what Indonesia sold and bought, as a share of the total or in dollars.</p>
+    <div class="xd-controls">
+      <fieldset class="xd-seg"><legend>Partners</legend><div class="xd-chips" data-groups>{D.flows.groups.map((g: any, i: number) => <button type="button" data-v={g.k} aria-pressed={i < 3 ? "true" : "false"}><i class={`sw ${CLS[i]}`}></i>{g.say}</button>)}</div></fieldset>
+      <fieldset class="xd-seg"><legend>Flow</legend><div class="xd-chips" data-flow><button type="button" data-v="exports" aria-pressed="true">Sold</button><button type="button" data-v="imports" aria-pressed="false">Bought</button></div></fieldset>
+      <fieldset class="xd-seg"><legend>Show</legend><div class="xd-chips" data-measure><button type="button" data-v="share" aria-pressed="true">Share of the total</button><button type="button" data-v="usd" aria-pressed="false">US$ billion</button></div></fieldset>
+    </div>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <div class="xd-chart" data-chart></div>
+    <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
+    <p class="xd-src">Source: BPS, exports by main destination country and imports by main country of origin. The import table starts in {Math.min(...Object.keys(D.flows.imports).map(Number))}. "Everyone else" is the total less the six named. Our arithmetic.</p>
+  </section>
+
+  <section class="xd-tool" aria-labelledby="chain" data-tool="chain">
+    <h3 class="xd-h" id="chain">The nickel chain, month by month</h3>
+    <p class="xd-deck">Choose the products, then switch between value, weight and value per tonne. Value per tonne shows whether a product's export earnings moved with its price or with how much was shipped.</p>
+    <div class="xd-controls">
+      <fieldset class="xd-seg"><legend>Products</legend><div class="xd-chips" data-groups>{CG.map((g: any, i: number) => <button type="button" data-v={g.k} aria-pressed={i < 3 ? "true" : "false"}><i class={`sw ${CLS[i]}`}></i>{g.say}</button>)}</div></fieldset>
+      <fieldset class="xd-seg"><legend>Show</legend><div class="xd-chips" data-measure><button type="button" data-v="usd" aria-pressed="true">US$ million</button><button type="button" data-v="kg" aria-pressed="false">Thousand tonnes</button><button type="button" data-v="unit" aria-pressed="false">US$ per tonne</button></div></fieldset>
+    </div>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <div class="xd-chart" data-chart></div>
+    <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
+    <p class="xd-src">Source: BPS, exports by 8-digit HS code and month, {said(D.chain.months[0])} to {said(D.chain.months[D.chain.months.length - 1])}; the latest months are first releases. Weight is the product's net weight, not the nickel in it. Our arithmetic.</p>
+  </section>
+
+  <section class="xd-tool" aria-labelledby="bill" data-tool="bill">
+    <h3 class="xd-h" id="bill">The fuel bill, year by year</h3>
+    <p class="xd-deck">Pick a year. The bars split that year's change in the bill for imported crude oil and oil products into the part from prices and the part from volumes.</p>
+    <div class="xd-controls">
+      <div class="xd-seg"><label for="xd-bill-year">Year</label><input id="xd-bill-year" type="range" min={D.bill[0].year} max={D.bill[D.bill.length - 1].year} step="1" value={D.bill[D.bill.length - 1].year} data-year /></div>
+    </div>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <div class="xd-chart" data-chart></div>
+    <p class="xd-src">Source: BPS, oil and gas trade by value and by weight. Price is value per tonne, which mixes crude oil, petrol, diesel and LPG; the remainder is the part that belongs to both. Our arithmetic.</p>
+  </section>
+
+  <section class="xd-tool" aria-labelledby="lookup" data-tool="lookup">
+    <h3 class="xd-h" id="lookup">Look up a product</h3>
+    <p class="xd-deck">Type a product's name. For each of the {int(SP.products)} product headings traded in {SP.year}, the list says whether Indonesia exports it competitively and how complex it is to make, on a scale where a higher score means fewer countries can make it.</p>
+    <div class="xd-controls"><div class="xd-seg" style="flex:1 1 16rem"><label for="xd-look">Product</label><input id="xd-look" class="xd-search" type="search" placeholder="for example: steel, coffee, batteries" autocomplete="off" data-q /></div></div>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <ul class="xd-hits" data-hits></ul>
+    <p class="xd-src">Source: CEPII, BACI (HS 1992 headings, {SP.year}); product complexity by the method of Hidalgo and Hausmann. What Indonesia sold of a product group in dollars is in the first tool, from BPS.</p>
+  </section>
+
+  {CLAIMS.length > 0 && <section class="xd-tool" aria-labelledby="claimtool" data-tool="claims">
+    <h3 class="xd-h" id="claimtool">A claim and its record</h3>
+    <p class="xd-deck">Choose a claim about nickel exports. The bars set the claim's figure beside the record's counts for the same year.</p>
+    <div class="xd-controls"><div class="xd-seg" style="flex:1 1 20rem"><label for="xd-claim-sel">Claim</label><select id="xd-claim-sel" data-sel>{D.claims.map((c: any) => <option value={c.id}>{c.who}, {c.date}: US${f(c.usd / 1e9, 1)} billion for {c.year}</option>)}</select></div></div>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <div class="xd-chart" data-chart></div>
+    <p class="xd-src">Source: each claim as quoted in "The claims, beside the records" above; the counts are BPS's export records (FOB), summed for the year and products named.</p>
+  </section>}
+
+  <script type="application/json" id="xd-data" set:html={JSON_ISLAND}></script>
+</div>
+<script>
+  import "../lib/explore-trade.js";
+</script>

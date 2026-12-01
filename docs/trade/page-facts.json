@@ -1,0 +1,806 @@
+{
+ "about": "The outside facts the trade page prints, each tied to the research note that holds its checked quote. cases/trade-complexity/pipeline/revamp_export.py reads this file, checks that every string under `quotes` is in the named note (docs/trade/research/<note>, or docs/<path> when the note's name holds a slash), stops if one is missing, and writes web/src/data/revamp/history.json and context.json. `text` is the sentence the page prints; `source` and `url` are from the note's own source list. Nothing here is a finding of the study.",
+ "sources": {
+  "loc": {
+   "label": "Library of Congress, Indonesia: A Country Study (2011)",
+   "url": "https://tile.loc.gov/storage-services/master/frd/frdcstdy/in/indonesiacountry00fred/indonesiacountry00fred.pdf"
+  },
+  "banda": {
+   "label": "Yuwono and ter Braake, Journal of Indonesian History 13(1), 2025",
+   "url": "https://journal.unnes.ac.id/journals/jih/article/view/26288"
+  },
+  "run": {
+   "label": "Atlas of Mutual Heritage, Run",
+   "url": "https://atlasofmutualheritage.nl/en/id/4236"
+  },
+  "breda": {
+   "label": "Historical Society of the New York Courts, Treaty of Breda",
+   "url": "https://history.nycourts.gov/about_period/treaty-of-breda-1667/"
+  },
+  "bosma": {
+   "label": "Bosma and van Leeuwen, Cliometrica 17, 2023",
+   "url": "https://link.springer.com/content/pdf/10.1007/s11698-022-00252-x.pdf"
+  },
+  "frus": {
+   "label": "US Department of State, memorandum of 3 October 1934",
+   "url": "https://history.state.gov/historicaldocuments/frus1934v03/d223"
+  },
+  "uu86": {
+   "label": "Law 86/1958, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/52372/uu-no-86-tahun-1958"
+  },
+  "uu1": {
+   "label": "Law 1/1967, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/49513/uu-no-1-tahun-1967"
+  },
+  "wb1994": {
+   "label": "Woo, Glassburner and Nasution, World Bank (1994)",
+   "url": "https://documents.worldbank.org/curated/en/840271468772474490/pdf/Macroeconomic-policies-crises-and-long-term-growth-in-Indonesia-1965-90.pdf"
+  },
+  "kurniadi": {
+   "label": "Kurniadi and others, Jurnal Manajemen Hutan Tropika 32(3), 2026",
+   "url": "https://journal.ipb.ac.id/jmht/article/download/70916/33765/413421"
+  },
+  "rattan87": {
+   "label": "Tawang Alun, Ekonomi dan Keuangan Indonesia 35, 1987 (abstract)",
+   "url": "https://ideas.repec.org/a/lpe/efijnl/198704.html"
+  },
+  "wto2013": {
+   "label": "WTO Secretariat, Trade Policy Review: Indonesia (2013)",
+   "url": "https://www.wto.org/english/tratop_e/tpr_e/s278_e.pdf"
+  },
+  "wto2020": {
+   "label": "WTO Secretariat, Trade Policy Review: Indonesia (2020)",
+   "url": "https://www.wto.org/english/tratop_e/tpr_e/s401_e.pdf"
+  },
+  "ds592": {
+   "label": "WTO, dispute DS592",
+   "url": "https://www.wto.org/english/tratop_e/dispu_e/cases_e/ds592_e.htm"
+  },
+  "usgs": {
+   "label": "USGS, Mineral Commodity Summaries 2020 and 2026, nickel",
+   "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf"
+  },
+  "imf1998": {
+   "label": "Indonesia's letter of intent to the IMF, 15 January 1998",
+   "url": "https://www.imf.org/external/np/loi/011598.htm"
+  },
+  "permendag": {
+   "label": "Trade ministry regulations, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/223564"
+  },
+  "art": {
+   "label": "The White House, fact sheet of 19 February 2026",
+   "url": "https://www.whitehouse.gov/fact-sheets/2026/02/fact-sheet-trump-administration-finalizes-trade-deal-with-indonesia/"
+  },
+  "eu": {
+   "label": "European Commission, EU–Indonesia agreements",
+   "url": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/indonesia/eu-indonesia-agreements_en"
+  },
+  "bps_tables": {
+   "label": "BPS statistics tables",
+   "url": "https://www.bps.go.id/id/statistics-table/1/MTAwNCMx/"
+  },
+  "wdi": {
+   "label": "World Bank, World Development Indicators",
+   "url": "https://api.worldbank.org/v2/country/IDN/indicator/TX.VAL.FUEL.ZS.UN"
+  },
+  "uu4": {
+   "label": "Law 4/2009 on mining, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/38578/uu-no-4-tahun-2009"
+  },
+  "pp1_2014": {
+   "label": "Government Regulation 1/2014, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/5438/pp-no-1-tahun-2014"
+  },
+  "pp1_2017": {
+   "label": "Government Regulation 1/2017, BPK legal database",
+   "url": "https://peraturan.bpk.go.id/Details/51377/pp-no-1-tahun-2017"
+  },
+  "esdm11": {
+   "label": "Energy ministry regulation 11/2019",
+   "url": "https://peraturan.go.id/files/bn984-2019.pdf"
+  },
+  "kemenperin": {
+   "label": "Industry ministry statement, as reported by industry.co.id, 14 August 2023",
+   "url": "https://www.industry.co.id/read/124379/catat-baik-baik-kemenperin-beberkan-sederet-untung-program-hilirisasi-nikel-ri"
+  },
+  "imip": {
+   "label": "IMIP, 2 September 2026",
+   "url": "https://imip.co.id/imip-serap-98-266-tenaga-kerja-pengangguran-di-morowali-menurun/"
+  },
+  "iwip": {
+   "label": "IWIP, company site, read October 2026",
+   "url": "https://iwip.co.id/"
+  },
+  "imf2023": {
+   "label": "IMF, 2023 Article IV staff report",
+   "url": "https://www.elibrary.imf.org/view/journals/002/2023/221/article-A001-en.xml"
+  },
+  "pmk128": {
+   "label": "Finance ministry regulation PMK 128/PMK.011/2011",
+   "url": "https://jdih.kemenkeu.go.id/api/download/fulltext/2011/128~PMK.011~2011Per.htm"
+  },
+  "biwp": {
+   "label": "Bank Indonesia working paper WP/05/2025",
+   "url": "https://www.bi.go.id/en/publikasi/kajian/Documents/WP-05-2025.pdf"
+  },
+  "kementan": {
+   "label": "Kementan, Analisis Komoditas Pangan Strategis 2023",
+   "url": "https://satudata.pertanian.go.id/assets/docs/publikasi/Analisis_Komoditas_Pangn_Strategis_2023-gab-ttd.pdf"
+  },
+  "blend": {
+   "label": "Energy ministry (ESDM) decrees and releases, and the US Department of Agriculture's attaché reports",
+   "url": null
+  },
+  "self": {
+   "label": "this study's search of published sources",
+   "url": null
+  }
+ },
+ "history": [
+  {
+   "id": "spices",
+   "years": "1600s",
+   "title": "Spices for cloth",
+   "kind": "turn",
+   "sold": "nutmeg, mace, cloves, pepper",
+   "bought": "Indian cloth, Javanese rice",
+   "facts": [
+    {
+     "text": "Until the late eighteenth century nutmeg grew almost only on six small islands of the Banda archipelago.",
+     "note": "history.md",
+     "quotes": [
+      "almost exclusively on six tiny islands in the Banda Archipelago"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Traders from Java brought rice and Indian textiles to Banda and took nutmeg and mace in return.",
+     "note": "history.md",
+     "quotes": [
+      "trade Javanese rice and Indian textiles for nutmeg and mace"
+     ],
+     "src": "banda"
+    },
+    {
+     "text": "The Dutch East India Company (VOC) conquered Banda in 1621. Of about 15,000 inhabitants, about 1,000 survived, by the estimate a 2025 journal article cites.",
+     "note": "history.md",
+     "quotes": [
+      "population of about 15,000 people before they were conquered by the VOC. Of these, only 1,000 survived",
+      "conquest of Banda in 1621"
+     ],
+     "src": "banda"
+    },
+    {
+     "text": "In 1667, at the Peace of Breda, England gave up its claim to the nutmeg island of Run and the Dutch gave up New Netherland, today's New York.",
+     "note": "history.md",
+     "quotes": [
+      "In the Peace of Breda in 1667 Run",
+      "The Dutch formally ceded New Netherland to the English"
+     ],
+     "src": "run"
+    },
+    {
+     "text": "The company was liquidated at the end of 1799.",
+     "note": "history.md",
+     "quotes": [
+      "until the end of 1799, when it was liquidated"
+     ],
+     "src": "loc"
+    }
+   ]
+  },
+  {
+   "id": "cultivation",
+   "years": "1830–1870",
+   "title": "Forced export crops",
+   "kind": "turn",
+   "sold": "sugar, coffee, indigo",
+   "bought": "not found in a source for these years",
+   "facts": [
+    {
+     "text": "Under the Cultivation System, Java's farmers had to grow crops for export and deliver them to the colonial government at fixed prices.",
+     "note": "history.md",
+     "quotes": [
+      "cultivate crops for export, deliver them to the government at fixed prices"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Java's exports grew more than tenfold between 1830 and 1870.",
+     "note": "history.md",
+     "quotes": [
+      "Java's exports increased more than tenfold"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "The colony sent 823 million guilders to the Dutch treasury between 1832 and 1877, which the Library of Congress study puts at \"about a third of the national budget\" of the Netherlands.",
+     "note": "history.md",
+     "quotes": [
+      "totaling 823 million Dutch guilders to the treasury of the Netherlands",
+      "about a third of the national budget",
+      "that is 1832–1877"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Before 1900, about 60% of exports were sugar and coffee.",
+     "note": "history.md",
+     "quotes": [
+      "about 60 per cent of Indonesia’s exports consisted of sugar and coffee"
+     ],
+     "src": "bosma"
+    }
+   ]
+  },
+  {
+   "id": "plantations",
+   "years": "1870–1940",
+   "title": "Rubber, oil and the Depression",
+   "kind": "turn",
+   "sold": "rubber, copra, oil, sugar",
+   "bought": "cotton cloth",
+   "facts": [
+    {
+     "text": "Exports widened from mostly coffee and sugar to rubber, copra and oil; oil was drilled in eastern Kalimantan and northern Sumatra from the late 1890s.",
+     "note": "history.md",
+     "quotes": [
+      "exports widened from mostly coffee and sugar to new products such as rubber, copra, and oil",
+      "starting in the late 1890s"
+     ],
+     "src": "bosma"
+    },
+    {
+     "text": "1930 was the last year before commodity exports began to collapse in the Depression.",
+     "note": "history.md",
+     "quotes": [
+      "1930, which was the final year before Indonesia’s commodity exports started to collapse"
+     ],
+     "src": "bosma"
+    },
+    {
+     "text": "On the buying side, Japan's sales to the colony rose from about 65 million yen in 1931 to 160 million yen in 1933, cotton cloth among them, and the colony set its first quota on cotton cloth in 1933.",
+     "note": "history.md",
+     "quotes": [
+      "in 1931 its sales to Netherland East India were valued at about Yen 65,000,000, whereas in 1933 they were valued at Yen 160,000,000",
+      "In the latter part of 1933 a quota was established upon imports of certain types of bleached cotton tissues"
+     ],
+     "src": "frus"
+    }
+   ]
+  },
+  {
+   "id": "independence",
+   "years": "1950–1966",
+   "title": "Independence and the closed years",
+   "kind": "turn",
+   "sold": "rubber, oil",
+   "bought": "rice, manufactured goods",
+   "facts": [
+    {
+     "text": "In the early 1950s Korean War demand for oil and rubber lifted exports, and taxes on that trade supplied nearly 70% of the government's revenue.",
+     "note": "history.md",
+     "quotes": [
+      "taxes on this trade supplied nearly 70 percent of the government's revenues"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "In 1956 rice was 13% of imports.",
+     "note": "history.md",
+     "quotes": [
+      "In 1956 rice made up 13 percent of Indonesia's imports"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Nearly 1,000 Dutch companies were nationalised in 1957 and 1958; Law 86/1958, set on 27 December 1958, promised compensation.",
+     "note": "history.md",
+     "quotes": [
+      "nearly 1 ,000 Dutch companies were nationalized",
+      "Undang-undang (UU) Nomor 86 Tahun 1958",
+      "27 Desember 1958",
+      "diberi ganti-kerugian"
+     ],
+     "src": "uu86"
+    },
+    {
+     "text": "By 1965 export earnings were US$527 million, below the US$530 million due on foreign debt.",
+     "note": "history.md",
+     "quotes": [
+      "Debt service obligations wre $530 million",
+      "whereas export earnings were only $527 million"
+     ],
+     "src": "wb1994"
+    }
+   ]
+  },
+  {
+   "id": "opening",
+   "years": "1966–1967",
+   "title": "The economy opens",
+   "kind": "turn",
+   "sold": "rubber, oil",
+   "bought": "manufactured goods",
+   "facts": [
+    {
+     "text": "Import quotas were abolished in October 1966.",
+     "note": "history.md",
+     "quotes": [
+      "The entire system of quantitative restrictions was abolished in October 1966."
+     ],
+     "src": "wb1994"
+    },
+    {
+     "text": "The foreign investment law, Law 1/1967, dates from 10 January 1967.",
+     "note": "history.md",
+     "quotes": [
+      "Undang-undang (UU) Nomor 1 Tahun 1967 tentang Penanaman Modal Asing",
+      "10 Januari 1967"
+     ],
+     "src": "uu1"
+    }
+   ]
+  },
+  {
+   "id": "oil",
+   "years": "1973–1982",
+   "title": "The oil booms",
+   "kind": "turn",
+   "sold": "crude oil, gas",
+   "bought": "machines, rice, fuel",
+   "facts": [
+    {
+     "text": "Indonesia's benchmark crude sold for US$1.70 a barrel in 1971 and US$12.60 by July 1974; crude exports rose from US$834 million in 1972 to US$4.7 billion in 1974.",
+     "note": "history.md",
+     "quotes": [
+      "price of $1.70 a barrel. By July 1, 1974, the price had risen to $12.60",
+      "crude petroleum exports to rise from $834 million in 1972 to $4.7 billion in 1974"
+     ],
+     "src": "wb1994"
+    },
+    {
+     "text": "By the mid-1980s about 1,500 items, 35% of the value of imports, could come in only through licensed importers or quotas.",
+     "note": "history.md",
+     "quotes": [
+      "about 1,500 items representing 35 percent of the value of imports were either imported by licensed importers or controlled through a quota system"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Rice went the other way: a World Bank study describes Indonesia as the biggest rice importer of 1970 and as self-sufficient in rice in 1985.",
+     "note": "history.md",
+     "quotes": [
+      "importer in 1970",
+      "self-sufficient in rice in 1985."
+     ],
+     "src": "wb1994"
+    }
+   ]
+  },
+  {
+   "id": "factories",
+   "years": "1983–1996",
+   "title": "The oil crash and the turn to factories",
+   "kind": "turn",
+   "sold": "plywood, clothing, shoes, electronics",
+   "bought": "materials and machines for factories",
+   "facts": [
+    {
+     "text": "Oil fell from US$25 to US$13 a barrel in 1986.",
+     "note": "history.md",
+     "quotes": [
+      "Oil prices fell from US$25 to US$13 per barrel in 1986"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "The rupiah was devalued by 38% on 30 March 1983 and again in 1986; trade reforms followed in May 1986 and November 1988.",
+     "note": "history.md",
+     "quotes": [
+      "On March 30, 1983, the rupiah was devalued by 38 percent",
+      "The government initiated trade reforms in May 1986",
+      "A major trade reform in November 1988"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Exports other than oil and LNG rose from US$3.9 billion in 1982–83 to US$14.3 billion in 1989.",
+     "note": "history.md",
+     "quotes": [
+      "nonoil, non-LNG exports rose from $3.9 billion in 1982-83",
+      "to $14.3 billion in 1989"
+     ],
+     "src": "wb1994"
+    },
+    {
+     "text": "On the eve of the 1997 crisis, imports were about 71% raw materials and intermediate goods, 22% capital goods and 7% consumer goods.",
+     "note": "history.md",
+     "quotes": [
+      "imports consisted of about 71 percent raw materials and intermediate goods, 22 percent capital goods, and only 7 percent consumer goods"
+     ],
+     "src": "loc"
+    }
+   ]
+  },
+  {
+   "id": "logs",
+   "years": "1980s–2001",
+   "title": "Processing at home, first try: logs into plywood",
+   "kind": "hilir",
+   "sold": "plywood in place of logs",
+   "bought": "",
+   "facts": [
+    {
+     "text": "Indonesia banned the export of logs in the early 1980s to build a plywood and sawmill industry. The sources date the ban differently: from 1980, in 1983, or in full by 1985.",
+     "note": "history.md",
+     "quotes": [
+      "following the expiration of the previous policy implemented from 1980 to 1992",
+      "ban on log exports in 1985",
+      "a ban on log exports put in place by the government in 1983"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "The capacity of the plywood plants rose eightfold, and with Malaysia, Indonesia supplied more than 90% of the tropical plywood traded in the world.",
+     "note": "history.md",
+     "quotes": [
+      "plywood plants rose eightfold. Together with Malaysia, Indonesia then supplied more than 90 percent of the world's tropical plywood exports"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "Two earlier studies, as a 2026 journal article cites them, put a cost on it: foreign-exchange earnings from wood 14% lower than without a ban, and a net loss, because the processing industry's income did not make up for what the government and the log producers lost.",
+     "note": "history.md",
+     "quotes": [
+      "reduced Indonesia's total real foreign exchange earnings from wood products by 14% compared to a scenario without a ban",
+      "The losses of the government and log producers were not offset by the overall income of the domestic wood processing industry"
+     ],
+     "src": "kurniadi"
+    },
+    {
+     "text": "Under the 1998 programme with the IMF, export taxes on logs, sawn timber, rattan and minerals were to be cut to at most 10% from March 1998. The log export ban returned with trade ministry decree 292/MPP/Kep/10/2001 of 8 October 2001.",
+     "note": "history.md",
+     "quotes": [
+      "export taxes on logs, sawn timber, rattan, and minerals will be reduced to a maximum of 10 percent ad valorem",
+      "Number 292/MPP/Kep/10/2001 dated 8 October 2001"
+     ],
+     "src": "imf1998"
+    }
+   ],
+   "table": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "rattan",
+   "years": "1979–2012",
+   "title": "Second try: rattan into furniture",
+   "kind": "hilir",
+   "sold": "rattan furniture in place of raw rattan",
+   "bought": "",
+   "facts": [
+    {
+     "text": "A 1987 study dates the ban on exporting raw rattan to 1979, with half-finished rattan to follow by January 1989.",
+     "note": "history.md",
+     "quotes": [
+      "has banned the exports of raw rattan in 1979, and is going to ban the exports of half finished rattan products by January 1989"
+     ],
+     "src": "rattan87"
+    },
+    {
+     "text": "In 2011 Indonesia banned exports of raw and semi-processed rattan again. The WTO Secretariat wrote in 2013 that the measure \"was designed to encourage rattan furniture production but instead seems to be pushing rattan prices down\".",
+     "note": "history.md",
+     "quotes": [
+      "In 2011, Indonesia banned exports of raw and semi-processed rattan",
+      "was designed to encourage rattan furniture production but instead seems to be pushing rattan prices down"
+     ],
+     "src": "wto2013"
+    },
+    {
+     "text": "No figures for rattan furniture exports before and after were found for this study.",
+     "note": "history.md",
+     "quotes": [
+      "Furniture export values before and after 2012 were not obtained"
+     ],
+     "src": "self"
+    }
+   ],
+   "table": [
+    1
+   ]
+  },
+  {
+   "id": "crisis",
+   "years": "1997–1998",
+   "title": "The Asian financial crisis",
+   "kind": "turn",
+   "sold": "",
+   "bought": "",
+   "facts": [
+    {
+     "text": "The rupiah was floated on 14 August 1997.",
+     "note": "history.md",
+     "quotes": [
+      "The rupiah was floated on 14 August 1997"
+     ],
+     "src": "loc"
+    },
+    {
+     "text": "In 1998 imports fell 31.2% and exports 10.5%, by the World Bank's series.",
+     "note": "history.md",
+     "quotes": [
+      "Imports fell 31.2% in 1998 and exports 10.5%"
+     ],
+     "src": "wdi"
+    },
+    {
+     "text": "In its letter to the IMF of 15 January 1998 the government undertook to phase out export taxes and, within three years, export quotas.",
+     "note": "history.md",
+     "quotes": [
+      "The IMF letter of 15 January 1998 promised to phase out export taxes and, within three years, export quotas"
+     ],
+     "src": "imf1998"
+    }
+   ]
+  },
+  {
+   "id": "china",
+   "years": "2000–2016",
+   "title": "China, the commodity boom and the end of oil exporting",
+   "kind": "turn",
+   "sold": "coal, palm oil",
+   "bought": "oil, machines",
+   "facts": [
+    {
+     "text": "Indonesia's imports of crude oil and oil products first exceeded its exports of them in 2003 by value and in 2004 by weight, in BPS's tables.",
+     "note": "history.md",
+     "quotes": [
+      "first exceeded exports in 2003 by value and 2004 by weight (BPS)"
+     ],
+     "src": "bps_tables"
+    },
+    {
+     "text": "China has been the largest buyer of Indonesia's exports since 2016.",
+     "note": "history.md",
+     "quotes": [
+      "It has been the largest buyer since 2016"
+     ],
+     "src": "bps_tables"
+    }
+   ]
+  },
+  {
+   "id": "ore",
+   "years": "2009–2026",
+   "title": "Third try: ore into metal",
+   "kind": "hilir",
+   "sold": "ferronickel, stainless steel, battery materials in place of ore",
+   "bought": "coal, sulphur and ore for the smelters",
+   "facts": [
+    {
+     "text": "The mining law of 12 January 2009 (Law 4/2009) required miners to process and refine at home.",
+     "note": "metals.md",
+     "quotes": [
+      "| 12 Jan 2009 | UU 4/2009 (mining law), arts. 102, 103, 170 | Miners must process and refine at home"
+     ],
+     "src": "uu4"
+    },
+    {
+     "text": "From 11 January 2014, Government Regulation 1/2014 and energy ministry regulation 1/2014 stopped exports of nickel, bauxite and tin ore.",
+     "note": "metals.md",
+     "quotes": [
+      "| 11 Jan 2014 | PP 1/2014; Permen ESDM 1/2014 | Refining at home required; processed products only, with nickel, bauxite and tin ore excluded"
+     ],
+     "src": "pp1_2014"
+    },
+    {
+     "text": "From 11 January 2017, Government Regulation 1/2017 and energy ministry regulation 5/2017 let miners who were building smelters export nickel ore with less than 1.7% nickel again.",
+     "note": "metals.md",
+     "quotes": [
+      "| 11 Jan 2017 | PP 1/2017; Permen ESDM 5/2017 | Nickel ore below 1.7% Ni"
+     ],
+     "src": "pp1_2017"
+    },
+    {
+     "text": "Energy ministry regulation 11/2019, set on 28 August 2019, ended those exports, and all nickel ore exports stopped from January 2020.",
+     "note": "metals.md",
+     "quotes": [
+      "| 28 Aug 2019 (in force 1 Jan 2020) | Permen ESDM 11/2019 | Low-grade nickel ore export recommendations end on 31 Dec 2019"
+     ],
+     "src": "esdm11"
+    },
+    {
+     "text": "The European Union brought the ban to the WTO. A panel found against it in a report circulated on 30 November 2022; Indonesia appealed on 8 December 2022 to an Appellate Body that is not operating, so there is no final ruling.",
+     "note": "history.md",
+     "quotes": [
+      "On 30 November 2022, the panel report was circulated to Members.",
+      "On 8 December 2022, Indonesia notified the DSB of its decision to appeal to the Appellate Body",
+      "given the current non-operational situation of the Appellate Body"
+     ],
+     "src": "ds592"
+    },
+    {
+     "text": "The WTO Secretariat counted 3 smelters in 2013 and 11 in 2019.",
+     "note": "history.md",
+     "quotes": [
+      "in 2019, there were 11 smelters (3 in 2013)."
+     ],
+     "src": "wto2020"
+    },
+    {
+     "text": "Indonesia mined 29.6% of the world's nickel in 2019 and 66.7% in 2025, the second an estimate, by the US Geological Survey's figures.",
+     "note": "history.md",
+     "quotes": [
+      "29.6% (2019, estimate), 62.3% (2024), 66.7% (2025, estimate)"
+     ],
+     "src": "usgs"
+    }
+   ],
+   "table": [
+    3,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "controls",
+   "years": "2021–2025",
+   "title": "A record surplus, then controls",
+   "kind": "turn",
+   "sold": "coal, palm oil, steel",
+   "bought": "",
+   "facts": [
+    {
+     "text": "The 2022 surplus in goods, US$54.3 billion in BPS's revised figures, is the largest in the World Bank's series, which starts in 1960.",
+     "note": "history.md",
+     "quotes": [
+      "The 2022 goods surplus of US$54.3 billion (BPS, revised) is the largest in the World Bank series since 1960"
+     ],
+     "src": "wdi"
+    },
+    {
+     "text": "Palm oil exports were banned from 28 April 2022 and the ban was replaced by an export rule on 23 May 2022, under trade ministry regulations 22/2022 and 30/2022.",
+     "note": "history.md",
+     "quotes": [
+      "Palm oil exports were banned from 28 April 2022, and the ban was replaced by an export rule on 23 May 2022",
+      "Permendag 22/2022, 30/2022"
+     ],
+     "src": "permendag"
+    }
+   ]
+  },
+  {
+   "id": "deals",
+   "years": "2025–2026",
+   "title": "Tariffs and new agreements",
+   "kind": "turn",
+   "sold": "",
+   "bought": "US energy, aircraft, farm goods",
+   "facts": [
+    {
+     "text": "The Agreement on Reciprocal Trade with the United States, signed on 19 February 2026, commits Indonesia to facilitate up to US$33 billion of purchases from the United States: US$15 billion of energy, US$13.5 billion of aircraft and US$4.5 billion of farm goods.",
+     "note": "history.md",
+     "quotes": [
+      "(signed 19 February 2026) commits Indonesia to facilitate up to US$33 billion of US imports: US$15 billion of energy, US$13.5 billion of aircraft and US$4.5 billion of farm goods"
+     ],
+     "src": "art"
+    },
+    {
+     "text": "The same agreement commits Indonesia to \"remove restrictions on exports to the United States of industrial commodities, including critical minerals\".",
+     "note": "history.md",
+     "quotes": [
+      "remove restrictions on exports to the United States of industrial commodities, including critical minerals"
+     ],
+     "src": "art"
+    },
+    {
+     "text": "The trade agreement with the European Union was signed on 21 November 2026; no source found says it is in force.",
+     "note": "history.md",
+     "quotes": [
+      "The EU–Indonesia CEPA was signed on 21 November 2026 [saved]; no source found says it is in force."
+     ],
+     "src": "eu"
+    }
+   ]
+  }
+ ],
+ "context": [
+  {
+   "id": "kemenperin_ladder",
+   "text": "In August 2023 the industry ministry said a tonne of nickel ore worth US$30 becomes worth 3.3 times as much as nickel pig iron, 6.76 times as ferronickel, 43.9 times as nickel matte and about 120.94 times as the battery material MHP.",
+   "note": "metals.md",
+   "quotes": [
+    "harganya akan naik 3,3 kali mencapai USD90/ton",
+    "akan naik 6,76 kali",
+    "43,9 kali",
+    "sekitar 120,94 kali"
+   ],
+   "src": "kemenperin"
+  },
+  {
+   "id": "imip_jobs",
+   "text": "IMIP, the Morowali industrial park, reports 98,266 workers at the end of August 2026, 92% of them from Sulawesi.",
+   "note": "metals.md",
+   "quotes": [
+    "jumlah tenaga kerja telah mencapai 98.266 orang",
+    "92 persen atau 90.405 orang dari Pulau Sulawesi"
+   ],
+   "src": "imip"
+  },
+  {
+   "id": "iwip_jobs",
+   "text": "IWIP, the Weda Bay industrial park, shows 91,000 workers on its site.",
+   "note": "metals.md",
+   "quotes": [
+    "data-to-value=\"91000\""
+   ],
+   "src": "iwip"
+  },
+  {
+   "id": "imf_third",
+   "text": "IMF staff estimated in 2023 that \"less than one third\" of the rise in nickel export value from 2019 to 2022 could be explained by higher world prices.",
+   "note": "metals.md",
+   "quotes": [
+    "Staff estimates that less than one third of this increase can be explained by higher global commodity prices"
+   ],
+   "src": "imf2023"
+  },
+  {
+   "id": "pmk128",
+   "text": "Finance ministry regulation PMK 128/PMK.011/2011, set on 15 August 2011 and in force 30 days later, restructured the export duty on palm oil \"to support downstreaming\": its top rate was 22.5% on crude palm oil, against 13% on refined palm olein and 10% on other refined products.",
+   "note": "palm-goods.md",
+   "quotes": [
+    "PMK 128/PMK.011/2011 (set 15 August 2011, in force 30 days later) restructured the export duty \"to support downstreaming\"",
+    "- 22.5% on CPO;",
+    "- 13% on RBD palm olein;",
+    "- 10% on other RBD products;"
+   ],
+   "src": "pmk128"
+  },
+  {
+   "id": "philippines_ore",
+   "text": "Indonesia imported 15.3 million tonnes of nickel ore from the Philippines in 2025, against almost none before 2024.",
+   "note": "metals.md",
+   "quotes": [
+    "Indonesia imported 15.3 Mt of nickel ore from the Philippines in 2025 (US$0.73 bn), against almost none before 2024."
+   ],
+   "src": "bps_tables"
+  },
+  {
+   "id": "blend_steps",
+   "text": "The share of biodiesel blended into diesel rose in steps: B20 (20% biodiesel) nationwide in 2018; B30 on 1 January 2020; B35 from February 2023, nationwide by August 2023; B40 on 1 January 2025, under energy ministry decree 341.K/EK.01/MEM.E/2024; and B50 on 1 July 2026, under decree 257.K/EK.01/MEM.E/2026, set on 17 June 2026.",
+   "note": "forest/research/programs.md",
+   "quotes": [
+    "| B20 nationwide | 2018 |",
+    "| B30 | 1 January 2020",
+    "| B35 | February 2023 in several regions; nationwide by August 2023",
+    "| B40 | 1 January 2025, Kepmen ESDM 341.K/EK.01/MEM.E/2024",
+    "| B50 | 1 July 2026, Kepmen ESDM 257.K/EK.01/MEM.E/2026 (set 17 June 2026)"
+   ],
+   "src": "blend"
+  },
+  {
+   "id": "bi_wp",
+   "text": "A Bank Indonesia working paper, giving its authors' views and not the bank's, sets the savings against the palm oil exports forgone.",
+   "note": "fuel-food.md",
+   "quotes": [
+    "Across the B30 and B35 periods and into the forecasted B40 phase, the red bars representing export losses are consistently higher than the blue bars representing import savings",
+    "the authors' views, not BI's"
+   ],
+   "src": "biwp"
+  },
+  {
+   "id": "kementan_idr",
+   "text": "The agriculture ministry's import-dependency ratios for 2020 to 2022.",
+   "note": "fuel-food.md",
+   "quotes": [
+    "Kementan, Analisis Komoditas Pangan Strategis 2023"
+   ],
+   "src": "kementan"
+  }
+ ]
+}

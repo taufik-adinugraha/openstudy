@@ -1,1277 +1,237 @@
 ---
-/* Technical article — the case, stress-tested against the literature.
- *
- * Every figure is built in frontmatter from data/article.json, which is derived
- * by pipeline/article.py from the case's own published output plus the extra
- * analysis in pipeline/review.py. Nothing here is drawn by hand, so the prose
- * cannot drift from the numbers. SVG only: no WebGL, no canvas.
- */
+// The trade case's technical article: each check's rule, data, outcome and limits, in the order of the main page's
+// parts; the dated changes to the plan; how the claims were set beside the records; and the sources with their
+// licences. It holds the latest version only. Figures come from the same records as the main page
+// (data/revamp/*.json, written by pipeline/revamp_export.py); the outcome sentences are lib/claims.js's, in the plan's
+// own wording, and the fixed notes on each check are lib/article-notes.js's. Nothing here is typed.
 import "../styles/tokens.css";
+import "../styles/case.css";
+import "../styles/main.css";
+import "../styles/trade.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
-// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
-// the issue template arrive with the operational block, so neither is copied per template.
-const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
-  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
+import { mainGlossaryFor } from "../data/glossary_main.js";
 import __src from "./article.astro?raw";
-import A from "../data/article.json";
+import { builtISO, said } from "../lib/asof.js";
+import { f, int, pct, word, Word, join, cap } from "../lib/fmt-page.js";
+import * as CL from "../lib/claims.js";
+import { GROUPS, DATA, LIMITS, AMEND } from "../lib/article-notes.js";
 
-const COPPER = "#D9722C", PEER = "#58A89B", SILVER = "#AEB6C2";
-const INK = "#E6E8EC", MUTED = "#99A2AE", GRID = "#242B36", ALERT = "#E08B54";
-
-const esc = (s: any) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
-const bn = (kusd: number) => `US$${(kusd / 1e6).toFixed(1)}B`;
-const bnUsd = (usd: number) => `US$${(usd / 1e9).toFixed(1)}B`;
-const sig = (x: number, d = 2) => x.toFixed(d);
-const signed = (x: number) => `${x > 0 ? "+" : ""}${x}`;
-
-const R = A.rank, G = A.gateB1, AT = A.atlas, D = A.density, N = A.nickel;
-const IN = A.inputs, GP = A.gap, CF = A.counterfactual, C = A.conc, CX = A.context;
-const latest = A.vintage;
-const decade = latest - 10;
-const named = A.peerLadder.filter((p: any) => A.peerClaim.named.includes(p.iso3));
-
-/* ── Figure 1 · the rank-correlation gate that was written and never run ──── */
-function fig1() {
-  const W = 720, H = 262, L = 58, Rr = 118, T = 26, B = 50;
-  const rows = G.rows;
-  const y0 = 0.884, y1 = 1.002;
-  const sx = (i: number) => L + (i / (rows.length - 1)) * (W - L - Rr);
-  const sy = (v: number) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
-  const path = `<path fill="none" stroke="${COPPER}" stroke-width="2.3" d="${rows.map((r: any, i: number) =>
-    `${i ? "L" : "M"}${sx(i).toFixed(1)} ${sy(r.rho).toFixed(1)}`).join("")}"/>`;
-  const dots = rows.map((r: any, i: number) =>
-    `<circle class="hv" cx="${sx(i).toFixed(1)}" cy="${sy(r.rho).toFixed(1)}" r="3.4" fill="${COPPER}"` +
-    ` data-t="${r.year} · rank correlation ${r.rho.toFixed(3)} over ${r.n} economies"/>`).join("");
-  const gl = [0.9, 0.95, 1.0].map((v) =>
-    `<line x1="${L}" y1="${sy(v).toFixed(1)}" x2="${W - Rr}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${L - 9}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${v.toFixed(2)}</text>`).join("");
-  const gate = `<line x1="${L}" y1="${sy(G.threshold).toFixed(1)}" x2="${W - Rr}" y2="${sy(G.threshold).toFixed(1)}"
-      stroke="${ALERT}" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <text x="${W - Rr - 6}" y="${(sy(G.threshold) + 15).toFixed(1)}" fill="${ALERT}" font-size="10.5"
-      text-anchor="end" font-family="var(--font-data)">registered threshold ${G.threshold.toFixed(2)}</text>`;
-  const ticks = rows.map((r: any, i: number) => (r.year % 5 === 0)
-    ? `<text x="${sx(i).toFixed(1)}" y="${H - B + 19}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${r.year}</text>` : "").join("");
-  const lo = rows.reduce((a: any, b: any) => (b.rho < a.rho ? b : a));
-  const li = rows.indexOf(lo);
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Rank correlation between this pipeline's ECI and the Harvard Atlas is between 0.95 and 0.99 in every year from 1995 to ${latest}">
-    ${gl}${gate}${path}${dots}${ticks}
-    <line x1="${L}" y1="${H - B}" x2="${W - Rr}" y2="${H - B}" stroke="${GRID}"/>
-    <circle cx="${sx(li).toFixed(1)}" cy="${sy(lo.rho).toFixed(1)}" r="6" fill="none" stroke="${COPPER}" stroke-width="1.4"/>
-    <text x="${sx(li).toFixed(1)}" y="${(sy(lo.rho) + 22).toFixed(1)}" fill="${COPPER}" font-size="10.5"
-      text-anchor="middle" font-family="var(--font-data)">worst year ${lo.rho.toFixed(3)}</text>
-    <g><text x="${W - Rr + 14}" y="${T + 22}" fill="${INK}" font-size="12">Spearman ρ,</text>
-       <text x="${W - Rr + 14}" y="${T + 38}" fill="${INK}" font-size="12">this study vs</text>
-       <text x="${W - Rr + 14}" y="${T + 54}" fill="${INK}" font-size="12">Harvard Atlas</text>
-       <text x="${W - Rr + 14}" y="${T + 76}" fill="${MUTED}" font-size="11">mean ${G.mean.toFixed(3)}</text>
-       <text x="${W - Rr + 14}" y="${T + 92}" fill="${MUTED}" font-size="11">min ${G.min.toFixed(3)}</text>
-       <text x="${W - Rr + 14}" y="${T + 108}" fill="${MUTED}" font-size="11">${G.yearsBelow.length} of ${rows.length} below</text></g>
-    <text x="${((L + W - Rr) / 2).toFixed(1)}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">every economy both pipelines rank, every year</text>
-  </svg>`;
-}
-
-/* ── Figure 2 · three readings of the same country, as percentiles ────────── */
-function fig2() {
-  const W = 720, H = 330, L = 58, Rr = 158, T = 26, B = 52;
-  const rows = AT.rows;
-  const vals = rows.flatMap((r: any) => [r.pct, r.atlasPct, r.published / r.publishedN,
-    r.onAtlasSample / r.onAtlasSampleN]);
-  const y0 = Math.min(...vals) - 0.03, y1 = Math.max(...vals) + 0.03;
-  const sx = (i: number) => L + (i / (rows.length - 1)) * (W - L - Rr);
-  const sy = (v: number) => T + ((v - y0) / (y1 - y0)) * (H - T - B);   // low pct = high up
-  const line = (f: (r: any) => number, col: string, dash = "") =>
-    `<path fill="none" stroke="${col}" stroke-width="2.2" ${dash ? `stroke-dasharray="${dash}"` : ""} d="${rows.map((r: any, i: number) =>
-      `${i ? "L" : "M"}${sx(i).toFixed(1)} ${sy(f(r)).toFixed(1)}`).join("")}"/>`;
-  const gl = [0.4, 0.5, 0.6, 0.7, 0.8].filter((v) => v > y0 && v < y1).map((v) =>
-    `<line x1="${L}" y1="${sy(v).toFixed(1)}" x2="${W - Rr}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.7"/>
-     <text x="${L - 9}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join("");
-  const ticks = rows.map((r: any, i: number) => (r.year % 5 === 0)
-    ? `<text x="${sx(i).toFixed(1)}" y="${H - B + 19}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${r.year}</text>` : "").join("");
-  const li = rows.length - 1;
-  const key = [
-    { k: ["what the page", "publishes"], c: COPPER, v: rows[li].published / rows[li].publishedN, d: "" },
-    { k: ["the same ECI, on", "the Atlas's roster"], c: SILVER, v: rows[li].onAtlasSample / rows[li].onAtlasSampleN, d: "5 4" },
-    { k: ["Harvard Atlas"], c: PEER, v: rows[li].atlasPct, d: "" },
-  ];
-  const legend = key.map((k, i) => {
-    const y = T + 16 + i * 58;
-    return `<line x1="${W - Rr + 10}" y1="${y}" x2="${W - Rr + 30}" y2="${y}"
-       stroke="${k.c}" stroke-width="2.4" ${k.d ? `stroke-dasharray="${k.d}"` : ""}/>` +
-      k.k.map((t, j) => `<text x="${W - Rr + 36}" y="${y + 4 + j * 14}" fill="${INK}" font-size="11">${esc(t)}</text>`).join("") +
-      `<text x="${W - Rr + 10}" y="${y + 20 + (k.k.length - 1) * 14}" fill="${k.c}" font-size="10.5" font-family="var(--font-data)">${latest}: ${(k.v * 100).toFixed(1)}%</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Indonesia sits lower in this pipeline's complexity ranking than in the Harvard Atlas in all thirty years, even on an identical country roster">
-    ${gl}
-    ${line((r: any) => r.published / r.publishedN, COPPER)}
-    ${line((r: any) => r.onAtlasSample / r.onAtlasSampleN, SILVER, "5 4")}
-    ${line((r: any) => r.atlasPct, PEER)}
-    <line x1="${L}" y1="${H - B}" x2="${W - Rr}" y2="${H - B}" stroke="${GRID}"/>
-    ${ticks}${legend}
-    <text x="14" y="${(T + (H - T - B) / 2).toFixed(1)}" fill="${MUTED}" font-size="11.5" text-anchor="middle"
-      transform="rotate(-90 14 ${(T + (H - T - B) / 2).toFixed(1)})">position from the top ↓ worse</text>
-  </svg>`;
-}
-
-/* ── Figure 3 · the neighbourhood: how far apart adjacent ranks really are ── */
-function fig3() {
-  const nb = D.neighbours;
-  const W = 720, rh = 23, T = 34, L = 128, Rr = 118;
-  const H = T + nb.length * rh + 60;
-  const e0 = Math.min(...nb.map((n: any) => n.eci));
-  const e1 = Math.max(...nb.map((n: any) => n.eci));
-  const padE = (e1 - e0) * 0.1;
-  const sx = (v: number) => L + ((v - (e0 - padE)) / ((e1 + padE) - (e0 - padE))) * (W - L - Rr);
-  const body = nb.map((n: any, i: number) => {
-    const y = T + i * rh + rh / 2;
-    const me = n.iso3 === "IDN";
-    const col = me ? COPPER : SILVER;
-    return `${me ? `<rect x="${L - 118}" y="${y - rh / 2 + 1}" width="${W - Rr - L + 214}" height="${rh - 2}" fill="${COPPER}" opacity="0.11" rx="3"/>` : ""}
-      <text x="${L - 96}" y="${y + 4}" fill="${MUTED}" font-size="11" text-anchor="end" font-family="var(--font-data)">#${n.rank}</text>
-      <text x="${L - 14}" y="${y + 4}" fill="${me ? COPPER : INK}" font-size="12" text-anchor="end"${me ? ' font-weight="600"' : ""}>${esc(n.iso3)}</text>
-      <line x1="${L}" y1="${y}" x2="${sx(n.eci).toFixed(1)}" y2="${y}" stroke="${GRID}" stroke-width="1"/>
-      <circle cx="${sx(n.eci).toFixed(1)}" cy="${y}" r="${me ? 5.5 : 3.6}" fill="${col}"/>
-      <text x="${(sx(n.eci) + 11).toFixed(1)}" y="${y + 4}" fill="${col}" font-size="10.5" font-family="var(--font-data)">${n.eci.toFixed(3)}</text>`;
-  }).join("");
-  const yB = T + nb.length * rh + 10;
-  const span = `<line x1="${sx(e1).toFixed(1)}" y1="${yB}" x2="${sx(e0).toFixed(1)}" y2="${yB}" stroke="${ALERT}" stroke-width="1.6"/>
-    <line x1="${sx(e1).toFixed(1)}" y1="${yB - 5}" x2="${sx(e1).toFixed(1)}" y2="${yB + 5}" stroke="${ALERT}" stroke-width="1.6"/>
-    <line x1="${sx(e0).toFixed(1)}" y1="${yB - 5}" x2="${sx(e0).toFixed(1)}" y2="${yB + 5}" stroke="${ALERT}" stroke-width="1.6"/>
-    <text x="${((sx(e0) + sx(e1)) / 2).toFixed(1)}" y="${yB + 22}" fill="${ALERT}" font-size="11" text-anchor="middle" font-family="var(--font-data)">${nb.length} economies · ${D.eciTenPlaces.toFixed(3)} of index</text>
-    <text x="${((sx(e0) + sx(e1)) / 2).toFixed(1)}" y="${yB + 38}" fill="${MUTED}" font-size="10.5" text-anchor="middle">= ${(D.tenPlacesInSd * 100).toFixed(1)}% of one standard deviation</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Eleven economies sit within a tenth of a standard deviation of Indonesia's complexity score in ${latest}">
-    <text x="${L - 96}" y="${T - 12}" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">RANK</text>
-    <text x="${L + 4}" y="${T - 12}" fill="${MUTED}" font-size="10.5">complexity score, ${latest} →</text>
-    ${body}${span}
-  </svg>`;
-}
-
-/* ── Figure 4 · the decade the page describes, against two datasets ───────── */
-function fig4() {
-  const rows = A.peerLadder;
-  const W = 720, H = 326, T = 40, B = 66, L = 62, Rr = 30;
-  const lo = Math.min(-9, ...rows.map((r: any) => Math.min(r.gain, r.atlasGain ?? 0)));
-  const hi = Math.max(23, ...rows.map((r: any) => Math.max(r.gain, r.atlasGain ?? 0)));
-  const sy = (v: number) => H - B - ((v - lo) / (hi - lo)) * (H - T - B);
-  const gw = (W - L - Rr) / rows.length;
-  const zero = sy(0);
-  const bar = (v: number, x: number, col: string) => {
-    const y = Math.min(sy(v), zero), h = Math.max(1.5, Math.abs(sy(v) - zero));
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="21" height="${h.toFixed(1)}" fill="${col}" rx="2"/>
-      <text x="${(x + 10.5).toFixed(1)}" y="${(v >= 0 ? y - 6 : y + h + 13).toFixed(1)}" fill="${col}"
-        font-size="10.5" text-anchor="middle" font-family="var(--font-data)">${signed(v)}</text>`;
-  };
-  const body = rows.map((r: any, i: number) => {
-    const x = L + i * gw + gw / 2;
-    return `${bar(r.gain, x - 23, r.iso3 === "IDN" ? COPPER : SILVER)}
-      ${r.atlasGain === null ? "" : bar(r.atlasGain, x + 2, PEER)}
-      <text x="${x.toFixed(1)}" y="${H - B + 26}" fill="${r.iso3 === "IDN" ? COPPER : INK}" font-size="12.5"
-        text-anchor="middle"${r.iso3 === "IDN" ? ' font-weight="600"' : ""}>${esc(r.iso3)}</text>`;
-  }).join("");
-  const claim = sy(20);
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="No peer economy gained twenty or more complexity places over the decade in either dataset">
-    <line x1="${L - 8}" y1="${claim.toFixed(1)}" x2="${W - Rr}" y2="${claim.toFixed(1)}" stroke="${ALERT}" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <text x="${L - 8}" y="${(claim - 8).toFixed(1)}" fill="${ALERT}" font-size="10.5" font-family="var(--font-data)">+20 — what the case page claimed for Vietnam, the Philippines and India</text>
-    <line x1="${L - 8}" y1="${zero.toFixed(1)}" x2="${W - Rr}" y2="${zero.toFixed(1)}" stroke="${GRID}"/>
-    <text x="${L - 14}" y="${(zero + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">0</text>
-    ${body}
-    <g><rect x="${L}" y="10" width="11" height="11" fill="${SILVER}" rx="2"/>
-      <text x="${L + 18}" y="20" fill="${MUTED}" font-size="11.5">this case's own numbers</text>
-      <rect x="${L + 210}" y="10" width="11" height="11" fill="${PEER}" rx="2"/>
-      <text x="${L + 228}" y="20" fill="${MUTED}" font-size="11.5">Harvard Atlas, HS92</text></g>
-    <text x="${((L + W - Rr) / 2).toFixed(1)}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">complexity places gained, ${decade} → ${latest}</text>
-  </svg>`;
-}
-
-/* ── Figure 5 · money, tonnage and price, indexed to the pre-ban window ───── */
-function fig5() {
-  const W = 720, H = 350, L = 58, Rr = 132, T = 26, B = 52;
-  const s = N.series.filter((r: any) => r.year >= 2010 && r.q > 0);
-  const iv = (r: any) => r.v / (N.vBase);
-  const iq = (r: any) => r.q / (N.qBase);
-  const iu = (r: any) => (r.uv / N.uvBase);
-  const lo = 0.2, hi = 55;
-  const sx = (i: number) => L + (i / (s.length - 1)) * (W - L - Rr);
-  const sy = (v: number) => H - B - ((Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * (H - T - B);
-  const line = (f: any, col: string) =>
-    `<path fill="none" stroke="${col}" stroke-width="2.3" d="${s.map((r: any, i: number) =>
-      `${i ? "L" : "M"}${sx(i).toFixed(1)} ${sy(f(r)).toFixed(1)}`).join("")}"/>`;
-  const dots = (f: any, col: string, lab: string) => s.map((r: any, i: number) =>
-    `<circle class="hv" cx="${sx(i).toFixed(1)}" cy="${sy(f(r)).toFixed(1)}" r="3" fill="${col}"
-      data-t="${r.year} · ${lab} ${f(r).toFixed(2)}×"/>`).join("");
-  const gl = [0.25, 0.5, 1, 2, 5, 10, 20, 50].map((v) =>
-    `<line x1="${L}" y1="${sy(v).toFixed(1)}" x2="${W - Rr}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="${v === 1 ? 1 : 0.55}"/>
-     <text x="${L - 9}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${v}×</text>`).join("");
-  const ticks = s.map((r: any, i: number) => (r.year % 2 === 0)
-    ? `<text x="${sx(i).toFixed(1)}" y="${H - B + 19}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${r.year}</text>` : "").join("");
-  const key = [
-    { k: "tonnes shipped", c: PEER, v: N.tonnes },
-    { k: "dollars earned", c: COPPER, v: N.value },
-    { k: "dollars per tonne", c: SILVER, v: N.unitValue },
-  ];
-  const legend = key.map((k, i) =>
-    `<line x1="${W - Rr + 12}" y1="${T + 20 + i * 36}" x2="${W - Rr + 34}" y2="${T + 20 + i * 36}" stroke="${k.c}" stroke-width="2.4"/>
-     <text x="${W - Rr + 40}" y="${T + 24 + i * 36}" fill="${INK}" font-size="11.5">${esc(k.k)}</text>
-     <text x="${W - Rr + 12}" y="${T + 40 + i * 36}" fill="${k.c}" font-size="11" font-family="var(--font-data)">peak window ${k.v.toFixed(2)}×</text>`).join("");
-  const bi = s.findIndex((r: any) => r.year === N.base[0]);
-  const pi = s.findIndex((r: any) => r.year === N.peak[0]);
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Processed nickel export tonnage grew ${N.tonnes.toFixed(1)} times while value grew ${N.value.toFixed(1)} times and price per tonne fell to ${N.unitValue.toFixed(2)} times">
-    <rect x="${sx(bi).toFixed(1)}" y="${T}" width="${(sx(bi + 2) - sx(bi)).toFixed(1)}" height="${H - T - B}" fill="${SILVER}" opacity="0.07"/>
-    <rect x="${sx(pi).toFixed(1)}" y="${T}" width="${(sx(s.length - 1) - sx(pi)).toFixed(1)}" height="${H - T - B}" fill="${COPPER}" opacity="0.07"/>
-    ${gl}
-    ${line(iq, PEER)}${line(iv, COPPER)}${line(iu, SILVER)}
-    ${dots(iq, PEER, "tonnes")}${dots(iv, COPPER, "dollars")}${dots(iu, SILVER, "dollars per tonne")}
-    <line x1="${L}" y1="${H - B}" x2="${W - Rr}" y2="${H - B}" stroke="${GRID}"/>
-    ${ticks}${legend}
-    <text x="${(sx(bi) + 4).toFixed(1)}" y="${T + 12}" fill="${MUTED}" font-size="9.5" font-family="var(--font-data)">base</text>
-    <text x="${(sx(pi) + 4).toFixed(1)}" y="${T + 12}" fill="${COPPER}" font-size="9.5" font-family="var(--font-data)">peak</text>
-    <text x="${((L + W - Rr) / 2).toFixed(1)}" y="${H - 12}" fill="${MUTED}" font-size="11.5" text-anchor="middle">indexed to the ${N.base[0]}–${N.base[N.base.length - 1]} average · log scale</text>
-  </svg>`;
-}
-
-/* ── Figure 6 · what "processed nickel" is made of, before and after ──────── */
-function fig6() {
-  const W = 720, H = 186, L = 176, Rr = 34, T = 22, bh = 46;
-  const keys = Object.keys(N.composition);
-  const cols = [COPPER, PEER, SILVER, ALERT];
-  const bar = (which: "vBase" | "vPeak", y: number, total: number, label: string, sub: string) => {
-    let x = L;
-    const seg = keys.map((k, i) => {
-      const v = (N.composition as any)[k][which];
-      const w = (v / total) * (W - L - Rr);
-      const s = `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0, w).toFixed(1)}" height="${bh}" fill="${cols[i]}" rx="1.5"/>` +
-        (w > 44 ? `<text x="${(x + w / 2).toFixed(1)}" y="${y + bh / 2 + 4}" fill="#0C0F14" font-size="11"
-           text-anchor="middle" font-weight="600" font-family="var(--font-data)">${(v / total * 100).toFixed(0)}%</text>` : "");
-      x += w;
-      return s;
-    }).join("");
-    return `<text x="${L - 14}" y="${y + bh / 2 - 3}" fill="${INK}" font-size="12.5" text-anchor="end">${esc(label)}</text>
-      <text x="${L - 14}" y="${y + bh / 2 + 13}" fill="${MUTED}" font-size="10.5" text-anchor="end" font-family="var(--font-data)">${esc(sub)}</text>${seg}`;
-  };
-  const legend = keys.map((k, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    return `<rect x="${L - 160 + col * 292}" y="${T + 118 + row * 20}" width="10" height="10" fill="${cols[i]}" rx="2"/>
-      <text x="${L - 145 + col * 292}" y="${T + 127 + row * 20}" fill="${MUTED}" font-size="11">${esc(k)}</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="The processed nickel basket shifts from nickel mattes to ferro-nickel and stainless steel">
-    ${bar("vBase", T, N.compositionBaseTotal, `${N.base[0]}–${N.base[N.base.length - 1]}`, bn(N.compositionBaseTotal) + "/yr")}
-    ${bar("vPeak", T + bh + 14, N.compositionPeakTotal, `${N.peak[0]}–${N.peak[N.peak.length - 1]}`, bn(N.compositionPeakTotal) + "/yr")}
-    ${legend}
-  </svg>`;
-}
-
-/* ── Figure 7 · the imported input basket, on a signed log scale ──────────── */
-function fig7() {
-  const rows = IN.rows;
-  const W = 720, rh = 30, T = 40, L = 210, Rr = 76;
-  const H = T + rows.length * rh + 40;
-  const slog = (g: number) => Math.sign(g) * Math.log10(1 + Math.abs(g));
-  const lo = -0.35, hi = slog(Math.max(...rows.map((r: any) => r.growth))) * 1.03;
-  const sx = (v: number) => L + ((v - lo) / (hi - lo)) * (W - L - Rr);
-  const zero = sx(0);
-  const thrX = sx(slog(IN.threshold));
-  const controls = new Set(["2701", "2521", "2522"]);
-  const body = rows.map((r: any, i: number) => {
-    const y = T + i * rh;
-    const x = slog(r.growth);
-    const isCtl = controls.has(r.code);
-    const col = r.growth < 0 ? "#6B7CA6" : (r.growth >= IN.threshold ? COPPER : SILVER);
-    const w = Math.abs(sx(x) - zero);
-    // keep the read-out clear of the threshold rule instead of sitting on it
-    let lx = Math.max(zero, sx(x)) + 8;
-    if (lx < thrX && lx + 44 > thrX) lx = thrX + 9;
-    return `<text x="${L - 14}" y="${y + 18}" fill="${INK}" font-size="12" text-anchor="end">${esc(r.label)}</text>
-      ${isCtl ? `<text x="${L - 14}" y="${y + 30}" fill="${MUTED}" font-size="9.5" text-anchor="end" font-family="var(--font-data)">entered as a control</text>` : ""}
-      <rect x="${Math.min(zero, sx(x)).toFixed(1)}" y="${y + 7}" width="${w.toFixed(1)}" height="14" fill="${col}" rx="2"/>
-      <text x="${lx.toFixed(1)}" y="${y + 18}" fill="${col}" font-size="11" font-family="var(--font-data)">${r.growth > 0 ? "+" : ""}${(r.growth * 100).toFixed(0)}%</text>`;
-  }).join("");
-  const ticks = [0, 1, 10, 100].map((v) =>
-    `<line x1="${sx(slog(v)).toFixed(1)}" y1="${T - 8}" x2="${sx(slog(v)).toFixed(1)}" y2="${H - 30}" stroke="${GRID}" opacity="0.6"/>
-     <text x="${sx(slog(v)).toFixed(1)}" y="${H - 14}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${v === 0 ? "0" : "+" + v * 100 + "%"}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Imported smelter inputs: coal rose thirteen-fold and chromium ore a hundred-fold, while ferrous scrap fell">
-    ${ticks}
-    <line x1="${thrX.toFixed(1)}" y1="${T - 20}" x2="${thrX.toFixed(1)}" y2="${H - 30}" stroke="${ALERT}" stroke-width="1.4" stroke-dasharray="4 4"/>
-    <text x="${(thrX + 6).toFixed(1)}" y="${T - 24}" fill="${ALERT}" font-size="10.5" font-family="var(--font-data)">registered threshold +${(IN.threshold * 100).toFixed(0)}%</text>
-    ${body}
-  </svg>`;
-}
-
-/* ── Figure 8 · the ledger the headline compresses into one ratio ─────────── */
-function fig8() {
-  const rows = A.ledger;
-  const W = 720, H = 268, L = 30, Rr = 30, T = 42, B = 66;
-  const max = rows[0].v;
-  const sy = (v: number) => H - B - (v / max) * (H - T - B);
-  const gw = (W - L - Rr) / rows.length;
-  const base = H - B;
-  const body = rows.map((r: any, i: number) => {
-    const x = L + i * gw + gw * 0.18;
-    const bw = gw * 0.64;
-    const col = r.sign > 0 ? COPPER : r.sign < 0 ? ALERT : PEER;
-    const h = Math.max(2, (Math.abs(r.v) / max) * (H - T - B));
-    const y = base - h;
-    const words = r.k.split(" ");
-    const l1 = words.slice(0, Math.ceil(words.length / 2)).join(" ");
-    const l2 = words.slice(Math.ceil(words.length / 2)).join(" ");
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" rx="2" opacity="${r.sign === 0 ? 1 : 0.9}"/>
-      <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 9).toFixed(1)}" fill="${col}" font-size="12.5" text-anchor="middle" font-family="var(--font-data)">${r.sign < 0 ? "−" : ""}${bn(Math.abs(r.v))}</text>
-      <text x="${(x + bw / 2).toFixed(1)}" y="${base + 20}" fill="${INK}" font-size="11.5" text-anchor="middle">${esc(l1)}</text>
-      <text x="${(x + bw / 2).toFixed(1)}" y="${base + 34}" fill="${INK}" font-size="11.5" text-anchor="middle">${esc(l2)}</text>`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="The nickel ledger: extra exports minus foregone ore minus imported inputs">
-    <line x1="${L}" y1="${base}" x2="${W - Rr}" y2="${base}" stroke="${GRID}"/>
-    ${body}
-    <text x="${L}" y="20" fill="${MUTED}" font-size="11.5">annual averages, ${N.peak[0]}–${N.peak[N.peak.length - 1]} against ${N.base[0]}–${N.base[N.base.length - 1]}</text>
-  </svg>`;
-}
-
-/* ── Figure 9 · the failed reconciliation, and what it costs complexity ───── */
-function fig9() {
-  const W = 720, H = 336, L = 62, Rr = 40, T = 34;
-  const rows = GP.byYear;
-  const bh = 116, base = T + bh;
-  const max = Math.max(...rows.flatMap((r: any) => [r.baci, r.bps])) * 1.08;
-  const gw = (W - L - Rr) / rows.length;
-  const bar = (v: number, x: number, col: string, lab: string) => {
-    const h = (v / max) * bh;
-    return `<rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="30" height="${h.toFixed(1)}" fill="${col}" rx="2"/>
-      <text x="${(x + 15).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" fill="${col}" font-size="10" text-anchor="middle" font-family="var(--font-data)">${lab}</text>`;
-  };
-  const top = rows.map((r: any, i: number) => {
-    const x = L + i * gw + gw / 2;
-    return `${bar(r.bps, x - 34, PEER, `${(r.bps / 1e9).toFixed(0)}`)}${bar(r.baci, x + 4, COPPER, `${(r.baci / 1e9).toFixed(0)}`)}
-      <text x="${x.toFixed(1)}" y="${base + 18}" fill="${INK}" font-size="12" text-anchor="middle">${r.year}</text>
-      <text x="${x.toFixed(1)}" y="${base + 33}" fill="${ALERT}" font-size="11" text-anchor="middle" font-family="var(--font-data)">${(r.deviation * 100).toFixed(1)}% over</text>`;
-  }).join("");
-  // lower panel: the counterfactual rank ladder, on its own full-width band
-  const T2 = base + 96, rh = 27, LX = 356;
-  const cases = [{ label: "as published", rank: CF.baseRank, shift: 0 }, ...CF.cases];
-  const shifts = cases.map((c: any) => c.shift);
-  const s0 = Math.min(-4, ...shifts), s1 = Math.max(4, ...shifts);
-  const cx = (v: number) => (LX + 76) + ((v - s0) / (s1 - s0)) * 196;
-  const lower = cases.map((c: any, i: number) => {
-    const y = T2 + i * rh;
-    const col = c.shift === 0 ? SILVER : COPPER;
-    return `<text x="${LX}" y="${y + 4}" fill="${c.shift === 0 ? MUTED : INK}" font-size="11.5" text-anchor="end">${esc(c.label)}</text>
-      <line x1="${cx(0).toFixed(1)}" y1="${y}" x2="${cx(c.shift).toFixed(1)}" y2="${y}" stroke="${col}" stroke-width="1.6"/>
-      <circle cx="${cx(c.shift).toFixed(1)}" cy="${y}" r="4" fill="${col}"/>
-      <text x="${(cx(c.shift) + (c.shift < 0 ? -10 : 10)).toFixed(1)}" y="${y + 4}" fill="${col}" font-size="10.5"
-        text-anchor="${c.shift < 0 ? "end" : "start"}" font-family="var(--font-data)">#${c.rank}</text>`;
-  }).join("");
-  const maxShift = Math.max(...shifts.map((s: number) => Math.abs(s)));
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="BACI reports Indonesian exports about a sixth above Indonesia's own figure, and removing the excess moves the complexity rank by at most ${maxShift} places">
-    <text x="${L - 46}" y="${T - 12}" fill="${MUTED}" font-size="11.5">goods exports, US$ billion</text>
-    <g><rect x="${W - Rr - 220}" y="${T - 22}" width="10" height="10" fill="${PEER}" rx="2"/>
-      <text x="${W - Rr - 206}" y="${T - 13}" fill="${MUTED}" font-size="11">BPS, Indonesia's own</text>
-      <rect x="${W - Rr - 84}" y="${T - 22}" width="10" height="10" fill="${COPPER}" rx="2"/>
-      <text x="${W - Rr - 70}" y="${T - 13}" fill="${MUTED}" font-size="11">BACI</text></g>
-    <line x1="${L - 46}" y1="${base}" x2="${W - Rr}" y2="${base}" stroke="${GRID}"/>
-    ${top}
-    <line x1="${L - 46}" y1="${T2 - 52}" x2="${W - Rr}" y2="${T2 - 52}" stroke="${GRID}"/>
-    <text x="${L - 46}" y="${T2 - 32}" fill="${INK}" font-size="12.5">Remove the ${bnUsd(GP.excess)} of ${GP.year} excess, recompute the whole index,</text>
-    <text x="${L - 46}" y="${T2 - 16}" fill="${INK}" font-size="12.5">and Indonesia's rank moves by at most ${maxShift} places:</text>
-    <line x1="${cx(0).toFixed(1)}" y1="${T2 - 10}" x2="${cx(0).toFixed(1)}" y2="${T2 + cases.length * rh - 12}" stroke="${GRID}" stroke-dasharray="3 3"/>
-    ${lower}
-  </svg>`;
-}
-
-/* ── Figure 10 · both halves of the network, and a fixed partner roster ───── */
-function fig10() {
-  const W = 720, H = 322, L = 58, Rr = 168, T = 26, B = 52;
-  const rows = C.rows;
-  const vals = rows.flatMap((r: any) => [r.hhiExpAll, r.hhiImpAll, r.hhiExpPanel, r.hhiImpPanel]);
-  const y0 = 0, y1 = Math.max(...vals) * 1.06;
-  const sx = (i: number) => L + (i / (rows.length - 1)) * (W - L - Rr);
-  const sy = (v: number) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
-  const line = (k: string, col: string, dash = "") =>
-    `<path fill="none" stroke="${col}" stroke-width="${dash ? 1.5 : 2.3}" ${dash ? `stroke-dasharray="${dash}"` : ""} d="${rows.map((r: any, i: number) =>
-      `${i ? "L" : "M"}${sx(i).toFixed(1)} ${sy(r[k]).toFixed(1)}`).join("")}"/>`;
-  const gl = [0, 400, 800, 1200].map((v) =>
-    `<line x1="${L}" y1="${sy(v).toFixed(1)}" x2="${W - Rr}" y2="${sy(v).toFixed(1)}" stroke="${GRID}" opacity="0.65"/>
-     <text x="${L - 9}" y="${(sy(v) + 4).toFixed(1)}" fill="${MUTED}" font-size="10.5" text-anchor="end">${v}</text>`).join("");
-  const ticks = rows.map((r: any, i: number) => (r.year % 5 === 0)
-    ? `<text x="${sx(i).toFixed(1)}" y="${H - B + 19}" fill="${MUTED}" font-size="10.5" text-anchor="middle">${r.year}</text>` : "").join("");
-  const mark = (year: number, k: string, col: string, lab: string, dy: number) => {
-    const i = rows.findIndex((r: any) => r.year === year);
-    return `<circle cx="${sx(i).toFixed(1)}" cy="${sy(rows[i][k]).toFixed(1)}" r="5" fill="none" stroke="${col}" stroke-width="1.5"/>
-      <text x="${sx(i).toFixed(1)}" y="${(sy(rows[i][k]) + dy).toFixed(1)}" fill="${col}" font-size="10.5" text-anchor="middle" font-family="var(--font-data)">${esc(lab)}</text>`;
-  };
-  const key = [
-    { k: "suppliers (imports)", c: PEER, d: "" },
-    { k: "customers (exports)", c: COPPER, d: "" },
-    { k: "dashed: the same,", c: MUTED, d: "4 3" },
-  ];
-  const legend = key.map((k, i) =>
-    `<line x1="${W - Rr + 10}" y1="${T + 20 + i * 32}" x2="${W - Rr + 30}" y2="${T + 20 + i * 32}"
-       stroke="${k.c}" stroke-width="2.2" ${k.d ? `stroke-dasharray="${k.d}"` : ""}/>
-     <text x="${W - Rr + 36}" y="${T + 24 + i * 32}" fill="${INK}" font-size="11">${esc(k.k)}</text>` +
-    (i === 2 ? `<text x="${W - Rr + 36}" y="${T + 38 + i * 32}" fill="${MUTED}" font-size="10.5">on a frozen roster</text>` : "")).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Export and import partner concentration are both U-shaped; a fixed partner roster reproduces the same curve">
-    ${gl}
-    ${line("hhiExpPanel", COPPER, "4 3")}${line("hhiImpPanel", PEER, "4 3")}
-    ${line("hhiImpAll", PEER)}${line("hhiExpAll", COPPER)}
-    <line x1="${L}" y1="${H - B}" x2="${W - Rr}" y2="${H - B}" stroke="${GRID}"/>
-    ${ticks}${legend}
-    ${mark(C.exp.troughYear, "hhiExpAll", COPPER, String(C.exp.troughYear), 18)}
-    ${mark(C.imp.troughYear, "hhiImpAll", PEER, String(C.imp.troughYear), 18)}
-    <text x="14" y="${(T + (H - T - B) / 2).toFixed(1)}" fill="${MUTED}" font-size="11.5" text-anchor="middle"
-      transform="rotate(-90 14 ${(T + (H - T - B) / 2).toFixed(1)})">Herfindahl index over partner shares</text>
-  </svg>`;
-}
-
-const F1 = fig1(), F2 = fig2(), F3 = fig3(), F4 = fig4(), F5 = fig5();
-const F6 = fig6(), F7 = fig7(), F8 = fig8(), F9 = fig9(), F10 = fig10();
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-// Only the terms this article actually uses, scanned from its own source at build
-// time so no per-article list has to be kept in step by hand. The frontmatter is
-// excluded: variable names are not prose, and scanning them defined 'F1' and
-// 'median' on pages where no reader ever meets those words.
-const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
-// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
-// before concatenation. Used by the view switcher at the foot of the page.
+const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const MT = read("src/data/revamp/meta.json", { window: {}, amendments: [] });
+const BK = read("src/data/revamp/basket.json", {}), FU = read("src/data/revamp/fuel.json", {}), FD = read("src/data/revamp/food.json", {});
+const PM = read("src/data/revamp/palm.json", {}), NK = read("src/data/revamp/nickel.json", {}), GD = read("src/data/revamp/goods.json", {});
+const NX = read("src/data/revamp/next.json", {}), CK = read("src/data/revamp/checks.json", {}), SR = read("src/data/revamp/sources.json", []);
+const CM = read("src/data/revamp/claims.json", { available: false });
+const HS = read("src/data/revamp/history.json", { eras: [] });
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
+  + `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
+const ym = (s) => (s ? said(String(s).slice(0, 7)) : "");
+const p1 = (v) => pct(v, 1), bn = (usd, d = 1) => `US$${f(usd / 1e9, d)} billion`;
+const kt = (t) => `${int(t / 1e3)} thousand tonnes`;
+const yrs = (a) => (a.length === 1 ? String(a[0]) : a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : join(a.map(String)));
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const QUESTION = MT.question, TITLE = `${QUESTION} The technical article`;
+const BUILT = builtISO(), W = MT.window ?? {};
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${W.from} to ${ym(W.to)}`;
+const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
+const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS).";
+
+const A1 = BK.tr1a ?? {}, B1 = BK.tr1b ?? {}, C1 = BK.tr1c ?? {}, M1 = BK.trm1 ?? {};
+const N4a = NK.tr4a ?? {}, N4b = NK.tr4b ?? {}, N4c = NK.tr4c ?? {}, N7a = NK.tr7a ?? {}, N7b = NK.tr7b ?? {};
+const F2a = FU.tr2a ?? {}, F2b = FU.tr2b ?? {}, F2c = FU.tr2c ?? {}, P3 = PM.tr3a ?? {}, G5 = GD.tr5a ?? {}, T8a = NX.tr8a ?? {}, T8b = NX.tr8b ?? {};
+const RY = N4b.years ?? [], BY = Object.keys(N4c.share ?? {}).map(Number).sort((a, b) => a - b);
+const SHORT_YEARS = RY.filter((y) => N4b.R[y] < CL.MARKS.r_ladder);
+const COUNTED = (F2a.years ?? []).filter((r) => r.counts).map((r) => r.year), NOT_COUNTED = (F2a.years ?? []).filter((r) => !r.counts).map((r) => r.year);
+const DM = F2c.diesel?.months ?? [];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DIESEL_MONTHS = DM.length ? `${MONTHS[DM[0][1] - 1]} to ${MONTHS[DM[DM.length - 1][1] - 1]} ${DM[0][0]}` : "";
+const GAPS = Object.values(G5.gaps ?? {});
+const RICE = FD.trm4?.rice_tonnes ?? {};
+const M3 = GD.trm3 ?? {};
+// each check's result in full, from its record
+const RESULT = {
+  "TR-1a": A1.status && `${cap(CL.say1a(A1))} Finished goods alone: ${p1(A1.finished["2000_2002"])} and ${p1(A1.finished["2022_2024"])}. In tonnes, processed and finished goods were ${p1(A1.tonnes.before)} and ${p1(A1.tonnes.after)}. On the newer fifth revision of the categories, read on HS 2012 codes, the share was ${p1(A1.bec5.before)} in 2012–2014 and ${p1(A1.bec5.after)} in 2022–2024.`,
+  "TR-1b": B1.n_agree != null && `${CL.say1b(B1, C1)} The pairs that differ by more are ${join(B1.differing.map((d) => `${d.id.replace("exports ", "")} (${f(d.diff, 1)} points)`))}; all are export shares. This check decides whether BACI may draw Indonesia's structure on the page: it may, as shares.`,
+  "TR-1c": C1.status && `${CL.say1c(C1)} Singapore's gap alone is ${p1(C1.singapore_share)} of the difference.`,
+  "TR-M1": M1.exports && `${CL.sayM1(M1, yrs)} BPS's destination table leaves China blank for 2000 and 2001, and its first three years of imports by origin come from its annual books.`,
+  "TR-4a": N4a.share != null && `${cap(CL.say4a(N4a))} Export value rose from ${bn(N4a.V_before)} to ${bn(N4a.V_after)} a year; nickel in mine output from ${kt(N4a.Q_before)} to ${kt(N4a.Q_after)} a year. The share is the logarithm of the second ratio over the logarithm of the first: ${f(N4a.share, 3)}. The part that follows the world nickel price, by the same sum, is ${f(N4a.price_part, 3)}.`,
+  "TR-4b": N4b.R && `${cap(CL.say4b(N4b, RY, SHORT_YEARS))} Without coal among the inputs the ratios are ${join(RY.map((y) => `${f(N4b.R_without_coal[y], 2)} (${y})`))}. The ore price is ${f(N4b.p, 2)} constant 2010 dollars a tonne.`,
+  "TR-4c": N4c.share && `${cap(CL.say4c(N4c, BY))} By year: ${join(BY.map((y) => `${p1(100 * N4c.share[y])} (${y})`))}. With matte: ${join(BY.map((y) => `${p1(100 * N4c.with_matte[y])} (${y})`))}.`,
+  "TR-7b": N7b.rise != null && `${CL.say7b(N7b)} The rise is ${int(N7b.rise)}, and the 2025 number is ${f(N7b.ratio, 2)} times the 2014 number.`,
+  "TR-7a": N7a.status && `Not run: fewer than ${CL.MARKS.quarters_needed} complete quarters. A quarter is complete when Bank Indonesia's table has the payment and BPS has all three months of each export series in it and in the quarter four earlier; BPS's monthly records start in January 2023, which leaves ${N7a.n_quarters}. Without the check, nothing links profits paid abroad to nickel.`,
+  "TR-3a": P3.D != null && `${cap(CL.say3a(P3))} Indonesia's change is ${f(P3.delta_idn, 1)} points and Malaysia's ${f(P3.delta_mys, 1)}. Counted in value in place of weight, the difference is ${f(P3.values.D, 1)} points and the outcome is the same.`,
+  "TR-3b": "Waiting: scored once, on GAPKI's 2026 figures, in early 2027. No data collection is scheduled.",
+  "TR-2b": F2b.n_price != null && `${cap(CL.say2b(F2b))}. Crude oil alone: prices led in ${F2b.apart.crude.n_price} of ${F2b.apart.crude.n_years} years; oil products alone: ${F2b.apart.products.n_price} of ${F2b.apart.products.n_years}.`,
+  "TR-2a": F2a.n != null && `${cap(CL.say2a(F2a, COUNTED, NOT_COUNTED))} With the US Department of Agriculture's consumption series in place of ESDM's figures, ${word(F2a.usda.n)} of the years count and the outcome is the same.`,
+  "TR-2c": F2c.diesel && `Diesel: ${CL.say2c(F2c.diesel, DIESEL_MONTHS, "diesel", kt)} Rice: ${CL.say2c(F2c.rice, "January to December 2025", "rice", kt)} Corn: not run, because the statement that feed corn was not imported in 2025 was not found in a source that could be saved and cited. The lines were listed from the tariff book's descriptions before any value was read: ${join(F2c.lines.diesel.map((l) => `${l.code} (${l.description.toLowerCase()})`))} for diesel, and ${join(F2c.lines.rice.map((l) => l.code))} for consumption rice.`,
+  "TR-M2": FU.trm2 && `Reported side by side on the main page: BPS's oil and gas imports, ESDM's diesel import volumes, ESDM's yearly statements of foreign exchange saved (its method is not published), and the Bank Indonesia working paper, which gives its authors' views.`,
+  "TR-6a": "Not run: a production figure it needs was not found in a saved Kementan or BPS publication. Kementan's ratios are quoted as published, and no ratio of our own is given.",
+  "TR-M4": RICE[2024] && `Rice imports were ${f(RICE[2023] / 1e6, 2)} million tonnes in 2023, ${f(RICE[2024] / 1e6, 2)} million in 2024 and ${f(RICE[2025] / 1e6, 2)} million in 2025. Years before 2019 could not be read from the annual books.`,
+  "TR-5a": GAPS.length && `Not run: our figures do not reproduce the World Bank's. The check required our manufactures share to be within ${CL.MARKS.wdi_gate} points of the World Bank's in every year; it was ${f(Math.min(...GAPS.map(Math.abs)), 1)} to ${f(Math.max(...GAPS.map(Math.abs)), 1)} points lower in every year. No result is given.`,
+  "TR-5b": "Not run: no written permission from the United Nations to republish its country-by-country records.",
+  "TR-M3": M3["exports: clothing (61, 62)"] && `Clothing exports averaged ${bn(M3["exports: clothing (61, 62)"].before, 2)} a year in 2017–2019 and ${bn(M3["exports: clothing (61, 62)"].after, 2)} in 2022–2024; recorded clothing imports averaged ${bn(M3["imports: clothing (61, 62)"].after, 2)} a year in 2022–2024. Imports for 2017 could not be read from the annual books.`,
+  "TR-8a": T8a.n != null && `${cap(CL.say8a(T8a))}, of ${T8a.products.length} new products in all. The middle complexity score of all products in 2024 is ${f(T8a.median_pci, 2)}.`,
+  "TR-8b": T8b.status && `${CL.say8b(T8b)} For the 100 nearest products the two figures are ${p1(T8b.top100.overlap_years)} and ${p1(T8b.top100.overlap_classifications)}.`,
+};
+const CIDS = Object.keys(CK);
+const NSCORED = CIDS.filter((id) => CL.pill(CK[id].status).kind === "scored").length, NNOT = CIDS.filter((id) => CL.pill(CK[id].status).kind === "notrun").length;
+const NMEAS = CIDS.filter((id) => CL.pill(CK[id].status).kind === "measured").length;
+const STANDFIRST = `${Word(CIDS.length)} checks and measurements on Indonesia's trade were fixed on 28 October 2026, before any was computed: ${word(NSCORED)} were scored, ${word(NNOT)} were not run by their own rules, one waits for 2026 figures and ${word(NMEAS)} are measurements. ${CL.paid(N4b, N7b, N7a).yn}`;
+const GL_WHAT = "The method behind the trade study: for each check, its rule as written beforehand, the records it reads, its outcome and what could make that outcome mislead.";
+const GL_WHY = "A reader who wants to test a result, or reuse one, needs the exact rule and the exact record. A check that was not run is listed with the reason, and nothing is said in its place.";
+const GL_USE = "Every rule and outcome, the dated changes to the plan, the rule for setting claims beside the records, and the sources with their licences.";
+const checksTable = table("Every check and measurement, with its outcome", ["Id", "Question", "Outcome"], CIDS.map((id) => [id, CK[id].what, CL.pill(CK[id].status).kind === "scored" ? CK[id].status.replace(/ \(spec\)/g, "") : CL.reason(id, CK[id].status) || CK[id].status]));
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ...Object.values(RESULT).filter(Boolean), ...Object.values(LIMITS).flat(), ...Object.values(AMEND), ...CIDS.map((id) => CK[id].rule)];
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 ---
 <html lang="en" data-case="trade" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
-         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
-         openstudy app serves the icon at the host root, so an absolute path reaches it
-         from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
-         WhatsApp: there was nothing to render. Each case already ships a screenshot named
-         for its slug, so the card shows the instrument itself. Absolute URL and a raster
-         file, because a chat app will not rasterise SVG. -->
+    <script is:inline>document.documentElement.classList.add("js");</script>
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="A replication and stress test of Indonesia's economic complexity trajectory and the nickel downstreaming paradox, on CEPII BACI 1995-2024, against the Harvard Atlas of Economic Complexity." />
-    <meta name="twitter:description" content="A replication and stress test of Indonesia's economic complexity trajectory and the nickel downstreaming paradox, on CEPII BACI 1995-2024, against the Harvard Atlas of Economic Complexity." />
+    <meta property="og:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
-    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:image:width" content="720" />
-    <meta property="og:image:height" content="404" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Can a Complexity Rank Carry Indonesia's Nickel Argument?" />
-    <title>Can a Complexity Rank Carry Indonesia's Nickel Argument?</title>
-    <meta name="description" content="A replication and stress test of Indonesia's economic complexity trajectory and the nickel downstreaming paradox, on CEPII BACI 1995-2024, against the Harvard Atlas of Economic Complexity." />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <meta property="og:title" content={TITLE} />
+    <meta name="description" content={STANDFIRST} />
+    <title>{TITLE}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
-    <header class="bar">
+    <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · BACI {A.release} · DATA THROUGH <span class="nb">{A.vintage}</span></span>
+      <span class="stamp">INDONESIA · TRADE</span>
+      <span class="stamp dim">TECHNICAL ARTICLE<span class="hash"> · DATA TO {ym(W.to).toUpperCase()}</span></span>
     </header>
 
     <main id="content">
-    <article>
-      <div class="masthead">
-        <span class="eyebrow">METHODS &amp; VALIDATION · INDONESIA IN THE GLOBAL TRADE NETWORK</span>
-        <h1>Can a complexity rank carry Indonesia's nickel argument?</h1>
-        <p class="standfirst">We tested this case's two main claims: that Indonesia's economic
-        complexity rank barely moved in a decade, and that its processed-nickel exports multiplied.
-        Rebuilt from raw trade data, the ranking orders the world's economies almost exactly as
-        <a href="#ref-atlas">Harvard's Growth Lab</a> does. But Indonesia's rank moves an average of
-        {sig(R.meanAbsYoY, 1)} places a year, more than the {Math.abs(R.decadeChange)} places it moved
-        over the whole decade, so that change tells us nothing. Processed-nickel exports grew
-        {sig(N.value, 1)} times in dollars but {sig(N.tonnes, 1)} times in tonnes, because the average
-        price per tonne fell {pct(1 - N.unitValue, 0)}.</p>
+      <section class="hero">
+        <p class="eyebrow">Technical article · Indonesia, trade and hilirisasi</p>
+        <h1>{TITLE}</h1>
+        <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
-          <div><dt>What this is</dt><dd>A check of this case's dashboard, using world trade data from
-            {A.firstYear} to {A.vintage}, goods only. It rebuilds the complexity ranking, which scores
-            countries by how varied and sophisticated their exports are, and compares it with
-            Harvard's.</dd></div>
-          <div><dt>Why it matters</dt><dd>Indonesian industrial-policy documents cite economic
-            complexity to argue for processing raw materials at home. This shows its rank is too unstable to
-            support that argument, and that {pct(IN.shareOfGain, 1)} of the nickel export gain goes on imported
-            inputs like coal.</dd></div>
-          <div><dt>What you can use</dt><dd>Two checks for any claim built on this index: read a
-            country's rank as a band, not an exact place, and look at tonnes as well as dollars. The
-            <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows what Indonesia could make
-            next.</dd></div>
+          <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          <div><dt>Why it matters</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can use</dt><dd>{GL_USE} The story is on the <a href={`${CASE_BASE}/`}>main page</a>.</dd></div>
         </dl>
-        <div class="byline">
-          <span>openstudy.id</span><span>BACI release {A.release}</span>
-          <span>{A.nYears} years · goods only</span>
-        </div>
-      </div>
-
-      <details class="glossary" id="glossary">
-        <summary>
-          <span>Plain-language glossary</span>
-          <span class="gcount">{__glossary.length} terms this article uses</span>
-        </summary>
-        <p class="glossary-lede">
-          Written for someone who knows the subject and not this vocabulary. The instrument
-          and measurement terms come first, because those are the ones a specialist in the
-          subject has no reason to know; the statistics follow.
-        </p>
-        <dl>
-          {__glossary.map((g) => (
-            <div>
-              <dt>{g.term}</dt>
-              <dd>{g.plain}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-
-      <section class="abstract">
-        <h2>Abstract</h2>
-        <p><b>Question.</b> The case makes two quantitative claims: that Indonesia's economic
-        complexity rank barely moved over a decade while its neighbours climbed, and that
-        processed-nickel exports grew roughly fifteen-fold. We ask whether either statement is
-        supported by the data the case itself publishes.</p>
-        <p><b>Method.</b> CEPII BACI {A.release} (HS92, {A.firstYear}–{A.vintage}), Balassa revealed
-        comparative advantage at HS4, ECI by the eigenvector method, benchmarked against the
-        Growth Lab's published HS92 complexity rankings. The nickel chain is re-derived in tonnes as
-        well as dollars; partner concentration is recomputed on a partner roster frozen for
-        thirty years; and the failed export-reconciliation check is propagated through to the
-        complexity result rather than argued away.</p>
-        <p><b>Findings.</b> The pre-registered rank-correlation check — written into the repository
-        and never computed — <b>passes</b>: our country ordering agrees with the Atlas at Spearman
-        ρ between {sig(G.min, 3)} and {sig(G.max, 3)} (mean {sig(G.mean, 3)}) in
-        all {G.rows.length} years, against a registered floor of {sig(G.threshold, 2)}. But the number
-        the page publishes is a <i>rank</i>, and in Indonesia's neighbourhood the index is so densely
-        packed that <b>{D.neighbours.length} economies sit inside {sig(D.eciTenPlaces, 3)} of the index —
-        {pct(D.tenPlacesInSd, 1)} of one standard deviation</b>. The decade change the page reports
-        ({signed(R.decadeChange)} places) is {pct(D.decadeMoveInSd, 1)} of a standard deviation, against a
-        year-to-year swing of up to {R.maxAbsYoY} places. The dashboard used to claim that Vietnam,
-        the Philippines and India "each climbed twenty or more places over the same decade"; that was
-        <b>false on the case's own data</b> — the largest is {A.peerClaim.maxGain} — and false on the Atlas's
-        too ({A.peerClaim.maxAtlasGain}), and it has since been corrected. On nickel: exports grew <b>{sig(N.value)}× in dollars but
-        {sig(N.tonnes)}× in tonnes</b>, because the average dollar-per-tonne <b>fell
-        {pct(1 - N.unitValue, 0)}</b>, from US${Math.round(N.uvBase).toLocaleString()} to
-        US${Math.round(N.uvPeak).toLocaleString()} a tonne. Two checks we expected to break held:
-        the diversification of Indonesia's customer base survives a partner roster frozen for
-        thirty years intact ({pct(C.survivingShare, 0)} of the measured fall), and the failed export reconciliation
-        ({pct(GP.deviation, 1)} above Indonesia's own figure) moves the complexity rank by at most
-        {Math.max(...CF.cases.map((c: any) => Math.abs(c.shift)))} places under any assumption we could construct.</p>
-        <p><b>Conclusion.</b> The case's structure is sound and its instrument replicates. Its
-        headline is a rank, and a rank is the one statistic this instrument cannot resolve. The
-        finding worth publishing is not where Indonesia sits but what its downstreaming actually
-        bought: {sig(N.tonnes)} times the tonnage for {sig(N.value)} times the money.</p>
       </section>
 
-      <nav class="toc">
-        <a href="#s1">1 · The claim under test</a><a href="#s2">2 · Prior art</a>
-        <a href="#s3">3 · Data and method</a><a href="#s4">4 · The gate that was never run</a>
-        <a href="#s5">5 · A rank is not a measurement</a><a href="#s6">6 · The peers did not climb</a>
-        <a href="#s7">7 · Tonnes, not dollars</a><a href="#s8">8 · What the gain was bought with</a>
-        <a href="#s9">9 · The reconciliation that fails harmlessly</a>
-        <a href="#s10">10 · Both halves are U-shaped</a>
-        <a href="#s11">11 · What follows for decisions</a><a href="#s12">12 · What remains open</a>
-        <a href="#refs">References</a>
-      </nav>
+      <article class="col">
+        <h2 id="plan">1. The questions, fixed before they were answered</h2>
+        <p>The study asks eight questions: what Indonesia sells and buys and with whom; coal, oil and gas; palm oil; metals; finished goods; food; whether hilirisasi, processing at home before export, paid off; and what the country could make next.
+          For each, the plan of 28 October 2026 wrote down a check: the records to read, the sum to make, the outcomes it can have and the words the page may use for each outcome. A check's method, window and marks may not change after its result is seen.
+          A change made before a result is seen is listed, with its date and reason, in part {GROUPS.length + 4}.</p>
+        <p>Some things were already visible when the plan was written, such as China's share of trade. Those are reported as measurements, with no pass mark, and never in a check's words.</p>
 
-      <section id="s1">
-        <h2><span class="num">1</span> The claim under test</h2>
-        <p>Economic complexity is the most policy-active idea in development economics of the last
-        twenty years. It is quoted in Indonesian industrial-policy documents, it underwrites the
-        argument for <i>hilirisasi</i> — downstreaming — and it arrives as a single, memorable
-        number: a country's position in a global ranking. The case page this article reviews leads
-        with exactly that number, and pairs it with the nickel story:
-        <b>#{R.now} in {latest}, against #{R.decadeAgo} a decade earlier; fifteen times the
-        processed-nickel exports; a rank that barely moved.</b></p>
-        <p>That sentence contains three separable assertions — a level, a change, and a comparison —
-        plus an implicit fourth, that the fifteen-fold figure measures what a reader will assume it
-        measures. We test each against the case's own published data, against an independently
-        published benchmark, and against the physical quantities the trade file also records and
-        the case did not read at first.</p>
-        <p class="pull">A pipeline can be correct and its headline still be unsupported. Those are
-        different claims and they need different evidence.</p>
-      </section>
-
-      <section id="s2">
-        <h2><span class="num">2</span> Prior art, and the benchmark we replicate</h2>
-        <p><a href="#ref-hh">Hidalgo &amp; Hausmann (2009)</a> defined the Economic Complexity Index
-        as the second eigenvector of a country-similarity matrix built from a binary
-        country-by-product matrix of revealed comparative advantage, following
-        <a href="#ref-balassa">Balassa (1965)</a>. <a href="#ref-hkbh">Hidalgo, Klinger, Barabási
-        &amp; Hausmann (2007)</a> supplied the product space and the proximity measure the case uses
-        for its map.</p>
-        <p><a href="#ref-mealy">Mealy, Farmer &amp; Teytelboym (2019)</a> proved what the index
-        actually is: ECI is equivalent to a <i>spectral clustering</i> of the country-product
-        network — a dimensionality reduction that partitions economies into two groups by what they
-        export. That result matters here, because a clustering coordinate is designed to separate
-        the ends of a distribution, not to order the middle. Indonesia is in the middle.</p>
-        <p>Our benchmark is the <a href="#ref-atlas">Growth Lab's published complexity rankings</a>,
-        which ship an HS92-based ECI and rank for every country and year — the same product
-        classification the case uses. That makes a direct, like-for-like replication possible, and
-        it is the comparison the case's own repository specified.</p>
-      </section>
-
-      <section id="s3">
-        <h2><span class="num">3</span> Data and method</h2>
-        <p><b>Flows.</b> CEPII BACI release {A.release}, HS92, {A.firstYear}–{A.vintage}, a
-        mirror-reconciled reconstruction of UN Comtrade in which each bilateral flow is a
-        reliability-weighted average of what the exporter and the importer declared
-        (<a href="#ref-baci">Gaulier &amp; Zignago 2010</a>). Values are FOB in both directions;
-        quantities are metric tonnes. Goods only — BACI carries no services.</p>
-        <p><b>Sample and index.</b> The case's own rule: economies with population ≥ 1 million and
-        total trade ≥ US$1 billion. Balassa RCA at HS4, M<sub>cp</sub> = 1 where RCA ≥ 1, then the
-        second eigenvector of the row- and column-normalised co-occurrence matrix, standardised and
-        signed so that diversified economies score high.</p>
-        <p><b>Independent re-implementation.</b> Everything in sections 4–6 is computed from a
-        separate implementation written for this review, not from the case's pipeline. It lands
-        within a mean of {sig(A.reproduction.meanAbsRankDiff, 1)} places of the case's published rank
-        across all {A.nYears} years. That agreement is what licenses the disagreements that follow.</p>
-        <p class="caveat"><b>Registered in advance, and what happened to it.</b> The repository fixed
-        four thresholds before any result was read. The rank-correlation floor of
-        {sig(G.threshold, 2)} against the Atlas was set in advance but <b>never computed</b> before
-        this article. The acceptance window for Indonesia's own rank,
-        #{R.gateWindow[0]}–#{R.gateWindow[1]}, was checked on {R.validationYear} (#{R.validationRank},
-        inside) and not on {latest} (#{R.now}, <b>outside</b>). We run the first here and report the
-        second. The export-reconciliation and nickel-import checks the case does publish are
-        re-derived unchanged in sections 8 and 9.</p>
-      </section>
-
-      <section id="s4">
-        <h2><span class="num">4</span> Finding one — the gate that was written and never run, run</h2>
-        <p>The case registered a rank-correlation floor in advance: our complexity ordering
-        must agree with the Harvard Atlas at Spearman ρ ≥ {sig(G.threshold, 2)} in every overlapping
-        year. Nothing in the original build evaluated it. Because the Growth Lab publishes an HS92 ECI for every
-        country and year, evaluating it is cheap, so we did.</p>
-        <figure>
-          <Fragment set:html={F1} />
-          <figcaption><b>Figure 1.</b> Spearman rank correlation between this study's ECI and the
-          Growth Lab's published HS92 ECI, over every economy both rank, in each year
-          {A.firstYear}–{A.vintage}. Hover any point.</figcaption>
-        </figure>
-        <p>It passes, and not narrowly. The correlation runs from {sig(G.min, 3)} to {sig(G.max, 3)},
-        mean {sig(G.mean, 3)}, and clears the registered floor in <b>{G.rows.length} of
-        {G.rows.length} years</b>. Two independently built pipelines, on the same classification but
-        different code, different sample rules and a different implementation of the eigenvector
-        step, order the world's economies the same way.</p>
-        <p>This is the strongest evidence available that the case's complexity machinery is correct,
-        and it should be said plainly before anything else. It is also the reason the next section
-        is a problem rather than a bug report.</p>
-      </section>
-
-      <section id="s5">
-        <h2><span class="num">5</span> Finding two — the ordering replicates; the rank does not</h2>
-        <p>If two pipelines agree at ρ = {sig(G.mean, 3)}, how far apart can they put one country? On
-        Indonesia, a long way. The case publishes #{AT.latest.published} of
-        {AT.latest.publishedN} for {latest}; the Atlas publishes #{AT.latest.atlas} of
-        {AT.latest.atlasN}. The obvious suspect is the sample: a bigger roster shifts every rank.
-        So we removed it — re-ranking our own ECI over <i>only</i> the economies the Atlas itself
-        ranks.</p>
-        <figure>
-          <Fragment set:html={F2} />
-          <figcaption><b>Figure 2.</b> Indonesia's position expressed as a percentage from the top,
-          so samples of different sizes are comparable. The dashed line is our ECI re-ranked over the
-          Atlas's own country roster — the sample difference removed.</figcaption>
-        </figure>
-        <p>The sample is not the explanation. On an identical roster we still place Indonesia a mean
-        of <b>{sig(AT.meanGapOnSameSample, 1)} places</b> below the Atlas, and we place it lower in
-        <b>{AT.yearsWorseThanAtlas} of {AT.rows.length} years</b> — never once higher. A one-directional
-        offset of that size, from pipelines that agree at ρ = {sig(G.mean, 3)}, is the signature of a
-        statistic that is well determined in aggregate and poorly determined for any individual
-        country in the crowded middle.</p>
-        <p>The reason is visible once you stop looking at ranks and look at the scores they are made
-        from.</p>
-        <figure>
-          <Fragment set:html={F3} />
-          <figcaption><b>Figure 3.</b> Indonesia's immediate neighbourhood in the {latest} complexity
-          distribution. The index is standardised to a standard deviation of {sig(D.sd, 1)}; the
-          {D.neighbours.length} economies shown span {sig(D.eciTenPlaces, 3)} of it.</figcaption>
-        </figure>
-        <p>{D.neighbours.length} economies — {D.neighbours.slice(0, 4).map((n: any) => n.iso3).join(", ")} and
-        Indonesia among them — occupy <b>{sig(D.eciTenPlaces, 3)} of an index whose standard deviation
-        is {sig(D.sd, 1)}</b>. Ten places of rank cost {pct(D.tenPlacesInSd, 1)} of a standard deviation.
-        Qatar sits one place above Indonesia and Russia one place below; nobody would claim those
-        three economies have measurably different productive capabilities, and the index does not
-        claim it either.</p>
-        <p class="pull">The decade change the page reports — {signed(R.decadeChange)} places — is
-        {pct(D.decadeMoveInSd, 1)} of one standard deviation of the underlying index. It is not a small
-        movement. It is not a movement.</p>
-        <p>The case's own series says the same thing louder. Indonesia's published rank moves a mean
-        of <b>{sig(R.meanAbsYoY, 1)} places every year</b> with a standard deviation of
-        {sig(R.sdYoY, 1)}, and the largest single-year jump in the sample is <b>{R.maxAbsYoY} places</b>
-        ({R.biggestSwingYears[0]}→{R.biggestSwingYears[1]}). Between {AT.rows[AT.rows.length - 2].year} and
-        {latest} alone it moved from #{AT.rows[AT.rows.length - 2].published} to #{R.now}. Against that
-        noise, a {Math.abs(R.decadeChange)}-place decade difference carries no information whatever.</p>
-        <p class="caveat"><b>The original benchmark was misdated.</b> The case validated
-        against "the Atlas, #{AT.configBenchmark[0]} of {AT.configBenchmark[1]}" for
-        {R.validationYear} and reported agreement "within three places". On the Atlas's own HS92
-        series, #{AT.configBenchmark[0]} is the {latest} figure; the {R.validationYear} figure is
-        <b>#{AT.y2023.atlas} of {AT.y2023.atlasN}</b>. Re-ranked on the Atlas's roster for
-        {R.validationYear} we get #{AT.y2023.onAtlasSample}, which is
-        {Math.abs(AT.y2023.onAtlasSample - AT.y2023.atlas)} places from the Atlas, not three. The
-        agreement claim compares one year to another and two sample sizes to each other; on our
-        numbers the pipeline is closer to the Atlas in {latest}
-        ({Math.abs(AT.latest.onAtlasSample - AT.latest.atlas)} places) than in the year the case
-        chose to validate on. That comparison has since been withdrawn from the dashboard.</p>
-      </section>
-
-      <section id="s6">
-        <h2><span class="num">6</span> Finding three — the comparison the page drew was not in the data</h2>
-        <p>The complexity chapter does not only report Indonesia's rank; it contrasts it with the
-        neighbours. It used to state that "Vietnam, the Philippines, and India each climbed twenty or
-        more places over the same decade." That was a specific, checkable claim, and it was the one
-        claim here that the case's own data contradicted outright. The dashboard has since been
-        corrected and now gives each neighbour's measured gain.</p>
-        <figure>
-          <Fragment set:html={F4} />
-          <figcaption><b>Figure 4.</b> Complexity places gained between {decade} and {latest}, from the
-          case's own published trajectory and from the Growth Lab's HS92 rankings. The dashed line is
-          the threshold the page's sentence asserted.</figcaption>
-        </figure>
+        <h2 id="records">2. The records</h2>
         <ul class="facts">
-          {named.map((p: any) => (
-            <li><b>{p.iso3}</b> — the case's own numbers: #{p.from} → #{p.to}, {signed(p.gain)} places.
-            The Atlas: #{p.atlasFrom} → #{p.atlasTo}, {signed(p.atlasGain)}.</li>
-          ))}
+          <li><b>BPS, Statistics Indonesia,</b> gives every dollar amount and every partner figure. Exports are valued at the port of loading (FOB), imports on arrival (CIF). Monthly records by 8-digit HS code come from BPS's WebAPI and start in January 2023; a year is the sum of its twelve months and counts only when all twelve are there. Earlier years come from BPS's annual foreign-trade books, each table used only where it adds up to its own printed total.</li>
+          <li><b>CEPII's BACI,</b> release 202601, reconciles what every country reports. It is used for shares and for the world product space, never for a dollar amount for Indonesia, and only because the first check below found its shares close to BPS's.</li>
+          <li><b>UN Comtrade and OEC are not used:</b> their terms do not allow republishing. The World Bank's indicators, which it builds from UN Comtrade and publishes under CC BY 4.0, appear in the history chapter with credit.</li>
+          <li><b>Windows.</b> "Then and now" comparisons use three-year windows unless a check says otherwise. Values are in current US dollars unless a check says constant; constant dollars use the World Bank's price index of manufactures, with 2010 as 100.</li>
         </ul>
-        <p>Not one of the three named economies gained twenty places in either dataset. The largest is
-        {A.peerClaim.maxGain} on the case's own numbers and {A.peerClaim.maxAtlasGain} on the Atlas's.
-        The sentence appears to have been carried over from a thirty-year comparison, where it is
-        true for two of the three ({named.filter((p: any) => p.gain30 >= 20).map((p: any) => p.iso3).join(" and ")}
-        gained {named.filter((p: any) => p.gain30 >= 20).map((p: any) => p.gain30).join(" and ")} places
-        since {A.firstYear}) and still false for the third.</p>
-        <p>The correction does not rescue the underlying argument, and it should not be allowed to.
-        Downstreaming did not raise Indonesia's complexity — that much survives, on both datasets and
-        in the same direction (our {signed(A.peerLadder[0].gain)}, the Atlas's
-        {signed(A.peerLadder[0].atlasGain)} over the decade). What does not survive is the idea that
-        the ranking is precise enough to stage a race in.</p>
+        <p><b>Products.</b> Nickel ore is HS 2604. The nickel chain is ferronickel and nickel pig iron (7202.60), everything in chapter 75 (matte, MHP, nickel metal and articles), nickel sulphate (2833.24) and stainless steel (7218 to 7223).
+          The battery side is MHP and other intermediates (7501.20), nickel sulphate, nickel metal (7502) and lithium-ion cells (8507.60). The smelter inputs are coal (2701), coke (2704), chromium ore (2610), graphite electrodes (8545), sulphur (2503), sulphuric acid (2807), limestone and lime (2521, 2522) and nickel ore.
+          Stages of processing follow the UN's Broad Economic Categories: raw is categories 111, 112, 21 and 31; processed is 121, 22, 322, 42 and 53; finished is 122, 321, 41, 51, 521, 522, 61, 62 and 63.</p>
+
+        {GROUPS.map((g, gi) => <Fragment>
+          <h2 id={g.id}>{gi + 3}. {g.title}</h2>
+          {g.ids.filter((id) => CK[id]).map((id) => <section class="chk" id={id}>
+            <h3>{CK[id].what} <span class="vint">{id}</span></h3>
+            <p><b>Rule, as written beforehand.</b> {CK[id].rule}</p>
+            {DATA[id] && <p><b>Records.</b> {DATA[id]}</p>}
+            <p class={`result ${CL.pill(CK[id].status).kind === "scored" ? "agree" : "unsure"}`}><b>{CL.pill(CK[id].status).word}.</b> {RESULT[id] || CL.reason(id, CK[id].status)}</p>
+            {LIMITS[id] && <Fragment><p><b>What could make it mislead.</b></p><ul class="limits">{LIMITS[id].map((x) => <li>{x}</li>)}</ul></Fragment>}
+          </section>)}
+        </Fragment>)}
+
+        <h2 id="checks">{GROUPS.length + 3}. Every check</h2>
+        <p>{Word(NSCORED)} were scored, {word(NNOT)} were not run by their own rules, one waits and {word(NMEAS)} are measurements. An outcome is one of the phrases the plan allowed for that check; none was reworded after the result.</p>
+        <div class="tw"><Fragment set:html={checksTable} /></div>
+
+        <h2 id="amend">{GROUPS.length + 4}. Changes to the plan, each made before the results it affects</h2>
+        <ul class="facts">
+          {(MT.amendments ?? []).map((a) => <li><b>{a.date}: {a.title}.</b> {AMEND[a.n]}</li>)}
+        </ul>
+
+        <h2 id="claims">{GROUPS.length + 5}. How the claims were set beside the records</h2>
+        <p>The main page quotes what the government, the three tickets of the 2024 election, critics and analysts, international bodies and companies have said about hilirisasi, each exactly, with its date, from a saved copy of its source. The rule, written on 30 November 2026 before any comparison was made:</p>
+        <ul class="facts">
+          <li>A claim that gives a figure for nickel exports in a named year is recomputed from BPS's records for that calendar year (FOB, US dollars).</li>
+          <li>Where the claim names its products, those products are counted. Where it names none, two counts are given: the nickel chain as defined above, and the nickel chain with all of HS chapter 72, iron and steel.</li>
+          <li>A claim "matches the records" when its figure is within 5% of a count for the same year. Otherwise the record's figures stand beside the claim, with no verdict word.</li>
+          <li>A claim that names no year, or is an estimate or projection for a year not yet complete, is shown and not scored.</li>
+          <li>A figure in rupiah is converted at Bank Indonesia's average rate for the year, only where the claim gives no dollar figure, and the rate is shown.</li>
+          <li>A claim about a multiple, such as "19 times", is recomputed from the same counts at the years it names.</li>
+          <li>Claims about jobs, value added, taxes, investment or the environment are judged only where a check above covers them; the rest are shown as not tested.</li>
+          <li>Every side is treated the same way, and no finding carries a party label. A company is named only where the company itself or an official body is the source.</li>
+        </ul>
+        {!CM.available && <p>The comparison is being prepared; the main page will show it when it is done.</p>}
+
+        <h2 id="history">{GROUPS.length + 6}. The history chapter</h2>
+        <p>The main page opens with {int((HS.eras ?? []).reduce((n, e) => n + e.facts.length, 0))} sourced statements in {word((HS.eras ?? []).length)} periods. Each was copied from a saved copy of its source and checked against it word for word; the page prints it with its source. The chapter is context: it adds no check and changes none.
+          Where sources date an event differently, as for the log export ban, the page gives the dates as they differ.</p>
+
+        <h2 id="limits">{GROUPS.length + 7}. Limits</h2>
+        <ul class="limits">
+          <li>Customs records count goods crossing the border. They do not show who owns them, what was paid in tax, or where the profit went.</li>
+          <li>{Word(NNOT)} checks were not run and one waits; on those questions the study has no result.</li>
+          <li>BPS's monthly records by product start in January 2023, and some earlier years could not be read from its annual books.</li>
+          <li>The nickel comparison with ore covers three years and depends on one ministry's count of ore processed.</li>
+          <li>Monthly figures for 2026 are first releases.</li>
+        </ul>
+
+        <h2 id="sources">{GROUPS.length + 8}. Sources and licences</h2>
+        <ul class="srclist">
+          {SR.filter((s) => s.dataset).map((s) => <li>{s.url ? <a href={s.url}>{s.dataset.replace(/ \(spec:.*$/, "").replace(/, as fuel-food\.md.*$/, "")}</a> : s.dataset.replace(/ \(spec:.*$/, "").replace(/, as fuel-food\.md.*$/, "").replace(/ \(listed before.*$/, "")}<span class="st">{s.licence ?? "No licence stated; quoted with credit."}{s.retrieved ? ` Retrieved ${said(s.retrieved)}.` : ""}</span></li>)}
+        </ul>
+        <p class="bps" lang="id">{BPS_NOTICE}</p>
+
+        <details class="glossary" id="glossary">
+          <summary><span>Words on this page, in plain language</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
+        </details>
+        <p class="onward"><a href={`${CASE_BASE}/`}>The story and the data</a> · <a href="/work/">All questions</a></p>
+      </article>
+
+      <section class="colophon">
+        <div>
+          <h3>Analysis</h3>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+          <p class="sm">Each check and the words allowed for each outcome were written down before it ran. Figures are rounded for reading; every result is decided on unrounded numbers. Implementation was AI-assisted (Claude), under the author's direction.</p>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <p class="sm">BPS's customs records and tables; CEPII's BACI; the World Bank; ESDM; the US Geological Survey; Kementan. Our results are not official BPS products.</p>
+        </div>
+        <div>
+          <h3>Cite this page</h3>
+          <p class="sm cite-as" style="color:var(--ink);user-select:all">openstudy.id. ({CITE_DATE}). <i>{TITLE}</i> https://openstudy.id{CASE_BASE}/article/</p>
+          <p class="sm">The findings are CC BY 4.0, as across the site; outside data keep their own terms, listed under Sources.</p>
+        </div>
       </section>
-
-      <section id="s7">
-        <h2><span class="num">7</span> Finding four — fifteen times the money, thirty-five times the tonnage</h2>
-        <p>The other half of the case is the nickel gambit: an export ban in {N.base[0] + 1}, tightened to a
-        full prohibition in 2020, followed by a collapse in ore exports and a surge in processed
-        product. BACI records a quantity in metric tonnes alongside every value. The case did not read
-        it at first. Reading it changes what the fifteen-fold figure means.</p>
-        <figure>
-          <Fragment set:html={F5} />
-          <figcaption><b>Figure 5.</b> Processed-nickel exports indexed to the {N.base[0]}–{N.base[N.base.length - 1]}
-          average, on a logarithmic scale: dollars earned, tonnes shipped, and the average price per
-          tonne. Shaded bands are the two comparison windows. Hover any point.</figcaption>
-        </figure>
-        <p>Between the pre-ban window and the {N.peak[0]}–{N.peak[N.peak.length - 1]} peak, the value of
-        processed-nickel exports rose <b>{sig(N.value)}×</b> — the page's "fifteen times", confirmed.
-        But the tonnage rose <b>{sig(N.tonnes)}×</b>. The average price per tonne
-        <b>fell {pct(1 - N.unitValue, 0)}</b>, from US${Math.round(N.uvBase).toLocaleString()} to
-        US${Math.round(N.uvPeak).toLocaleString()}. Decomposed in logs, volume accounts for
-        {pct(N.shareVolume, 0)} of the rise and price contributes negatively.</p>
-        <p>That is not a price shock. It is a change in what is being shipped.</p>
-        <figure>
-          <Fragment set:html={F6} />
-          <figcaption><b>Figure 6.</b> The composition of the case's "processed nickel" basket, before
-          and after, at HS6. Shares of the annual average value in each window.</figcaption>
-        </figure>
-        <p>In the base window the basket was {pct(N.composition["Nickel mattes & unwrought (HS 75)"].vBase / N.compositionBaseTotal, 0)} nickel
-        mattes and unwrought nickel — concentrated, high-grade intermediate product. By the peak window
-        that share is {pct(N.composition["Nickel mattes & unwrought (HS 75)"].vPeak / N.compositionPeakTotal, 0)},
-        and the basket is {pct(N.composition["Ferro-nickel (720260)"].vPeak / N.compositionPeakTotal, 0)}
-        ferro-nickel and {pct(N.composition["Stainless steel (7218/19/20)"].vPeak / N.compositionPeakTotal, 0)}
-        stainless steel. Ferro-nickel and stainless are mostly iron by weight. Indonesia is now
-        exporting the iron too, and being paid for the nickel in it.</p>
-        <p class="pull">Downstreaming multiplied the dollars by {sig(N.value)} and the tonnes by
-        {sig(N.tonnes)}. Every dollar of processed-nickel export now moves
-        {sig(N.tonnes / N.value)} times as much material as it did before the ban — and therefore
-        roughly that much more furnace, freight and fuel.</p>
-        <p class="caveat"><b>One check the case passes, on a definition we tried to break.</b> The
-        case's "processed nickel" basket is defined by HS4 prefixes, and HS 7202 at four digits is
-        <i>all</i> ferro-alloys, including ferro-manganese, ferro-silicon and ferro-chromium, which
-        contain no nickel. If those lines carried the growth, the fifteen-fold figure would be an
-        artefact of the code list. They do not: at HS6 they are {pct(N.nonNickelPeakShare, 2)} of the
-        peak basket. Narrowing the definition to lines that must contain nickel — ferro-nickel plus
-        all of HS 75, dropping stainless steel — still gives <b>{sig(N.narrowValue)}×</b> in value and
-        {sig(N.narrowTonnes)}× in tonnes. The basket is honestly constructed.</p>
-      </section>
-
-      <section id="s8">
-        <h2><span class="num">8</span> Finding five — the bill the tonnage arrives with</h2>
-        <p>The case pre-registered a test of whether the smelter build-out is visible on the import
-        side, and published its failure: capital-goods imports grew {pct(IN.capGrowth, 1)} against
-        {pct(IN.totalGrowth, 1)} for all imports, beating the total by only
-        {(IN.excess * 100).toFixed(1)} points. That failure is robust and worth restating, because it
-        is more informative than the page makes it. Machinery and electrical equipment have been
-        between {pct(Math.min(...IN.capShare.map((c: any) => c.share)), 0)} and
-        {pct(Math.max(...IN.capShare.map((c: any) => c.share)), 0)} of Indonesia's import bill in every
-        year since {IN.capShare[0].year}. A build-out large enough to multiply an export chapter
-        {sig(N.value)}-fold left no visible mark on that share at all.</p>
-        <figure>
-          <Fragment set:html={F7} />
-          <figcaption><b>Figure 7.</b> The pre-registered smelter-input basket, base
-          {N.base[0]}–{N.base[N.base.length - 1]} to peak {N.peak[0]}–{N.peak[N.peak.length - 1]}. Signed
-          logarithmic scale; copper clears the registered threshold, blue fell. Coal and the two
-          limestone lines were entered as controls, on the reasoning that Indonesia has both
-          domestically and would not need to import them.</figcaption>
-        </figure>
-        <p>What did move is the feedstock, and the case says so. Our contribution is to connect it to
-        section 7: the input bill tracks <i>tonnes</i>, not dollars.
-        {IN.rows[0].label} imports rose {(IN.rows[0].growth + 1).toFixed(0)}× to {bn(IN.rows[0].peak)} a
-        year — in the country that exports more coal than any other on earth — and the five bulk
-        inputs together rose {sig(IN.bulkRatio, 1)}×. Against {sig(N.tonnes)}× the tonnage exported,
-        that is the same order of magnitude; against {sig(N.value)}× the dollars, it is not.</p>
-        <figure>
-          <Fragment set:html={F8} />
-          <figcaption><b>Figure 8.</b> The trade-account arithmetic of the nickel gambit, as annual
-          averages. Ore exports given up are the {N.base[0]}–{N.base[N.base.length - 1]} average less the
-          peak-window average.</figcaption>
-        </figure>
-        <p class="caveat"><b>A number on the dashboard was a level reported as an increment.</b> It
-        used to state "the US$28.5B a year of additional processed-nickel exports". {bn(N.vPeak)} is the
-        peak-window <i>level</i>; the increment over the base window is <b>{bn(N.gain)}</b>. Against
-        {bn(IN.added)} of extra imported inputs, the correct ratio is
-        {pct(IN.shareOfGain, 1)} — nearer a seventh than the "eighth" the dashboard stated, and that is
-        before the {bn(N.oreForegone)} of ore exports given up. Corrected, the trade account still
-        clears {bn(A.ledger[3].v)} a year to the good; the direction of the dashboard's argument is
-        unchanged, its arithmetic is not. The dashboard has since been corrected.</p>
-        <p>Two caveats bound this ledger in the other direction, and neither is measurable in trade
-        data. Gross export value is not national income: the Morowali and Weda Bay complexes are
-        substantially foreign-owned, so an unknown share of {bn(N.gain)} accrues to equity abroad.
-        And the coal that matters most is <i>domestic</i> — the captive power plants that run the
-        furnaces burn Indonesian coal, which never appears in an import statistic. The
-        {bn(IN.added)} measured here is therefore a floor on the input cost, not the input cost.</p>
-      </section>
-
-      <section id="s9">
-        <h2><span class="num">9</span> Finding six — a failed check that turns out to be harmless, tested rather than argued</h2>
-        <p>The case publishes a failure honestly: BACI puts Indonesia's goods exports about a sixth
-        above what Indonesia itself reports, every year that can be checked, against a registered
-        tolerance of ±{pct(GP.tolerance, 0)}. Our re-derivation reproduces it exactly —
-        {bnUsd(GP.baci)} against {bnUsd(GP.bps)} in {GP.year}, {pct(GP.deviation, 1)} over, spread
-        across {GP.nPartners} partners with no aggregate or "not elsewhere specified" code in the top
-        twelve. The import side reconciles at {pct(GP.importDeviation, 1)}, comfortably inside its
-        ±{pct(GP.importTolerance, 0)} band.</p>
-        <p>The mechanism is not mysterious. BACI averages each flow as the exporter and the importer
-        declared it, weighted by an estimated reliability of each reporter
-        (<a href="#ref-baci">Gaulier &amp; Zignago 2010</a>). BACI's Indonesian exports are therefore
-        largely a statement about what the world says it received from Indonesia. The world says it
-        received {bnUsd(GP.excess)} more in {GP.year} than Indonesia says it shipped.</p>
-        <p>The page then argues the failure does not touch chapters 1–6, "because RCA is a ratio of
-        <i>shares</i>, and a roughly proportional level difference cancels". That argument is correct
-        only if the difference <i>is</i> proportional, which the page asserts and does not test. We
-        tested it, by removing the {GP.year} excess from Indonesia's export matrix under three
-        assumptions and recomputing the whole index each time.</p>
-        <figure>
-          <Fragment set:html={F9} />
-          <figcaption><b>Figure 9.</b> Top: BACI against Indonesia's own published totals. Bottom: the
-          complexity rank after the {GP.year} excess is removed under three different assumptions
-          about where it sits.</figcaption>
-        </figure>
-        <p>The page is right, and now it is right for a demonstrated reason. Removing the excess
-        proportionally takes Indonesia from #{CF.baseRank} to #{CF.cases[0].rank} — one place, and in
-        the direction of <i>less</i> complexity. Attributing all of it to mineral fuels — the largest
-        chapter, {pct(GP.chapters[0].share, 1)} of exports, and the most adversarial assumption we
-        could construct — takes it to #{CF.cases[1].rank}. Spreading it over fuels, palm oil and ores
-        gives #{CF.cases[2].rank}. The largest effect available in any direction is
-        {Math.max(...CF.cases.map((c: any) => Math.abs(c.shift)))} places, against a year-to-year
-        noise band of {R.maxAbsYoY}.</p>
-        <p class="caveat">The comparative-advantage matrix underneath is a little more fragile than the
-        index it feeds. Indonesia has {CF.mcpProducts} products at RCA ≥ 1 in {GP.year}, of which
-        <b>{CF.nearBoundary} ({pct(CF.nearBoundaryShare, 0)})</b> sit within
-        ±{pct(CF.excessShare, 1)} of the RCA = 1 line — close enough that a mis-stated value for that
-        single product would move it in or out of the set. The product space is drawn from that set,
-        so the map is softer at its edges than the rank is.</p>
-      </section>
-
-      <section id="s10">
-        <h2><span class="num">10</span> Finding seven — both halves of the network are U-shaped, and one caption used to say otherwise</h2>
-        <p>The partner chapters make a shape argument: Indonesia's customer base diversified for two
-        decades and re-concentrated for one — a U — while, the dashboard used to say, its supplier base
-        "did the opposite and never stopped". The first half is right. The second is not, on the case's own series.</p>
-        <p>Before checking the shape we checked the measurement. A Herfindahl index computed over a
-        partner roster that grows — BACI lists {C.rows[0].nExp} Indonesian export partners in
-        {C.rows[0].year} and {C.rows[C.rows.length - 1].nExp} by {C.rows[C.rows.length - 1].year} — can
-        fall for reasons that have nothing to do with trade. So we recomputed the whole series on the
-        {C.panelExp} export partners and {C.panelImp} import partners present in <i>every</i> one of
-        the {A.nYears} years.</p>
-        <figure>
-          <Fragment set:html={F10} />
-          <figcaption><b>Figure 10.</b> Partner concentration, {A.firstYear}–{A.vintage}, zero-based.
-          Solid lines use every partner; the dashed line of the same colour is the same series computed
-          on partners present in all {A.nYears} years. Circles mark each series' minimum.</figcaption>
-        </figure>
-        <p>The diversification is real. On a roster frozen for thirty years the fall is, if anything,
-        marginally larger — <b>{pct(C.survivingShare, 0)} of the measured decline survives</b> — because
-        the frozen-roster index runs slightly higher in every year, as it must, and traces the same
-        curve with the same trough in {C.troughPanel}. This was the artefact we most expected to find,
-        and it is not there.</p>
-        <p>The supplier claim is a different matter. Import concentration did not rise monotonically:
-        it <b>fell</b> from {Math.round(C.imp.first)} in {A.firstYear} to {Math.round(C.imp.trough)} in
-        {C.imp.troughYear}, stayed <i>below</i> its starting level for
-        <b>{C.imp.yearsBelowStart} of {A.nYears} years</b>, and only crossed back above it in
-        {C.imp.crossedBackYear} before climbing to {Math.round(C.imp.last)} today. Both sides of the
-        network are U-shaped. The import U simply turned earlier and has gone further past its
-        starting point ({pct(C.imp.last / C.imp.first - 1, 0)} above {A.firstYear}) than the export U
-        has recovered towards its own ({pct(1 - C.exp.last / C.exp.first, 0)} still below).</p>
-        <p>The correct statement is sharper than the one the page used to make, and it is a better argument
-        for the same conclusion: Indonesia spent two decades diversifying <i>both</i> sides of its
-        network and one decade re-concentrating both, and the supplier side re-concentrated faster,
-        further, and onto one country — China takes {pct(CX.chinaExpShare, 1)} of what Indonesia sells
-        and supplies {pct(CX.chinaImpShare, 1)} of what it buys.</p>
-      </section>
-
-      <section id="s11">
-        <h2><span class="num">11</span> What follows for decisions</h2>
-        <p>Evidence is only worth gathering if it changes an action. Read strictly, this case
-        supports three uses and forbids a fourth.</p>
-        <ol class="uses">
-          <li><b>Structural monitoring of the downstreaming programme.</b> The tonnage-versus-value
-          decomposition in section 7 is the highest-value output here, and the dashboard now
-          leads chapter 03 with it. A {sig(N.tonnes)}× rise in physical throughput for a {sig(N.value)}× rise in
-          receipts is a directly actionable fact for the Ministry of Energy and Mineral Resources and
-          for Bappenas: it prices the electricity, the port capacity and the emissions the policy
-          commits Indonesia to, none of which scale with revenue.</li>
-          <li><b>Import-dependence monitoring.</b> {bn(IN.added)} a year of new imported smelter
-          feedstock, {pct(IN.rows[0].peak / IN.added, 0)} of it coal, is a supply-chain exposure that
-          did not exist in {N.base[0]} and that no export statistic reveals. It has an address:
-          section 10's supplier concentration is the map of it.</li>
-          <li><b>Trade-negotiation evidence.</b> Indonesia lost <a href="#ref-ds592">WTO DS592</a> on
-          the ore export ban in November 2022 and appealed into a non-functioning Appellate Body. The
-          ledger in Figure 8 — gross gain, foregone ore, imported inputs — is the arithmetic any
-          successor policy will be argued over, and it is computable from public data.</li>
-          <li class="no"><b>Not: ranking Indonesia against its neighbours by complexity.</b> On this
-          evidence the rank cannot resolve differences smaller than roughly ten places, its own
-          year-to-year noise is {sig(R.meanAbsYoY, 1)} places, and two pipelines that agree at
-          ρ = {sig(G.mean, 3)} disagree about Indonesia by {sig(AT.meanGapOnSameSample, 1)}. Read
-          the <i>level</i> of the rank as a band, not a seat, and rely on the <i>direction</i> of the
-          index — which is stable, and which says downstreaming did not diversify the basket.</li>
-        </ol>
-        <p class="pull">The complexity index is a good instrument being asked a question it cannot
-        answer. It reliably tells you what kind of economy Indonesia is. It cannot tell you which
-        seat it is in.</p>
-      </section>
-
-      <section id="s12">
-        <h2><span class="num">12</span> What remains open</h2>
-        <p>Three of the open checks are answered in sections 7, 9 and 10. Four remain,
-        and we state them as work not done rather than as caveats.</p>
-        <ol class="next">
-          <li><b>Nickel content, not gross tonnage.</b> Section 7 shows the basket moving towards
-          low-grade material but cannot say by how much in nickel terms, because HS codes do not carry
-          assay. Contained-nickel tonnage — from ferro-nickel and NPI grade assumptions — would convert
-          the {sig(N.tonnes)}× into a metal-content figure and settle whether Indonesia is
-          exporting more nickel or more iron.</li>
-          <li><b>The domestic energy bill.</b> The {bn(IN.added)} in Figure 8 counts only imported
-          inputs. Captive coal generation at the smelter complexes is domestic and invisible to trade
-          data; pairing installed captive capacity with the tonnage series would close the ledger.</li>
-          <li><b>Where the reconciliation gap actually sits.</b> Section 9 bounds its effect but does
-          not locate it. Comparing BACI chapter by chapter against Indonesia's own published
-          chapter-level exports would say whether {bnUsd(GP.excess)} is spread or concentrated —
-          which matters much more for the mirror-statistics literature than it does for the index.</li>
-          <li><b>A confidence interval for the rank.</b> The right fix for section 5 is not to stop
-          publishing a rank but to publish it with an interval. Resampling the product matrix would
-          give the band directly, and on the evidence of Figure 3 that band is wide enough to be the
-          most honest number this case could print.</li>
-        </ol>
-      </section>
-
-      <section id="refs">
-        <h2><span class="num">13</span> References</h2>
-        <ol class="refs">
-          <li id="ref-hh">Hidalgo, C.A. &amp; Hausmann, R. (2009). The building blocks of economic
-          complexity. <i>PNAS</i> 106(26), 10570–10575. doi:10.1073/pnas.0900943106</li>
-          <li id="ref-hkbh">Hidalgo, C.A., Klinger, B., Barabási, A.-L. &amp; Hausmann, R. (2007). The
-          product space conditions the development of nations. <i>Science</i> 317(5837), 482–487.
-          doi:10.1126/science.1144581</li>
-          <li id="ref-mealy">Mealy, P., Farmer, J.D. &amp; Teytelboym, A. (2019). Interpreting economic
-          complexity. <i>Science Advances</i> 5(1), eaau1705. doi:10.1126/sciadv.aau1705</li>
-          <li id="ref-balassa">Balassa, B. (1965). Trade liberalisation and "revealed" comparative
-          advantage. <i>The Manchester School</i> 33(2), 99–123.
-          doi:10.1111/j.1467-9957.1965.tb00050.x</li>
-          <li id="ref-atlas">The Growth Lab at Harvard University. Growth Projections and Complexity
-          Rankings, V6. Harvard Dataverse. doi:10.7910/DVN/XTAQMC. Columns
-          <code>eci_hs92</code>/<code>eci_rank_hs92</code>, {A.firstYear}–{A.vintage}, used as the
-          benchmark in Figures 1, 2 and 4.</li>
-          <li id="ref-baci">Gaulier, G. &amp; Zignago, S. (2010). BACI: International Trade Database at
-          the Product-Level. The 1994–2007 Version. <i>CEPII Working Paper</i> 2010-23. Release
-          {A.release} used here; Etalab 2.0 licence.</li>
-          <li id="ref-ds592">World Trade Organization. Indonesia — Measures Relating to Raw Materials
-          (DS592). Panel report circulated 30 November 2022; found the nickel ore export prohibition
-          and the domestic processing requirement inconsistent with GATT Article XI:1. Appealed by
-          Indonesia 8 December 2022.</li>
-          <li id="ref-bps">BPS-Statistics Indonesia. Total goods exports and imports, annual, current
-          US$ — the national benchmark against which BACI is reconciled in Figure 9.</li>
-        </ol>
-        <p class="repro">Sections 4–6 and 9 use an ECI re-implementation independent of the case's
-        own; it reproduces the case's published rank to a mean of
-        {sig(A.reproduction.meanAbsRankDiff, 1)} places over {A.nYears} years. Data vintage: BACI
-        release {A.release}, trade through {A.vintage}. The rank-correlation threshold, the rank
-        acceptance window, the export tolerance and the nickel-import hypotheses were all fixed and
-        recorded in advance of the results they judge; this article changed none of them.</p>
-      </section>
-
-      <footer class="end">
-        <p>Built end-to-end on public data — acquisition, pipeline, model,
-        validation, and this article.</p>
-        <a class="cta" href={`${BASE}/`}>← Dashboard</a>
-      </footer>
-      <p class="fixme">
-        <b>Found something wrong on this page?</b>
-        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
-        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
-        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
-        a finding says so on the page.
-      </p>
-
-  </article>
-
-    <div id="tip" hidden></div>
-
-    <style is:global>
-      body { margin: 0; background: var(--ground); color: var(--ink);
-        font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; }
-      *, *::before, *::after { box-sizing: border-box; }
-      a { color: var(--accent); }
-
-      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
-        align-items: center; gap: 16px; padding: 12px 24px;
-        background: color-mix(in srgb, var(--ground) 92%, transparent);
-        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
-      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
-        font-size: 0.9rem; letter-spacing: 0.02em;   /* matches .brand on the site pages */
-        margin-right: auto; padding-right: 1rem; }
-      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem;
-        /* `.bar a` colours every link in the bar with the accent, so without this the
-           whole wordmark came out magenta on haze, lime on rice, and the distinction
-           between the name and its domain vanished. The site header has always been ink
-           plus an accent tld; this makes the case pages agree. */
-        color: var(--ink, #E8EAED); }
-      .bar .home .mark { display: block; flex: 0 0 auto; }
-      /* WAS `.bar .home span { opacity: 0.6 }`, which dimmed the whole wordmark and gave
-         the domain no colour at all — the site header has always shown it in the accent.
-         That rule would now also match the wrapper the words sit in, so it is scoped to
-         the top-level domain, the only part that is ever the accent. */
-      .bar .home .tld { color: var(--accent); }
-      /* The words go, the mark stays. 700px matches the main site's header so the logo
-         behaves the same everywhere, rather than each file following its own breakpoint. */
-      @media (max-width: 700px) { .bar .home .words { display: none; } }
-      .bar .nb { white-space: nowrap; }
-      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } }
-
-  /* The bar is full-bleed so its background spans the window, but its CONTENTS
-     have to line up with the article column — otherwise the back-link floats in
-     the top-left corner while the prose starts 300px inboard. Padding derived
-     from the same 50rem centring the article uses, with max() so it collapses to
-     a plain 24px once the window is narrower than the column. */
-  .bar {
-    padding-left: max(24px, calc((100% - 50rem) / 2 + 24px));
-    padding-right: max(24px, calc((100% - 50rem) / 2 + 24px));
-  }
-      .back { text-decoration: none; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.06em; }
-      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
-      .stamp.dim { color: var(--ink-muted); text-align: right; }
-
-      article { max-width: 50rem; margin: 0 auto; padding: 0 24px 12vh; }
-      .masthead { padding: 9vh 0 4vh; border-bottom: 1px solid var(--hairline); }
-      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
-      h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1;
-        letter-spacing: -0.02em; margin: 18px 0 20px; }
-      .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
-
-      /* the first-minute summary: what this is, why it matters, what you can do here */
-      .glance { border: 1px solid var(--hairline, #242B36); background: rgba(255,255,255,0.025);
-        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
-      .glance div { display: grid; gap: 0.2rem; }
-      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
-        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #D9722C); }
-      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
-      .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
-        font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
-
-      .abstract { margin: 5vh 0; padding: 26px 28px; border: 1px solid var(--hairline);
-        border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
-      .abstract h2 { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em;
-        color: var(--accent); margin: 0 0 14px; text-transform: uppercase; }
-      .abstract p { margin: 0 0 12px; font-size: 0.97rem; }
-      .abstract p:last-child { margin-bottom: 0; }
-
-      .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 20px 0 8px; margin-bottom: 4vh;
-        border-bottom: 1px solid var(--hairline); font-family: var(--font-data); font-size: 0.74rem; }
-      .toc a { text-decoration: none; color: var(--ink-muted); }
-      .toc a:hover { color: var(--accent); }
-
-      section { margin: 6vh 0; }
-      h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 3.4vw, 1.55rem); line-height: 1.25;
-        letter-spacing: -0.01em; margin: 0 0 20px; display: flex; gap: 14px; align-items: baseline; }
-      .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
-      p { margin: 0 0 18px; }
-      b { color: #FFF0E2; font-weight: 600; }
-
-      .caveat { border-left: 2px solid var(--alert); padding: 2px 0 2px 18px; color: var(--ink-muted); }
-      .caveat b { color: var(--alert); }
-      .pull { font-size: 1.08rem; line-height: 1.6; border-left: 3px solid var(--accent);
-        padding: 8px 0 8px 20px; color: #FFF0E2; }
-
-      figure { margin: 34px 0; padding: 20px 18px 14px; border: 1px solid var(--hairline);
-        border-radius: var(--radius); background: var(--surface); }
-      .fig { display: block; width: 100%; height: auto; overflow: visible; }
-      figcaption { font-size: 0.85rem; color: var(--ink-muted); margin-top: 14px; line-height: 1.55; }
-      figcaption b { color: var(--ink); }
-      .hv { cursor: crosshair; transition: r 0.12s; }
-      .hv:hover { r: 6; }
-
-      ul.facts { padding-left: 20px; margin: 0 0 18px; }
-      ul.facts li { margin-bottom: 8px; font-size: 0.95rem; color: var(--ink-muted); }
-      ul.facts b { color: var(--accent); }
-
-      ol.uses, ol.next { padding-left: 22px; margin: 0 0 18px; }
-      ol.uses li, ol.next li { margin-bottom: 14px; }
-      ol.uses li.no { color: var(--ink-muted); }
-      ol.uses li.no b { color: var(--alert); }
-
-      ol.refs { padding-left: 22px; font-size: 0.9rem; color: var(--ink-muted); }
-      ol.refs li { margin-bottom: 12px; }
-      .repro { font-size: 0.86rem; color: var(--ink-muted); border-top: 1px solid var(--hairline);
-        padding-top: 18px; }
-      code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent);
-        overflow-wrap: anywhere; }
-
-      .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); }
-      .end p { color: var(--ink-muted); font-size: 0.9rem; }
-      .cta { display: inline-block; font-family: var(--font-data); font-size: 0.78rem;
-        letter-spacing: 0.08em; color: var(--accent); border: 1px solid var(--accent);
-        border-radius: 4px; padding: 10px 18px; text-decoration: none; }
-      .cta:hover { background: var(--accent-ink); }
-
-      #tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface-raised);
-        border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 11px;
-        font-family: var(--font-data); font-size: 0.72rem; line-height: 1.5; color: var(--ink);
-        box-shadow: 0 8px 26px rgba(0,0,0,0.5); max-width: 16rem; }
-
-      @media (max-width: 680px) {
-        article { padding: 0 16px 10vh; }
-        .masthead { padding-top: 5vh; }
-        figure { padding: 14px 8px 10px; }
-        .bar { padding: 10px 14px; gap: 10px; }
-        .stamp.dim { font-size: 0.62rem; letter-spacing: 0.06em; }
-        .toc { font-size: 0.7rem; gap: 6px 12px; }
-      }
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    
-  .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
-    border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
-  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
-    flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
-    font-size: 0.95rem; font-weight: 600; color: var(--ink, #e8ede9); }
-  .glossary > summary:hover { color: var(--accent, #6fc7d6); }
-  /* display:flex on a <summary> removes the disclosure marker in every browser, so
-     the panel read as a static bar rather than a control. Put one back explicitly. */
-  .glossary > summary { list-style: none; }
-  .glossary > summary::-webkit-details-marker { display: none; }
-  .glossary > summary::before { content: "\25B8"; color: var(--accent, #6fc7d6);
-    font-size: 0.85em; line-height: 1.4; }
-  .glossary[open] > summary::before { content: "\25BE"; }
-  .glossary > summary:focus-visible { outline: 2px solid var(--accent, #6fc7d6);
-    outline-offset: 2px; }
-  .glossary .gcount { font-size: 0.78rem; font-weight: 400;
-    color: var(--ink-muted, #93a198); }
-  .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6;
-    color: var(--ink-muted, #93a198); }
-  .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
-  .glossary dt { font-weight: 600; font-size: 0.93rem; color: var(--ink, #e8ede9); }
-  .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6;
-    color: var(--ink-muted, #93a198); }
-</style>
-
-    <script>
-      /* Hover read-outs. Pure SVG and DOM — no GPU path anywhere on this page. */
-      const tip = document.getElementById("tip");
-      const show = (html: string, e: MouseEvent) => {
-        if (!tip) return;
-        tip.innerHTML = html; tip.hidden = false;
-        const r = tip.getBoundingClientRect();
-        let x = e.clientX + 14, y = e.clientY + 14;
-        if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
-        if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
-        tip.style.left = x + "px"; tip.style.top = y + "px";
-      };
-      document.querySelectorAll<SVGElement>(".hv").forEach((el) => {
-        el.addEventListener("mousemove", (e) => show(el.dataset.t ?? "", e as MouseEvent));
-        el.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
-      });
-    </script>
-  
-    <section class="colophon">
-      <style>
-        .colophon { max-width: var(--content-width, 72rem); margin: 0 auto;
-          padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline, #2a2a2a);
-          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
-        .colophon h3 { font-family: var(--font-data, monospace); font-size: 0.7rem;
-          letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem;
-          color: var(--accent, #6fc7d6); }
-        .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55;
-          color: var(--ink-muted, #93a198); }
-        .colophon b { color: var(--ink, #e8ede9); font-weight: 600; }
-        .colophon .sm { font-size: 0.78rem; }
-      </style>
-      <div>
-        <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-        <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
-        were fixed before any result was seen, and every gate is published with its outcome
-        including the failures.</p>
-      </div>
-      <div>
-        <h3>What someone in the field could add</h3>
-        <p>Someone in trade economics or industrial policy could add what these measures mean for Indonesia. This study places Indonesia in the product space and tracks its complexity over time. They could say what economic complexity does and does not predict for a commodity exporter, and whether the product-space frame fits Indonesia's actual industrial position.</p>
-        <p class="sm">Write the interpretation and take <b>first author</b>; the study's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
-      </div>
-    </section>
+      <p class="fixme"><b>Found something wrong on this page?</b> <a href={REPORT}>Report a correction</a> or email <a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are credited by name in the <a href={OPS.report.errata}>errata</a>.</p>
     </main>
 
-    
-    <button type="button" class="totop" aria-label="Back to top">
-      <span aria-hidden="true">&uarr;</span> Top
-    </button>
-    <script>
-
-      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
-         Applied here in one place rather than as an attribute on each of the ~76
-         external anchors, because a hand-maintained list of them is wrong the moment
-         somebody adds a link — and 75 of the 76 were inconsistent already, with a
-         single lone `target="_blank"` on one GDELT link.
-         Leaving the site is the one case where a new tab is conventional and helps: the
-         reader keeps their place. Same-site navigation stays in the tab, so the back
-         button keeps working and a reader who wants a tab can still cmd/middle-click.
-         With no JavaScript nothing is marked and every link navigates normally, which
-         is the safe default rather than a broken one.
-         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
-         context be announced rather than sprung. */
-      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
-        if (!a.host || a.host === location.host) continue;
-        a.target = "_blank";
-        // add noopener without duplicating one the markup already carries
-        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
-        rels.add("noopener");
-        a.rel = [...rels].join(" ");
-        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
-        if (label && !a.hasAttribute("aria-label")) {
-          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
-        }
-      }
-      const totop = document.querySelector(".totop");
-      if (totop) {
-        const sync = () => {
-          if (window.scrollY > 600) totop.setAttribute("data-show", "");
-          else totop.removeAttribute("data-show");
-        };
-        addEventListener("scroll", sync, { passive: true });
-        sync();
-        totop.addEventListener("click", () => {
-          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-        });
-      }
-    </script>
     <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
-      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/`}>Story and data</a>
       <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      import "../lib/page-chrome.js";
+    </script>
     <script src="/assistant.js" defer></script>
   </body>
 </html>

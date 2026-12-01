@@ -1,0 +1,67 @@
+/* The trade case's own pieces, beside tokens.css, case.css and main.css: the history timeline, the table of the three
+   tries, the 3-D product space, the claims beside the records, and the Explore tools' additions. Colours come from the
+   tokens; text always wears the ink tokens. */
+[data-case="trade"] .col .five li { grid-template-columns: 8.4rem 1fr; }
+@media (max-width: 30rem) { [data-case="trade"] .col .five li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* the history timeline */
+.eras { list-style: none; margin: 1.6rem 0; padding: 0 0 0 1.1rem; border-left: 2px solid var(--hairline); display: grid; gap: 1.5rem; }
+.col .eras .era { position: relative; margin: 0; padding: 0 0 0 0.9rem; }
+.eras .era::before { content: ""; position: absolute; left: calc(-1.1rem - 7px); top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink-muted); }
+.eras .era.hilir::before { border-color: var(--accent); background: var(--accent); }
+.eras .era-y { margin: 0; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.1em; color: var(--accent); }
+.col .eras h3 { margin: 0.1rem 0 0.4rem; font-size: 1.12rem; }
+.col .eras .era-sb { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 0.5rem; font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; color: var(--ink-muted); }
+.eras .era-sb b { font-family: var(--font-data); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-right: 4px; }
+.col .eras p { margin: 0 0 0.55rem; font-size: 1rem; line-height: 1.6; }
+.col .cite { white-space: normal; }
+.eras .era-more { margin: 0.2rem 0 0; }
+.eras .era-more summary { cursor: pointer; font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }
+.tries .tw { overflow-x: auto; }
+.tries table.vals { table-layout: fixed; width: 100%; min-width: 34rem; }
+.tries table.vals th, .tries table.vals td { vertical-align: top; text-align: left; }
+.tries table.vals th:first-child { width: 22%; }
+.tries table.vals th:nth-child(2), .tries table.vals td:nth-child(2) { width: 16%; white-space: nowrap; }
+.tries table.vals td { white-space: normal; }
+.tries table.vals th[scope="row"] { white-space: normal; }
+
+/* the 3-D product space */
+.space { margin: 1.6rem 0; }
+.space-box { position: relative; height: min(70vh, 34rem); border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; background: var(--night, #0B0D11); }
+.space-box canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.col .space-tip { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 8px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; line-height: 1.4;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--hairline); color: var(--ink); pointer-events: none; }
+.space-tip[hidden] { display: none; }
+.space-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-family: var(--font-data); font-size: 0.8rem; padding: 0.6rem 1rem; border-radius: 999px;
+  border: 1px solid var(--accent); background: transparent; color: var(--ink); cursor: pointer; }
+
+/* the claims beside the records */
+.claims { list-style: none; margin: 1.2rem 0; padding: 0; display: grid; gap: 14px; }
+.col .claims .claim { margin: 0; padding: 14px 16px 12px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); }
+.col .claims .cl-who { margin: 0 0 6px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.9rem; color: var(--ink-muted); }
+.claims .cl-who b { color: var(--ink); }
+.claims blockquote { margin: 0 0 8px; padding: 0 0 0 12px; border-left: 3px solid var(--ink-muted); font-size: 1.02rem; line-height: 1.55; }
+.col .claims .cl-fig { margin: 0 0 10px; font-size: 0.9rem; color: var(--ink-muted); }
+.claims .cl-rec { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ground) 60%, transparent); border: 1px solid var(--hairline); }
+.col .claims .cl-k { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 6px; font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.claims .cl-k .pill { text-transform: none; letter-spacing: 0; font-size: 0.78rem; color: var(--ink); }
+.col .claims .cl-rec ul { margin: 0; padding-left: 1.1rem; }
+.col .claims .cl-rec li { margin: 0 0 3px; font-size: 0.95rem; }
+.col .claims .cl-rec p.small { margin: 6px 0 0; }
+.claims-rest .claims { margin-top: 12px; }
+
+/* the Explore tools' additions */
+.xd-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.xd-chart { min-width: 0; }
+.xd-chart svg { display: block; width: 100%; height: auto; }
+.xd-search { width: 100%; max-width: 26rem; font: inherit; font-size: 0.95rem; padding: 0.5rem 0.7rem; min-height: 36px; border-radius: 6px; border: 1px solid var(--ink-muted); background: var(--surface-raised); color: var(--ink); }
+.xd-hits { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.col .xd .xd-hits li { margin: 0; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 0.9rem; line-height: 1.45; }
+.xd-hits b { color: var(--ink); }
+.xd-hits .lit { color: var(--accent); font-family: var(--font-data); font-size: 0.72rem; }
+.xd .chart text { font-family: var(--font-data); }
+.xd .chart .c-s1 { fill: var(--s1); stroke: var(--s1); } .xd .chart .c-s2 { fill: var(--s2); stroke: var(--s2); } .xd .chart .c-s3 { fill: var(--s3); stroke: var(--s3); }
+.xd .chart .c-s4 { fill: var(--s4); stroke: var(--s4); } .xd .chart .c-s5 { fill: var(--s5); stroke: var(--s5); } .xd .chart .c-mute { fill: var(--mute-fill); stroke: var(--mute-line); }
+.xd .chart .xl { fill: none; stroke-width: 2; }
+.xd-chips .sw.k-5 { background: var(--s5); }
+.xd input[type="range"] { display: block; width: min(100%, 26rem); accent-color: var(--accent); margin: 4px 0 0; }

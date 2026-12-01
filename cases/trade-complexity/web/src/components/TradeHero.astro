@@ -1,0 +1,249 @@
+---
+// The opening picture, "Indonesia's trade, both ways": BPS's exports by destination and imports by origin, year by
+// year, drawn as lanes between Indonesia and its trading partners. A lane is as wide as the value on it; each moving
+// dot stands for the same value (D.dot, US$ a year), gold going out (sold) and blue coming in (bought). Pressing play
+// runs the years on record. BPS's table of imports by origin starts later than its table of exports by destination,
+// so the lanes coming in appear from that year, and the picture says so. With reduced motion, or without script, the
+// still of the latest year is shown, drawn here from the same record; the side list and the tables carry the numbers.
+// Every value arrives in D (data/revamp/flows.json); the sentences arrive from the page.
+import { FRAMES, place, ctrl, laneW, discR } from "../lib/trade-hero.js";
+interface Props { D: any; kicker: string; title: string; deck: string; note: string; credit: string; summary: string;
+  tableCaption: string; tableHead: string[]; tableRows: string[][]; dotLabel: string; importsFrom: number }
+const { D, kicker, title, deck, note, credit, summary, tableCaption, tableHead, tableRows, dotLabel, importsFrom } = Astro.props;
+const YEARS = Object.keys(D.exports).map(Number).sort((a, b) => a - b);
+const LAST = YEARS[YEARS.length - 1];
+const X = D.exports[LAST], M = D.imports[LAST];
+const VMAX = Math.max(...YEARS.flatMap((y) => [...Object.values(D.exports[y].parts), ...Object.values(D.imports[y]?.parts ?? {})])) as number;
+const TMAX = Math.max(...YEARS.flatMap((y) => D.groups.map((g: any) => D.exports[y].parts[g.k] + (D.imports[y]?.parts[g.k] ?? 0)))) as number;
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const bn = (v: number) => (v / 1000).toFixed(v >= 100000 ? 0 : 1);
+const pc = (a: number, b: number) => `${((100 * a) / b).toFixed(1)}%`;
+const still = (key: "wide" | "narrow") => {
+  const F = FRAMES[key], fs = key === "wide" ? 15 : 19, wmax = key === "wide" ? 26 : 22, rmax = key === "wide" ? 34 : 30;
+  let s = `<rect class="th-sea" x="0" y="0" width="${F.w}" height="${F.h}"/>`;
+  for (const g of D.groups) {
+    const p = place(F, g.k);
+    const co = ctrl(F.cx, F.cy, p.x, p.y), ci = ctrl(p.x, p.y, F.cx, F.cy);
+    s += `<path class="th-lane out" d="M${F.cx} ${F.cy}Q${co.x.toFixed(1)} ${co.y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke-width="${laneW(X.parts[g.k], VMAX, wmax).toFixed(1)}"/>`;
+    if (M) s += `<path class="th-lane in" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)}Q${ci.x.toFixed(1)} ${ci.y.toFixed(1)} ${F.cx} ${F.cy}" stroke-width="${laneW(M.parts[g.k], VMAX, wmax).toFixed(1)}"/>`;
+  }
+  for (const g of D.groups) {
+    const p = place(F, g.k), r = discR(X.parts[g.k] + (M?.parts[g.k] ?? 0), TMAX, rmax);
+    const below = p.y > F.cy + 20, ly = below ? p.y + r + fs * 1.05 : p.y - r - fs * 1.5;
+    s += `<circle class="th-disc" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
+    s += `<text class="th-name" x="${p.x.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" style="font-size:${fs}px">${esc(g.say)}</text>`;
+    s += `<text class="th-val" x="${p.x.toFixed(1)}" y="${(ly + fs * 1.15).toFixed(1)}" text-anchor="middle" style="font-size:${fs * 0.86}px">sold ${pc(X.parts[g.k], X.total)}${M ? ` · bought ${pc(M.parts[g.k], M.total)}` : ""}</text>`;
+  }
+  s += `<circle class="th-home" cx="${F.cx}" cy="${F.cy}" r="${key === "wide" ? 30 : 26}"/><text class="th-name home" x="${F.cx}" y="${F.cy + 5}" text-anchor="middle" style="font-size:${fs}px">Indonesia</text>`;
+  return s;
+};
+const CLIENT = JSON.stringify({ groups: D.groups, exports: D.exports, imports: D.imports, years: YEARS, vmax: VMAX, tmax: TMAX, dot: 1000, importsFrom }).replace(/</g, "\\u003c");
+---
+<section class="commute th" aria-labelledby="th-h" data-th><div class="cm-in">
+  <p class="cm-kicker">{kicker}</p>
+  <h2 id="th-h">{title}</h2>
+  <p class="cm-deck">{deck}</p>
+  <div class="cm-stage th-stage">
+    <div class="cm-left">
+      <div class="cm-mapbox th-box">
+        <svg class="cm-still th-w" viewBox={`0 0 ${FRAMES.wide.w} ${FRAMES.wide.h}`} role="img" aria-label={summary}><Fragment set:html={still("wide")} /></svg>
+        <svg class="cm-still th-n" viewBox={`0 0 ${FRAMES.narrow.w} ${FRAMES.narrow.h}`} role="img" aria-label={summary}><Fragment set:html={still("narrow")} /></svg>
+        <canvas class="cm-canvas" role="img" aria-label={summary} hidden></canvas>
+      </div>
+      <div class="cm-controls">
+        <button type="button" class="cm-play" data-state="paused" aria-label="Play the years" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+        </button>
+        <div class="cm-track">
+          <p class="cm-hk">Year</p>
+          <input class="cm-scrub" type="range" min={YEARS[0]} max={LAST} step="0.02" value={LAST} aria-label="Year, on BPS's tables" hidden />
+          <div class="th-ticks" aria-hidden="true"><span>{YEARS[0]}</span><span>{importsFrom}</span><span>{LAST}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cm-side">
+      <p class="cm-k">Year</p>
+      <p class="cm-band" data-c="year">{LAST}</p>
+      <div class="th-tot">
+        <p class="cm-n"><b class="out" data-c="x">US${bn(X.total)} billion</b> sold</p>
+        <p class="cm-n"><b class="in" data-c="m">{M ? `US$${bn(M.total)} billion` : "—"}</b> <span data-c="ml">bought</span></p>
+      </div>
+      <ul class="th-list" data-c="list">
+        {D.groups.map((g: any) => <li data-k={g.k}><span class="th-ln">{g.say}</span><span class="th-bars"><i class="out" style={`width:${((100 * X.parts[g.k]) / VMAX).toFixed(1)}%`}></i><i class="in" style={`width:${M ? ((100 * M.parts[g.k]) / VMAX).toFixed(1) : 0}%`}></i></span>
+          <span class="th-lv"><span class="out">{pc(X.parts[g.k], X.total)}</span><span class="in">{M ? pc(M.parts[g.k], M.total) : "—"}</span></span></li>)}
+      </ul>
+      <ul class="cm-legend" aria-label="Key">
+        <li><i class="th-k out"></i>sold: Indonesia's exports to the partner</li>
+        <li><i class="th-k in"></i>bought: Indonesia's imports from the partner</li>
+        <li class="cm-anim"><i class="k-dot"></i>{dotLabel}</li>
+      </ul>
+    </div>
+  </div>
+  <p class="cm-note">{note}</p>
+  <p class="cm-credit">{credit}</p>
+  <details class="data"><summary>Show the numbers</summary><div class="tw">
+    <table class="vals"><caption>{tableCaption}</caption>
+      <thead><tr>{tableHead.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+      <tbody>{tableRows.map((r) => <tr>{r.map((c, i) => (i ? <td>{c}</td> : <th scope="row">{c}</th>))}</tr>)}</tbody>
+    </table>
+  </div></details>
+  <script type="application/json" class="th-data" set:html={CLIENT}></script>
+</div></section>
+
+<style is:global>
+  .th { --out: var(--s2); --in: var(--s1); }
+  .th .th-sea { fill: var(--night, #0B0D11); }
+  .th .th-lane { fill: none; stroke-linecap: round; opacity: 0.5; }
+  .th .th-lane.out { stroke: var(--out); }
+  .th .th-lane.in { stroke: var(--in); }
+  .th .th-disc { fill: color-mix(in srgb, var(--ink) 14%, transparent); stroke: var(--ink); stroke-width: 1.3; }
+  .th .th-home { fill: color-mix(in srgb, var(--accent) 30%, var(--night, #0B0D11)); stroke: var(--accent); stroke-width: 2; }
+  .th .th-name { fill: var(--ink); font-family: "IBM Plex Sans", sans-serif; font-weight: 600; }
+  .th .th-val { fill: var(--ink-muted); font-family: var(--font-data); }
+  .th .th-box { aspect-ratio: 1000 / 440; }
+  .th .th-n { display: none; }
+  @media (max-width: 40rem) { .th .th-box { aspect-ratio: 600 / 580; } .th .th-w { display: none; } .th .th-n { display: block; } }
+  .th .cm-live .th-w, .th .cm-live .th-n { display: none; }
+  .th .th-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .th .th-ticks { display: flex; justify-content: space-between; margin-top: 3px; font-family: var(--font-data); font-size: 0.68rem; color: var(--ink-muted); }
+  .th .th-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .th .cm-n b.out, .th .th-lv .out { color: var(--out); }
+  .th .cm-n b.in, .th .th-lv .in { color: var(--in); }
+  .th .cm-n b { font-size: 1.25rem; }
+  .th .th-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; }
+  .th .th-list li { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) 5.6rem; gap: 8px; align-items: center; }
+  .th .th-ln { color: var(--ink); }
+  .th .th-bars { display: grid; gap: 2px; }
+  .th .th-bars i { display: block; height: 6px; border-radius: 0 3px 3px 0; min-width: 1px; transition: width .25s ease; }
+  .th .th-bars i.out { background: var(--out); }
+  .th .th-bars i.in { background: var(--in); }
+  .th .th-lv { display: grid; font-family: var(--font-data); font-size: 0.72rem; line-height: 1.25; text-align: right; font-variant-numeric: tabular-nums; }
+  .th .th-k { display: block; width: 22px; height: 4px; border-radius: 2px; }
+  .th .th-k.out { background: var(--out); }
+  .th .th-k.in { background: var(--in); }
+  @media (min-width: 62rem) { .th .th-stage { grid-template-columns: minmax(0, 1fr) 21rem; } }
+  @media (prefers-reduced-motion: reduce) { .th .cm-anim { display: none; } .th .th-bars i { transition: none; } }
+  :root:not(.js) .th .cm-anim { display: none; }
+</style>
+
+<script>
+  import { FRAMES, place, ctrl, qpt, laneW, discR, at } from "../lib/trade-hero.js";
+  const root = document.querySelector<HTMLElement>("[data-th]");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (root && !still) {
+    const D = JSON.parse(root.querySelector(".th-data")!.textContent || "{}");
+    const box = root.querySelector<HTMLElement>(".th-box")!, cv = root.querySelector<HTMLCanvasElement>("canvas")!;
+    const play = root.querySelector<HTMLButtonElement>(".cm-play")!, scrub = root.querySelector<HTMLInputElement>(".cm-scrub")!;
+    const ctx = cv.getContext("2d")!;
+    const css = getComputedStyle(root);
+    const OUT = css.getPropertyValue("--out").trim() || "#E9B44C", IN = css.getPropertyValue("--in").trim() || "#5AA9E6";
+    const INK = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#E6E8EC";
+    const MUTE = getComputedStyle(document.documentElement).getPropertyValue("--ink-muted").trim() || "#99A2AE";
+    const ACC = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#D9722C";
+    const Y0 = D.years[0], Y1 = D.years[D.years.length - 1];
+    const NMAX = Math.ceil(D.vmax / D.dot) + 2;
+    // each lane's dots keep fixed places along it, shifted by time; a lane shows as many as its value has
+    const PH = Array.from({ length: NMAX }, (_, i) => ((i * 0.6180339887) % 1));
+    let t = Y1, playing = false, last = 0, clock = 0, F = FRAMES.wide, scale = 1, shown = "";
+    const el = (k: string) => root.querySelector<HTMLElement>(`[data-c="${k}"]`)!;
+    const bn = (v: number) => (v / 1000).toFixed(v >= 100000 ? 0 : 1);
+    const size = () => {
+      const narrow = box.clientWidth < 560;
+      F = narrow ? FRAMES.narrow : FRAMES.wide;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(box.clientWidth * dpr); cv.height = Math.round(box.clientHeight * dpr);
+      scale = cv.width / F.w;
+    };
+    const side = (X: any, M: any, yr: number) => {
+      const key = `${yr}`;
+      if (key === shown) return;
+      shown = key;
+      el("year").textContent = String(yr);
+      el("x").textContent = `US$${bn(X.total)} billion`;
+      el("m").textContent = M ? `US$${bn(M.total)} billion` : "—";
+      el("ml").textContent = M ? "bought" : `bought: BPS's table by origin starts in ${D.importsFrom}`;
+      for (const li of root.querySelectorAll<HTMLElement>(".th-list li")) {
+        const k = li.dataset.k!;
+        const [bo, bi] = li.querySelectorAll<HTMLElement>(".th-bars i"), [vo, vi] = li.querySelectorAll<HTMLElement>(".th-lv span");
+        bo.style.width = `${((100 * X.parts[k]) / D.vmax).toFixed(1)}%`;
+        bi.style.width = M ? `${((100 * M.parts[k]) / D.vmax).toFixed(1)}%` : "0";
+        vo.textContent = `${((100 * X.parts[k]) / X.total).toFixed(1)}%`;
+        vi.textContent = M ? `${((100 * M.parts[k]) / M.total).toFixed(1)}%` : "—";
+      }
+    };
+    const lane = (x0: number, y0: number, x1: number, y1: number, v: number, col: string, wmax: number, speed: number) => {
+      if (!(v > 0)) return;
+      const c = ctrl(x0, y0, x1, y1);
+      ctx.beginPath(); ctx.moveTo(x0 * scale, y0 * scale); ctx.quadraticCurveTo(c.x * scale, c.y * scale, x1 * scale, y1 * scale);
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.2; ctx.lineWidth = laneW(v, D.vmax, wmax) * scale; ctx.lineCap = "round"; ctx.stroke();
+      const n = Math.max(1, Math.round(v / D.dot)), w = laneW(v, D.vmax, wmax);
+      ctx.globalAlpha = 0.95; ctx.fillStyle = col;
+      for (let i = 0; i < n; i++) {
+        const u = (PH[i] + clock * speed) % 1;
+        const [px, py] = qpt(x0, y0, c.x, c.y, x1, y1, u);
+        // spread across the lane's width, each dot on its own track
+        const off = ((i * 0.381966) % 1 - 0.5) * w * 0.8, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+        const fade = Math.min(1, u * 9, (1 - u) * 9);
+        ctx.globalAlpha = 0.9 * fade;
+        ctx.beginPath(); ctx.arc((px - (dy / L) * off) * scale, (py + (dx / L) * off) * scale, 2.3 * Math.max(1, scale * 0.9), 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const draw = () => {
+      const X = at(D.exports, D.years, t), M = at(D.imports, D.years, t);
+      const narrow = F === FRAMES.narrow, wmax = narrow ? 22 : 26, rmax = narrow ? 30 : 34, fs = (narrow ? 19 : 15) * scale;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = getComputedStyle(root).getPropertyValue("--night").trim() || "#0B0D11"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = "lighter";
+      for (const g of D.groups) {
+        const p = place(F, g.k);
+        lane(F.cx, F.cy, p.x, p.y, X.parts[g.k], OUT, wmax, 0.11);
+        if (M) lane(p.x, p.y, F.cx, F.cy, M.parts[g.k], IN, wmax, 0.11);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.textAlign = "center";
+      for (const g of D.groups) {
+        const p = place(F, g.k), r = discR(X.parts[g.k] + (M?.parts[g.k] ?? 0), D.tmax, rmax);
+        ctx.beginPath(); ctx.arc(p.x * scale, p.y * scale, r * scale, 0, 6.283);
+        ctx.fillStyle = "rgba(230,232,236,0.10)"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * scale; ctx.stroke();
+        const below = p.y > F.cy + 20, ly = (below ? p.y + r : p.y - r) * scale + (below ? fs * 1.05 : -fs * 1.5);
+        ctx.fillStyle = INK; ctx.font = `600 ${fs}px "IBM Plex Sans", sans-serif`; ctx.fillText(g.say, p.x * scale, ly);
+        ctx.fillStyle = MUTE; ctx.font = `${fs * 0.86}px "IBM Plex Mono", monospace`;
+        ctx.fillText(`sold ${((100 * X.parts[g.k]) / X.total).toFixed(1)}%${M ? ` · bought ${((100 * M.parts[g.k]) / M.total).toFixed(1)}%` : ""}`, p.x * scale, ly + fs * 1.15);
+      }
+      const hr = (narrow ? 26 : 30) * scale;
+      const glow = ctx.createRadialGradient(F.cx * scale, F.cy * scale, hr * 0.4, F.cx * scale, F.cy * scale, hr * 2.4);
+      glow.addColorStop(0, "rgba(217,114,44,0.45)"); glow.addColorStop(1, "rgba(217,114,44,0)");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(F.cx * scale, F.cy * scale, hr * 2.4, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(F.cx * scale, F.cy * scale, hr, 0, 6.283); ctx.fillStyle = "#2A1A10"; ctx.fill(); ctx.strokeStyle = ACC; ctx.lineWidth = 2 * scale; ctx.stroke();
+      ctx.fillStyle = INK; ctx.font = `600 ${fs}px "IBM Plex Sans", sans-serif`; ctx.fillText("Indonesia", F.cx * scale, F.cy * scale + fs * 0.35);
+      ctx.textAlign = "left"; ctx.fillStyle = INK; ctx.globalAlpha = 0.22; ctx.font = `700 ${fs * 3.4}px Archivo, sans-serif`;
+      ctx.fillText(String(Math.round(t)), 18 * scale, fs * 3.5); ctx.globalAlpha = 1;
+      const yr = Math.round(t);
+      side(D.exports[yr], D.imports[yr] ?? null, yr);
+    };
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+      clock += dt;
+      if (playing) {
+        t += dt * 1.6;
+        if (t >= Y1) { t = Y1; playing = false; play.dataset.state = "paused"; play.setAttribute("aria-label", "Play the years"); }
+        scrub.value = String(t);
+      }
+      if (visible) draw();
+      requestAnimationFrame(frame);
+    };
+    let visible = true, started = false;
+    box.classList.add("cm-live"); box.parentElement?.classList.add("cm-live"); cv.hidden = false; play.hidden = false; scrub.hidden = false;
+    size(); addEventListener("resize", () => { size(); shown = ""; }, { passive: true });
+    play.addEventListener("click", () => {
+      playing = !playing;
+      if (playing && t >= Y1 - 0.01) t = Y0;
+      play.dataset.state = playing ? "playing" : "paused"; play.setAttribute("aria-label", playing ? "Pause" : "Play the years");
+    });
+    scrub.addEventListener("input", () => { t = Number(scrub.value); playing = false; play.dataset.state = "paused"; });
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => { for (const e of es) { visible = e.isIntersecting;
+      if (visible && !started) { started = true; t = Y0; playing = true; play.dataset.state = "playing"; play.setAttribute("aria-label", "Pause"); } } }, { threshold: 0.25 }).observe(box);
+    requestAnimationFrame(frame);
+  }
+</script>
