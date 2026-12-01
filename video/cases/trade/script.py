@@ -39,10 +39,11 @@ from story import Script, plain
 
 s = Script(__file__)
 s.pace(lead=2.8, tail=1.2)          # the GDP and transport remakes' breath (room for the chapter's picture to come up)
-s.length(882, 892)                  # 14:50 and 15:00 with the 8 s opening: the director's target and the cap
+s.length(900, 922)                  # 15:08 and 15:30 with the 8 s opening. The owner allowed this video past the 15:00
+                                    # cap on 1 Dec 2026: CUT 7, 8 and 9 only, plus the pauses the pictures add (CUT 10 not taken)
 about, n, pct, lit, word, year, text, f = s.about, s.n, s.pct, s.lit, s.word, s.year, s.text, s.f
 
-CUTS = set()                        # CUT 7, 8, 9, made on the timed recording: e.g. {7} or {7, 8}
+CUTS = {7, 8, 9}                    # CUT 7, 8, 9, made on the timed recording (all three: the owner, 1 Dec 2026)
 DROP = {7: "history.7", 8: "bought.3"}
 SWAP = {7: ("hook.7", "history.8"), 8: ("bought.5",), 9: ("today.1",)}
 assert CUTS <= {7, 8, 9} and (not CUTS or CUTS == set(range(7, max(CUTS) + 1))), "the cuts are made in order: 7, then 8, then 9"

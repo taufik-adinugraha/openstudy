@@ -239,3 +239,14 @@ moved-manifest.tsv).
   `before-remake-2026-12-01/` (138 MB: the old assets/voice.wav 78 MB, score.m4a, voice-preview.m4a, the old voice/ takes;
   its out/ is ignored) are untracked and not covered by any ignore rule but `out/`; GDP's set-aside folder is not in git
   either.
+
+## The length, decided by the owner (1 December 2026, evening)
+
+- Timed on the recording (`vk story`, without the 8 s opening; limit then 14:52): 15:31 as recorded; CUT 7 15:14;
+  CUT 7 and 8 15:00; CUT 7, 8 and 9 14:55. So even all three approved cuts left the video at 15:03 with the opening.
+- The owner's rule is not to squeeze pauses, so a Fable director proposed a further cut of recorded lines
+  (`remake/CUT-10-PROPOSAL.md`: ore.7, close.1, close.2, 14:35 with the opening; alternatives with said.5).
+- **The owner chose "Allow past the cap":** CUT 7, 8 and 9 only, plus whatever pauses the pictures add. CUT 10 is not
+  taken. `script.py`: `CUTS = {7, 8, 9}`; `s.length(900, 922)` (15:08 and 15:30 with the opening), the same in
+  `video.json`. `vk story trade`: 70 lines, 1,824 words, 10,139 characters, 14:55 (voice), 0 errors, 1 warning (ore.2's
+  "January", a dated fact).

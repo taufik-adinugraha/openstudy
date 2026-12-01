@@ -14,12 +14,12 @@ Numbers are written the way the voice should say them. **Nothing is recorded unt
 | hook.4 | 0:11.1 | And did hilirisasi pay off? |
 | hook.5 | 0:14.3 | Hilirisasi means processing a raw material at home before selling it abroad: nickel ore into metal, crude palm oil into cooking oil. |
 | hook.6 | 0:24.8 | This study reads Indonesia's customs records. In 2025, they show about 283 billion dollars of goods sold abroad, and about 242 billion bought. |
-| hook.7 | 0:37.0 | Indonesia has tried processing at home before, with logs and with rattan. What the sources say about those tries comes first. *(teaser: tries)* |
-| hook.8 | 0:46.5 | Then nickel. After the ban on exporting the ore, nickel exports earned more than five times as much. Was that more nickel, or higher prices? And what is left after paying for imports? *(teaser: nickel)* |
-| hook.9 | 1:00.8 | And the numbers in the debate: figures for nickel exports differ by billions of dollars, yet most of those that can be checked match the records. *(teaser: debate)* |
-| hook.10 | 1:11.8 | By the end, you will know what Indonesia sells and buys, what the records can and cannot say about hilirisasi, and where to check a claim yourself. *(teaser: promise)* |
+| hook.7s | 0:37.0 | Indonesia has tried processing at home before, with logs. What the sources say about that try comes first. *(teaser: tries)* |
+| hook.8 | 0:45.3 | Then nickel. After the ban on exporting the ore, nickel exports earned more than five times as much. Was that more nickel, or higher prices? And what is left after paying for imports? *(teaser: nickel)* |
+| hook.9 | 0:59.6 | And the numbers in the debate: figures for nickel exports differ by billions of dollars, yet most of those that can be checked match the records. *(teaser: debate)* |
+| hook.10 | 1:10.6 | By the end, you will know what Indonesia sells and buys, what the records can and cannot say about hilirisasi, and where to check a claim yourself. *(teaser: promise)* |
 
-Chapter runs 0:00.0 to 1:24.2.
+Chapter runs 0:00.0 to 1:23.0.
 
 ## 2. The turns in world trade
 
@@ -27,16 +27,15 @@ Chapter runs 0:00.0 to 1:24.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| history.1 | 1:27.0 | Has world trade changed the game for Indonesia before? Yes, more than once. |
-| history.2 | 1:33.6 | In 1962, the largest group Indonesia sold was farm raw materials, such as rubber, in the World Bank's series. |
-| history.3 | 1:42.2 | Then came oil. From 1971 to 1974, the price of Indonesia's crude rose more than seven times. By 1982, fuel was 82 percent of exports. |
-| history.4 | 1:56.9 | In 1986, the price of oil fell sharply, and Indonesia turned to factories. By 2000, manufactured goods were 57 percent of exports. |
-| history.5 | 2:08.6 | Processing at home is not new either. In the early 1980s, Indonesia banned the export of logs, to build a plywood industry. |
-| history.6 | 2:18.7 | Plywood capacity rose eightfold. But two studies, cited in a 2026 journal article, counted a net loss: the industry's income did not make up for what the government and log producers lost. *(pays off: tries)* |
-| history.7 | 2:33.9 | Raw rattan was banned too, to have furniture made at home. In 2013, the World Trade Organization's secretariat wrote that the ban seemed instead to be pushing rattan prices down. |
-| history.8 | 2:48.4 | In short: world trade has turned on Indonesia more than once: from rubber, to oil, to factories, to a mix. And processing at home was tried with logs and rattan before nickel. |
+| history.1 | 1:25.8 | Has world trade changed the game for Indonesia before? Yes, more than once. |
+| history.2 | 1:32.4 | In 1962, the largest group Indonesia sold was farm raw materials, such as rubber, in the World Bank's series. |
+| history.3 | 1:41.0 | Then came oil. From 1971 to 1974, the price of Indonesia's crude rose more than seven times. By 1982, fuel was 82 percent of exports. |
+| history.4 | 1:55.7 | In 1986, the price of oil fell sharply, and Indonesia turned to factories. By 2000, manufactured goods were 57 percent of exports. |
+| history.5 | 2:07.4 | Processing at home is not new either. In the early 1980s, Indonesia banned the export of logs, to build a plywood industry. |
+| history.6 | 2:17.5 | Plywood capacity rose eightfold. But two studies, cited in a 2026 journal article, counted a net loss: the industry's income did not make up for what the government and log producers lost. *(pays off: tries)* |
+| history.8s | 2:32.7 | In short: world trade has turned on Indonesia more than once: from rubber, to oil, to factories, to a mix. And processing at home was tried with logs before nickel. |
 
-Chapter runs 1:24.2 to 3:03.6.
+Chapter runs 1:23.0 to 2:46.9.
 
 ## 3. Sold and bought, and with whom
 
@@ -44,14 +43,14 @@ Chapter runs 1:24.2 to 3:03.6.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| today.1 | 3:06.4 | What does Indonesia sell and buy now? BPS, Statistics Indonesia, publishes the customs records, sorted into numbered groups of goods called HS chapters. |
-| today.2 | 3:20.1 | In 2025, the three largest groups sold were fuels, palm oil with other fats and oils, and iron and steel: together 38 percent of exports. |
-| today.3 | 3:32.3 | The three largest bought were fuels, machinery, and electrical goods and electronics: together 44 percent of imports. |
-| today.4 | 3:41.2 | Fuels are on both lists, but they are different fuels. Indonesia sells mainly coal, a raw fuel, and gas. It buys mainly oil, and most of that oil arrives already refined, as petrol, diesel and other fuels. |
-| today.5 | 3:58.3 | And with whom? China took 5 percent of what Indonesia sold in 2002, and 24 percent in 2025. It also supplied 36 percent of what Indonesia bought. |
-| today.6 | 4:12.1 | In short: fuels, palm oil and steel are the largest groups sold; fuels, machines and electronics the largest bought; and China is the largest partner both ways. |
+| today.1s | 2:49.7 | What does Indonesia sell and buy now? BPS, Statistics Indonesia, publishes the customs records. |
+| today.2 | 2:58.4 | In 2025, the three largest groups sold were fuels, palm oil with other fats and oils, and iron and steel: together 38 percent of exports. |
+| today.3 | 3:10.6 | The three largest bought were fuels, machinery, and electrical goods and electronics: together 44 percent of imports. |
+| today.4 | 3:19.6 | Fuels are on both lists, but they are different fuels. Indonesia sells mainly coal, a raw fuel, and gas. It buys mainly oil, and most of that oil arrives already refined, as petrol, diesel and other fuels. |
+| today.5 | 3:36.7 | And with whom? China took 5 percent of what Indonesia sold in 2002, and 24 percent in 2025. It also supplied 36 percent of what Indonesia bought. |
+| today.6 | 3:50.4 | In short: fuels, palm oil and steel are the largest groups sold; fuels, machines and electronics the largest bought; and China is the largest partner both ways. |
 
-Chapter runs 3:03.6 to 4:26.9.
+Chapter runs 2:46.9 to 4:05.3.
 
 ## 4. The trade network
 
@@ -59,14 +58,14 @@ Chapter runs 3:03.6 to 4:26.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| graph.1 | 4:29.7 | World trade is also a network: every economy is a point, and every flow of goods a link. Where does Indonesia sit in it? About where it sat in the 1990s, in a group of economies whose largest is China. |
-| graph.2 | 4:44.5 | A score called PageRank ranks an economy higher when large, well-connected economies buy from it. Of more than two hundred economies, Indonesia ranked about 24th in 1995 to 1997, and about 25th in 2022 to 2024. |
-| graph.3 | 5:03.0 | Another method finds trading groups: economies that trade more with each other than their size alone would suggest. They are not blocs or agreements. |
-| graph.4 | 5:13.2 | In 2000 to 2002, Indonesia's largest partner was Japan. In 2022 to 2024, it was China, the largest economy in Indonesia's trading group. |
-| graph.5 | 5:25.7 | One link carries nickel: 72 percent of Indonesia's nickel exports went to China in 2022 to 2024. Where that nickel goes next, trade records cannot follow. |
-| graph.6 | 5:39.0 | In short: Indonesia's rank in the trade network hardly moved, while China became its largest partner and the buyer of 72 percent of its nickel exports. That is the shape of trade, not why it changed. |
+| graph.1 | 4:08.1 | World trade is also a network: every economy is a point, and every flow of goods a link. Where does Indonesia sit in it? About where it sat in the 1990s, in a group of economies whose largest is China. |
+| graph.2 | 4:22.8 | A score called PageRank ranks an economy higher when large, well-connected economies buy from it. Of more than two hundred economies, Indonesia ranked about 24th in 1995 to 1997, and about 25th in 2022 to 2024. |
+| graph.3 | 4:41.4 | Another method finds trading groups: economies that trade more with each other than their size alone would suggest. They are not blocs or agreements. |
+| graph.4 | 4:51.5 | In 2000 to 2002, Indonesia's largest partner was Japan. In 2022 to 2024, it was China, the largest economy in Indonesia's trading group. |
+| graph.5 | 5:04.1 | One link carries nickel: 72 percent of Indonesia's nickel exports went to China in 2022 to 2024. Where that nickel goes next, trade records cannot follow. |
+| graph.6 | 5:17.3 | In short: Indonesia's rank in the trade network hardly moved, while China became its largest partner and the buyer of 72 percent of its nickel exports. That is the shape of trade, not why it changed. |
 
-Chapter runs 4:26.9 to 5:55.9.
+Chapter runs 4:05.3 to 5:34.2.
 
 ## 5. Nickel: more nickel, or higher prices?
 
@@ -74,15 +73,15 @@ Chapter runs 4:26.9 to 5:55.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| ore.1 | 5:58.7 | Did hilirisasi pay off in nickel? The records answer part of it. |
-| ore.2 | 6:04.4 | First, the rule. Since January 2020, nickel ore may not be exported: the ore ban. The ore goes to smelters in Indonesia, plants that turn ore into metal with heat or acid. |
-| ore.3 | 6:19.6 | They make nickel pig iron, a low-grade mix of iron and nickel used for stainless steel, and MHP, a nickel paste used for electric-car batteries. |
-| ore.4 | 6:31.5 | Exports of nickel ore and nickel products earned more than five times as much a year in 2023 to 2025 as in 2017 to 2019. More nickel, or higher prices? Mostly more nickel. *(pays off: nickel)* |
-| ore.5 | 6:48.1 | Counted in nickel, 78 percent of that rise came from shipping more nickel. The rest came from more value for each tonne: world prices and more processing together. |
-| ore.6 | 7:00.4 | In short: mostly more nickel. 78 percent of the rise in nickel export earnings came from shipping more nickel. |
-| ore.7 | 7:09.6 | But smelters import coal, coke, sulphur and other inputs. So what is left after paying for them? |
+| ore.1 | 5:37.0 | Did hilirisasi pay off in nickel? The records answer part of it. |
+| ore.2 | 5:42.8 | First, the rule. Since January 2020, nickel ore may not be exported: the ore ban. The ore goes to smelters in Indonesia, plants that turn ore into metal with heat or acid. |
+| ore.3 | 5:58.0 | They make nickel pig iron, a low-grade mix of iron and nickel used for stainless steel, and MHP, a nickel paste used for electric-car batteries. |
+| ore.4 | 6:09.8 | Exports of nickel ore and nickel products earned more than five times as much a year in 2023 to 2025 as in 2017 to 2019. More nickel, or higher prices? Mostly more nickel. *(pays off: nickel)* |
+| ore.5 | 6:26.5 | Counted in nickel, 78 percent of that rise came from shipping more nickel. The rest came from more value for each tonne: world prices and more processing together. |
+| ore.6 | 6:38.7 | In short: mostly more nickel. 78 percent of the rise in nickel export earnings came from shipping more nickel. |
+| ore.7 | 6:48.0 | But smelters import coal, coke, sulphur and other inputs. So what is left after paying for them? |
 
-Chapter runs 5:55.9 to 7:18.9.
+Chapter runs 5:34.2 to 6:57.2.
 
 ## 6. Nickel: against the ore
 
@@ -90,15 +89,15 @@ Chapter runs 5:55.9 to 7:18.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| net.1 | 7:21.7 | After paying for imported inputs, did processing beat selling the ore? Yes, in every year tested. By how much is less certain. |
-| net.2 | 7:32.9 | For each year from 2023 to 2025, take the exports of nickel products and subtract the imports the smelters need. Set the rest against what the same ore would have fetched raw, at the price of Indonesia's ore exports before the ban. |
-| net.3 | 7:50.7 | The mark was set beforehand: 3.3 times. It comes from the industry ministry's example of how much more nickel pig iron sells for than ore, before any cost is paid. |
-| net.4 | 8:03.6 | The result: 3.9 times the ore's value in 2023, 3.7 times in 2024, and 2.3 times in 2025. |
-| net.5 | 8:15.2 | But the 2025 figure rests on the energy ministry's count of ore processed at home. That count rose far faster in 2025 than the nickel mined did, and the study could not confirm that the three years count the same smelters. |
-| net.6 | 8:31.7 | So the result is uncertain both ways. If the ore grew as the nickel mined did, 2025 would be 3.6 times, above the mark. With the energy minister's own figure for 2023, that year would be 3.1 times, below it. |
-| net.7 | 8:49.6 | In short: after imported inputs, processing was worth more than the ore in every year from 2023 to 2025. Whether it reached 3.3 times every year depends on an ore count that is not on one clear basis. |
+| net.1 | 7:00.0 | After paying for imported inputs, did processing beat selling the ore? Yes, in every year tested. By how much is less certain. |
+| net.2 | 7:11.2 | For each year from 2023 to 2025, take the exports of nickel products and subtract the imports the smelters need. Set the rest against what the same ore would have fetched raw, at the price of Indonesia's ore exports before the ban. |
+| net.3 | 7:29.0 | The mark was set beforehand: 3.3 times. It comes from the industry ministry's example of how much more nickel pig iron sells for than ore, before any cost is paid. |
+| net.4 | 7:41.9 | The result: 3.9 times the ore's value in 2023, 3.7 times in 2024, and 2.3 times in 2025. |
+| net.5 | 7:53.5 | But the 2025 figure rests on the energy ministry's count of ore processed at home. That count rose far faster in 2025 than the nickel mined did, and the study could not confirm that the three years count the same smelters. |
+| net.6 | 8:10.1 | So the result is uncertain both ways. If the ore grew as the nickel mined did, 2025 would be 3.6 times, above the mark. With the energy minister's own figure for 2023, that year would be 3.1 times, below it. |
+| net.7 | 8:27.9 | In short: after imported inputs, processing was worth more than the ore in every year from 2023 to 2025. Whether it reached 3.3 times every year depends on an ore count that is not on one clear basis. |
 
-Chapter runs 7:18.9 to 9:09.2.
+Chapter runs 6:57.2 to 8:47.5.
 
 ## 7. Nickel: batteries, jobs and profits
 
@@ -106,13 +105,13 @@ Chapter runs 7:18.9 to 9:09.2.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| gain.1 | 9:12.0 | Has the battery side grown? Yes. Battery materials and cells reached about 24 percent of the nickel products exported in 2025, and the share rose every year from 2022. |
-| gain.3 | 9:24.9 | Do the jobs show up in the official survey? Yes. BPS's labour survey counts people working in manufacturing in the three nickel provinces: Central Sulawesi, Southeast Sulawesi and North Maluku. |
-| gain.4 | 9:39.6 | It counted about 130 thousand in 2014, and about 426 thousand in 2025. Not every one of these jobs is in a nickel plant, and workers who live in company dormitories may be missed. |
-| gain.5 | 9:54.5 | Did the profits stay in Indonesia? This study cannot say: its test needed many more quarters of matching records than exist. Trade records count what crosses the border, not who keeps the money. |
-| gain.6 | 10:09.2 | In short: the battery side grew to about 24 percent, and factory jobs in the three provinces more than tripled in the survey. Whether the profits stayed could not be tested. |
+| gain.1 | 8:50.3 | Has the battery side grown? Yes. Battery materials and cells reached about 24 percent of the nickel products exported in 2025, and the share rose every year from 2022. |
+| gain.3 | 9:03.3 | Do the jobs show up in the official survey? Yes. BPS's labour survey counts people working in manufacturing in the three nickel provinces: Central Sulawesi, Southeast Sulawesi and North Maluku. |
+| gain.4 | 9:18.0 | It counted about 130 thousand in 2014, and about 426 thousand in 2025. Not every one of these jobs is in a nickel plant, and workers who live in company dormitories may be missed. |
+| gain.5 | 9:32.8 | Did the profits stay in Indonesia? This study cannot say: its test needed many more quarters of matching records than exist. Trade records count what crosses the border, not who keeps the money. |
+| gain.6 | 9:47.6 | In short: the battery side grew to about 24 percent, and factory jobs in the three provinces more than tripled in the survey. Whether the profits stayed could not be tested. |
 
-Chapter runs 9:09.2 to 10:22.6.
+Chapter runs 8:47.5 to 10:00.9.
 
 ## 8. Palm oil
 
@@ -120,13 +119,13 @@ Chapter runs 9:09.2 to 10:22.6.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| palm.1 | 10:25.4 | Nickel was kept at home by a ban. Palm oil was steered by a tax: from 2011, the export duty was higher on crude palm oil, the oil as it leaves the mill, than on refined oil. |
-| palm.2 | 10:39.5 | Did exports turn toward refined oil? Yes, and Malaysia's did not. |
-| palm.3 | 10:46.3 | Refined oil was 39 percent of Indonesia's palm oil exports by weight in 2008 to 2010, and 63 percent in 2012 to 2014. In Malaysia, which made no such change that year, the share fell. |
-| palm.4 | 11:03.5 | Indonesia's share was still below Malaysia's. And this shows what happened after the change, not that the duty caused it. |
-| palm.5 | 11:12.6 | In short: after the 2011 duty change, refined oil rose from 39 to 63 percent of Indonesia's palm oil exports, and Malaysia's share fell. |
+| palm.1 | 10:03.7 | Nickel was kept at home by a ban. Palm oil was steered by a tax: from 2011, the export duty was higher on crude palm oil, the oil as it leaves the mill, than on refined oil. |
+| palm.2 | 10:17.9 | Did exports turn toward refined oil? Yes, and Malaysia's did not. |
+| palm.3 | 10:24.6 | Refined oil was 39 percent of Indonesia's palm oil exports by weight in 2008 to 2010, and 63 percent in 2012 to 2014. In Malaysia, which made no such change that year, the share fell. |
+| palm.4 | 10:41.9 | Indonesia's share was still below Malaysia's. And this shows what happened after the change, not that the duty caused it. |
+| palm.5 | 10:51.0 | In short: after the 2011 duty change, refined oil rose from 39 to 63 percent of Indonesia's palm oil exports, and Malaysia's share fell. |
 
-Chapter runs 10:22.6 to 11:25.9.
+Chapter runs 10:00.9 to 11:04.2.
 
 ## 9. Fuel and rice
 
@@ -134,13 +133,12 @@ Chapter runs 10:22.6 to 11:25.9.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| bought.1 | 11:28.7 | What moves Indonesia's fuel bill? From year to year, prices. Over the whole period, buying more. |
-| bought.2 | 11:37.8 | In 14 of the 17 years from 2009 to 2025, a change in prices moved the oil import bill more than a change in the amount bought. But the amount grew: about 35 million tonnes of crude oil and oil products in 2008, and about 55 million in 2025. |
-| bought.3 | 11:59.9 | Biodiesel, a fuel made from palm oil, is blended into diesel. Did it replace imported diesel? Only in some years: 2 of the 5 in which the blend rose. |
-| bought.4 | 12:11.8 | And food. Rice imports rose from about 0.4 million tonnes a year to 4.5 million in 2024, then fell back in 2025 to about where they had been. |
-| bought.5 | 12:25.1 | In short: prices move the oil bill from year to year, but over the period Indonesia bought more oil. Biodiesel replaced imported diesel only in some years. Rice imports rose in 2024, then fell back. |
+| bought.1 | 11:07.0 | What moves Indonesia's fuel bill? From year to year, prices. Over the whole period, buying more. |
+| bought.2 | 11:16.1 | In 14 of the 17 years from 2009 to 2025, a change in prices moved the oil import bill more than a change in the amount bought. But the amount grew: about 35 million tonnes of crude oil and oil products in 2008, and about 55 million in 2025. |
+| bought.4 | 11:38.3 | And food. Rice imports rose from about 0.4 million tonnes a year to 4.5 million in 2024, then fell back in 2025 to about where they had been. |
+| bought.5s | 11:51.6 | In short: prices move the oil bill from year to year, but over the period Indonesia bought more oil. Rice imports rose in 2024, then fell back. |
 
-Chapter runs 11:25.9 to 12:43.3.
+Chapter runs 11:04.2 to 12:06.8.
 
 ## 10. The numbers in the debate
 
@@ -148,14 +146,14 @@ Chapter runs 11:25.9 to 12:43.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| said.1 | 12:46.1 | The study collected more than a hundred claims about hilirisasi: from the government, the three tickets of the 2024 election, critics and analysts, international bodies and companies. |
-| said.2 | 12:58.9 | All were set beside the same records, by one rule. A figure matches when it is within 5 percent of a BPS count for the same year. |
-| said.3 | 13:10.2 | Of the figures for nickel exports, 27 could be scored, and 18 of them match. The others are shown with the record beside them, and no verdict. |
-| said.4 | 13:21.0 | Yet figures that match still differ by billions, because nickel exports are counted in more than one way. *(pays off: debate)* |
-| said.5 | 13:29.8 | Take 2025. Count nickel and nickel articles alone, and BPS's records give 9.7 billion dollars. Count the whole nickel chain, with ferronickel and stainless steel, and they give 34.6 billion. |
-| said.7 | 13:45.7 | In short: 18 of the 27 scorable figures match a BPS count. Figures that match can still differ, because they count different sets of products. |
+| said.1 | 12:09.6 | The study collected more than a hundred claims about hilirisasi: from the government, the three tickets of the 2024 election, critics and analysts, international bodies and companies. |
+| said.2 | 12:22.5 | All were set beside the same records, by one rule. A figure matches when it is within 5 percent of a BPS count for the same year. |
+| said.3 | 12:33.7 | Of the figures for nickel exports, 27 could be scored, and 18 of them match. The others are shown with the record beside them, and no verdict. |
+| said.4 | 12:44.5 | Yet figures that match still differ by billions, because nickel exports are counted in more than one way. *(pays off: debate)* |
+| said.5 | 12:53.3 | Take 2025. Count nickel and nickel articles alone, and BPS's records give 9.7 billion dollars. Count the whole nickel chain, with ferronickel and stainless steel, and they give 34.6 billion. |
+| said.7 | 13:09.3 | In short: 18 of the 27 scorable figures match a BPS count. Figures that match can still differ, because they count different sets of products. |
 
-Chapter runs 12:43.3 to 13:59.4.
+Chapter runs 12:06.8 to 13:22.9.
 
 ## 11. The answer
 
@@ -163,17 +161,17 @@ Chapter runs 12:43.3 to 13:59.4.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 14:02.2 | So: what does Indonesia trade with the world, and did hilirisasi pay off? |
-| close.2 | 14:08.3 | The largest groups it sells are fuels, palm oil and steel. The largest it buys are fuels, machines and electronics. China is the largest partner both ways. |
-| close.3 | 14:21.7 | Did hilirisasi pay off? The records answer part of it, for nickel only. After imported inputs, processing was worth more than the ore in every year tested; by how much is uncertain. Factory jobs in the three nickel provinces more than tripled in the survey. |
-| close.4 | 14:40.3 | What the records cannot say: whether the profits stayed. Costs paid inside Indonesia, taxes forgone, pollution and health are not counted. So this study does not say whether hilirisasi is good policy. |
-| close.5 | 14:57.7 | One fact gives hope. Indonesia now sells most of its palm oil refined, not crude: 39 percent refined in 2008 to 2010, and 84 percent in 2022 to 2024. More of the work on each tonne is done at home. |
-| close.6 | 15:16.2 | On the site, look up any product group or partner, follow the nickel chain month by month, and put a claim beside the record. *(pays off: promise)* |
-| close.7 | 15:24.1 | openstudy.id/trade. |
+| close.1 | 13:25.7 | So: what does Indonesia trade with the world, and did hilirisasi pay off? |
+| close.2 | 13:31.9 | The largest groups it sells are fuels, palm oil and steel. The largest it buys are fuels, machines and electronics. China is the largest partner both ways. |
+| close.3 | 13:45.2 | Did hilirisasi pay off? The records answer part of it, for nickel only. After imported inputs, processing was worth more than the ore in every year tested; by how much is uncertain. Factory jobs in the three nickel provinces more than tripled in the survey. |
+| close.4 | 14:03.8 | What the records cannot say: whether the profits stayed. Costs paid inside Indonesia, taxes forgone, pollution and health are not counted. So this study does not say whether hilirisasi is good policy. |
+| close.5 | 14:21.2 | One fact gives hope. Indonesia now sells most of its palm oil refined, not crude: 39 percent refined in 2008 to 2010, and 84 percent in 2022 to 2024. More of the work on each tonne is done at home. |
+| close.6 | 14:39.7 | On the site, look up any product group or partner, follow the nickel chain month by month, and put a claim beside the record. *(pays off: promise)* |
+| close.7 | 14:47.6 | openstudy.id/trade. |
 
-Chapter runs 13:59.4 to 15:31.6.
+Chapter runs 13:22.9 to 14:55.1.
 
-**72 lines, 1906 words, 10,609 characters, 15:31 (timed from the recorded voice).**
+**70 lines, 1824 words, 10,139 characters, 14:55 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -429,15 +427,16 @@ Chapter runs 13:59.4 to 15:31.6.
 ## To look at before approval
 
 - ore.2: warning: a month: fine for a dated fact, not as a stand-in for a season: January
-- video: ERROR: estimated 15:31, over the limit of 14:52
 
 ## Recorded, not in the timeline
 
-Cuts made: none (CUT 7, 8 and 9 are decided on the timed recording). Each line below is recorded under its own id and kept, so a cut is a swap with nothing recorded again.
+Cuts made: CUT 7, CUT 8, CUT 9. Each line below is recorded under its own id and kept, so a cut is a swap with nothing recorded again.
 
 | Line | Rest after | Narration |
 | --- | ---: | --- |
-| hook.7s | 0.5 s | Indonesia has tried processing at home before, with logs. What the sources say about that try comes first. |
-| history.8s | 0.8 s | In short: world trade has turned on Indonesia more than once: from rubber, to oil, to factories, to a mix. And processing at home was tried with logs before nickel. |
-| today.1s | 0.5 s | What does Indonesia sell and buy now? BPS, Statistics Indonesia, publishes the customs records. |
-| bought.5s | 0.8 s | In short: prices move the oil bill from year to year, but over the period Indonesia bought more oil. Rice imports rose in 2024, then fell back. |
+| hook.7 | 0.5 s | Indonesia has tried processing at home before, with logs and with rattan. What the sources say about those tries comes first. |
+| history.7 | 0.5 s | Raw rattan was banned too, to have furniture made at home. In 2013, the World Trade Organization's secretariat wrote that the ban seemed instead to be pushing rattan prices down. |
+| history.8 | 0.8 s | In short: world trade has turned on Indonesia more than once: from rubber, to oil, to factories, to a mix. And processing at home was tried with logs and rattan before nickel. |
+| today.1 | 0.5 s | What does Indonesia sell and buy now? BPS, Statistics Indonesia, publishes the customs records, sorted into numbered groups of goods called HS chapters. |
+| bought.3 | 0.5 s | Biodiesel, a fuel made from palm oil, is blended into diesel. Did it replace imported diesel? Only in some years: 2 of the 5 in which the blend rose. |
+| bought.5 | 0.8 s | In short: prices move the oil bill from year to year, but over the period Indonesia bought more oil. Biodiesel replaced imported diesel only in some years. Rice imports rose in 2024, then fell back. |
