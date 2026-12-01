@@ -55,7 +55,8 @@ const PAGE_FACTS = ["krl_on_time_2025", "trips_per_day_jutpi_88m", "trips_per_da
   "dki_share_twelve_modes", "dki_share_target_2025_lkip", "dki_share_series_lkip_2020_2025", "dki_pt_trips_by_mode_2025", "ritj_target_60_by_2029", "ritj_target_60_kemenhub_wording",
   "transjakarta_coverage_92_4", "bptj_coverage_25_18", "tomtom_2025_edition_release", "lrt_jabodebek_riders_2025_rri", "lrt_jabodebek_opened_2023",
   "airport_train_riders_2019_railink", "krl_riders_2025_kci", "jam_cost_rano_karno_2025_100t", "jam_cost_setijowarno_71_4t",
-  "jam_cost_kemenhub_2020_65t", "jam_cost_kemenhub_2024_65t", "jam_cost_2009_2010_dishub_ministry", "jam_cost_2010_ukp4_world_bank"].filter((id) => F(id));
+  "jam_cost_kemenhub_2020_65t", "jam_cost_kemenhub_2024_65t", "jam_cost_2009_2010_dishub_ministry", "jam_cost_2010_ukp4_world_bank",
+  "komuter2023_wfh_wfa_t45", "komuter2023_days_t25", "komuter2019_days_t25", "asn_wfh_friday_2026_se_menpanrb_3", "krl_wfh_friday_2026_05_08_kompas"].filter((id) => F(id));
 const shortSrc = (src) => String(src).split(",")[0].replace(/\s*\(.*$/, "");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
@@ -193,6 +194,23 @@ const UBJ = UB.against?.jica_2018 ?? null;
 const UB_MAIN = UB.main_figure_named?.who && UB.main_figure_named?.year ? { who: UB.main_figure_named.who, year: UB.main_figure_named.year } : null;
 const JICA_YEAR = FX.trips_per_day_jutpi_88m?.as_of ?? "";
 const SHARES_OTHER = ["bptj_share_2023_19_43", "kemenhub_share_2019_34", "menit24_share_figures_2021_2022", "jutpi_all_trip_shares_2002_2018"].map(F).filter(Boolean);
+// working from home now: BPS's 2023 commuter survey (Table 45, an outside fact; Table 25, the record) against its 2019
+// survey (Table 25, an outside fact), then the government's Friday rule of April 2026 and one operator's count on such a Friday
+const WFH = FX.komuter2023_wfh_wfa_t45?.values ?? null;
+const WFH_ALL = WFH ? WFH.workplace_applies_yes + WFH.workplace_applies_no + WFH.workplace_applies_dont_know : null;
+const DAYS23 = CM.tables?.["25"]?.rows?.Jabodetabek ?? null;
+const DAYS19 = FX.komuter2019_days_t25?.values ?? null;
+const LT5_23 = DAYS23 ? sh(DAYS23["<5"], DAYS23.total) : null;
+const LT5_19 = DAYS19 ? sh(DAYS19.fewer_than_5_days, DAYS19.commuters) : null;
+const ASN_FRI = FX.asn_wfh_friday_2026_se_menpanrb_3 ?? null;
+const KRL_FRI = FX.krl_wfh_friday_2026_05_08_kompas ?? null;
+// a clock time as a reader says it: "13.00" → "1 pm"
+const clock = (s) => { const h = Number(String(s).split(/[.:]/)[0]); return isFinite(h) ? `${h % 12 || 12} ${h < 12 ? "am" : "pm"}` : ""; };
+const WFH_WHEN = FX.komuter2023_wfh_wfa_t45 ? said(FX.komuter2023_wfh_wfa_t45.as_of) : "";
+const D19_WHEN = FX.komuter2019_days_t25 ? said(FX.komuter2019_days_t25.as_of) : "";
+const ASN_FROM = ASN_FRI ? said(String(ASN_FRI.as_of).slice(0, 7)) : "";
+const KRL_FRI_DAY = KRL_FRI ? said(KRL_FRI.as_of) : "";
+const KRL_FRI_CITE = KRL_FRI ? `Kompas.com, ${KRL_FRI_DAY}` : "";
 
 // ── 4. access (W-3, T-3, T-4) ──────────────────────────────────────────────────────────────────────────────────────
 const AROW = Object.fromEntries((AC.rows ?? []).map((r) => [r.area, r]));
@@ -610,6 +628,13 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Sources: Dinas Perhubungan DKI Jakarta, performance report (LKIP) 2025 and its presentation to Busworld Southeast Asia 2026; the target: the transport ministry's release of 12 August 2020 and BPTJ's terms of reference for revising the master plan (Perpres 55/2018).</p>
         </figure>}
         {SER.some((p) => p.x === 2020) && K19 != null && K20 != null && <p><b>Why 2020 is so low.</b> It was the year of the pandemic restrictions (PSBB){" "}<Fragment set:html={cite("air_psbb_benchrif", "Benchrif et al. 2021")} />. BPS&#39;s train counts show the same fall: the KRL carried {mil(K20)} passengers in 2020,{" "}{pct(KDROP, 0)} fewer than the {mil(K19)} of 2019. By {KLY} it carried {mil(KLAST)}{KLAST > K19 ? ", more than in 2019" : ""}.</p>}
+        {WFH && WFH_ALL && LT5_23 != null && LT5_19 != null && <p><b>Does working from home still keep people away?</b> Only a few, by the counts there are. In BPS&#39;s {WFH_WHEN} survey of people
+          who cross a city or regency boundary to work or study, {p1(sh(WFH.at_least_weekly, WFH_ALL))} of those who work, {int(WFH.at_least_weekly)} of {mil(WFH_ALL, 2)}, worked from home
+          or elsewhere at least once a week{" "}<Fragment set:html={cite("komuter2023_wfh_wfa_t45", "BPS, commuter survey 2023, Table 45")} />. Of all of them, {p1(LT5_23)} travelled fewer
+          than five days a week{" "}<Fragment set:html={cite("komuter2023_days_t25", "Table 25")} />, against {p1(LT5_19)} in the {D19_WHEN} survey{" "}<Fragment set:html={cite("komuter2019_days_t25", "BPS, commuter survey 2019, Table 25")} />.
+          {ASN_FRI && KRL_FRI && <>From {ASN_FROM} the government had civil servants work from home on Fridays to save energy{" "}<Fragment set:html={cite("asn_wfh_friday_2026_se_menpanrb_3", "MenPAN-RB circular 3/2026")} />;
+          on one such Friday, {KRL_FRI_DAY}, KAI Commuter counted {pct(KRL_FRI.values.fewer_than_other_working_days_pct, 0)} fewer KRL riders by {clock(KRL_FRI.values.count_time_wib)} than on other
+          working days{" "}<Fragment set:html={cite("krl_wfh_friday_2026_05_08_kompas", KRL_FRI_CITE)} />.</>}</p>}
         {WC && <p><b>What the share counts.</b> Jakarta's figure counts trips by twelve modes, and only trips inside Jakarta, the province: {mil(WC.public_trips_per_day, 2)} public
           trips a day out of {mil(WC.all_trips_per_day, 2)}. Trains and TransJakarta are {pct(WC.scheduled_systems_share_of_public_trips * 100, 1)} of those public trips; online ojek, ride-hailing cars (which the agency lists as ASK),
           taxis and bajaj are {pct(WC.ojek_ridehailing_taxi_share_of_public_trips * 100, 1)}. Trains and TransJakarta alone carry {mil(SCHED_TRIPS, 2)} trips a day, {p1(SCHED_ALL)} of all trips in Jakarta, by the same table.

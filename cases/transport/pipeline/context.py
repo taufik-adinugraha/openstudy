@@ -133,7 +133,7 @@ def fetch(facts: list[dict]) -> None:
 
 
 def forms(v) -> set[str]:
-    """The ways a figure may be printed: 1,234 / 1.234 / 1234; 14.4 / 14,4."""
+    """The ways a figure may be printed: 1,234 / 1.234 / 1234 / 1 234; 14.4 / 14,4."""
     out = set()
     if isinstance(v, bool) or v is None:
         return out
@@ -144,6 +144,8 @@ def forms(v) -> set[str]:
         if x == int(x):
             n = int(x)
             out |= {str(n), f"{n:,}", f"{n:,}".replace(",", ".")}
+            if n >= 1000:                                       # BPS's 2019 commuter tables print 210 914
+                out.add(f"{n:,}".replace(",", " "))
             if isinstance(v, float):                            # stored as 166.0: printed "166,0" or "166.0"
                 out |= {f"{x:.1f}", f"{x:.1f}".replace(".", ",")}
         else:
