@@ -364,6 +364,10 @@ def fires() -> int:
     import io
     import hh_smoke as sm
     c.setup_log("fires", "vm")
+    old = c.read_json(QUIET)
+    if old and c.read_json(PLAN):                          # a rerun resumes: the record keeps its first writing,
+        c.log(f"fires: kept as written {old.get('written_utc')}")    # made before any PM2.5 was read
+        return c.OK
     tim = c.read_json(TIMING)
     if not tim:
         c.log("run the timing step first")

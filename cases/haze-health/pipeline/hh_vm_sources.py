@@ -138,12 +138,23 @@ class Ads:
             raise SystemExit("CDS_API_KEY is not set in the repo's .env")
         self.ledger = ledger
 
-    def _req(self, method: str, path: str, body=None, timeout=120):
+    def _req(self, method: str, path: str, body=None, timeout=120, tries=4):
+        """One call to the ADS. A GET or DELETE whose connection drops is tried again, waiting 30, 60, then 90 s: on
+        1 Dec 2026 one dropped status check ended the December run while its job was still being made. A POST is
+        sent once, so a request is never submitted twice."""
         import requests
         url = path if path.startswith("http") else ADS + path
         c.allowed_url(url)
-        return requests.request(method, url, timeout=timeout, json=body,
-                                headers={"PRIVATE-TOKEN": self.key, "User-Agent": c.UA})
+        n = tries if method in ("GET", "DELETE") else 1
+        for attempt in range(n):
+            try:
+                return requests.request(method, url, timeout=timeout, json=body,
+                                        headers={"PRIVATE-TOKEN": self.key, "User-Agent": c.UA})
+            except (requests.ConnectionError, requests.Timeout) as e:
+                if attempt == n - 1:
+                    raise
+                c.log(f"  ADS {method} lost its connection ({type(e).__name__}); trying again in {30 * (attempt + 1)} s")
+                time.sleep(30 * (attempt + 1))
 
     def jobs(self) -> dict:
         return c.read_json(self.ledger, {})
