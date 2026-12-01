@@ -1,7 +1,8 @@
 ---
 // What does Indonesia trade with the world, and did hilirisasi pay off? The trade case's one main page: the opening
 // picture (BPS's exports and imports by partner), a history chapter of sourced facts (context only, no check), then
-// the questions in story order: what is sold and bought today, nickel (hilirisasi, the centre of the page), palm oil,
+// the questions in story order: what is sold and bought today, Indonesia's place in the trade network (three
+// measurements added on 1 December 2026), nickel (hilirisasi, the centre of the page), palm oil,
 // fuel, food, finished goods, what could be made next, and the claims set beside the records. Then the answer, the
 // Explore dashboard, limits, checks and sources, as on every study.
 //
@@ -43,6 +44,7 @@ const CM = read("src/data/revamp/claims.json", { available: false });
 const CK = read("src/data/revamp/checks.json", {});
 const SR = read("src/data/revamp/sources.json", []);
 const EX = read("public/data/explorer.json", { X: {}, M: {}, chapters: {} });
+const NW = read("src/data/revamp/network.json", { records: {} });
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
@@ -244,7 +246,7 @@ const KPI = [
   N4b.R && { href: "#nickel", e: "Against the ore", b: `${f(R_MIN, 1)} to ${f(R_MAX, 1)} times`, s: `what the same ore would have fetched raw, after imported inputs, ${yrs(RY)}` },
   KP.migas_balance_musd != null && { href: "#fuel", e: `Oil and gas, ${Y}`, b: `${f(KP.migas_balance_musd / 1e3, 1)}`, s: "US$ billion: exports less imports of oil and gas" },
 ].filter(Boolean);
-const SECTIONS = [["history", "History"], ["basket", "Sold and bought"], ["nickel", "Nickel"], ["palm", "Palm oil"], ["fuel", "Fuel"], ["food", "Food"], ["goods", "Factory goods"], ["next", "What next"],
+const SECTIONS = [["history", "History"], ["basket", "Sold and bought"], ["tradenet", "Trade network"], ["nickel", "Nickel"], ["palm", "Palm oil"], ["fuel", "Fuel"], ["food", "Food"], ["goods", "Factory goods"], ["next", "What next"],
   ["answer", "The answer"], ["claims", "The claims"], ["explore", "Explore the data"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 const ANSWERS_BASKET = XTOP.length ? `Its largest export groups are ${join(XTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of exports)`))}; its largest import groups are ${join(MTOP.slice(0, 3).map((r) => `${r.say} (${p0(r.share)} of imports)`))}.` : "";
 const ANSWERS = [
@@ -257,6 +259,36 @@ const ANSWERS = [
 const GL_WHAT = `A study of what Indonesia sells to the world and buys from it, read from the customs records of BPS, Statistics Indonesia, up to ${ym(W.to)}, with a history of how the trade got here. Hilirisasi, processing raw materials at home before export, is tested with checks whose pass marks were written down before any result was seen.`;
 const GL_WHY = "What a country sells abroad pays for the fuel, food and machines it buys, and hilirisasi is argued over in election campaigns. The page sets each side's claims beside the same records and takes no side.";
 const GL_USE = "See what Indonesia trades in any product group and with which country, follow the nickel chain month by month, and put a claim beside the record.";
+
+// ── the trade network: three measurements (ranks, counts and shares only) ────────────────────────────────────────
+const T1 = NW.records?.["TR-N1"] ?? null, T2 = NW.records?.["TR-N2"] ?? null, T3 = NW.records?.["TR-N3"] ?? null, NV = NW.view ?? {};
+const dash = (t) => String(t).replace("-", "–");
+const ord = (n) => { const k = Math.round(n), t = k % 100; return `${int(k)}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] ?? "th"}`; };
+const about = (v) => (Number.isInteger(v) ? ord(v) : `about ${ord(v)}`);
+const NTH = ["largest", "second-largest", "third-largest", "fourth-largest", "fifth-largest"];
+const NA = T1?.windows?.[0], NB = T1?.windows?.[T1.windows.length - 1];
+const NET_SAME = NA && NB && Math.abs(NB.export_rank - NA.export_rank) < 3;
+const NET_LEAD = !NA ? "" : NET_SAME
+  ? `Indonesia's place in the web of world trade is about where it was in ${dash(NA.label)}, and it now sells to many more economies.`
+  : `Indonesia's place in the web of world trade moved from ${about(NA.export_rank)} in ${dash(NA.label)} to ${about(NB.export_rank)} in ${dash(NB.label)}.`;
+const GW = T2 ? Object.entries(T2.windows).map(([label, w]) => ({ label, ...w })) : [];
+const GA = GW[0], GB = GW[GW.length - 1];
+const key3 = (xs) => [...xs].sort().join("|");
+const firmSaid = (G) => {
+  const alt = G.settings.filter((x) => key3(x.three) !== key3(G.three));
+  return G.stable ? `Those three were its largest at all ${word(G.settings.length)} settings of the method that were tried.`
+    : `That grouping was not firm: at ${word(alt.length)} of the ${word(G.settings.length)} settings of the method that were tried, the three largest were ${join(alt[0].three.map(the))}.`;
+};
+const outside = (G) => { const i = G.overall.findIndex((x) => !x.inside); return i < 0 ? null : { ...G.overall[i], i }; };
+const OA = GA ? outside(GA) : null, OB = GB ? outside(GB) : null;
+const OUT_SAID = OA && OB && OA.name === OB.name && OA.i === OB.i
+  ? `${OA.name === "United States" ? "The United States" : OA.name} was in another group in both periods and was still Indonesia's ${NTH[OA.i]} partner in each, with ${p1(OA.share)} and ${p1(OB.share)} of its trade.` : "";
+const S1 = T3?.stage1?.by_destination ?? [], F2 = T3?.stage2?.largest_flows ?? [];
+const NSPAN = T3 ? `${T3.years[0]}–${T3.years[1]}` : "";
+const the = (n) => (n === "United States" ? "the United States" : n);
+const flowW = S1.length ? both((a, o) => hbars(S1.slice(0, 6).map((r) => ({ label: r.name, v: r.share, cls: "k-2", lab: p1(r.share), tip: `${r.name}\n${p1(r.share)} of Indonesia's exports of the nickel chain, ${NSPAN}` })),
+  { ...o, lw: o.narrow ? 96 : 150, max: 100, fmt: (v) => `${f(v, 0)}%`, aria: `Where Indonesia's exports of the nickel chain went, ${NSPAN}, share of their value` }), null, {}, {}) : "";
+const NET_NOT_SAID = "The three network measurements describe the shape of trade. A rank in the network follows the size of an economy's trade closely; a trading group is not a bloc, an agreement or a policy; and the second step of the nickel flow counts all of an economy's exports of a good, so it cannot follow Indonesia's nickel. None of them says why the shape changed, and none judges a policy.";
 
 // ── checks, for "How sure we are" ─────────────────────────────────────────────────────────────────────────────────
 const CIDS = Object.keys(CK);
@@ -273,7 +305,7 @@ const MISUSE = "It measures trade in goods on customs records. It does not count
 const NOT_COVERED = "Of the hilirisasi rules, this study tests the nickel ore ban and the 2011 palm oil duty. It does not cover bauxite, copper or tin; the number of foreign workers; what the state received in royalties, duties and taxes; who owns the smelters; or wheat imports.";
 
 const CLAIM_WORDS = (CM.claims ?? []).flatMap((c) => [c.role ?? "", c.english ?? "", c.in_words ?? ""]);
-const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, SILVER, NOT_COVERED, ...CLAIM_WORDS, ...ERAS.flatMap((e) => e.facts.map((x) => x.text)), ...Object.values(CX.facts ?? {}).map((x) => x.text), ...ANSWERS.map((a) => a.a)];
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, SILVER, NOT_COVERED, NET_LEAD, NET_NOT_SAID, ...CLAIM_WORDS, ...ERAS.flatMap((e) => e.facts.map((x) => x.text)), ...Object.values(CX.facts ?? {}).map((x) => x.text), ...ANSWERS.map((a) => a.a)];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 ---
@@ -425,7 +457,34 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           exported in 2000–2002 and {p1(A1.tonnes.after)} in 2022–2024. Finished goods alone were {p1(A1.finished["2000_2002"])} of export value in 2000–2002 and {p1(A1.finished["2022_2024"])} in 2022–2024.</p>}
 
         {C1.excess_pct != null && <p id="records">The shares by stage come from CEPII's records, which put Indonesia's exports about {p0(C1.excess_pct)} above BPS's. This page takes every dollar amount from BPS and uses CEPII's for shares only; the <a href={`${CASE_BASE}/article/`}>technical article</a> shows how closely the two agree.</p>}
-        <p>With the basket in view, the next part turns to the product at the centre of the hilirisasi argument.</p>
+        {T1 && T2 && T3 && <Fragment>
+        <!-- ── the trade network ──────────────────────────────────────────────────────────────────── -->
+        <h2 id="tradenet"><span class="chn">Three measurements</span>Indonesia in the trade network</h2>
+        <p class="result"><b>{NET_LEAD}</b> The economies that bought at least US${T1.partner_floor_musd} million of its goods in a year rose from {int(NA.partners)} on average in {dash(NA.label)} to {int(NB.partners)} in {dash(NB.label)}.</p>
+        <p>World trade can be drawn as a network. Every economy is a point, and a line runs from each seller to each buyer, as heavy as the value sold. A measure called PageRank then ranks the points:
+          an economy ranks high when large, well-connected economies buy from it. On that measure Indonesia ranked {about(NA.export_rank)} of {int(NA.economies)} economies on average in {dash(NA.label)} and {about(NB.export_rank)} of {int(NB.economies)} in {dash(NB.label)}.
+          Counted the other way, by whom it buys from, it was {about(NA.import_rank)} and {about(NB.import_rank)}. The floor of US${T1.partner_floor_musd} million is in the dollars of each year, so it is easier to reach now than in {NA.years[0]}.</p>
+        <p>This is a measurement, with no pass mark. The rank describes the shape of trade and follows size closely: by the plain value of its exports, Indonesia was {about(NA.value_export_rank)} in {dash(NA.label)} and {about(NB.value_export_rank)} in {dash(NB.label)}.
+          It does not say why the shape changed, and it does not judge a policy.</p>
+        <p>The same network can be sorted into trading groups: sets of economies that trade more with each other than their size alone would suggest. In {dash(GA.label)} Indonesia's group held {int(GA.size)} economies, and its three largest were {join(GA.three)}. {firmSaid(GA)}
+          {" "}In {dash(GB.label)} the group held {int(GB.size)} economies, and its three largest were {join(GB.three)}. {firmSaid(GB)}
+          {" "}Inside the group, Indonesia's largest partner was {GA.inside[0].name} in {dash(GA.label)}, with {p1(GA.inside[0].share)} of all the goods Indonesia sold and bought, and {GB.inside[0].name} in {dash(GB.label)}, with {p1(GB.inside[0].share)}.
+          {" "}A group is a pattern in who trades with whom. It is not a bloc, an agreement or a policy. {OUT_SAID}</p>
+        <p>The third measurement follows the nickel products of the next part one step further. Of Indonesia's exports of nickel ore, ferronickel, matte, nickel metal, nickel sulphate and stainless steel in {NSPAN},
+          {" "}{p1(S1[0].share)} went to {the(S1[0].name)}, {p1(S1[1].share)} to {the(S1[1].name)} and {p1(S1[2].share)} to {the(S1[2].name)}. The records then show where those three sell their own stainless steel and lithium-ion cells.
+          {T3.stage2.leading_run >= 3 && ` The ${int(T3.stage2.leading_run)} largest of those flows are all ${F2[0].exporter}'s ${F2[0].good}: ${p1(F2[0].share)} of them went to ${the(F2[0].destination)}, ${p1(F2[1].share)} to ${the(F2[1].destination)} and ${p1(F2[2].share)} to ${the(F2[2].destination)}.`}
+          {" "}This second step cannot follow Indonesia's nickel. It counts every cell and every tonne of stainless steel those economies export, made from any country's nickel or from none: lithium-ion cells include the kinds with no nickel in them.
+          {T3.left_out.includes("electric cars") && " Electric cars are left out, because the product codes in these records do not separate them."}</p>
+        {flowW && <figure class="pfig viz">
+          <figcaption><span class="ptitle">{p1(S1[0].share)} of Indonesia's nickel-chain exports went to {the(S1[0].name)}</span>
+            <span class="pdeck">The six largest destinations of Indonesia's exports of nickel ore, nickel products and stainless steel, {NSPAN}: share of their value.</span></figcaption>
+          <div class="chartbox"><Fragment set:html={flowW} /></div>
+          <p class="psrc">Source: CEPII, BACI (shares only), the mean of {NSPAN}. Taiwan is the code these records label "Other Asia, not elsewhere specified". Our arithmetic.</p>
+        </figure>}
+        <p>The network can be turned and stepped through the years {T1.years[0]} to {T1.years[T1.years.length - 1]} in <a href="#network">Explore the data</a>, and the flow is drawn <a href="#chainflow">there</a> too. The <a href={`${CASE_BASE}/article/#network`}>technical article</a> has each rule.
+          With the basket and the network in view, the next part turns to the product at the centre of the hilirisasi argument.</p>
+        </Fragment>}
+        {!(T1 && T2 && T3) && <p>With the basket in view, the next part turns to the product at the centre of the hilirisasi argument.</p>}
 
         <!-- ── nickel ───────────────────────────────────────────────────────────────────────────── -->
         <h2 id="nickel"><span class="chn">Part three</span>Did hilirisasi pay off in nickel?</h2>
@@ -645,6 +704,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
           <li>The stage of a product follows the United Nations' categories, in which crude palm oil and nickel pig iron count as processed.</li>
           <li>The history chapter reports what its sources say. Dates on which the sources differ are given as they differ.</li>
           <li>The product space describes goods already traded. It does not say what would be profitable to make.</li>
+          {T1 && <li>{NET_NOT_SAID}</li>}
           <li>Monthly figures for 2026 are BPS's first release and will be revised.</li>
         </ul>
 
@@ -657,6 +717,13 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
             {CROWS.map((r) => <li><span class={`pill ${r.o.cls}`}><span class="ic" aria-hidden="true">{r.o.icon}</span>{r.o.word}</span> <b>{r.what}</b> {r.o.kind === "scored" ? CL.outcome(r.status) : CL.reason(r.id, r.status)}</li>)}
           </ul>
         </div>
+        {T1 && T2 && T3 && <div class="cgroup">
+          <h3>Added on {(MT.amendments ?? []).find((a) => a.n === 9)?.date}, before any of the three was computed</h3>
+          <p>Three measurements of the trade network were added after the checks above had run. They have no pass mark, and each is stated as a measurement. {T1.does_not_say}</p>
+          <ul class="clist">
+            {[T1, T2, T3].map((r) => { const o = CL.pill(r.status); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{r.what}</b> {r.does_not_say.startsWith(T1.does_not_say) ? r.does_not_say.slice(T1.does_not_say.length).trim() : r.does_not_say}</li>; })}
+          </ul>
+        </div>}
 
         <h2 id="detail">If you want the detail</h2>
         <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has each check's rule, data, outcome and limits, the dated changes to the plan, and how the claims were set beside the records.</p>
@@ -664,7 +731,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h2 id="sources">Sources</h2>
         <ul class="srclist">
           <li><a href="https://www.bps.go.id/id/statistics-table/1/MTAxMCMx/">BPS, Statistics Indonesia</a><span class="st">Exports by destination, imports by origin, oil and gas trade by value and weight (statistics tables); exports and imports by HS code, month and partner, 2023 to {ym(W.to)} (WebAPI); the annual books Statistik Perdagangan Luar Negeri Indonesia; the labour force survey. Free reuse with citation.</span></li>
-          <li><a href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">CEPII, BACI, release 202601</a><span class="st">World trade by product and country, reconciled; used for shares and for the product space. Etalab Open Licence 2.0.</span></li>
+          <li><a href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">CEPII, BACI, release 202601</a><span class="st">World trade by product and country, reconciled; used for shares, for the product space and for the trade network. Etalab Open Licence 2.0.</span></li>
           <li><a href="https://data.worldbank.org/">World Bank</a><span class="st">World Development Indicators (the shares in the history chapter, and the manufactures share), the commodity price data ("Pink Sheet") and the price index for constant dollars. CC BY 4.0. The World Bank builds its trade shares from UN Comtrade; UN Comtrade's own database is not used on this page.</span></li>
           <li>ESDM, Indonesia's energy ministry<span class="st">Handbook of Energy and Economic Statistics of Indonesia (diesel imports), year-end biodiesel figures, and the minerals and coal performance reports (nickel ore processed at home). No licence stated; quoted with credit.</span></li>
           <li><a href="https://www.usgs.gov/centers/national-minerals-information-center/nickel-statistics-and-information">US Geological Survey</a><span class="st">Nickel content of Indonesia's mine output. Public domain.</span></li>

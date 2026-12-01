@@ -113,3 +113,31 @@
 .claims blockquote + blockquote { margin-top: 8px; }
 .claims-rest + .claims-rest { margin-top: 8px; }
 .col .claims .cl-rec p.small:first-of-type { margin-top: 0; }
+
+/* the trade network: a canvas on the night ground, the groups' colours, and the nickel chain as a flow.
+   The groups' colours, validated with the dataviz palette validator on 1 December 2026 for every pair (points sit
+   anywhere beside each other): --s2, --s1 and --s5 pass every check on the dark ground #0B0D11 and on the light one;
+   the fourth, --s4, sits in the 6 to 8 band beside --s5 for red-green colour blindness, so its points are rings, and
+   every group is named in the key, in the read-out and in the table. */
+.net-box { position: relative; height: min(72vh, 34rem); border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--s1) 9%, var(--night, #0B0D11)), var(--night, #0B0D11) 70%); }
+@media (max-width: 40rem) { .net-box { height: min(64vh, 24rem); } }
+.net-box canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.col .xd .net-tip { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; line-height: 1.4;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--hairline); color: var(--ink); pointer-events: none; }
+.net-tip[hidden] { display: none; }
+.legend i.net-k0 { background: var(--s2); } .legend i.net-k1 { background: var(--s1); } .legend i.net-k2 { background: var(--s5); }
+.legend i.net-k3 { background: transparent; border: 2px solid var(--s4); border-radius: 50%; }
+.xd .xd-lab { font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.xd output { color: var(--ink); font-variant-numeric: tabular-nums; }
+.col .xd p.xd-hint { margin: 8px 0 0; }
+.xd .chart.flow .rib { stroke: none; fill-opacity: 0.42; }
+.xd .chart.flow .rib.k-2, .xd .chart.flow .bar.k-2 { fill: var(--s2); } .xd .chart.flow .rib.k-1, .xd .chart.flow .bar.k-1 { fill: var(--s1); }
+.xd .chart.flow .rib.k-mute, .xd .chart.flow .bar.k-mute { fill: var(--mute-line); }
+.xd .chart.flow .rib.k-mute { fill-opacity: 0.22; }
+.xd .chart.flow .row-label.strong { fill: var(--ink); font-weight: 600; }
+.col .xd p.net-break { margin: 14px 0 14px; padding: 10px 12px; border-top: 2px dashed var(--ink-muted); border-bottom: 2px dashed var(--ink-muted); color: var(--ink-muted); }
+.net-break b { color: var(--ink); }
+.net-zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.net-zoom button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--hairline); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font: 600 1.05rem/1 var(--font-data); cursor: pointer; }
+.net-zoom button:hover { border-color: var(--accent); }

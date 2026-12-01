@@ -9,6 +9,7 @@ export const GROUPS = [
   { id: "food", title: "Food", ids: ["TR-6a", "TR-M4"] },
   { id: "goods", title: "Finished goods", ids: ["TR-5a", "TR-5b", "TR-M3"] },
   { id: "next", title: "What could be made next", ids: ["TR-8a", "TR-8b"] },
+  { id: "network", title: "The trade network: three measurements", ids: ["TR-N1", "TR-N2", "TR-N3"] },
 ];
 export const DATA = {
   "TR-1a": "CEPII's BACI (HS 1992), Indonesia's exports 1995 to 2024; the World Bank's WITS table that sorts HS 1988/92 codes into the UN's Broad Economic Categories, Rev.4.",
@@ -33,6 +34,9 @@ export const DATA = {
   "TR-7b": "BPS's labour force survey (Sakernas), August rounds of 2014 and 2025, by province.",
   "TR-8a": "BACI (HS 1992, four-digit headings), every country's exports, 1995 to 2024.",
   "TR-8b": "BACI in two classifications, HS 1992 and HS 2012, and the WITS table that links them.",
+  "TR-N1": "CEPII's BACI (HS 1992, release 202601): the value of all goods each economy sold to each other economy, every year from 1995 to 2024. Only ranks, scores and counts are reported.",
+  "TR-N2": "The same records, as the trade both ways between each pair of economies, averaged over the three years of a window.",
+  "TR-N3": "CEPII's BACI in the HS 2012 classification (release 202601), 2022 to 2024, because the 1992 classification has no code for lithium-ion cells. Only shares are reported.",
 };
 export const LIMITS = {
   "TR-1a": ["The categories count crude palm oil, pig iron, ferronickel, matte and liquefied natural gas as processed, and milled rice as finished: \"processed\" includes lightly processed commodities.", "Prices move the shares by several points a year; the shares in tonnes are reported beside them."],
@@ -52,6 +56,19 @@ export const LIMITS = {
   "TR-7b": ["The survey samples households, so workers living in dormitories may be missed.", "Smelting is manufacturing; mining is not.", "Workers in dormitories, Indonesian or foreign, may be missed; the study collected no count of foreign workers."],
   "TR-8a": ["A new product may have nothing to do with the metal build-out.", "The method sees goods only, not services."],
   "TR-8b": ["Nearness describes what a country already exports, not what would pay."],
+  "TR-N1": ["The rank and the size of an economy's trade go together, so the rank says little that size does not; Indonesia's rank by the plain value of its trade is given beside it.",
+    "A score is a share of the whole network, so it moves with every other economy's trade and with the number of economies in the records. The rank is the steadier reading.",
+    "The floor for counting a partner is in the dollars of each year and is not adjusted for prices, so it is easier to reach in later years.",
+    "The number of economies in the records changes a little from year to year, as older customs groupings such as Belgium-Luxembourg give way to their members.",
+    "Taiwan is the code the records label \"Other Asia, not elsewhere specified\"; it is kept as a point. The ranks with that code left out as well are given beside the measurement."],
+  "TR-N2": ["The sorting method starts from a random order. Ten runs were made and the best was kept; the ten did not all agree, and smaller economies can move between groups from one run to the next.",
+    "\"Stable\" says only that the group's three largest economies stayed the same at the three settings. Its other members may change.",
+    "The outcome can depend on the version of the software library used and on the order in which the network is built.",
+    "A group in one window is not the same group in the other, and a group is not a bloc, an agreement or a policy."],
+  "TR-N3": ["The second stage counts everything the three economies export of these goods, made from any country's nickel or from none. It cannot follow Indonesia's nickel.",
+    "The code for lithium-ion cells holds every such cell and battery, with nickel in it or not.",
+    "Electric cars are left out: their code exists only from the 2017 edition of the product list, which neither set of records used here holds.",
+    "Stainless steel is in both stages: as Indonesia's own exports in the first, and as the three destinations' exports in the second."],
 };
 // the dated changes to the plan, each made before the results it affects, in a reader's words (the plan's own file
 // holds the full text)
@@ -63,5 +80,6 @@ export const AMEND = {
   6: "This change follows a result, and is declared as such. The first comparison of the claims with the records set a claim that names no products against two counts only. It left without a match five figures that equal one of BPS's own totals: all iron and steel, all nickel and nickel articles, or the set of products the IMF counts. Claims that had named those same totals were marked as matching, so the outcome was uneven between speakers. From 1 December 2026 a claim that names no products is also set against each of those single totals, and every match names the count it matched and what that count holds. The first count now includes nickel ore. A figure for a span of years is set against the average of those years; a floor (\"more than\") matches when a count for the year is above it, and is always shown as a floor; a figure given before its year had ended is an estimate and is not scored; and BPS's export book for 2014 is read, if it passes the same check as the other books. The 5% margin, the checks and their marks did not change.",
   7: "Two notes on how records are read; no outcome changed. The saved central-bank table of profits paid abroad had its years mislabelled from 2020, so the number of complete quarters was counted too low; it is now read from the table's own period column, and the check is still not run, by its own rule. And the energy ministry's count of nickel ore processed at home could not be confirmed to be on one basis across 2023, 2024 and 2025: the outcome of the comparison with ore stays as computed, and the page gives the two other counts beside it.",
   8: "This change also follows a result. The statement that no consumption rice was imported in 2025 had been taken from a news page that turned out to be wire copy, which this site does not quote, and its sentence was the wire's paraphrase. The statement set beside the record is now the President's press bureau's own release of 7 January 2026, in the bureau's own words. Its terms are the same (consumption rice, the whole of 2025, no imports), so the lines, the months, the base and the outcome did not change. One note was added: the food agency counts Japonica rice as special rice, and Japonica is recorded on the one customs line this check reads as consumption rice, so the tonnes on that line may include some; taking it out could only lower the share.",
+  9: "Three measurements of the trade network were added by the author's decision, after the checks had run and before any network value was computed or looked at: Indonesia's place in the network of world trade, the trading groups, and the nickel chain as a flow. They are measurements with no pass mark, and they are stated as measurements, never in a check's words. They use CEPII's records for structure only, as ranks, groups and shares. No dollar amount from BPS is replaced, and no check, mark or wording changes. One point about product codes was settled the same day, before any value was computed: the 1992 product list has no code for lithium-ion cells, so the nickel flow reads the 2012 list for 2022 to 2024; electric cars have a code only from the 2017 list, which the records used here do not hold, so they are left out.",
   5: "Product complexity is computed one year at a time. On the two latest years, computing both together and one at a time gave identical results. No definition or mark changed.",
 };

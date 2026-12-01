@@ -2,7 +2,9 @@
 // "Explore the data": the dashboard of the trade page. A strip of headline figures, a row of chips, and the tools a
 // reader can work: any product group and partner (BPS, 2023 to 2025), the partners over the years, the nickel chain
 // month by month in value, weight and value per tonne, the fuel bill year by year, a product look-up on the product
-// space, and, when the claims record exists, a claim beside its record.
+// space, and, when the claims record exists, a claim beside its record. Two more tools draw the three measurements of
+// the trade network (data/revamp/network.json, as ranks and shares only): the network itself, on a canvas, and the
+// nickel chain as a flow; lib/explore-network.js draws them.
 //
 // Every figure comes from the case's records (data/revamp/ and public/data/), written into the page as JSON or fetched
 // when a tool first needs it; lib/explore-trade.js draws the tools. Nothing here is typed.
@@ -14,6 +16,7 @@ import NK from "../data/revamp/nickel.json";
 import NX from "../data/revamp/next.json";
 import CM from "../data/revamp/claims.json";
 import MT from "../data/revamp/meta.json";
+import NW from "../data/revamp/network.json";
 import { f, int, pct } from "../lib/fmt-page.js";
 import { said } from "../lib/asof.js";
 import { figSaid, whoSaid, matchedSaid } from "../lib/claim-fmt.js";
@@ -25,8 +28,16 @@ const S: any = (NK as any).series, MG: any = (FU as any).migas, F2b: any = (FU a
 const CLAIMS: any[] = (CM as any).available ? ((CM as any).claims ?? []).flatMap((c: any) => c.figures
   .filter((g: any) => g.kind === "nickel" && g.usd != null && g.year && (g.counts ?? []).some((k: any) => k.value_usd != null)).map((g: any) => ({ c, g }))) : [];
 const isFloor = (g: any) => g.qualifier === "more than" || g.qualifier === "at least";
+const R1: any = (NW as any).records["TR-N1"], R2: any = (NW as any).records["TR-N2"], R3: any = (NW as any).records["TR-N3"], NV: any = (NW as any).view;
+const NL = R1.years.length - 1, NY = R1.years[NL];
+const dash = (t: string) => t.replace("-", "–");
+const joinAnd = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const ord = (n: number) => { const k = Math.round(n), t = k % 100; return `${int(k)}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] ?? "th"}`; };
+const LAST_WIN = NV.windows[NV.windows.length - 1];
+const GOODS = Object.keys(R3.stage2.goods);
 const D = {
   base: BASE, year: Y,
+  net: { windows: NV.windows, n3: { years: R3.years, stage1: { by_destination: R3.stage1.by_destination, destinations: R3.stage1.destinations, three: R3.stage1.three }, stage2: R3.stage2 } },
   flows: { groups: (FL as any).groups, exports: (FL as any).exports, imports: (FL as any).imports },
   chain: { groups: S.groups.filter((g: any) => g.k !== "other"), months: S.months, monthly: S.monthly },
   bill: F2b.years,
@@ -50,8 +61,10 @@ const KPIS = [
     rows: chain3.map((r: any) => [r.say.split(" and ")[0], cl((100 * r.v) / chain3[0].v), bn(r.v), "s4"]) },
   { href: "#bill", k: `Oil and gas, ${Y}`, big: `${f((MG[Y].x - MG[Y].m) / 1e3, 1)}`, text: "US$ billion: sold less bought",
     rows: [["Sold", cl((100 * MG[Y].x) / Math.max(MG[Y].x, MG[Y].m)), bnM(MG[Y].x), "s2"], ["Bought", cl((100 * MG[Y].m) / Math.max(MG[Y].x, MG[Y].m)), bnM(MG[Y].m), "s1"]] },
+  { href: "#network", k: `In the trade network, ${NY}`, big: `${ord(R1.export_rank[NL])} · ${ord(R1.import_rank[NL])}`, text: `of ${int(R1.economies[NL])} economies, by who buys from Indonesia and by whom it buys from`,
+    rows: [[`Buyers, ${R1.years[0]}`, cl((100 * R1.partners[0]) / R1.partners[NL]), int(R1.partners[0]), "s2"], [`Buyers, ${NY}`, 100, int(R1.partners[NL]), "s2"]] },
 ];
-const TOOLS = [["products", "Products and partners"], ["partners", "Partners over time"], ["chain", "The nickel chain"], ["bill", "The fuel bill"], ["lookup", "Look up a product"], ...(CLAIMS.length ? [["claimtool", "A claim and its record"]] : [])];
+const TOOLS = [["products", "Products and partners"], ["partners", "Partners over time"], ["network", "The trade network"], ["chain", "The nickel chain"], ["chainflow", "Where the nickel goes"], ["bill", "The fuel bill"], ["lookup", "Look up a product"], ...(CLAIMS.length ? [["claimtool", "A claim and its record"]] : [])];
 const CG = D.chain.groups;
 const CLS = ["k-1", "k-2", "k-3", "k-4", "k-5", "k-mute", "k-1"];
 const SP: any = (NX as any).space;
@@ -103,6 +116,25 @@ const SP: any = (NX as any).space;
     <p class="xd-src">Source: BPS, exports by main destination country and imports by main country of origin. The import table starts in {Math.min(...Object.keys(D.flows.imports).map(Number))}. "Everyone else" is the total less the six named. Our arithmetic.</p>
   </section>
 
+  <section class="xd-tool" aria-labelledby="network" data-tool="network">
+    <h3 class="xd-h" id="network">The world's trade as a network</h3>
+    <p class="xd-deck">Each point is one of the {NV.shown} economies that traded most in {dash(LAST_WIN)}, and a line joins two that trade heavily with each other. A point is larger when large, well-connected economies buy from it; its colour is its trading group. Move the year, switch the groups, and point at or tap an economy. Drag to turn the picture; the + and − buttons bring it closer.</p>
+    <div class="xd-controls">
+      <div class="xd-seg"><label for="xd-net-year">Year: <output data-year-out>{NY}</output></label><input id="xd-net-year" type="range" min={R1.years[0]} max={NY} step="1" value={NY} data-year /></div>
+      <div class="xd-seg"><span class="xd-lab">Years</span><div class="xd-chips"><button type="button" data-play aria-pressed="false">Play the years</button></div></div>
+      <fieldset class="xd-seg"><legend>Size by</legend><div class="xd-chips" data-side><button type="button" data-v="x" aria-pressed="true">Who buys from it</button><button type="button" data-v="m" aria-pressed="false">Whom it buys from</button></div></fieldset>
+      <fieldset class="xd-seg"><legend>Groups of</legend><div class="xd-chips" data-win>{NV.windows.map((w: string) => <button type="button" data-v={w} aria-pressed={w === LAST_WIN ? "true" : "false"}>{dash(w)}</button>)}</div></fieldset>
+      <div class="xd-seg"><label for="xd-net-pick">Find an economy</label><select id="xd-net-pick" data-pick><option value="">Choose…</option></select></div>
+      <div class="xd-seg"><span class="xd-lab">Motion</span><div class="xd-chips"><button type="button" data-spin aria-pressed="false">Turning: off</button></div></div>
+    </div>
+    <p class="xd-lead" data-lead aria-live="polite">In {NY} Indonesia ranked <b>{ord(R1.export_rank[NL])}</b> of {int(R1.economies[NL])} economies on the selling side and <b>{ord(R1.import_rank[NL])}</b> on the buying side. Its group in {dash(LAST_WIN)}: <b>{joinAnd(R2.windows[LAST_WIN].three)}</b>, with {int(R2.windows[LAST_WIN].size)} economies.</p>
+    <ul class="legend xd-leg" aria-label="Key: the trading groups" data-legend></ul>
+    <div class="net-box"><canvas role="img" aria-label={`The trade network: ${NV.shown} economies as points, sized by their rank in the chosen year and coloured by trading group, with Indonesia ringed. The same figures are in the table below.`}></canvas><p class="net-tip" hidden></p><div class="net-zoom"><button type="button" data-zoom="in" aria-label="Closer">+</button><button type="button" data-zoom="out" aria-label="Wider">−</button></div></div>
+    <p class="xd-hint">The ring marks Indonesia, and the moving lights run along its {int(NV.indonesia_links)} largest links. The lines are the {int(NV.links)} largest links of {dash(NV.links_window)} and stay the same in every year. The places are a drawing of those links, not a map and not a measurement.</p>
+    <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
+    <p class="xd-src">Source: CEPII, BACI (HS 1992, {R1.years[0]}–{NY}), ranks and groups only. The rank is PageRank, which follows the size of an economy's trade closely. A group is a set of economies that trade more with each other than their size alone would suggest; it is not a bloc, an agreement or a policy. The rank and the groups describe the shape of trade; they do not say why it changed and do not judge a policy. Our arithmetic.</p>
+  </section>
+
   <section class="xd-tool" aria-labelledby="chain" data-tool="chain">
     <h3 class="xd-h" id="chain">The nickel chain, month by month</h3>
     <p class="xd-deck">Choose the products, then switch between value, weight and value per tonne. Value per tonne shows whether a product's export earnings moved with its price or with how much was shipped.</p>
@@ -114,6 +146,22 @@ const SP: any = (NX as any).space;
     <div class="xd-chart" data-chart></div>
     <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
     <p class="xd-src">Source: BPS, exports by 8-digit HS code and month, {said(D.chain.months[0])} to {said(D.chain.months[D.chain.months.length - 1])}; the latest months are first releases. Weight is the product's net weight, not the nickel in it. Our arithmetic.</p>
+  </section>
+
+  <section class="xd-tool" aria-labelledby="chainflow" data-tool="chainflow">
+    <h3 class="xd-h" id="chainflow">Where the nickel chain goes, and what its buyers sell on</h3>
+    <p class="xd-deck">First, where Indonesia's nickel products went in {R3.years[0]}–{R3.years[1]}. Then, as a separate picture, where one of the three largest buyers sells its own stainless steel or lithium-ion cells. Every band is a share.</p>
+    <p class="xd-lead" data-lead aria-live="polite"></p>
+    <div class="xd-chart" data-chart></div>
+    <p class="net-break"><b>The records cannot follow Indonesia's nickel past this point.</b> The second picture counts everything an economy exports of a good, made from any country's nickel or from none: lithium-ion cells include the kinds with no nickel in them.{R3.left_out.length > 0 && ` ${R3.left_out.map((x: string) => x[0].toUpperCase() + x.slice(1)).join(", ")} are left out, because the product codes in these records do not separate them.`}</p>
+    <div class="xd-controls">
+      <fieldset class="xd-seg"><legend>Buyer</legend><div class="xd-chips" data-exporter>{R3.stage1.three.map((e: string, i: number) => <button type="button" data-v={e} aria-pressed={i === 0 ? "true" : "false"}>{e}</button>)}</div></fieldset>
+      <fieldset class="xd-seg"><legend>Its exports of</legend><div class="xd-chips" data-good>{GOODS.map((g: string, i: number) => <button type="button" data-v={g} aria-pressed={i === GOODS.length - 1 ? "true" : "false"}>{g[0].toUpperCase() + g.slice(1)}</button>)}</div></fieldset>
+    </div>
+    <p class="xd-lead" data-lead2 aria-live="polite"></p>
+    <div class="xd-chart" data-chart2></div>
+    <details class="data"><summary>Show the numbers</summary><div class="xd-tablewrap" data-table></div></details>
+    <p class="xd-src">Source: CEPII, BACI (HS 2012), the mean of {R3.years[0]}–{R3.years[1]}, shares only. The nickel chain here is nickel ore, ferronickel, matte and other nickel products, nickel sulphate and stainless steel. Taiwan is the code these records label "Other Asia, not elsewhere specified". Our arithmetic.</p>
   </section>
 
   <section class="xd-tool" aria-labelledby="bill" data-tool="bill">
@@ -149,4 +197,5 @@ const SP: any = (NX as any).space;
 </div>
 <script>
   import "../lib/explore-trade.js";
+  import "../lib/explore-network.js";
 </script>

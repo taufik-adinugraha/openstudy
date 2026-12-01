@@ -13,7 +13,10 @@ Standard library only, so it runs on the laptop that builds the page. Everything
     missing. Its `claims` part says who wrote a figure's sentence, gives one form to a role, takes a company's name out
     of a quote and marks an entry the page shows as not tested, each tied to claims.md in the same way;
   - data/research-2026-11-30/history/calc/: the World Bank series behind the history chapter's chart (Amendment 3);
-  - data/revamp/claims/claims_vs_records.json: the claims set beside the records, when it exists.
+  - data/revamp/claims/claims_vs_records.json: the claims set beside the records, when it exists;
+  - data/checks/TR-N1.json to TR-N3.json and data/revamp/derived/network/viz.json: the three measurements of the trade
+    network (spec Amendment 9) and the picture's fixed layout. They leave as ranks, counts and shares only: no dollar
+    value of BACI's is written, and a link or a point's size is a share of the largest or of the total shown.
 Nothing is typed and nothing is computed beyond sums, shares and ratios of what the records hold. Where a sum here
 repeats one a check made (the nickel chain's yearly exports, China's share), the two are compared and the export stops
 if they differ. BACI figures leave only as shares (decision 2); UN Comtrade is not read (decision 3).
@@ -782,6 +785,161 @@ def sources() -> list[dict]:
     return out
 
 
+# ── the trade network (spec Amendment 9): three measurements, as ranks, counts and shares only ──────────────────
+NET = DER / "network"
+NIDS = ["TR-N1", "TR-N2", "TR-N3"]
+# the rule's pointer to the video is taken out; the sentence it closes stays whole
+NET_RULE_SAID = [(" It cannot follow Indonesia's nickel itself, and the page and the video say so.", " It cannot follow Indonesia's nickel itself.")]
+NOT_SAID_HEAD = "What these do not say. "
+
+
+def network() -> tuple[dict, dict]:
+    """(what the pages print, what the picture draws). BACI's dollar values never leave: a destination is a share of
+    its total, a link is its trade over the largest link's, a point's trade is its share of the trade of the economies
+    shown. Every mean the records give is made again from their yearly values and compared."""
+    n1, n2, n3 = (C(i) for i in NIDS)
+    viz = load(NET / "viz.json")
+    if viz is None:
+        raise SystemExit("the trade network: no viz.json in data/revamp/derived/network")
+    nm = lambda x: SHORT.get(x, x)  # noqa: E731
+    mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
+
+    def said(rec: dict) -> dict:
+        rule = rec["rule"]
+        for a, b in RULE_SAID + NET_RULE_SAID:
+            rule = rule.replace(a, b)
+        dns = rec["does_not_say"]
+        return {"what": rec["what"], "status": rec["status"], "rule": rule, "computed_utc": rec.get("computed_utc"),
+                "does_not_say": dns[len(NOT_SAID_HEAD):] if dns.startswith(NOT_SAID_HEAD) else dns}
+
+    # TR-N1: Indonesia's rank each year, both ways, and its partners above the rule's floor
+    by, val = n1["value"]["indonesia_by_year"], n1["reported"]["rank_by_value_for_scale"]["by_year"]
+    years = sorted(by, key=int)
+    if [int(y) for y in years] != viz["years"]:
+        raise SystemExit("the trade network: TR-N1's years are not the picture's")
+    floor = re.search(r"at least US\$(\d+) million", n1["rule"])
+    windows = []
+    for label, sm in n1["value"]["summary_mean_rank"].items():
+        ys = [str(y) for y in sm["years"]]
+        for k_mean, k_year in (("mean_export_rank", "export_rank"), ("mean_import_rank", "import_rank"),
+                               ("mean_partners_10m", "partners_10m"), ("mean_economies", "economies")):
+            if not close(sm[k_mean], mean([by[y][k_year] for y in ys])):
+                raise SystemExit(f"TR-N1: {k_mean} for {label} is not the mean of its years")
+        alt = n1["reported"]["with_490_left_out_too"]["summary_mean_rank"][label]
+        windows.append({"label": label, "years": sm["years"], "export_rank": sm["mean_export_rank"], "import_rank": sm["mean_import_rank"],
+                        "partners": sm["mean_partners_10m"], "economies": sm["mean_economies"],
+                        "value_export_rank": mean([val[y]["export_rank"] for y in ys]), "value_import_rank": mean([val[y]["import_rank"] for y in ys]),
+                        "without_taiwan": {"export_rank": alt["mean_export_rank"], "import_rank": alt["mean_import_rank"]}})
+    o1 = {**said(n1), "years": [int(y) for y in years], "partner_floor_musd": int(floor.group(1)) if floor else None,
+          "export_rank": [by[y]["export_rank"] for y in years], "import_rank": [by[y]["import_rank"] for y in years],
+          "partners": [by[y]["partners_10m"] for y in years], "economies": [by[y]["economies"] for y in years],
+          "value_export_rank": [val[y]["export_rank"] for y in years], "value_import_rank": [val[y]["import_rank"] for y in years],
+          "windows": windows,
+          "top10": {y: {k: [nm(x) for x in v[k]] for k in ("export", "import")} for y, v in n1["reported"]["ten_highest_ranked"].items()}}
+
+    # TR-N2: Indonesia's group in each window
+    over = n2["reported"]["indonesia_five_largest_partners_overall"]["by_window"]
+    wins = {}
+    for label, w in n2["value"].items():
+        g, st = w["indonesia_group"], w["stability"]
+        res = sorted(st["three_largest_by_resolution"], key=float)
+        if st["stable"] != (len({frozenset(st["three_largest_by_resolution"][r]) for r in res}) == 1):
+            raise SystemExit(f"TR-N2: 'stable' for {label} does not follow from the three settings")
+        wins[label] = {
+            "years": w["years"], "economies": w["economies"], "links": w["links"], "modularity": w["modularity"], "groups": w["groups"],
+            "size": g["size"], "share": 100 * g["share_of_all_trade_in_the_network"], "three": [nm(x["name"]) for x in g["three_largest"]],
+            "inside": [{"name": nm(x["name"]), "share": 100 * x["share_of_indonesia_trade"]} for x in g["five_largest_partners_inside"]],
+            "overall": [{"name": nm(x["name"]), "share": 100 * x["share_of_indonesia_trade"], "inside": bool(x["in_indonesia_group"])} for x in over[label]],
+            "stable": st["stable"], "runs": len(w["runs_modularity"]), "distinct_runs": w["distinct_partitions_in_10_runs"],
+            "settings": [{"resolution": float(r), "three": [nm(x) for x in st["three_largest_by_resolution"][r]],
+                          "groups": st["by_resolution"][r]["groups"], "size": st["by_resolution"][r]["indonesia_group_size"]} for r in res],
+            "all_groups": [{"three": [nm(x) for x in x_["three_largest"]], "size": x_["size"], "share": 100 * x_["share_of_all_trade_in_the_network"],
+                            "indonesia": x_["group"] == g["group"]} for x_ in w["all_groups"]]}
+    o2 = {**said(n2), "windows": wins}
+
+    # TR-N3: the nickel chain, one step and then the next goods of the three largest destinations
+    s1, s2 = n3["value"]["stage1"], n3["value"]["stage2"]
+    for x in s1["by_destination"]:
+        if not close(x["share"], x["usd"] / s1["total_usd"]):
+            raise SystemExit(f"TR-N3: stage 1 share of {x['name']} is not its value over the total")
+    prod = n3["reported"]["stage1_by_product_usd"]
+    if not close(sum(prod.values()), s1["total_usd"]):
+        raise SystemExit("TR-N3: stage 1 by product does not add up to its total")
+    if s1["three_largest_destinations"] != [x["name"] for x in s1["by_destination"][:3]] or s2["exporters"] != s1["three_largest_destinations"]:
+        raise SystemExit("TR-N3: the three largest destinations are not the first three of stage 1")
+    plain = lambda k: re.sub(r" \([\d\-]+\)$", "", k)  # noqa: E731
+    mix = n3["reported"]["stage1_mix_of_the_three_largest_destinations_usd"]
+    beg = s2["by_exporter_and_good"]
+    all2 = sum(v["total_usd"] for e in beg.values() for v in e.values())
+    stage2 = []
+    for e in s2["exporters"]:
+        for good, v in beg[e].items():
+            for x in v["largest"]:
+                if not close(x["share"], x["usd"] / v["total_usd"]):
+                    raise SystemExit(f"TR-N3: stage 2 share of {e}, {good}, {x['name']} is not its value over the total")
+            stage2.append({"exporter": nm(e), "good": good, "of_all": 100 * v["total_usd"] / all2, "destinations": v["destinations"],
+                           "largest": [{"name": nm(x["name"]), "share": 100 * x["share"]} for x in v["largest"]]})
+    flows = [{"exporter": nm(x["exporter"]), "good": x["good"], "destination": nm(x["destination"]),
+              "share": 100 * x["usd"] / beg[x["exporter"]][x["good"]]["total_usd"], "of_all": 100 * x["usd"] / all2} for x in s2["largest_flows"]]
+    lead = 0
+    while lead < len(flows) and (flows[lead]["exporter"], flows[lead]["good"]) == (flows[0]["exporter"], flows[0]["good"]):
+        lead += 1
+    o3 = {**said(n3), "years": [int(y) for y in re.findall(r"each the mean of (\d{4})–(\d{4})", n3["rule"])[0]],
+          "stage1": {"destinations": s1["destinations"], "codes": s1["product_list_hs12"], "three": [nm(x) for x in s1["three_largest_destinations"]],
+                     "by_destination": [{"name": nm(x["name"]), "share": 100 * x["share"]} for x in s1["by_destination"]],
+                     "by_product": [{"name": plain(k), "share": 100 * v / s1["total_usd"]} for k, v in prod.items()],
+                     "mix": {nm(e): [{"name": plain(k), "share": 100 * v / sum(d.values())} for k, v in d.items()] for e, d in mix.items()}},
+          "stage2": {"goods": {k: v for k, v in s2["goods"].items()}, "by_exporter_and_good": stage2, "largest_flows": flows, "leading_run": lead},
+          "left_out": sorted(n3.get("left_out") or {})}
+
+    # the picture: the economies shown, their rank and score each year, their group in each window, the links
+    econ = viz["economies"]
+    at = {e["code"]: i for i, e in enumerate(econ)}
+    shown_trade = sum(e["total_trade_usd_2022_2024"] for e in econ)
+    labels = list(viz["groups"]["by_window"])
+    base = labels[-1]
+    idn = next(e for e in econ if e["iso3"] == "IDN")
+    # one colour slot for a group in both windows: Indonesia's group is slot 0; in the latest window the others follow
+    # in the record's order, and an earlier window's group takes the slot of the latest group it shares most of the
+    # economies shown with, or the next free slot
+    slots = {base: {}}
+    slots[base][idn["group"][base]] = 0
+    for g in viz["groups"]["by_window"][base]:
+        slots[base].setdefault(g["group"], len(slots[base]))
+    members = {lab: {g["group"]: set(g["in_view"]) for g in viz["groups"]["by_window"][lab]} for lab in labels}
+    for lab in labels[:-1]:
+        slots[lab] = {idn["group"][lab]: 0}
+        for g in viz["groups"]["by_window"][lab]:
+            if g["group"] in slots[lab]:
+                continue
+            best = max(members[base], key=lambda b: len(members[base][b] & members[lab][g["group"]]))
+            want = slots[base][best]
+            slots[lab][g["group"]] = want if want not in slots[lab].values() and members[base][best] & members[lab][g["group"]] else \
+                next(k for k in range(len(econ)) if k not in slots[lab].values() and k not in slots[base].values())
+    for lab in labels:
+        if viz["groups"]["by_window"][lab] and [nm(x) for x in next(g for g in viz["groups"]["by_window"][lab] if g["group"] == idn["group"][lab])["three_largest"]] != wins[lab]["three"]:
+            raise SystemExit(f"the trade network: the picture's group for Indonesia in {lab} is not TR-N2's")
+    for e in econ:
+        if e["iso3"] == "IDN" and e["pagerank"]["export_rank"] != o1["export_rank"]:
+            raise SystemExit("the trade network: the picture's ranks for Indonesia are not TR-N1's")
+    top = max(p[2] for p in viz["links"]["pairs"])
+    r5 = lambda v: None if v is None else round(v, 5)  # noqa: E731
+    view = {"years": viz["years"], "economies": o1["economies"], "links_window": viz["links"]["window"],
+            "nodes": [{"id": e["iso3"], "n": nm(e["name"]), "p": e["pos"], "t": round(100 * e["total_trade_usd_2022_2024"] / shown_trade, 3),
+                       "xr": e["pagerank"]["export_rank"], "mr": e["pagerank"]["import_rank"],
+                       "xs": [r5(v) for v in e["pagerank"]["export_score"]], "ms": [r5(v) for v in e["pagerank"]["import_score"]],
+                       "g": {lab: slots[lab][e["group"][lab]] for lab in labels}} for e in econ],
+            "links": [[at[a], at[b], round(v / top, 4)] for a, b, v in viz["links"]["pairs"]],
+            "groups": {lab: sorted(({"slot": slots[lab][g["group"]], "three": [nm(x) for x in g["three_largest"]], "size": g["size"],
+                                     "share": 100 * g["share_of_all_trade"], "shown": len(g["in_view"])} for g in viz["groups"]["by_window"][lab]),
+                                   key=lambda x: x["slot"]) for lab in labels}}
+    page = {"records": {"TR-N1": o1, "TR-N2": o2, "TR-N3": o3},
+            "view": {"shown": len(econ), "links": len(viz["links"]["pairs"]), "links_window": viz["links"]["window"], "windows": labels,
+                     "years": [viz["years"][0], viz["years"][-1]], "indonesia_links": sum(1 for a, b, _ in viz["links"]["pairs"] if idn["code"] in (a, b)),
+                     "slots": max(s for lab in labels for s in slots[lab].values()) + 1}}
+    return page, view
+
+
 def main() -> None:
     spec = spec_checks()
     if not spec <= set(IDS):
@@ -792,6 +950,7 @@ def main() -> None:
     nk = nickel(recs)
     nx, space = nextp()
     hist, ctx = facts()
+    net, net_view = network()
     bk, fu = basket(fl), fuel(mg)
     months = nk["series"]["months"]
     stage_years = sorted(bk["tr1a"]["stages"])
@@ -804,10 +963,11 @@ def main() -> None:
            "migas_balance_musd": mg[y]["x"] - mg[y]["m"], "nickel_chain_usd": nk["tr4b"]["X"][str(y)]}
     files = {"meta.json": meta, "kpi.json": kpi, "flows.json": fl, "basket.json": bk, "fuel.json": fu, "food.json": food(),
              "palm.json": palm(), "nickel.json": nk, "goods.json": goods(), "next.json": nx, "history.json": hist,
-             "context.json": ctx, "claims.json": claims(nk), "checks.json": checks(spec), "sources.json": sources()}
+             "context.json": ctx, "claims.json": claims(nk), "checks.json": checks(spec), "sources.json": sources(), "network.json": net}
     sizes = {n: write(n, o) for n, o in files.items()}
     sizes["public/space_2024.json"] = write("space_2024.json", space, PUB)
     sizes["public/explorer.json"] = write("explorer.json", explorer(), PUB)
+    sizes["public/network.json"] = write("network.json", net_view, PUB)
     ck = files["checks.json"]
     summary = {"question": QUESTION, "checks": {k: {"status": v["status"]} for k, v in ck.items()},
                "figures": {"kpi": kpi, "TR-1a": {k: bk["tr1a"][k] for k in ("delta", "S_before", "S_after")},

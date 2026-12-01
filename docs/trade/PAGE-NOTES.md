@@ -100,3 +100,39 @@ This replaces "Waiting" and the rice line above.
 - **Rice (Amendment 8):** the statement is back on both pages, as the President's press bureau's own release of 7 January 2026, with the Japonica note beside the tonnes. The sentence, its English and the Japonica note are context facts in `page-facts.json`, tied to `docs/trade/research/rice-statement-2026-12-01.md`. `data/checks/TR-2c.json` still carries the old statement text in `statements.rice`; the pages do not read it.
 - **Article:** amendments 6, 7 and 8 in readers' words; the count after Amendment 6 is read from the record.
 - **Checks, last build:** build clean; `ops/gates typed` trade 0; `ops/gates notes` nothing for trade; word checks as before.
+
+## The trade network, 1 December 2026
+
+Spec Amendment 9: three measurements (TR-N1 centrality, TR-N2 trading groups, TR-N3 the nickel chain as a flow), stated as measurements, BACI for ranks, counts and shares only.
+
+**Export (`pipeline/revamp_export.py`, `network()`)**
+- Reads `data/checks/TR-N1.json` to `TR-N3.json` and `data/revamp/derived/network/viz.json`. Writes `web/src/data/revamp/network.json` (17 KB: what the pages print) and `web/public/data/network.json` (52 KB: what the picture draws).
+- No BACI dollar value leaves. A destination is a share of its total; a link is its trade over the largest link's; an economy's trade is its share of the 60 shown; the only dollar figure is the rule's own floor (US$10 million), parsed from TR-N1's rule.
+- It stops if a mean in TR-N1's summary is not the mean of its yearly values, if "stable" does not follow from the three settings, if a share is not its value over its total, if stage 1 by product does not add up, or if the picture's ranks and group for Indonesia are not the records'.
+- Made here from what the records hold: Indonesia's mean rank by plain value in the two windows (from `reported.rank_by_value_for_scale`), each stage-2 flow as a share of its exporter's good and of everything stage 2 counts, and the length of the leading run of flows with one exporter and good (18, all China's lithium-ion cells).
+- One colour slot per group across the two windows: Indonesia's group is slot 0; an earlier window's group takes the slot of the latest group it shares most shown economies with.
+- The three records are not added to `checks.json` or `summary.json`: the pages' counts of "checks fixed on 28 October, before any was computed" stay true. `meta.json` now lists Amendment 9 (read from the spec).
+
+**Pages**
+- **Story (`index.astro`):** a section "Indonesia in the trade network" (`#tradenet`) between Part two and Part three, labelled "Three measurements", not numbered, so no part was renumbered. Answer first; each measurement with what it does not say; one bar chart of where the nickel chain went. A line in "What this does not show"; a second group in "How sure we are" for the three measurements; the section chip "Trade network"; the BACI source line.
+- **Explore (`ExploreDashboard.astro`, `lib/explore-network.js`):** a fifth headline tile and two tools.
+  - "The world's trade as a network" (`#network`): viz.json's 3-D layout drawn on a 2-D canvas with its own turn and perspective (no three.js: it loads at once on a phone and needs no WebGL). Points sized by PageRank in the chosen year (selling or buying side), coloured by group in the chosen window, Indonesia ringed and its links lit; year slider and "Play the years"; hover, tap or the "Find an economy" list for name, both ranks and group; + and − to come closer; "Turning" on or off; a table of all 60. Reduced motion: no turning, no moving lights, sizes change at once. Phone: one-finger sideways drag turns it and vertical scroll passes through.
+  - "Where the nickel chain goes" (`#chainflow`): stage 1 as bands of shares, then a dashed break that says the records cannot follow the nickel, then stage 2 for a chosen buyer and good as a separate picture.
+- **Article (`article.astro`, `lib/article-notes.js`):** part 10, "The trade network: three measurements", with each rule, records, values and limits; a second table under "Every check"; Amendment 9 in readers' words.
+- **Glossary (`glossary_main.js`):** PageRank, trading group.
+
+**Colours.** Validated with the dataviz validator for every pair (points sit anywhere beside each other), dark ground #0B0D11: yellow `--s2` (Indonesia's group), blue `--s1`, magenta `--s5` pass every check (worst pair 12.1 for red-green colour blindness). Violet `--s3` beside blue fails for all pairs (1.9), so it is not used here. The fourth group (one point shown, South Africa in 2000–2002) is aqua `--s4`, 6.6 beside magenta, so it is also drawn as a ring; every group is named in the key, the read-out and the table. The light values pass with yellow and aqua under 3:1, covered by the labels and the table.
+
+**Checks, last build**
+- `npm run build`: no errors. `ops/gates typed`: trade 0. `ops/gates notes`: nothing for trade.
+- Thirteen figures set against the three records, all equal (ranks, partners, group sizes, 18.5% and 25.5%, 72.1% / 6.6% / 5.3%, 19.8% / 17.5% / 8.9%, modularity, the 0.8 setting, the 2024 ranks).
+- Looked at through `video/tools/one-browser.sh`, one job at a time: desktop 1280 px and a 390 px frame; no sideways scroll at 390 px; nothing of ours left running.
+- In those headless shots IntersectionObserver did not fire inside the 390 px frame, so the picture now starts when the page is idle instead of on scroll.
+
+**Gotcha.** In an .astro frontmatter, `x.export` (a property named `export`) breaks the Astro compiler ("Unexpected )"); write `x["export"]`.
+
+**Left**
+- The canvas picture was seen in headless screenshots only: dragging, tapping and "Play the years" have not been tried by hand in a real browser.
+- The section is not numbered as a part; numbering it would renumber Parts three to nine.
+- `summary.json` (read by the site's tools) does not carry the three measurements.
+- The force layout packs the largest economies in the middle; the picture opens a little closer (zoom 1.35) and some outer points start outside the frame at phone width.

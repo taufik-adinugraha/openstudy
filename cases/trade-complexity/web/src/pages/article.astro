@@ -25,6 +25,7 @@ const PM = read("src/data/revamp/palm.json", {}), NK = read("src/data/revamp/nic
 const NX = read("src/data/revamp/next.json", {}), CK = read("src/data/revamp/checks.json", {}), SR = read("src/data/revamp/sources.json", []);
 const CM = read("src/data/revamp/claims.json", { available: false });
 const HS = read("src/data/revamp/history.json", { eras: [] });
+const NW = read("src/data/revamp/network.json", { records: {} });
 const CX = read("src/data/revamp/context.json", { facts: {} });
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
@@ -81,6 +82,34 @@ const RESULT = {
   "TR-8b": T8b.status && `${CL.say8b(T8b)} For the 100 nearest products the two figures are ${p1(T8b.top100.overlap_years)} and ${p1(T8b.top100.overlap_classifications)}.`,
 };
 const CIDS = Object.keys(CK);
+// the three measurements of the trade network, added on 1 December 2026: beside the checks, never counted among them
+const NREC = NW.records ?? {}, NIDS = Object.keys(NREC), REC = { ...CK, ...NREC };
+const N_DATE = (MT.amendments ?? []).find((a) => a.n === 9)?.date;
+const dash = (t) => String(t).replace("-", "–");
+const T1 = NREC["TR-N1"], T2 = NREC["TR-N2"], T3 = NREC["TR-N3"];
+const shares = (xs, n = 5) => join(xs.slice(0, n).map((x) => `${x.name} ${p1(x.share)}`));
+if (T1) {
+  const [a, b] = [T1.windows[0], T1.windows[T1.windows.length - 1]], yl = String(T1.years[T1.years.length - 1]);
+  RESULT["TR-N1"] = `On the selling side, Indonesia's mean rank was ${f(a.export_rank, 1)} of ${int(a.economies)} economies in ${dash(a.label)} and ${f(b.export_rank, 1)} of ${int(b.economies)} in ${dash(b.label)}. On the buying side it was ${f(a.import_rank, 1)} and ${f(b.import_rank, 1)}. `
+    + `The economies that bought at least US$${T1.partner_floor_musd} million from Indonesia in a year averaged ${f(a.partners, 1)} and ${f(b.partners, 1)}. `
+    + `For scale, its mean rank by the plain value of its exports was ${f(a.value_export_rank, 1)} and ${f(b.value_export_rank, 1)}, and by the value of its imports ${f(a.value_import_rank, 1)} and ${f(b.value_import_rank, 1)}. `
+    + `With Taiwan's code left out as well, the selling-side ranks are ${f(a.without_taiwan.export_rank, 1)} and ${f(b.without_taiwan.export_rank, 1)} and the buying-side ranks ${f(a.without_taiwan.import_rank, 1)} and ${f(b.without_taiwan.import_rank, 1)}. `
+    + `The ten highest-ranked sellers in ${yl} were ${join(T1.top10[yl]["export"])}. ${T1.does_not_say}`;
+}
+if (T2) {
+  RESULT["TR-N2"] = Object.entries(T2.windows).map(([label, w]) => `In ${dash(label)} the network held ${int(w.economies)} economies and ${int(w.links)} pairs with trade, and the method found ${word(w.groups)} groups (modularity ${f(w.modularity, 3)}). `
+    + `Indonesia's group held ${int(w.size)} economies and ${p1(w.share)} of all trade in the network; its three largest were ${join(w.three)}. `
+    + `Indonesia's five largest partners inside it, as shares of all Indonesia's trade: ${shares(w.inside)}. Its five largest partners anywhere: ${join(w.overall.map((x) => `${x.name} ${p1(x.share)}${x.inside ? "" : " (in another group)"}`))}. `
+    + `By setting: ${w.settings.map((x) => `at ${f(x.resolution, 1)}, ${word(x.groups)} groups, Indonesia's with ${int(x.size)} economies, led by ${join(x.three)}`).join("; ")}. `
+    + `The group is ${w.stable ? "stable" : "not stable"} by the rule. The ${word(w.runs)} runs gave ${word(w.distinct_runs)} different sortings.`).join(" ") + ` ${T2.does_not_say}`;
+}
+if (T3) {
+  const span = `${T3.years[0]}–${T3.years[1]}`, S = T3.stage1, F = T3.stage2.largest_flows, byP = [...S.by_product].sort((x, y) => y.share - x.share);
+  RESULT["TR-N3"] = `Stage 1, the mean of ${span}: Indonesia's exports of the nickel chain went to ${int(S.destinations)} economies, the largest being ${shares(S.by_destination)}. By product: ${shares(byP, 4)}. `
+    + `Stage 2: of everything the three largest destinations exported of the next goods, the shares were ${join(T3.stage2.by_exporter_and_good.map((x) => `${x.exporter}'s ${x.good} ${p1(x.of_all)}`))}. `
+    + `The ${int(T3.stage2.leading_run)} largest single flows are all ${F[0].exporter}'s ${F[0].good}; the first three went to ${join(F.slice(0, 3).map((x) => `${x.destination === "United States" ? "the United States" : x.destination} (${p1(x.share)} of them)`))}. `
+    + `${T3.left_out.length ? `Left out: ${join(T3.left_out)}. ` : ""}${T3.does_not_say}`;
+}
 const NSCORED = CIDS.filter((id) => CL.pill(CK[id].status).kind === "scored").length, NNOT = CIDS.filter((id) => CL.pill(CK[id].status).kind === "notrun").length;
 const NMEAS = CIDS.filter((id) => CL.pill(CK[id].status).kind === "measured").length;
 const PAID = CL.paid(N4b, N7b, N7a).yn;
@@ -88,8 +117,9 @@ const STANDFIRST = `${Word(CIDS.length)} checks and measurements on Indonesia's 
 const GL_WHAT = "The method behind the trade study: for each check, its rule as written beforehand, the records it reads, its outcome and what could make that outcome mislead.";
 const GL_WHY = "A reader who wants to test a result, or reuse one, needs the exact rule and the exact record. A check that was not run is listed with the reason, and nothing is said in its place.";
 const GL_USE = "Every rule and outcome, the dated changes to the plan, the rule for setting claims beside the records, and the sources with their licences.";
+const netTable = NIDS.length ? table("The three measurements of the trade network", ["Id", "Measurement", "Outcome"], NIDS.map((id) => [id, NREC[id].what, NREC[id].status])) : "";
 const checksTable = table("Every check and measurement, with its outcome", ["Id", "Question", "Outcome"], CIDS.map((id) => [id, CK[id].what, id === "TR-2c" ? CL.outcome(CK[id].status) : CL.pill(CK[id].status).kind === "scored" ? CK[id].status.replace(/ \(spec\)/g, "") : CL.reason(id, CK[id].status) || CK[id].status]));
-const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ...Object.values(RESULT).filter(Boolean), ...Object.values(LIMITS).flat(), ...Object.values(AMEND), ...CIDS.map((id) => CK[id].rule)];
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ...Object.values(RESULT).filter(Boolean), ...Object.values(LIMITS).flat(), ...Object.values(AMEND), ...CIDS.map((id) => CK[id].rule), ...NIDS.map((id) => NREC[id].rule)];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 ---
@@ -139,7 +169,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h2 id="records">2. The records</h2>
         <ul class="facts">
           <li><b>BPS, Statistics Indonesia,</b> gives every dollar amount and every partner figure. Exports are valued at the port of loading (FOB), imports on arrival (CIF). Monthly records by 8-digit HS code come from BPS's WebAPI and start in January 2023; a year is the sum of its twelve months and counts only when all twelve are there. Earlier years come from BPS's annual foreign-trade books, each table used only where it adds up to its own printed total.</li>
-          <li><b>CEPII's BACI,</b> release 202601, reconciles what every country reports. It is used for shares and for the world product space, never for a dollar amount for Indonesia, and only because the first check below found its shares close to BPS's.</li>
+          <li><b>CEPII's BACI,</b> release 202601, reconciles what every country reports. It is used for shares, for the world product space and for the trade network, never for a dollar amount for Indonesia, and only because the first check below found its shares close to BPS's.</li>
           <li><b>UN Comtrade and OEC are not used:</b> their terms do not allow republishing. The World Bank's indicators, which it builds from UN Comtrade and publishes under CC BY 4.0, appear in the history chapter with credit.</li>
           <li><b>Windows.</b> "Then and now" comparisons use three-year windows unless a check says otherwise. Values are in current US dollars unless a check says constant; constant dollars use the World Bank's price index of manufactures, with 2010 as 100.</li>
         </ul>
@@ -149,11 +179,13 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
 
         {GROUPS.map((g, gi) => <Fragment>
           <h2 id={g.id}>{gi + 3}. {g.title}</h2>
-          {g.ids.filter((id) => CK[id]).map((id) => <section class="chk" id={id}>
-            <h3>{CK[id].what} <span class="vint">{id}</span></h3>
-            <p><b>Rule, as written beforehand.</b> {CK[id].rule}</p>
+          {g.id === "network" && NIDS.length > 0 && <p>These three were added on {N_DATE}, after the checks above had run and before any network value was computed. They are measurements: they have no pass mark and no outcome words.
+            They read CEPII's records for ranks, groups and shares only; every dollar amount on the main page stays BPS's. The network has one point for each economy in the records and a link from each seller to each buyer, weighted by the value of all goods sold that year. A remainder code with no economy behind it is left out.</p>}
+          {g.ids.filter((id) => REC[id]).map((id) => <section class="chk" id={id}>
+            <h3>{REC[id].what} <span class="vint">{id}</span></h3>
+            <p><b>{NREC[id] ? `Rule, as written on ${N_DATE}, before any value was computed.` : "Rule, as written beforehand."}</b> {REC[id].rule}</p>
             {DATA[id] && <p><b>Records.</b> {DATA[id]}</p>}
-            <p class={`result ${CL.pill(CK[id].status).kind === "scored" ? "agree" : "unsure"}`}><b>{CL.pill(CK[id].status).word}.</b> {RESULT[id] || CL.reason(id, CK[id].status)}</p>
+            <p class={`result ${CL.pill(REC[id].status).kind === "scored" ? "agree" : "unsure"}`}><b>{CL.pill(REC[id].status).word}.</b> {RESULT[id] || CL.reason(id, REC[id].status)}</p>
             {LIMITS[id] && <Fragment><p><b>What could make it mislead.</b></p><ul class="limits">{LIMITS[id].map((x) => <li>{x}</li>)}</ul></Fragment>}
           </section>)}
         </Fragment>)}
@@ -161,6 +193,7 @@ const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFo
         <h2 id="checks">{GROUPS.length + 3}. Every check</h2>
         <p>{Word(NSCORED)} were scored, {word(NNOT)} were not run by their own rules, one waits and {word(NMEAS)} are measurements. An outcome is one of the phrases the plan allowed for that check; none was reworded after the result.</p>
         <div class="tw"><Fragment set:html={checksTable} /></div>
+        {netTable && <Fragment><p>Three measurements of the trade network were added on {N_DATE}. They are not among the checks counted above.</p><div class="tw"><Fragment set:html={netTable} /></div></Fragment>}
 
         <h2 id="amend">{GROUPS.length + 4}. Changes to the plan, each made before the results it affects</h2>
         <ul class="facts">
