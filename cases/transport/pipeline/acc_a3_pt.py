@@ -125,7 +125,8 @@ def from_stop(best: Best, T: np.ndarray, uid: int, trips: np.ndarray, ride: np.n
     vals = Rx[e_col[pos]] + e_ride[pos]
     for lim in sorted({s[1] for s in best.sc}):
         m, a = seg_min(np.where(e_km[pos] <= lim + 1e-9, vals, np.inf), seg, len(trips))
-        s2 = np.where(a >= 0, e_uid[pos[np.maximum(a, 0)]], -1)
+        s2 = np.full(len(trips), -1, dtype=np.int64)      # indexed only where a stop was found: `pos` may be empty
+        s2[a >= 0] = e_uid[pos[a[a >= 0]]]
         okr = km <= lim + 1e-9
         for name, l2, w in best.sc:
             if l2 != lim:

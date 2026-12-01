@@ -302,6 +302,24 @@ def test_the_combination_equals_brute_force_over_every_way_and_stop():
                 assert np.isnan(got.pt_min.iat[t]) and got.how.iat[t] == ""
 
 
+
+def test_a_stop_whose_trips_have_no_stop_near_work_still_offers_ow_and_no_oo():
+    # 1 Dec 2026: the third run's first hour crashed here, because no egress stop left `pos` empty
+    sc = [("main", 3.0, 5)]
+    nt = 3
+    d_col = np.arange(nt)
+    e_off = np.zeros(nt + 1, dtype=np.int64)            # no trip has a stop near its work point
+    empty_f, empty_i = np.zeros(0), np.zeros(0, dtype=np.int64)
+    best = P.Best(nt, sc)
+    row = np.r_[np.array([30.0, np.inf, 50.0]), np.inf]
+    P.from_stop(best, row, 7, np.array([0, 1, 2]), np.array([4.0, 4.0, 6.0]), np.array([1.0, 1.0, 4.0]),
+                d_col, e_off, empty_i, empty_f, empty_f, empty_i)
+    got = P.choose(np.array([np.nan, 90.0, np.nan]), best, "main")
+    assert got.pt_min.iat[0] == pytest.approx(5 + 4 + 30) and got.how.iat[0] == "ow" and got.stop_o.iat[0] == 7
+    assert got.pt_min.iat[1] == pytest.approx(90.0) and got.how.iat[1] == "ww"
+    assert np.isnan(got.pt_min.iat[2]) and got.how.iat[2] == ""   # its ride is longer than the 3 km limit
+    assert (best.s2["main"] == -1).all() and np.isinf(best.v[("main", "oo")]).all()
+
 # ── fares ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _legs(rows):
     return pd.DataFrame([{"transport_mode": "TRANSIT", "route_id": r, "departure_time": pd.Timestamp(f"2026-09-30 {t}"),
