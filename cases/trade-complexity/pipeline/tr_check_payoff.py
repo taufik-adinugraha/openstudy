@@ -25,6 +25,29 @@ import tr_rules as R  # noqa: E402
 SERIES = {"nickel": tc.NICKEL_ORE + tc.NICKEL_CHAIN, "coal": tc.COAL, "palm": tc.PALM}
 
 
+def seki_quarters(rows: list[dict]) -> tuple[dict[tuple[int, int], float], dict]:
+    """SEKI V.4 row 13 by quarter, from the saved table's rows (year, quarter, paid_musd) in the table's own order.
+
+    The saved table's year labels drift from 2020 on (spec Amendment 7: one year holds 7 quarter rows, another 1),
+    while its quarter columns run in order. So each row's period is the table's own: the first row's year and quarter,
+    then the next quarter for each row in turn, every row's quarter label checked against it. A quarter label out of
+    order stops the reader; nothing is guessed."""
+    out, y, q, moved = {}, None, None, 0
+    for i, r in enumerate(rows):
+        if i == 0:
+            y, q = int(r["year"]), int(r["quarter"])
+        else:
+            y, q = (y + 1, 1) if q == 4 else (y, q + 1)
+            if int(r["quarter"]) != q:
+                raise ValueError(f"SEKI row {i + 1}: quarter label Q{r['quarter']} where the table's order gives "
+                                 f"{y}Q{q}")
+        moved += int(int(r["year"]) != y)
+        out[(y, q)] = float(r["paid_musd"])
+    info = {"rows": len(rows), "first": f"{min(out)[0]}Q{min(out)[1]}" if out else None,
+            "last": f"{max(out)[0]}Q{max(out)[1]}" if out else None, "year_labels_not_matching_the_order": moved}
+    return out, info
+
+
 def quarterly_exports(monthly: dict[str, dict[tuple[int, int], float]]) -> dict[str, dict[tuple[int, int], float]]:
     """{series: {(year, month): US$}} -> {series: {(year, quarter): US$ million}} for quarters with all three months."""
     out = {}
@@ -68,8 +91,7 @@ def compute_tr7a(df) -> dict:
 
 def run_tr7a() -> dict:
     import tr_bps_data as bd
-    y = {(int(r["year"]), int(r["quarter"])): float(r["paid_musd"])
-         for r in csv.DictReader(open(tc.INPUTS / "seki" / "equity_income_paid.csv"))}
+    y, seki_info = seki_quarters(list(csv.DictReader(open(tc.INPUTS / "seki" / "equity_income_paid.csv"))))
     monthly = {}
     for name, pre in SERIES.items():
         s = bd.monthly("X", pre)
@@ -107,7 +129,9 @@ def run_tr7a() -> dict:
             yearly = {"not computed": f"{len(ydf)} complete years"}
     except Exception as e:                       # reported only; the decisive result does not depend on it
         yearly = {"not computed": str(e)[:200]}
-    span = (f"{int(df.year.min())}Q{int(df.quarter.min())}-{int(df.year.max())}Q{int(df.quarter.max())}"
+    first_q = df.sort_values("qindex").iloc[0] if len(df) else None     # the first and last quarters in order
+    last_q = df.sort_values("qindex").iloc[-1] if len(df) else None
+    span = (f"{int(first_q.year)}Q{int(first_q.quarter)}-{int(last_q.year)}Q{int(last_q.quarter)}"
             if len(df) else "none")
     return tc.record(
         "TR-7a", "Did profits paid abroad grow with nickel exports, allowing for coal and palm oil?",
@@ -121,8 +145,11 @@ def run_tr7a() -> dict:
         "fewer than 40 complete quarters.", r["status"],
         inputs=tc.inputs_identity("seki", "bps_api_codes", "bps_books"),
         value={k: v for k, v in r.items() if k != "status"}, sample=span,
-        reported={"yearly_version": yearly},
-        conventions=["the 95% interval is b +/- 1.96 x its Newey-West (Bartlett, 4 lags) standard error",
+        reported={"yearly_version": yearly}, seki_periods=seki_info,
+        conventions=["SEKI's quarters: each row's year and quarter follow the table's own order of quarter columns, "
+                     "every quarter label checked against it (spec Amendment 7; the saved year labels drift from "
+                     "2020 on)",
+                     "the 95% interval is b +/- 1.96 x its Newey-West (Bartlett, 4 lags) standard error",
                      "a quarter is complete when SEKI has y and BPS has all three months of each export series in it "
                      "and in the quarter four earlier", "BPS's monthly records come from the WebAPI, which starts in "
                      "January 2023; the annual books have no months"])

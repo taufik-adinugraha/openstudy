@@ -1,6 +1,6 @@
 """BPS's annual books, read where the WebAPI does not serve a year (spec "Records": before 2023).
 
-    python3 -I pipeline/tr_bps_books.py list|download|parse|all
+    python3 -I pipeline/tr_bps_books.py list|download|parse|all|add2014
 
 *Statistik Perdagangan Luar Negeri Indonesia*, Ekspor (volumes I-II) and Impor (I-III). Each book's tables give two
 years, the book's own and the one before; a year is read from the latest book that holds it (the following year's
@@ -156,32 +156,36 @@ def _rows(spans, tol=3.0):
 def _num(t: str) -> int:
     if t == "-":
         return 0
-    return int(t.replace(".", "").replace(" ", ""))
+    return int(t.replace(".", "").replace(" ", "").replace(",", ""))   # commas: only GLYPH_BOOKS' numbers have them
 
 
-def _table_of(top: str):
+def _table_of(top: str, extra=()):
     up = re.sub(r"\s+", " ", top.upper())
-    for key, flow, pat in TABLES:
+    for key, flow, pat in tuple(TABLES) + tuple(extra):
         if re.search(pat, up):
             return key, flow
     return None, None
 
 
-def _columns(rows, ymax):
+def _columns(rows, ymax, extra_heads=(), cont_heads=()):
     """Right edges of the four numeric columns, from the header spans (WEIGHT / VALUE words) near the page top,
-    and the y of the lowest header span (the year labels sit at or above it)."""
+    and the y of the lowest header span (the year labels sit at or above it). extra_heads and cont_heads serve
+    GLYPH_BOOKS only: header fragments that start a column, and fragments that continue the column to their left."""
     heads, header_y = [], None
     for yc, r in rows:
         if yc > ymax:
             break
         for x0, y0, x1, y1, t in r:
             u = t.upper()
-            if ("WEIGHT" in u or "VALUE" in u or u in ("(KG)", "(US$)")) and x0 > 200:
-                heads.append((x0, x1))
+            if u in cont_heads and x0 > 200:
+                heads.append((x0, x1, True))
+                header_y = yc
+            elif ("WEIGHT" in u or "VALUE" in u or u in ("(KG)", "(US$)") or u in extra_heads) and x0 > 200:
+                heads.append((x0, x1, False))
                 header_y = yc
     cols = []
-    for x0, x1 in sorted(heads):
-        if cols and x0 < cols[-1][1] - 2:          # overlapping words of one column ("NET WEIGHT" over "(KG)")
+    for x0, x1, cont in sorted(heads):
+        if cols and (cont or x0 < cols[-1][1] - 2):   # overlapping words of one column ("NET WEIGHT" over "(KG)")
             cols[-1] = (min(cols[-1][0], x0), max(cols[-1][1], x1))
         else:
             cols.append((x0, x1))
@@ -209,7 +213,7 @@ def _place(cols, x1):
     return j if abs(cols[j] - x1) <= 25 else None
 
 
-def parse_page(page, key: str):
+def parse_page(page, key: str, style: dict | None = None):
     """Records {code, label, values{col: int|None}, csum, ncountries} from one page of a known table, the sums of
     any country rows above the page's first code row (they continue the previous page's last HS line), the two
     years, and an error note.
@@ -221,7 +225,9 @@ def parse_page(page, key: str):
     column), the country rows' sum stands in for it (parse())."""
     spans = _spans(page)
     rows = _rows(spans)
-    cols, header_y = _columns(rows, page.rect.height * 0.32)
+    num_re = style["num"] if style else NUM
+    cols, header_y = _columns(rows, page.rect.height * 0.32, *((style["weight_heads"], style["cont_heads"])
+                                                                if style else ()))
     if len(cols) != 4:
         return None, None, None, f"columns {len(cols)}"
     code_re = re.compile(CODE_PATTERNS[key])
@@ -231,9 +237,9 @@ def parse_page(page, key: str):
         if header_y is not None and yc <= header_y + 2:
             continue
         nums = [(x1, t) for x0, y0, x1, y1, t in r
-                if x0 > cols[0] - 120 and (NUM.match(t) or OVERFLOW.match(t)) and not YEAR.fullmatch(t)]
+                if x0 > cols[0] - 120 and (num_re.match(t) or OVERFLOW.match(t)) and not YEAR.fullmatch(t)]
         texts = [(x0, t) for x0, y0, x1, y1, t in r
-                 if not (x0 > cols[0] - 120 and (NUM.match(t) or OVERFLOW.match(t))) and t != "*"]
+                 if not (x0 > cols[0] - 120 and (num_re.match(t) or OVERFLOW.match(t))) and t != "*"]
         lead = texts[0][1] if texts else ""
         lead_x = texts[0][0] if texts else 999
         upper = " ".join(t for _, t in texts).upper()
@@ -389,6 +395,110 @@ def parse() -> None:
                 integrity=checks)
 
 
+# ── the 2014 export book (spec Amendment 6) ─────────────────────────────────────────────────────────────────────
+# Downloaded with the other books on 29 October 2026 (download(), BPS WebAPI publication list), but parse() read none
+# of its tables: its fonts drop some letters from the text layer ("TABLE . EXPORT BY S DI ITS", "NET EI HT (K )"), so
+# neither the English table titles nor the WEIGHT headers are found, and it prints thousands with commas. add_book()
+# reads this one book with parse_page() and three readings of its own (the Indonesian titles as they survive, the weight
+# headers as they survive, comma thousands); every other book stays as parse() read it. The book is used only where it
+# passes the reader's check against its own printed totals (tr_bps_data.verification), as every book is.
+GLYPH_BOOKS = {
+    "X2014": {"titles": (("x_hs2", "X", r"EKSPOR MENURUT KODE HS 2 DI"), ("x_hs", "X", r"EKSPOR MENURUT KODE HS 6 DI")),
+              "weight_heads": ("NET EI",),     # "NET WEIGHT" without its W and G
+              "cont_heads": ("HT", "(K", "HT (K", ")"),   # the rest of "NET WEIGHT (KG)", in this book's two layouts
+              "num": re.compile(r"^-?\d{1,3}(?:,\d{3})*$|^-$")},
+}
+X_KEYS = ("x_country", "x_hs2", "x_hs")
+
+
+def read_glyph_book(pdf: Path, style: dict, pub: dict):
+    """Rows of the export tables of one GLYPH_BOOKS book, as parse() writes them, and the page counts."""
+    import pymupdf
+    doc = pymupdf.open(pdf)
+    rows, stat, labels = {k: [] for k in X_KEYS}, defaultdict(int), {}
+    for pno in range(len(doc)):
+        page = doc[pno]
+        top = page.get_text("text", clip=pymupdf.Rect(0, 0, page.rect.width, page.rect.height * 0.16))
+        key, flow = _table_of(top, style["titles"])
+        if key not in X_KEYS:
+            continue
+        recs, years, lead, err = parse_page(page, key, style)
+        if err or not years:
+            stat[f"{key}:unparsed_pages"] += 1
+            continue
+        stat[f"{key}:pages"] += 1
+        for rec in recs:
+            v = dict(rec["values"])
+            for j in [j for j in v if v[j] is None]:
+                v.pop(j)
+                stat[f"{key}:overflow_cells_unfilled"] += 1
+            for yi, (cw, cv) in enumerate(((0, 1), (2, 3))):
+                if cw not in v and cv not in v:
+                    continue
+                rows[key].append([pdf.stem, flow, pub.get("book_year"), pub.get("volume"), pno + 1, rec["code"],
+                                  rec["label"][:160], years[yi], v.get(cw, ""), v.get(cv, ""), 0])
+            stat[f"{key}:rows"] += 1
+            if key == "x_country" and rec["code"] != "TOTAL":
+                labels[rec["code"]] = rec["label"][:80]
+    return rows, dict(stat), labels
+
+
+def add_book(prefix: str = "X2014") -> dict:
+    """Read the GLYPH_BOOKS book into the export tables (its earlier rows, if any, replaced), check every book again
+    (integrity) and record the book in the manifest. Logs counts only, never a value."""
+    style = GLYPH_BOOKS[prefix]
+    pubs = {str(b["pub_id"]): b for b in json.loads((RAWB / "publications.json").read_text())}
+    pdfs = sorted((RAWB / "pdf").glob(f"{prefix}_v1_*.pdf"))
+    if len(pdfs) != 1:
+        raise SystemExit(f"expected one {prefix} volume I PDF, found {len(pdfs)}")
+    pdf = pdfs[0]
+    pub = pubs[pdf.stem.split("_")[-1]]
+    rows, stat, labels = read_glyph_book(pdf, style, pub)
+    for key in X_KEYS:
+        p = OUT / f"{key}.csv"
+        old = list(csv.reader(open(p, newline="")))
+        keep = [r for r in old[1:] if r[0] != pdf.stem]
+        with open(p, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(old[0])
+            w.writerows(keep + rows[key])
+    lab = OUT / "country_labels.csv"
+    have = {r["iso2"]: r["label"] for r in csv.DictReader(open(lab))}
+    for c, t in labels.items():
+        if re.fullmatch(r"[A-Z]{2}", c) and c not in have:
+            have[c] = t
+    with open(lab, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["iso2", "label"])
+        for c, t in sorted(have.items()):
+            w.writerow([c, t])
+    rep_p = OUT / "parse_report.json"
+    report = json.loads(rep_p.read_text())
+    report[pdf.stem] = stat
+    tc.write_json(rep_p, report)
+    checks = integrity()
+    m = tc.read_json(OUT / "manifest.json")
+    for k in ("files", "written"):
+        m.pop(k, None)
+    added = [a for a in m.get("added_books", []) if a.get("pdf") != pdf.name]
+    added.append({
+        "pdf": pdf.name, "title": pub.get("title"), "pub_id": pub.get("pub_id"), "rl_date": pub.get("rl_date"),
+        "size": pub.get("size"), "sha256": tc.sha256_file(pdf),
+        "fetched": "downloaded on 2026-10-29 with the other books by download(): BPS WebAPI publication list "
+                   "(list/model/publication, keyword search), the list's own download link (raw/bps_books/"
+                   "publications.json; the link carries a token and stays in raw/)",
+        "read": tc.utc_now(), "why": "spec Amendment 6 (1 December 2026): the 2014 export book is added to the records",
+        "how": "add_book(): parse_page() with this book's three readings (GLYPH_BOOKS): the Indonesian titles as they "
+               "survive its fonts, the weight headers as they survive, comma thousands",
+        "pages_and_rows": stat,
+        "integrity": {k: v for k, v in checks.items() if k.startswith(prefix + " ")}})
+    m["added_books"] = added
+    m["integrity"] = checks
+    tc.manifest(OUT, **m)
+    tc.log(f"  {pdf.stem}: {stat}; integrity: {[(k, v) for k, v in checks.items() if k.startswith(prefix + ' ')]}")
+    return {"stat": stat, "integrity": {k: v for k, v in checks.items() if k.startswith(prefix + " ")}}
+
+
 def integrity() -> dict:
     """Structure only: do the code rows add up to the chapter rows, and the chapters to the total? Counts, no values."""
     def load(k):
@@ -425,4 +535,5 @@ if __name__ == "__main__":
         steps = ["download", "parse"]
     for s in steps:
         tc.log(f"bps_books {s}")
-        {"list": list_books, "download": download, "parse": parse, "integrity": lambda: tc.log(integrity())}[s]()
+        {"list": list_books, "download": download, "parse": parse, "integrity": lambda: tc.log(integrity()),
+         "add2014": lambda: add_book("X2014")}[s]()
