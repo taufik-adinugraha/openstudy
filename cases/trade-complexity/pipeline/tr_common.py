@@ -95,8 +95,9 @@ TR2C = dict(diesel_from=(2026, 7), diesel_min_months=3, base_years=(2023, 2024),
             rice_fragrant_varieties=("hom mali", "basmati", "malys"),
             diesel_statement="«mulai tahun ini, 1 Juli 2026 kita tidak lagi mengimpor solar dari luar negeri» "
                              "(President Prabowo, state address, 14 August 2026)",
-            rice_statement="«Indonesia sama sekali tidak melakukan impor beras konsumsi sepanjang tahun 2025» "
-                           "(Bapanas, as reported by Republika on 6 January 2026)")
+            rice_statement="«Kenaikan produksi tersebut menghasilkan surplus beras sebesar 3,52 juta ton, sehingga Indonesia "
+                           "tidak melakukan impor beras konsumsi sepanjang tahun 2025.» (the President's press bureau, "
+                           "BPMI Setpres, release of 7 January 2026; spec Amendment 8)")
 
 # ── TR-3a, TR-3b ─────────────────────────────────────────────────────────────────────────────────────────────
 TR3A = dict(before=(2008, 2010), after=(2012, 2014), idn_min=15.0, beyond=10.0, malaysia=-10.0, none=5.0)
