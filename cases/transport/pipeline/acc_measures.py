@@ -81,6 +81,8 @@ def classify(route_id: str, mikro: set, royal: set) -> str:
         return "lrt_jakarta"
     if r.startswith("rail_lrt_jabodebek"):
         return "lrt_jabodebek"
+    if r.startswith("a3bus_"):                           # A3: Bodetabek's four bus services (acc_a3_buses.py)
+        return "bodetabek_bus"
     if r in mikro:
         return "mikrotrans"
     return "royaltrans" if r in royal else "transjakarta"
@@ -96,13 +98,16 @@ def lrtb_fare(km: float, board_min: float) -> int:
     return int(min(cap, C.LRT_JABODEBEK["base"] + C.LRT_JABODEBEK["per_km_after_first"] * max(0, round(km) - 1)))
 
 
-def fare_of_legs(legs: pd.DataFrame, mikro, royal, names) -> tuple[float, str, bool]:
-    """One-way fare of one itinerary (legs in travel order), by A1's rules."""
+def fare_of_legs(legs: pd.DataFrame, mikro, royal, names, bus_fares: dict | None = None) -> tuple[float, str, bool]:
+    """One-way fare of one itinerary (legs in travel order), by A1's rules.
+
+    A3: a Bodetabek bus (bus_fares: route_id -> Rp) charges its fare at each boarding, outside the JakLingko cap."""
     integ = []                    # (boarding minute, Rp) under the JakLingko cap
     runs = []                     # KRL and LRT Jabodebek journeys
     systems = []
     tj_start, prev, run = None, None, None
     used_royal = False
+    buses = 0.0
     for leg in legs.itertuples(index=False):
         rid = leg.route_id
         if "WALK" in str(leg.transport_mode).upper() or not isinstance(rid, str) or not rid:
@@ -135,6 +140,10 @@ def fare_of_legs(legs: pd.DataFrame, mikro, royal, names) -> tuple[float, str, b
             if tj_start is None or tmin - tj_start > C.JAKLINGKO_CAP["minutes"]:
                 tj_start = tmin
                 integ.append((tmin, C.TJ_FARE_BEFORE_7 if tmin < 7 * 60 else C.TJ_FARE))
+        elif s == "bodetabek_bus":
+            if bus_fares is None or str(rid).split(":")[-1] not in bus_fares:
+                raise ValueError(f"no fare for Bodetabek bus route {rid}")
+            buses += bus_fares[str(rid).split(":")[-1]]
         prev = s
     other = sum(krl_fare(r["km"]) if r["s"] == "krl" else lrtb_fare(r["km"], r["t"]) for r in runs)
     total_int, w0, acc = 0.0, None, 0.0
@@ -144,7 +153,7 @@ def fare_of_legs(legs: pd.DataFrame, mikro, royal, names) -> tuple[float, str, b
             w0, acc = tmin, 0.0
         acc += f
     total_int += min(acc, C.JAKLINGKO_CAP["rp"])
-    return float(total_int + other), ("+".join(systems) if systems else "walk"), used_royal
+    return float(total_int + other + buses), ("+".join(systems) if systems else "walk"), used_royal
 
 
 # --------------------------------------------------------------------------------------------- helpers -------------

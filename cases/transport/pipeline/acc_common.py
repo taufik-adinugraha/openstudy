@@ -38,6 +38,7 @@ RAIL_OVERPASS = RAW / "osm" / "rail_overpass_2026-10-22.json"
 TJ_GTFS = RAW / "gtfs" / "transjakarta_2026-07-27.zip"           # served on 27 Jul 2026 (D-T4); never republished
 RAIL_GTFS = WORK / "gtfs" / "rail_handencoded_2026-09.zip"
 TJ_GTFS_MIKRO12 = WORK / "gtfs" / "transjakarta_mikrotrans12.zip"  # sensitivity copy, local only
+RESEARCH_A3 = DATA / "research-2026-12-01" / "model-v2"         # the data check behind A3 (saved copies, manifest)
 
 URLS = {
     "transjakarta_gtfs": "https://gtfs.transjakarta.co.id/files/file_gtfs.zip",
@@ -162,6 +163,41 @@ WORK_DAYS = 250
 TRIPS_PER_DAY = 2
 COMMUTERS_CROSSING = 4414974          # BPS 2023 Table 1
 WB_THRESHOLD = 1.25                   # World Bank-style variant: delay beyond 1.25 x free-flow time
+
+# ---- A3, 1 Dec 2026, written before the third run (spec, Amendments): M-B (a), M-C, M-E again ---------------------
+# An ojek ride to and from a stop at both ends of a trip; Bodetabek's four OSM-mapped bus services. Everything else is
+# A2's (trips, hours, road speeds, k, ends, fuel, tolls, fares, parking, Table 27's weights). Each value cites A3.
+A3_RUN = "third-run-2026-12-01"
+A3_WORK = WORK / "a3"                             # the third run's intermediate products
+A3_CHECKS = CHECKS / A3_RUN                       # its records, beside first-run-2026-10-22/ and second-run-2026-10-28/
+OSM_CLIP_DATE = "2026-10-20T20:23:47Z"            # the model's OSM extract (D-T5); the bus relations are read from it
+OJEK_WAIT_MIN = 5                                 # "after a wait of 5 minutes"
+OJEK_WAIT_SENS_MIN = (2, 10)                      # "the wait at 2 and 10 minutes"
+OJEK_MAX_KM = 3.0                                 # "Longest ride: 3 km by road"
+OJEK_MAX_KM_SENS = 5.0                            # "the longest ride at 5 km"
+OJEK_FARE_SCORED = 0                              # index into OJEK: the low end of KP 667/2022's band is scored ...
+OJEK_FARE_BESIDE = 1                              # ... and the high end reported beside it
+BUS_SERVICES = ("Trans Tangerang", "Trans Depok", "Trans Wibawa Mukti", "BisKita Trans Pakuan")
+BUS_RELATIONS = {  # OSM route relations of the four services (research note 2026-12-01, analysis/osm_routes_all.csv)
+    17772209: "Trans Tangerang", 17772230: "Trans Tangerang", 17776265: "Trans Tangerang", 17776488: "Trans Tangerang",
+    17770414: "Trans Tangerang", 17770465: "Trans Tangerang", 17777726: "Trans Tangerang", 17777595: "Trans Tangerang",
+    18350459: "Trans Depok", 18350573: "Trans Depok", 18792283: "Trans Depok", 18792327: "Trans Depok",
+    18793470: "Trans Wibawa Mukti", 18793609: "Trans Wibawa Mukti", 20237323: "BisKita Trans Pakuan",
+}
+BUS_HEADWAY_PUBLISHED_MIN = {"Trans Wibawa Mukti": 12}   # Kabupaten Bekasi's published figure
+KAB_BOGOR_EBUS_HEADWAY_MIN = 30                   # A3 sets it, but that bus has no OSM route: no modelled route uses it
+BUS_HEADWAY_ASSUMED_MIN = 20                      # "Every other route runs every 20 minutes, an assumption"
+BUS_HEADWAY_ASSUMED_SENS_MIN = (10, 30)           # "the assumed bus frequencies at 10 and 30 minutes"
+BUS_STOP_SPACING_M = 500                          # "A route with no mapped stops gets one every 500 m along it"
+BUS_SERVICE_HOURS = ("04:00:00", "22:00:00")      # "each route runs at every hour the trips use" (05:00-12:59, <= 240 min)
+BUS_FARE_RP = {"BisKita Trans Pakuan": 4000,      # Kota Bogor, 2 Jan 2026: "tarif yang sama sebesar Rp 4.000"
+               "Trans Tangerang": 2000,           # Kota Tangerang, 7 Jun 2023: "jarak jauh dekat hanya Rp2 ribu"
+               "Trans Depok": None,               # none found (a Jan 2026 headline: the Rp 0 fare would end) -> TJ_FARE
+               "Trans Wibawa Mukti": None}        # none found -> TJ_FARE ("TransJakarta's flat fare ... an assumption")
+# NOT SET BY A3: how fast the four services run between stops. acc_a3_buses.py refuses to build their timetable until
+# the owner fixes it by amendment, before the run. Accepted forms: {"rule": "dt7"} (D-T7's car speed of each road
+# class, area and hour along the mapped path) or {"rule": "kmh", "kmh": <float>} (one speed for every route and hour).
+BUS_RUNNING_SPEED = None
 
 
 def log(*a) -> None:

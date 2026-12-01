@@ -41,14 +41,15 @@ def secs(x):
 
 
 class Net:
-    def __init__(self, hour: int):
+    def __init__(self, hour: int, feeds=(C.TJ_GTFS, C.RAIL_GTFS)):
+        """feeds: the timetables routed on (A3 adds the Bodetabek buses' feed)."""
         import networkit as nk
         from pyproj import Transformer
         from scipy.spatial import cKDTree
         self.nk, self.hour = nk, hour
         minute = hour * 60 + 30
         stops, trips_rows = [], []
-        for feed_path in (C.TJ_GTFS, C.RAIL_GTFS):
+        for feed_path in feeds:
             g = S.read_gtfs(feed_path)
             act = S.active_services(g, C.SERVICE_DATE)
             tr = g["trips"][g["trips"].service_id.isin(act)][["trip_id", "route_id"]]
@@ -156,8 +157,9 @@ class Net:
         return pd.DataFrame(out, columns=["transport_mode", "route_id", "departure_time", "distance",
                                           "start_stop_id", "end_stop_id"])
 
-    def route(self, o, targets_fixed=False, d=None):
-        """o, d: (lon, lat). Returns {target node: (minutes, legs)}."""
+    def route(self, o, targets_fixed=False, d=None, walk_direct=True):
+        """o, d: (lon, lat). Returns {target node: (minutes, legs)}. walk_direct=False: no walk-only itinerary (A3: a
+        trip that takes an ojek rides a bus or train)."""
         nk = self.nk
         oi, ow, oxy = self.near(*o)
         added = [(self.V, int(i), float(w)) for i, w in zip(oi, ow)]
@@ -166,7 +168,7 @@ class Net:
             di, dw, dxy = self.near(*d)
             added += [(int(i), self.T, float(w)) for i, w in zip(di, dw)]
             direct = np.hypot(oxy[0] - dxy[0], oxy[1] - dxy[1]) * DETOUR
-            if direct <= REACH_M * DETOUR:
+            if walk_direct and direct <= REACH_M * DETOUR:
                 added.append((self.V, self.T, direct / WALK_M_PER_MIN))
         for u, v, w in added:
             self.G.addEdge(u, v, w)
@@ -185,12 +187,12 @@ class Net:
         return out
 
 
-def fare_rows(net, legs, mikro, royal, names):
+def fare_rows(net, legs, mikro, royal, names, bus_fares=None):
     if legs is None:
         return np.nan, "", False
     if legs.empty:
         return 0.0, "walk", False
-    return M.fare_of_legs(legs, mikro, royal, names)
+    return M.fare_of_legs(legs, mikro, royal, names, bus_fares=bus_fares)
 
 
 def main() -> None:
