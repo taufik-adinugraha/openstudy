@@ -818,4 +818,5 @@ Sheets: `qa/sheets/b3-01..09.jpg` (36 stills, all shot from the final build). Fi
 `zero-length 739, (target, property) sets 1000, stacked within 1.5 ms: 0, within one frame (40 ms): 0` ·
 `sound.wav: 122 cues + 70 voice lines, 14:55, -16.1 LUFS`, no warning (score from 17:48: no chapter or line time has changed since) ·
 `vk sync` `in sync` · `vk audit` `70 moments checked, 0 issues` · `vk scan` `frames 26855 flags 0`.
-
+- ore.6 shifted after B3 on the owner's word (2 December): 14 word times in `timings.json`, from "78" on. `vk voice` would undo this
+  and today.5's 10.44.

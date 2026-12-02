@@ -31,4 +31,6 @@ Should:
 16. **gain.4:** the top lamp is cut at the line's end.
 
 The rest of the builder's open points go to the panel as written in `BUILD-NOTES.md`, "Stage B3".
-Open with the owner: ore.6 (shift the word times, recommended, or record again).
+ore.6: the owner chose to shift the word times (2 December, evening). Done: the 14 words from "78" on now follow the take
+(measured on its loudness and on two speech models), 0.4 to 0.7 s later than before; nothing else in `story.json` changed;
+`vk sync` in sync, rules 0 errors. Running `vk voice` would write the old times back: put these in again after it.
