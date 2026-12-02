@@ -16,6 +16,7 @@
     run(NK, "lrun", 0, TOTAL);
     // (the quay as the nickel chapters find it, set under the dive's light: the decks plain and closed; the ore running to the ship)
     paint("L", 0, 100, { dark: 0, tone: 0.22, open: 0, cargo: CG.none }, tQ - 0.12, 0.05); paint("R", 0, 100, { dark: 0, tone: 0.22, open: 0, cargo: CG.none }, tQ - 0.12, 0.05);
+    tl.set(QS.crane.L, { dx: 26 - CRX.L }, tQ - 0.1);            // (the leaving berth's crane away for the nickel chapters, under the dive's light: it crossed ore.1's camera)
     tl.to(QS.ore, { load: 1, duration: 0.05 }, tQ - 0.12); tl.to(QS, { furnace: 0.45, duration: 0.6 }, tQ);
     // (every plaque the same size in the frame, about 480 px wide, two lines of type of about 29 px: its world size follows the distance
     //  of the camera that reads it, d)
@@ -45,7 +46,7 @@
     camU(tUp, tSwR - tUp + 0.1, { tx: -4.0, ty: 1.0, tz: -4.0, dist: 46, az: 0, el: 86 }, "power2.in");
     veilLight(tSwR, { k: 0.8, in: 0.3, out: 0.5 });
     tl.set(U, { on: 0 }, tSwR);
-    tl.set(QS.crane.R, { dx: CREAST - CRX.R }, tSwR + 0.4);      // (the arriving berth's crane to the quay's east end, out of sight)
+    tl.set(QS.crane.R, { dx: CREAST - CRX.R, carry: 0 }, tSwR + 0.4);      // (the arriving berth's crane to the quay's east end, out of sight)
     tl.set(RL, { on: 1, camLon: 124.4, camLat: -5.6, camAlt: 26, tgtLon: 124.6, tgtLat: -2.6, tgtAlt: 0, fov: 34, exag: 10, borders: 0.32, night: 0, lightsK: 0, dim: 0.04, glow: 0, lift: 0,
       hotK: 0, hotLift: 0, litK: 0, lowK: 0, fog: 0.006, shiftX: 0, shiftY: 0 }, tSwR);
     camR(tSwR + 0.05, 2.3, { camLon: 124.0, camLat: -14, camAlt: 7.5, tgtLon: 125.0, tgtLat: -3.0 }, "power2.out");
@@ -119,15 +120,16 @@
     tl.to(mb.bars[0], { grow: 1, duration: 1.4, ease: "power2.out" }, o5 + 0.4);
     lab3("<small>nickel mined</small><b>" + Math.round(F("x4a_q0") / 1000) + " thousand tonnes a year → " + p1(F("x4a_q1") / 1e6) + " million</b>", (MG[0] + MB[0]) / 2, QT + HM + 0.35, MB[2], o5 + 0.9, o6 - 0.4, "up plate", { w: 320, dy: -10 });
     lab3("<b>" + p1(F("x4a_q_ratio")) + " times</b>", MB[0] + 0.41, QT + HM * 0.55, MB[2] + 0.41, o5 + 1.4, o6 - 0.4, "big2 plate nw", { w: 150, dx: 16, dy: -22 });
-    plaque(["US Geological", "Survey"], GC[0] - 1.8, GC[2] - 1.7, o5 + 0.7, o7 + 0.6, 14.5, { rot: -26 });    // (left of the pairs, turned to the camera in the south-west:
+    plaque(["US Geological", "Survey"], -11.9, -6.6, o5 + 0.7, o6 - 0.6, 14.5, { y: QT + 3.1, rot: -26 });    // (left of the pairs, turned to the camera in the south-west:
                                                                                                 //  right of them a leg of the parked crane stood in front of it)
     // the split: three parts stand where the bar stood (its old height, then the rise in two), then part a little
     const part = (y, h, style) => addU({ kind: "bars", x: EB[0], y, z: EB[2], bars: [{ x: 0, z: 0, w: 0.82, d: 0.82, h, style, grow: 0 }] }, tSplit - 0.05, o7 + 0.6);
     const pB = part(QT, HB0, "rkCoral"), p1b = part(QT + HB0, S1, "rkCoral"), p2b = part(QT + HB0 + S1, S2, "rkSteel");
     tl.set(eb.bars[0], { grow: 0 }, tSplit); [pB, p1b, p2b].forEach((b) => tl.set(b.bars[0], { grow: 1 }, tSplit));
     tl.to(p1b, { y: QT + HB0 + 0.07, duration: 0.6, ease: "power2.out" }, tSplit + 0.1); tl.to(p2b, { y: QT + HB0 + S1 + 0.15, duration: 0.6, ease: "power2.out" }, tSplit + 0.1);
-    lab3("<small>more nickel shipped</small><b>" + Math.round(F("x4a_share") * 100) + "%</b>", EB[0], QT + HB0 + S1 / 2, EB[2], wx("ore.5", "percent", -0.1, 1), o7 - 0.3, "warm right plate nw", { w: 210, dx: -262, dy: -24 });
-    lab3("<small>more value for each tonne</small><b>world prices and more processing</b>", EB[0], QT + HB0 + S1 + S2 / 2 + 0.15, EB[2], wx("ore.5", "rest", -0.1), o7 - 0.3, "right plate nw", { w: 330, dx: -382, dy: -24 });
+    lab3("<small>more nickel shipped</small><b>" + Math.round(F("x4a_share") * 100) + "%</b>", EB[0], QT + HB0 + S1 / 2, EB[2], wx("ore.5", "percent", -0.1, 1), o6 - 0.4, "warm right plate nw", { w: 210, dx: -262, dy: -84 });
+    lab3("<small>more nickel shipped</small><b>" + Math.round(F("x4a_share") * 100) + "%</b>", EB[0], QT + HB0 + S1 / 2, EB[2], o6 - 0.3, o7 - 0.3, "warm right plate nw", { w: 210, dx: -262, dy: -24 });
+    lab3("<small>more value for each tonne</small><b>world prices and more processing</b>", EB[0], QT + HB0 + S1 + S2 / 2 + 0.15, EB[2], wx("ore.5", "rest", -0.1), o7 - 0.3, "right plate nw", { w: 330, dx: -382, dy: -62 });
     // (the split: the glimpse's heap and tag go, so the earnings pair and the mined pair stand apart; the note on the mined pair)
     { const tS = wx("ore.5", "78", -0.35); tl.to(QS.h8, { on: 0, duration: 0.4 }, tS); tl.to(NK, { heapLit: 0, duration: 0.4 }, tS); }
     lab3("counted as nickel mined,<br>not the nickel in each shipment", MB[0] + 0.45, QT + 0.35, MB[2] + 0.41, wx("ore.5", "each", -0.2), o6 - 0.3, "nm plate nw", { w: 300, dx: 18, dy: -16 });

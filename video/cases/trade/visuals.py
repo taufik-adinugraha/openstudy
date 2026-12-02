@@ -97,4 +97,18 @@ def build(video_dir, assets, F, cfg):
         nick.append({"code": q["code"], "name": n, "at": lonlat(cx, cy), "rings": [[lonlat(x, y) for x, y in r] for r in rs if len(r) >= 6]})
     relief = {"vb": list(vb), "provinces": [{"code": q["code"], "d": q["d"]} for q in shapes["provinces"]]}
 
-    return {"asof": asof, "geo": geo, "laneEnds": ends, "home": home, "map": relief, "nickelProv": nick}
+    # ── palm.3: Indonesia's and Malaysia's outlines (the region's map), for the countries named over the Earth; the small islands left out ──
+    ctry = {}
+    for iso, keep in (("IDN", 30), ("MYS", 10)):
+        g = next(f for f in sea["features"] if f["properties"].get("iso") == iso)["geometry"]
+        ps = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        ctry[iso] = [[[round(x, 3), round(y, 3)] for x, y in r] for r in (p[0] for p in ps) if len(r) >= keep]
+
+    # ── the end card's credits: the study's sources, the history's by name, the pictures' (close.7) ──
+    credits = ("Data: " + F["page_bps"] + " (customs records; labour force survey, Sakernas) · CEPII, BACI · World Bank, World Development Indicators · "
+               "ESDM, the energy ministry · US Geological Survey · " + F["seki_src"].replace("SEKI table", "SEKI, table") + ". History: "
+               + " · ".join(F["history_sources"]) + ". Pictures: NASA Blue Marble and Black Marble · ETOPO 2022 · province outlines geoBoundaries, "
+               "© OpenStreetMap contributors · country outlines Natural Earth.")
+
+    return {"asof": asof, "geo": geo, "laneEnds": ends, "home": home, "map": relief, "nickelProv": nick, "countries": ctry, "endCredits": credits,
+            "bpsNotice": F["bps_notice"]}

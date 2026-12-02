@@ -1,4 +1,4 @@
-"""The trade video's effects (stage B1, 2 December 2026: chapters 1 to 4; stage B2: chapters 5 to 7). Each sits on the moment its picture moves
+"""The trade video's effects (stage B1, 2 December 2026: chapters 1 to 4; stage B2: chapters 5 to 7; stage B2b: chapters 8 to 11). Each sits on the moment its picture moves
 (scenes.body*.js) and lasts as long as that picture moves: long files are cut with ln. Quiet under the voice; the score carries
 the rest. In the network chapter nothing cheers or mourns (DIRECTION.md: no sting in the sound): only the rise, the years running,
 the light flowing and the dive. Words are found exactly as timings.json has them, punctuation included (w() throws on a word the
@@ -120,3 +120,32 @@ def cues(cue, series):
     cue("rise", at("gain.5", -0.6), 0, 0.04, ln=0.9, fout=0.4)                     # the strongbox comes up, shut
     cue("data-tick", w("gain.5", "quarters", plus=-0.4), 0, 0.04, ln=1.6, fout=0.5)    # ten of the forty slots light
     cue("rumble", w("gain.5", "Trade", plus=-0.4), 0, 0.03, ln=2.0, fout=0.8)      # a truck through the customs gate
+    # ── 8 palm oil ──
+    cue("count", w("palm.1", "higher", plus=0.0), 0, 0.05, ln=1.6, fout=0.4)       # the stacks of coins
+    cue("rumble", at("palm.2", 0.0), 0, 0.04, ln=2.0, fout=0.8)                    # the refinery column lights
+    cue("tick", w("palm.2", "Yes,", plus=0.0), 0, 0.07)                           # its answer
+    cue("whoosh", at("palm.3", -0.5), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)         # up to the Earth
+    cue("data-tick", w("palm.3", "and", plus=-0.4), 0, 0.04, ln=3.0, fout=0.6)    # the tanks turn clear
+    cue("whoosh", at("palm.4", -0.5), 0, 0.05, ln=1.2, fin=0.3, fout=0.5)         # back to the quay
+    # ── 9 fuel and rice (no lamp, no sting) ──
+    cue("water", at("bought.1", -0.6), 0, 0.05, ln=2.2, fin=0.4, fout=0.8)         # the tanker ties up
+    cue("data-tick", at("bought.1", 0.4), 0, 0.035, ln=5.6, fout=0.8)             # the bill rises and falls
+    cue("tick", at("bought.2", 1.0), 0, 0.06)                                     # the tiles come up
+    cue("data-tick", at("bought.2", 1.0), 0, 0.03, ln=4.6, fout=0.6)
+    cue("water", w("bought.2", "But", plus=0.2), 0, 0.05, ln=2.0, fin=0.3, fout=0.8)   # the two tankers
+    cue("fill", w("bought.4", "2024,", plus=-0.2), 0, 0.06, ln=1.2, fout=0.4)     # the bars and the sacks
+    cue("water", at("bought.5s", -0.2), 0, 0.04, ln=1.6, fin=0.3, fout=0.6)        # the tankers again
+    # ── 10 the numbers in the debate (one sound for every tag) ──
+    cue("data-tick", at("said.2", 0.4), 0, 0.035, ln=2.6, fout=0.6)               # the tags to one wire
+    cue("data-tick", w("said.3", "18", plus=-0.4), 0, 0.04, ln=6.0, fout=0.8)     # the clips close
+    cue("tick", at("said.4", 0.6), 0, 0.06)                                       # the two tags held up
+    cue("rumble", w("said.4", "counted", plus=-0.3), 0, 0.03, ln=1.4, fout=0.6)    # the gates
+    cue("fill", w("said.5", "9.7", plus=-0.6), 0, 0.06, ln=1.1, fout=0.4)         # the bars
+    cue("fill", w("said.5", "34.6", plus=-0.6), 0, 0.06, ln=1.1, fout=0.4)
+    # ── 11 the answer (nothing cheers) ──
+    cue("fill", w("close.2", "fuels,", plus=-0.2), 0, 0.05, ln=2.4, fout=0.6)      # the decks light
+    for nm in ("Costs", "taxes", "pollution", "health"):
+        cue("tick", w("close.4", nm, plus=0.0), 0, 0.04)                          # an outline
+    cue("data-tick", w("close.5", "84", plus=-0.4), 0, 0.04, ln=2.0, fout=0.6)    # the tanks turn clear
+    cue("whoosh", at("close.6", -0.5), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)         # up to the Earth
+    cue("chime", at("close.7", -0.2), 0, 0.08, ln=1.4, fout=0.8)                   # the end card

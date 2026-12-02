@@ -709,3 +709,47 @@ story order; the b2 sheets kept). Files changed: `scenes.js.head`, `scenes.body5
 
 - A lamp's lens faces the water (+z): from the west (azimuth −60 or more) the housing hides it and a lit lamp reads dark.
 - A label's anchor can be tweened on the timeline (`D3.anchors` last entry) to ride on a moving piece (the marker, the load).
+
+## Stage B2b: eight leftovers in chapters 5 to 7, then chapters 8 to 11 (2 December 2026)
+
+Brief: `remake/BUILD-BRIEF-B2B.md`. Same limits. Sheets: `qa/sheets/b2b-01..20.jpg` (79 stills: every line of chapters 8–11 at
+its middle and 0.2 s before its end, the leftovers, the counts, the end card) and `b2b-reg-01..04.jpg` (16 stills of chapters
+1–7 shot after the LAST code change: shared code was touched). b2b-01/02 (ore.5, net.2, gain.1) predate the last fixes to
+ore.5/ore.6's labels and the leaving berth's crane; b2b-reg is current there.
+
+### Files
+
+New: `scenes.body8.js` (palm), `body9` (bought), `body10` (said), `body11` (close). Changed: `scenes.js.head`, `scenes.body5/6/7.js`,
+`film.css`, `visuals.py` (`D.countries` from `film/geo/sea_countries.geo.json`, `D.endCredits`, `D.bpsNotice`), `cues.py` (111 cues),
+`make_figures.py` + `figures.json` (331 → 336: `oil_bill_by_year`, `rice_by_year`, `claims_dates`, `tags_27`, `seki_src`).
+
+### How it works (for the next builder)
+
+- State of chapters 8–11: `PQ` (head, beside NK); `CTRYB` for the Earth's two countries. Places: `TWX/TWZ` (tank walls), `TOLLP`,
+  `REFP`, `TLX0`.. (tiles), `TK*` (tankers), `BILLP`, `RICEX0`, `SH` (shed), `GTX/GTW/GBX` (gates, widths and bars from the counts).
+- Shared code changed: the decks' containers move with their ship (`QS.shipL/R.x`), each ship's mooring lines show only at its
+  berth, a crane's legs are a mesh of their own (`QS.crane.*.legs`), each floodlight pole has a switch (`PQ.poles`), the clock
+  tower too (`QS.clk`). The rack moved 4.5 units east (`RACK`).
+- Cranes: L is away (x 26) from the dive into ore.1 until palm.3's Earth view, where it parks; away again from said.3.
+  R is at x 16.6 in ore–net, at 22 from gain.3. Crane R had carried a container since hook.2, which covered net.2's load: emptied.
+- Gotcha: a `//` comment in a line that a script later extends swallows what follows (it emptied the close's decks once).
+- Gotcha: GS (the Earth world) is left dimmed by graph.1: reset it before any later Earth view.
+
+### Not done as the direction has it
+
+- said.3: the tags are not moved to the gauge one by one; the gauge goes as the 27 come forward.
+- said.5/said.6 cut: the clips do not turn at the end of said.5; each clip's count name stands under its tag from said.3.
+- said.2: 123 tags hang on three runs of wire (41 each), not one; only the 27 show dates.
+- close.6: no bar beside the dropping tag; the strip of twelve months is an ornament (no data); all partners' lanes show.
+- close.5: no leaving ship in the frame; the drums roll along the quay toward it.
+
+### After the sheets
+
+- ore.5's USGS plaque now ends at ore.6's start (reg10 shows it peeking out behind a label in ore.6): changed after the last
+  still, built and checked, not re-shot. Disk 4.4 to 5.5 GB through the stage, 5.4 at the end.
+
+### Checks (real output)
+
+`[trade] film/: 895.1 s (voice), 70 lines, 336 figures, theme midnight, data.js 205 KB, with 3D` · `node --check` passes ·
+`rules_check.py trade` `0 errors, 1 warnings` (map or globe: close, gain, graph, ore, palm, today) · `121 tl.set calls scanned;
+0 stacked` · `111 cues resolve` · the only console error is the 404 (no `sound.wav` yet).

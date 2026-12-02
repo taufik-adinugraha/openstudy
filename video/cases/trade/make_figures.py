@@ -562,6 +562,8 @@ add("survey_rounds", one(r"\(Sakernas\), (\w+ rounds)", rule7b, "the survey's ro
 rec("q_had", NK, "tr7a.n_quarters", "Complete quarters of matching records the profits test had", f"{STUDY} (TR-7a)")
 add("q_needed", int(one(r"Not run with fewer than (\d+) complete quarters", load(f"{CK}/TR-7a.json")["rule"], "TR-7a's quarters")),
     "Complete quarters the profits test needed", f"{STUDY} (TR-7a rule)", f"{CK}/TR-7a.json", "rule: 'Not run with fewer than <n> complete quarters'")
+add("seki_src", one(r"(Bank Indonesia SEKI table V\.4)", json.dumps(load(f"{CK}/TR-7a.json")["inputs"]), "the profits' source"), "The profits test's source",
+    f"{STUDY} (TR-7a)", f"{CK}/TR-7a.json", "inputs[].dataset")
 rec("q_status", NK, "tr7a.status", "TR-7a's outcome", f"{STUDY} (TR-7a)")
 
 # ── 8. palm oil (palm) ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -650,6 +652,10 @@ last = ry[-1]
 add("rice_last_year", int(last), "The last year of rice imports in the record", f"{BPS} (TR-M4)", FD, "trm4.rice_tonnes (last key)")
 rec("rice_last", FD, f"trm4.rice_tonnes.{last}", "Rice imports in the last year, tonnes", f"{BPS} (TR-M4)")
 
+MGY = resolve(load(FU), "migas")
+add("oil_bill_by_year", {str(y): MGY[str(y)]["oil_m"] for y in range(resolve(load(FU), "tr2b.whole.from"), Y + 1)},
+    "Oil bought from abroad (crude and products), US$ million, year by year", f"{BPS}, oil and gas trade by value (table 1004)", FU, "migas.<year>.oil_m")
+add("rice_by_year", {y: R[y] for y in ry}, "Rice imports, tonnes, year by year", f"{BPS} (TR-M4)", FD, "trm4.rice_tonnes")
 # ── 10. the numbers in the debate (said) ─────────────────────────────────────────────────────────────────────────────
 CA = load(CLAST)
 WHO = one(r"The study collected \{int\(N\.claims\)\} claims about hilirisasi from (.+?), each checked", CA, "who was collected")
@@ -693,6 +699,17 @@ S25 = [f for c in load(CL)["claims"] for f in c.get("figures", []) if f.get("gro
 add("scored_2025_usd", sorted(f["usd"] for f in S25 if f.get("usd")), f"The scored figures for {Y}, US$ (they differ by billions)", STUDY, CL,
     "claims[].figures[group=scored, year=2025].usd")
 
+CLD = sorted(load(CL)["claims"], key=lambda c: dkey(c["date"]))
+add("claims_dates", [c["date"] for c in CLD], "The claims' dates, in order", STUDY, CL, "claims[].date, by date")
+T27 = []
+for c in CLD:
+    for f in c.get("figures", []):
+        if f.get("group") == "scored" and f.get("kind") == "nickel":
+            T27.append({"date": c["date"], "match": f["outcome"] == "matches the records", "count": f["matched_by"]["name"] if f.get("matched_by") else None})
+assert len(T27) == N["scored"] if "scored" in N else len(T27) == 27
+assert sum(t["match"] for t in T27) == N["match"]
+add("tags_27", T27, "The 27 scored figures' tags, in order of date: the date, whether it matches, the count it matched", STUDY, CL,
+    "claims[].figures[group=scored, kind=nickel]: date, outcome, matched_by.name")
 # ── the study's own words, for the lines with no number (the page, its word list, the plan) ──────────────────────────
 GL = load(f"{CASE}/web/src/data/glossary_main.js")
 GLF = f"{CASE}/web/src/data/glossary_main.js"

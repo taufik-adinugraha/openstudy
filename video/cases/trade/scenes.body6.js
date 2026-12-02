@@ -19,7 +19,7 @@
     const YRS = F("r_years"), R = Object.fromEntries(YRS.map((y) => [y, F("r_" + y)])), ORE = Object.fromEntries(YRS.map((y) => [y, F("ore_mt_" + y)]));
     const LP = [BALC[0] - BALW, BALC[2]], RP = [BALC[0] + BALW, BALC[2]];   // the two pans, as seen from the quay
     const WIDE = { tx: 6.0, ty: 3.0, tz: -3.8, dist: 24, az: 4, el: 10, shiftX: 0, shiftY: 0 };   // the mast, the balance and the bars in one picture
-    const tGone = at("gain.3") + 0.45;                // (the chapter's things go while the relief map is up, the quay out of sight)
+    const tGone = at("gain.1") - 0.3; tl.set(NK, { p5a: 0, p5b: 0 }, tGone);                // (the bars and pairs go while the camera is on the smelter's lines, out of their sight)
     credit(n2 + 0.3, cEnd - 0.3, F("page_bps") + " · customs records · ESDM, the energy ministry · US Geological Survey");
 
     // ── net.1: the balance, its pans empty; the second lamp flickers; the camera looks up at the beam ──
@@ -42,6 +42,7 @@
     lab3("exports of nickel products", RP[0], QT + 1.95, RP[1], tEx + 0.6, tSame - 0.3, "warm up plate nw", { w: 300, dy: -10 });
     // the crane of the arriving berth runs along its rails from the quay's east end to the right pan, lowers onto the pallet, lifts it off
     const CRR = QS.crane.R, dxPan = RP[0] - CRX.R, panTop = (t) => BALH + 0.12 - BALW * Math.sin(t) - 1.25 + 0.3;
+    tl.set(CRR, { legs: 0 }, n1 + 3.0); tl.set(CRR, { legs: 1 }, n3 + 1.5);      // (its legs away while it works, its arm alone over the pan; back out of sight)
     tl.to(CRR, { dx: dxPan, duration: 3.0, ease: "sine.inOut" }, n2 + 1.2);
     tl.to(CRR, { tz: BALC[2], duration: 1.4, ease: "sine.inOut" }, n2 + 3.4);
     tl.to(CRR, { hy: panTop(0.34), duration: 0.8, ease: "power2.inOut" }, tSub - 0.55);
@@ -72,6 +73,7 @@
     camU(n3 - 0.4, 1.8, { tx: SCALEP[0] + 0.05, ty: 2.5, tz: NBZ + 0.3, dist: 6.4, az: -6, el: 4 }, "power2.inOut");
     lab3("<small>the mark, set beforehand</small><b>" + p1(F("r_mark")) + " times</b>", SCALEP[0] - 0.3, QT + 0.1, NBZ, tMk + 0.1, n4 + 0.6, "right plate nw", { w: 230, dx: -262, dy: -26 });
     { const A = D3.anchors[D3.anchors.length - 1]; tl.fromTo(A, { y: QT + 0.1 }, { y: QT + KB * F("r_mark"), duration: 2.0, ease: "power2.inOut", immediateRender: false }, tMk); }
+    tl.to(NK, { inpOn: 0, duration: 0.4 }, n3 + 2.0); tl.to(NK, { inpOn: 1, duration: 0.4 }, n7 - 0.6);    // (the quay's heaps of inputs out of this picture)
     const tInd = wx("net.3", "industry", -0.3);
     plaque(["the industry ministry’s", "example, " + F("kem_month")], PLX, PLZ, tInd, n4 + 0.6, 6.6);
     tl.to(NK, { ingot: 1, duration: 0.7, ease: "back.out(1.4)" }, tInd + 0.5);
@@ -129,7 +131,7 @@
     lab3("with the energy minister’s " + Math.round(F("oc_minister_2023_mt")) + " million tonnes: <b>" + p1(F("oc_R_2023_at_minister")) + "</b>", NBX[0] - 0.55, QT + KB * F("oc_R_2023_at_minister"), NBZ, tB + 1.0, n7 - 0.3, "brk plate nw", { w: 440, dx: -458, dy: 6 });
 
     // ── net.7, in short: the balance, the three bars, the marker, the brackets; the second lamp teal inside the frosted ring ──
-    inShort("net.7", cEnd + 0.4);
+    inShort("net.7", cEnd + 0.4); tl.set(NK, { yp: 0 }, cEnd);      // (no blank year plate after its year)
     camU(n7 - 0.6, 2.4, WIDE, "power2.inOut");
     camU(n7 + 2.0, 6.5, { az: 7, dist: 23.6 }, "sine.inOut");
     tl.to(QS.lamps[1], { lit: 1, frost: 1, duration: 0.7, ease: "sine.out" }, n7 + 0.8);
