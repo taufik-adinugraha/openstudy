@@ -93,10 +93,10 @@
       // one plate for each name (its box 240 wide, the name centred in it), gliding to its next place between its windows
       const byKey = new Map(); REQ.forEach((q) => { if (!byKey.has(q.key)) byKey.set(q.key, []); byKey.get(q.key).push(q); });
       byKey.forEach((segs) => { segs.sort((a, b) => a.t0 - b.t0); const s0 = segs[0], P = NP3(s0.i);
-        label3d("studio", plated(NODES[s0.i].name, "plate"), { x: P[0], y: P[1], z: P[2], dx: s0.ox - 120, dy: s0.oy - s0.h / 2 }, s0.t0, segs[segs.length - 1].t1,
-          { cls: "netnm plate nw" + (s0.i === IDN ? " idn" : "") + (s0.cls ? " " + s0.cls : ""), w: 240 });
+        label3d("studio", plated(NODES[s0.i].name, "plate"), { x: P[0], y: P[1], z: P[2], dx: s0.ox - s0.w / 2 - 3, dy: s0.oy - s0.h / 2 }, s0.t0, segs[segs.length - 1].t1,
+          { cls: "netnm plate nw" + (s0.i === IDN ? " idn" : "") + (s0.cls ? " " + s0.cls : ""), w: s0.w + 6 });
         const A = D3.anchors[D3.anchors.length - 1];
-        for (let k = 1; k < segs.length; k++) tl.to(A, { dx: segs[k].ox - 120, dy: segs[k].oy - segs[k].h / 2, duration: 0.8, ease: "sine.inOut" }, segs[k].t0 - 0.4); }); };
+        for (let k = 1; k < segs.length; k++) tl.to(A, { dx: segs[k].ox - s0.w / 2 - 3, dy: segs[k].oy - segs[k].h / 2, duration: 0.8, ease: "sine.inOut" }, segs[k].t0 - 0.4); }); };
 
     // ── the lead: from today.6's rest the camera rises along the lane to China; the real Earth of today.5, with its lanes ──
     const tSw0 = c0 + 1.5, LON1 = 101, LAT1 = 15, DIST1 = 4.6, A0 = LON1 + 90;
@@ -182,7 +182,7 @@
     tl.set(NS, { ringYear: (F("rank_w0_from") + F("rank_w0_to")) / 2 }, g2);
     tl.to(NS, { ring: 1, duration: 0.6 }, t24); tl.to(NS, { ring: 0, duration: 0.5 }, g3 + 0.2);
     const held = (txt, sub, t0, t1, dy) => { fixAt(IDN, t0, t1, -118, dy + 32, 156, 64);
-      return label3d("studio", plated("<b>" + txt + "</b><small>" + sub + "</small>", "plate"), { x: ID3[0], y: ID3[1], z: ID3[2], dx: -292, dy }, t0, t1, { cls: "heldpl plate nw", w: 250 }); };
+      return label3d("studio", plated("<b>" + txt + "</b><small>" + sub + "</small>", "plate"), { x: ID3[0], y: ID3[1], z: ID3[2], dx: -212, dy }, t0, t1, { cls: "heldpl plate nw", w: 170 }); };
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), t24 + 0.2, g3 + 0.2, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), t25 + 0.2, g3 + 0.2, -16);
     netTag("Rank and size of trade", "the rank goes together with the size of trade: by export value alone, " + ord(Math.round(F("value_rank_w0"))) + " → about " + ord(Math.round(F("value_rank_w1"))), tR1 + 0.8, g3 - 0.3, { w: 560 });
@@ -291,7 +291,7 @@
     camN(g6 + 1.9, tD - g6 - 1.9, { az: A0 + 214, dist: 5.1, el: 17 }, "sine.inOut");
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), g6 + 0.9, tD, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), g6 + 0.9, tD, -16);
-    netTag("The shape of trade", "a rank or a group describes the shape of trade · it does not say why the shape changed, and it does not judge a policy", tTh, tD - 0.1, { w: 640 });
+    netTag("The shape of trade", "a rank or a group describes the shape of trade · it does not say why the shape changed, and it does not judge a policy", tTh, tD - 0.1, { w: 600 });
     // Indonesia's name through the chapter (hidden while the camera is inside its light), and China's from the stream to the end
     nm(IDN, [[tSW + 0.3, g2 + 0.1, Y1], [g2 + 0.1, g3 + 0.3, Y1], [g3 + 0.3, g4 - 0.3, 2001], [g4 - 0.3, g5 - 0.5, 2023]], { pri: 0 });
     nm(IDN, [[t72 + 0.4, g6 - 0.2, 2023], [g6 - 0.2, tD + 0.3, 2023]], { pri: 0 });

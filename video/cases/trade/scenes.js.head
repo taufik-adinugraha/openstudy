@@ -268,8 +268,6 @@
   const JTOTAL = 3 * JT0 + (F("tags_27").length - 3) * JTN + JTD;
   const GTW = [F("ch75_2025"), F("chain_2025"), F("chain72_2025")].map((v) => v / 1e9 * 0.045), GBW = 0.55, GTZ = -2.0, GBZ = -2.0, GBH = 2.5 / (F("chain72_2025") / 1e9);
   const GTX = [], GBX = []; { let x = -13.9; GTW.forEach((w) => { GTX.push(x + w / 2); x += w + 0.3; GBX.push(x + GBW / 2); x += GBW + 0.3; }); }   // (each gate as wide as what passes through it, its bar beside it)
-  // said.5's end: where the three matched tags stand (x, hook height, z): the one whose count is the narrow gate's own beside that gate
-  const BIG3P = (gi) => { const free = [-19.6, -17.25]; return gi.map((g) => [g === 0 ? -14.55 : g > 0 ? GTX[g] - GTW[g] / 2 - 0.3 : free.shift(), QT + 2.14, -0.75]); };
   const CAP = (t) => t.charAt(0).toUpperCase() + t.slice(1), LOW = (t) => t.charAt(0).toLowerCase() + t.slice(1), HALF = (t) => { const k = t.lastIndexOf(" ", Math.ceil(t.length * 0.62)); return [t.slice(0, k), t.slice(k + 1)]; };
   const SIGN_A = [CAP(F("title").split(", and ")[1]), ...HALF(LOW(F("page_paid")).replace(/\.$/, ""))], SIGN_B = F("page_policy").replace("This page", "This study").replace(/\.$/, "").split(" ").reduce((a, w) => { const c = (a[a.length - 1] + " " + w).trim(); if (c.length > 23) a.push(w); else a[a.length - 1] = c; return a; }, [""]);
   const PQ = {
@@ -370,7 +368,12 @@
       try {
         // (three.js has already updated the scene's matrices when it calls this: what is moved here is brought up to date at once,
         //  or each moved thing would be drawn where it stood at the drawing before: in stills, the time of the still before)
-        if (kind === "studio") { if (!OBJ.studio) OBJ.studio = buildStudio(THREE, this); OBJ.studio(camera); this.updateMatrixWorld(true); }
+        if (kind === "studio") { if (!OBJ.studio) OBJ.studio = buildStudio(THREE, this); OBJ.studio(camera); this.updateMatrixWorld(true);
+          // (a label the camera has carried wholly out of the frame is not shown; one that touches the frame is left as it is)
+          if (camera.isPerspectiveCamera) { const AV = this.__av || (this.__av = new THREE.Vector3());
+            (window.__3d.anchors || []).forEach((a) => { if (!a.el || a.world !== "studio") return; if (a.w0 == null) a.w0 = parseFloat(a.el.style.width) || 160;
+              AV.set(a.x || 0, a.y || 0, a.z || 0).project(camera); const x = (AV.x * 0.5 + 0.5) * 1920 + (a.dx || 0), y = (-AV.y * 0.5 + 0.5) * 1080 + (a.dy || 0);
+              a.el.classList.toggle("offf", AV.z > 1 || x + a.w0 < 0 || x > 1920 || y < -14); }); } }
         else if (kind === "space") { if (!OBJ.space) OBJ.space = buildSpace(THREE, this); OBJ.space(camera); this.updateMatrixWorld(true); }
         else if (kind === "relief") { if (!OBJ.relief) OBJ.relief = buildRelief(THREE, this); if (OBJ.relief) { OBJ.relief(camera); this.updateMatrixWorld(true); } }
       } catch (e) { console.error("trade drawing: " + (e && e.stack ? e.stack : e)); }
@@ -685,8 +688,8 @@
     // close.6: in front of the Earth, turned to the camera: the sold deck's hundred, the nickel products' exports month by month as lit bars, a tag
     const HUD = new THREE.Group(); sc.add(HUD); const hMat = (c) => new THREE.MeshBasicMaterial({ color: c || 0xffffff, vertexColors: true, depthTest: false, depthWrite: false, transparent: true });
     const faceBox = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d), c = [0.62, 0.45, 1.0, 0.4, 0.86, 0.4], a = []; c.forEach((v) => { for (let q = 0; q < 4; q++) a.push(v, v, v); }); g.setAttribute("color", new THREE.Float32BufferAttribute(a, 3)); return g; };
-    const hDeck = new THREE.InstancedMesh(faceBox(0.02, 0.0135, 0.012), hMat(), 100); hDeck.frustumCulled = false; hDeck.renderOrder = 20; const hDG = new THREE.Group(); hDG.position.set(-0.475, 0.155, -1); hDG.rotation.set(0.3, 0.28, 0); hDG.add(hDeck); HUD.add(hDG);
-    const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.475, -0.135, -1); hBG.rotation.set(0.12, 0.2, 0); hBG.add(hBars); HUD.add(hBG);
+    const hDeck = new THREE.InstancedMesh(faceBox(0.02, 0.0135, 0.012), hMat(), 100); hDeck.frustumCulled = false; hDeck.renderOrder = 20; const hDG = new THREE.Group(); hDG.position.set(-0.45, 0.165, -1); hDG.rotation.set(0.2, 0.12, 0); hDG.add(hDeck); HUD.add(hDG);
+    const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.45, -0.135, -1); hBG.rotation.set(0.12, 0.04, 0); hBG.add(hBars); HUD.add(hBG);
     const hTag = (() => { const sh = new THREE.Shape(); [[-0.08, 0], [0.08, 0], [0.17, -0.1], [0.17, -0.5], [-0.17, -0.5], [-0.17, -0.1]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y))); const h = new THREE.Path(); h.absarc(0, -0.06, 0.026, 0, 7, true); sh.holes.push(h);
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).scale(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xd0b07c, depthTest: false, transparent: true })); m.renderOrder = 22; HUD.add(m); return m; })();
     const TPLACE = [[104.5, -12.2], [113.4, 10.2]], TLIT = new THREE.Color(0.52, 0.6, 0.7), TDRK = new THREE.Color(0.09, 0.065, 0.045);
@@ -720,10 +723,10 @@
         for (let s = 0; s < TWN; s++) { const b = s % 10, r = Math.floor(s / 10); m4.makeRotationX(0).setPosition((b - 4.5) * 0.0155, (r - 4.5) * 0.0125, 0.002); tMesh[d].setMatrixAt(s, m4);
           const lit = clamp01(n - s); cc.copy(TDRK).lerp(TLIT, lit); tMesh[d].setColorAt(s, cc); }
         tMesh[d].instanceMatrix.needsUpdate = true; if (tMesh[d].instanceColor) tMesh[d].instanceColor.needsUpdate = true; });
-      HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion);
+      HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion); HUD.translateX(-(SP.shiftX || 0) * 2 * Math.tan((SP.fov || 32) * Math.PI / 360) * 16 / 9);      // (the frame's shift taken off: these stay at the left)
         hDeck.visible = GS.hDeck > 0.01; for (let s = 0; s < 100; s++) { m4.makeScale(GS.hDeck, GS.hDeck, GS.hDeck).setPosition((s % 10) * 0.0235, -(9 - Math.floor(s / 10)) * 0.0165, 0); hDeck.setMatrixAt(s, m4); cc.copy(DIM).lerp(DC[0], clamp01(GS.hN - s)); cc.multiplyScalar(0.8); hDeck.setColorAt(s, cc); } hDeck.instanceMatrix.needsUpdate = true; if (hDeck.instanceColor) hDeck.instanceColor.needsUpdate = true;
-        hBars.visible = GS.hBars > 0.01; NMO.forEach((m, k) => { const u = clamp01(GS.hBars * NMO.length - k); m4.makeScale(u > 0.01 ? 0.0078 : 0.00001, Math.max(0.0001, 0.125 * (m.usd / NMX) * u), 0.012).setPosition(k * 0.0112, 0, 0); hBars.setMatrixAt(k, m4); }); hBars.instanceMatrix.needsUpdate = true;
-        hTag.visible = GS.hTag > 0.01; hTag.position.set(-0.475 + NMO.length * 0.0112 + 0.026, -0.03 + 0.16 * (1 - GS.hTag), -0.96); hTag.rotation.set(0, -0.25, 0.3 * (1 - GS.hTag)); }
+        hBars.visible = GS.hBars > 0.01; NMO.forEach((m, k) => { const u = clamp01(GS.hBars * NMO.length - k); m4.makeScale(u > 0.01 ? 0.0058 : 0.00001, Math.max(0.0001, 0.11 * (m.usd / NMX) * u), 0.012).setPosition(k * 0.0078, 0, 0); hBars.setMatrixAt(k, m4); }); hBars.instanceMatrix.needsUpdate = true;
+        hTag.visible = GS.hTag > 0.01; hTag.position.set(-0.45 + NMO.length * 0.0078 + 0.043, -0.03 + 0.16 * (1 - GS.hTag), -0.96); hTag.rotation.set(0, -0.12, 0.3 * (1 - GS.hTag)); }
       net(camera, Object.assign({}, NS, { show: GS.nodes > 0.001 ? 1 : 0, all: GS.nodes, threads: GS.threads, morph: GS.morph, lift: GS.lift, year: 2024, wash: 0, win: 0, glow: 0, vflash: 0,
         idnGlow: 0, rays: 0, ring: 0, share: 0, nk: -1, stream: 0, cells: -1, mini: 0, dust: GS.morph }));
     };
@@ -1124,16 +1127,21 @@
     const pumpLights = PUMPS.map((P) => { const s = sprite(0xfff0d8, 0.22); s.position.set(0, 0.44, 0.12); P.g.add(s); return s; });
     const fuelBlocks = [0, 1].map((k) => { const m = new THREE.InstancedMesh(cont, Mat(k ? 0x7fb0f0 : 0xf3e4c6, { roughness: 0.6, metalness: 0.25 }), 16); m.frustumCulled = false; m.castShadow = true; Q.add(m); return m; });
 
+    // a manila cargo tag: its string, an eyelet, a chamfered head, its thickness; hung from its string's top (0, 0)
+    const tagBody = (() => { const sh = new THREE.Shape(); [[-0.08, -0.11], [0.08, -0.11], [0.17, -0.21], [0.17, -0.61], [-0.17, -0.61], [-0.17, -0.21]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+      const h = new THREE.Path(); h.absarc(0, -0.165, 0.024, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011); })();
+    const tagStr = merge([[new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0, -0.085, 0), M4()], [new THREE.TorusGeometry(0.036, 0.01, 8, 18), M4(0, -0.165, 0)]]);
+    const tagMM = Mat(0xd0b07c, { roughness: 0.86 }), strMM = Mat(0x7d7060, { roughness: 0.9 });
     // hook.9: a wire over the quay, a line of identical tags hanging from it; small teal clips close on the ones that match
     const TAGS = F("tags_h9"), TAGG = new THREE.Group(); Q.add(TAGG);
     TAGG.add(mesh(merge([rodM([TAGW.x0 - 0.4, TAGW.y, TAGW.z], [TAGW.x1 + 0.4, TAGW.y, TAGW.z], 0.012), [Box(0.08, TAGW.y - QT, 0.08), M4(TAGW.x0 - 0.4, QT, TAGW.z)], [Box(0.08, TAGW.y - QT, 0.08), M4(TAGW.x1 + 0.4, QT, TAGW.z)]]), M.steel));
     const tagShape = (() => { const s = new THREE.Shape(); s.moveTo(-0.17, 0); s.lineTo(0.17, 0); s.lineTo(0.17, -0.3); s.lineTo(0.08, -0.4); s.lineTo(-0.08, -0.4); s.lineTo(-0.17, -0.3); s.lineTo(-0.17, 0);
       const h = new THREE.Path(); h.absarc(0, -0.335, 0.025, 0, Math.PI * 2, true); s.holes.push(h); return s; })();
     const tagGeo = new THREE.ExtrudeGeometry(tagShape, { depth: 0.012, bevelEnabled: false }).translate(0, -0.06, -0.006).scale(0.78, 0.78, 1);
-    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x35c6e0);
+    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x2fa9c2), tagM9 = Mat(0xd0b07c, { roughness: 0.86, emissive: 0xd0b07c, emissiveIntensity: 0.3 });
     const TAGO = TAGS.map((t, k) => { const g = new THREE.Group(); g.position.set(lerp(TAGW.x0, TAGW.x1, (k + 0.5) / TAGS.length), TAGW.y, TAGW.z); TAGG.add(g);
-      g.add(mesh(new THREE.BoxGeometry(0.006, 0.06, 0.006).translate(0, -0.03, 0), M.dark)); g.add(mesh(tagGeo, tagMat));
-      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.03).translate(0, -0.02, 0.012), clipMat); clip.scale.setScalar(0.001); g.add(clip);
+      const gg = new THREE.Group(); gg.scale.setScalar(0.78); g.add(gg); gg.add(mesh(tagBody, tagM9)); gg.add(mesh(tagStr, strMM));
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.03).translate(0, 0, 0.016), clipMat); clip.scale.setScalar(0.001); g.add(clip);
       return { g, clip, match: t.match }; });
     // ── the customs gates: a portal over the trucks' lane at each berth, a light that sweeps each container as it passes; trucks
     //    passing through them, one container each (gate.run: seconds of the passing) ──
@@ -1392,14 +1400,10 @@
       const bg = sprite(0xffdba6, 0.5); bg.position.copy(blb.position); bg.material.opacity = 0.32; SHG.add(bg); }
     const shL = new THREE.PointLight(0xffdcae, 0, 6.5, 1.5); shL.position.set(SH.cx, QT + SH.y - 0.6, -1.8); Q.add(shL);             // the lamp's own pool, on the floor and the beams
     const shF = new THREE.PointLight(0xfff0dc, 0, 16, 0.5); shF.position.set(SH.cx, QT + 2.3, 3.4); Q.add(shF);                        // the fill: nearly the same on all five groups
-    // a manila cargo tag: its string, an eyelet, a chamfered head, its thickness; hung from its string's top (0, 0)
-    const tagBody = (() => { const sh = new THREE.Shape(); [[-0.08, -0.11], [0.08, -0.11], [0.17, -0.21], [0.17, -0.61], [-0.17, -0.61], [-0.17, -0.21]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
-      const h = new THREE.Path(); h.absarc(0, -0.165, 0.024, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011); })();
-    const tagStr = merge([[new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0, -0.085, 0), M4()], [new THREE.TorusGeometry(0.036, 0.01, 8, 18), M4(0, -0.165, 0)]]);
-    const tagMM = Mat(0xd0b07c, { roughness: 0.86 }), strMM = Mat(0x7d7060, { roughness: 0.9 });
     const hs2 = (k) => Math.abs(Math.sin(k * 78.233 + 1.7) * 43758.5453) % 1;
     // said.1: five loose bundles, all the same (too many, too close to count), each hung from a post under its board
-    const bunG = [[], []]; for (let k = 0; k < 34; k++) { const a = k * 2.399, r = 0.05 + 0.2 * Math.sqrt(hs2(k)), m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, -0.12 - 0.34 * hs2(k + 40), Math.sin(a) * r * 0.75), new THREE.Quaternion().setFromEuler(new THREE.Euler((hs2(k + 9) - 0.5) * 0.5, (hs2(k + 20) - 0.5) * 2.2, (hs2(k + 60) - 0.5) * 0.7)), new THREE.Vector3(0.92, 0.92, 0.92)); bunG[0].push([tagBody, m]); bunG[1].push([tagStr, m]); }
+    const bunG = [[], []]; for (let k = 0; k < 26; k++) { const m = new THREE.Matrix4().compose(new THREE.Vector3((hs2(k + 4) - 0.5) * 0.05, -0.1 - 0.05 * hs2(k + 40), (k - 12.5) * 0.017), new THREE.Quaternion().setFromEuler(new THREE.Euler((hs2(k + 9) - 0.5) * 0.1, (hs2(k + 20) - 0.5) * 0.3, (hs2(k + 60) - 0.5) * 0.17)), new THREE.Vector3(1.05, 1.05, 1.05)); bunG[0].push([tagBody, m]); if (k % 3 === 1) bunG[1].push([tagStr, m]); bunG[1].push([new THREE.TorusGeometry(0.035, 0.015, 8, 18).translate(0, -0.165, 0), m]); }
+    bunG[1].push([new THREE.TorusGeometry(0.1, 0.014, 10, 26).rotateY(Math.PI / 2).scale(1, 1, 2.1), M4(0, -0.12)]);
     const bunB = merge(bunG[0]), bunS = merge(bunG[1]);
     const GRPS = F("claims_groups").map((nm, k) => { const g = new THREE.Group(); g.position.set(GRX[k], QT, GRZ); SHG.add(g);
       g.add(mesh(merge([[Box(0.12, 2.95, 0.12), M4()], [Box(0.06, 0.06, 0.34), M4(0, 2.12, 0.2)], [Box(0.36, 0.06, 0.36), M4()]]), Mat(0x55422e, { roughness: 0.95 })));
@@ -1430,11 +1434,9 @@
     const GTAG = new THREE.Group(); SHG.add(GTAG); GTAG.add(mesh(tagBody, tagMM)); GTAG.add(mesh(tagStr, strMM));
     // said.5's end: three stands on the quay, a matched tag hung on each (the first three different counts by date): beside a gate only where the
     // tag's count is that gate's own count, else by itself
-    const GATECT = ["chapter 75", "the nickel chain with nickel ore", "the nickel chain with all iron and steel"];
-    const BIG3 = (() => { const seen = {}, out = []; T27.forEach((t, k) => { if (t.match && !seen[t.count] && out.length < 3) { seen[t.count] = 1; out.push(k); } }); return out; })();
-    const B3P = BIG3P(BIG3.map((k) => GATECT.indexOf(T27[k].count)));
-    const STANDS = B3P.map((P) => { const g = new THREE.Group(); g.position.set(P[0], QT, P[2] - 0.12); Q.add(g); g.add(mesh(merge([[Box(0.09, 2.25, 0.09), M4(-0.5)], [Box(0.62, 0.07, 0.07), M4(-0.22, 2.19)], [Box(0.5, 0.06, 0.4), M4(-0.5)]]), Mat(0x55422e, { roughness: 0.95 }))); return g; });
-    const DUOI = F("tags_duo");
+    const GATECT = ["chapter 75", "the nickel chain with nickel ore"];
+    const DUOI = F("tags_duo"); DUOI.forEach((k) => { if (GATECT.indexOf(T27[k].count) < 0) throw new Error("said.5: a 2025 tag's count is no gate's: " + T27[k].count); });
+    const B3P = DUOI.map((k) => { const g = GATECT.indexOf(T27[k].count); return [GTX[g], QT + 1.62, GTZ + 0.16]; });
     // close.3-4: the standing sign: the question and the page's words; its second line lights when it is said
     const SIGN = new THREE.Group(); SIGN.position.set(2.75, QT, -3.2); Q.add(SIGN); SIGN.add(mesh(merge([[Box(0.12, 4.2, 0.12), M4(-2.1)], [Box(0.12, 4.2, 0.12), M4(2.1)]]), M.steel));
     const sgT = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_A, 74, "#E6EEF6"); }, { side: 0x0b141c }), sgB = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(230,238,246,0.35)"; x.fillRect(W * 0.06, 2, W * 0.88, 3); lines2(x, W, H, SIGN_B, 74, "#E6EEF6"); }, { side: 0x0b141c });
@@ -1541,7 +1543,7 @@
       // the tags on the wire: swaying; clips closing on the ones that match; one dropped
       { const g = QS.tags; TAGG.visible = g.on > 0.01; TAGG.position.y = (g.on - 1) * 3; let m2 = 0;
         TAGO.forEach((o, k) => { o.g.rotation.x = Math.sin(g.t * 1.3 + k * 0.9) * 0.18; o.g.rotation.z = Math.sin(g.t * 0.9 + k * 1.7) * 0.05;
-          if (o.match) { const kk = clamp01(g.clips - m2); o.clip.scale.setScalar(Math.max(0.001, kk)); o.clip.position.y = -0.09 * kk; m2++; }
+          if (o.match) { const kk = clamp01(g.clips - m2); o.clip.scale.setScalar(Math.max(0.001, kk)); o.clip.position.y = -0.225; m2++; }
           o.g.visible = !(k === TAGO.length - 1 && g.drop > 0.5); }); }
       WLANE.forEach((w, k) => { w.U.uK.value = QS.lane * (k ? 0.8 : 0.62); w.U.uTime.value = QS.tags.t; });
       // today.4's fuel blocks: up off the decks, over the quay, opened into what they are
@@ -1647,12 +1649,11 @@
             const A = foldAt(k / (T27.length - 1)), R = rowAt(k), a = ease(u / 0.4), b = ease((u - 0.62) / 0.38), sw = 0.04 * Math.sin(T * 1.1 + k * 2.1) * b, tl0 = (hs2(k + 31) - 0.5) * 0.1 * b;
             const gx = o.t.match ? GGP[0] : GGP[0] - 0.88;
             let x = lerp(lerp(A[0], gx, a), R[0], b), y = lerp(lerp(A[1], GGP[1], a), R[1], b) + 0.3 * Math.sin(Math.PI * b), z = lerp(lerp(A[2], GGP[2] + 0.05, a), R[2], b) + 0.5 * Math.sin(Math.PI * a) * (1 - b), sc2 = lerp(lerp(0.44, GGS, a), 0.98, b), ry = (hs2(k + 17) - 0.5) * 0.36 * b;
-            const di = DUOI.indexOf(k), bi = BIG3.indexOf(k);
+            const di = DUOI.indexOf(k), bi = DUOI.indexOf(k);
             if (di >= 0 && P.duo > 0.001) { const q = ease(P.duo); x = lerp(x, SH.cx - 0.85 + di * 1.75, q); y = lerp(y, QT + 3.0, q); z = lerp(z, -2.35, q); sc2 = lerp(sc2, 2.15, q); ry = lerp(ry, di ? -0.16 : 0.16, q); }
-            if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q); sc2 = lerp(sc2, 1.75, q); ry = lerp(ry, 0.12, q); }
+            if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q) + 1.2 * Math.sin(Math.PI * q); sc2 = lerp(sc2, 1.2, q); ry = lerp(ry, 0, q); }
             o.g.position.set(x, y, z); o.g.scale.setScalar(sc2); o.g.rotation.set(0, ry, tl0 + sw); o.c.visible = u > 0.55; o.c.rotation.x = bi >= 0 ? Math.PI * 2 * ease(P.turn) : 0; }); }
-        STANDS.forEach((g) => { g.visible = P.big > 0.01; g.scale.y = Math.max(0.001, Math.min(1, P.big * 2)); });
-        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.02 + 0.34 * P.sign2; sgB.front.color.setScalar(0.22 + 0.78 * P.sign2); }
+        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.36 * P.sign2; sgB.front.color.setScalar(P.sign2); }
         UPOST.visible = P.upost > 0.01; UPOST.scale.y = Math.max(0.001, P.upost);
         GTS.forEach((g, k) => { g.visible = (k < 2 ? P.gates : P.third) > 0.01; g.scale.y = Math.max(0.001, k < 2 ? P.gates : P.third); });
         GOOD.forEach((m, k) => { m.visible = P.gateF > 0.01; const N2 = k === 0 ? 14 : 7; m.count = N2;

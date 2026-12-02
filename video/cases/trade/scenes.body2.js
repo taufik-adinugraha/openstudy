@@ -46,8 +46,8 @@
     paint("L", B62.agri[0], B62.agri[1], { cargo: CG.rubber, tone: 1, open: 1, dark: 0, pop: 1 }, tFarm, 1.4);
     ["fuel", "food", "ores"].forEach((g, k) => paint("L", B62[g][0], B62[g][1], { cargo: CARGO_OF[g], tone: 1, open: 1, dark: 0, pop: 1 }, tRub + k * 0.35, 0.9));
     // (the deck views sit a little high, so a label beside a block on the water side stays clear of the subtitles)
-    camU(h2 + 0.4, tWB - h2, { tx: blockMid(...B62.agri)[0], tz: 1.6, dist: 12.5, az: -30, el: 38, shiftY: -0.07 }, "sine.inOut");
-    camU(tWB, h3 - tWB, { tx: -9.6, tz: 1.0, dist: 15, az: -14, el: 36, shiftY: -0.07 }, "sine.inOut");
+    camU(h2 + 0.4, tWB - h2, { tx: blockMid(...B62.agri)[0], tz: 1.6, dist: 12.5, az: -30, el: 38, shiftY: 0.01 }, "sine.inOut");
+    camU(tWB, h3 - tWB, { tx: -9.6, tz: 1.0, dist: 15, az: -14, el: 36, shiftY: 0.02 }, "sine.inOut");
     labBeside("<small>farm raw materials</small><b>" + Math.round(F("x1962_agri")) + "% of exports, " + y62 + "</b>", ...B62.agri, tFarm + 1.0, h3 - 0.2, "warm up plate", 300);
     tl.to(QS, { crate: 1, duration: 0.5, ease: "back.out(1.6)" }, tRub - 0.3);
     lab3("<small>manufactures</small><b>" + p1(F("x1962_manuf")) + "%</b>", CRATE[0], QT + 0.34, CRATE[2], tRub, h3 - 0.2, "warm up plate", { w: 170, dy: -50 });
@@ -67,12 +67,12 @@
     tl.set(QS, { ptag: TAGL * F("crude_p0") / F("crude_p1") }, h3 + 0.5);
     tl.to(QS, { ptag: TAGL, duration: 1.8, ease: "power1.inOut" }, tPr);
     tl.set(ptA2, { display: "inline" }, tPr + 1.6);
-    camU(h3, tBy - h3, { tx: -9.6, ty: 0.9, tz: 0.2, dist: 12.5, az: -12, el: 22 }, "sine.inOut");
+    camU(h3, tBy - h3, { tx: -9.6, ty: 0.9, tz: 0.2, dist: 12.5, az: -12, el: 22, shiftY: -0.07 }, "sine.inOut");
     const y82 = String(F("fuel_peak_year"));
     paint("L", WC[y82].agri, WC[y82].agri + WC[y82].fuel, { cargo: CG.drums, tone: 1, open: 1, dark: 0 }, tSev - 0.6, 3.4, { rev: true });
     let s82 = WC[y82].agri + WC[y82].fuel;
     ["food", "ores", "manuf"].forEach((g) => { paint("L", s82, s82 + WC[y82][g], { cargo: CARGO_OF[g], tone: 1, open: 1, dark: 0 }, tBy + 0.2, 0.6); s82 += WC[y82][g]; });
-    camU(tBy, h4 - tBy, { tx: -9.4, ty: 0.8, tz: 1.6, dist: 17, az: -6, el: 58, shiftY: -0.07 }, "power1.inOut");
+    camU(tBy, h4 - tBy, { tx: -9.4, ty: 0.8, tz: 1.6, dist: 17, az: -6, el: 58, shiftY: -0.022 }, "power1.inOut");
     labBeside("<small>fuel</small><b>" + Math.round(F("fuel_peak")) + "% of exports, " + y82 + "</b>", WC[y82].agri, WC[y82].agri + WC[y82].fuel, tPc, h4 + 0.2, "warm up plate", 280);
     // history.4: 1986: the tag shrinks; drums roll back off; factory sheds rise and light behind the quay and crates come down their
     // belts; by 2000 the factory crates are the largest block
@@ -93,13 +93,14 @@
     const tBan = wx("history.5", "banned", -0.1), tPly = wx("history.5", "plywood", -0.4);
     oldOn(h5 - 0.6, 0.8, 0.9);
     tl.set(QS.logs, { on: 1, ship: 1, barrier: 0 }, h5 - 0.55);
+    tl.set(PQ.poles, { 0: 0 }, h5 - 0.4); tl.set(PQ.poles, { 0: 1 }, cEnd + 1.2);      // (the floodlight pole west of the ramp: history.6's camera went through it)
     camU(h5 - 0.6, 1.2, { tx: RAMPX + 0.8, ty: 1.0, tz: -1.8, dist: 12.5, az: 40, el: 14, shiftX: 0, shiftY: 0 }, "power2.inOut");
     camU(h5 + 0.6, tPly - h5 - 0.4, { tx: RAMPX - 0.2, tz: -3.4, dist: 11.5, az: -28, el: 16 }, "sine.inOut");
     camU(tPly + 0.2, h6 - tPly - 0.6, { tx: RAMPX + 0.2, ty: 1.2, tz: -6.0, dist: 12, az: -36, el: 18 }, "sine.inOut");
     tl.to(QS.logs, { barrier: 1, duration: 0.55, ease: "power2.in" }, tBan);
     lab3("<small>log exports banned</small><b>early " + F("logs_decade") + "</b>", RAMPX - 0.4, QT + 1.55, -2.6, tBan + 0.4, tPly + 1.2, "up plate", { w: 260, dy: -8 });
     tl.to(QS.mill, { on: 1, presses: 1, duration: 1.2, ease: "power2.out" }, tPly);
-    lab3("<small>hilirisasi, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 300, dy: -10 });
+    lab3("<small>hilirisasi, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 400, dy: 36 });
     // history.6: one press becomes eight; plywood sheets stack and load. Then two trays: the mill's coins stack up; the taller stacks of
     // the government and the log producers are taken away, and the mill's coins do not fill the gap (no figure on any coin)
     const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2), tGov = wx("history.6", "government", -0.2);

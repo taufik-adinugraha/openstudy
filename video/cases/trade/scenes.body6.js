@@ -73,6 +73,7 @@
     camU(n3 - 0.4, 1.8, { tx: SCALEP[0] + 0.05, ty: 2.5, tz: NBZ + 0.3, dist: 6.4, az: -6, el: 4 }, "power2.inOut");
     lab3("<small>the mark, set beforehand</small><b>" + p1(F("r_mark")) + " times</b>", SCALEP[0] - 0.3, QT + 0.1, NBZ, tMk + 0.1, n4 + 0.6, "right plate nw", { w: 230, dx: -262, dy: -26 });
     { const A = D3.anchors[D3.anchors.length - 1]; tl.fromTo(A, { y: QT + 0.1 }, { y: QT + KB * F("r_mark"), duration: 2.0, ease: "power2.inOut", immediateRender: false }, tMk); }
+    tl.set(QS.shipR, { x: 60 }, n3 + 1.5); tl.set(QS.shipR, { x: 0 }, n7 - 0.55);      // (the arriving ship away, behind the camera: net.3 to net.5 moved through its bridge)
     tl.to(NK, { inpOn: 0, duration: 0.4 }, n3 + 2.0); tl.to(NK, { inpOn: 1, duration: 0.4 }, n7 - 0.6);    // (the quay's heaps of inputs out of this picture)
     const tInd = wx("net.3", "industry", -0.3);
     plaque(["the industry ministry’s", "example, " + F("kem_month")], PLX, PLZ, tInd, n4 + 0.6, 6.6);
@@ -88,10 +89,10 @@
     const bars4 = addU({ kind: "bars", x: 0, y: QT, z: 0, bars: YRS.map((y, k) => ({ x: NBX[k], z: NBZ, w: 0.62, d: 0.62, h: KB * R[y], style: "rkCoral", grow: 0 })) }, n4 - 0.5, tGone);
     // (the bars stand east of the balance, behind it: from the south-west the beam crosses none; the warehouse's dark wall and the sky
     //  behind them)
-    camU(n4 - 0.5, 1.8, { tx: NBX[1] - 0.6, ty: 2.0, tz: NBZ + 0.4, dist: 10, az: -6, el: 3 }, "power2.inOut");
-    camU(n4 + 1.4, n5 - n4 - 1.8, { az: -9, dist: 9.8 }, "sine.inOut");
+    camU(n4 - 0.5, 1.8, { tx: NBX[1] - 1.1, ty: 2.1, tz: NBZ + 0.4, dist: 10.9, az: -6, el: 3 }, "power2.inOut");
+    camU(n4 + 1.4, n5 - n4 - 1.8, { az: -9, dist: 10.7 }, "sine.inOut");
     // (the marker named from here to the chapter's end, so "above the mark" and "below it" point at something)
-    lab3(p1(F("r_mark")) + ": the mark", NBX[2] + 0.5, QT + KB * F("r_mark"), NBZ, n4 + 1.3, cEnd + 0.4, "nm plate nw", { w: 140, dx: 14, dy: -14 });
+    lab3(p1(F("r_mark")) + ": the mark", NBX[2] + 0.5, QT + KB * F("r_mark"), NBZ, n4 + 1.3, cEnd + 0.4, "nm plate nw", { w: 140, dx: 14, dy: -8 });
     tl.to(NK, { one: 1, duration: 0.6 }, n4 + 0.2); tl.to(NK, { markW: 1, duration: 1.0, ease: "sine.inOut" }, n4 + 0.4);
     lab3("<small>1</small><b>the ore’s own value</b>", SCALEP[0] - 0.2, QT + KB, NBZ, n4 + 0.5, n5 + 0.4, "right plate nw", { w: 220, dx: -256, dy: -24 });
     YRS.forEach((y, k) => { const t = wx("net.4", p1(R[y]), -0.15);
@@ -121,8 +122,8 @@
     lab3("the same smelters counted?", qx, QT + 1.3, NBZ + 0.78, tThree + 0.5, n6 + 0.4, "nm plate nw", { w: 260, dy: -84 });
 
     // ── net.6: the two glass brackets, side-on: 2025 up to 3.6, above the marker; 2023 down to 3.1, below it ──
-    camU(n6 - 0.5, 1.8, { tx: NBX[1], ty: 2.3, tz: NBZ, dist: 8.6, az: -4, el: 2 }, "power2.inOut");    // (side-on: both brackets cross the marker)
-    camU(n6 + 1.4, n7 - n6 - 1.8, { az: -7, dist: 8.3 }, "sine.inOut");
+    camU(n6 - 0.5, 1.8, { tx: NBX[1], ty: 2.3, tz: NBZ, dist: 9.9, az: -4, el: 2 }, "power2.inOut");    // (side-on: both brackets cross the marker)
+    camU(n6 + 1.4, n7 - n6 - 1.8, { az: -7, dist: 9.55 }, "sine.inOut");
     tl.to(NK, { sm: 0, duration: 0.5 }, n6 + 0.4);
     const tA = wx("net.6", "3.6", -0.9), tB = wx("net.6", "3.1", -0.9);
     tl.to(NK, { brA: 1, duration: 1.4, ease: "power2.inOut" }, tA);

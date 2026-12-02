@@ -28,7 +28,7 @@
     lab3("<b>hilirisasi</b>processing at home before export", FURN[0] + 0.1, QT + 2.55, FURN[2] + 0.2, o1 - 0.2, o1 + 2.6, "big2 plate nw", { w: 430, dx: -215, dy: -70 });
     // (the question's plaque high on the smelter's wall, over the kiln that stands in front of it)
     { const q = F("page_wtw"), k = q.lastIndexOf(" ", Math.ceil(q.length * 0.62));       // (the question only, on two lines, turned to the camera)
-      plaque([q.slice(0, k), q.slice(k + 1)], SMELT[0] - 0.2, SMELT[2] + 2.25, o1 + 0.3, o3 - 0.4, 15, { y: QT + 1.75, rot: -30, tilt: 0 }); }
+      plaque([q.slice(0, k), q.slice(k + 1)], SMELT[0] - 0.2, SMELT[2] + 2.25, o1 + 0.3, o2 + 0.6, 15, { y: QT + 1.75, rot: -30, tilt: 0 }); }
     // (from the south-west, the parked crane of the leaving berth out of the picture; then up over the cranes and down to the mast
     //  from the south-east, all five lamps and the card in the frame)
     tl.to(QS, { clock: 0, duration: 0.5 }, c0 + 0.4);             // (the clock tower's face dark until a year is read on it again)
@@ -38,7 +38,7 @@
     ["more nickel or higher prices", "after imported inputs", "batteries", "jobs", "profits"].forEach((nm, i) =>
       lab3(nm, ...LAMPP(i), o1 + 2.9 + i * 0.22, o2 - 0.15, "lampnm plate nw", { w: 300, dx: 36, dy: -16 }));
     tl.to(NK, { seal: 1, duration: 0.5, ease: "back.out(1.4)" }, o1 + 3.6);
-    lab3("<b>five questions</b>set before any figure was computed", MAST[0], QT + 1.62, MAST[2] + 0.62, o1 + 3.8, o2 - 0.15, "lampnm plate nw", { w: 320, dx: 36, dy: -20 });
+    lab3("<b>five questions</b>set before any figure was computed", MAST[0], QT + 1.62, MAST[2] + 0.62, o1 + 3.8, o2 - 0.15, "lampnm plate nw", { w: 320, dx: 36, dy: -24 });
 
     // ── ore.2: up to the relief map: the three nickel provinces outlined in warm white and named, no mine, plant or company marked;
     //    then back down to the quay: the barrier drops across the loader; the loader swings from the ship to the smelter ──
@@ -76,7 +76,8 @@
     //    of stainless steel rolling off its end; line 2, ore into the pressure tank of acid, drums of paste out. Ferronickel and matte
     //    named as they pass on line 1 ──
     tl.to(NK, { lines: 1, duration: 1.0, ease: "power2.out" }, o3 - 1.0); tl.to(NK, { fsm: 1, duration: 0.8 }, o3 - 1.2);
-    camU(o3 - 0.9, 1.7, { tx: 0.4, ty: 0.9, tz: -10.8, dist: 7.6, az: 20, el: 22, shiftX: 0, shiftY: 0 }, "power2.inOut");   // (both lines; the furnace at the
+    camU(o3 - 0.9, 0.85, { tx: -3.0, ty: 1.2, tz: -10.0, dist: 8.0, az: -8, el: 22, shiftX: 0, shiftY: 0 }, "power1.in");      // (inland of the mast: straight across, the camera went through it)
+    camU(o3 - 0.05, 0.95, { tx: 0.4, ty: 0.9, tz: -10.8, dist: 7.6, az: 20, el: 22 }, "power1.out");   // (both lines; the furnace at the
     camU(o3 + 1.0, o4 - o3 - 1.8, { tx: 1.0, dist: 8.4, az: -6, el: 25 }, "sine.inOut");                                      //  left edge, its glow small)
     lab3("<small>nickel pig iron (NPI)</small><b>iron and nickel, for stainless steel</b>", 0.4, QT + 1.05, L1Z + 0.1, wx("ore.3", "nickel", -0.1, 1), o4 - 0.5, "up plate", { w: 330, dy: -10 });
     const tSt = wx("ore.3", "stainless", -0.25);
@@ -113,7 +114,7 @@
     // ── ore.5: nickel mined, a second pair in the same style (US Geological Survey); the earnings bar's rise splits in two: the larger
     //    part "more nickel shipped", the smaller "more value for each tonne" ──
     const HM = HB0 * F("x4a_q_ratio"), RISE = H1 - HB0, S1 = RISE * F("x4a_share"), S2 = RISE - S1;
-    camU(o5 - 0.6, 1.7, { tx: -8.2, ty: 2.1, tz: -5.4, dist: 14.2, az: -30, el: 11 }, "power2.inOut");
+    camU(o5 - 0.6, 1.7, { tx: -8.2, ty: 2.38, tz: -5.4, dist: 14.2, az: -30, el: 11 }, "power2.inOut");
     camU(o5 + 1.2, o6 - o5 - 1.9, { az: -26, dist: 13.9 }, "sine.inOut");
     tl.to(NK, { mcol: 1, duration: 0.8, ease: "power2.out" }, o5 + 0.05);
     const mb = addU({ kind: "bars", x: MB[0], y: QT, z: MB[2], bars: [{ x: 0, z: 0, w: 0.82, d: 0.82, h: HM, style: "rkCoral", grow: 0 }] }, o5, o7 + 0.6);

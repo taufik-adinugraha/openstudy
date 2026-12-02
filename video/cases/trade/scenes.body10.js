@@ -43,7 +43,7 @@
     camU(tJ + 3 * JT0 - 0.35, 1.7, { tx: -18.5, ty: 1.72, tz: -3.3, dist: 8.2, az: 13, el: 5 }, "power2.inOut");
     camU(tJ + 3 * JT0 + 1.4, d4 - tJ - 3 * JT0 - 1.8, { az: -7, dist: 7.9 }, "sine.inOut");
     // (two legends, the same size and weight)
-    const m3 = scene(d3 + 2, d4, "cut"), leg = (cls, txt, x, t) => on(box(m3, "leg27 " + cls, "<i></i>" + txt, x, 770, 760), t, d4 - 0.1, { y: 10, in: 0.35 });
+    const m3 = scene(d3 + 2, d4, "cut"), leg = (cls, txt, x, t) => on(box(m3, "leg27 " + cls, "<i></i>" + txt, x, 770, 560), t, d4 - 0.1, { y: 10, in: 0.35 });
     leg("teal", F("n_match") + " match a BPS count", LX, wx("said.3", "match.", 0.1)); leg("wht", F("n_beside") + " · record beside, no verdict", LX + 620, wx("said.3", "record", -0.1));
     credit(d3 + 0.3, d4 - 0.1, F("page_bps") + " · exports by HS code");
     // ── said.4: the two matching figures for 2025 come forward, billions apart; then the two gates ──
@@ -69,19 +69,17 @@
     const t97 = wx("said.5", "9.7", -0.6), t34 = wx("said.5", "34.6", -0.6), t38 = end("said.5", 0.4);
     const gb = [["bar1", GBX[0], CHV, t97], ["bar2", GBX[1], CNV, t34]].map(([k, x, v, t]) => { const b = addU({ kind: "bars", x: 0, y: QT, z: 0, bars: [{ x, z: GBZ, w: GBW, d: GBW, h: v * GBH, style: "rkCoral", grow: 0 }] }, d5 - 0.2, cEnd + 0.4); tl.to(b.bars[0], { grow: 1, duration: 1.1, ease: "power2.out" }, t); return b; });
     lab3("<small>nickel and nickel articles</small><b>US$" + p1(CHV) + " billion</b>", GBX[0], QT + Math.max(1.95, CHV * GBH + 0.2), GBZ, t97 + 0.7, d7 - 0.2, "warm up plate nw", { w: 250, dy: -8 });
-    lab3("<small>the whole nickel chain</small><b>US$" + p1(CNV) + " billion</b>", GBX[1], QT + CNV * GBH + 0.2, GBZ, t34 + 0.7, d7 - 0.2, "warm up plate nw", { w: 250, dy: -8 });
+    lab3("<small>the whole nickel chain, with ore</small><b>US$" + p1(CNV) + " billion</b>", GBX[1], QT + CNV * GBH + 0.2, GBZ, t34 + 0.7, d7 - 0.2, "warm up plate nw", { w: 330, dx: -235, dy: -8 });
     tl.to(PQ, { third: 1, duration: 0.8 }, t34 + 0.8);
     lab3("<small>with all iron and steel</small><b>US$" + p1(C3V) + " billion</b>", GBX[2], QT + C3V * GBH + 0.2, GBZ, t34 + 1.1, d7 - 0.2, "up plate nw", { w: 240, dy: -8 });
-    // (the plaque stands on the quay, left of the gates; it goes as the three tags come)
+    // (the plaque stands on the quay, left of the gates; it goes as the two tags come)
     const tB3 = wx("said.5", "chain,", -0.1);
     plaque(["BPS, exports", "by HS code"], -15.35, -0.8, d5 + 1.5, tB3 - 0.2, 11.6, { rot: -10 });
-    // the clips turn (CUT 6): three matched tags, the first of three different counts by date, come out of the shed; each clip turns to
-    // what its count holds, in the record's own words; the one whose count is the narrow gate's own stands beside that gate
-    camU(tB3 - 0.3, 1.7, { tx: -13.9, ty: 1.6, tz: -1.8, dist: 17.2, az: -3, el: 8 }, "power2.inOut");
+    // the clips turn (CUT 6): said.4's two tags, the two figures for 2025 that match, hang one at each of the gates whose count they match; the
+    // clip turns; a short name under the gate. The third gate has no tag
+    camU(tB3 - 0.3, 1.7, { tx: -10.9, ty: 1.35, tz: -1.8, dist: 11.8, az: -5, el: 9 }, "power2.inOut");
     tl.to(PQ, { big: 1, duration: 1.2, ease: "none" }, tB3); tl.to(PQ, { turn: 1, duration: 0.9, ease: "power2.inOut" }, tB3 + 1.1);
-    const T27b = F("tags_27"), seenB = {}, B3 = []; T27b.forEach((t, k) => { if (t.match && !seenB[t.count] && B3.length < 3) { seenB[t.count] = 1; B3.push(k); } });
-    const GC3 = ["chapter 75", "the nickel chain with nickel ore", "the nickel chain with all iron and steel"], B3X = BIG3P(B3.map((k) => GC3.indexOf(T27b[k].count)));
-    B3.forEach((k, q) => lab3(CAP(F("matched_holds")[T27b[k].count]), B3X[q][0], QT + 0.95, B3X[q][2], tB3 + 1.5 + q * 0.12, d7 - 0.15, "hold3 plate", { w: 292, dy: 0 }));
+    ["matches: nickel<br>and nickel articles", "matches: the nickel<br>chain, with ore"].forEach((nm, g) => lab3(nm, GTX[g], QT + 0.02, GTZ + 1.75, tB3 + 1.4 + g * 0.15, d7 - 0.15, "hold3 plate nw", { w: 330, dy: 4 }));
     credit(d5, d7 + 0.2, F("page_bps") + " · exports by HS code, " + F("year"), { x: RX, anchor: "end" });
     // ── said.7, in short: the wire of 27, the gates behind ──
     inShort("said.7", cEnd + 0.2);

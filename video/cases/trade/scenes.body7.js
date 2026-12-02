@@ -25,8 +25,9 @@
     paint("L", 0, 100, { lift: 0, vis: 1, tone: 0, open: 0, dark: 0.45, cargo: CG.none }, tBt + 0.7, 1.0);     // (plain, unlit: the lit ones stand out)
     // (the deck's lit cells, the clock tower and the mast in one picture, the lamp's words to its left, clear of the brand mark)
     tl.set(PQ.poles, { 1: 0 }, tBt - 0.3); tl.set(PQ.poles, { 1: 1 }, g4 + 8);      // (its pole crossed the count's words)
-    camU(tBt - 0.6, 1.5, { tx: -6.4, ty: 2.2, tz: 0.4, dist: 19, az: 6, el: 30 }, "power2.inOut");
-    camU(tBt + 1.0, e1 - tBt - 0.8, { az: 3, dist: 18.6 }, "sine.inOut");
+    camU(tBt - 0.6, 0.75, { tx: -3.6, ty: 1.5, tz: -6.5, dist: 7.4, az: -8, el: 36 }, "power1.in");      // (west of the mast: straight back, the camera went through its lamps)
+    camU(tBt + 0.15, 0.95, { tx: -6.4, ty: 2.2, tz: 0.4, dist: 19, az: 6, el: 30 }, "power1.out");
+    camU(tBt + 1.1, e1 - tBt - 0.9, { az: 3, dist: 18.6 }, "sine.inOut");
     tl.to(QS, { clock: 1, duration: 0.4 }, tBt - 0.6);
     const tUp = e1 + 0.25;                                // (the camera rises to the relief map: the clock's year goes with the quay)
     const clk = label3d("studio", "", { x: CLKP[0], y: CLKP[1], z: CLKP[2], dx: -42, dy: -15 }, tBt - 0.4, tUp, { cls: "clockyr", w: 84 });

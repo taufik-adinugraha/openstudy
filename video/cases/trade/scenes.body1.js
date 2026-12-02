@@ -120,8 +120,8 @@
     tl.to(QS.ore, { load: 0, duration: 0.5 }, tBan + 0.4); tl.to(QS.ore, { smelt: 1, duration: 0.8 }, tBan + 1.0);
     tl.to(QS, { furnace: 0.7, duration: 1.0 }, tBan + 1.2);
     const h0 = 0.62, h1 = h0 * F("nickel_x_ratio");
-    const eb = addU({ kind: "bars", x: H8[0], y: QT, z: H8[2], bars: [{ x: 0, z: 0, w: 0.8, d: 0.8, h: h0, style: "rkCoral", grow: 0 }] }, t8, t9 + 0.4);
-    const ol = addU({ kind: "outline", x: H8[0], y: QT, z: H8[2], w: 0.92, h: h0, d: 0.92, on: 0, color: 0xdfe6ee }, t8, t9 + 0.4);
+    const eb = addU({ kind: "bars", x: H8[0], y: QT, z: H8[2], bars: [{ x: 0, z: 0, w: 0.8, d: 0.8, h: h0, style: "rkCoral", grow: 0 }] }, t8, t9 + 1.0);
+    const ol = addU({ kind: "outline", x: H8[0], y: QT, z: H8[2], w: 0.92, h: h0, d: 0.92, on: 0, color: 0xdfe6ee }, t8, t9 + 1.0);
     tl.to(QS.h8, { on: 1, duration: 0.6, ease: "back.out(1.5)" }, tE - 0.8);
     tl.to(eb.bars[0], { grow: 1, duration: 0.5 }, tE - 0.5); tl.to(ol, { on: 1, duration: 0.5 }, tE - 0.3);
     tl.to(eb.bars[0], { h: h1, duration: 1.8, ease: "power2.inOut" }, tE + 0.2);
@@ -130,7 +130,7 @@
     tl.to(sO, { on: 0.6, duration: 0.3 }, wx("hook.8", "nickel,", -0.2)); tl.to(sO, { on: 0, duration: 0.5 }, wx("hook.8", "or", 0.1));
     tl.to(sP, { on: 0.6, duration: 0.3 }, wx("hook.8", "prices?", -0.2)); tl.to(sP, { on: 0, duration: 0.5 }, wx("hook.8", "And", 0.2));
     tl.to(QS.barge, { k: 1, duration: 2.4, ease: "power2.out" }, tI - 0.5);
-    tl.to(eb.bars[0], { grow: 0, duration: 0.4 }, t9 - 0.1); tl.to(ol, { on: 0, duration: 0.3 }, t9 - 0.1); tl.to(QS.h8, { on: 0, duration: 0.4 }, t9 - 0.1);
+    tl.to(eb.bars[0], { grow: 0, duration: 0.4 }, t9 + 0.5); tl.to(ol, { on: 0, duration: 0.3 }, t9 + 0.5); tl.to(QS.h8, { on: 0, duration: 0.4 }, t9 + 0.5);
     tl.to(QS.barge, { k: 0, duration: 0.01 }, t9 + 0.3);
     tl.to(QS.ore, { barrier: 0, smelt: 0, duration: 0.01 }, t9 + 0.3); tl.to(QS, { furnace: 0.3, duration: 0.8 }, t9);
   }
@@ -140,11 +140,12 @@
   {
     const t9 = at("hook.9"), tF = wx("hook.9", "figures", -0.1), tMa = wx("hook.9", "match", -0.15), t10 = at("hook.10");
     tl.to(QS.tags, { on: 1, duration: 0.7, ease: "power2.out" }, t9 - 0.5);
+    tl.set(PQ.poles, { 0: 0, 1: 0 }, t9 - 0.6); tl.set(PQ.poles, { 0: 1, 1: 1 }, END("hook") + 0.6);      // (the two floodlight poles at the wire out: they washed out its first tags)
     const TXM = (TAGW.x0 + TAGW.x1) / 2;
-    camU(t9 - 0.7, 1.1, { tx: TXM, ty: TAGW.y - 0.42, tz: TAGW.z, dist: 6.9, az: 2, el: 9, shiftX: 0, shiftY: 0.02 }, "power2.inOut");
-    camU(t9 + 0.4, t10 - t9 - 0.6, { dist: 6.7, az: -2, el: 10 }, "sine.inOut");
+    camU(t9 - 0.85, 2.0, { tx: TXM, ty: TAGW.y - 0.42, tz: TAGW.z, dist: 6.9, az: 2, el: 9, shiftX: 0, shiftY: 0.02 }, "power2.inOut");
+    camU(t9 + 1.2, t10 - t9 - 1.4, { dist: 6.7, az: -2, el: 10 }, "sine.inOut");
     F("tags_h9").forEach((t, k) => { const v = t.bn >= 10 ? p1(t.bn).replace(/\.0$/, "") : t.bn >= 1 ? p1(t.bn) : String(Math.round(t.bn * 100) / 100);
-      lab3(v, TAGXS[k], TAGW.y - 0.21, TAGW.z + 0.03, tF - 0.2 + k * 0.03, t10 + 0.2, "tagnum", { w: 72, dy: -12 }); });
+      lab3(v, TAGXS[k], TAGW.y - 0.375, TAGW.z + 0.03, tF - 0.2 + k * 0.03, t10 + 0.2, "tagnum", { w: 72, dy: -12 }); });
     tag(scene(tF, t10, "cut"), "Nickel exports, as quoted", "figures in US$ billion · no names", LX, 150, tF + 0.2, tMa + 1.2, { w: 520 });
     tl.to(QS.tags, { clips: F("tags_h9").filter((t) => t.match).length, duration: 1.0, ease: "none" }, tMa);
   }
@@ -158,7 +159,7 @@
     const rb = recapAsk(m, ["hook.1", "hook.2", "hook.3", "hook.4"], { x: LX, y: 150, w: 1000, size: 28, t: t10 - 0.3, out: tEnd + 0.3, label: "What people ask" });
     // the tag that drops: the last on the wire leaves it, and a tag falls into the search bar
     tl.set(QS.tags, { drop: 1 }, tCh);
-    const tg = box(m, "droptag", '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M2 2 H38 V36 L28 50 H12 L2 36 Z" fill="#E6E0D2" stroke="#9AA6B4" stroke-width="1.5"/><circle cx="20" cy="40" r="3" fill="#2a3340"/></svg>', LX + 960, 40, 44);
+    const tg = box(m, "droptag", '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M12 2 H28 L38 16 V50 H2 V16 Z" fill="#D0B07C" stroke="#8A7550" stroke-width="1.5"/><circle cx="20" cy="12" r="3" fill="#2a3340"/></svg>', LX + 960, 40, 44);
     tl.fromTo(tg, { autoAlpha: 0, y: 0, rotation: -12 }, { autoAlpha: 1, y: 70, rotation: 6, duration: 0.55, ease: "power2.in", immediateRender: false }, tCh);
     tl.to(tg, { y: 132, scale: 0.6, rotation: 0, duration: 0.35, ease: "power2.out" }, tCh + 0.55);
     tl.to(tg, { autoAlpha: 0, duration: 0.3 }, tEnd + 0.1);                    // (it stays in the box to the end of the line)

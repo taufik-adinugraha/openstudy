@@ -33,7 +33,7 @@
     const pickS = (b, bay) => { let best = b[0]; for (let q = b[0]; q < b[1]; q++) if (Math.abs(q % 10 - bay) < Math.abs(best % 10 - bay)) best = q; return best; };
     const nmB = (side, nm, b, bay, t, w, cls) => { const P = slotW(side, pickS(b, bay)), dy = (SHZ + 2.85 - P[2]) * 66; lab3(leader(-w / 2, dy, w / 2, 6) + "<span class=\"pl\">" + nm + "</span>", P[0], DECKY + CHT + 0.1, P[2], t, c3 - 0.3, cls + " nmx nw", { w, dx: -w / 2, dy }); };
     ["fuels", "palm oil", "steel"].forEach((nm, k) => nmB("L", nm, XB[k], [1, 5, 8][k], [tFu, tPa, tSt][k] + 0.3, 130, "warm plb"));
-    ["fuels", "machines", "electronics"].forEach((nm, k) => nmB("R", nm, MB[k], [8, 5, 1][k], tBu + 0.6 + k * 0.55, 150, "blue plb"));
+    ["fuels", "machines", "electronics"].forEach((nm, k) => nmB("R", nm, MB[k], [8, 5, 1][k], tBu + 0.6 + k * 0.55, 136, "blue plb"));
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, 0.1, SHZ + 4.1, tSt + 0.4, c3 - 0.3, "warm up plate nw", { w: 220, dy: 0 });
     lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, 0.1, SHZ + 4.1, tBu + 2.0, c3 - 0.3, "blue up plate nw", { w: 220, dy: 0 });
     tl.to(QS, { lane: 1, duration: 1.0 }, tCh - 0.4); tl.to(QS, { lane: 0, duration: 0.8 }, c3 + 0.2);
@@ -43,6 +43,7 @@
     // (the balance, the rack of hats back while the camera is above the decks; the lamps keep their light)
     tl.set(NK, { bal: 1, tilt: 0.24 * Math.log(F("r_2025")) / Math.log(4), oreL: 1, oreK: F("ore_mt_2025") / F("ore_mt_2023"), prodR: 1, yp: 0, rack: 1, hats: F("jobs_hats")[1], grey: 0 }, c2 + 2.4);
     const WB3 = { tx: 1.0, ty: 3.1, tz: -2.4, dist: 20.5, az: 2, el: 9, shiftX: 0, shiftY: 0 };
+    tl.to(QS.shipR, { x: 7, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.to(QS.shipL, { x: -5, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.set(QS, { clk: 0 }, c3 + 0.9);      // (both ships draw off along the quay: neither bridge stands before the balance or the rack)
     camU(c3 - 0.4, 2.2, WB3, "power2.inOut");
     camU(c3 + 1.9, c4 - c3 - 2.4, { az: -2, dist: 19 }, "sine.inOut");
     tl.to([QS.shipL, QS.shipR], { lights: 0.35, duration: 1.0 }, c3 + 0.2);                // (their lamps low: no flare beside the mast)
@@ -55,8 +56,8 @@
     lab3('profits: <span class="g">not tested</span>', ...LAMPP(4), c4 + 0.4, c5 - 0.2, "lampans plate nw", { w: 230, dx: -280, dy: -18 });
     camU(c4 - 0.2, 2.2, { tx: 0.8, ty: 2.75, tz: -2.2, dist: 17.2, az: -3, el: 6 }, "power2.inOut");
     camU(c4 + 2.2, c5 - c4 - 2.8, { az: 1, dist: 16.8 }, "sine.inOut");
-    const N4 = [["costs paid<br>inside<br>Indonesia", "Costs"], ["taxes<br>forgone", "taxes"], ["pollution", "pollution"], ["health", "health"]];
-    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.2 + k * 1.45, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw", { w: 150, dy: 46 }); });
+    const N4 = [["costs paid<br>inside Indonesia", "Costs"], ["taxes<br>forgone", "taxes"], ["pollution", "pollution"], ["health", "health"]];
+    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.2 + k * 1.45, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw", { w: w === "Costs" ? 220 : 130, dy: 46 }); });
     lab3("not counted here", 2.0, QT + 1.18, -2.4, wx("close.4", "counted.", -0.1), c5 - 0.2, "up plate nw", { w: 190, dy: -8 });
     // ── close.5: the hopeful fact: 39, then 84 of a hundred tanks, the light warming; the drums roll to the ship ──
     const WH = F("palm_tanks").IDN, tW = wx("close.5", "39", -0.2), tR = wx("close.5", "84", -0.4);
@@ -78,21 +79,20 @@
     camU(tUp, tS6 - tUp + 0.1, { tx: 4, ty: 1.0, tz: -4, dist: 46, az: 0, el: 86 }, "power2.in");
     veilLight(tS6, { k: 0.8, in: 0.3, out: 0.5 });
     tl.set(U, { on: 0 }, tS6);
-    tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0, shiftY: 0, fov: 32, sunLon: 116, sunLat: 6, clouds: 0.4, camLon: 114, camLat: 4, camDist: 2.2 }, tS6);
+    tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0.29, shiftY: 0, fov: 32, sunLon: 116, sunLat: 6, clouds: 0.4, camLon: 114, camLat: 4, camDist: 2.2 }, tS6);
     Object.assign(GS, { year: F("year"), nX: 0, nM: 0 }); tl.set(GS, { dim: 0, drop: 0, stars: 1, earth: 1, rise: 0, nodes: 0, lift: 0, morph: 0, threads: 0, lanes: 0, buy: 0, deck: 0, nX: 0, nM: 0 }, tS6 + 0.02);
-    space(tS6 + 0.05, 1.6, { camLon: 121, camLat: 22, camDist: 2.5 }, "power2.out"); space(tS6 + 1.8, c7 - tS6 - 2.2, { camLon: 123, camDist: 2.45 }, "sine.inOut");
-    tl.set(SP, { shiftX: 0.16 }, tS6 + 0.01);
+    space(tS6 + 0.05, 1.6, { camLon: 116, camLat: 13, camDist: 3.3 }, "power2.out"); space(tS6 + 1.8, c7 - tS6 - 2.2, { camLon: 118, camDist: 3.25 }, "sine.inOut");
+    // (the Earth at the right, shiftX 0.29; the dark space at the left for the rest)
     // (the sold deck, one product group lit; one partner's lane; the nickel products month by month; a tag beside the last month's bar)
     tl.set(GS, { only: 1, thin: 0.22, hN: 0 }, tS6 + 0.02); tl.to(GS, { hDeck: 1, duration: 0.5 }, tS6 + 0.3); tl.to(GS, { hN: XC[0], duration: 0.6, ease: "none" }, wx("close.6", "product", -0.2));
     tl.to(GS, { lanes: 1, duration: 0.8 }, wx("close.6", "partner,", -0.2)); tl.to(GS, { buy: 1, duration: 0.8 }, wx("close.6", "partner,", 0.1));
     const tMo = wx("close.6", "nickel", -0.2), tCl = wx("close.6", "claim", -0.2), NM = F("nickel_months"), LM = NM[NM.length - 1];
-    tl.to(GS, { lanes: 0, buy: 0, duration: 0.5 }, tMo + 0.5);                     // (the lane goes before the bars stand where it ran)
     tl.to(GS, { hBars: 1, duration: 1.5, ease: "none" }, tMo); tl.to(GS, { hTag: 1, duration: 0.6, ease: "power2.in" }, tCl);
     const m6 = scene(tS6, c7 + 0.6, "cut"), t6 = (html, x, y, t, w) => on(box(m6, "pic-tag h6", html, x, y, w), t, c7 - 0.3, { y: 8, in: 0.35 });
     t6("<small>any product group</small>here fuels, " + p1(F("x_top1_pct")) + "% of exports", 94, 128, wx("close.6", "product", -0.1), 560);
-    globeLab("<b style=\"color:#F3E9D6\">any partner</b><em>here China</em>", D.laneEnds.china[0], D.laneEnds.china[1], wx("close.6", "partner,", 0), tMo + 0.9, { cls: "nodot", w: 220, dx: 24, dy: -30, alt: 60 });
-    t6("<small>the nickel products, month by month</small>" + ym(NM[0].m) + " to " + ym(LM.m) + ", US$", 94, 800, tMo + 0.2, 620);
-    t6("<small>a claim beside the record</small>" + ym(LM.m) + ": US$" + (LM.usd / 1e9).toFixed(2) + " billion", 1452, 590, tCl + 0.5, 380);
+    globeLab("<b style=\"color:#F3E9D6\">any partner</b><em>here China</em>", D.laneEnds.china[0], D.laneEnds.china[1], wx("close.6", "partner,", 0), c7 - 0.3, { cls: "nodot", w: 220, dx: 24, dy: -30, alt: 60 });
+    t6("<small>nickel products without ore, by month</small>" + ym(NM[0].m) + " to " + ym(LM.m) + ", US$", 94, 806, tMo + 0.2, 620);
+    t6("<small>beside the record</small>" + ym(LM.m) + ":<br>US$" + (LM.usd / 1e9).toFixed(2) + " billion", 640, 440, tCl + 0.5, 260);
     credit(tS6 + 0.6, c7 - 0.5, "Earth: NASA Blue Marble · " + F("page_bps") + " · customs records", { x: RX, anchor: "end" });
     // ── close.7: the end card ──
     tl.set(SP, { on: 0 }, c7 - 0.35); tl.set(GS, { deck: 0, lanes: 0, buy: 0, hDeck: 0, hBars: 0, hTag: 0 }, c7 - 0.3);

@@ -774,3 +774,48 @@ shot after the last code change, since the Earth's lanes are shared). Files: `sc
 - Black Marble: every Earth view keeps the far limb at cos >= 0.2 from the sun (night needs < 0.1); graph.1's wide view reaches
   past it only under the full dark veil. No frame shows the night side.
 - The old `b1-*`/`b2-*` sheets are still there: deleting them was refused by the permission check and was optional.
+
+## Stage B3 (2 December 2026, from `remake/BUILD-BRIEF-B3.md`): five picture fixes, sound, the kit's checks
+
+Sheets: `qa/sheets/b3-01..09.jpg` (36 stills, all shot from the final build). Files: `scenes.js.head`, `body1/2/3/4/5/6/7/10/11`, `film.css`, `timings.json` (one time).
+
+### Part 1
+- said.5's end: said.4's two tags (`tags_duo`) at the first two gates. The code stops with an error if a tag's count is not its gate's
+  (`GATECT`), so the pair cannot drift from the gates. Both match for 2025: 9,732,144,542 = `ch75_2025`, 34,570,596,583 = `chain_2025`.
+- close.6: `SP.shiftX` 0.29 holds the Earth right; the kit shifts what hangs in front of the camera too, so `HUD` takes it off again.
+  The month bars' box starts at y 0 (translated by half its height): they start at zero. The deck and bars stand nearly square to the
+  frame (0.12 and 0.04 rad), so no bar is smaller for being far. The tag is beside the last bar, over no bar.
+- close.3: the sign's lower half has `emissiveIntensity` and colour x `PQ.sign2`: black until close.4 says it. Both ships stand off.
+- said.1: 26 tags on one ring, a grommet on each, straight, stacked in depth.
+- hook.9: the manila tag for all 21 (`tagM9`); the two floodlight poles at that end are off through hook.9.
+
+### Part 2
+- Stacked sets are now compared as numbers: the built page's own timeline is walked in the browser and every zero-length tween's
+  absolute start compared (scratch script `sets.mjs`, run through `one-browser.sh`): 0 within 1.5 ms, 0 within one frame. It found one
+  pair 10 ms apart (close.6's `shiftX`), merged.
+- `vk sync` first failed on **today.5 "36"**: lit 0.20 s after the voice. Measured (the word begins at 227.02-227.12, was lit at
+  227.32): `timings.json` 10.64 -> 10.44, then `vk story`; nothing else in `story.json` changed and the narration files are
+  identical. `vk voice` would write `timings.json` again from the takes and lose it.
+- `vk audit` first gave 31 issues. Causes and fixes: labels carried wholly out of the frame were still "shown" (head: class `offf`,
+  studio labels only, off only when no part is in the frame); every plated label had two backings, its box and its `.pl`
+  (`.lab3d.plate` now has none; 10 px side padding kept so nothing wraps differently); the network's name boxes are as wide as their
+  names, not 240; cameras moved so a label stands inside the safe area: history.2, history.3, ore.5, net.4, net.6, and today.5 (China's
+  name was off the top of the frame through most of the line). ore.1's plaque ends as ore.2 rises (the conveyor hid "Did").
+- ore.6: not recorded and not shifted; measured in the take (see the report): from "percent" on, each word lights about 0.4-0.75 s
+  before it is said, because "78" was given 0.14 s and takes 0.78 s. `vk sync` does not see it (it checks starts and pauses).
+- No sound is missing from the kit's library; nothing was substituted.
+- `vk scan` first gave 2 flags, both real: hook.8 to hook.9's pan (the ship's white bridge crossed the frame in two frames: the pan is
+  now 2.0 s, was 1.1; hook.8's bar goes when it is out of sight) and ore.2 to ore.3 (the camera went through the lamp mast's lattice
+  for one frame: it now goes inland of the mast, in two moves). After that fix: 0 flags, six "odd" lines
+  (a frame's mean brightness above 100). Looked at: 230.33 is the light cut into today.6; the other five were cameras passing through
+  things, which the flash rule does not count because they last several frames: history.6 (the floodlight pole; now out from history.5
+  to the chapter's end), net.3, net.4 and net.5 (the arriving ship's bridge; the ship is away from net.3 to net.7) and gain.1 (a lamp of
+  the mast, filling the frame; the camera now backs out west of it, in two moves).
+
+### Checks (real output, all on the final build, 2 December 19:14 to 19:39; stills only after it)
+
+`[trade] film/: 895.1 s (voice), 70 lines, 338 figures` · `node --check` passes · `rules_check.py` `0 errors, 1 warnings` ·
+`zero-length 739, (target, property) sets 1000, stacked within 1.5 ms: 0, within one frame (40 ms): 0` ·
+`sound.wav: 122 cues + 70 voice lines, 14:55, -16.1 LUFS`, no warning (score from 17:48: no chapter or line time has changed since) ·
+`vk sync` `in sync` · `vk audit` `70 moments checked, 0 issues` · `vk scan` `frames 26855 flags 0`.
+

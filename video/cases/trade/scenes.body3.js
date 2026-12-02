@@ -24,7 +24,7 @@
     ["L", "R"].forEach((sd) => { const pl = label3d("studio", "", { x: GATEX[sd], y: QT + 1.85, z: LANEZ + 0.95, dx: -30, dy: -18 }, d1 - 0.2, d2 - 0.3, { cls: "hsplate", w: 60 });
       const vals = [], times = []; for (let t = 0; t < TOTAL; t += 5 / 3) { const tt = t + (sd === "L" ? 0.83 : 0.83); if (tt < d1 - 0.2 || tt > d2) continue; vals.push((sd === "L" ? codesX : codesM)[vals.length % 3]); times.push(tt); }
       steps(pl, vals, times, d2 - 0.3); });
-    board([F("page_bps")], { x: 1.4, y: QT + 0.75, z: -1.2, w: 4.4, h: 0.7, depth: 0.08, tilt: 4, bg: "#0E1A24", fg: "#DCE6EF" }, wx("today.1s", "BPS,", -0.1), d2 - 0.2);
+    board([F("page_bps")], { x: 0.95, y: QT + 0.75, z: -1.2, w: 4.4, h: 0.7, depth: 0.08, tilt: 4, bg: "#0E1A24", fg: "#DCE6EF" }, wx("today.1s", "BPS,", -0.1), d2 - 0.2);
     tag(scene(d1, d2, "cut"), "HS chapter", "a numbered group of goods (" + F("x_top1_ch") + " is fuels, " + F("x_top3_ch") + " is " + F("x_top3_say") + ")", 640, 690, wx("today.1s", "publishes", -0.2), d2 - 0.3, { w: 560 });
     tl.to(QS.gate, { on: 0, duration: 0.4 }, d2 - 0.2);
     // today.2: the leaving deck from above; its three largest groups open on their cargo and light warm white; the rest stay dim
@@ -40,7 +40,7 @@
     const midS = (side) => (a, b) => { let x = 0, z = 0; for (let s = a; s < b; s++) { const p = slotW(side, s); x += p[0]; z += p[2]; } return [x / (b - a), DECKY + CHT + 0.15, z / (b - a)]; };
     const midL = midS("L");
     const pctX = (k) => p1(F("x_top" + k + "_pct")) + "%";
-    lab3("fuels <b>" + pctX(1) + "</b>", ...midL(...XB[0]), tF + 0.4, d3 - 0.2, "nmx plate nw", { w: 190, dy: -16 });
+    lab3("fuels <b>" + pctX(1) + "</b>", ...midL(...XB[0]), tF + 0.4, d3 - 0.2, "nmx plate nw", { w: 190, dy: -8 });
     lab3("palm oil and other fats and oils <b>" + pctX(2) + "</b>", ...midL(...XB[1]), tP + 0.4, d3 - 0.2, "nmx plate nw", { w: 400, dy: -16 });
     lab3("iron and steel <b>" + pctX(3) + "</b>", ...midL(...XB[2]), tI + 0.4, d3 - 0.2, "nmx plate nw", { w: 240, dy: -16 });
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX - 4.9, DECKY + 0.6, SHZ, tT, d3 - 0.2, "warm up plate big2 nw", { w: 260, dy: -14 });
@@ -84,9 +84,9 @@
     veilLight(tSw, { k: 0.8, in: 0.3, out: 0.5 });
     tl.set(U, { on: 0 }, tSw);
     tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0, shiftY: 0, fov: 32, sunLon: 112, sunLat: 6, clouds: 0.4, camLon: D.home[0], camLat: D.home[1], camDist: 1.25 }, tSw);
-    space(tSw + 0.05, 1.6, { camLon: 114, camLat: 9, camDist: 2.55 }, "power2.out");
-    space(tSw + 1.8, t25 - tSw - 1.8, { camLon: 115.5, camLat: 17, camDist: 2.45 }, "sine.inOut");
-    space(t25 + 0.2, d6 - t25 - 1.4, { camLon: 112, camLat: 10, camDist: 2.6 }, "sine.inOut");
+    space(tSw + 0.05, 1.6, { camLon: 114, camLat: 11, camDist: 3.05 }, "power2.out");
+    space(tSw + 1.8, t25 - tSw - 1.8, { camLon: 115.5, camLat: 11.3, camDist: 3.0 }, "sine.inOut");
+    space(t25 + 0.2, d6 - t25 - 1.4, { camLon: 112, camLat: 11, camDist: 3.0 }, "sine.inOut");
     Object.assign(GS, { lanes: 0, buy: 0, year: F("china_x_first_year"), deck: 0, nX: 0, nM: 0 });
     tl.to(GS, { lanes: 1, duration: 1.4, ease: "power1.inOut" }, tSw + 0.5);
     const yX0 = F("china_x_first_year"), yX1 = F("year");
@@ -106,11 +106,11 @@
     const NAMES = Object.fromEntries(F("lane_keys").map((k, i) => [k, F("lanes")[i]]));
     const far = { usa: VIA.usa[2], eu: VIA.eu[3] };              // (where those two lanes still show on the Earth's near side)
     F("lane_keys").forEach((k) => { if (k === "china") return; const p = far[k] || D.laneEnds[k];
-      globeLab(NAMES[k], p[0], p[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm", w: 220, dx: -40, dy: -14, alt: 60 }); });
+      globeLab(NAMES[k], p[0], p[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm", w: 170, dx: -15, dy: -14, alt: 60 }); });
     globeLab("China", D.laneEnds.china[0], D.laneEnds.china[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm hi", w: 120, dx: -30, dy: -16, alt: 60 });
     // the two small decks beside the lane: which is which
-    globeLab("sold", DECKLL[0], DECKLL[1], tCh + 0.4, d6 - 0.5, { cls: "nodot lanenm warmw", w: 120, dx: -122, dy: 42, alt: 400 });
-    globeLab("bought", DECKLL[0], DECKLL[1], tAl + 0.2, d6 - 0.5, { cls: "nodot lanenm buyb", w: 120, dx: 6, dy: 42, alt: 400 });
+    globeLab("sold", DECKLL[0], DECKLL[1], tCh + 0.4, d6 - 0.5, { cls: "nodot lanenm warmw", w: 90, dx: -107, dy: 42, alt: 400 });
+    globeLab("bought", DECKLL[0], DECKLL[1], tAl + 0.2, d6 - 0.5, { cls: "nodot lanenm buyb", w: 90, dx: 21, dy: 42, alt: 400 });
     const pX = (v) => Math.round(v) + "%";
     tag(scene(tCh, d6, "cut"), "to China", pX(F("china_x_first")) + " of exports, " + yX0 + " → <b>" + pX(F("china_x_pct")) + "</b>, " + yX1, LX + 300, 640, t02 + 0.2, d6 - 0.5, { cls: "warm", w: 520 });
     tag(scene(tAl, d6, "cut"), "from China", "<b>" + pX(F("china_m_pct")) + "</b> of imports, " + yX1, LX + 300, 735, tAl + 0.6, d6 - 0.5, { cls: "blue", w: 520 });
@@ -128,5 +128,5 @@
     tl.to(QS, { lane: 1, duration: 1.0 }, d6 + 0.6);
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, DECKY + CHT + 0.3, SHZ + 2.3, d6 + 0.9, cEnd - 0.2, "warm up plate big2 nw", { w: 240, dy: -10 });
     lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, DECKY + CHT + 0.3, SHZ + 2.3, d6 + 0.9, cEnd - 0.2, "blue up plate big2 nw", { w: 240, dy: -10 });
-    lab3("China", 0, 0.05, 8.35, d6 + 1.4, cEnd - 0.2, "nm plate nw", { w: 120, dy: 4 });
+    lab3("China", 0, 0.05, 8.35, d6 + 1.4, cEnd - 0.2, "nm plate nw", { w: 120, dy: -2 });
   }

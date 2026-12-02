@@ -268,8 +268,6 @@
   const JTOTAL = 3 * JT0 + (F("tags_27").length - 3) * JTN + JTD;
   const GTW = [F("ch75_2025"), F("chain_2025"), F("chain72_2025")].map((v) => v / 1e9 * 0.045), GBW = 0.55, GTZ = -2.0, GBZ = -2.0, GBH = 2.5 / (F("chain72_2025") / 1e9);
   const GTX = [], GBX = []; { let x = -13.9; GTW.forEach((w) => { GTX.push(x + w / 2); x += w + 0.3; GBX.push(x + GBW / 2); x += GBW + 0.3; }); }   // (each gate as wide as what passes through it, its bar beside it)
-  // said.5's end: where the three matched tags stand (x, hook height, z): the one whose count is the narrow gate's own beside that gate
-  const BIG3P = (gi) => { const free = [-19.6, -17.25]; return gi.map((g) => [g === 0 ? -14.55 : g > 0 ? GTX[g] - GTW[g] / 2 - 0.3 : free.shift(), QT + 2.14, -0.75]); };
   const CAP = (t) => t.charAt(0).toUpperCase() + t.slice(1), LOW = (t) => t.charAt(0).toLowerCase() + t.slice(1), HALF = (t) => { const k = t.lastIndexOf(" ", Math.ceil(t.length * 0.62)); return [t.slice(0, k), t.slice(k + 1)]; };
   const SIGN_A = [CAP(F("title").split(", and ")[1]), ...HALF(LOW(F("page_paid")).replace(/\.$/, ""))], SIGN_B = F("page_policy").replace("This page", "This study").replace(/\.$/, "").split(" ").reduce((a, w) => { const c = (a[a.length - 1] + " " + w).trim(); if (c.length > 23) a.push(w); else a[a.length - 1] = c; return a; }, [""]);
   const PQ = {
@@ -370,7 +368,12 @@
       try {
         // (three.js has already updated the scene's matrices when it calls this: what is moved here is brought up to date at once,
         //  or each moved thing would be drawn where it stood at the drawing before: in stills, the time of the still before)
-        if (kind === "studio") { if (!OBJ.studio) OBJ.studio = buildStudio(THREE, this); OBJ.studio(camera); this.updateMatrixWorld(true); }
+        if (kind === "studio") { if (!OBJ.studio) OBJ.studio = buildStudio(THREE, this); OBJ.studio(camera); this.updateMatrixWorld(true);
+          // (a label the camera has carried wholly out of the frame is not shown; one that touches the frame is left as it is)
+          if (camera.isPerspectiveCamera) { const AV = this.__av || (this.__av = new THREE.Vector3());
+            (window.__3d.anchors || []).forEach((a) => { if (!a.el || a.world !== "studio") return; if (a.w0 == null) a.w0 = parseFloat(a.el.style.width) || 160;
+              AV.set(a.x || 0, a.y || 0, a.z || 0).project(camera); const x = (AV.x * 0.5 + 0.5) * 1920 + (a.dx || 0), y = (-AV.y * 0.5 + 0.5) * 1080 + (a.dy || 0);
+              a.el.classList.toggle("offf", AV.z > 1 || x + a.w0 < 0 || x > 1920 || y < -14); }); } }
         else if (kind === "space") { if (!OBJ.space) OBJ.space = buildSpace(THREE, this); OBJ.space(camera); this.updateMatrixWorld(true); }
         else if (kind === "relief") { if (!OBJ.relief) OBJ.relief = buildRelief(THREE, this); if (OBJ.relief) { OBJ.relief(camera); this.updateMatrixWorld(true); } }
       } catch (e) { console.error("trade drawing: " + (e && e.stack ? e.stack : e)); }
@@ -685,8 +688,8 @@
     // close.6: in front of the Earth, turned to the camera: the sold deck's hundred, the nickel products' exports month by month as lit bars, a tag
     const HUD = new THREE.Group(); sc.add(HUD); const hMat = (c) => new THREE.MeshBasicMaterial({ color: c || 0xffffff, vertexColors: true, depthTest: false, depthWrite: false, transparent: true });
     const faceBox = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d), c = [0.62, 0.45, 1.0, 0.4, 0.86, 0.4], a = []; c.forEach((v) => { for (let q = 0; q < 4; q++) a.push(v, v, v); }); g.setAttribute("color", new THREE.Float32BufferAttribute(a, 3)); return g; };
-    const hDeck = new THREE.InstancedMesh(faceBox(0.02, 0.0135, 0.012), hMat(), 100); hDeck.frustumCulled = false; hDeck.renderOrder = 20; const hDG = new THREE.Group(); hDG.position.set(-0.475, 0.155, -1); hDG.rotation.set(0.3, 0.28, 0); hDG.add(hDeck); HUD.add(hDG);
-    const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.475, -0.135, -1); hBG.rotation.set(0.12, 0.2, 0); hBG.add(hBars); HUD.add(hBG);
+    const hDeck = new THREE.InstancedMesh(faceBox(0.02, 0.0135, 0.012), hMat(), 100); hDeck.frustumCulled = false; hDeck.renderOrder = 20; const hDG = new THREE.Group(); hDG.position.set(-0.45, 0.165, -1); hDG.rotation.set(0.2, 0.12, 0); hDG.add(hDeck); HUD.add(hDG);
+    const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.45, -0.135, -1); hBG.rotation.set(0.12, 0.04, 0); hBG.add(hBars); HUD.add(hBG);
     const hTag = (() => { const sh = new THREE.Shape(); [[-0.08, 0], [0.08, 0], [0.17, -0.1], [0.17, -0.5], [-0.17, -0.5], [-0.17, -0.1]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y))); const h = new THREE.Path(); h.absarc(0, -0.06, 0.026, 0, 7, true); sh.holes.push(h);
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).scale(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xd0b07c, depthTest: false, transparent: true })); m.renderOrder = 22; HUD.add(m); return m; })();
     const TPLACE = [[104.5, -12.2], [113.4, 10.2]], TLIT = new THREE.Color(0.52, 0.6, 0.7), TDRK = new THREE.Color(0.09, 0.065, 0.045);
@@ -720,10 +723,10 @@
         for (let s = 0; s < TWN; s++) { const b = s % 10, r = Math.floor(s / 10); m4.makeRotationX(0).setPosition((b - 4.5) * 0.0155, (r - 4.5) * 0.0125, 0.002); tMesh[d].setMatrixAt(s, m4);
           const lit = clamp01(n - s); cc.copy(TDRK).lerp(TLIT, lit); tMesh[d].setColorAt(s, cc); }
         tMesh[d].instanceMatrix.needsUpdate = true; if (tMesh[d].instanceColor) tMesh[d].instanceColor.needsUpdate = true; });
-      HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion);
+      HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion); HUD.translateX(-(SP.shiftX || 0) * 2 * Math.tan((SP.fov || 32) * Math.PI / 360) * 16 / 9);      // (the frame's shift taken off: these stay at the left)
         hDeck.visible = GS.hDeck > 0.01; for (let s = 0; s < 100; s++) { m4.makeScale(GS.hDeck, GS.hDeck, GS.hDeck).setPosition((s % 10) * 0.0235, -(9 - Math.floor(s / 10)) * 0.0165, 0); hDeck.setMatrixAt(s, m4); cc.copy(DIM).lerp(DC[0], clamp01(GS.hN - s)); cc.multiplyScalar(0.8); hDeck.setColorAt(s, cc); } hDeck.instanceMatrix.needsUpdate = true; if (hDeck.instanceColor) hDeck.instanceColor.needsUpdate = true;
-        hBars.visible = GS.hBars > 0.01; NMO.forEach((m, k) => { const u = clamp01(GS.hBars * NMO.length - k); m4.makeScale(u > 0.01 ? 0.0078 : 0.00001, Math.max(0.0001, 0.125 * (m.usd / NMX) * u), 0.012).setPosition(k * 0.0112, 0, 0); hBars.setMatrixAt(k, m4); }); hBars.instanceMatrix.needsUpdate = true;
-        hTag.visible = GS.hTag > 0.01; hTag.position.set(-0.475 + NMO.length * 0.0112 + 0.026, -0.03 + 0.16 * (1 - GS.hTag), -0.96); hTag.rotation.set(0, -0.25, 0.3 * (1 - GS.hTag)); }
+        hBars.visible = GS.hBars > 0.01; NMO.forEach((m, k) => { const u = clamp01(GS.hBars * NMO.length - k); m4.makeScale(u > 0.01 ? 0.0058 : 0.00001, Math.max(0.0001, 0.11 * (m.usd / NMX) * u), 0.012).setPosition(k * 0.0078, 0, 0); hBars.setMatrixAt(k, m4); }); hBars.instanceMatrix.needsUpdate = true;
+        hTag.visible = GS.hTag > 0.01; hTag.position.set(-0.45 + NMO.length * 0.0078 + 0.043, -0.03 + 0.16 * (1 - GS.hTag), -0.96); hTag.rotation.set(0, -0.12, 0.3 * (1 - GS.hTag)); }
       net(camera, Object.assign({}, NS, { show: GS.nodes > 0.001 ? 1 : 0, all: GS.nodes, threads: GS.threads, morph: GS.morph, lift: GS.lift, year: 2024, wash: 0, win: 0, glow: 0, vflash: 0,
         idnGlow: 0, rays: 0, ring: 0, share: 0, nk: -1, stream: 0, cells: -1, mini: 0, dust: GS.morph }));
     };
@@ -1124,16 +1127,21 @@
     const pumpLights = PUMPS.map((P) => { const s = sprite(0xfff0d8, 0.22); s.position.set(0, 0.44, 0.12); P.g.add(s); return s; });
     const fuelBlocks = [0, 1].map((k) => { const m = new THREE.InstancedMesh(cont, Mat(k ? 0x7fb0f0 : 0xf3e4c6, { roughness: 0.6, metalness: 0.25 }), 16); m.frustumCulled = false; m.castShadow = true; Q.add(m); return m; });
 
+    // a manila cargo tag: its string, an eyelet, a chamfered head, its thickness; hung from its string's top (0, 0)
+    const tagBody = (() => { const sh = new THREE.Shape(); [[-0.08, -0.11], [0.08, -0.11], [0.17, -0.21], [0.17, -0.61], [-0.17, -0.61], [-0.17, -0.21]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+      const h = new THREE.Path(); h.absarc(0, -0.165, 0.024, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011); })();
+    const tagStr = merge([[new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0, -0.085, 0), M4()], [new THREE.TorusGeometry(0.036, 0.01, 8, 18), M4(0, -0.165, 0)]]);
+    const tagMM = Mat(0xd0b07c, { roughness: 0.86 }), strMM = Mat(0x7d7060, { roughness: 0.9 });
     // hook.9: a wire over the quay, a line of identical tags hanging from it; small teal clips close on the ones that match
     const TAGS = F("tags_h9"), TAGG = new THREE.Group(); Q.add(TAGG);
     TAGG.add(mesh(merge([rodM([TAGW.x0 - 0.4, TAGW.y, TAGW.z], [TAGW.x1 + 0.4, TAGW.y, TAGW.z], 0.012), [Box(0.08, TAGW.y - QT, 0.08), M4(TAGW.x0 - 0.4, QT, TAGW.z)], [Box(0.08, TAGW.y - QT, 0.08), M4(TAGW.x1 + 0.4, QT, TAGW.z)]]), M.steel));
     const tagShape = (() => { const s = new THREE.Shape(); s.moveTo(-0.17, 0); s.lineTo(0.17, 0); s.lineTo(0.17, -0.3); s.lineTo(0.08, -0.4); s.lineTo(-0.08, -0.4); s.lineTo(-0.17, -0.3); s.lineTo(-0.17, 0);
       const h = new THREE.Path(); h.absarc(0, -0.335, 0.025, 0, Math.PI * 2, true); s.holes.push(h); return s; })();
     const tagGeo = new THREE.ExtrudeGeometry(tagShape, { depth: 0.012, bevelEnabled: false }).translate(0, -0.06, -0.006).scale(0.78, 0.78, 1);
-    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x35c6e0);
+    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x2fa9c2), tagM9 = Mat(0xd0b07c, { roughness: 0.86, emissive: 0xd0b07c, emissiveIntensity: 0.3 });
     const TAGO = TAGS.map((t, k) => { const g = new THREE.Group(); g.position.set(lerp(TAGW.x0, TAGW.x1, (k + 0.5) / TAGS.length), TAGW.y, TAGW.z); TAGG.add(g);
-      g.add(mesh(new THREE.BoxGeometry(0.006, 0.06, 0.006).translate(0, -0.03, 0), M.dark)); g.add(mesh(tagGeo, tagMat));
-      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.03).translate(0, -0.02, 0.012), clipMat); clip.scale.setScalar(0.001); g.add(clip);
+      const gg = new THREE.Group(); gg.scale.setScalar(0.78); g.add(gg); gg.add(mesh(tagBody, tagM9)); gg.add(mesh(tagStr, strMM));
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.03).translate(0, 0, 0.016), clipMat); clip.scale.setScalar(0.001); g.add(clip);
       return { g, clip, match: t.match }; });
     // ── the customs gates: a portal over the trucks' lane at each berth, a light that sweeps each container as it passes; trucks
     //    passing through them, one container each (gate.run: seconds of the passing) ──
@@ -1392,14 +1400,10 @@
       const bg = sprite(0xffdba6, 0.5); bg.position.copy(blb.position); bg.material.opacity = 0.32; SHG.add(bg); }
     const shL = new THREE.PointLight(0xffdcae, 0, 6.5, 1.5); shL.position.set(SH.cx, QT + SH.y - 0.6, -1.8); Q.add(shL);             // the lamp's own pool, on the floor and the beams
     const shF = new THREE.PointLight(0xfff0dc, 0, 16, 0.5); shF.position.set(SH.cx, QT + 2.3, 3.4); Q.add(shF);                        // the fill: nearly the same on all five groups
-    // a manila cargo tag: its string, an eyelet, a chamfered head, its thickness; hung from its string's top (0, 0)
-    const tagBody = (() => { const sh = new THREE.Shape(); [[-0.08, -0.11], [0.08, -0.11], [0.17, -0.21], [0.17, -0.61], [-0.17, -0.61], [-0.17, -0.21]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
-      const h = new THREE.Path(); h.absarc(0, -0.165, 0.024, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011); })();
-    const tagStr = merge([[new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0, -0.085, 0), M4()], [new THREE.TorusGeometry(0.036, 0.01, 8, 18), M4(0, -0.165, 0)]]);
-    const tagMM = Mat(0xd0b07c, { roughness: 0.86 }), strMM = Mat(0x7d7060, { roughness: 0.9 });
     const hs2 = (k) => Math.abs(Math.sin(k * 78.233 + 1.7) * 43758.5453) % 1;
     // said.1: five loose bundles, all the same (too many, too close to count), each hung from a post under its board
-    const bunG = [[], []]; for (let k = 0; k < 34; k++) { const a = k * 2.399, r = 0.05 + 0.2 * Math.sqrt(hs2(k)), m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, -0.12 - 0.34 * hs2(k + 40), Math.sin(a) * r * 0.75), new THREE.Quaternion().setFromEuler(new THREE.Euler((hs2(k + 9) - 0.5) * 0.5, (hs2(k + 20) - 0.5) * 2.2, (hs2(k + 60) - 0.5) * 0.7)), new THREE.Vector3(0.92, 0.92, 0.92)); bunG[0].push([tagBody, m]); bunG[1].push([tagStr, m]); }
+    const bunG = [[], []]; for (let k = 0; k < 26; k++) { const m = new THREE.Matrix4().compose(new THREE.Vector3((hs2(k + 4) - 0.5) * 0.05, -0.1 - 0.05 * hs2(k + 40), (k - 12.5) * 0.017), new THREE.Quaternion().setFromEuler(new THREE.Euler((hs2(k + 9) - 0.5) * 0.1, (hs2(k + 20) - 0.5) * 0.3, (hs2(k + 60) - 0.5) * 0.17)), new THREE.Vector3(1.05, 1.05, 1.05)); bunG[0].push([tagBody, m]); if (k % 3 === 1) bunG[1].push([tagStr, m]); bunG[1].push([new THREE.TorusGeometry(0.035, 0.015, 8, 18).translate(0, -0.165, 0), m]); }
+    bunG[1].push([new THREE.TorusGeometry(0.1, 0.014, 10, 26).rotateY(Math.PI / 2).scale(1, 1, 2.1), M4(0, -0.12)]);
     const bunB = merge(bunG[0]), bunS = merge(bunG[1]);
     const GRPS = F("claims_groups").map((nm, k) => { const g = new THREE.Group(); g.position.set(GRX[k], QT, GRZ); SHG.add(g);
       g.add(mesh(merge([[Box(0.12, 2.95, 0.12), M4()], [Box(0.06, 0.06, 0.34), M4(0, 2.12, 0.2)], [Box(0.36, 0.06, 0.36), M4()]]), Mat(0x55422e, { roughness: 0.95 })));
@@ -1430,11 +1434,9 @@
     const GTAG = new THREE.Group(); SHG.add(GTAG); GTAG.add(mesh(tagBody, tagMM)); GTAG.add(mesh(tagStr, strMM));
     // said.5's end: three stands on the quay, a matched tag hung on each (the first three different counts by date): beside a gate only where the
     // tag's count is that gate's own count, else by itself
-    const GATECT = ["chapter 75", "the nickel chain with nickel ore", "the nickel chain with all iron and steel"];
-    const BIG3 = (() => { const seen = {}, out = []; T27.forEach((t, k) => { if (t.match && !seen[t.count] && out.length < 3) { seen[t.count] = 1; out.push(k); } }); return out; })();
-    const B3P = BIG3P(BIG3.map((k) => GATECT.indexOf(T27[k].count)));
-    const STANDS = B3P.map((P) => { const g = new THREE.Group(); g.position.set(P[0], QT, P[2] - 0.12); Q.add(g); g.add(mesh(merge([[Box(0.09, 2.25, 0.09), M4(-0.5)], [Box(0.62, 0.07, 0.07), M4(-0.22, 2.19)], [Box(0.5, 0.06, 0.4), M4(-0.5)]]), Mat(0x55422e, { roughness: 0.95 }))); return g; });
-    const DUOI = F("tags_duo");
+    const GATECT = ["chapter 75", "the nickel chain with nickel ore"];
+    const DUOI = F("tags_duo"); DUOI.forEach((k) => { if (GATECT.indexOf(T27[k].count) < 0) throw new Error("said.5: a 2025 tag's count is no gate's: " + T27[k].count); });
+    const B3P = DUOI.map((k) => { const g = GATECT.indexOf(T27[k].count); return [GTX[g], QT + 1.62, GTZ + 0.16]; });
     // close.3-4: the standing sign: the question and the page's words; its second line lights when it is said
     const SIGN = new THREE.Group(); SIGN.position.set(2.75, QT, -3.2); Q.add(SIGN); SIGN.add(mesh(merge([[Box(0.12, 4.2, 0.12), M4(-2.1)], [Box(0.12, 4.2, 0.12), M4(2.1)]]), M.steel));
     const sgT = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_A, 74, "#E6EEF6"); }, { side: 0x0b141c }), sgB = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(230,238,246,0.35)"; x.fillRect(W * 0.06, 2, W * 0.88, 3); lines2(x, W, H, SIGN_B, 74, "#E6EEF6"); }, { side: 0x0b141c });
@@ -1541,7 +1543,7 @@
       // the tags on the wire: swaying; clips closing on the ones that match; one dropped
       { const g = QS.tags; TAGG.visible = g.on > 0.01; TAGG.position.y = (g.on - 1) * 3; let m2 = 0;
         TAGO.forEach((o, k) => { o.g.rotation.x = Math.sin(g.t * 1.3 + k * 0.9) * 0.18; o.g.rotation.z = Math.sin(g.t * 0.9 + k * 1.7) * 0.05;
-          if (o.match) { const kk = clamp01(g.clips - m2); o.clip.scale.setScalar(Math.max(0.001, kk)); o.clip.position.y = -0.09 * kk; m2++; }
+          if (o.match) { const kk = clamp01(g.clips - m2); o.clip.scale.setScalar(Math.max(0.001, kk)); o.clip.position.y = -0.225; m2++; }
           o.g.visible = !(k === TAGO.length - 1 && g.drop > 0.5); }); }
       WLANE.forEach((w, k) => { w.U.uK.value = QS.lane * (k ? 0.8 : 0.62); w.U.uTime.value = QS.tags.t; });
       // today.4's fuel blocks: up off the decks, over the quay, opened into what they are
@@ -1647,12 +1649,11 @@
             const A = foldAt(k / (T27.length - 1)), R = rowAt(k), a = ease(u / 0.4), b = ease((u - 0.62) / 0.38), sw = 0.04 * Math.sin(T * 1.1 + k * 2.1) * b, tl0 = (hs2(k + 31) - 0.5) * 0.1 * b;
             const gx = o.t.match ? GGP[0] : GGP[0] - 0.88;
             let x = lerp(lerp(A[0], gx, a), R[0], b), y = lerp(lerp(A[1], GGP[1], a), R[1], b) + 0.3 * Math.sin(Math.PI * b), z = lerp(lerp(A[2], GGP[2] + 0.05, a), R[2], b) + 0.5 * Math.sin(Math.PI * a) * (1 - b), sc2 = lerp(lerp(0.44, GGS, a), 0.98, b), ry = (hs2(k + 17) - 0.5) * 0.36 * b;
-            const di = DUOI.indexOf(k), bi = BIG3.indexOf(k);
+            const di = DUOI.indexOf(k), bi = DUOI.indexOf(k);
             if (di >= 0 && P.duo > 0.001) { const q = ease(P.duo); x = lerp(x, SH.cx - 0.85 + di * 1.75, q); y = lerp(y, QT + 3.0, q); z = lerp(z, -2.35, q); sc2 = lerp(sc2, 2.15, q); ry = lerp(ry, di ? -0.16 : 0.16, q); }
-            if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q); sc2 = lerp(sc2, 1.75, q); ry = lerp(ry, 0.12, q); }
+            if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q) + 1.2 * Math.sin(Math.PI * q); sc2 = lerp(sc2, 1.2, q); ry = lerp(ry, 0, q); }
             o.g.position.set(x, y, z); o.g.scale.setScalar(sc2); o.g.rotation.set(0, ry, tl0 + sw); o.c.visible = u > 0.55; o.c.rotation.x = bi >= 0 ? Math.PI * 2 * ease(P.turn) : 0; }); }
-        STANDS.forEach((g) => { g.visible = P.big > 0.01; g.scale.y = Math.max(0.001, Math.min(1, P.big * 2)); });
-        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.02 + 0.34 * P.sign2; sgB.front.color.setScalar(0.22 + 0.78 * P.sign2); }
+        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.36 * P.sign2; sgB.front.color.setScalar(P.sign2); }
         UPOST.visible = P.upost > 0.01; UPOST.scale.y = Math.max(0.001, P.upost);
         GTS.forEach((g, k) => { g.visible = (k < 2 ? P.gates : P.third) > 0.01; g.scale.y = Math.max(0.001, k < 2 ? P.gates : P.third); });
         GOOD.forEach((m, k) => { m.visible = P.gateF > 0.01; const N2 = k === 0 ? 14 : 7; m.count = N2;
@@ -1783,8 +1784,8 @@
     tl.to(QS.ore, { load: 0, duration: 0.5 }, tBan + 0.4); tl.to(QS.ore, { smelt: 1, duration: 0.8 }, tBan + 1.0);
     tl.to(QS, { furnace: 0.7, duration: 1.0 }, tBan + 1.2);
     const h0 = 0.62, h1 = h0 * F("nickel_x_ratio");
-    const eb = addU({ kind: "bars", x: H8[0], y: QT, z: H8[2], bars: [{ x: 0, z: 0, w: 0.8, d: 0.8, h: h0, style: "rkCoral", grow: 0 }] }, t8, t9 + 0.4);
-    const ol = addU({ kind: "outline", x: H8[0], y: QT, z: H8[2], w: 0.92, h: h0, d: 0.92, on: 0, color: 0xdfe6ee }, t8, t9 + 0.4);
+    const eb = addU({ kind: "bars", x: H8[0], y: QT, z: H8[2], bars: [{ x: 0, z: 0, w: 0.8, d: 0.8, h: h0, style: "rkCoral", grow: 0 }] }, t8, t9 + 1.0);
+    const ol = addU({ kind: "outline", x: H8[0], y: QT, z: H8[2], w: 0.92, h: h0, d: 0.92, on: 0, color: 0xdfe6ee }, t8, t9 + 1.0);
     tl.to(QS.h8, { on: 1, duration: 0.6, ease: "back.out(1.5)" }, tE - 0.8);
     tl.to(eb.bars[0], { grow: 1, duration: 0.5 }, tE - 0.5); tl.to(ol, { on: 1, duration: 0.5 }, tE - 0.3);
     tl.to(eb.bars[0], { h: h1, duration: 1.8, ease: "power2.inOut" }, tE + 0.2);
@@ -1793,7 +1794,7 @@
     tl.to(sO, { on: 0.6, duration: 0.3 }, wx("hook.8", "nickel,", -0.2)); tl.to(sO, { on: 0, duration: 0.5 }, wx("hook.8", "or", 0.1));
     tl.to(sP, { on: 0.6, duration: 0.3 }, wx("hook.8", "prices?", -0.2)); tl.to(sP, { on: 0, duration: 0.5 }, wx("hook.8", "And", 0.2));
     tl.to(QS.barge, { k: 1, duration: 2.4, ease: "power2.out" }, tI - 0.5);
-    tl.to(eb.bars[0], { grow: 0, duration: 0.4 }, t9 - 0.1); tl.to(ol, { on: 0, duration: 0.3 }, t9 - 0.1); tl.to(QS.h8, { on: 0, duration: 0.4 }, t9 - 0.1);
+    tl.to(eb.bars[0], { grow: 0, duration: 0.4 }, t9 + 0.5); tl.to(ol, { on: 0, duration: 0.3 }, t9 + 0.5); tl.to(QS.h8, { on: 0, duration: 0.4 }, t9 + 0.5);
     tl.to(QS.barge, { k: 0, duration: 0.01 }, t9 + 0.3);
     tl.to(QS.ore, { barrier: 0, smelt: 0, duration: 0.01 }, t9 + 0.3); tl.to(QS, { furnace: 0.3, duration: 0.8 }, t9);
   }
@@ -1803,11 +1804,12 @@
   {
     const t9 = at("hook.9"), tF = wx("hook.9", "figures", -0.1), tMa = wx("hook.9", "match", -0.15), t10 = at("hook.10");
     tl.to(QS.tags, { on: 1, duration: 0.7, ease: "power2.out" }, t9 - 0.5);
+    tl.set(PQ.poles, { 0: 0, 1: 0 }, t9 - 0.6); tl.set(PQ.poles, { 0: 1, 1: 1 }, END("hook") + 0.6);      // (the two floodlight poles at the wire out: they washed out its first tags)
     const TXM = (TAGW.x0 + TAGW.x1) / 2;
-    camU(t9 - 0.7, 1.1, { tx: TXM, ty: TAGW.y - 0.42, tz: TAGW.z, dist: 6.9, az: 2, el: 9, shiftX: 0, shiftY: 0.02 }, "power2.inOut");
-    camU(t9 + 0.4, t10 - t9 - 0.6, { dist: 6.7, az: -2, el: 10 }, "sine.inOut");
+    camU(t9 - 0.85, 2.0, { tx: TXM, ty: TAGW.y - 0.42, tz: TAGW.z, dist: 6.9, az: 2, el: 9, shiftX: 0, shiftY: 0.02 }, "power2.inOut");
+    camU(t9 + 1.2, t10 - t9 - 1.4, { dist: 6.7, az: -2, el: 10 }, "sine.inOut");
     F("tags_h9").forEach((t, k) => { const v = t.bn >= 10 ? p1(t.bn).replace(/\.0$/, "") : t.bn >= 1 ? p1(t.bn) : String(Math.round(t.bn * 100) / 100);
-      lab3(v, TAGXS[k], TAGW.y - 0.21, TAGW.z + 0.03, tF - 0.2 + k * 0.03, t10 + 0.2, "tagnum", { w: 72, dy: -12 }); });
+      lab3(v, TAGXS[k], TAGW.y - 0.375, TAGW.z + 0.03, tF - 0.2 + k * 0.03, t10 + 0.2, "tagnum", { w: 72, dy: -12 }); });
     tag(scene(tF, t10, "cut"), "Nickel exports, as quoted", "figures in US$ billion · no names", LX, 150, tF + 0.2, tMa + 1.2, { w: 520 });
     tl.to(QS.tags, { clips: F("tags_h9").filter((t) => t.match).length, duration: 1.0, ease: "none" }, tMa);
   }
@@ -1821,7 +1823,7 @@
     const rb = recapAsk(m, ["hook.1", "hook.2", "hook.3", "hook.4"], { x: LX, y: 150, w: 1000, size: 28, t: t10 - 0.3, out: tEnd + 0.3, label: "What people ask" });
     // the tag that drops: the last on the wire leaves it, and a tag falls into the search bar
     tl.set(QS.tags, { drop: 1 }, tCh);
-    const tg = box(m, "droptag", '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M2 2 H38 V36 L28 50 H12 L2 36 Z" fill="#E6E0D2" stroke="#9AA6B4" stroke-width="1.5"/><circle cx="20" cy="40" r="3" fill="#2a3340"/></svg>', LX + 960, 40, 44);
+    const tg = box(m, "droptag", '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M12 2 H28 L38 16 V50 H2 V16 Z" fill="#D0B07C" stroke="#8A7550" stroke-width="1.5"/><circle cx="20" cy="12" r="3" fill="#2a3340"/></svg>', LX + 960, 40, 44);
     tl.fromTo(tg, { autoAlpha: 0, y: 0, rotation: -12 }, { autoAlpha: 1, y: 70, rotation: 6, duration: 0.55, ease: "power2.in", immediateRender: false }, tCh);
     tl.to(tg, { y: 132, scale: 0.6, rotation: 0, duration: 0.35, ease: "power2.out" }, tCh + 0.55);
     tl.to(tg, { autoAlpha: 0, duration: 0.3 }, tEnd + 0.1);                    // (it stays in the box to the end of the line)
@@ -1877,8 +1879,8 @@
     paint("L", B62.agri[0], B62.agri[1], { cargo: CG.rubber, tone: 1, open: 1, dark: 0, pop: 1 }, tFarm, 1.4);
     ["fuel", "food", "ores"].forEach((g, k) => paint("L", B62[g][0], B62[g][1], { cargo: CARGO_OF[g], tone: 1, open: 1, dark: 0, pop: 1 }, tRub + k * 0.35, 0.9));
     // (the deck views sit a little high, so a label beside a block on the water side stays clear of the subtitles)
-    camU(h2 + 0.4, tWB - h2, { tx: blockMid(...B62.agri)[0], tz: 1.6, dist: 12.5, az: -30, el: 38, shiftY: -0.07 }, "sine.inOut");
-    camU(tWB, h3 - tWB, { tx: -9.6, tz: 1.0, dist: 15, az: -14, el: 36, shiftY: -0.07 }, "sine.inOut");
+    camU(h2 + 0.4, tWB - h2, { tx: blockMid(...B62.agri)[0], tz: 1.6, dist: 12.5, az: -30, el: 38, shiftY: 0.01 }, "sine.inOut");
+    camU(tWB, h3 - tWB, { tx: -9.6, tz: 1.0, dist: 15, az: -14, el: 36, shiftY: 0.02 }, "sine.inOut");
     labBeside("<small>farm raw materials</small><b>" + Math.round(F("x1962_agri")) + "% of exports, " + y62 + "</b>", ...B62.agri, tFarm + 1.0, h3 - 0.2, "warm up plate", 300);
     tl.to(QS, { crate: 1, duration: 0.5, ease: "back.out(1.6)" }, tRub - 0.3);
     lab3("<small>manufactures</small><b>" + p1(F("x1962_manuf")) + "%</b>", CRATE[0], QT + 0.34, CRATE[2], tRub, h3 - 0.2, "warm up plate", { w: 170, dy: -50 });
@@ -1898,12 +1900,12 @@
     tl.set(QS, { ptag: TAGL * F("crude_p0") / F("crude_p1") }, h3 + 0.5);
     tl.to(QS, { ptag: TAGL, duration: 1.8, ease: "power1.inOut" }, tPr);
     tl.set(ptA2, { display: "inline" }, tPr + 1.6);
-    camU(h3, tBy - h3, { tx: -9.6, ty: 0.9, tz: 0.2, dist: 12.5, az: -12, el: 22 }, "sine.inOut");
+    camU(h3, tBy - h3, { tx: -9.6, ty: 0.9, tz: 0.2, dist: 12.5, az: -12, el: 22, shiftY: -0.07 }, "sine.inOut");
     const y82 = String(F("fuel_peak_year"));
     paint("L", WC[y82].agri, WC[y82].agri + WC[y82].fuel, { cargo: CG.drums, tone: 1, open: 1, dark: 0 }, tSev - 0.6, 3.4, { rev: true });
     let s82 = WC[y82].agri + WC[y82].fuel;
     ["food", "ores", "manuf"].forEach((g) => { paint("L", s82, s82 + WC[y82][g], { cargo: CARGO_OF[g], tone: 1, open: 1, dark: 0 }, tBy + 0.2, 0.6); s82 += WC[y82][g]; });
-    camU(tBy, h4 - tBy, { tx: -9.4, ty: 0.8, tz: 1.6, dist: 17, az: -6, el: 58, shiftY: -0.07 }, "power1.inOut");
+    camU(tBy, h4 - tBy, { tx: -9.4, ty: 0.8, tz: 1.6, dist: 17, az: -6, el: 58, shiftY: -0.022 }, "power1.inOut");
     labBeside("<small>fuel</small><b>" + Math.round(F("fuel_peak")) + "% of exports, " + y82 + "</b>", WC[y82].agri, WC[y82].agri + WC[y82].fuel, tPc, h4 + 0.2, "warm up plate", 280);
     // history.4: 1986: the tag shrinks; drums roll back off; factory sheds rise and light behind the quay and crates come down their
     // belts; by 2000 the factory crates are the largest block
@@ -1924,13 +1926,14 @@
     const tBan = wx("history.5", "banned", -0.1), tPly = wx("history.5", "plywood", -0.4);
     oldOn(h5 - 0.6, 0.8, 0.9);
     tl.set(QS.logs, { on: 1, ship: 1, barrier: 0 }, h5 - 0.55);
+    tl.set(PQ.poles, { 0: 0 }, h5 - 0.4); tl.set(PQ.poles, { 0: 1 }, cEnd + 1.2);      // (the floodlight pole west of the ramp: history.6's camera went through it)
     camU(h5 - 0.6, 1.2, { tx: RAMPX + 0.8, ty: 1.0, tz: -1.8, dist: 12.5, az: 40, el: 14, shiftX: 0, shiftY: 0 }, "power2.inOut");
     camU(h5 + 0.6, tPly - h5 - 0.4, { tx: RAMPX - 0.2, tz: -3.4, dist: 11.5, az: -28, el: 16 }, "sine.inOut");
     camU(tPly + 0.2, h6 - tPly - 0.6, { tx: RAMPX + 0.2, ty: 1.2, tz: -6.0, dist: 12, az: -36, el: 18 }, "sine.inOut");
     tl.to(QS.logs, { barrier: 1, duration: 0.55, ease: "power2.in" }, tBan);
     lab3("<small>log exports banned</small><b>early " + F("logs_decade") + "</b>", RAMPX - 0.4, QT + 1.55, -2.6, tBan + 0.4, tPly + 1.2, "up plate", { w: 260, dy: -8 });
     tl.to(QS.mill, { on: 1, presses: 1, duration: 1.2, ease: "power2.out" }, tPly);
-    lab3("<small>hilirisasi, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 300, dy: -10 });
+    lab3("<small>hilirisasi, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 400, dy: 36 });
     // history.6: one press becomes eight; plywood sheets stack and load. Then two trays: the mill's coins stack up; the taller stacks of
     // the government and the log producers are taken away, and the mill's coins do not fill the gap (no figure on any coin)
     const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2), tGov = wx("history.6", "government", -0.2);
@@ -1997,7 +2000,7 @@
     ["L", "R"].forEach((sd) => { const pl = label3d("studio", "", { x: GATEX[sd], y: QT + 1.85, z: LANEZ + 0.95, dx: -30, dy: -18 }, d1 - 0.2, d2 - 0.3, { cls: "hsplate", w: 60 });
       const vals = [], times = []; for (let t = 0; t < TOTAL; t += 5 / 3) { const tt = t + (sd === "L" ? 0.83 : 0.83); if (tt < d1 - 0.2 || tt > d2) continue; vals.push((sd === "L" ? codesX : codesM)[vals.length % 3]); times.push(tt); }
       steps(pl, vals, times, d2 - 0.3); });
-    board([F("page_bps")], { x: 1.4, y: QT + 0.75, z: -1.2, w: 4.4, h: 0.7, depth: 0.08, tilt: 4, bg: "#0E1A24", fg: "#DCE6EF" }, wx("today.1s", "BPS,", -0.1), d2 - 0.2);
+    board([F("page_bps")], { x: 0.95, y: QT + 0.75, z: -1.2, w: 4.4, h: 0.7, depth: 0.08, tilt: 4, bg: "#0E1A24", fg: "#DCE6EF" }, wx("today.1s", "BPS,", -0.1), d2 - 0.2);
     tag(scene(d1, d2, "cut"), "HS chapter", "a numbered group of goods (" + F("x_top1_ch") + " is fuels, " + F("x_top3_ch") + " is " + F("x_top3_say") + ")", 640, 690, wx("today.1s", "publishes", -0.2), d2 - 0.3, { w: 560 });
     tl.to(QS.gate, { on: 0, duration: 0.4 }, d2 - 0.2);
     // today.2: the leaving deck from above; its three largest groups open on their cargo and light warm white; the rest stay dim
@@ -2013,7 +2016,7 @@
     const midS = (side) => (a, b) => { let x = 0, z = 0; for (let s = a; s < b; s++) { const p = slotW(side, s); x += p[0]; z += p[2]; } return [x / (b - a), DECKY + CHT + 0.15, z / (b - a)]; };
     const midL = midS("L");
     const pctX = (k) => p1(F("x_top" + k + "_pct")) + "%";
-    lab3("fuels <b>" + pctX(1) + "</b>", ...midL(...XB[0]), tF + 0.4, d3 - 0.2, "nmx plate nw", { w: 190, dy: -16 });
+    lab3("fuels <b>" + pctX(1) + "</b>", ...midL(...XB[0]), tF + 0.4, d3 - 0.2, "nmx plate nw", { w: 190, dy: -8 });
     lab3("palm oil and other fats and oils <b>" + pctX(2) + "</b>", ...midL(...XB[1]), tP + 0.4, d3 - 0.2, "nmx plate nw", { w: 400, dy: -16 });
     lab3("iron and steel <b>" + pctX(3) + "</b>", ...midL(...XB[2]), tI + 0.4, d3 - 0.2, "nmx plate nw", { w: 240, dy: -16 });
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX - 4.9, DECKY + 0.6, SHZ, tT, d3 - 0.2, "warm up plate big2 nw", { w: 260, dy: -14 });
@@ -2057,9 +2060,9 @@
     veilLight(tSw, { k: 0.8, in: 0.3, out: 0.5 });
     tl.set(U, { on: 0 }, tSw);
     tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0, shiftY: 0, fov: 32, sunLon: 112, sunLat: 6, clouds: 0.4, camLon: D.home[0], camLat: D.home[1], camDist: 1.25 }, tSw);
-    space(tSw + 0.05, 1.6, { camLon: 114, camLat: 9, camDist: 2.55 }, "power2.out");
-    space(tSw + 1.8, t25 - tSw - 1.8, { camLon: 115.5, camLat: 17, camDist: 2.45 }, "sine.inOut");
-    space(t25 + 0.2, d6 - t25 - 1.4, { camLon: 112, camLat: 10, camDist: 2.6 }, "sine.inOut");
+    space(tSw + 0.05, 1.6, { camLon: 114, camLat: 11, camDist: 3.05 }, "power2.out");
+    space(tSw + 1.8, t25 - tSw - 1.8, { camLon: 115.5, camLat: 11.3, camDist: 3.0 }, "sine.inOut");
+    space(t25 + 0.2, d6 - t25 - 1.4, { camLon: 112, camLat: 11, camDist: 3.0 }, "sine.inOut");
     Object.assign(GS, { lanes: 0, buy: 0, year: F("china_x_first_year"), deck: 0, nX: 0, nM: 0 });
     tl.to(GS, { lanes: 1, duration: 1.4, ease: "power1.inOut" }, tSw + 0.5);
     const yX0 = F("china_x_first_year"), yX1 = F("year");
@@ -2079,11 +2082,11 @@
     const NAMES = Object.fromEntries(F("lane_keys").map((k, i) => [k, F("lanes")[i]]));
     const far = { usa: VIA.usa[2], eu: VIA.eu[3] };              // (where those two lanes still show on the Earth's near side)
     F("lane_keys").forEach((k) => { if (k === "china") return; const p = far[k] || D.laneEnds[k];
-      globeLab(NAMES[k], p[0], p[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm", w: 220, dx: -40, dy: -14, alt: 60 }); });
+      globeLab(NAMES[k], p[0], p[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm", w: 170, dx: -15, dy: -14, alt: 60 }); });
     globeLab("China", D.laneEnds.china[0], D.laneEnds.china[1], tSw + 1.2, d6 - 0.5, { cls: "nodot lanenm hi", w: 120, dx: -30, dy: -16, alt: 60 });
     // the two small decks beside the lane: which is which
-    globeLab("sold", DECKLL[0], DECKLL[1], tCh + 0.4, d6 - 0.5, { cls: "nodot lanenm warmw", w: 120, dx: -122, dy: 42, alt: 400 });
-    globeLab("bought", DECKLL[0], DECKLL[1], tAl + 0.2, d6 - 0.5, { cls: "nodot lanenm buyb", w: 120, dx: 6, dy: 42, alt: 400 });
+    globeLab("sold", DECKLL[0], DECKLL[1], tCh + 0.4, d6 - 0.5, { cls: "nodot lanenm warmw", w: 90, dx: -107, dy: 42, alt: 400 });
+    globeLab("bought", DECKLL[0], DECKLL[1], tAl + 0.2, d6 - 0.5, { cls: "nodot lanenm buyb", w: 90, dx: 21, dy: 42, alt: 400 });
     const pX = (v) => Math.round(v) + "%";
     tag(scene(tCh, d6, "cut"), "to China", pX(F("china_x_first")) + " of exports, " + yX0 + " → <b>" + pX(F("china_x_pct")) + "</b>, " + yX1, LX + 300, 640, t02 + 0.2, d6 - 0.5, { cls: "warm", w: 520 });
     tag(scene(tAl, d6, "cut"), "from China", "<b>" + pX(F("china_m_pct")) + "</b> of imports, " + yX1, LX + 300, 735, tAl + 0.6, d6 - 0.5, { cls: "blue", w: 520 });
@@ -2101,7 +2104,7 @@
     tl.to(QS, { lane: 1, duration: 1.0 }, d6 + 0.6);
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, DECKY + CHT + 0.3, SHZ + 2.3, d6 + 0.9, cEnd - 0.2, "warm up plate big2 nw", { w: 240, dy: -10 });
     lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, DECKY + CHT + 0.3, SHZ + 2.3, d6 + 0.9, cEnd - 0.2, "blue up plate big2 nw", { w: 240, dy: -10 });
-    lab3("China", 0, 0.05, 8.35, d6 + 1.4, cEnd - 0.2, "nm plate nw", { w: 120, dy: 4 });
+    lab3("China", 0, 0.05, 8.35, d6 + 1.4, cEnd - 0.2, "nm plate nw", { w: 120, dy: -2 });
   }
 
   // ═════════════ 4 · the trade network ═════════════
@@ -2199,10 +2202,10 @@
       // one plate for each name (its box 240 wide, the name centred in it), gliding to its next place between its windows
       const byKey = new Map(); REQ.forEach((q) => { if (!byKey.has(q.key)) byKey.set(q.key, []); byKey.get(q.key).push(q); });
       byKey.forEach((segs) => { segs.sort((a, b) => a.t0 - b.t0); const s0 = segs[0], P = NP3(s0.i);
-        label3d("studio", plated(NODES[s0.i].name, "plate"), { x: P[0], y: P[1], z: P[2], dx: s0.ox - 120, dy: s0.oy - s0.h / 2 }, s0.t0, segs[segs.length - 1].t1,
-          { cls: "netnm plate nw" + (s0.i === IDN ? " idn" : "") + (s0.cls ? " " + s0.cls : ""), w: 240 });
+        label3d("studio", plated(NODES[s0.i].name, "plate"), { x: P[0], y: P[1], z: P[2], dx: s0.ox - s0.w / 2 - 3, dy: s0.oy - s0.h / 2 }, s0.t0, segs[segs.length - 1].t1,
+          { cls: "netnm plate nw" + (s0.i === IDN ? " idn" : "") + (s0.cls ? " " + s0.cls : ""), w: s0.w + 6 });
         const A = D3.anchors[D3.anchors.length - 1];
-        for (let k = 1; k < segs.length; k++) tl.to(A, { dx: segs[k].ox - 120, dy: segs[k].oy - segs[k].h / 2, duration: 0.8, ease: "sine.inOut" }, segs[k].t0 - 0.4); }); };
+        for (let k = 1; k < segs.length; k++) tl.to(A, { dx: segs[k].ox - s0.w / 2 - 3, dy: segs[k].oy - segs[k].h / 2, duration: 0.8, ease: "sine.inOut" }, segs[k].t0 - 0.4); }); };
 
     // ── the lead: from today.6's rest the camera rises along the lane to China; the real Earth of today.5, with its lanes ──
     const tSw0 = c0 + 1.5, LON1 = 101, LAT1 = 15, DIST1 = 4.6, A0 = LON1 + 90;
@@ -2288,7 +2291,7 @@
     tl.set(NS, { ringYear: (F("rank_w0_from") + F("rank_w0_to")) / 2 }, g2);
     tl.to(NS, { ring: 1, duration: 0.6 }, t24); tl.to(NS, { ring: 0, duration: 0.5 }, g3 + 0.2);
     const held = (txt, sub, t0, t1, dy) => { fixAt(IDN, t0, t1, -118, dy + 32, 156, 64);
-      return label3d("studio", plated("<b>" + txt + "</b><small>" + sub + "</small>", "plate"), { x: ID3[0], y: ID3[1], z: ID3[2], dx: -292, dy }, t0, t1, { cls: "heldpl plate nw", w: 250 }); };
+      return label3d("studio", plated("<b>" + txt + "</b><small>" + sub + "</small>", "plate"), { x: ID3[0], y: ID3[1], z: ID3[2], dx: -212, dy }, t0, t1, { cls: "heldpl plate nw", w: 170 }); };
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), t24 + 0.2, g3 + 0.2, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), t25 + 0.2, g3 + 0.2, -16);
     netTag("Rank and size of trade", "the rank goes together with the size of trade: by export value alone, " + ord(Math.round(F("value_rank_w0"))) + " → about " + ord(Math.round(F("value_rank_w1"))), tR1 + 0.8, g3 - 0.3, { w: 560 });
@@ -2397,7 +2400,7 @@
     camN(g6 + 1.9, tD - g6 - 1.9, { az: A0 + 214, dist: 5.1, el: 17 }, "sine.inOut");
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), g6 + 0.9, tD, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), g6 + 0.9, tD, -16);
-    netTag("The shape of trade", "a rank or a group describes the shape of trade · it does not say why the shape changed, and it does not judge a policy", tTh, tD - 0.1, { w: 640 });
+    netTag("The shape of trade", "a rank or a group describes the shape of trade · it does not say why the shape changed, and it does not judge a policy", tTh, tD - 0.1, { w: 600 });
     // Indonesia's name through the chapter (hidden while the camera is inside its light), and China's from the stream to the end
     nm(IDN, [[tSW + 0.3, g2 + 0.1, Y1], [g2 + 0.1, g3 + 0.3, Y1], [g3 + 0.3, g4 - 0.3, 2001], [g4 - 0.3, g5 - 0.5, 2023]], { pri: 0 });
     nm(IDN, [[t72 + 0.4, g6 - 0.2, 2023], [g6 - 0.2, tD + 0.3, 2023]], { pri: 0 });
@@ -2442,7 +2445,7 @@
     lab3("<b>hilirisasi</b>processing at home before export", FURN[0] + 0.1, QT + 2.55, FURN[2] + 0.2, o1 - 0.2, o1 + 2.6, "big2 plate nw", { w: 430, dx: -215, dy: -70 });
     // (the question's plaque high on the smelter's wall, over the kiln that stands in front of it)
     { const q = F("page_wtw"), k = q.lastIndexOf(" ", Math.ceil(q.length * 0.62));       // (the question only, on two lines, turned to the camera)
-      plaque([q.slice(0, k), q.slice(k + 1)], SMELT[0] - 0.2, SMELT[2] + 2.25, o1 + 0.3, o3 - 0.4, 15, { y: QT + 1.75, rot: -30, tilt: 0 }); }
+      plaque([q.slice(0, k), q.slice(k + 1)], SMELT[0] - 0.2, SMELT[2] + 2.25, o1 + 0.3, o2 + 0.6, 15, { y: QT + 1.75, rot: -30, tilt: 0 }); }
     // (from the south-west, the parked crane of the leaving berth out of the picture; then up over the cranes and down to the mast
     //  from the south-east, all five lamps and the card in the frame)
     tl.to(QS, { clock: 0, duration: 0.5 }, c0 + 0.4);             // (the clock tower's face dark until a year is read on it again)
@@ -2452,7 +2455,7 @@
     ["more nickel or higher prices", "after imported inputs", "batteries", "jobs", "profits"].forEach((nm, i) =>
       lab3(nm, ...LAMPP(i), o1 + 2.9 + i * 0.22, o2 - 0.15, "lampnm plate nw", { w: 300, dx: 36, dy: -16 }));
     tl.to(NK, { seal: 1, duration: 0.5, ease: "back.out(1.4)" }, o1 + 3.6);
-    lab3("<b>five questions</b>set before any figure was computed", MAST[0], QT + 1.62, MAST[2] + 0.62, o1 + 3.8, o2 - 0.15, "lampnm plate nw", { w: 320, dx: 36, dy: -20 });
+    lab3("<b>five questions</b>set before any figure was computed", MAST[0], QT + 1.62, MAST[2] + 0.62, o1 + 3.8, o2 - 0.15, "lampnm plate nw", { w: 320, dx: 36, dy: -24 });
 
     // ── ore.2: up to the relief map: the three nickel provinces outlined in warm white and named, no mine, plant or company marked;
     //    then back down to the quay: the barrier drops across the loader; the loader swings from the ship to the smelter ──
@@ -2490,7 +2493,8 @@
     //    of stainless steel rolling off its end; line 2, ore into the pressure tank of acid, drums of paste out. Ferronickel and matte
     //    named as they pass on line 1 ──
     tl.to(NK, { lines: 1, duration: 1.0, ease: "power2.out" }, o3 - 1.0); tl.to(NK, { fsm: 1, duration: 0.8 }, o3 - 1.2);
-    camU(o3 - 0.9, 1.7, { tx: 0.4, ty: 0.9, tz: -10.8, dist: 7.6, az: 20, el: 22, shiftX: 0, shiftY: 0 }, "power2.inOut");   // (both lines; the furnace at the
+    camU(o3 - 0.9, 0.85, { tx: -3.0, ty: 1.2, tz: -10.0, dist: 8.0, az: -8, el: 22, shiftX: 0, shiftY: 0 }, "power1.in");      // (inland of the mast: straight across, the camera went through it)
+    camU(o3 - 0.05, 0.95, { tx: 0.4, ty: 0.9, tz: -10.8, dist: 7.6, az: 20, el: 22 }, "power1.out");   // (both lines; the furnace at the
     camU(o3 + 1.0, o4 - o3 - 1.8, { tx: 1.0, dist: 8.4, az: -6, el: 25 }, "sine.inOut");                                      //  left edge, its glow small)
     lab3("<small>nickel pig iron (NPI)</small><b>iron and nickel, for stainless steel</b>", 0.4, QT + 1.05, L1Z + 0.1, wx("ore.3", "nickel", -0.1, 1), o4 - 0.5, "up plate", { w: 330, dy: -10 });
     const tSt = wx("ore.3", "stainless", -0.25);
@@ -2527,7 +2531,7 @@
     // ── ore.5: nickel mined, a second pair in the same style (US Geological Survey); the earnings bar's rise splits in two: the larger
     //    part "more nickel shipped", the smaller "more value for each tonne" ──
     const HM = HB0 * F("x4a_q_ratio"), RISE = H1 - HB0, S1 = RISE * F("x4a_share"), S2 = RISE - S1;
-    camU(o5 - 0.6, 1.7, { tx: -8.2, ty: 2.1, tz: -5.4, dist: 14.2, az: -30, el: 11 }, "power2.inOut");
+    camU(o5 - 0.6, 1.7, { tx: -8.2, ty: 2.38, tz: -5.4, dist: 14.2, az: -30, el: 11 }, "power2.inOut");
     camU(o5 + 1.2, o6 - o5 - 1.9, { az: -26, dist: 13.9 }, "sine.inOut");
     tl.to(NK, { mcol: 1, duration: 0.8, ease: "power2.out" }, o5 + 0.05);
     const mb = addU({ kind: "bars", x: MB[0], y: QT, z: MB[2], bars: [{ x: 0, z: 0, w: 0.82, d: 0.82, h: HM, style: "rkCoral", grow: 0 }] }, o5, o7 + 0.6);
@@ -2653,6 +2657,7 @@
     camU(n3 - 0.4, 1.8, { tx: SCALEP[0] + 0.05, ty: 2.5, tz: NBZ + 0.3, dist: 6.4, az: -6, el: 4 }, "power2.inOut");
     lab3("<small>the mark, set beforehand</small><b>" + p1(F("r_mark")) + " times</b>", SCALEP[0] - 0.3, QT + 0.1, NBZ, tMk + 0.1, n4 + 0.6, "right plate nw", { w: 230, dx: -262, dy: -26 });
     { const A = D3.anchors[D3.anchors.length - 1]; tl.fromTo(A, { y: QT + 0.1 }, { y: QT + KB * F("r_mark"), duration: 2.0, ease: "power2.inOut", immediateRender: false }, tMk); }
+    tl.set(QS.shipR, { x: 60 }, n3 + 1.5); tl.set(QS.shipR, { x: 0 }, n7 - 0.55);      // (the arriving ship away, behind the camera: net.3 to net.5 moved through its bridge)
     tl.to(NK, { inpOn: 0, duration: 0.4 }, n3 + 2.0); tl.to(NK, { inpOn: 1, duration: 0.4 }, n7 - 0.6);    // (the quay's heaps of inputs out of this picture)
     const tInd = wx("net.3", "industry", -0.3);
     plaque(["the industry ministry’s", "example, " + F("kem_month")], PLX, PLZ, tInd, n4 + 0.6, 6.6);
@@ -2668,10 +2673,10 @@
     const bars4 = addU({ kind: "bars", x: 0, y: QT, z: 0, bars: YRS.map((y, k) => ({ x: NBX[k], z: NBZ, w: 0.62, d: 0.62, h: KB * R[y], style: "rkCoral", grow: 0 })) }, n4 - 0.5, tGone);
     // (the bars stand east of the balance, behind it: from the south-west the beam crosses none; the warehouse's dark wall and the sky
     //  behind them)
-    camU(n4 - 0.5, 1.8, { tx: NBX[1] - 0.6, ty: 2.0, tz: NBZ + 0.4, dist: 10, az: -6, el: 3 }, "power2.inOut");
-    camU(n4 + 1.4, n5 - n4 - 1.8, { az: -9, dist: 9.8 }, "sine.inOut");
+    camU(n4 - 0.5, 1.8, { tx: NBX[1] - 1.1, ty: 2.1, tz: NBZ + 0.4, dist: 10.9, az: -6, el: 3 }, "power2.inOut");
+    camU(n4 + 1.4, n5 - n4 - 1.8, { az: -9, dist: 10.7 }, "sine.inOut");
     // (the marker named from here to the chapter's end, so "above the mark" and "below it" point at something)
-    lab3(p1(F("r_mark")) + ": the mark", NBX[2] + 0.5, QT + KB * F("r_mark"), NBZ, n4 + 1.3, cEnd + 0.4, "nm plate nw", { w: 140, dx: 14, dy: -14 });
+    lab3(p1(F("r_mark")) + ": the mark", NBX[2] + 0.5, QT + KB * F("r_mark"), NBZ, n4 + 1.3, cEnd + 0.4, "nm plate nw", { w: 140, dx: 14, dy: -8 });
     tl.to(NK, { one: 1, duration: 0.6 }, n4 + 0.2); tl.to(NK, { markW: 1, duration: 1.0, ease: "sine.inOut" }, n4 + 0.4);
     lab3("<small>1</small><b>the ore’s own value</b>", SCALEP[0] - 0.2, QT + KB, NBZ, n4 + 0.5, n5 + 0.4, "right plate nw", { w: 220, dx: -256, dy: -24 });
     YRS.forEach((y, k) => { const t = wx("net.4", p1(R[y]), -0.15);
@@ -2701,8 +2706,8 @@
     lab3("the same smelters counted?", qx, QT + 1.3, NBZ + 0.78, tThree + 0.5, n6 + 0.4, "nm plate nw", { w: 260, dy: -84 });
 
     // ── net.6: the two glass brackets, side-on: 2025 up to 3.6, above the marker; 2023 down to 3.1, below it ──
-    camU(n6 - 0.5, 1.8, { tx: NBX[1], ty: 2.3, tz: NBZ, dist: 8.6, az: -4, el: 2 }, "power2.inOut");    // (side-on: both brackets cross the marker)
-    camU(n6 + 1.4, n7 - n6 - 1.8, { az: -7, dist: 8.3 }, "sine.inOut");
+    camU(n6 - 0.5, 1.8, { tx: NBX[1], ty: 2.3, tz: NBZ, dist: 9.9, az: -4, el: 2 }, "power2.inOut");    // (side-on: both brackets cross the marker)
+    camU(n6 + 1.4, n7 - n6 - 1.8, { az: -7, dist: 9.55 }, "sine.inOut");
     tl.to(NK, { sm: 0, duration: 0.5 }, n6 + 0.4);
     const tA = wx("net.6", "3.6", -0.9), tB = wx("net.6", "3.1", -0.9);
     tl.to(NK, { brA: 1, duration: 1.4, ease: "power2.inOut" }, tA);
@@ -2746,8 +2751,9 @@
     paint("L", 0, 100, { lift: 0, vis: 1, tone: 0, open: 0, dark: 0.45, cargo: CG.none }, tBt + 0.7, 1.0);     // (plain, unlit: the lit ones stand out)
     // (the deck's lit cells, the clock tower and the mast in one picture, the lamp's words to its left, clear of the brand mark)
     tl.set(PQ.poles, { 1: 0 }, tBt - 0.3); tl.set(PQ.poles, { 1: 1 }, g4 + 8);      // (its pole crossed the count's words)
-    camU(tBt - 0.6, 1.5, { tx: -6.4, ty: 2.2, tz: 0.4, dist: 19, az: 6, el: 30 }, "power2.inOut");
-    camU(tBt + 1.0, e1 - tBt - 0.8, { az: 3, dist: 18.6 }, "sine.inOut");
+    camU(tBt - 0.6, 0.75, { tx: -3.6, ty: 1.5, tz: -6.5, dist: 7.4, az: -8, el: 36 }, "power1.in");      // (west of the mast: straight back, the camera went through its lamps)
+    camU(tBt + 0.15, 0.95, { tx: -6.4, ty: 2.2, tz: 0.4, dist: 19, az: 6, el: 30 }, "power1.out");
+    camU(tBt + 1.1, e1 - tBt - 0.9, { az: 3, dist: 18.6 }, "sine.inOut");
     tl.to(QS, { clock: 1, duration: 0.4 }, tBt - 0.6);
     const tUp = e1 + 0.25;                                // (the camera rises to the relief map: the clock's year goes with the quay)
     const clk = label3d("studio", "", { x: CLKP[0], y: CLKP[1], z: CLKP[2], dx: -42, dy: -15 }, tBt - 0.4, tUp, { cls: "clockyr", w: 84 });
@@ -3033,7 +3039,7 @@
     camU(tJ + 3 * JT0 - 0.35, 1.7, { tx: -18.5, ty: 1.72, tz: -3.3, dist: 8.2, az: 13, el: 5 }, "power2.inOut");
     camU(tJ + 3 * JT0 + 1.4, d4 - tJ - 3 * JT0 - 1.8, { az: -7, dist: 7.9 }, "sine.inOut");
     // (two legends, the same size and weight)
-    const m3 = scene(d3 + 2, d4, "cut"), leg = (cls, txt, x, t) => on(box(m3, "leg27 " + cls, "<i></i>" + txt, x, 770, 760), t, d4 - 0.1, { y: 10, in: 0.35 });
+    const m3 = scene(d3 + 2, d4, "cut"), leg = (cls, txt, x, t) => on(box(m3, "leg27 " + cls, "<i></i>" + txt, x, 770, 560), t, d4 - 0.1, { y: 10, in: 0.35 });
     leg("teal", F("n_match") + " match a BPS count", LX, wx("said.3", "match.", 0.1)); leg("wht", F("n_beside") + " · record beside, no verdict", LX + 620, wx("said.3", "record", -0.1));
     credit(d3 + 0.3, d4 - 0.1, F("page_bps") + " · exports by HS code");
     // ── said.4: the two matching figures for 2025 come forward, billions apart; then the two gates ──
@@ -3059,19 +3065,17 @@
     const t97 = wx("said.5", "9.7", -0.6), t34 = wx("said.5", "34.6", -0.6), t38 = end("said.5", 0.4);
     const gb = [["bar1", GBX[0], CHV, t97], ["bar2", GBX[1], CNV, t34]].map(([k, x, v, t]) => { const b = addU({ kind: "bars", x: 0, y: QT, z: 0, bars: [{ x, z: GBZ, w: GBW, d: GBW, h: v * GBH, style: "rkCoral", grow: 0 }] }, d5 - 0.2, cEnd + 0.4); tl.to(b.bars[0], { grow: 1, duration: 1.1, ease: "power2.out" }, t); return b; });
     lab3("<small>nickel and nickel articles</small><b>US$" + p1(CHV) + " billion</b>", GBX[0], QT + Math.max(1.95, CHV * GBH + 0.2), GBZ, t97 + 0.7, d7 - 0.2, "warm up plate nw", { w: 250, dy: -8 });
-    lab3("<small>the whole nickel chain</small><b>US$" + p1(CNV) + " billion</b>", GBX[1], QT + CNV * GBH + 0.2, GBZ, t34 + 0.7, d7 - 0.2, "warm up plate nw", { w: 250, dy: -8 });
+    lab3("<small>the whole nickel chain, with ore</small><b>US$" + p1(CNV) + " billion</b>", GBX[1], QT + CNV * GBH + 0.2, GBZ, t34 + 0.7, d7 - 0.2, "warm up plate nw", { w: 330, dx: -235, dy: -8 });
     tl.to(PQ, { third: 1, duration: 0.8 }, t34 + 0.8);
     lab3("<small>with all iron and steel</small><b>US$" + p1(C3V) + " billion</b>", GBX[2], QT + C3V * GBH + 0.2, GBZ, t34 + 1.1, d7 - 0.2, "up plate nw", { w: 240, dy: -8 });
-    // (the plaque stands on the quay, left of the gates; it goes as the three tags come)
+    // (the plaque stands on the quay, left of the gates; it goes as the two tags come)
     const tB3 = wx("said.5", "chain,", -0.1);
     plaque(["BPS, exports", "by HS code"], -15.35, -0.8, d5 + 1.5, tB3 - 0.2, 11.6, { rot: -10 });
-    // the clips turn (CUT 6): three matched tags, the first of three different counts by date, come out of the shed; each clip turns to
-    // what its count holds, in the record's own words; the one whose count is the narrow gate's own stands beside that gate
-    camU(tB3 - 0.3, 1.7, { tx: -13.9, ty: 1.6, tz: -1.8, dist: 17.2, az: -3, el: 8 }, "power2.inOut");
+    // the clips turn (CUT 6): said.4's two tags, the two figures for 2025 that match, hang one at each of the gates whose count they match; the
+    // clip turns; a short name under the gate. The third gate has no tag
+    camU(tB3 - 0.3, 1.7, { tx: -10.9, ty: 1.35, tz: -1.8, dist: 11.8, az: -5, el: 9 }, "power2.inOut");
     tl.to(PQ, { big: 1, duration: 1.2, ease: "none" }, tB3); tl.to(PQ, { turn: 1, duration: 0.9, ease: "power2.inOut" }, tB3 + 1.1);
-    const T27b = F("tags_27"), seenB = {}, B3 = []; T27b.forEach((t, k) => { if (t.match && !seenB[t.count] && B3.length < 3) { seenB[t.count] = 1; B3.push(k); } });
-    const GC3 = ["chapter 75", "the nickel chain with nickel ore", "the nickel chain with all iron and steel"], B3X = BIG3P(B3.map((k) => GC3.indexOf(T27b[k].count)));
-    B3.forEach((k, q) => lab3(CAP(F("matched_holds")[T27b[k].count]), B3X[q][0], QT + 0.95, B3X[q][2], tB3 + 1.5 + q * 0.12, d7 - 0.15, "hold3 plate", { w: 292, dy: 0 }));
+    ["matches: nickel<br>and nickel articles", "matches: the nickel<br>chain, with ore"].forEach((nm, g) => lab3(nm, GTX[g], QT + 0.02, GTZ + 1.75, tB3 + 1.4 + g * 0.15, d7 - 0.15, "hold3 plate nw", { w: 330, dy: 4 }));
     credit(d5, d7 + 0.2, F("page_bps") + " · exports by HS code, " + F("year"), { x: RX, anchor: "end" });
     // ── said.7, in short: the wire of 27, the gates behind ──
     inShort("said.7", cEnd + 0.2);
@@ -3118,7 +3122,7 @@
     const pickS = (b, bay) => { let best = b[0]; for (let q = b[0]; q < b[1]; q++) if (Math.abs(q % 10 - bay) < Math.abs(best % 10 - bay)) best = q; return best; };
     const nmB = (side, nm, b, bay, t, w, cls) => { const P = slotW(side, pickS(b, bay)), dy = (SHZ + 2.85 - P[2]) * 66; lab3(leader(-w / 2, dy, w / 2, 6) + "<span class=\"pl\">" + nm + "</span>", P[0], DECKY + CHT + 0.1, P[2], t, c3 - 0.3, cls + " nmx nw", { w, dx: -w / 2, dy }); };
     ["fuels", "palm oil", "steel"].forEach((nm, k) => nmB("L", nm, XB[k], [1, 5, 8][k], [tFu, tPa, tSt][k] + 0.3, 130, "warm plb"));
-    ["fuels", "machines", "electronics"].forEach((nm, k) => nmB("R", nm, MB[k], [8, 5, 1][k], tBu + 0.6 + k * 0.55, 150, "blue plb"));
+    ["fuels", "machines", "electronics"].forEach((nm, k) => nmB("R", nm, MB[k], [8, 5, 1][k], tBu + 0.6 + k * 0.55, 136, "blue plb"));
     lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, 0.1, SHZ + 4.1, tSt + 0.4, c3 - 0.3, "warm up plate nw", { w: 220, dy: 0 });
     lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, 0.1, SHZ + 4.1, tBu + 2.0, c3 - 0.3, "blue up plate nw", { w: 220, dy: 0 });
     tl.to(QS, { lane: 1, duration: 1.0 }, tCh - 0.4); tl.to(QS, { lane: 0, duration: 0.8 }, c3 + 0.2);
@@ -3128,6 +3132,7 @@
     // (the balance, the rack of hats back while the camera is above the decks; the lamps keep their light)
     tl.set(NK, { bal: 1, tilt: 0.24 * Math.log(F("r_2025")) / Math.log(4), oreL: 1, oreK: F("ore_mt_2025") / F("ore_mt_2023"), prodR: 1, yp: 0, rack: 1, hats: F("jobs_hats")[1], grey: 0 }, c2 + 2.4);
     const WB3 = { tx: 1.0, ty: 3.1, tz: -2.4, dist: 20.5, az: 2, el: 9, shiftX: 0, shiftY: 0 };
+    tl.to(QS.shipR, { x: 7, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.to(QS.shipL, { x: -5, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.set(QS, { clk: 0 }, c3 + 0.9);      // (both ships draw off along the quay: neither bridge stands before the balance or the rack)
     camU(c3 - 0.4, 2.2, WB3, "power2.inOut");
     camU(c3 + 1.9, c4 - c3 - 2.4, { az: -2, dist: 19 }, "sine.inOut");
     tl.to([QS.shipL, QS.shipR], { lights: 0.35, duration: 1.0 }, c3 + 0.2);                // (their lamps low: no flare beside the mast)
@@ -3140,8 +3145,8 @@
     lab3('profits: <span class="g">not tested</span>', ...LAMPP(4), c4 + 0.4, c5 - 0.2, "lampans plate nw", { w: 230, dx: -280, dy: -18 });
     camU(c4 - 0.2, 2.2, { tx: 0.8, ty: 2.75, tz: -2.2, dist: 17.2, az: -3, el: 6 }, "power2.inOut");
     camU(c4 + 2.2, c5 - c4 - 2.8, { az: 1, dist: 16.8 }, "sine.inOut");
-    const N4 = [["costs paid<br>inside<br>Indonesia", "Costs"], ["taxes<br>forgone", "taxes"], ["pollution", "pollution"], ["health", "health"]];
-    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.2 + k * 1.45, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw", { w: 150, dy: 46 }); });
+    const N4 = [["costs paid<br>inside Indonesia", "Costs"], ["taxes<br>forgone", "taxes"], ["pollution", "pollution"], ["health", "health"]];
+    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.2 + k * 1.45, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw", { w: w === "Costs" ? 220 : 130, dy: 46 }); });
     lab3("not counted here", 2.0, QT + 1.18, -2.4, wx("close.4", "counted.", -0.1), c5 - 0.2, "up plate nw", { w: 190, dy: -8 });
     // ── close.5: the hopeful fact: 39, then 84 of a hundred tanks, the light warming; the drums roll to the ship ──
     const WH = F("palm_tanks").IDN, tW = wx("close.5", "39", -0.2), tR = wx("close.5", "84", -0.4);
@@ -3163,21 +3168,20 @@
     camU(tUp, tS6 - tUp + 0.1, { tx: 4, ty: 1.0, tz: -4, dist: 46, az: 0, el: 86 }, "power2.in");
     veilLight(tS6, { k: 0.8, in: 0.3, out: 0.5 });
     tl.set(U, { on: 0 }, tS6);
-    tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0, shiftY: 0, fov: 32, sunLon: 116, sunLat: 6, clouds: 0.4, camLon: 114, camLat: 4, camDist: 2.2 }, tS6);
+    tl.set(SP, { on: 1, rot: 0, chase: 0, lookR: 0, shiftX: 0.29, shiftY: 0, fov: 32, sunLon: 116, sunLat: 6, clouds: 0.4, camLon: 114, camLat: 4, camDist: 2.2 }, tS6);
     Object.assign(GS, { year: F("year"), nX: 0, nM: 0 }); tl.set(GS, { dim: 0, drop: 0, stars: 1, earth: 1, rise: 0, nodes: 0, lift: 0, morph: 0, threads: 0, lanes: 0, buy: 0, deck: 0, nX: 0, nM: 0 }, tS6 + 0.02);
-    space(tS6 + 0.05, 1.6, { camLon: 121, camLat: 22, camDist: 2.5 }, "power2.out"); space(tS6 + 1.8, c7 - tS6 - 2.2, { camLon: 123, camDist: 2.45 }, "sine.inOut");
-    tl.set(SP, { shiftX: 0.16 }, tS6 + 0.01);
+    space(tS6 + 0.05, 1.6, { camLon: 116, camLat: 13, camDist: 3.3 }, "power2.out"); space(tS6 + 1.8, c7 - tS6 - 2.2, { camLon: 118, camDist: 3.25 }, "sine.inOut");
+    // (the Earth at the right, shiftX 0.29; the dark space at the left for the rest)
     // (the sold deck, one product group lit; one partner's lane; the nickel products month by month; a tag beside the last month's bar)
     tl.set(GS, { only: 1, thin: 0.22, hN: 0 }, tS6 + 0.02); tl.to(GS, { hDeck: 1, duration: 0.5 }, tS6 + 0.3); tl.to(GS, { hN: XC[0], duration: 0.6, ease: "none" }, wx("close.6", "product", -0.2));
     tl.to(GS, { lanes: 1, duration: 0.8 }, wx("close.6", "partner,", -0.2)); tl.to(GS, { buy: 1, duration: 0.8 }, wx("close.6", "partner,", 0.1));
     const tMo = wx("close.6", "nickel", -0.2), tCl = wx("close.6", "claim", -0.2), NM = F("nickel_months"), LM = NM[NM.length - 1];
-    tl.to(GS, { lanes: 0, buy: 0, duration: 0.5 }, tMo + 0.5);                     // (the lane goes before the bars stand where it ran)
     tl.to(GS, { hBars: 1, duration: 1.5, ease: "none" }, tMo); tl.to(GS, { hTag: 1, duration: 0.6, ease: "power2.in" }, tCl);
     const m6 = scene(tS6, c7 + 0.6, "cut"), t6 = (html, x, y, t, w) => on(box(m6, "pic-tag h6", html, x, y, w), t, c7 - 0.3, { y: 8, in: 0.35 });
     t6("<small>any product group</small>here fuels, " + p1(F("x_top1_pct")) + "% of exports", 94, 128, wx("close.6", "product", -0.1), 560);
-    globeLab("<b style=\"color:#F3E9D6\">any partner</b><em>here China</em>", D.laneEnds.china[0], D.laneEnds.china[1], wx("close.6", "partner,", 0), tMo + 0.9, { cls: "nodot", w: 220, dx: 24, dy: -30, alt: 60 });
-    t6("<small>the nickel products, month by month</small>" + ym(NM[0].m) + " to " + ym(LM.m) + ", US$", 94, 800, tMo + 0.2, 620);
-    t6("<small>a claim beside the record</small>" + ym(LM.m) + ": US$" + (LM.usd / 1e9).toFixed(2) + " billion", 1452, 590, tCl + 0.5, 380);
+    globeLab("<b style=\"color:#F3E9D6\">any partner</b><em>here China</em>", D.laneEnds.china[0], D.laneEnds.china[1], wx("close.6", "partner,", 0), c7 - 0.3, { cls: "nodot", w: 220, dx: 24, dy: -30, alt: 60 });
+    t6("<small>nickel products without ore, by month</small>" + ym(NM[0].m) + " to " + ym(LM.m) + ", US$", 94, 806, tMo + 0.2, 620);
+    t6("<small>beside the record</small>" + ym(LM.m) + ":<br>US$" + (LM.usd / 1e9).toFixed(2) + " billion", 640, 440, tCl + 0.5, 260);
     credit(tS6 + 0.6, c7 - 0.5, "Earth: NASA Blue Marble · " + F("page_bps") + " · customs records", { x: RX, anchor: "end" });
     // ── close.7: the end card ──
     tl.set(SP, { on: 0 }, c7 - 0.35); tl.set(GS, { deck: 0, lanes: 0, buy: 0, hDeck: 0, hBars: 0, hTag: 0 }, c7 - 0.3);
