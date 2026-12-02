@@ -602,6 +602,14 @@ The EU took 3.23 Mt of Indonesia's palm exports in 2025, about 10% of GAPKI's 32
 - A study of how refinery investment responded to the 2011 restructuring.
 - Trade press in 2011 reported Malaysian refiners' concern and planned capacity expansions in Indonesia (snippets only).
 
+### 4.x Malaysia's own change, January 2013 (added 2 December 2026, from the video's review panel)
+Saved: `cases/trade-complexity/data/research-2026-11-30/palm/ustr_nte_2014_malaysia.pdf` (US Trade Representative, 2014
+National Trade Estimate report, Malaysia chapter, pages 2 and 3;
+https://ustr.gov/sites/default/files/2014%20NTE%20Report%20on%20FTB%20Malaysia.pdf)
+- Quote [saved]: «Malaysia lowered its export tax rates on crude palm oil on January 1, 2013 from 23 percent to between 4.5 percent and 8.5 percent.»
+- Quote [saved]: «On January 1, 2013, the Malaysian government eliminated a duty-free quota for exports of crude palm oil.»
+- Note: it gives no reason and does not name Indonesia. 2013 and 2014 are two of TR-3a's three "after" years. On 2012 alone Indonesia's refined share was 57.8% (38.6% in 2008-2010) and Malaysia's 69.4% (78.0%), so TR-3a's direction does not rest on those years. This confirms section 8's unverified note on January 2013.
+
 ---
 
 ## 5. Finished goods (Q5)
