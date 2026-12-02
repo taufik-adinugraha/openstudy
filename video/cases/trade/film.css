@@ -1,7 +1,473 @@
-/* This video's own rules, added after the engine's (kit/engine/style.css). Use the theme's tokens (var(--accent), var(--ink),
-   ...) rather than fixed colours, so a change of theme carries through. */
-#fx .frame-r { fill: color-mix(in srgb, var(--panel-2) 85%, transparent); stroke: var(--hair); stroke-width: 2; }
-#fx .frame-r.lit { fill: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); stroke: var(--accent); }
-#fx .lens { fill: color-mix(in srgb, var(--accent) 8%, transparent); stroke: var(--accent); stroke-width: 4; filter: url(#f-glow); }
-#fx .wave { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-#fx .line-r { fill: color-mix(in srgb, var(--ink) 22%, transparent); }
+/* The GDP pilot's own rules: the GDP video's film.css (24 November 2026), copied as it is, then the pilot's few additions at the
+   end (price tags in gold, the made-up market's year counter, the small "In short" marker). */
+/* The GDP video's own rules, added after the kit's engine rules (kit/engine/style.css). Restyled on the kit, 20 November 2026,
+   as the night-lights, fire and forest videos: one moving world, not slides. No chapter strip, cards or number cards; words that
+   are not said stay quiet (a small kicker over a line, no box); numbers as counts on the picture; the questions and plain answers
+   set big as they are said. Colours: the official figure teal; chain-linked gold; the base-year way and "cannot tell" grey;
+   "parts company" amber (never red); households violet; the good news green; saturated colours on small things only.
+   The old engine's rules are in before-2026-11-20/film.css. */
+:root { --teal: #35C6E0; --gold: #E8C56A; --grey: #8A99AD; --amber: #FFB547; --violet: #C9A2FF; --green: #5BF0B0; --steel: #B9C6D3; }
+#chapter, #progress { display: none !important; }
+
+/* ── the opening: a frosted-glass search bar, the first question typed into it, the others dropping in as suggestions ── */
+.sask { --acc: #5fd4e8; --k: 1; visibility: hidden; opacity: 0; color: #eef3f8; font-family: var(--sans); }
+.sask-lab { display: flex; align-items: center; gap: max(12px, calc(18px * var(--k))); height: max(20px, calc(27px * var(--k))); white-space: nowrap;
+  font-size: max(20px, calc(21px * var(--k))); line-height: 1; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #8fc7d6; margin-bottom: max(16px, calc(36px * var(--k))); }
+.sask-lab i { display: block; width: max(26px, calc(42px * var(--k))); height: max(1px, calc(1.5px * var(--k))); background: var(--acc); }
+.sask-bar { position: relative; display: flex; align-items: center; height: calc(114px * var(--k)); padding: 0 calc(45px * var(--k)) 0 calc(108px * var(--k));
+  border-radius: calc(57px * var(--k)); border: calc(1.5px * var(--k)) solid rgba(255,255,255,0.24);
+  background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
+  -webkit-backdrop-filter: blur(calc(21px * var(--k))); backdrop-filter: blur(calc(21px * var(--k)));
+  box-shadow: 0 calc(21px * var(--k)) calc(66px * var(--k)) rgba(0,0,0,0.4), 0 0 0 calc(6px * var(--k)) rgba(95,212,232,0.10); }
+.sask-bar > svg { position: absolute; left: calc(45px * var(--k)); top: 50%; width: calc(39px * var(--k)); height: calc(39px * var(--k)); margin-top: calc(-19.5px * var(--k)); }
+.sask-q { font-size: max(21px, calc(42px * var(--k))); line-height: calc(51px * var(--k)); font-weight: 500; white-space: pre; overflow: hidden; }
+.sask-caret { display: inline-block; vertical-align: top; width: max(2px, calc(3px * var(--k))); height: calc(51px * var(--k)); margin-left: calc(2px * var(--k)); background: var(--acc); }
+.sask-panel { position: relative; margin-top: calc(21px * var(--k)); overflow: hidden; border-radius: calc(36px * var(--k)); border: calc(1.5px * var(--k)) solid rgba(255,255,255,0.12);
+  background: rgba(8,16,30,0.78); box-shadow: 0 calc(30px * var(--k)) calc(90px * var(--k)) rgba(0,0,0,0.45); visibility: hidden; opacity: 0; }
+.sask-hl { position: absolute; left: calc(15px * var(--k)); right: calc(15px * var(--k)); top: calc(15px * var(--k)); height: calc(102px * var(--k));
+  border-radius: calc(24px * var(--k)); background: rgba(95,212,232,0.13); visibility: hidden; opacity: 0; }
+.sask-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: calc(27px * var(--k)); height: calc(102px * var(--k)); padding: 0 calc(45px * var(--k));
+  font-size: max(20px, calc(34.5px * var(--k))); color: #e3eaf2; white-space: nowrap; visibility: hidden; opacity: 0; }
+.sask-row svg { flex: none; width: calc(30px * var(--k)); height: calc(30px * var(--k)); }
+.sask-row span { overflow: hidden; text-overflow: ellipsis; }
+.sask.recap .sask-panel, .sask.recap .sask-row { visibility: inherit; opacity: 1; }
+
+/* ── words over pictures: a small kicker over a line, no boxes ── */
+.pic-tag { font-size: 25px; line-height: 1.26; color: #D5DFE9; font-weight: 500; text-shadow: 0 0 3px rgba(2, 6, 12, 0.95), 0 2px 18px rgba(4, 8, 14, 0.95), 0 0 30px rgba(2, 6, 12, 0.7); text-wrap: balance; }
+.pic-tag small { display: block; margin-bottom: 5px; font-size: 20px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.pic-tag.amber small { color: #FFC46A; } .pic-tag.green small { color: var(--green); } .pic-tag.gold small { color: var(--gold); } .pic-tag.violet small { color: var(--violet); }
+.pic-tag.soft small { color: #A9BCCF; } .pic-tag.teal small { color: #7FE9FF; }
+.pic-tag em { display: block; margin-top: 4px; font-style: normal; font-size: 21px; font-weight: 500; color: #B4C3D2; }
+.pic-tag b { color: var(--ink); font-weight: 700; }
+.datestamp { font-family: var(--sans); font-size: 30px; font-weight: 700; color: #FFE6CC; letter-spacing: 0.02em; text-shadow: 0 2px 12px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.9); font-variant-numeric: tabular-nums; }
+.datestamp small { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #A9BCCF; margin-bottom: 4px; }
+.fnote { font-family: var(--sans); font-size: 22px; font-weight: 500; line-height: 1.38; color: #C9D6E3; text-shadow: 0 0 3px rgba(2, 6, 12, 0.95), 0 2px 12px rgba(0,0,0,0.9); text-wrap: pretty; }
+.fnote em { font-style: normal; color: #FFD9B0; }
+
+/* ── numbers as counts, not cards: a small kicker, the number, what it counts ── */
+.cnt { color: var(--ink); text-shadow: 0 2px 18px rgba(0,0,0,0.85), 0 0 3px rgba(0,0,0,0.8); width: fit-content !important; }
+.cnt .cnt-k { font-family: var(--sans); font-size: 20px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #B4C3D2; margin-bottom: 4px; }
+.cnt .cnt-n { font-family: var(--sans); font-size: 84px; font-weight: 700; line-height: 1.02; color: #7FE9FF; font-variant-numeric: tabular-nums; }
+.cnt .cnt-n small { font-size: 40px; font-weight: 600; margin-left: 10px; color: #C9D6E3; }
+.cnt .cnt-c { font-family: var(--sans); font-size: 24px; line-height: 1.3; color: #C9D6E3; max-width: 560px; }
+.cnt.mid .cnt-n { font-size: 64px; }
+.cnt.gold .cnt-n { color: var(--gold); } .cnt.amber .cnt-n { color: #FFC46A; } .cnt.good .cnt-n { color: var(--green); } .cnt.violet .cnt-n { color: var(--violet); }
+.cnt.steel .cnt-n { color: #C8D3E0; } .cnt.grey .cnt-n { color: #B4C3D2; }
+
+/* ── kinetic type: part of a line set big as it is said; a question, then its answer ── */
+.kin.quote { line-height: 1.12; text-wrap: pretty; text-shadow: 0 0 3px rgba(2,6,12,0.95), 0 2px 18px rgba(3,6,10,0.85), 0 0 30px rgba(2,6,12,0.6); }
+.kin span.em { color: #FFC46A; }
+.kin.quote.ans { color: #FFC46A; } .kin.quote.ans.good { color: var(--green); } .kin.quote.ans.cy { color: #7FE9FF; }
+.kin.tease-k { color: var(--ink); font-weight: 600; line-height: 1.2; text-shadow: 0 0 3px rgba(2, 6, 12, 0.95), 0 0 12px rgba(2, 6, 12, 0.85), 0 0 26px rgba(2, 6, 12, 0.7); }
+
+/* ── labels on 3D points ── */
+.lab3d { color: var(--ink); text-shadow: 0 0 4px rgba(2, 6, 12, 0.95), 0 0 12px rgba(2, 6, 12, 0.9), 0 0 22px rgba(2, 6, 12, 0.6); }
+.lab3d.node-c { font-size: 30px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lab3d.node-c small { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #A9BCCF; }
+.lab3d.place { font-size: 27px; font-weight: 600; color: var(--ink); line-height: 1.22; }
+.lab3d.place small { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #FFE2B0; }
+.lab3d.place em { display: block; font-style: normal; font-size: 21px; font-weight: 500; color: #C9D6E3; }
+.lab3d.place b { color: #7FE9FF; font-weight: 700; font-size: 34px; font-variant-numeric: tabular-nums; }
+.lab3d.place::before { content: ""; position: absolute; left: -22px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: #FFD27A; box-shadow: 0 0 12px 3px rgba(255, 190, 90, 0.7); }
+.lab3d.place.left { text-align: right; } .lab3d.place.left::before { left: auto; right: -22px; }
+.lab3d.place.nodot::before { display: none; }
+.lab3d.place.mid { text-align: center; }
+.lab3d.place.violet b { color: var(--violet); } .lab3d.place.violet small { color: #E6D4FF; } .lab3d.place.violet::before { background: var(--violet); box-shadow: 0 0 12px 3px rgba(201, 162, 255, 0.6); }
+.lab3d.place.amber b { color: #FFC46A; } .lab3d.place.amber::before { background: var(--amber); }
+.lab3d.place.grey b { color: #C8D3E0; } .lab3d.place.grey::before { background: #A9BCCF; box-shadow: 0 0 10px 2px rgba(169, 188, 207, 0.5); }
+.lab3d.place.teal b { color: #7FE9FF; } .lab3d.place.teal::before { background: var(--teal); box-shadow: 0 0 12px 3px rgba(53, 198, 224, 0.6); }
+.lab3d.place.green b { color: var(--green); } .lab3d.place.green::before { background: var(--green); }
+.lab3d.place.gold b { color: var(--gold); } .lab3d.place.gold::before { background: var(--gold); }
+.lab3d.ptag { width: 60px !important; }
+.ptag-svg { width: 52px; height: 70px; display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5)); }
+
+/* ── bars as solid blocks lit from the upper left (the electric-car video's style), and squares that count ── */
+#fx .block.lz-bar { filter: none; }
+#fx .lz-core { display: none; }
+#fx .b-floor { fill: #000; opacity: 0.42; }
+#fx .b-edge { fill: #FFF; opacity: 0.4; }
+#fx .u-base { fill: rgba(16, 26, 40, 0.55); stroke: rgba(210, 222, 236, 0.62); stroke-width: 1.6; }
+#fx .u-lit { stroke: none; }
+
+/* ── charts over the pictures: thin grid lines, glowing lines, bands ── */
+#fx .grid-ln { stroke: rgba(160, 180, 201, 0.2); stroke-width: 1.5; } #fx .grid-ln.zero { stroke: rgba(200, 214, 230, 0.45); }
+#fx .fl-line { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#fx .fl-line.teal { stroke: var(--teal); filter: url(#f-glow); } #fx .fl-line.gold { stroke: var(--gold); filter: url(#f-glow); }
+#fx .fl-line.amber { stroke: var(--amber); filter: url(#f-glow); } #fx .fl-line.violet { stroke: var(--violet); filter: url(#f-glow); }
+#fx .fl-line.steel { stroke: #C8D3E0; stroke-width: 4; } #fx .fl-line.grey { stroke: #9FB0C4; stroke-width: 4; }
+#fx .fl-line.thin { stroke-width: 2.6; opacity: 0.85; }
+#fx .fl-line.dash-gold { stroke-dasharray: 2 0; }
+#fx .fl-dot { stroke: #0A1018; stroke-width: 3; } #fx .fl-dot.teal { fill: var(--teal); } #fx .fl-dot.gold { fill: var(--gold); } #fx .fl-dot.amber { fill: var(--amber); }
+#fx .fl-dot.grey { fill: #9FB0C4; } #fx .fl-dot.violet { fill: var(--violet); } #fx .fl-dot.hollow { fill: #0A1018; stroke: #E4EBF2; }
+#fx text.fl-q { font-family: var(--serif); font-size: 130px; fill: var(--ink); paint-order: stroke; stroke: rgba(4, 8, 14, 0.7); stroke-width: 6px; }
+#fx .band-teal { fill: rgba(53, 198, 224, 0.16); stroke: rgba(53, 198, 224, 0.55); stroke-width: 1.5; }
+#fx .corridor { fill: rgba(53, 198, 224, 0.13); stroke: rgba(127, 233, 255, 0.55); stroke-width: 1.5; stroke-dasharray: 7 6; }
+#fx .range-band { fill: rgba(185, 198, 211, 0.16); stroke: none; }
+#fx .rail { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 10 7; opacity: 0.95; }
+#fx .ruler { fill: none; stroke: var(--gold); stroke-width: 3; }
+#fx .gap-ln { fill: var(--gold); filter: url(#f-glow); }
+#fx .arc-ln { fill: none; stroke: rgba(127, 233, 255, 0.85); stroke-width: 2.4; stroke-dasharray: 5 4; }
+#fx .drift-arrow { fill: none; stroke: #9FB0C4; stroke-width: 3; marker-end: none; }
+#fx .tile { fill: rgba(53, 198, 224, 0.22); stroke: rgba(127, 233, 255, 0.55); stroke-width: 1.2; }
+#fx .tile-lit { fill: rgba(255, 196, 106, 0.18); stroke: #FFC46A; stroke-width: 3; filter: url(#f-glow); }
+#fx text.tile-t { font-size: 21px; font-weight: 600; fill: var(--ink); }
+#fx text.tile-v { font-size: 26px; font-weight: 700; fill: #9FE9FF; font-variant-numeric: tabular-nums; }
+#fx .stamp-r { fill: rgba(232, 197, 106, 0.08); stroke: var(--gold); stroke-width: 4; }
+#fx text.stamp-t { font-size: 44px; font-weight: 700; fill: var(--gold); letter-spacing: 0.04em; }
+#fx text.grade-c { font-family: var(--serif); font-size: 230px; fill: #E4EBF2; paint-order: stroke; stroke: rgba(4, 8, 14, 0.75); stroke-width: 6px; }
+#fx .sliver { fill: #FFC46A; filter: url(#f-glow); }
+#fx .range-track { fill: rgba(228, 235, 242, 0.1); stroke: rgba(200, 214, 230, 0.45); stroke-width: 1.5; }
+#fx .range-ok { fill: rgba(53, 198, 224, 0.32); }
+#fx .range-mk { stroke: var(--gold); stroke-width: 4; }
+#fx text.ptag-rp, .ptag-svg text.ptag-rp { font-size: 15px; font-weight: 700; fill: #6A5420; }
+#fx text.lab, #fx text.tick-s, #fx text.title, #fx text.tile-t, #fx text.tile-v { paint-order: stroke; stroke: rgba(4, 8, 14, 0.75); stroke-width: 5px; stroke-linejoin: round; }
+#fx text.lab { font-size: 26px; font-weight: 600; fill: var(--ink); } #fx text.lab.small { font-size: 22px; font-weight: 600; }
+#fx text.tick-s { font-size: 21px; fill: #9FB0C4; font-weight: 500; } #fx text.tick-s.big { font-size: 23px; fill: #C9D6E3; font-weight: 600; }
+#fx text.big-c { font-size: 60px; font-weight: 700; fill: var(--ink); }
+#fx text.c-teal { fill: #7FE9FF; } #fx text.c-gold { fill: var(--gold); } #fx text.c-amber { fill: #FFC46A; } #fx text.c-violet { fill: var(--violet); }
+#fx text.c-green { fill: var(--green); } #fx text.c-grey { fill: #B4C3D2; }
+/* a soft dark fall-off behind words and charts laid over a picture (never a box with an edge) */
+#fx .wash { fill: url(#g-wash); }
+
+/* ── quiet lines, one after another (the close's findings and limits), no boxes ── */
+.find-row { font-size: 31px; font-weight: 500; color: var(--ink); line-height: 1.25; text-shadow: 0 0 3px rgba(0,0,0,0.95), 0 2px 14px rgba(0,0,0,0.9); }
+.find-row i { display: inline-block; width: 42px; height: 42px; line-height: 42px; margin-right: 18px; text-align: center; border-radius: 21px; font-style: normal; font-size: 22px; font-weight: 700; background: rgba(127, 233, 255, 0.16); color: #9FE9FF; }
+.find-row.amber i { background: rgba(255, 196, 106, 0.16); color: #FFC46A; } .find-row.grey i { background: rgba(185, 198, 211, 0.16); color: #C8D3E0; }
+.find-row.gold i { background: rgba(232, 197, 106, 0.16); color: var(--gold); } .find-row.green i { background: rgba(91, 240, 176, 0.16); color: var(--green); }
+
+/* the end card's credits, readable; credit lines over pictures; subtitles over clouds and the Earth's limb */
+#end .credits { color: #A3B2C4; }
+#fx text.credit-svg { fill: #A3B2C4; font-size: 17px; paint-order: stroke; stroke: rgba(4, 8, 14, 0.8); stroke-width: 4px; stroke-linejoin: round; }
+.sub { text-shadow: 0 0 3px rgba(2, 5, 10, 0.98), 0 0 10px rgba(2, 5, 10, 0.95), 0 2px 22px rgba(2, 5, 10, 0.9); }
+.asof-end.made { color: #C9D6E3; }
+
+/* ── the later chapters: the records' timeline, the trade bands, the index's meter, the Gini dial ── */
+#fx text.c-blue { fill: #9FC4FF; }
+#fx .yr-ok { fill: rgba(53, 198, 224, 0.42); stroke: #7FE9FF; stroke-width: 1.5; }
+#fx .yr-no { fill: rgba(255, 181, 71, 0.08); stroke: rgba(255, 196, 106, 0.8); stroke-width: 1.5; stroke-dasharray: 6 5; }
+#fx .band-amber { fill: rgba(255, 181, 71, 0.14); stroke: rgba(255, 196, 106, 0.6); stroke-width: 1.5; }
+#fx .meter-grey { fill: #9FB0C4; }
+#fx .need-mk { stroke: #E4EBF2; stroke-width: 3; stroke-dasharray: 5 4; }
+#fx .dial-track { fill: none; stroke: rgba(201, 162, 255, 0.35); stroke-width: 26; stroke-linecap: round; }
+#fx .dial-needle { fill: #E6D4FF; stroke: var(--violet); stroke-width: 2; filter: url(#f-glow); }
+#fx .dial-hub { fill: #E6D4FF; stroke: #0A1018; stroke-width: 3; }
+#fx .fl-line.hot { stroke-width: 8; }
+.lab3d.place.small-pl { font-size: 22px; } .lab3d.place.small-pl b { font-size: 26px; } .lab3d.place.small-pl small { font-size: 20px; }
+.lab3d.place.rec { font-size: 24px; } .lab3d.place.rec b { font-size: 28px; white-space: nowrap; }
+
+/* second round (20 November 2026): credits on their own soft band, 20 px; a soft band under the subtitles; weak tests paler */
+#fx text.credit-svg { font-size: 20px; }
+#fx .credit-band { fill: rgba(3, 7, 13, 0.62); filter: url(#f-soft); }
+.subscrim { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; pointer-events: none; z-index: 0;
+  background: linear-gradient(to bottom, rgba(2, 5, 10, 0), rgba(2, 5, 10, 0.5) 55%, rgba(2, 5, 10, 0.68)); visibility: hidden; opacity: 0; }
+.lab3d.place.weak b { color: #A6E4EE; } .lab3d.place.weak::before { background: #8FD8E6; }
+.lab3d.place.rec.mid b { white-space: normal; font-size: 24px; }
+
+/* second round, the new pieces: the causes' growth marks, the letter's arc, the trade bands, the dimmed tiles, a dashed mean,
+   the rings on revised growth rates, the finder's key */
+#fx .growth-mk { fill: #F4F8FC; filter: url(#f-glow); }
+#fx .tile.dim-t { fill: rgba(53, 198, 224, 0.1); stroke: rgba(127, 233, 255, 0.3); }
+#fx .fl-dash { fill: none; stroke-width: 3; stroke-dasharray: 9 7; } #fx .fl-dash.amber { stroke: #FFC46A; } #fx .fl-dash.teal-d { stroke: #7FE9FF; opacity: 0.8; }
+#fx .band-grey { fill: rgba(185, 198, 211, 0.16); stroke: rgba(200, 214, 230, 0.55); stroke-width: 1.5; }
+#fx .rev-ring { fill: none; stroke: var(--gold); stroke-width: 3; }
+#fx .key-sw { stroke: rgba(4, 8, 14, 0.6); stroke-width: 1.5; }
+.arc-lab { pointer-events: none; }
+.arc-lab svg.un-arc { display: block; overflow: visible; }
+.arc-lab svg.un-arc path { fill: none; stroke: #FFC46A; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 181, 71, 0.75)); }
+/* the close's findings: one short line each, set larger than a tag, its one detail below */
+.pic-tag.find { font-size: 40px; font-weight: 600; line-height: 1.15; }
+.pic-tag.find em { font-size: 23px; margin-top: 8px; }
+
+/* 21 November 2026: the eight checks' labels stand on their columns: the label's bottom is its anchor (dy above the
+   column's top), so a two- or three-line label grows upward instead of lying over its column */
+.lab3d.place.rec { display: flex; flex-direction: column; justify-content: flex-end; height: 0; overflow: visible; }
+
+/* 24 November 2026: what is not about a place moves off the map into the studio (the owner: "is the map relevant?"). Labels on
+   studio points, a year counter, the zero plate under block columns */
+.lab3d.s3 { font-size: 22px; font-weight: 600; line-height: 1.2; text-align: center; color: #C9D6E3; font-variant-numeric: tabular-nums; }
+.lab3d.s3 small { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #A9BCCF; }
+.lab3d.s3 b { display: block; font-size: 30px; font-weight: 700; color: var(--ink); }
+.lab3d.s3.teal b, .lab3d.s3.teal small { color: #7FE9FF; } .lab3d.s3.gold b, .lab3d.s3.gold small { color: var(--gold); }
+.lab3d.s3.amber b, .lab3d.s3.amber small { color: #FFC46A; } .lab3d.s3.violet b, .lab3d.s3.violet small { color: var(--violet); }
+.lab3d.s3.grey b { color: #C8D3E0; } .lab3d.s3.green b, .lab3d.s3.green small { color: var(--green); } .lab3d.s3.blue b, .lab3d.s3.blue small { color: #9FC4FF; }
+.lab3d.s3.left { text-align: left; } .lab3d.s3.right { text-align: right; }
+.lab3d.s3.nm { font-size: 21px; color: #B4C3D2; } .lab3d.s3.nm b { font-size: 24px; }
+.lab3d.s3.yr { font-size: 20px; font-weight: 600; color: #9FB0C4; }
+.datestamp.yr-big .tk { font-size: 60px; line-height: 1.05; color: #E4EBF2; }
+#fx .p2-top { fill: rgba(200, 214, 230, 0.14); stroke: rgba(200, 214, 230, 0.4); stroke-width: 1; }
+#fx .p2-edge { fill: rgba(228, 235, 242, 0.7); }
+.lab3d.q3 { font-family: var(--serif); font-size: 130px; line-height: 1; text-align: center; color: var(--ink); }
+.lab3d.s3.big b { font-size: 60px; line-height: 1; }
+
+/* ── the pilot (24 November 2026): story first, animation-led ── */
+.ptag-svg { filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.55)); overflow: visible; }
+.ptag-svg text.ptag-rp.g { fill: #3A2A08; }
+.datestamp.toy { font-size: 30px; }
+.datestamp.toy small { color: #FFC46A; }
+.datestamp.toy .tk { font-size: 34px; line-height: 1.1; color: #E4EBF2; }
+.pic-tag.short small { font-size: 22px; color: #FFC46A; letter-spacing: 0.16em; }
+.lab3d.s3.nm.amber { color: #FFC46A; }
+.lab3d.s3.amber { color: #FFC46A; }
+.lab3d.s3.big2 { font-size: 27px; font-weight: 600; line-height: 1.18; }
+.lab3d.s3.big2.amber, .lab3d.s3.amber { color: #FFC46A; }
+.lab3d.s3.yr.big2 { font-size: 25px; color: #C9D6E3; }
+.datestamp.toy .tk.say { font-size: 27px; font-weight: 600; line-height: 1.2; color: #FFC46A; margin-top: -40px; }
+
+/* ── the GDP remake (26 November 2026): the pilot's rules above, as the owner saw them; then the forest remake's helpers' rules
+   (the as-of line, the chapter kicker, the promise's ticks, the soft light between views, the year plaque, labels that grow
+   upward from their point); then this video's own ── */
+:root { --cyan: #7FE9FF; }
+.madeline { font-family: var(--sans); font-size: 22px; font-weight: 600; color: #DCE6EF; line-height: 1.3; text-shadow: 0 0 3px rgba(2,6,12,0.95), 0 2px 12px rgba(2,6,12,0.9); visibility: hidden; opacity: 0; }
+.pic-tag.chapk small { font-size: 21px; color: #A9BCCF; letter-spacing: 0.16em; }
+.sask-tk { position: absolute; right: calc(36px * var(--k)); top: 50%; width: calc(40px * var(--k)); height: calc(40px * var(--k)); margin-top: calc(-20px * var(--k)); visibility: hidden; opacity: 0; }
+.sask-tk svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(91, 240, 176, 0.6)); }
+.worldveil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; visibility: hidden; opacity: 0;
+  background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(210, 236, 255, 0.30), rgba(120, 170, 210, 0.12) 55%, rgba(6, 12, 20, 0) 100%); }
+/* a year plaque on a studio point (its kicker small above) */
+.lab3d.s3.plotyr b { font-size: 40px; line-height: 1; color: #E4EBF2; letter-spacing: 0.01em; }
+.lab3d.s3.plotyr small { font-size: 20px; }
+/* a label that grows upward from its point, so it always stands clear above what it labels (the pilot's fault: labels on bar tops) */
+.lab3d.s3.up { display: flex; flex-direction: column; justify-content: flex-end; height: 0; overflow: visible; }
+.lab3d.s3.big2 small { font-size: 20px; } .lab3d.s3.big2.amber small { color: #FFC46A; }
+/* names under things (the seven economies, the industries, the tables): quiet, one size */
+.lab3d.s3.nm.hl { color: #E4EBF2; font-weight: 700; }
+.lab3d.s3.nmx { font-size: 22px; font-weight: 600; color: #C9D6E3; line-height: 1.2; }
+.lab3d.s3.nmx b { display: inline; font-size: 22px; color: #E4EBF2; }
+.lab3d.s3.nmx small { font-size: 20px; letter-spacing: 0.06em; text-transform: none; font-weight: 600; color: #A9BCCF; }
+.lab3d.s3.nmx.teal { color: #7FE9FF; } .lab3d.s3.nmx.amber { color: #FFC46A; }
+.lab3d.s3.teal { color: #7FE9FF; } .lab3d.s3.gold { color: var(--gold); }
+.lab3d.s3.tight { line-height: 1.15; } .lab3d.s3.tight small { margin-top: 2px; letter-spacing: 0.04em; text-transform: none; }
+.lab3d.s3.up small { font-size: 20px; }
+/* the price tags of this video: a year stamped on a gold tag; a dashed tag still to come */
+.ptag-svg text.ptag-rp.yr { font-size: 12.5px; letter-spacing: -0.02em; }
+.ptag-svg text.ptag-rp.d { fill: #E8C56A; }
+/* own.2: the park's light on the Earth at night, a soft glow that grows */
+.lab3d.glow { width: 10px !important; height: 10px; }
+.parkglow { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; transform-origin: 70px 70px;
+  background: radial-gradient(closest-side, rgba(255, 244, 214, 1), rgba(255, 200, 110, 0.75) 35%, rgba(255, 170, 70, 0.25) 70%, rgba(255, 160, 60, 0) 100%); }
+.datestamp.yr-big.mid .tk { font-size: 40px; }
+/* a dark plate under a tag or stamp that has to stand over the village (busy roofs behind) */
+.pic-tag.plate, .datestamp.plate { background: rgba(7, 11, 18, 0.78); padding: 12px 18px 14px; border-radius: 10px; box-sizing: border-box; }
+.lab3d.plate { background: rgba(7, 11, 18, 0.8); padding: 6px 10px 8px; border-radius: 8px; }
+
+/* ── stage C, the panel's fixes (26 November 2026); the plates and the brand mark's halo as the forest video's ── */
+/* a dark plate under a label that stands over a busy or bright picture (lab3/place/colLab/globeLab with class "plate") */
+.lab3d .pl { display: inline-block; align-self: center; background: rgba(5, 10, 18, 0.84); border-radius: 10px; padding: 5px 12px 6px;
+  box-shadow: 0 0 0 1px rgba(220, 230, 240, 0.10), 0 4px 14px rgba(0, 0, 0, 0.45); text-shadow: none; }
+.lab3d.left .pl { align-self: flex-start; } .lab3d.right .pl { align-self: flex-end; }
+.lab3d.s3.left .pl { text-align: left; } .lab3d.s3.right .pl { text-align: right; }
+/* the brand mark over the tower and lit roofs: a soft dark halo behind it */
+#chrome .bug { filter: drop-shadow(0 0 4px rgba(2, 6, 12, 0.9)) drop-shadow(0 1px 12px rgba(2, 6, 12, 0.75)); }
+#chrome .bug::before { content: ""; position: absolute; left: -26px; right: -22px; top: -14px; bottom: -14px; z-index: -1; border-radius: 40px;
+  background: radial-gradient(closest-side, rgba(2, 6, 12, 0.62), rgba(2, 6, 12, 0)); }
+/* a key on a dark plate (the pairs' colours, the ring's verdicts): one row a swatch and its words */
+.pic-tag.key { background: rgba(5, 10, 18, 0.82); border-radius: 12px; padding: 10px 16px 12px; margin-left: -16px; margin-top: -10px;
+  box-shadow: 0 0 0 1px rgba(220, 230, 240, 0.08); text-wrap: initial; }
+.pic-tag.key .krow { display: block; font-size: 23px; line-height: 1.38; color: #DCE6EF; white-space: nowrap; }
+.pic-tag.key .krow b { color: #FFFFFF; font-weight: 700; }
+.pic-tag.key .sw { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 11px; vertical-align: -1px; }
+.sw.teal { background: #35C6E0; box-shadow: 0 0 8px rgba(53, 198, 224, 0.7); } .sw.amber { background: #FFB547; box-shadow: 0 0 8px rgba(255, 181, 71, 0.6); }
+.sw.grey { background: #7C8796; } .sw.dimteal { background: rgba(53, 198, 224, 0.45); border: 1px solid #35C6E0; box-sizing: border-box; }
+.sw.glass { background: rgba(127, 233, 255, 0.18); border: 1.5px dashed #9FE9FF; box-sizing: border-box; }
+.sw.white { background: #D5DCE6; } .sw.line { height: 3px; vertical-align: 5px; background: #E4EBF2; box-shadow: 0 0 6px rgba(228, 235, 242, 0.8); }
+/* the In-short and answer tags: the question small, the answer lit */
+.pic-tag.short em { display: block; font-style: normal; font-size: 22px; font-weight: 500; color: #B4C3D2; margin-top: 10px; }
+.pic-tag.short b { display: block; font-size: 28px; font-weight: 700; color: #FFC46A; margin-top: 2px; }
+.pic-tag.ans { background: rgba(5, 10, 18, 0.78); border-radius: 12px; padding: 10px 16px 12px; margin-left: -16px; margin-top: -10px; }
+.pic-tag.ans em { display: block; font-style: normal; font-size: 22px; font-weight: 500; color: #B4C3D2; }
+.pic-tag.ans b { display: block; font-size: 29px; font-weight: 700; color: #FFC46A; margin-top: 4px; line-height: 1.2; }
+/* the end card: credits at a readable size, BPS's notice on its own line at full strength */
+#end .credits { font-size: 22px; line-height: 1.36; color: #B4C3D2; }
+#end .credits .bpsn { display: block; color: #EEF3F8; font-weight: 600; margin-bottom: 8px; }
+/* labels and plates brought up to a readable size where a reviewer could not read them */
+.lab3d.s3.plate { font-size: 24px; } .lab3d.s3.plate small { font-size: 20px; }
+.lab3d.s3.nmx.plate b { font-size: 24px; }
+.datestamp .note { font-size: 21px; font-weight: 500; letter-spacing: 0; color: #B4C3D2; margin-top: 6px; text-transform: none; }
+.sask-tk svg { filter: drop-shadow(0 0 5px rgba(127, 233, 255, 0.55)); }
+.datestamp .tk2 { font-size: 27px; font-weight: 600; color: #DCE6EF; margin-top: 4px; letter-spacing: 0; }
+.lab3d.s3 em { display: block; font-style: normal; font-size: 20px; font-weight: 500; color: #A9BCCF; margin-top: 4px; line-height: 1.25; }
+
+/* ── stage C2 (26 November 2026): fixes after the main session's look at every still ── */
+/* a label whose lines must not wrap: its breaks are written in, its width set to hold its longest line (a plated label keeps
+   44 px of its width for padding: the plate's own 20 and the inner plate's 24) */
+.lab3d.nw, .lab3d.nw .pl { white-space: nowrap; }
+/* a place label standing to the right of its point, its lines flush left */
+.lab3d.place.tl { text-align: left; }
+
+/* ══ the transport video (30 November 2026): GDP's rules above, as they are; this video's own below ══ */
+/* the thirteen names on the map: quiet, centred on the point where each unit's people live; Jakarta's five smaller */
+.lab3d.place.unit { font-size: 23px; font-weight: 600; text-align: center; color: #E4EBF2; }
+.lab3d.place.unit.jkt { font-size: 20px; color: #CFDCE8; }
+.lab3d.place.unit.dim { opacity: 0.55; }
+.lab3d.place.unit.bdtb { font-size: 26px; color: #E4EBF2; } .lab3d.place.unit.bdtb b { font-size: 30px; color: #FFC46A; }
+.lab3d.place.mid b { font-size: 27px; color: #FFC46A; }
+.lab3d.place.grey { color: #B4C3D2; }
+/* a big number in a tag (4.4 million) */
+.pic-tag.big b { display: block; font-size: 58px; line-height: 1.02; color: #7FE9FF; }
+.pic-tag b { color: #E4EBF2; }
+/* the clock of the morning: its face, hands, ring, time */
+#fx .clk-track { fill: none; stroke: rgba(200, 214, 230, 0.16); stroke-width: 10; }
+#fx .clk-ring { fill: none; stroke: #FFC46A; stroke-width: 10; stroke-linecap: round; filter: url(#f-glow); }
+#fx .clk-face { fill: rgba(6, 11, 18, 0.78); stroke: rgba(228, 235, 242, 0.55); stroke-width: 2.5; }
+#fx .clk-tick { stroke: rgba(228, 235, 242, 0.6); stroke-width: 3; stroke-linecap: round; }
+#fx .clk-h { stroke: #E4EBF2; stroke-width: 6; stroke-linecap: round; } #fx .clk-m { stroke: #FFC46A; stroke-width: 4; stroke-linecap: round; }
+#fx .clk-hub { fill: #E4EBF2; }
+#fx text.clk-t { font-size: 34px; font-weight: 700; fill: #E4EBF2; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgba(4, 8, 14, 0.8); stroke-width: 5px; }
+#fx text.clk-l { font-size: 24px; font-weight: 600; fill: #FFC46A; paint-order: stroke; stroke: rgba(4, 8, 14, 0.85); stroke-width: 5px; }
+/* the five lamps under the search box (the promise): dark, named */
+.lamprow { display: flex; gap: 34px; align-items: center; font-family: var(--sans); font-size: 23px; font-weight: 600; color: #B4C3D2; visibility: hidden; opacity: 0;
+  text-shadow: 0 0 3px rgba(2, 6, 12, 0.95), 0 2px 12px rgba(2, 6, 12, 0.9); }
+.lamprow .lmp { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.lamprow .lmp i { display: block; width: 30px; height: 30px; border-radius: 50%; background: #1C2738; border: 2px solid rgba(200, 214, 230, 0.5); box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6); }
+/* a gate's counter, a lamp's name */
+.lab3d.s3.count { font-size: 32px; font-weight: 700; color: #BFF4FF; }
+.lab3d.s3.count.big { font-size: 30px; }
+.lab3d.s3.lamp { font-size: 26px; font-weight: 600; color: #F2F7FB; line-height: 1.12; text-align: center; }
+.lab3d.plate.lamp, .lab3d.plate.kick { background: none; padding: 0; border-radius: 0; }   /* one box only: the inner .pl draws it */
+.lab3d.s3.kick { font-size: 26px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #9FE9FF; }
+.lab3d.lamp .pl { background: rgba(7, 11, 18, 0.9); border: 1px solid rgba(159, 233, 255, 0.4); padding: 7px 14px 9px; }
+.lab3d.kick .pl { background: rgba(7, 11, 18, 0.9); border: 1px solid rgba(159, 233, 255, 0.45); padding: 9px 18px 11px; }
+.lab3d.s3.small { font-size: 20px; color: #B4C3D2; }
+/* ── stage B2 (30 November 2026): chapters 4 to 10 ── */
+/* a value on the map in teal (a share by bus or train), not the amber of the morning's names */
+.lab3d.place.tealv b { color: #7FE9FF; }
+/* the row of five lamps over the map (a stop within a walk's In short): lit ones in the colour of their answer */
+.lamprow.plate { background: rgba(5, 10, 18, 0.82); padding: 12px 20px; border-radius: 12px; box-sizing: border-box; width: auto !important; display: inline-flex; }
+.lamprow .lmp.teal i { background: #35C6E0; border-color: #7FE9FF; box-shadow: 0 0 14px rgba(53, 198, 224, 0.9); }
+.lamprow .lmp.amber i { background: #FFB547; border-color: #FFD27A; box-shadow: 0 0 14px rgba(255, 181, 71, 0.85); }
+.lamprow .lmp.teal, .lamprow .lmp.amber { color: #E4EBF2; }
+.pic-tag.ans.amberans b { color: #FFC46A; display: inline; font-size: 29px; }
+.pic-tag.ans.amberans em { margin-top: 6px; }
+/* the race's dial: the motorbike's own time, a needle, the marks; the count of buses and trains in; the frosted ring, rough */
+#fx .dial-bg { fill: rgba(6, 11, 18, 0.82); stroke: rgba(228, 235, 242, 0.22); stroke-width: 2; }
+#fx .dial-arc { fill: none; stroke: rgba(200, 214, 230, 0.35); stroke-width: 6; stroke-linecap: round; }
+#fx .dial-tk { stroke: #DCE6EF; stroke-width: 4; stroke-linecap: round; } #fx .dial-tk.k { stroke: #7FE9FF; stroke-width: 6; }
+#fx text.dial-l { font-size: 25px; font-weight: 700; fill: #DCE6EF; } #fx text.dial-l.k { fill: #7FE9FF; }
+#fx .dial-n { stroke: #FFC46A; stroke-width: 5; stroke-linecap: round; } #fx .dial-hub { fill: #E4EBF2; }
+#fx text.dial-cap { font-size: 21px; font-weight: 600; fill: #B4C3D2; paint-order: stroke; stroke: rgba(4, 8, 14, 0.85); stroke-width: 5px; }
+#fx text.dial-c { font-size: 23px; font-weight: 700; fill: #7FE9FF; }
+#fx .frost-ring { fill: none; stroke: rgba(236, 242, 248, 0.78); stroke-width: 16; filter: url(#f-glow); }
+#fx text.frost-l { font-size: 26px; font-weight: 700; fill: #EEF3F8; letter-spacing: 0.08em; paint-order: stroke; stroke: rgba(4, 8, 14, 0.85); stroke-width: 5px; }
+/* a grey plate's words (what a model leaves out) */
+.lab3d.s3.grey { color: #B4C3D2; } .lab3d.s3.grey b { color: #DCE6EF; }
+.sask.recap.solo .sask-panel { display: none; }
+.lab3d.place em { display: block; font-style: normal; font-size: 20px; font-weight: 500; color: #B4C3D2; margin-top: 3px; line-height: 1.25; }
+/* ── stage C (1 December 2026): the panel's fixes ── */
+/* the opening's three suggestions, each its own small picture in the right half: a dark glass window, a soft halo round it */
+#fx .vg-halo { fill: none; stroke: rgba(127, 233, 255, 0.10); stroke-width: 10; filter: url(#f-soft); }
+#fx .vg-rim { fill: none; stroke: rgba(228, 238, 248, 0.32); stroke-width: 2; }
+#fx .vg-edge { stroke: rgba(222, 228, 236, 0.55); stroke-width: 2.5; }
+#fx .vg-lane { stroke: rgba(236, 240, 246, 0.5); stroke-width: 2; stroke-dasharray: 16 14; }
+/* a leader from a label's point on the picture to the label */
+.lab3d svg.lead { position: absolute; left: 0; top: 0; width: 2px; height: 2px; overflow: visible; pointer-events: none; }
+.lab3d svg.lead line { stroke: #E6FBFF; stroke-width: 3.5; stroke-linecap: round; }
+.lab3d svg.lead { filter: drop-shadow(0 0 3px rgba(2, 6, 12, 0.95)) drop-shadow(0 0 6px rgba(127, 233, 255, 0.45)); }
+.lab3d svg.lead circle { fill: #E6FBFF; }
+/* the morning's clock: the share that has left home, big, and of whom */
+#fx text.clk-big { font-size: 46px; font-weight: 700; fill: #FFC46A; paint-order: stroke; stroke: rgba(4, 8, 14, 0.85); stroke-width: 6px; }
+/* the race's dial: its count on a dark plate under the dial; the survey's swatch (slate) */
+#fx .dial-cbg { fill: rgba(6, 11, 18, 0.86); stroke: rgba(228, 235, 242, 0.18); stroke-width: 1.5; }
+.pic-tag.key .sw.slate { background: #5B6575; }
+/* a label on a solid card (a figure that must read over anything) */
+.lab3d.solid .pl { background: #070D16; }
+/* reach.5's angkot and local bus, drawn in grey outline on a dark card; reach.4's arrow, open upward */
+#fx .vg-card { fill: rgba(5, 10, 18, 0.82); stroke: rgba(220, 230, 240, 0.12); stroke-width: 1.5; }
+#fx .vg-grey { fill: none; stroke: #B4C3D2; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 9 6; }
+#fx text.vg-cap { font-size: 20px; font-weight: 600; fill: #B4C3D2; }
+.lab3d svg.lead path { fill: none; stroke: #E6FBFF; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+#fx text.clk-l2 { font-size: 21px; font-weight: 500; fill: #B4C3D2; paint-order: stroke; stroke: rgba(4, 8, 14, 0.85); stroke-width: 4px; }
+
+/* ══ the trade video (2 December 2026, stage B1): transport's rules above, as they are; this video's own below ══ */
+:root { --warmw: #F3E4C6; --buyb: #8FBFFF; }
+/* an older light over the picture (the history's log ramp): warmer, a little faded, as an old photograph; a soft vignette */
+.oldlight { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; visibility: hidden; opacity: 0;
+  -webkit-backdrop-filter: sepia(0.55) saturate(0.78) brightness(0.93) contrast(0.96); backdrop-filter: sepia(0.55) saturate(0.78) brightness(0.93) contrast(0.96);
+  background: radial-gradient(ellipse 75% 70% at 50% 48%, rgba(40, 28, 12, 0) 55%, rgba(24, 16, 6, 0.42) 100%); }
+.worldveil.warm { background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(255, 240, 214, 0.55), rgba(255, 214, 160, 0.18) 55%, rgba(12, 10, 6, 0) 100%); }
+/* the opening: the one word of the fourth question that stays bright */
+.sask-row .hlw { font-weight: 600; color: #e3eaf2; }
+/* labels on the quay: what is sold warm white, what is bought blue (never amber: amber is "no") */
+.lab3d.s3.warm b, .lab3d.s3.warm small { color: var(--warmw); } .lab3d.s3.blue b, .lab3d.s3.blue small { color: var(--buyb); }
+.pic-tag.warm small, .pic-tag.warm b { color: var(--warmw); } .pic-tag.blue small, .pic-tag.blue b { color: var(--buyb); }
+.lab3d.s3.nmx b { color: #FFFFFF; }
+/* hook.9's tags: a figure on each pale tag, dark on it */
+.lab3d.s3.tagnum { font-size: 23px; font-weight: 700; color: #1B232D; text-shadow: none; line-height: 1; }
+/* the clock tower's year, dark on its lit face */
+.lab3d.clockyr { font-size: 22px; font-weight: 700; color: #1B232D; text-shadow: none; text-align: center; line-height: 1; font-variant-numeric: tabular-nums; }
+/* the customs gate's plate: the passing container's chapter */
+.lab3d.hsplate { font-size: 24px; font-weight: 700; color: #EEF3F8; text-align: center; line-height: 1; font-variant-numeric: tabular-nums;
+  background: rgba(7, 11, 18, 0.88); border: 1px solid rgba(220, 230, 240, 0.35); border-radius: 6px; padding: 6px 0 7px; text-shadow: none; }
+/* the price tag on the oil drum: a paper tag, dark words */
+.lab3d.pricetag { text-shadow: none; }
+.pricetag .ptg { display: inline-block; transform-origin: 0 100%; background: #E9E3D6; color: #1B232D; border-radius: 8px 8px 8px 2px; padding: 8px 14px 9px;
+  font-size: 22px; font-weight: 700; line-height: 1.2; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); white-space: nowrap; }
+/* hook.10: the tag that drops into the search box */
+.droptag { visibility: hidden; opacity: 0; } .droptag svg { display: block; width: 44px; height: 57px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+/* the network: names (one size), Indonesia warm white; the groups' colours on their names when the groups are found */
+.lab3d.netnm { font-size: 20px; font-weight: 600; color: #DCE6EF; line-height: 1.1; }
+.lab3d.netnm .pl { padding: 3px 9px 4px; background: rgba(4, 7, 14, 0.72); }
+.lab3d.netnm.dim { color: #B4C3D2; } .lab3d.netnm.idn { color: #FFF1D6; font-weight: 700; } .lab3d.netnm.idn .pl { box-shadow: 0 0 0 1px rgba(255, 236, 200, 0.45); }
+.lab3d.netnm.violet { color: #CDB8FF; } .lab3d.netnm.rose { color: #F5B8D2; } .lab3d.netnm.sky { color: #C2D6E6; } .lab3d.netnm.sand { color: #E2D3AE; }
+.lab3d.rankpl { font-size: 30px; font-weight: 700; color: #FFF1D6; line-height: 1; font-variant-numeric: tabular-nums; }
+.lab3d.rankpl small { display: block; font-size: 20px; font-weight: 600; color: #B4C3D2; letter-spacing: 0.08em; margin-bottom: 2px; }
+.lab3d.heldpl { font-size: 22px; line-height: 1.2; text-align: right; } .lab3d.heldpl .pl { background: rgba(5, 9, 16, 0.82); box-shadow: 0 0 0 1px rgba(210, 228, 255, 0.35); }
+.lab3d.heldpl b { display: block; color: #FFF1D6; font-size: 24px; } .lab3d.heldpl small { display: block; font-size: 20px; color: #B4C3D2; }
+.lab3d.gappl { font-size: 21px; font-weight: 600; color: #DCE6EF; line-height: 1.25; text-align: right; } .lab3d.gappl .pl { background: rgba(2, 4, 8, 0.86); }
+.datestamp.yr-big.netyr .tk { font-size: 64px; line-height: 1.0; color: #E4EBF2; }
+.pic-tag.yrnote { font-size: 21px; color: #B4C3D2; }
+.pic-tag.net small { color: #C9D6E3; } .pic-tag.net b { color: #FFF1D6; }
+/* the lanes' names on the Earth */
+.lab3d.place.lanenm { font-size: 22px; font-weight: 600; color: #DCE6EF; text-align: center; } .lab3d.place.lanenm.hi { color: #FFFFFF; font-size: 24px; }
+.datestamp.yr-big .tk .stp, .lab3d .stp { font-variant-numeric: tabular-nums; }
+/* one backing only on the network's plates (the inner .pl draws it); the ten highest-ranked of a year as quiet text on a halo */
+.lab3d.plate.netnm, .lab3d.plate.heldpl, .lab3d.plate.gappl { background: none; padding: 0; border-radius: 0; }
+.lab3d.netnm.dim .pl { background: none; box-shadow: none; text-shadow: 0 0 3px rgba(2, 4, 8, 0.95), 0 0 10px rgba(2, 4, 8, 0.9); }
+.lab3d.place.lanenm.warmw { color: var(--warmw); } .lab3d.place.lanenm.buyb { color: var(--buyb); }
+/* "In short" in a neutral light: amber is "no" in this video, and the network chapter shows neither teal nor amber */
+.pic-tag.short small { color: #E4EBF2; }
+/* a tag's kicker in a neutral light: teal is a lamp's "yes" in this video, shown only with its answer (.pic-tag.teal keeps it) */
+.pic-tag small { color: #C9D6E3; }
+/* ── the fix round (2 December 2026, the main session's style check of B1) ── */
+/* the search box in a neutral warm grey: teal is kept for a lamp's "yes" (heading, its line, the caret, the lit row, the bar's ring) */
+.sask { --acc: #DCD3C2; }
+.sask-lab { color: #CFC8BA; }
+.sask-hl { background: rgba(236, 228, 214, 0.10); }
+.sask-bar { box-shadow: 0 calc(21px * var(--k)) calc(66px * var(--k)) rgba(0,0,0,0.4), 0 0 0 calc(6px * var(--k)) rgba(236, 228, 214, 0.07); }
+/* the network: the quiet names on a dark soft backing (never white text on white glow); the gap's plate centred on the gap */
+.lab3d.netnm.dim .pl { background: rgba(4, 7, 14, 0.62); box-shadow: none; text-shadow: none; }
+.lab3d.gappl.mid { text-align: center; }
+/* the brand's mark: a deeper soft halo behind it, so a crane or a lamp behind the top right never fights it */
+#chrome .bug::before { left: -34px; right: -30px; top: -20px; bottom: -20px; background: radial-gradient(closest-side, rgba(2, 6, 12, 0.84), rgba(2, 6, 12, 0.5) 60%, rgba(2, 6, 12, 0)); }
+/* graph.4: a thread's share of Indonesia's trade, on the thread */
+.lab3d.sharepl { font-size: 22px; font-weight: 700; color: #FFF1D6; line-height: 1; font-variant-numeric: tabular-nums; }
+.lab3d.sharepl .pl { background: rgba(4, 7, 14, 0.8); padding: 4px 9px 5px; }
+.lab3d.plate.sharepl { background: none; padding: 0; border-radius: 0; }
+/* the gap's plate: text from its left, a neutral leader to the gap (no teal in the network chapter) */
+.lab3d.gappl.left { text-align: left; }
+.lab3d.gappl svg.lead { filter: drop-shadow(0 0 3px rgba(2, 6, 12, 0.95)); }
+.lab3d.gappl svg.lead line { stroke: #C9D3DE; stroke-width: 2.5; } .lab3d.gappl svg.lead circle { fill: #C9D3DE; }
+/* ── stage B2 (2 December 2026): chapters 5 to 7; the leftovers of chapters 1 to 4 ── */
+/* graph.4: a thread's plate carries its partner's name and its share (the name quieter); China's plate aligned to the thread */
+.lab3d.sharepl .snm { font-weight: 600; color: #DCE6EF; } .lab3d.sharepl.rt { text-align: right; }
+/* the mast's lamps: the five questions' names (quiet); an answer beside its lamp (teal "yes", white "mostly more nickel",
+   frosted "uncertain", grey "not tested") */
+.lab3d.lampnm { font-size: 20px; font-weight: 600; color: #C9D3DE; line-height: 1.15; text-align: left; }
+.lab3d.lampnm .pl { background: rgba(5, 9, 16, 0.78); padding: 3px 9px 4px; box-shadow: none; }
+.lab3d.lampans { font-size: 22px; font-weight: 600; color: #DCE6EF; line-height: 1.25; text-align: left; }
+.lab3d.lampans .pl { background: rgba(5, 9, 16, 0.88); padding: 5px 12px 7px; box-shadow: 0 0 0 1px rgba(220, 230, 240, 0.22), 0 4px 14px rgba(0, 0, 0, 0.45); }
+.lab3d.lampans .y { color: #7FE9FF; font-weight: 700; } .lab3d.lampans .w { color: #F6F2EA; font-weight: 700; }
+.lab3d.lampans .g { color: #AEB9C6; font-weight: 700; } .lab3d.lampans .fr { color: #F2F6FA; font-weight: 700; text-shadow: 0 0 8px rgba(230, 238, 246, 0.75); }
+.lab3d.plate.lampans, .lab3d.plate.lampnm { background: none; padding: 0; border-radius: 0; }
+/* the question mark of light between the three smelter outlines */
+.lab3d.qlight { font-size: 68px; font-weight: 700; color: #F4F7FA; line-height: 1; text-align: center; text-shadow: 0 0 14px rgba(230, 238, 246, 0.9), 0 0 32px rgba(200, 220, 240, 0.6); }
+/* a plaque on the relief map (gain.3): the same dark plate as the plaques on the quay */
+.lab3d.mapplaque { font-size: 21px; font-weight: 700; color: #DCE6EF; text-align: center; line-height: 1.25; }
+.lab3d.mapplaque .pl { background: #0E1A24; border: 2px solid rgba(220, 230, 240, 0.55); border-radius: 4px; padding: 8px 14px 9px; }
+.lab3d.plate.mapplaque { background: none; padding: 0; border-radius: 0; }
+/* the provinces' names on the relief */
+.lab3d.provnm { font-size: 22px; font-weight: 600; color: #FFF1D6; text-align: center; } .lab3d.provnm .pl { background: rgba(4, 7, 14, 0.74); padding: 3px 10px 4px; }
+.lab3d.plate.provnm { background: none; padding: 0; border-radius: 0; }
+/* net.6: the two brackets' words, the same glass and the same size of type */
+.lab3d.brk { font-size: 21px; font-weight: 600; color: #E8F1FA; line-height: 1.2; } .lab3d.brk b { color: #F6F9FC; font-size: 24px; }
+.lab3d.brk .pl { background: rgba(5, 9, 16, 0.84); box-shadow: 0 0 0 1px rgba(232, 241, 250, 0.35); }
+.lab3d.plate.brk { background: none; padding: 0; border-radius: 0; }

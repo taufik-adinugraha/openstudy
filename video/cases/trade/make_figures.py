@@ -377,6 +377,99 @@ add("n3_cells", [{"to": x["destination"], "share": x["share"]} for x in cells[:5
     BACI, NW, "records.TR-N3.stage2.largest_flows[exporter=China, good=lithium-ion cells]")
 add("n3_left_out", N3["left_out"], "Left out of the flow (no code in these releases)", BACI, f"{CK}/TR-N3.json", "left_out")
 
+# ── 4b. the network as the pictures draw it (stage B1, 2 December 2026): the page's own export of the sixty (the page and the
+#    video cannot differ), checked against the layout record it was made from ──
+VZ = f"{CASE}/data/revamp/derived/network/viz.json"
+VIZ = load(VZ)
+EV = {e["iso3"]: e for e in VIZ["economies"]}
+assert VIZ["years"] == NP["years"], "the page's years differ from viz.json"
+assert len(NP["nodes"]) == resolve(load(NW), "view.shown") and len(NP["links"]) == resolve(load(NW), "view.links")
+NODES = []
+for n in NP["nodes"]:
+    e = EV[n["id"]]
+    assert [round(a, 4) for a in e["pos"]] == n["p"], f"the page's layout differs from viz.json: {n['id']}"
+    assert e["pagerank"]["export_rank"] == n["xr"], f"the page's ranks differ from viz.json: {n['id']}"
+    assert all((a is None and b is None) or abs(a - b) < 6e-6 for a, b in zip(e["pagerank"]["export_score"], n["xs"])), n["id"]
+    NODES.append({"iso3": n["id"], "name": n["n"], "pos": n["p"], "g": [n["g"][w0], n["g"][w1]], "xs": n["xs"], "xr": n["xr"]})
+add("net_nodes", NODES, "The sixty economies as the page draws them: name, place in the one seeded 3D layout, group slot in each window, "
+    "PageRank (selling side) score and place each year 1995-2024 (null: no score that year)", BACI, NETP,
+    "nodes[]: id, n, p, g, xs, xr (checked against viz.json economies[].pos, pagerank)")
+mxw = max(w for _, _, w in NP["links"])
+assert abs(mxw - 1) < 1e-9
+add("net_pairs", NP["links"], f"The threads: [i, j, trade both ways over the largest link's], {w1} (widths go by its square root, the layout's "
+    "own spring weight)", BACI, NETP, "links (viz.json links.pairs, value over the largest)")
+# each group slot's colour, by the economy it holds (the direction's rule: violet holds Indonesia, rose Germany, pale sky the
+# United States, sand the southern African group); found from the members, never from the slot's number
+ANCH = (("Indonesia", "violet"), ("Germany", "rose"), ("United States", "sky"), ("South Africa", "sand"))
+SLOTC = {}
+for w in (w0, w1):
+    SLOTC[w] = {}
+    for nm, col in ANCH:                               # in this order: sand only for a group that holds none of the other three
+        s = next(n["g"][w] for n in NP["nodes"] if n["n"] == nm)
+        if col == "sand" and s in SLOTC[w]:
+            continue
+        assert s not in SLOTC[w], f"two of Indonesia, Germany and the United States share a group in {w}"
+        SLOTC[w][s] = col
+    assert set(SLOTC[w]) == {g["slot"] for g in NP["groups"][w]}, f"a group in {w} holds none of the four anchors"
+add("net_slot_colour", SLOTC, "Each group's colour by window: the group holding Indonesia violet, Germany rose, the United States pale sky, "
+    "South Africa sand", BACI, NETP, "nodes[name=Indonesia|Germany|United States|South Africa].g")
+PAGE = {n["id"]: n["n"] for n in NP["nodes"]}
+for i, w in enumerate(gw):
+    inside = G[w]["indonesia_group"]["five_largest_partners_inside"]
+    add(f"partners_in_w{i}", [{"iso3": p["iso3"], "name": PAGE.get(p["iso3"], p["name"]), "share": 100 * p["share_of_indonesia_trade"]} for p in inside],
+        f"Indonesia's five largest partners inside its group, {w} (% of its trade, both ways): its threads in graph.4", BACI, f"{CK}/TR-N2.json",
+        f"value.{w}.indonesia_group.five_largest_partners_inside")
+add("n3_dests", [{"iso3": d["iso3"], "name": PAGE.get(d["iso3"], d["name"]), "pulses": p} for d, p in zip(dests, pulses)]
+    + [{"iso3": None, "name": "other buyers", "pulses": pulses[-1]}],
+    "The hundred pulses of nickel by destination, with each destination's code (the same split as n3_pulses)", BACI, f"{CK}/TR-N3.json",
+    "value.stage1.by_destination[].iso3, share")
+S2 = N3["value"]["stage2"]["by_exporter_and_good"]
+X3 = {d["name"]: d["iso3"] for d in dests[:3]}
+assert list(S2) == list(X3), "stage 2's exporters are not stage 1's three largest"
+add("n3_stage2", [{"from": X3[x], "good": g, "to": [{"iso3": d["iso3"], "name": PAGE.get(d["iso3"], d["name"]), "share": 100 * d["share"]}
+                                                    for d in S2[x][g]["largest"][:5]]} for x in S2 for g in S2[x]],
+    "Stage 2: each of the three largest buyers' own exports of stainless steel and lithium-ion cells, their five largest destinations (%)",
+    BACI, f"{CK}/TR-N3.json", "value.stage2.by_exporter_and_good.<exporter>.<good>.largest[:5]")
+
+# ── today.5's lanes on the Earth: each partner group's share of exports, every year the table names China (BPS) ──
+add("lane_x_by_year", {y: {g: 100 * v / FLW["exports"][y]["total"] for g, v in FLW["exports"][y]["parts"].items() if g != "rest"}
+                       for y in sorted(FLW["exports"]) if FLW["exports"][y] and int(y) >= int(cy)},
+    "Each partner group's share of exports by year (%), from the first year BPS's table names China: the sold lanes' widths", BPS, FL,
+    "exports.<year>.parts / total x 100")
+add("lane_keys", [g["k"] for g in FLW["groups"] if g["k"] != "rest"], "The lanes' keys, in the page's order (as 'lanes')", BPS, FL, "groups[].k")
+
+# ── the history deck: the hundred containers by the World Bank's five groups, at the turns the lines name ──
+HY = [first, fy[1], int(one(r"a barrel in (\d{4})", era_fact("factories", r"^Oil fell")["text"], "the crash's year")), my[1], max(WDI)]
+GRP = ("agri", "fuel", "food", "ores", "manuf")
+add("wdi_containers", {str(y): dict(zip(GRP, largest_remainder([WDI[y]["x"][g] for g in GRP], 100))) for y in HY},
+    "The leaving deck's hundred by the World Bank's five groups (largest remainder) in 1962, at fuel's peak, in the crash's year, at "
+    "manufactures' peak and in the latest year", H["wdi_credit"], HI, "wdi[year].x, largest remainder to 100")
+add("wdi_years", {str(y): WDI[y]["x"] for y in HY}, "The World Bank's export shares in those years (%)", H["wdi_credit"], HI, "wdi[year].x")
+
+# ── hook.9's tags: the scored figures for nickel exports that are exact sums (no "about", no floor, no range: the floor is never shown
+#    as a figure), in order of the claims' dates, each with whether it matches a count (the clip). No name on any ──
+MON = {m: i for i, m in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                                   "November", "December"), 1)}
+
+
+def dkey(s):
+    """A claim's date as (year, month, day) from its first date in the text ("12 August 2023", "October 2023", "2024"); undated last."""
+    m = re.search(r"(?:(\d{1,2}) )?(" + "|".join(MON) + r") (\d{4})", s)
+    if m:
+        return (int(m.group(3)), MON[m.group(2)], int(m.group(1) or 0))
+    y = re.search(r"\b(\d{4})\b", s)
+    return (int(y.group(1)), 0, 0) if y else (9999, 0, 0)
+
+
+TAGS = []
+for c in sorted(load(CL)["claims"], key=lambda c: dkey(c["date"])):
+    for f in c.get("figures", []):
+        if f.get("group") == "scored" and f.get("kind") == "nickel" and f.get("usd") and not f.get("qualifier"):
+            assert f["outcome"] in ("matches the records", "beside the records"), f["outcome"]
+            TAGS.append({"bn": f["usd"] / 1e9, "match": f["outcome"] == "matches the records"})
+add("tags_h9", TAGS, "hook.9's tags: the exact scored figures for nickel exports in US$ billion, by the claims' dates, and whether each matches "
+    "a BPS count", STUDY, CL, "claims[].figures[group=scored, kind=nickel, usd, no qualifier]: usd / 1e9, outcome")
+
 # ── 5. nickel: more nickel, or higher prices? (ore) ──────────────────────────────────────────────────────────────────
 F = era_fact("ore", r"all nickel ore exports stopped")
 add("ore_ban_month", one(r"all nickel ore exports stopped from (\w+ \d{4})", F["text"], "the ore ban's start"), "When all nickel ore exports stopped",
