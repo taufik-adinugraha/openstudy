@@ -466,9 +466,9 @@ for c in sorted(load(CL)["claims"], key=lambda c: dkey(c["date"])):
     for f in c.get("figures", []):
         if f.get("group") == "scored" and f.get("kind") == "nickel" and f.get("usd") and not f.get("qualifier"):
             assert f["outcome"] in ("matches the records", "beside the records"), f["outcome"]
-            TAGS.append({"bn": f["usd"] / 1e9, "match": f["outcome"] == "matches the records"})
+            TAGS.append({"bn": f["usd"] / 1e9, "match": f["outcome"] == "matches the records", "year": f["year"]})
 add("tags_h9", TAGS, "hook.9's tags: the exact scored figures for nickel exports in US$ billion, by the claims' dates, and whether each matches "
-    "a BPS count", STUDY, CL, "claims[].figures[group=scored, kind=nickel, usd, no qualifier]: usd / 1e9, outcome")
+    "a BPS count", STUDY, CL, "claims[].figures[group=scored, kind=nickel, usd, no qualifier]: usd / 1e9, outcome, year")
 
 # ── 5. nickel: more nickel, or higher prices? (ore) ──────────────────────────────────────────────────────────────────
 F = era_fact("ore", r"all nickel ore exports stopped")
@@ -771,9 +771,51 @@ add("cannot_follow", one(r"(It cannot follow Indonesia's nickel itself\.)", N3["
 # ── 11. the answer (close) and the end card ──────────────────────────────────────────────────────────────────────────
 add("bps_notice", one(r'const BPS_NOTICE = "([^"]+)"', load(INDEX), "BPS's notice"), "BPS's notice for its API, as the page shows it",
     "the study's page (index.astro BPS_NOTICE)", INDEX, "BPS_NOTICE")
-add("history_sources", sorted({f["source"] for e in load(HI)["eras"] if e["id"] in ("oil", "factories", "logs", "rattan", "ore") for f in e["facts"]
-                               if f["source"]}), "The history's sources (the end card)", "the study's page (history.json)", HI,
-    "eras[oil, factories, logs, rattan, ore].facts[].source")
+USED = [("oil", r"US\$1\.70 a barrel"), ("factories", r"Oil fell from"), ("logs", r"banned the export of logs"), ("logs", r"rose eightfold"), ("logs", r"Two earlier studies"),
+        ("ore", r"From 11 January 2014"), ("ore", r"From 11 January 2017"), ("ore", r"all nickel ore exports stopped")]
+add("history_sources", list(dict.fromkeys(era_fact(e, p)["source"] for e, p in USED)), "The history's sources that a line or a label of the video uses (the end card)",
+    "the study's page (history.json)", HI, "eras[oil, factories, logs, ore].facts (the eight the video uses).source")
+# ── stage C (the review panel's labels) ──────────────────────────────────────────────────────────────────────────────
+LG = era_fact("logs", r"Two earlier studies")
+add("log_earn_pct", int(one(r"foreign-exchange earnings from wood (\d+)% lower than without a ban", LG["text"], "the first log study")),
+    "The log ban, one study: wood export earnings lower than without a ban (%)", LG["source"], HI, "eras[id=logs].facts: 'Two earlier studies ...'")
+add("log_net_loss", one(r"and (a net loss), because the processing industry's income did not make up", LG["text"], "the second log study"),
+    "The log ban, the other study: a net loss", LG["source"], HI, "eras[id=logs].facts: 'Two earlier studies ...'")
+O14, O17 = era_fact("ore", r"From 11 January 2014"), era_fact("ore", r"From 11 January 2017")
+add("ore_ban1_month", one(r"From 11 (January 2014),.*stopped exports of nickel", O14["text"], "the first ore ban"), "Nickel ore exports first banned", O14["source"], HI,
+    "eras[id=ore].facts: 'From 11 January 2014 ...'")
+add("ore_eased_year", int(one(r"From 11 January (\d{4}),.*less than 1\.7% nickel again", O17["text"], "the ore ban's easing")), "Low-grade nickel ore allowed out again from",
+    O17["source"], HI, "eras[id=ore].facts: 'From 11 January 2017 ...'")
+YR25 = load(NK)["series"]["yearly"][str(Y)]
+GR72 = [g["k"] for g in load(NK)["series"]["groups"] if all(c.startswith("72") for c in g["codes"])]
+add("chain72_share_pct", 100 * sum(YR25[k]["usd"] for k in GR72) / next(iter(CNT["the nickel chain with nickel ore"])),
+    f"The {Y} nickel chain's share counted in HS chapter 72, iron and steel (%)", BPS_CUSTOMS, NK,
+    "series.yearly.2025: the groups whose codes are all in chapter 72 / the chain with ore x 100")
+PN = {"Sulawesi Tengah": "Central Sulawesi", "Sulawesi Tenggara": "Southeast Sulawesi", "Maluku Utara": "North Maluku"}
+add("jobs_prov", {PN[k]: [resolve(load(NK), f"tr7b.provinces.{JY[0]}")[k], resolve(load(NK), f"tr7b.provinces.{JY[1]}")[k]] for k in PN},
+    "People working in manufacturing, by province: the first and the last year", f"{BPS}, Sakernas, August (TR-7b)", NK, "tr7b.provinces.<year>.<province>")
+assert sum(v[1] for v in FIGS[-1]["value"].values()) == resolve(load(NK), f"tr7b.sum_{JY[1]}")
+rec("claims_entries", CL, "n.entries", "The figures in the claims", STUDY)
+add("claims_nickel", N["scored"] + N["unscored"], "... of them, nickel export values", STUDY, CL, "n.scored + n.unscored")
+add("claims_scored", N["scored"], "... of them, with a year and so scored", STUDY, CL, "n.scored")
+MALL = [f["matched_by"] for c in load(CL)["claims"] for f in c.get("figures", []) if f.get("outcome") == "matches the records"]
+add("match_all_steel", sum(m["holds"].startswith("all iron and steel") for m in MALL), "The matches whose count holds all iron and steel", STUDY, CL,
+    "claims[].figures[outcome=matches the records].matched_by.holds begins 'all iron and steel'")
+rec("whole_change", FU, "tr2b.whole.change", "The whole period: the oil bill's own change, US$ million", f"{BPS} (TR-2b)")
+rec("whole_rem", FU, "tr2b.whole.remainder", "The whole period: the two effects' overlap (the remainder), US$ million", f"{BPS} (TR-2b)")
+add("kem_outlet", one(r"as reported by (\w+),", K["source"], "the ministry's example's outlet"), "The outlet that reported the ministry's example", K["source"], CX,
+    "facts.kemenperin_ladder.source")
+add("kem_date", one(r"as reported by \w+, (\d+ \w+ \d{4})", K["source"], "the ministry's example's date"), "The date of the report", K["source"], CX,
+    "facts.kemenperin_ladder.source")
+add("kem_who", one(r"^(Industry ministry spokesman)'s written statement", K["source"], "the ministry's speaker"), "Who gave the example", K["source"], CX,
+    "facts.kemenperin_ladder.source")
+PG = "docs/trade/research/palm-goods.md"
+MYT = one(r"«(Malaysia lowered its export tax rates on crude palm oil on January 1, 2013[^»]*)»", load(PG), "Malaysia's own change")
+add("my_duty_when", one(r"on (January) 1, 2013", MYT, "Malaysia's change: month") + " " + one(r"on January 1, (\d{4})", MYT, "Malaysia's change: year"),
+    "Malaysia lowered its own duty on crude palm oil", "US Trade Representative, 2014 National Trade Estimate report, Malaysia", PG, "4.x: 'Malaysia lowered its export tax rates on crude palm oil ...'")
+add("usgs_est", one(r"USGS, (Mineral Commodity Summaries 2020 and 2026), nickel", era_fact("ore", r"66\.7% in 2025")["source"], "USGS's 2025 value"),
+    f"{Y}'s mined nickel is USGS's estimate ('both estimates when published')", USGS, HI, "eras[id=ore].facts: '... 66.7% in 2025, both estimates when published'")
+
 
 out = {"note": "Written by make_figures.py from the trade study's records; do not edit by hand.", "figures": FIGS}
 (HERE / "figures.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")

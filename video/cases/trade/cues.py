@@ -56,8 +56,8 @@ def cues(cue, series):
     cue("thud", w("history.5", "banned", plus=0.4), 0, 0.14)                      # the barrier drops across the ramp
     cue("rise", w("history.5", "plywood", plus=-0.4), 0, 0.07, ln=1.2, fout=0.5)  # the mill rises
     series("tick", w("history.6", "eightfold.", plus=-0.4), 7, 0.2, gain=0.08)         # its presses, one by one
-    cue("count", w("history.6", "income", plus=-0.2), 0, 0.05, ln=1.4, fout=0.4)  # the mill's coins stack
-    cue("whoosh", w("history.6", "government", plus=-0.2), 0, 0.04, ln=1.4, fout=0.6)   # the others' stacks taken away
+    cue("thud", w("history.6", "two", plus=-0.2), 0, 0.06)                        # the two covered loads set on the beam
+    cue("whoosh", w("history.6", "income", plus=0.2), 0, 0.035, ln=1.4, fout=0.6)   # the beam tips
     # ── 3 sold and bought, and with whom ──
     cue("fill", w("today.2", "fuels,", plus=-0.2), 0, 0.06, ln=2.8, fout=0.6)      # the leaving deck's three blocks light
     cue("fill", w("today.3", "fuels,", plus=-0.2), 0, 0.06, ln=2.6, fout=0.6)      # the arriving deck's
@@ -74,10 +74,8 @@ def cues(cue, series):
     cue("whoosh", end("graph.6", 1.0), 0, 0.05, ln=1.4, fin=0.5, fout=0.6)         # the dive into Indonesia's light
     # ── 5 nickel: more nickel, or higher prices? (every lamp, white or teal, the same quiet tick: nothing cheers a "yes") ──
     cue("rumble", at("ore.1", 0.2), 0, 0.04, ln=1.6, fout=0.8)                     # the furnace under its label
-    cue("tick", at("ore.1", 3.6), 0, 0.08)                                         # the sealed card under the lamps
-    cue("whoosh", at("ore.2", -0.5), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)           # up to the relief map
-    cue("laser-draw", at("ore.2", 1.5), 0, 0.03, ln=1.6, fout=0.6)                 # the three provinces outlined
-    cue("whoosh", w("ore.2", "may", plus=-0.9), 0, 0.05, ln=1.2, fin=0.3, fout=0.5)    # the dive back to the quay
+    cue("tick", at("ore.1", 3.7), 0, 0.08)                                         # the sealed card under the lamps
+    cue("whoosh", at("ore.2", -0.5), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)           # to the loader
     cue("thud", w("ore.2", "ban.", plus=0.3), 0, 0.16)                             # the barrier drops across the loader (its clang)
     cue("rumble", w("ore.2", "goes", plus=-0.1), 0, 0.05, ln=2.2, fout=0.8)        # the loader swings to the smelter
     cue("rumble", at("ore.3", -0.8), 0, 0.04, ln=2.6, fout=1.0)                    # the two lines run
@@ -112,7 +110,7 @@ def cues(cue, series):
     cue("rumble", at("gain.1", -2.0), 0, 0.04, ln=2.4, fout=1.0)                   # the second line runs again
     cue("data-tick", w("gain.1", "Battery", plus=0.2), 0, 0.04, ln=4.6, fout=0.8)  # the years run, the battery containers light
     cue("tick", end("gain.1", -0.6), 0, 0.07)                                      # the third lamp lights
-    cue("whoosh", end("gain.1", 0.25), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)         # up to the relief map
+    cue("whoosh", end("gain.1", 0.25), 0, 0.05, ln=1.4, fin=0.4, fout=0.6)         # to the loader
     cue("fill", w("gain.3", "provinces:", plus=-0.4), 0, 0.04, ln=1.0, fout=0.5)   # the three provinces lit
     cue("whoosh", at("gain.4", -0.9), 0, 0.05, ln=1.2, fin=0.3, fout=0.5)          # the dive to the rack
     cue("data-tick", w("gain.4", "426", plus=-0.35), 0, 0.05, ln=2.8, fout=0.6)    # the hats drop onto the rows

@@ -820,3 +820,44 @@ Sheets: `qa/sheets/b3-01..09.jpg` (36 stills, all shot from the final build). Fi
 `vk sync` `in sync` · `vk audit` `70 moments checked, 0 issues` · `vk scan` `frames 26855 flags 0`.
 - ore.6 shifted after B3 on the owner's word (2 December): 14 word times in `timings.json`, from "78" on. `vk voice` would undo this
   and today.5's 10.44.
+
+## Stage C (2 December 2026, evening, from `remake/BUILD-BRIEF-C.md`): the review panel's items, code written, checks in the morning
+
+Files: `make_figures.py` + `figures.json` (338 → 355), `visuals.py`, `scenes.js.head`, all eleven `scenes.body*.js`, `film.css`, `cues.py`. Not
+touched: `script.py`, `timings.json`, the narration files. Source copies from before: scratchpad `trade-c/before/`.
+
+- history.6: `QS.trays` is now `{on, load, tip}`: a plain beam, two covered loads of one shape and size, no coins. Everything hangs on "two",
+  "net" and "income", which the recorded and the proposed line both hold. The tip is a fixed small angle (0.13 rad), no measure.
+- `QS.key`: one warm key light (place, brightness, reach), used in hook.5, net.1 to net.2 and palm.1 to palm.2, dark elsewhere. In palm.1 it
+  waits until the camera has passed the arriving ship: it blew out the ship's bridge.
+- The furnace's glow, the barge's lamps and hook.8's spots are smaller and dimmer everywhere (head: `fglow`, `bglow`).
+- Glows over counted tiles: `QS.bloomK` and the ships' `lights` go down for today.2, today.3, today.6, ore.6, gain.6 and close.2, and up after.
+- ore.2 has no map any more (gain.3 has it), so its camera stays on the quay; two sound cues went with it.
+- graph.5: nothing leaves China; the cells' pictures (`NS.cells`, `NS.steel`) are still in the head, unused.
+- palm.3: the hundreds stand in front of the camera, with a dark rack behind (the Earth's edge showed between the tanks).
+- close.3: the board (`SIGN`) is at 0.62 of its size; its lower half is never shown.
+- `.t28` in `film.css`: 28 px type for the labels the panel named. `.lab3d.plate` and tags keep their one backing.
+- close.2's ship names: the line and the name are two labels, so all names stand on one height.
+- ore.4's "most of this is counted under iron and steel": `chain72_share_pct` = 70.08 for 2025; the build stops if it falls to 50 or less.
+- 27 scored: 21 have one year, six name a span or two years, so the tag says "name their year or years".
+- hook.9 lights two tags (9.7 and 34): the third 2025 figure has a qualifier and is not among the 21 tags.
+
+### Stage C, second round (2 December, 22:23 to 22:28, from `remake/STYLE-CHECK-C.md`): the 14 items
+
+- The "not subtracted" plate is four pieces, one for each place (`body6`): y 104 in net.2, 286 in net.3 from the ministry's plate, 104 in net.4 to
+  net.6, 158 in net.7. net.2 to net.4's cameras hold the balance to the right of it; the arriving ship is away from net.1 + 4 s (its lit deck came
+  under the subtitles).
+- `SIGN`: one face at a time (question, then the study's limit), on tall posts against the sky, scale 0.78.
+- palm.3: no rack; tanks nearly touching, a blurred shadow (canvas, 11 px blur); the Earth smaller (camDist 3.8 to 4.0); outlines orange and cyan.
+- Unlit tanks on the quay are brown (chapters 8 and 11 share them).
+- close.5's ship stays out of the picture; the drums roll off toward the quay. `history_sources` lost the USGS fact (it is under Data, with both years).
+
+### Stage C, the checks (2 December, 22:46 on)
+
+- The flash at 21.87 s (hook.5) was the lamp mast's lattice, not a crane: the camera swung across it. It now goes nearer the furnace, inland of the
+  mast, then across to the refinery, in two moves (start 0.35 s before "crude"); "hilirisasi"'s label goes as it starts.
+- Audit's 11: widths of label boxes cut to their words (ore.6, net.7, close.2), net.7's and close.3's cameras, "?" further from its label,
+  "Indonesia still below Malaysia" lower, said.3's legends narrower, close.4's names higher.
+- Real output on this build (no edit after 22:49): stacked sets 0 within 1.5 ms and 0 within 40 ms (633 zero-length tweens, 879 sets) · `vk audit` `70 moments
+  checked, 0 issues` · `vk scan` `frames 26855 flags 0` (one "odd", 230.37, the light cut into today.6) · `vk sound` `120 cues + 70 voice lines, 14:55,
+  -16.1 LUFS` · `vk sync` `in sync`, ore.6's end +62 ms.

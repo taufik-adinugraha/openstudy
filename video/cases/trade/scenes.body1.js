@@ -58,16 +58,19 @@
     //  the still and the bottles out)
     // (from the south-west, clear of the mast: the belt's ore at the left, the furnace, the ingots at the right)
     camU(at("hook.5", -0.6), 1.6, { tx: FURN[0] + 0.3, ty: 1.1, tz: FURN[2] + 0.6, dist: 9.6, az: -20, el: 16, shiftX: 0, shiftY: 0.03 }, "power2.inOut");
-    camU(at("hook.5", 1.0), tCr - at("hook.5", 1.0), { tx: FURN[0] + 0.5, dist: 9.2, az: -15, el: 15 }, "sine.inOut");
+    camU(at("hook.5", 1.0), tCr - 0.4 - at("hook.5", 1.0), { tx: FURN[0] + 0.5, dist: 9.2, az: -15, el: 15 }, "sine.inOut");
     tl.to(QS.ore, { smelt: 1, duration: 0.6 }, t5 + 0.3);
     tl.to(QS, { furnace: 0.8, duration: 1.2, ease: "sine.inOut" }, tN);
     tl.to(QS.ore, { ingots: 1, duration: 1.5, ease: "none" }, tMet - 0.2);
-    const lb = lab3("<b>hilirisasi</b>processing at home before export", FURN[0] + 0.1, QT + 2.55, FURN[2] + 0.2, t5 + 0.7, t6 - 0.4, "big2 plate nw", { w: 430, dx: -215, dy: -70 });
-    camU(tCr, 1.4, { tx: STILL[0] - 0.1, ty: 1.05, tz: STILL[2] + 0.3, dist: 5.6, az: 6, el: 12, shiftX: 0 }, "power2.inOut");
+    const lb = lab3("<b>hilirisasi</b>processing at home before export", FURN[0] + 0.1, QT + 2.55, FURN[2] + 0.2, t5 + 0.7, tCr - 0.15, "big2 plate nw", { w: 430, dx: -215, dy: -70 });
+    // (inland of the mast, in two moves: straight across, the camera went through its lattice)
+    camU(tCr - 0.35, 0.75, { tx: FURN[0] + 1.2, dist: 6.2, az: -12, el: 13 }, "power1.in");
+    camU(tCr + 0.4, 1.0, { tx: STILL[0] - 0.1, ty: 1.05, tz: STILL[2] + 0.3, dist: 5.6, az: 6, el: 12, shiftX: 0 }, "power1.out");
     camU(tCr + 1.4, t6 - tCr - 1.0, { tx: STILL[0] + 0.05, dist: 5.3, az: 2 }, "sine.inOut");
+    tl.set(QS.key, { x: STILL[0] - 1.1, y: QT + 3.0, z: STILL[2] + 2.6, d: 9, k: 0 }, tCr - 0.7); tl.to(QS.key, { k: 28, duration: 0.8 }, tCr - 0.2); tl.to(QS.key, { k: 0, duration: 0.6 }, t6 - 0.1);      // (the refinery lit as the furnace is)
     tl.to(QS.still, { on: 1, duration: 0.4 }, tCr - 0.6);
     tl.to(QS.still, { pour: 1, duration: 0.9, ease: "power2.inOut" }, wx("hook.5", "palm", -0.1));
-    tl.to(QS.still, { bottles: 1, duration: 1.0, ease: "none" }, tCo - 0.2);
+    tl.to(QS.still, { bottles: 1, duration: 0.9, ease: "none" }, tCo - 0.8);
     tl.to(QS.still, { pour: 0, duration: 0.6, ease: "sine.inOut" }, tCo + 0.3);
     tl.to(QS, { furnace: 0.35, duration: 1.0 }, t6);
   }
@@ -83,11 +86,11 @@
     const bM = addU({ kind: "bars", x: BARS.R[0], y: QT, z: BARS.R[2], bars: [{ x: 0, z: 0, w: 1.0, d: 1.0, h: hM, style: "rkBlue", grow: 0 }] }, t6, t7 + 0.6);
     tl.to(bX.bars[0], { grow: 1, duration: 1.1, ease: "power2.out" }, tX); tl.to(bM.bars[0], { grow: 1, duration: 1.1, ease: "power2.out" }, tM);
     tl.to([bX.bars[0], bM.bars[0]], { grow: 0, duration: 0.5, ease: "power2.in" }, t7 - 0.2);
-    lab3("<small>sold, " + Y + "</small><b>US$" + Math.round(F("exports_musd") / 1000) + " billion</b>", BARS.L[0], QT + hX + 0.25, BARS.L[2], tX + 0.6, t7 - 0.2, "warm up plate", { w: 250, dy: -16 });
-    lab3("<small>bought</small><b>US$" + Math.round(F("imports_musd") / 1000) + " billion</b>", BARS.R[0], QT + hM + 0.25, BARS.R[2], tM + 0.6, t7 - 0.2, "blue up plate", { w: 250, dy: -16 });
-    credit(tC, t7 - 0.1, F("page_bps") + " · customs records");
-    on(box(scene(t6, t7, "cut"), "madeline", MADE, LX, 104, 900), t6 + 0.8, t7 - 0.1);
-    lab3("counted at customs", GATEX.L, QT + 2.1, LANEZ, tC + 0.6, wx("hook.6", "dollars", 0.2), "nm plate nw", { w: 230, dy: -30 });
+    lab3("<small>sold, " + Y + "</small><b>US$" + Math.round(F("exports_musd") / 1000) + " billion</b>", BARS.L[0], QT + hX + 0.25, BARS.L[2], tX + 0.6, t7 - 0.2, "warm up plate nw", { w: 300, dy: -16 });
+    lab3("<small>bought</small><b>US$" + Math.round(F("imports_musd") / 1000) + " billion</b>", BARS.R[0], QT + hM + 0.25, BARS.R[2], tM + 0.6, t7 - 0.2, "blue up plate nw", { w: 300, dy: -16 });
+    credit(tC, t7 - 0.1, F("page_bps") + " · customs records · imports include freight and insurance");
+    on(box(scene(t6, t7, "cut"), "madeline", MADE, LX, 772, 900), t6 + 0.8, t7 - 0.1);
+    lab3("counted at customs", GATEX.L, QT + 2.1, LANEZ, tC + 0.6, wx("hook.6", "dollars", 0.2), "nm plate nw t28", { w: 300, dy: -34 });
   }
   // ── hook.7s · the glimpse of chapter 2: the quay in an older light; a ramp of logs runs to a ship and a barrier drops across it. The
   //    shot leaves before anything is built behind it ──
@@ -99,6 +102,7 @@
     tl.to(QS.crane.L, { dx: CPARK.L, duration: 3.0, ease: "sine.inOut" }, t7); tl.to(QS.crane.R, { dx: CPARK.R, duration: 3.0, ease: "sine.inOut" }, t7);
     camU(t7 - 0.6, 1.0, { tx: RAMPX + 0.8, ty: 1.0, tz: -1.6, dist: 12.5, az: 38, el: 14, shiftX: 0, shiftY: 0 }, "power2.inOut");
     camU(t7 + 0.4, t8 - t7 - 1.0, { tx: RAMPX + 0.6, tz: -1.9, dist: 11, az: 28, el: 12 }, "sine.inOut");
+    lab3("logs", RAMPX + 0.2, QT + 1.5, -2.6, t7 + 0.6, t8 - 0.5, "nm plate nw t28", { w: 110, dy: -14 });
     tl.to(QS.logs, { barrier: 1, duration: 0.55, ease: "power2.in" }, tB);
     tl.set(QS.logs, { on: 0, ship: 0, barrier: 0 }, t8 + 0.2);
   }
@@ -125,10 +129,11 @@
     tl.to(QS.h8, { on: 1, duration: 0.6, ease: "back.out(1.5)" }, tE - 0.8);
     tl.to(eb.bars[0], { grow: 1, duration: 0.5 }, tE - 0.5); tl.to(ol, { on: 1, duration: 0.5 }, tE - 0.3);
     tl.to(eb.bars[0], { h: h1, duration: 1.8, ease: "power2.inOut" }, tE + 0.2);
+    lab3("nickel export earnings<br>in each year’s dollars", H8[0] + 0.62, QT + h1 * 0.72, H8[2] + 0.4, tE + 0.6, tI - 0.6, "nm plate nw t28 left", { w: 360, dx: 20, dy: -34 });
     // the two questions: a soft light falls on the heap of ore, then on the price tag (no words on either)
-    const sO = spot(H8[0] - 0.75, QT + 0.6, H8[2] + 0.55, t8, t9, { size: 3.0, color: 0xe6eef6, seed: 21 }), sP = spot(H8[0] + 0.85, QT + 0.9, H8[2] + 0.55, t8, t9, { size: 3.0, color: 0xe6eef6, seed: 22 });
-    tl.to(sO, { on: 0.6, duration: 0.3 }, wx("hook.8", "nickel,", -0.2)); tl.to(sO, { on: 0, duration: 0.5 }, wx("hook.8", "or", 0.1));
-    tl.to(sP, { on: 0.6, duration: 0.3 }, wx("hook.8", "prices?", -0.2)); tl.to(sP, { on: 0, duration: 0.5 }, wx("hook.8", "And", 0.2));
+    const sO = spot(H8[0] - 0.75, QT + 0.6, H8[2] + 0.55, t8, t9, { size: 1.15, color: 0xe6eef6, seed: 21 }), sP = spot(H8[0] + 0.85, QT + 0.9, H8[2] + 0.55, t8, t9, { size: 1.15, color: 0xe6eef6, seed: 22 });
+    tl.to(sO, { on: 0.4, duration: 0.3 }, wx("hook.8", "nickel,", -0.2)); tl.to(sO, { on: 0, duration: 0.5 }, wx("hook.8", "or", 0.1));
+    tl.to(sP, { on: 0.4, duration: 0.3 }, wx("hook.8", "prices?", -0.2)); tl.to(sP, { on: 0, duration: 0.5 }, wx("hook.8", "And", 0.2));
     tl.to(QS.barge, { k: 1, duration: 2.4, ease: "power2.out" }, tI - 0.5);
     tl.to(eb.bars[0], { grow: 0, duration: 0.4 }, t9 + 0.5); tl.to(ol, { on: 0, duration: 0.3 }, t9 + 0.5); tl.to(QS.h8, { on: 0, duration: 0.4 }, t9 + 0.5);
     tl.to(QS.barge, { k: 0, duration: 0.01 }, t9 + 0.3);
@@ -147,6 +152,8 @@
     F("tags_h9").forEach((t, k) => { const v = t.bn >= 10 ? p1(t.bn).replace(/\.0$/, "") : t.bn >= 1 ? p1(t.bn) : String(Math.round(t.bn * 100) / 100);
       lab3(v, TAGXS[k], TAGW.y - 0.375, TAGW.z + 0.03, tF - 0.2 + k * 0.03, t10 + 0.2, "tagnum", { w: 72, dy: -12 }); });
     tag(scene(tF, t10, "cut"), "Nickel exports, as quoted", "figures in US$ billion · no names", LX, 150, tF + 0.2, tMa + 1.2, { w: 520 });
+    const tD9 = wx("hook.9", "differ", -0.1); tl.to(QS.tags, { lit: 1, duration: 0.4 }, tD9); tl.to(QS.tags, { lit: 0, duration: 0.4 }, wx("hook.9", "yet", 0.1));      // (two figures for one year, billions apart)
+    tag(scene(tD9, t10, "cut"), "", "the lit figures: all for " + F("year"), LX, 236, tD9 + 0.2, wx("hook.9", "yet", 0.5), { w: 620, cls: "t28" });
     tl.to(QS.tags, { clips: F("tags_h9").filter((t) => t.match).length, duration: 1.0, ease: "none" }, tMa);
   }
   // ── hook.10 · the promise: the search box again over the quay at dusk, both ships lit; on "check a claim yourself" one tag drops

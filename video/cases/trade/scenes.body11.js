@@ -23,56 +23,62 @@
     // ── close.2: both decks from above, lit and named, the lane to China ──
     const XB = [[0, XC[0]], [XC[0], XC[0] + XC[1]], [XC[0] + XC[1], XC[0] + XC[1] + XC[2]]], MB = [[0, MC[0]], [MC[0], MC[0] + MC[1]], [MC[0] + MC[1], MC[0] + MC[1] + MC[2]]];
     const tFu = wx("close.2", "fuels,", -0.2, 1), tPa = wx("close.2", "palm", -0.2), tSt = wx("close.2", "steel.", -0.2), tBu = wx("close.2", "buys", -0.3), tCh = wx("close.2", "China", -0.2);
-    camU(c2 - 0.6, 1.8, { tx: 0, ty: 0.8, tz: 7.55, dist: 30.4, az: 0, el: 87, shiftX: 0, shiftY: 0 }, "power2.inOut");
-    camU(c2 + 1.2, c3 - c2 - 1.7, { dist: 30, az: 1, el: 87 }, "sine.inOut");
+    tl.to([QS.shipL, QS.shipR], { lights: 0.12, duration: 0.6 }, c2 - 0.2); tl.to(QS, { bloomK: 0.34, duration: 0.6 }, c2 - 0.2); tl.to(QS, { bloomK: 0.7, duration: 0.8 }, c3 - 0.2);
+    camU(c2 - 0.6, 1.8, { tx: 0, ty: 0.8, tz: 5.5, dist: 30.2, az: 0, el: 87, shiftX: 0, shiftY: 0 }, "power2.inOut");
+    camU(c2 + 1.2, c3 - c2 - 1.7, { dist: 29.4, az: 0, tz: 5.2 }, "sine.inOut");
     const kinds = [[CG.coal, CG.palm, CG.coils], [CG.tanks, CG.machines, CG.screens]];
     XB.forEach((b, k) => paint("L", b[0], b[1], { cargo: kinds[0][k], tone: 1, open: 1, dark: 0 }, [tFu, tPa, tSt][k], 0.5));
     MB.forEach((b, k) => paint("R", b[0], b[1], { cargo: kinds[1][k], tone: 1, open: 1, dark: 0 }, tBu + 0.3 + k * 0.55, 0.5));
     const midS = (side) => (a, b) => { let x = 0, z = 0; for (let s = a; s < b; s++) { const p = slotW(side, s); x += p[0]; z += p[2]; } return [x / (b - a), DECKY + CHT + 0.15, z / (b - a)]; };
     // (each name under the ship, a line from it to its own block)
     const pickS = (b, bay) => { let best = b[0]; for (let q = b[0]; q < b[1]; q++) if (Math.abs(q % 10 - bay) < Math.abs(best % 10 - bay)) best = q; return best; };
-    const nmB = (side, nm, b, bay, t, w, cls) => { const P = slotW(side, pickS(b, bay)), dy = (SHZ + 2.85 - P[2]) * 66; lab3(leader(-w / 2, dy, w / 2, 6) + "<span class=\"pl\">" + nm + "</span>", P[0], DECKY + CHT + 0.1, P[2], t, c3 - 0.3, cls + " nmx nw", { w, dx: -w / 2, dy }); };
+    const nmB = (side, nm, b, bay, t, w, cls) => { const P = slotW(side, pickS(b, bay)), dy = (SHZ + 2.85 - P[2]) * 66; lab3(leader(-w / 2, dy, w / 2, 6), P[0], DECKY + CHT + 0.1, P[2], t, c3 - 0.3, "nmx nw", { w, dx: -w / 2, dy }); lab3("<span class=\"pl\">" + nm + "</span>", P[0], 0.1, SHZ + 3.0, t, c3 - 0.3, cls + " nmx nw t28", { w: { fuels: 108, "palm oil": 140, steel: 106, machines: 158, electronics: 190 }[nm], dy: 0 }); };
     ["fuels", "palm oil", "steel"].forEach((nm, k) => nmB("L", nm, XB[k], [1, 5, 8][k], [tFu, tPa, tSt][k] + 0.3, 130, "warm plb"));
     ["fuels", "machines", "electronics"].forEach((nm, k) => nmB("R", nm, MB[k], [8, 5, 1][k], tBu + 0.6 + k * 0.55, 136, "blue plb"));
-    lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, 0.1, SHZ + 4.1, tSt + 0.4, c3 - 0.3, "warm up plate nw", { w: 220, dy: 0 });
-    lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, 0.1, SHZ + 4.1, tBu + 2.0, c3 - 0.3, "blue up plate nw", { w: 220, dy: 0 });
+    lab3("<b>" + Math.round(F("x_three_pct")) + "% of exports</b>", -SHX, 0.1, SHZ + 4.7, tSt + 0.4, c3 - 0.3, "warm up plate nw t28", { w: 300, dy: 0 });
+    lab3("<b>" + Math.round(F("m_three_pct")) + "% of imports</b>", SHX, 0.1, SHZ + 4.7, tBu + 2.0, c3 - 0.3, "blue up plate nw t28", { w: 300, dy: 0 });
     tl.to(QS, { lane: 1, duration: 1.0 }, tCh - 0.4); tl.to(QS, { lane: 0, duration: 0.8 }, c3 + 0.2);
-    lab3("China", 0, 0.05, 8.35, tCh, c3 - 0.2, "nm plate nw", { w: 120, dy: 4 });
+    lab3("China", 0, 0.05, 8.35, tCh, c3 - 0.2, "nm plate nw t28", { w: 150, dy: 4 });
     credit(c2 + 0.3, c3 - 0.2, F("page_bps") + " · customs records");
     // ── close.3: the mast, the question's plaque, the lamps as they were left; the balance and the rack behind ──
     // (the balance, the rack of hats back while the camera is above the decks; the lamps keep their light)
     tl.set(NK, { bal: 1, tilt: 0.24 * Math.log(F("r_2025")) / Math.log(4), oreL: 1, oreK: F("ore_mt_2025") / F("ore_mt_2023"), prodR: 1, yp: 0, rack: 1, hats: F("jobs_hats")[1], grey: 0 }, c2 + 2.4);
-    const WB3 = { tx: 1.0, ty: 3.1, tz: -2.4, dist: 20.5, az: 2, el: 9, shiftX: 0, shiftY: 0 };
     tl.to(QS.shipR, { x: 7, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.to(QS.shipL, { x: -5, duration: 2.0, ease: "sine.inOut" }, c3 - 0.5); tl.set(QS, { clk: 0 }, c3 + 0.9);      // (both ships draw off along the quay: neither bridge stands before the balance or the rack)
-    camU(c3 - 0.4, 2.2, WB3, "power2.inOut");
-    camU(c3 + 1.9, c4 - c3 - 2.4, { az: -2, dist: 19 }, "sine.inOut");
     tl.to([QS.shipL, QS.shipR], { lights: 0.35, duration: 1.0 }, c3 + 0.2);                // (their lamps low: no flare beside the mast)
-    tl.to(PQ, { sign: 1, duration: 0.9, ease: "power2.out" }, c3 - 0.2); tl.to(PQ, { sign2: 1, duration: 0.5 }, wx("close.4", "So", -0.1));      // (the standing sign; its second line lights as it is said)
+    // (a small board to one side keeps the question and its scope once they have been said; no word on it is being said while it stands)
+    tl.to(PQ, { sign: 1, duration: 0.9, ease: "power2.out" }, wx("close.3", "After", 0)); tl.to(PQ, { sign2: 1, duration: 0.5 }, wx("close.4", "So", -0.1)); tl.to(PQ, { sign: 0, duration: 0.4 }, c5 - 0.2);      // (then the study's own limit, to the line's end)
     // (each lamp's words as the line reaches what it answers)
     const L3 = ['<span class="w">mostly more nickel</span>', 'worth more than the ore: <span class="y">yes</span><br>by how much: <span class="fr">uncertain</span>', 'batteries: <span class="y">yes</span>', 'jobs in the survey: <span class="y">yes</span>'];
     const tL3 = [wx("close.3", "answer", 0.1), wx("close.3", "worth", -0.1), wx("close.3", "Factory", -0.9), wx("close.3", "jobs", -0.1)];
-    L3.forEach((h, i) => lab3(h, ...LAMPP(i), tL3[i], c4 + 3, "lampans plate nw", { w: [230, 320, 190, 260][i], dx: -[280, 388, 240, 310][i], dy: [-18, -26, -18, -18][i] }));
+    L3.forEach((h, i) => { const w = [300, 420, 240, 340][i]; lab3(h, ...LAMPP(i), tL3[i], c4 + 3, "lampans right plate nw t28", { w, dx: -(w + [52, 70, 52, 52][i]), dy: [-22, -34, -22, -22][i] }); });
+    // (down the mast, lamp by lamp, as each answer is said; then west, the rack of hats behind)
+    camU(c3 - 0.4, 2.2, { tx: 1.4, ty: 4.5, tz: -2.2, dist: 14.6, az: 4, el: 5, shiftX: 0, shiftY: 0 }, "power2.inOut");
+    camU(c3 + 1.9, tL3[1] - c3 - 2.4, { dist: 13.8 }, "sine.inOut");
+    camU(tL3[1] - 0.6, 2.4, { tx: 1.0, ty: 3.9, dist: 14.4, az: 0 }, "sine.inOut");
+    camU(tL3[2] - 0.8, 2.6, { tx: -1.2, ty: 3.35, dist: 14.8, az: -6 }, "sine.inOut");
+    camU(tL3[2] + 1.9, c4 - tL3[2] - 2.4, { tx: -2.0, dist: 14.2 }, "sine.inOut");
+    tag(scene(tL3[3], c5, "cut"), "", "all manufacturing, not only nickel plants · " + F("jobs_y0") + " to " + F("jobs_y1"), 1330, 736, tL3[3] + 0.4, c4 + 3, { cls: "plate t28", w: 500 });
     // ── close.4: the fifth lamp dark; four grey outlines named as they are said ──
-    lab3('profits: <span class="g">not tested</span>', ...LAMPP(4), c4 + 0.4, c5 - 0.2, "lampans plate nw", { w: 230, dx: -280, dy: -18 });
+    lab3('profits: <span class="g">not tested</span>', ...LAMPP(4), c4 + 0.4, c5 - 0.2, "lampans right plate nw t28", { w: 300, dx: -352, dy: -22 });
     camU(c4 - 0.2, 2.2, { tx: 0.8, ty: 2.75, tz: -2.2, dist: 17.2, az: -3, el: 6 }, "power2.inOut");
-    camU(c4 + 2.2, c5 - c4 - 2.8, { az: 1, dist: 16.8 }, "sine.inOut");
+    camU(c4 + 2.2, c5 - c4 - 2.8, { az: 5, tx: 1.1, dist: 15.4 }, "sine.inOut");
     const N4 = [["costs paid<br>inside Indonesia", "Costs"], ["taxes<br>forgone", "taxes"], ["pollution", "pollution"], ["health", "health"]];
-    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.2 + k * 1.45, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw", { w: w === "Costs" ? 220 : 130, dy: 46 }); });
-    lab3("not counted here", 2.0, QT + 1.18, -2.4, wx("close.4", "counted.", -0.1), c5 - 0.2, "up plate nw", { w: 190, dy: -8 });
+    N4.forEach(([nm, w], k) => { const t = wx("close.4", w === "Costs" ? "Costs" : w, -0.1); tl.to(PQ.out4, { [k]: 1, duration: 0.6 }, t); lab3("<b>" + nm + "</b>", -0.1 + k * 1.95, QT + 0.55, -2.1, t, c5 - 0.2, "nm plate nw t28", { w: w === "Costs" ? 290 : 190, dy: 28 }); });
+    lab3("not counted here", 2.8, QT + 1.3, -2.4, wx("close.4", "counted.", -0.1), c5 - 0.2, "up plate nw t28", { w: 270, dy: -8 });
     // ── close.5: the hopeful fact: 39, then 84 of a hundred tanks, the light warming; the drums roll to the ship ──
     const WH = F("palm_tanks").IDN, tW = wx("close.5", "39", -0.2), tR = wx("close.5", "84", -0.4);
     tl.set(NK, { bal: 0, rack: 0 }, c5 + 0.4); tl.set(PQ.poles, { 2: 0, 3: 0 }, c4 + 2); tl.set(QS.crane.R, { dx: 22 - CRX.R }, c4 + 2); [0, 1, 2, 3].forEach((k) => tl.set(PQ.out4, { [k]: 0 }, c5 + 0.6));
-    tl.set(PQ, { twM: 0, nI: WH[0], rise: 0 }, c5 - 0.1); tl.to(PQ, { tw: 1, duration: 0.6 }, c5 + 0.2); tl.to(PQ, { sign: 0, sign2: 0, duration: 0.4 }, c5 - 0.2);
+    tl.set(PQ, { twM: 0, nI: WH[0], rise: 0 }, c5 - 0.1); tl.to(PQ, { tw: 1, duration: 0.6 }, c5 + 0.2); tl.set(PQ, { sign2: 0 }, c5 + 0.4);
     // (the arriving ship leaves; the leaving ship draws along the quay to the tanks: the refined drums roll to it)
-    tl.to(QS.shipR, { x: 60, duration: 2.0, ease: "power1.in" }, c5 - 1.0); tl.to(QS.shipL, { x: 10, duration: 2.6, ease: "sine.inOut" }, c5 - 0.2); tl.to(QS.shipL, { lights: 0.3, duration: 1.0 }, c5);
-    camU(c5 - 0.3, 2.0, { tx: 8.3, ty: 2.4, tz: -2.4, dist: 16, az: 4, el: 10, shiftX: 0, shiftY: 0 }, "power2.inOut");
-    camU(c5 + 1.8, c6 - c5 - 2.4, { az: 0, dist: 15.4 }, "sine.inOut");
-    tl.to(PQ, { warm: 1, duration: 2.4, ease: "sine.inOut" }, c5 + 0.6); tl.to(PQ, { warm: 0, duration: 0.6 }, c6 - 0.3);      // (the light warms on the tanks)
+    tl.to(QS.shipR, { x: 60, duration: 2.0, ease: "power1.in" }, c5 - 1.0); tl.to(QS.shipL, { x: 1, duration: 2.6, ease: "sine.inOut" }, c5 - 0.2); tl.to(QS.shipL, { lights: 0.3, duration: 1.0 }, c5);
+    camU(c5 - 0.3, 2.0, { tx: 10.0, ty: 2.7, tz: -4.6, dist: 13, az: 2, el: 7, shiftX: 0, shiftY: 0 }, "power2.inOut");
+    camU(c5 + 1.8, c6 - c5 - 2.4, { az: -6, dist: 12.9 }, "sine.inOut");
+    tl.to(PQ, { warm: 0.22, duration: 2.4, ease: "sine.inOut" }, c5 + 0.6); tl.to(PQ, { warm: 0, duration: 0.6 }, c6 - 0.3);      // (the light warms on the tanks)
     tl.to(PQ, { nI: WH[2], duration: 2.0, ease: "none" }, tR); tl.to(PQ, { rise: 1, duration: 1.5 }, tR);
     run(PQ, "roll", tR, c6);
-    lab3("<small>" + F("palm_w0_from") + "–" + F("palm_w0_to") + "</small><b>" + WH[0] + "%</b>", TWX[0] - 1.1, QT + 4.2, TWZ, tW, tR + 0.2, "up plate nw", { w: 130, dy: -8 });
-    lab3("<small>" + F("palm_last_from") + "–" + F("palm_last_to") + "</small><b>" + WH[2] + "%</b>", TWX[0] + 1.0, QT + 4.2, TWZ, tR + 0.6, c6 - 0.2, "warm up plate nw", { w: 130, dy: -8 });
-    tag(scene(c5, c6, "cut"), "refined oil", "share of palm oil exports, by weight", LX, 150, c5 + 1.0, c6 - 0.3, { w: 460 });
+    lab3("<small>" + F("palm_w0_from") + "–" + F("palm_w0_to") + "</small><b>" + WH[0] + "%</b>", TWX[0] - 1.1, QT + 4.2, TWZ, tW, tR + 0.2, "up plate nw t28", { w: 190, dy: -8 });
+    lab3("<small>" + F("palm_last_from") + "–" + F("palm_last_to") + "</small><b>" + WH[2] + "%</b>", TWX[0] + 1.0, QT + 4.2, TWZ, tR + 0.6, c6 - 0.2, "warm up plate nw t28", { w: 190, dy: -8 });
+    tag(scene(c5, c6, "cut"), "refined oil", "share of palm oil exports, by weight", LX, 150, c5 + 1.0, c6 - 0.3, { w: 520, cls: "t28" });
     credit(tW, c6 - 0.2, "palm oil exports by weight: CEPII, BACI", { x: RX, anchor: "end" });
     // ── close.6: from the Earth: the look-up ──
     const tUp = c6 - 0.9, tS6 = c6 + 0.1;
@@ -99,4 +105,5 @@
     const eC = V.endCard(c7 - 0.4, { tagline: "", asof: false, credits: '<span class="bpsn">' + D.bpsNotice + "</span>" + D.endCredits });
     tl.to(SUBSCRIM, { autoAlpha: 0, duration: 0.4 }, c7 - 0.4); V.nosub("close.7");
     on(box(eC, "asof-end made", MADE, 116, 640, 1700), c7 + 0.6, null, { y: 8 });
+    on(box(eC, "asof-end made", "not covered: who owns the smelters, foreign workers, state revenue, other minerals", 116, 690, 1700), c7 + 0.9, null, { y: 8 });
   }

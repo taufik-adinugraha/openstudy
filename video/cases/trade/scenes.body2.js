@@ -19,7 +19,12 @@
   // quay's edge (rows 5-9); [x, y, z, dy]
   const beside = (from, to) => { let x = 0, r = 0; for (let s = from; s < to; s++) { x += slotW("L", s)[0]; r += Math.floor(s / 10); } x /= to - from; r /= to - from;
     return r < 4.5 ? [x, 0.55, SHZ + 1.88, -16] : [x, QT + 0.05, SHZ - 2.25, -62]; };          // (water side: on the hull's side under the block)
-  const labBeside = (html, from, to, t0, t1, cls, w) => { const [x, y, z, dy] = beside(from, to); return lab3(html, x, y, z, t0, t1, cls, { w, dy }); };
+  const labBeside = (html, from, to, t0, t1, cls, w) => { const [x, y, z, dy] = beside(from, to);
+    if (z < SHZ) return lab3(html, x, y, z, t0, t1, cls, { w, dy });
+    // (a block on the water side: the label stands off the bow at the left, over no cargo, a leader to the block's end)
+    let mx = Infinity, mz = 0; for (let s = from; s < to; s++) { const p = slotW("L", s); mx = Math.min(mx, p[0]); mz += p[2]; }
+    const W = w + 60, DX = -(W + 90), DY = -40;
+    return lab3(leader(DX, DY, W - 16, 44) + plated(html, "plate"), mx - 0.35, DECKY + CHT, mz / (to - from), t0, t1, cls.replace("up ", "").replace(" plate", "") + " nw left plb0", { w: W, dx: DX, dy: DY }); };
   // the clock tower's year (one figure shown at a time, running from one year to the next)
   const CLKP = [CLK[0], CLK[1] + CLKF, CLK[2] + 0.27];
   const yearsOn = (parent, segs, tEnd) => { const vals = [], times = [];
@@ -100,31 +105,31 @@
     tl.to(QS.logs, { barrier: 1, duration: 0.55, ease: "power2.in" }, tBan);
     lab3("<small>log exports banned</small><b>early " + F("logs_decade") + "</b>", RAMPX - 0.4, QT + 1.55, -2.6, tBan + 0.4, tPly + 1.2, "up plate", { w: 260, dy: -8 });
     tl.to(QS.mill, { on: 1, presses: 1, duration: 1.2, ease: "power2.out" }, tPly);
-    lab3("<small>hilirisasi, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 400, dy: 36 });
-    // history.6: one press becomes eight; plywood sheets stack and load. Then two trays: the mill's coins stack up; the taller stacks of
-    // the government and the log producers are taken away, and the mill's coins do not fill the gap (no figure on any coin)
-    const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2), tGov = wx("history.6", "government", -0.2);
+    lab3("<small>processing at home, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 500, dy: 36 });
+    // history.6: one press becomes eight; plywood sheets stack and load. Then the two studies, on a plain beam
+    const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2);
     camU(h6 - 0.5, 1.3, { tx: PRESSX + 0.93, ty: 0.9, tz: -8.7, dist: 6.0, az: -12, el: 30, shiftX: 0, shiftY: 0.02 }, "power2.inOut");      // (the presses, clear of the ramp)
     tl.to(QS.mill, { presses: 8, duration: 1.4, ease: "none" }, t8x);
     tl.to(QS.mill, { sheets: 1, duration: 2.4, ease: "none" }, t8x + 0.4); tl.to(QS.mill, { load: 1, duration: 2.0, ease: "none" }, t8x + 1.6);
     lab3("<small>plywood capacity</small><b>" + F("plywood_times") + " times</b>", PRESSX + 0.93, QT + 1.25, -9.0, t8x + 0.6, tTwo + 0.2, "up plate", { w: 200, dy: -14 });
-    camU(tTwo - 0.6, 1.4, { tx: (TRAY[0][0] + TRAY[1][0]) / 2, ty: 0.9, tz: -2.2, dist: 7.8, az: 8, el: 24 }, "power2.inOut");
-    camU(tTwo + 0.8, h8 - tTwo - 1.2, { dist: 7.2, az: -6, el: 22 }, "sine.inOut");
-    tl.to(QS.trays, { on: 1, duration: 0.5 }, tTwo - 0.4);
-    board(["Two earlier studies", "cited in Kurniadi and others, " + F("loss_article_year")], { x: TRAY[0][0] - 1.45, y: QT + 0.32, z: -2.75, w: 1.5, h: 0.31, depth: 0.05, tilt: 6, bg: "#0E1A24", fg: "#DCE6EF" }, tTwo + 0.1, h8 - 0.3);
-    lab3("government", TRAY[1][0] - 0.3, QT + 1.3, TRAY[1][2], tTwo + 0.4, tGov + 2.0, "nm plate nw", { w: 140, dy: -18 });
-    lab3("log producers", TRAY[1][0] + 0.3, QT + 1.25, TRAY[1][2], tTwo + 0.4, tGov + 2.0, "nm plate nw", { w: 160, dy: -18, dx: -10 });
-    lab3("the mill", TRAY[0][0], QT + 0.3, TRAY[0][2] + 0.5, tTwo + 0.4, h8 - 0.3, "nm plate nw", { w: 110, dy: 8 });
-    tl.to(QS.trays, { mill: 1, duration: 1.4, ease: "none" }, tInc);
-    tl.to(QS.trays, { take: 1, duration: 1.6, ease: "power2.in" }, tGov);
-    const gap = addU({ kind: "outline", x: TRAY[1][0], y: QT + 0.06, z: TRAY[1][2], w: 1.1, h: 22 * 0.052, d: 0.5, on: 0, color: 0xdfe6ee }, tNet - 0.2, h8);
-    tl.to(gap, { on: 1, duration: 0.6 }, tGov + 0.6);
-    lab3("<small>a net loss</small><b>by those studies</b>", TRAY[1][0] + 1.25, QT + 0.7, TRAY[1][2], tNet + 0.3, h8 - 0.3, "up plate", { w: 200, dy: -8, dx: 0 });
-    tl.to(QS.trays, { on: 0, duration: 0.5 }, h8 - 0.2);
+    // (the two studies: a plain beam, a covered load on each tray, the same size: no amount is drawn. Both the recorded line and the
+    //  owner's proposed one say "two studies", "net" and "income": nothing hangs on any other word)
+    const TMX = (TRAY[0][0] + TRAY[1][0]) / 2;
+    camU(tTwo - 0.6, 1.4, { tx: TMX, ty: 0.95, tz: -2.2, dist: 7.6, az: 8, el: 16, shiftX: 0.17, shiftY: 0 }, "power2.inOut");
+    camU(tTwo + 0.8, h8 - tTwo - 1.4, { dist: 6.9, az: -7, el: 15 }, "sine.inOut");
+    tl.to(QS.trays, { on: 1, load: 1, duration: 0.6, ease: "back.out(1.3)" }, tTwo - 0.3);
+    const m6s = scene(tTwo, h8, "cut"), cited = "as cited in Kurniadi and others, " + F("loss_article_year");
+    tag(m6s, "one study", "wood export earnings " + F("log_earn_pct") + "% lower than without a ban<em>" + cited + "</em>", LX, 170, tTwo + 0.3, h8 - 0.3, { cls: "plate t28", w: 640 });
+    tag(m6s, "the other", F("log_net_loss") + " for Indonesia<em>" + cited + "</em>", LX, 350, tNet - 0.1, h8 - 0.3, { cls: "plate t28", w: 640 });
+    lab3("the industry<br>earned", TRAY[0][0], QT + 0.46, TRAY[0][2] + 0.6, tTwo + 0.5, h8 - 0.3, "nm plate nw t28", { w: 220, dy: 6 });
+    lab3("government and log<br>producers lost", TRAY[1][0] + 0.1, QT + 0.34, TRAY[1][2] + 0.6, tTwo + 0.5, h8 - 0.3, "nm plate nw t28", { w: 310, dy: 6 });
+    tl.to(QS.trays, { tip: 1, duration: 1.6, ease: "sine.inOut" }, tInc + 0.2);
+    tag(m6s, "", "amounts not given in the article · not to scale", LX, 520, tNet + 0.2, h8 - 0.3, { cls: "t28", w: 640 });
+    tl.to(QS.trays, { on: 0, load: 0, duration: 0.4 }, h8 - 0.2);
     tl.to(QS.mill, { on: 0, duration: 0.6 }, h8 - 0.2);
     // history.8s, in short: the leaving ship from above, its deck in four bands, one for each time (rubber, oil, factories, a mix: the
     // latest year's groups); the log ramp's barrier behind. A slow circle, then a hold
-    inShort("history.8s", cEnd + 0.2);
+    inShort("history.8s", cEnd + 0.2); tag(scene(h8, cEnd + 0.2, "cut"), "", "four periods, not shares", LX, 156, h8 + 1.2, cEnd, { cls: "t28", w: 500 });
     oldOff(h8 - 0.4, 0.8);
     const yL = String(F("wdi_years") && Object.keys(F("wdi_years")).map(Number).sort((a, b) => b - a)[0]);
     const mix = lr(GRP.map((g) => WC[yL][g]), 25);

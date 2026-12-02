@@ -21,7 +21,7 @@
     const top10 = (y) => NODES.map((n, i) => [n.xr[y - Y0], i]).filter(([r]) => r != null && r <= 10).map(([, i]) => i);
     const byName = (nm) => { const i = NODES.findIndex((n) => n.name === nm); if (i < 0) throw new Error("no point named " + nm); return i; };
     const tD = end("graph.6", 1.0), tQ = tD + 1.25;        // the dive into Indonesia's light, and the quay beneath it
-    const netTag = (kicker, html, t0, t1, o) => tag(scene(t0 - 0.05, t1 + 0.4, "cut"), kicker, html, LX, (o && o.y) || 150, t0, t1, { w: (o && o.w) || 640, cls: "net" });
+    const netTag = (kicker, html, t0, t1, o) => tag(scene(t0 - 0.05, t1 + 0.4, "cut"), kicker, html, LX, (o && o.y) || 150, t0, t1, { w: (o && o.w) || 640, cls: "net" + (o && o.t28 ? " t28" : "") });
 
     // ── where things will be seen. The camera's moves in the network are recorded as they are made (camN), so that the names can be
     //    laid out, after the chapter's last move, where each point will be on the frame at every moment its name shows. The camera
@@ -126,10 +126,14 @@
     tl.set(NS, { show: 1, year: 2024, threads: 1, threadK: 1, all: 1, nodes: 1, idn: 1 }, tSW);
     tl.set(QS, { show: 0 }, tSW); tl.set([SKY, SEA], { on: 0 }, tSW); tl.set(GS, { bloomK: 0.62, bloomT: 0.9 }, tSW + 0.3);
     // (closer: the nearest 72 percent of the points held in the frame right of the words, the far ones free to leave it)
-    camN(tSW + 0.05, g2 - tSW + 0.2, fitCam(NODES.map((_, i) => i), A0 + 16, 16, [620, 60, 1860, 850], Y1, 0.72), "sine.inOut");
+    camN(tSW + 0.05, g2 - tSW + 0.2, fitCam(NODES.map((_, i) => i), A0 + 16, 16, [620, 40, 1880, 870], Y1, 0.6), "sine.inOut");
     netTag("Network", "each point an economy, each thread the trade between two", tEv, tWh - 0.3, { w: 560 });
     netTag("The " + F("net_shown") + " largest trading economies", "of more than " + F("econ_floor100") + " · placed by who trades with whom, not by the map<em>threads: trade in " + F("net_links_window").replace("-", "–") + "</em>", tWh, g2 - 0.4, { w: 640 });
     tl.to(NS, { vflash: 0.75, duration: 0.9, ease: "sine.inOut" }, tAb + 0.6); tl.to(NS, { vflash: 0, duration: 1.4, ease: "sine.inOut" }, tChi + 0.9);
+    // (the half that speaks of the 1990s is the rank's; the group is the last window's: each with its own label as it is said)
+    netTag("", "by rank: <b>about " + ord(F("rank_w0_round")) + "</b> in the 1990s, then <b>about " + ord(F("rank_w1_round")) + "</b>", tAb, g2 - 0.2, { w: 480, y: 420, t28: 1 });
+    { const P = NP3(CHN); fixAt(CHN, tAb + 0.5, g2 - 0.1, 150, 62, 250, 44);
+      label3d("studio", plated("the group in " + F("grp_w1_from") + "–" + F("grp_w1_to"), "plate"), { x: P[0], y: P[1], z: P[2], dx: 24, dy: 40 }, wx("graph.1", "group", -0.2), g2 - 0.1, { cls: "netnm plate nw violet t28", w: 320 }); }
     // names: Indonesia and China, which the line names, and, quieter, the three highest-ranked others of the last year
     const r24 = NODES.map((n, i) => [n.xr[Y1 - Y0], i]).filter(([r, i]) => r != null && i !== IDN && i !== CHN).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, i]) => i);
     nm(CHN, [[tSW + 0.4, g2 + 0.2, Y1]], { pri: 1 });
@@ -169,15 +173,15 @@
         if (!inTop && a != null) { const t0 = Math.max(tOf, timeOf(a - 0.5)), t1 = Math.min(tR2 + 0.4, timeOf(y - 0.5)), bestR = Math.min(...n.xr.slice(a - Y0, y - Y0).filter((v) => v != null));
           nm(i, [[t0, t1, Math.min(y - 1, Y1)]], { cls: "dim", pri: 4 + bestR / 100 }); a = null; } } });
     // Indonesia's rank, riding beside it with the year
-    const rp = label3d("studio", "<small>rank</small>", { x: ID3[0], y: ID3[1], z: ID3[2], dx: 30, dy: 16 }, tOf, tR2 + 0.5, { cls: "rankpl", w: 130 });
-    fixAt(IDN, tOf, tR2 + 0.5, 95, 42, 86, 54);
-    const rkk = el("div", "rk", rp), rv = [], rt = []; for (let y = Y0; y <= Y1; y++) { rv.push(ord(RANK[String(y)])); rt.push(y === Y0 ? tOf : timeOf(y - 0.5)); }
-    steps(rkk, rv, rt, tR2 + 0.5);
+    const rp = label3d("studio", "<small>rank</small>", { x: ID3[0], y: ID3[1], z: ID3[2], dx: 30, dy: 16 }, tOf, t24 + 0.1, { cls: "rankpl", w: 130 });      // (until the first held plate: never three ranks at once)
+    fixAt(IDN, tOf, t24 + 0.1, 95, 42, 86, 54);
+    const rkk = el("div", "rk", rp), rv = [], rt = []; for (let y = Y0; y <= Y1; y++) { if (y > Y0 && timeOf(y - 0.5) > t24) break; rv.push(ord(RANK[String(y)])); rt.push(y === Y0 ? tOf : timeOf(y - 0.5)); }
+    steps(rkk, rv, rt, t24 + 0.6);
     // the rays: one for each economy that bought at least US$10 million from Indonesia that year
     tl.to(NS, { rays: 1, duration: 0.6 }, tOf + 0.2); tl.to(NS, { rayYear: Y0, duration: 0.01 }, tOf - 0.05);
     tl.to(NS, { rayYear: 2023, duration: tR1 - tOf, ease: "none" }, tOf); tl.to(NS, { rayYear: Y1, duration: tR2 - tR1, ease: "none" }, tR1);
     tl.to(NS, { rays: 0, duration: 0.6 }, g3 - 0.2);
-    netTag("Buyers of at least US$10 million a year", Math.round(F("partners10m_w0")) + " → " + Math.round(F("partners10m_w1")) + " <em>in each year's dollars; one short ray each</em>", tOf + 0.5, t24 - 0.3, { w: 560 });
+    netTag("Buyers of at least US$10 million a year", Math.round(F("partners10m_w0")) + " → " + Math.round(F("partners10m_w1")) + " <em>in each year's dollars; one short ray each</em>", tOf + 0.5, t24 - 0.3, { w: 560, t28: 1 });
     // the glass ring and the two held plates (left of Indonesia's point)
     tl.set(NS, { ringYear: (F("rank_w0_from") + F("rank_w0_to")) / 2 }, g2);
     tl.to(NS, { ring: 1, duration: 0.6 }, t24); tl.to(NS, { ring: 0, duration: 0.5 }, g3 + 0.2);
@@ -185,20 +189,19 @@
       return label3d("studio", plated("<b>" + txt + "</b><small>" + sub + "</small>", "plate"), { x: ID3[0], y: ID3[1], z: ID3[2], dx: -212, dy }, t0, t1, { cls: "heldpl plate nw", w: 170 }); };
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), t24 + 0.2, g3 + 0.2, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), t25 + 0.2, g3 + 0.2, -16);
-    netTag("Rank and size of trade", "the rank goes together with the size of trade: by export value alone, " + ord(Math.round(F("value_rank_w0"))) + " → about " + ord(Math.round(F("value_rank_w1"))), tR1 + 0.8, g3 - 0.3, { w: 560 });
 
     // ── graph.3: the camera rises out of the network into a slow circle; the counter reads the first window; colour washes through the
     //    points one group after another, a soft glow of the group's colour round each member; threads inside a group brighten,
     //    between groups dim ──
     const tTG = wx("graph.3", "trading", -0.2), tThey = wx("graph.3", "They", -0.2), tSug = wxEnd("graph.3", "suggest.");
     tl.to(NS, { year: (F("grp_w0_from") + F("grp_w0_to")) / 2, duration: 1.5, ease: "sine.inOut" }, g3);
-    camN(g3 - 0.3, 2.0, { tx: 0, ty: NETY, tz: 0, dist: 4.9, az: A0 + 150, el: 24 }, "power2.inOut");
-    camN(g3 + 1.7, g4 - g3 - 1.5, { az: A0 + 142, el: 30, dist: 4.8 }, "sine.inOut");     // (toward graph.4's view: from above Indonesia's fan of partners)
+    camN(g3 - 0.3, 2.0, { tx: 0, ty: NETY, tz: 0, dist: 4.1, az: A0 + 150, el: 24, shiftX: 0.1 }, "power2.inOut");
+    camN(g3 + 1.7, g4 - g3 - 1.5, { az: A0 + 138, el: 30, dist: 3.9 }, "sine.inOut");     // (toward graph.4's view: from above Indonesia's fan of partners)
     tl.to(NS, { wash: 4, duration: tSug - tTG + 0.4, ease: "none" }, tTG);
     tl.to(NS, { glow: 1, duration: 1.2 }, tTG + 0.2); tl.to(NS, { inter: 1, duration: 1.6 }, tTG + 0.6);
     netTag("Trading group", "economies that trade more with each other than their size alone would suggest", tTG, tThey - 0.3, { w: 600 });
-    netTag("Not a bloc, an agreement or a policy", "found by the Louvain method", tThey, g4 + 3.2, { w: 560 });
-    tag(scene(g3, tIn22 + 0.4, "cut"), "", W0 + ": this grouping changes with the method's setting", LX, 752, g3 + 1.2, tIn22 - 0.1, { cls: "yrnote", w: 620 });
+    netTag("", "not a bloc, an agreement or a policy", tThey, g4 - 0.3, { w: 620, t28: 1 });
+    const notBloc = (t, t1) => tag(scene(t, t1 + 0.4, "cut"), "", "not a bloc, an agreement or a policy", LX, 744, t, t1, { cls: "net t28", w: 620 });
     // names: those DIRECTION.md names for each group, in the group's colour as it takes it (gone before the camera comes down)
     const named = { rose: ["DEU", "GBR", "FRA"], violet: ["JPN", "CHN", "KOR"], sky: ["USA", "CAN", "MEX"], sand: ["ZAF"] };
     Object.entries(named).forEach(([c, isos]) => { const tw = tTG + WASH[c] * ((tSug - tTG + 0.4) / 4);
@@ -222,9 +225,9 @@
     { const sh = (iso, w) => (F(w ? "partners_in_w1" : "partners_in_w0").find((p) => p.iso3 === iso) || { share: null }).share;
       const nameOf = (iso) => F("partners_in_w1").concat(F("partners_in_w0")).find((p) => p.iso3 === iso).name;
       [["JPN", 1], ["CHN", -1]].forEach(([iso, side]) => { const B = NP3(IX[iso]), M = [lerp(ID3[0], B[0], 0.56), lerp(ID3[1], B[1], 0.56), lerp(ID3[2], B[2], 0.56)];
-        const s0 = sh(iso, 0), s1 = sh(iso, 1), w = 150, vals = [], times = [];
-        for (let k = 0; k <= 18; k++) { vals.push(p1(lerp(s0, s1, k / 18)) + "%"); times.push(k === 0 ? g4 + 0.9 : tIn22 + k * 0.1); }
-        const e = label3d("studio", plated('<span class="snm">' + nameOf(iso) + '</span> <span class="sv"></span>', "plate"), { x: M[0], y: M[1], z: M[2], dx: side > 0 ? 18 : -18 - w, dy: -14 }, g4 + 0.9, g5 - 0.3, { cls: "sharepl plate nw" + (side > 0 ? "" : " rt"), w });
+        const s0 = sh(iso, 0), s1 = sh(iso, 1), w = 210, vals = [], times = [];
+        vals.push(p1(s0) + "%", p1(s1) + "%"); times.push(g4 + 0.9, tIn22);      // (in one step with the year: no value between the windows)
+        const e = label3d("studio", plated('<span class="snm">' + nameOf(iso) + '</span> <span class="sv"></span>', "plate"), { x: M[0], y: M[1], z: M[2], dx: side > 0 ? 18 : -18 - w, dy: -14 }, g4 + 0.9, g5 - 0.3, { cls: "sharepl plate nw t28" + (side > 0 ? "" : " rt"), w });
         steps(e.querySelector(".sv"), vals, times, g5 - 0.3);
         fixP(M, g4 + 0.9, g5 - 0.3, side > 0 ? 18 + w / 2 : -18 - w / 2, 0, w, 30); }); }
     tl.to(NS, { share: 1, duration: 0.9 }, g4 + 0.3); tl.to(NS, { dimOthers: 0.72, glowK: 0.55, duration: 0.9 }, g4 + 0.3);
@@ -233,16 +236,15 @@
     tl.to(NS, { year: (F("grp_w1_from") + F("grp_w1_to")) / 2, win: 1, shareWin: 1, duration: 1.8, ease: "none" }, tIn22);
     netTag(F("grp_w1_three").join(" · "), "the group’s three largest", tCn, g5 + 0.4, { w: 520 });
     netTag("China", pct(F("partner1_w1_pct")) + " of Indonesia’s trade, both ways <em>" + W1 + "</em>", tCn + 0.4, g5 + 0.4, { w: 520, y: 262 });
-    tag(scene(tIn22, g5 + 1.0, "cut"), "", W1 + ": the same three largest at every setting · groups are found separately in each window", LX, 752, tIn22 + 0.6, g5 + 0.8, { cls: "yrnote", w: 700 });
+    notBloc(g4, g5 + 0.4);
     // names: the first window's five partners; the second's; the group's three largest from "China" (one plate for a name in both)
-    G4.filter((i) => i !== IDN).forEach((i) => { const in0 = P0.includes(i), in1 = P1.includes(i) || G3.includes(i);
+    G4.filter((i) => i !== IDN && i !== CHN && i !== IX.JPN).forEach((i) => { const in0 = P0.includes(i), in1 = P1.includes(i) || G3.includes(i);
       const t0 = in0 ? g4 + 0.6 : P1.includes(i) ? tIn22 + 1.0 : tCn + 0.2, t1 = in1 ? g5 - 0.3 : tIn22 + 1.0;
       nm(i, [[t0, t1, in1 ? 2023 : 2001]], { pri: i === CHN ? 1 : G3.includes(i) ? 2 : 3 }); });
 
     // ── graph.5: the camera drops to Indonesia's point until it fills a third of the frame: inside its light the quay in miniature, the
     //    furnace glowing; a hundred pulses of nickel run out along its threads, 72 down the one to China, and the camera rides with them.
-    //    On "Where that nickel goes next" they sink into China's point; from its far side China's lithium-ion cells leave as hollow
-    //    rings (fainter ones for stainless steel from China, Taiwan and India), a dark gap between the two streams ──
+    //    On "Where that nickel goes next" they sink into China's point, and nothing leaves it: the records cannot follow ──
     const tCar = wx("graph.5", "carries", -0.2), t72 = wx("graph.5", "percent", -0.6, 1), tWhr = wx("graph.5", "Where", -0.2), tTr = wx("graph.5", "trade", -0.2);
     camN(g5 - 0.6, 1.4, { tx: ID3[0], ty: ID3[1], tz: ID3[2], dist: 0.34, az: A0 + 170, el: 8, shiftX: 0, shiftY: 0 }, "power2.inOut");
     tl.to(NS, { mini: 1, duration: 0.8 }, g5 - 0.3); tl.to(NS, { share: 0, dimOthers: 0.78, dimIdn: 0.85, glowK: 0.3, duration: 0.6 }, g5 - 0.3);
@@ -252,21 +254,15 @@
     camN(t72 + 2.4, tWhr - t72 - 2.2, { dist: 1.75, az: A0 + 142, el: 12 }, "sine.inOut");
     tl.to(NS, { mini: 0, duration: 0.6 }, t72 + 0.6);
     tl.to(NS, { stream: 1, streamW: 1, duration: 1.0 }, tWhr - 0.4);
-    netTag("Nickel ore and nickel products", F("n3_y0") + "–" + F("n3_y1") + ": <b>" + Math.round(F("n3_china")) + "% to China</b>", t72, tWhr - 0.3, { w: 560 });
-    tl.to(NS, { cellsK: 1, duration: 0.8 }, tWhr); tl.fromTo(NS, { cells: 0 }, { cells: 14, duration: 14, ease: "none", immediateRender: false }, tWhr);
-    tl.to(NS, { steel: 0.55, duration: 0.8 }, tTr - 0.4);
+    netTag("Nickel ore and nickel products", F("n3_y0") + "–" + F("n3_y1") + ": <b>" + Math.round(F("n3_china")) + "% to China</b> <em>by value</em>", t72, tWhr - 0.3, { w: 560 });
+    // (nothing leaves China: the records cannot follow the nickel there)
     // (round to where the gap between the two streams lies clear on the right of China, then a slow drift)
     camN(tWhr - 0.1, tTr - tWhr + 0.3, { tx: C3[0] + 0.05, ty: C3[1] - 0.05, tz: C3[2] - 0.02, dist: 2.3, az: A0 + 196, el: 24 }, "sine.inOut");
     camN(tTr + 0.25, g6 - tTr - 0.5, { az: A0 + 204, el: 25, dist: 2.35 }, "sine.inOut");
-    const cellTo = F("n3_stage2").find((s) => s.from === "CHN" && s.good === "lithium-ion cells").to;
-    netTag("China’s lithium-ion cells", "largest buyers, " + cellTo[0].name + " and " + cellTo[1].name + " <em>all cells, with nickel in them or not</em>", tWhr + 0.2, g6 + 0.2, { w: 560 });
-    // (the rings leave China 0.3 units out along the way to each buyer: the dark gap; the plate stands on its middle)
-    const CBV = (() => { const v = [0, 0, 0]; cellTo.forEach((t) => { const b = IX[t.iso3]; if (b == null) return; const B = NP3(b), d = [B[0] - C3[0], B[1] - C3[1], B[2] - C3[2]], l = Math.hypot(...d); v[0] += d[0] / l; v[1] += d[1] / l; v[2] += d[2] / l; });
-      const l = Math.hypot(...v); return v.map((x) => x / l); })();
-    const GAPP = [C3[0] + CBV[0] * 0.16, C3[1] + CBV[1] * 0.16, C3[2] + CBV[2] * 0.16];
+    const GAPP = [C3[0], C3[1], C3[2]];
     // (the plate stands in the clear space right of the gap, a short leader from the gap's middle to it)
-    label3d("studio", leader(58, 30, 0, 14) + plated("trade records cannot follow<br>Indonesia’s nickel past here", "plate"), { x: GAPP[0], y: GAPP[1], z: GAPP[2], dx: 58, dy: 30 }, tTr, g6 + 0.2, { cls: "gappl left plate nw", w: 290 });
-    fixP(GAPP, tTr, g6 + 0.2, 58 + 145, 30 + 31, 300, 62);
+    label3d("studio", leader(90, 60, 0, 14) + plated("trade records cannot follow<br>Indonesia’s nickel past here", "plate"), { x: GAPP[0], y: GAPP[1], z: GAPP[2], dx: 90, dy: 60 }, tWhr + 0.2, g6 + 0.2, { cls: "gappl left plate nw t28", w: 400 });
+    fixP(GAPP, tWhr, g6 + 0.2, 90 + 200, 60 + 38, 410, 80);
     // the fan of the other buyers with no thread from Indonesia, when its pulses leave (the head's order: interleaved in proportion)
     { const links = new Set(PAIRS.map(([a, b]) => Math.min(a, b) + "-" + Math.max(a, b))), seq = [];
       F("n3_dests").forEach((d, di) => { for (let q = 0; q < d.pulses; q++) seq.push({ d, di, key: (q + 0.5) / d.pulses }); });
@@ -276,9 +272,7 @@
         label3d("studio", plated("other buyers", "plate"), { x: FP[0], y: FP[1], z: FP[2], dx: -120, dy: -14 }, f0, f1, { cls: "netnm plate nw dim", w: 240 }); fixP(FP, f0, f1, 0, 0, 140, 29); } }
     // names: where the rest of the nickel goes, as the camera pulls back to ride with the stream; then the buyers of China's cells
     const ND = F("n3_dests").filter((d) => d.iso3 && d.iso3 !== "CHN" && IX[d.iso3] != null && d.pulses >= 3).map((d) => IX[d.iso3]);
-    const CB = cellTo.map((t) => IX[t.iso3]).filter((i) => i != null);
-    ND.forEach((i) => nm(i, [[t72 + 0.4, CB.includes(i) ? g6 + 0.3 : tWhr + 0.2, 2023]], { pri: 2 }));
-    CB.filter((i) => !ND.includes(i)).forEach((i) => nm(i, [[tWhr + 0.5, g6 + 0.3, 2023]], { pri: 2 }));
+    ND.forEach((i) => nm(i, [[t72 + 0.4, tWhr + 0.6, 2023]], { pri: 2 }));
 
     // ── graph.6, in short: the camera draws back until the whole network turns slowly in frame: Indonesia lit with its glass ring and
     //    the two rank plates; the violet shell with China the largest point in it; the warm stream on the thread to China. Nothing new
@@ -288,10 +282,11 @@
     tl.to(NS, { nkK: 0, cellsK: 0, steel: 0, dimOthers: 0, dimIdn: 0, streamS: 0.055, glowK: 1, duration: 0.8 }, g6 - 0.2);
     tl.to(NS, { ring: 1, duration: 0.8 }, g6 + 0.6);
     camN(g6 - 0.3, 2.2, { tx: 0, ty: NETY, tz: 0, dist: 5.0, az: A0 + 200, el: 18 }, "power2.inOut");
-    camN(g6 + 1.9, tD - g6 - 1.9, { az: A0 + 214, dist: 5.1, el: 17 }, "sine.inOut");
+    camN(g6 + 1.9, tD - g6 - 1.9, { az: A0 + 224, dist: 4.3, el: 20 }, "sine.inOut");
     held("about " + ord(F("rank_w0_round")), F("rank_w0_from") + "–" + F("rank_w0_to"), g6 + 0.9, tD, -86);
     held("about " + ord(F("rank_w1_round")), F("rank_w1_from") + "–" + F("rank_w1_to"), g6 + 0.9, tD, -16);
     netTag("The shape of trade", "a rank or a group describes the shape of trade · it does not say why the shape changed, and it does not judge a policy", tTh, tD - 0.1, { w: 600 });
+    notBloc(g6 + 0.8, tD - 0.1);
     // Indonesia's name through the chapter (hidden while the camera is inside its light), and China's from the stream to the end
     nm(IDN, [[tSW + 0.3, g2 + 0.1, Y1], [g2 + 0.1, g3 + 0.3, Y1], [g3 + 0.3, g4 - 0.3, 2001], [g4 - 0.3, g5 - 0.5, 2023]], { pri: 0 });
     nm(IDN, [[t72 + 0.4, g6 - 0.2, 2023], [g6 - 0.2, tD + 0.3, 2023]], { pri: 0 });

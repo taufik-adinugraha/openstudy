@@ -199,7 +199,7 @@
   const BALC = [8.2, QT, -5.3], BALW = 2.2, BALH = 2.75;    // net: the balance (its middle; half its beam; its pivot's height), east of the
                                                     // arriving berth's parked crane, near enough to the mast for one picture
   const NBX = [12.1, 13.0, 13.9], NBZ = -7.2, KB = 0.85;   // (east of the balance, behind it: the beam crosses none of them)
-  const P5X = [3.7, 4.6], P5Z = -4.9;                 // (west of the balance)             // net.5: the two small pairs (ore processed; nickel mined), beside the energy ministry's plaque
+  const P5X = [3.6, 5.15], P5Z = -4.9;                 // (west of the balance)             // net.5: the two small pairs (ore processed; nickel mined), beside the energy ministry's plaque
   const CREAST = 16.6;                              // the arriving berth's crane parked at the quay's east end for the nickel chapters (clear of every
                                                     // picture of the mast, the balance and its pieces); it comes to the balance's right pan in net.2       // net.4: the three bars behind it; a unit of the ore's value, in height
   const SCALEP = [11.35, QT, -7.2];                   // the scale behind the balance, small ore heaps for its ticks
@@ -216,6 +216,7 @@
     trucks: [{ x: CRX.L, z: LANEZ, on: 0, rot: 0, carry: 0, tone: 0 }, { x: CRX.R, z: LANEZ, on: 0, rot: 180, carry: 0, tone: 1 }],
     gate: { on: 0, run: 0, plates: 0 },             // the customs gates, the trucks through them (seconds), their plates
     lamps: [0, 1, 2, 3, 4].map(() => ({ lit: 0, warm: 1, point: 0, frost: 0, white: 0 })),   // (white: lit white, an answer not a yes or no)
+    key: { x: 0, y: 3, z: 0, k: 0, d: 12 },          // one warm key light, where a picture needs it (its place, brightness, reach)
     furnace: 0.25, flare: 0,                        // the furnace's glow; a flare of it (hook.4)
     ore: { load: 0, smelt: 0, run: 0, ingots: 0, barrier: 0 },   // ore to the ship / to the furnace (0..1 shown), its run (s), ingots out
     still: { on: 0, pour: 0, bottles: 0 },          // hook.5: a drum of dark oil into a still, clear bottles out
@@ -223,11 +224,11 @@
     olds: { k: 0, on: 0 },                          // hook.3: the older ships passing (0..1 along)
     logs: { on: 0, roll: 0, barrier: 0, ship: 0 },  // the log ramp, its logs rolling (s), the barrier, the old log ship
     mill: { on: 0, presses: 0, sheets: 0, load: 0 },// the plywood mill: presses shown (0..8), sheets stacked (0..1), loaded
-    trays: { on: 0, mill: 0, take: 0 },             // history.6: the two trays, the mill's coins (0..1), the others' taken away
+    trays: { on: 0, load: 0, tip: 0 },              // history.6: the beam, its two covered loads (0..1), its tip
     sheds: { on: 0, run: 0 },                       // history.4: the factory sheds risen, their belts running (s)
     pdrum: 0, ptag: 0.34,                           // the oil drum; its price tag's size (2.5 at its largest: the tag's length 1.0)
     barge: { k: 0 },                                // hook.8's blue coal barge (0 out at sea .. 1 tied up)
-    tags: { on: 0, t: 0, clips: 0, drop: 0 },       // hook.9's tags on a wire: shown, sway time (s), clips closed (0..n), one dropped
+    tags: { on: 0, t: 0, clips: 0, drop: 0, lit: 0 },       // hook.9's tags on a wire: shown, sway time (s), clips closed (0..n), one dropped
     lane: 0,                                        // today.6: the lane to China on the water
     fuel: { lift: 0, openX: 0, openM: 0 },          // today.4: the two fuel blocks lifted and met; each opened into what it is
     crate: 0,                                       // history.2: one small crate on the quay (manufactures, too small to fill a container)
@@ -644,7 +645,7 @@
         vec3 p = position + aNrm * (uOff + aSide * uW * 0.5);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
     const LANE_FS = `uniform vec3 uCol; uniform float uK; uniform float uTime; uniform float uDir; uniform float uLen; varying float vT; varying float vSide; varying float vKeep;
-      void main(){ if (vKeep < 0.5 || uK < 0.002) discard; float e = pow(1.0 - vSide * vSide, 1.5);
+      void main(){ if (vKeep < 0.5 || uK < 0.002) discard; float e = pow(max(0.0, 1.0 - vSide * vSide), 1.5);
         float s = 0.5 + 0.5 * sin((vT * uLen - uDir * uTime * 0.12) * 6.2832 / 0.18);
         float fade = smoothstep(0.0, 0.03, vT) * smoothstep(1.0, 0.94, vT);
         gl_FragColor = vec4(uCol * uK * e * fade * (0.75 + 0.55 * pow(s, 8.0)), 1.0); }`;
@@ -682,9 +683,11 @@
     const decks = [mkDeck(), mkDeck()], DC = [new THREE.Color(1.0, 0.92, 0.76), new THREE.Color(0.45, 0.7, 1.15)], DIM = new THREE.Color(0.1, 0.13, 0.18), m4 = new THREE.Matrix4(), cc = new THREE.Color();
     // palm.3: Indonesia and Malaysia outlined on the Earth; by each, over the open sea, a hundred tanks in a 10 x 10 wall
     const CSEG = []; Object.values(D.countries).forEach((rings) => rings.forEach((r) => { for (let k = 0; k < r.length; k++) { const a = r[k], b = r[(k + 1) % r.length]; CSEG.push([ll2v(a[0], a[1], 1.004), ll2v(b[0], b[1], 1.004)]); } }));
-    const CRIB = instSet(THREE, "rib", CSEG.length); CRIB.U.uMaxW.value = 0.004; CRIB.mesh.renderOrder = 6; if (earth) earth.add(CRIB.mesh);
+    const CSEGI = D.countries.IDN.reduce((n, r) => n + r.length, 0);      // (Indonesia's outline warm white, Malaysia's pale blue)
+    const CRIB = instSet(THREE, "rib", CSEG.length); CRIB.U.uMaxW.value = 0.0065; CRIB.mesh.renderOrder = 6; if (earth) earth.add(CRIB.mesh);
     const tGrp = [new THREE.Group(), new THREE.Group()]; tGrp.forEach((g) => sc.add(g));
-    const tMesh = tGrp.map((g) => { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0056, 0.0056, 0.0098, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }), TWN); m.frustumCulled = false; m.renderOrder = 8; g.add(m); return m; });
+    const tankG = (() => { const g = new THREE.CylinderGeometry(0.0107, 0.0107, 0.0182, 24).toNonIndexed(), nn = g.attributes.normal, cA = []; for (let q = 0; q < nn.count; q++) { const v = nn.getY(q) > 0.7 ? 1.12 : nn.getY(q) < -0.7 ? 0.3 : 0.34 + 0.62 * Math.max(0, 0.72 * -nn.getX(q) + 0.62 * nn.getZ(q)); cA.push(v, v, v); } g.setAttribute("color", new THREE.Float32BufferAttribute(cA, 3)); return g.rotateX(0.3); })();
+    const tMesh = tGrp.map((g) => { const m = new THREE.InstancedMesh(tankG, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, depthTest: false, depthWrite: false, transparent: true, side: THREE.FrontSide }), TWN); m.frustumCulled = false; m.renderOrder = 60 + tGrp.indexOf(g); g.add(m); return m; });
     // close.6: in front of the Earth, turned to the camera: the sold deck's hundred, the nickel products' exports month by month as lit bars, a tag
     const HUD = new THREE.Group(); sc.add(HUD); const hMat = (c) => new THREE.MeshBasicMaterial({ color: c || 0xffffff, vertexColors: true, depthTest: false, depthWrite: false, transparent: true });
     const faceBox = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d), c = [0.62, 0.45, 1.0, 0.4, 0.86, 0.4], a = []; c.forEach((v) => { for (let q = 0; q < 4; q++) a.push(v, v, v); }); g.setAttribute("color", new THREE.Float32BufferAttribute(a, 3)); return g; };
@@ -692,7 +695,9 @@
     const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.45, -0.135, -1); hBG.rotation.set(0.12, 0.04, 0); hBG.add(hBars); HUD.add(hBG);
     const hTag = (() => { const sh = new THREE.Shape(); [[-0.08, 0], [0.08, 0], [0.17, -0.1], [0.17, -0.5], [-0.17, -0.5], [-0.17, -0.1]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y))); const h = new THREE.Path(); h.absarc(0, -0.06, 0.026, 0, 7, true); sh.holes.push(h);
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).scale(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xd0b07c, depthTest: false, transparent: true })); m.renderOrder = 22; HUD.add(m); return m; })();
-    const TPLACE = [[104.5, -12.2], [113.4, 10.2]], TLIT = new THREE.Color(0.52, 0.6, 0.7), TDRK = new THREE.Color(0.09, 0.065, 0.045);
+    { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const x = cv.getContext("2d"); x.filter = "blur(11px)"; x.fillStyle = "rgba(2,5,10,1)"; x.fillRect(26, 26, 76, 76); const tx = new THREE.CanvasTexture(cv);      // (a soft shadow behind each hundred)
+      tGrp.forEach((g) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.36), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.62, depthTest: false, depthWrite: false })); b.renderOrder = 59; b.position.set(0.006, -0.006, -0.012); g.add(b); }); }
+    const TPLACE = [[104.5, -12.2], [113.4, 10.2]], TLIT = new THREE.Color(0.5, 0.56, 0.63), TDRK = new THREE.Color(0.2, 0.14, 0.1);
     // graph.1: the network's lights rising off the globe, in the space world until the camera hands over to the studio
     const net = netDraw(THREE, sc, [0, 0, 0], "space");
     return function (camera) {
@@ -716,11 +721,11 @@
             m4.makeScale(GS.deck, GS.deck, GS.deck).setPosition(x, y, 0); m.setMatrixAt(s, m4);
             const lit = clamp01(n - s); cc.copy(DIM).lerp(DC[d], lit); m.setColorAt(s, cc); }
           m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); }
-      { const k = CTRYB.on; CRIB.mesh.visible = k > 0.01; if (CRIB.mesh.visible) { CSEG.forEach((c, i) => CRIB.rib(i, c[0].toArray(), c[1].toArray(), 0.0022, [1.0, 0.94, 0.82], k, 0)); CRIB.done(); CRIB.U.uFlow.value = 0; } }
+      { const k = CTRYB.on; CRIB.mesh.visible = k > 0.01; if (CRIB.mesh.visible) { CSEG.forEach((c, i) => CRIB.rib(i, c[0].toArray(), c[1].toArray(), 0.0052, i < CSEGI ? [1.1, 0.42, 0.02] : [0.06, 0.5, 1.5], k, 0)); CRIB.done(); CRIB.U.uFlow.value = 0; } }
       tGrp.forEach((g, d) => { g.visible = CTRYB.tank > 0.01; if (!g.visible) return;
-        g.position.copy(ll2v(TPLACE[d][0], TPLACE[d][1], 1.03).applyAxisAngle(new THREE.Vector3(0, 1, 0), eRot)); g.quaternion.copy(camera.quaternion); g.scale.setScalar(0.8 * Math.max(0.001, CTRYB.tank));
+        { const sh = -(SP.shiftX || 0) * 2 * Math.tan((SP.fov || 32) * Math.PI / 360) * 16 / 9; g.position.set((d ? 0.345 : -0.345) + sh, -0.012, -1).applyQuaternion(camera.quaternion).add(camera.position); } g.quaternion.copy(camera.quaternion); g.rotateY(d ? -0.16 : 0.16); g.scale.setScalar(Math.max(0.001, CTRYB.tank));
         const n = d ? CTRYB.tM : CTRYB.tI;
-        for (let s = 0; s < TWN; s++) { const b = s % 10, r = Math.floor(s / 10); m4.makeRotationX(0).setPosition((b - 4.5) * 0.0155, (r - 4.5) * 0.0125, 0.002); tMesh[d].setMatrixAt(s, m4);
+        for (let s = 0; s < TWN; s++) { const b = s % 10, r = Math.floor(s / 10); m4.makeRotationX(0).setPosition((b - 4.5) * 0.0222, (r - 4.5) * 0.0212, 0); tMesh[d].setMatrixAt(s, m4);
           const lit = clamp01(n - s); cc.copy(TDRK).lerp(TLIT, lit); tMesh[d].setColorAt(s, cc); }
         tMesh[d].instanceMatrix.needsUpdate = true; if (tMesh[d].instanceColor) tMesh[d].instanceColor.needsUpdate = true; });
       HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion); HUD.translateX(-(SP.shiftX || 0) * 2 * Math.tan((SP.fov || 32) * Math.PI / 360) * 16 / 9);      // (the frame's shift taken off: these stay at the left)
@@ -763,6 +768,7 @@
     const pool = sc.children.find((c) => c.isMesh && c.geometry && c.geometry.type === "CircleGeometry");
     const Q = new THREE.Group(); sc.add(Q);
     const lit = [];                                      // lights of ours: [light, intensity at 1]
+    const keyL = new THREE.PointLight(0xffd6a0, 0, 12, 1.5); Q.add(keyL);
     const point = (color, x, y, z, dist, k) => { const p = new THREE.PointLight(color, 0, dist, 2); p.position.set(x, y, z); Q.add(p); lit.push([p, k]); return p; };
     // ── materials ──
     const M = {
@@ -1037,11 +1043,16 @@
       [Box(0.46, 0.06, 0.36), M4(0, 0.5)], [Box(0.06, 0.32, 0.06), M4(0, 0.56)]]), M.slate, 8); press.castShadow = true; press.frustumCulled = false; MILLG.add(press);
     const veneer = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.18, 0.32).translate(0, 0.21, 0), M.ply, 8); veneer.frustumCulled = false; MILLG.add(veneer);
     const sheets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.035, 0.46).translate(0, 0.0175, 0), M.ply, 24); sheets.castShadow = true; sheets.frustumCulled = false; MILLG.add(sheets);
-    // two trays on the quay: the mill's coins; the taller stacks of the government and the log producers, taken away
-    const TRAYG = new THREE.Group(); Q.add(TRAYG);
-    TRAY.forEach((p) => TRAYG.add(mesh(merge([[Box(1.3, 0.06, 1.0), M4(...p)], [Box(1.36, 0.1, 0.04), M4(p[0], p[1], p[2] + 0.5)], [Box(1.36, 0.1, 0.04), M4(p[0], p[1], p[2] - 0.5)]]), M.steel)));
+    // history.6: a plain beam with a covered load on each tray, the two loads the same shape and size (the article gives no amounts):
+    // it tips a little when the line says one side did not make up for the other; nothing on it can be counted or measured
+    const TRAYG = new THREE.Group(); Q.add(TRAYG); const TRM = [(TRAY[0][0] + TRAY[1][0]) / 2, QT + 0.62, TRAY[0][2]];
+    TRAYG.add(mesh(merge([[Box(0.7, 0.08, 0.7), M4(TRM[0], QT, TRM[2])], [Cyl(0.06, 0.12, 0.6, 12), M4(TRM[0], QT + 0.04, TRM[2])]]), M.steel));
+    const TRBEAM = mesh(merge([[Box(2.3, 0.07, 0.12), M4(0, -0.035)], [Cyl(0.09, 0.09, 0.2, 14), M4(0, -0.1)]]), M.steel); TRBEAM.position.set(...TRM); TRAYG.add(TRBEAM);
+    const TRSIDE = TRAY.map((p) => { const g = new THREE.Group(); TRAYG.add(g);
+      g.add(mesh(merge([[Box(1.2, 0.05, 0.95), M4()], [Box(1.26, 0.1, 0.04), M4(0, 0, 0.48)], [Box(1.26, 0.1, 0.04), M4(0, 0, -0.48)]]), M.steel));
+      const cl = mesh(merge([[new THREE.SphereGeometry(0.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.98, 0.86, 0.8), M4(0, 0.05)], [new THREE.TorusGeometry(0.45, 0.02, 8, 30).rotateX(Math.PI / 2).scale(1, 1, 0.82), M4(0, 0.16)],
+        [Cyl(0.05, 0.09, 0.1, 10), M4(0, 0.46)]]), Mat(0xb09a72, { roughness: 0.96 })); g.add(cl); return g; });
     const coinG = new THREE.CylinderGeometry(0.16, 0.16, 0.05, 20).translate(0, 0.025, 0);
-    const coins = new THREE.InstancedMesh(coinG, M.coin, 120); coins.castShadow = true; coins.frustumCulled = false; TRAYG.add(coins);
     // the factory sheds (sawtooth roofs, lit windows) and their belts to the quay, things riding on them
     const SHEDG = new THREE.Group(); Q.add(SHEDG);
     SHEDS.forEach((x) => { SHEDG.add(mesh(merge([[Box(1.5, 1.35, 1.5), M4(x, 0, 0)], ...[0, 1, 2].map((k) => [new THREE.CylinderGeometry(0.42, 0.42, 1.5, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 6).scale(1, 0.85, 0.62), M4(x, 1.55, -0.5 + k * 0.5)])]), Mat(0x56606c, { roughness: 0.7 })));
@@ -1138,9 +1149,9 @@
     const tagShape = (() => { const s = new THREE.Shape(); s.moveTo(-0.17, 0); s.lineTo(0.17, 0); s.lineTo(0.17, -0.3); s.lineTo(0.08, -0.4); s.lineTo(-0.08, -0.4); s.lineTo(-0.17, -0.3); s.lineTo(-0.17, 0);
       const h = new THREE.Path(); h.absarc(0, -0.335, 0.025, 0, Math.PI * 2, true); s.holes.push(h); return s; })();
     const tagGeo = new THREE.ExtrudeGeometry(tagShape, { depth: 0.012, bevelEnabled: false }).translate(0, -0.06, -0.006).scale(0.78, 0.78, 1);
-    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x2fa9c2), tagM9 = Mat(0xd0b07c, { roughness: 0.86, emissive: 0xd0b07c, emissiveIntensity: 0.3 });
+    const tagMat = Mat(0xe6e0d2, { roughness: 0.8 }), clipMat = Basic(0x2fa9c2), tagM9 = Mat(0xd0b07c, { roughness: 0.86, emissive: 0xd0b07c, emissiveIntensity: 0.3 }), tagM9L = tagM9.clone();
     const TAGO = TAGS.map((t, k) => { const g = new THREE.Group(); g.position.set(lerp(TAGW.x0, TAGW.x1, (k + 0.5) / TAGS.length), TAGW.y, TAGW.z); TAGG.add(g);
-      const gg = new THREE.Group(); gg.scale.setScalar(0.78); g.add(gg); gg.add(mesh(tagBody, tagM9)); gg.add(mesh(tagStr, strMM));
+      const gg = new THREE.Group(); gg.scale.setScalar(0.78); g.add(gg); gg.add(mesh(tagBody, t.year === F("year") ? tagM9L : tagM9)); gg.add(mesh(tagStr, strMM));
       const clip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.03).translate(0, 0, 0.016), clipMat); clip.scale.setScalar(0.001); g.add(clip);
       return { g, clip, match: t.match }; });
     // ── the customs gates: a portal over the trucks' lane at each berth, a light that sweeps each container as it passes; trucks
@@ -1324,7 +1335,7 @@
     const SLBRD = mesh(merge([[Box(SLC * SLP + 0.14, Math.ceil(SLN / SLC) * SLP + 0.1, 0.04), M4(SLB[0], SLB[1] + 0.07, SLB[2])], [Box(0.05, SLB[1] - QT + 0.1, 0.05), M4(SLB[0] - SLC * SLP / 2, QT, SLB[2] - 0.02)],
       [Box(0.05, SLB[1] - QT + 0.1, 0.05), M4(SLB[0] + SLC * SLP / 2, QT, SLB[2] - 0.02)]]), Mat(0x2c3542, { roughness: 0.8 })); Q.add(SLBRD);
     const slotG = new THREE.BoxGeometry(0.12, 0.12, 0.03);
-    const sl0 = new THREE.InstancedMesh(slotG, Mat(0x111720, { roughness: 0.9 }), SLN), sl1 = new THREE.InstancedMesh(slotG, Basic(0xfff0d8), SLN); [sl0, sl1].forEach((m) => { m.frustumCulled = false; Q.add(m); });
+    const sl0 = new THREE.InstancedMesh(slotG, Mat(0x66727f, { roughness: 0.9 }), SLN), sl1 = new THREE.InstancedMesh(slotG, Basic(0xfff0d8), SLN); [sl0, sl1].forEach((m) => { m.frustumCulled = false; Q.add(m); });
     for (let k = 0; k < SLN; k++) { tmpM0.makeTranslation(...slotPos(k)); sl0.setMatrixAt(k, tmpM0); } sl0.instanceMatrix.needsUpdate = true;
     const SLANE = (() => { const a = [SBOX[0] - 0.1, SBOX[2] + 0.75], c = [-1.6, 0.2], b = [-2.2, 9.5], n = 72, pos = [], tt = [], sd = [];
       const at = (t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
@@ -1351,7 +1362,7 @@
     const TG = new THREE.Group(); TG.position.set(...TOLLP); Q.add(TG);
     TG.add(mesh(merge([[-1.4, 0, 1.4].map((x) => [Box(0.14, 1.3, 0.14), M4(x, 0, -0.5)])].flat().concat([[Box(1.3, 0.05, 0.1), M4(-0.7, 1.2, -0.5)], [Box(1.3, 0.05, 0.1), M4(0.7, 1.2, -0.5)]])), M.steel));
     TG.add(mesh(merge([[-0.7, 0.7].map((x) => [Box(0.5, 0.05, 0.42), M4(x * 0.55, 0, 0.25)])].flat()), M.slate));
-    const coinP = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.028, 22).translate(0, 0.014, 0), M.coin, 80); coinP.castShadow = true; coinP.frustumCulled = false; TG.add(coinP);
+    const coinP = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.028, 22).translate(0, 0.014, 0), Mat(0xe2c07a, { roughness: 0.4, metalness: 0.35, emissive: 0x6b5526, emissiveIntensity: 0.35 }), 80); coinP.castShadow = true; coinP.frustumCulled = false; TG.add(coinP);
     const DRUMD = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0x1a1410, { roughness: 0.45, metalness: 0.4 })); DRUMD.position.set(-1.02, 0, 0.3); TG.add(DRUMD);
     const DRUMC = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0xd9e2ea, { roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.75 })); DRUMC.position.set(1.02, 0, 0.3); TG.add(DRUMC);
     const REFG = new THREE.Group(); REFG.position.set(...REFP); Q.add(REFG);
@@ -1407,9 +1418,9 @@
     const bunB = merge(bunG[0]), bunS = merge(bunG[1]);
     const GRPS = F("claims_groups").map((nm, k) => { const g = new THREE.Group(); g.position.set(GRX[k], QT, GRZ); SHG.add(g);
       g.add(mesh(merge([[Box(0.12, 2.95, 0.12), M4()], [Box(0.06, 0.06, 0.34), M4(0, 2.12, 0.2)], [Box(0.36, 0.06, 0.36), M4()]]), Mat(0x55422e, { roughness: 0.95 })));
-      const ws = nm.split(" "), ls = [""]; ws.forEach((w) => { const c = (ls[ls.length - 1] + " " + w).trim(); if (c.length > 15 && ls[ls.length - 1]) ls.push(w); else ls[ls.length - 1] = c; });
+      const nm2 = nm.replace("tickets of", "tickets (candidate pairs) of"), big = nm2 !== nm, ws = nm2.split(" "), ls = [""]; ws.forEach((w) => { const c = (ls[ls.length - 1] + " " + w).trim(); if (c.length > (big ? 17 : 15) && ls[ls.length - 1]) ls.push(w); else ls[ls.length - 1] = c; });
       const b = paintBoard(1.26, 0.66, (x, W, H) => { x.fillStyle = "#2d2318"; x.fillRect(0, 0, W, H); x.strokeStyle = "rgba(255,240,214,0.05)"; for (let q = 0; q < 14; q++) { x.lineWidth = 2 + (q % 3); x.beginPath(); x.moveTo(0, (q + 0.4) * H / 14); x.bezierCurveTo(W * 0.3, (q + 0.1) * H / 14, W * 0.6, (q + 0.9) * H / 14, W, (q + 0.5) * H / 14); x.stroke(); }
-        x.fillStyle = "#8f8678"; [[0.04, 0.1], [0.96, 0.1], [0.04, 0.9], [0.96, 0.9]].forEach(([a, c2]) => { x.beginPath(); x.arc(a * W, c2 * H, 11, 0, 7); x.fill(); }); lines2(x, W, H, ls, 118, "#f0e7d4"); }, { flat: 0.74 });
+        x.fillStyle = "#8f8678"; [[0.04, 0.1], [0.96, 0.1], [0.04, 0.9], [0.96, 0.9]].forEach(([a, c2]) => { x.beginPath(); x.arc(a * W, c2 * H, 11, 0, 7); x.fill(); }); lines2(x, W, H, ls, big ? 104 : 118, "#f0e7d4"); }, { flat: 0.74 });
       b.m.position.set(0, 2.62, 0.09); g.add(b.m);
       const bn = new THREE.Group(); bn.position.set(0, 2.16, 0.34); bn.scale.setScalar(0.82); g.add(bn); bn.add(mesh(bunB, tagMM)); bn.add(mesh(bunS, strMM)); return { g, b, bn }; });
     // said.2: one wire that folds back through the shed, three runs, sagging between its hooks; the 123 tags on it in order of date
@@ -1438,10 +1449,10 @@
     const DUOI = F("tags_duo"); DUOI.forEach((k) => { if (GATECT.indexOf(T27[k].count) < 0) throw new Error("said.5: a 2025 tag's count is no gate's: " + T27[k].count); });
     const B3P = DUOI.map((k) => { const g = GATECT.indexOf(T27[k].count); return [GTX[g], QT + 1.62, GTZ + 0.16]; });
     // close.3-4: the standing sign: the question and the page's words; its second line lights when it is said
-    const SIGN = new THREE.Group(); SIGN.position.set(2.75, QT, -3.2); Q.add(SIGN); SIGN.add(mesh(merge([[Box(0.12, 4.2, 0.12), M4(-2.1)], [Box(0.12, 4.2, 0.12), M4(2.1)]]), M.steel));
-    const sgT = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_A, 74, "#E6EEF6"); }, { side: 0x0b141c }), sgB = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(230,238,246,0.35)"; x.fillRect(W * 0.06, 2, W * 0.88, 3); lines2(x, W, H, SIGN_B, 74, "#E6EEF6"); }, { side: 0x0b141c });
-    sgT.m.position.set(0, 3.6, 0.1); sgB.m.position.set(0, 2.3, 0.1); SIGN.add(sgT.m, sgB.m);
-    SIGN.add(mesh(merge([[Box(4.82, 0.06, 0.08), M4(0, 4.25, 0.1)], [Box(4.82, 0.06, 0.08), M4(0, 1.6, 0.1)], [Box(0.06, 2.7, 0.08), M4(-2.38, 1.6, 0.1)], [Box(0.06, 2.7, 0.08), M4(2.38, 1.6, 0.1)]]), M.steel));
+    const SIGN = new THREE.Group(); SIGN.position.set(3.3, QT, -4.2); SIGN.scale.setScalar(0.78); Q.add(SIGN); SIGN.add(mesh(merge([[Box(0.1, 7.0, 0.1), M4(-2.1)], [Box(0.1, 7.0, 0.1), M4(2.1)]]), M.steel));
+    const sgT = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_A, 74, "#E6EEF6"); }, { side: 0x0b141c }), sgB = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_B, 74, "#E6EEF6"); }, { side: 0x0b141c });
+    sgT.m.position.set(0, 6.4, 0.1); sgB.m.position.set(0, 6.4, 0.1); SIGN.add(sgT.m, sgB.m);
+    SIGN.add(mesh(merge([[Box(4.82, 0.06, 0.08), M4(0, 7.05, 0.1)], [Box(4.82, 0.06, 0.08), M4(0, 5.72, 0.1)], [Box(0.06, 1.36, 0.08), M4(-2.38, 5.72, 0.1)], [Box(0.06, 1.36, 0.08), M4(2.38, 5.72, 0.1)]]), M.steel));
     // ore.5: the two posts of the US Geological Survey's plaque
     const UPOST = mesh(merge([[Box(0.07, 2.85, 0.07), M4(-0.9)], [Box(0.07, 2.85, 0.07), M4(0.9)]]), M.steel); UPOST.position.set(-11.9, QT, -6.72); UPOST.rotation.y = -26 * Math.PI / 180; Q.add(UPOST);
     const GTS = GTX.map((x, k) => { const g = new THREE.Group(); g.position.set(x, QT, GTZ); Q.add(g); const w = GTW[k], mt = k === 2 ? Mat(0x8a97a6, { transparent: true, opacity: 0.6, roughness: 0.8 }) : M.steel;
@@ -1450,7 +1461,7 @@
     const GOOD = [new THREE.BoxGeometry(0.3, 0.05, 0.24), ingotG.clone().scale(1.5, 1.6, 1.5), new THREE.TorusGeometry(0.14, 0.07, 10, 20).translate(0, 0.2, 0)].map((gm, k) => { const m = new THREE.InstancedMesh(gm, [Mat(0xd2d9df, { roughness: 0.3, metalness: 0.6 }), M.npi, M.coil][k], 16); m.frustumCulled = false; m.castShadow = true; Q.add(m); return m; });
     const GLASS3 = glassCol(GBW, GBH * (F("chain72_2025") / 1e9), GBW); GLASS3.position.set(GBX[2], QT, GBZ); Q.add(GLASS3);
     // close.4: four grey outlines beside the mast, named as they are said
-    const O4 = [0, 1, 2, 3].map((k) => { const g = glassCol(0.62, 1.1, 0.5); g.position.set(-0.2 + k * 1.45, QT, -2.4); Q.add(g); return g; });
+    const O4 = [0, 1, 2, 3].map((k) => { const g = glassCol(0.62, 1.1, 0.5); g.position.set(-0.1 + k * 1.95, QT, -2.4); Q.add(g); return g; });
     const tmpM = new THREE.Matrix4(), cc0 = new THREE.Color(), RISEC = new THREE.Color(1.5, 1.2, 0.72), e3b = new THREE.Euler(), q3b = new THREE.Quaternion();
     return function (camera) {
       const netOn = NS.show > 0.5;
@@ -1486,11 +1497,12 @@
         Lp.lw.material.opacity = 0.92 * s.white * (1 - s.lit); Lp.tw.material.opacity = 0.62 * s.white * (1 - s.lit);
         Lp.fr.material.opacity = 0.75 * s.frost; Lp.fh.material.opacity = 0.35 * s.frost; });
       // the furnace
-      { const f = QS.furnace + QS.flare, sm = NK.fsm; molten.material.color.setRGB(1.0 * (0.4 + 1.4 * f), 0.86 * (0.4 + 1.3 * f), 0.62 * (0.4 + 1.1 * f));
+      { const f = QS.furnace + QS.flare, sm = NK.fsm; molten.material.color.setRGB(1.0 * (0.4 + 0.6 * f), 0.8 * (0.4 + 0.55 * f), 0.52 * (0.4 + 0.5 * f));
         if (sm > 0) molten.material.color.lerp(cc0.setRGB(0.95, 0.52, 0.16), sm * 0.85);
         molten.scale.setScalar(1 - 0.55 * sm); molten.position.y = QT + 1.26 - 0.0 * sm;
-        fglow.material.opacity = Math.min(1, 0.25 + 0.9 * f) * (1 - 0.35 * sm); fglow.scale.setScalar((2.4 + 2.6 * f) * (1 - 0.6 * sm)); fglow.position.y = QT + 1.7 - 0.3 * sm;
-        fLight.intensity = (6 + 60 * f) * (1 - 0.45 * sm); }
+        fglow.material.opacity = Math.min(0.5, 0.2 + 0.4 * f) * (1 - 0.35 * sm); fglow.scale.setScalar((1.5 + 0.6 * f) * (1 - 0.5 * sm)); fglow.position.y = QT + 1.7 - 0.3 * sm;
+        fLight.intensity = (6 + 24 * f) * (1 - 0.3 * sm); }
+      { const K = QS.key; keyL.position.set(K.x, K.y, K.z); keyL.distance = K.d; keyL.intensity = K.k; }
       // the loader's swing (ore.2): its legs go as it turns from the ship to the furnace; the ore runs on along it
       { const k = NK.swing; if (LOADER.lm) LOADER.lm.visible = k < 0.001;
         if (k > 0.001) { const E = swingTo(k); LOADER.g.lookAt(E); LOADER.g.scale.set(1, 1, LOADER.A.distanceTo(E) / LOADER.L); LOADER.E = E; }
@@ -1520,13 +1532,9 @@
         for (let q = 0; q < 24; q++) { const k = clamp01(m.sheets * 24 - q), mv = clamp01(m.load * 24 - q);
           const P = v3.set(lerp(PRESSX + 2.6, RAMPX, mv), QT + (q % 12) * 0.036 + mv * 0.3, lerp(-8.6 + Math.floor(q / 12) * 0.55, 2.9, mv)); tmpM.compose(P, qI, s3.set(k * (1 - mv * 0.999), k, k)); sheets.setMatrixAt(q, tmpM); }
         sheets.instanceMatrix.needsUpdate = true; }
-      // the trays: the mill's coins stack up; the government's and the log producers' taller stacks are taken away
-      { const t = QS.trays; TRAYG.visible = t.on > 0.01; let n = 0;
-        const stack = (x, z, cnt, lift) => { for (let q = 0; q < cnt; q++) { tmpM.compose(v3.set(x, QT + 0.06 + q * 0.052 + lift, z), qI, s3.set(1, 1, 1)); coins.setMatrixAt(n++, tmpM); } };
-        const take = t.take;
-        stack(TRAY[0][0] - 0.3, TRAY[0][2], Math.round(10 * t.mill), 0); stack(TRAY[0][0] + 0.3, TRAY[0][2], Math.round(6 * t.mill), 0);
-        if (take < 0.999) { stack(TRAY[1][0] - 0.3, TRAY[1][2], 22, take * 3.0); stack(TRAY[1][0] + 0.3, TRAY[1][2], 20, take * 3.0); }
-        for (; n < 120; n++) { tmpM.makeScale(0, 0, 0); coins.setMatrixAt(n, tmpM); } coins.instanceMatrix.needsUpdate = true; }
+      // history.6's beam: the two covered loads appear together; the beam tips by a fixed small angle
+      { const t = QS.trays; TRAYG.visible = t.on > 0.01; const an = -0.13 * t.tip; TRBEAM.rotation.z = an;
+        TRSIDE.forEach((g, k) => { const d = (k ? 1 : -1) * 1.0; g.position.set(TRM[0] + d * Math.cos(an), TRM[1] + d * Math.sin(an) + 0.03, TRM[2]); g.scale.setScalar(Math.max(0.001, clamp01(t.load))); }); }
       // the factory sheds rise; things ride their belts to the quay
       { const s = QS.sheds; SHEDG.visible = s.on > 0.01; SHEDG.scale.set(1, Math.max(0.001, s.on), 1);
         for (let q = 0; q < 18; q++) { const b = q % 3, u = ((s.run * 0.16 + Math.floor(q / 3) / 6) % 1); tmpM.compose(v3.set(SHEDS[b], 0.42, 0.85 + u * 2.4), qI, s3.set(s.on, s.on, s.on)); goods.setMatrixAt(q, tmpM); }
@@ -1539,9 +1547,10 @@
         GTRK.forEach((tr) => { const gt = GATES[tr.side], u = ((G2.run * 0.2 + tr.ph) % 1), dir = tr.side === "L" ? -1 : 1, x = gt.x + dir * lerp(-3.2, 3.2, u);
           tr.g.visible = G2.on > 0.5; tr.g.position.set(x, QT, LANEZ); tr.g.rotation.y = dir < 0 ? Math.PI : 0; tr.hl.material.opacity = 0.8 * G2.on;
           const near = Math.max(0, 1 - Math.abs(x - gt.x) / 0.5); if (G2.on > 0.5 && near > 0) { gt.beam.material.opacity = Math.max(gt.beam.material.opacity, 0.55 * near); gt.flash.material.opacity = Math.max(gt.flash.material.opacity, 0.9 * near); } }); }
-      BARGE.visible = QS.barge.k > 0.001; BARGE.position.set(JETTY[0] + 1.25, 0, lerp(14, 1.65, QS.barge.k)); BARGE.rotation.y = Math.PI / 2; bglow.forEach((s) => (s.material.opacity = 0.85 * Math.min(1, QS.barge.k * 3))); bpl.intensity = 16 * NK.bpl * Math.min(1, QS.barge.k * 3);
+      BARGE.visible = QS.barge.k > 0.001; BARGE.position.set(JETTY[0] + 1.25, 0, lerp(14, 1.65, QS.barge.k)); BARGE.rotation.y = Math.PI / 2; bglow.forEach((s) => { s.material.opacity = 0.4 * Math.min(1, QS.barge.k * 3); s.scale.setScalar(0.42); }); bpl.intensity = 5 * NK.bpl * Math.min(1, QS.barge.k * 3);
       // the tags on the wire: swaying; clips closing on the ones that match; one dropped
       { const g = QS.tags; TAGG.visible = g.on > 0.01; TAGG.position.y = (g.on - 1) * 3; let m2 = 0;
+        tagM9.emissiveIntensity = 0.3 * (1 - 0.8 * g.lit); tagM9.color.setHex(0xd0b07c).multiplyScalar(1 - 0.34 * g.lit); tagM9L.emissiveIntensity = 0.3 + 0.25 * g.lit;
         TAGO.forEach((o, k) => { o.g.rotation.x = Math.sin(g.t * 1.3 + k * 0.9) * 0.18; o.g.rotation.z = Math.sin(g.t * 0.9 + k * 1.7) * 0.05;
           if (o.match) { const kk = clamp01(g.clips - m2); o.clip.scale.setScalar(Math.max(0.001, kk)); o.clip.position.y = -0.225; m2++; }
           o.g.visible = !(k === TAGO.length - 1 && g.drop > 0.5); }); }
@@ -1625,10 +1634,10 @@
         REFG.visible = P.ref > 0.005; refB.forEach((b, k) => (b.material.opacity = 0.1 + 0.55 * clamp01(P.ref * 3 - k * 0.5))); refL.intensity = 2.2 * P.ref;
         TWG.forEach((w, d) => { w.g.visible = P.tw > 0.01 && (d === 0 || P.twM > 0.5); if (!w.g.visible) return; const nC = d ? P.nM : P.nI, y0 = 0.2 + QT, k = Math.min(1, P.tw);
           for (let s = 0; s < TWN; s++) { const c = s % 10, r = Math.floor(s / 10); tmpM.compose(v3b.set((c - 4.5) * TWP, y0 + (r + 0.5) * TWP * k, 0), qb, sb.set(1, k, 1)); w.m.setMatrixAt(s, tmpM);
-            const lit = clamp01(nC - s); cc0.setRGB(lerp(0.16, 0.86, lit), lerp(0.125, 0.93, lit), lerp(0.1, 1.0, lit)); if (d === 0 && s >= F("palm_tanks").IDN[0] && s < nC && P.rise > 0) cc0.lerp(RISEC, P.rise); w.m.setColorAt(s, cc0); }
+            const lit = clamp01(nC - s); cc0.setRGB(lerp(0.5, 0.86, lit), lerp(0.31, 0.93, lit), lerp(0.2, 1.0, lit)); if (d === 0 && s >= F("palm_tanks").IDN[0] && s < nC && P.rise > 0) cc0.lerp(RISEC, P.rise); w.m.setColorAt(s, cc0); }
           w.m.instanceMatrix.needsUpdate = true; if (w.m.instanceColor) w.m.instanceColor.needsUpdate = true; });
         { const y = (nC) => QT + 0.2 + Math.min(10, nC / 10) * TWP; TJ.visible = P.join > 0.01; if (TJ.visible) { const x0 = TWX[0] + 1.8, x1 = TWX[1] - 1.8, ya = y(P.nI), yb = y(P.nM), L2 = Math.hypot(x1 - x0, yb - ya); TJ.position.set((x0 + x1) / 2, (ya + yb) / 2, TWZ + 0.2); TJ.scale.x = L2 * P.join; TJ.rotation.z = Math.atan2(yb - ya, x1 - x0); } }
-        DR8.visible = P.roll > 0.01; if (DR8.visible) { DR8.count = 5; for (let k = 0; k < 5; k++) { const u = (P.roll * 0.12 + k * 0.2) % 1; tmpM.compose(v3b.set(lerp(9.6, 5.2, u), QT + 0.2, lerp(-4.3, -0.55, u)), q3b.setFromEuler(e3b.set(0, -0.7, 0)), sb.set(1, 1, 1)); DR8.setMatrixAt(k, tmpM); } DR8.instanceMatrix.needsUpdate = true; }
+        DR8.visible = P.roll > 0.01; if (DR8.visible) { DR8.count = 5; for (let k = 0; k < 5; k++) { const u = (P.roll * 0.12 + k * 0.2) % 1; tmpM.compose(v3b.set(lerp(9.6, 3.4, u), QT + 0.2, lerp(-4.3, -0.55, u)), q3b.setFromEuler(e3b.set(0, -0.7, 0)), sb.set(1, 1, 1)); DR8.setMatrixAt(k, tmpM); } DR8.instanceMatrix.needsUpdate = true; }
         TKR.forEach((tk, d) => { const kk = d ? P.tkB : P.tkA; tk.g.visible = kk > 0.01; tk.g.position.set(TKX[d] + tk.L / 2 + (1 - kk) * 26, 0, TKZ); tk.gl.forEach((x) => (x.material.opacity = 0.8 * kk)); });
         n = 0; BILLC.visible = P.billOn > 0.01; if (BILLC.visible) { for (let q = 0; q < Math.floor(P.bill); q++) { tmpM.compose(v3b.set(BILLP[0], QT + q * 0.062, BILLP[2]), qb, sb.set(1, 1, 1)); BILLC.setMatrixAt(n++, tmpM); } BILLC.count = n; BILLC.instanceMatrix.needsUpdate = true; BILLC.scale.setScalar(1); }
         tileObjs.forEach((g, k) => { g.visible = P.tilesOn > 0.01; g.position.y = QT - (1 - Math.min(1, P.tilesOn)) * 0.8; g.children.forEach((c, j) => { if (j > 0) c.visible = P.tiles > k + 0.1; }); });
@@ -1653,7 +1662,7 @@
             if (di >= 0 && P.duo > 0.001) { const q = ease(P.duo); x = lerp(x, SH.cx - 0.85 + di * 1.75, q); y = lerp(y, QT + 3.0, q); z = lerp(z, -2.35, q); sc2 = lerp(sc2, 2.15, q); ry = lerp(ry, di ? -0.16 : 0.16, q); }
             if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q) + 1.2 * Math.sin(Math.PI * q); sc2 = lerp(sc2, 1.2, q); ry = lerp(ry, 0, q); }
             o.g.position.set(x, y, z); o.g.scale.setScalar(sc2); o.g.rotation.set(0, ry, tl0 + sw); o.c.visible = u > 0.55; o.c.rotation.x = bi >= 0 ? Math.PI * 2 * ease(P.turn) : 0; }); }
-        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.36 * P.sign2; sgB.front.color.setScalar(P.sign2); }
+        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 6.4; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.m.visible = P.sign2 > 0.01; sgT.m.visible = !sgB.m.visible; sgB.front.emissiveIntensity = 0.36 * P.sign2; sgB.front.color.setScalar(P.sign2); }
         UPOST.visible = P.upost > 0.01; UPOST.scale.y = Math.max(0.001, P.upost);
         GTS.forEach((g, k) => { g.visible = (k < 2 ? P.gates : P.third) > 0.01; g.scale.y = Math.max(0.001, k < 2 ? P.gates : P.third); });
         GOOD.forEach((m, k) => { m.visible = P.gateF > 0.01; const N2 = k === 0 ? 14 : 7; m.count = N2;
