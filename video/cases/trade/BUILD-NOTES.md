@@ -753,3 +753,24 @@ New: `scenes.body8.js` (palm), `body9` (bought), `body10` (said), `body11` (clos
 `[trade] film/: 895.1 s (voice), 70 lines, 336 figures, theme midnight, data.js 205 KB, with 3D` · `node --check` passes ·
 `rules_check.py trade` `0 errors, 1 warnings` (map or globe: close, gain, graph, ore, palm, today) · `121 tl.set calls scanned;
 0 stacked` · `111 cues resolve` · the only console error is the 404 (no `sound.wav` yet).
+
+## Stage B2b fixes (2 December 2026, from `remake/STYLE-CHECK-B2B.md`)
+
+Sheets: `qa/sheets/b2bfix-01..21.jpg` (81 stills; chapter 10 every 2 s) and `b2bfix-reg-01..02.jpg` (8 moments of chapters 1 to 7
+shot after the last code change, since the Earth's lanes are shared). Files: `scenes.js.head`, `body5/7/8/9/10/11`, `film.css`,
+`visuals.py` (Black Marble credit removed), `cues.py` (115), `make_figures.py` + `figures.json` (336 → 338: `nickel_months`,
+`tags_duo`).
+
+- Chapter 10: the shed is timber (boards, floor, posts, beams, one lamp `shL` + an even fill `shF`), the tags manila (body, eyelet,
+  string). State in `PQ`: `grp` (boards and bundles), `wire` (fold), `wup` (wire of all the claims drawn up and gone), `gauge`,
+  `gz` (the blank tag), `jt` (said.3's clock: first three `JT0` apart, the rest `JTN`), `duo`, `big`/`turn` (said.5), `fill`.
+  A tag that matches hangs in the slot; one with the record beside hangs beside the slot: no size is drawn for either. The clips
+  are unlit (`Basic`), so neither colour can glow more than the other. The 2025 pair is found by the records (`tags_duo`).
+- said.5's three: the first three matched tags with different counts, by date (`BIG3`); the one whose count is "chapter 75" stands
+  at the narrow gate. Their words are `matched_holds`, 28 px.
+- bought.2: the tankers lie in one line, the camera square to it: hulls 607 and 968 px on the still, 1.595 (55/35 = 1.571: 1.5%).
+- close.6: `nickel_months` sums the chain's seven groups by month (checked against the record's years); the deck, the bars and the
+  tag are drawn in front of the camera (`HUD` in buildSpace); China's lane alone, its corners rounded (a second lane mesh "china~").
+- Black Marble: every Earth view keeps the far limb at cos >= 0.2 from the sun (night needs < 0.1); graph.1's wide view reaches
+  past it only under the full dark veil. No frame shows the night side.
+- The old `b1-*`/`b2-*` sheets are still there: deleting them was refused by the permission check and was optional.

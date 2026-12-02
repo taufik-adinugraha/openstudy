@@ -122,6 +122,7 @@
     lab3("<b>" + p1(F("x4a_q_ratio")) + " times</b>", MB[0] + 0.41, QT + HM * 0.55, MB[2] + 0.41, o5 + 1.4, o6 - 0.4, "big2 plate nw", { w: 150, dx: 16, dy: -22 });
     plaque(["US Geological", "Survey"], -11.9, -6.6, o5 + 0.7, o6 - 0.6, 14.5, { y: QT + 3.1, rot: -26 });    // (left of the pairs, turned to the camera in the south-west:
                                                                                                 //  right of them a leg of the parked crane stood in front of it)
+    tl.to(PQ, { upost: 1, duration: 0.4 }, o5 + 0.6); tl.to(PQ, { upost: 0, duration: 0.3 }, o6 - 0.6);      // (the plaque's two posts)
     // the split: three parts stand where the bar stood (its old height, then the rise in two), then part a little
     const part = (y, h, style) => addU({ kind: "bars", x: EB[0], y, z: EB[2], bars: [{ x: 0, z: 0, w: 0.82, d: 0.82, h, style, grow: 0 }] }, tSplit - 0.05, o7 + 0.6);
     const pB = part(QT, HB0, "rkCoral"), p1b = part(QT + HB0, S1, "rkCoral"), p2b = part(QT + HB0 + S1, S2, "rkSteel");

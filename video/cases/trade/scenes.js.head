@@ -258,15 +258,24 @@
   const REFP = [7.1, QT, -6.2];                     // the refinery column behind it
   const TLX0 = 6.6, TLP = 1.0, TLZ = -0.9, TLR = 2.1;          // the seventeen year tiles along the quay, east of the arriving berth's parked crane
   const RICEX0 = 8.4, RICEP = 0.75, RICEZ = -1.4;   // the rice bars, one a year; the pile of sacks at their end
-  const TK0 = 4.4, TK1 = TK0 * F("kt_to") / F("kt_from"), TKX = 3.0, TKZ = [1.9, 4.9];   // the two tankers: lengths in proportion to their tonnes, sterns level
+  const TK0 = 4.4, TK1 = TK0 * F("kt_to") / F("kt_from"), TKX = [1.4, 1.4 + TK0 + 0.9], TKZ = 2.6;   // the two tankers: lengths in proportion to their tonnes, end to end in one line (the same
+                                                    // distance from a camera square to it, so their lengths on screen are in proportion too)
   const BILLP = [9.6, QT, -1.5];                    // the oil bill: a column of coins, a coin a billion dollars
-  const SH = { x0: -20.9, x1: -14.1, z0: -5.0, z1: -1.0, y: 3.3 };     // the gauging shed, at the quay's far west end: open to the water, its wires inside
+  const SH = { x0: -21.8, x1: -14.7, z0: -7.2, z1: -1.2, y: 3.6, cx: -18.25 };     // the gauging shed, at the quay's far west end: timber, open to the water
+  const GRX = [-2, -1, 0, 1, 2].map((k) => SH.cx + 1.36 * k), GRZ = -5.3;          // the five groups' posts, one row
+  const GGP = [-15.65, QT + 2.2, -2.5], GGS = 1.5;      // the gauge: where a tag hangs in its slot, and the tag's scale there
+  const JT0 = 0.95, JTN = 0.165, JTD = 0.8;             // said.3's rhythm: the first three one at a time, the rest every JTN seconds
+  const JTOTAL = 3 * JT0 + (F("tags_27").length - 3) * JTN + JTD;
   const GTW = [F("ch75_2025"), F("chain_2025"), F("chain72_2025")].map((v) => v / 1e9 * 0.045), GBW = 0.55, GTZ = -2.0, GBZ = -2.0, GBH = 2.5 / (F("chain72_2025") / 1e9);
   const GTX = [], GBX = []; { let x = -13.9; GTW.forEach((w) => { GTX.push(x + w / 2); x += w + 0.3; GBX.push(x + GBW / 2); x += GBW + 0.3; }); }   // (each gate as wide as what passes through it, its bar beside it)
+  // said.5's end: where the three matched tags stand (x, hook height, z): the one whose count is the narrow gate's own beside that gate
+  const BIG3P = (gi) => { const free = [-19.6, -17.25]; return gi.map((g) => [g === 0 ? -14.55 : g > 0 ? GTX[g] - GTW[g] / 2 - 0.3 : free.shift(), QT + 2.14, -0.75]); };
+  const CAP = (t) => t.charAt(0).toUpperCase() + t.slice(1), LOW = (t) => t.charAt(0).toLowerCase() + t.slice(1), HALF = (t) => { const k = t.lastIndexOf(" ", Math.ceil(t.length * 0.62)); return [t.slice(0, k), t.slice(k + 1)]; };
+  const SIGN_A = [CAP(F("title").split(", and ")[1]), ...HALF(LOW(F("page_paid")).replace(/\.$/, ""))], SIGN_B = F("page_policy").replace("This page", "This study").replace(/\.$/, "").split(" ").reduce((a, w) => { const c = (a[a.length - 1] + " " + w).trim(); if (c.length > 23) a.push(w); else a[a.length - 1] = c; return a; }, [""]);
   const PQ = {
     toll: 0, coinC: 0, coinR: 0, ref: 0, tw: 0, twM: 1, nI: F("palm_tanks").IDN[0], nM: F("palm_tanks").MYS[0], rise: 0, join: 0, roll: 0, warm: 0,
     tkA: 0, tkB: 0, tiles: 0, tilesOn: 0, bill: 0, billOn: 0, sacks: 0,
-    shed: 0, wire: 0, fwd: 0, clips: 0, clipsW: 0, duo: 0, gates: 0, gateF: 0, third: 0, flow: 0, out4: [0, 0, 0, 0], poles: [1, 1, 1, 1] };
+    shed: 0, fill: 1, wup: 0, grp: 0, wire: 0, jt: -1, rows: 0, gauge: 0, gz: 0, duo: 0, big: 0, turn: 0, sign: 0, sign2: 0, upost: 0, gates: 0, gateF: 0, third: 0, flow: 0, out4: [0, 0, 0, 0], poles: [1, 1, 1, 1] };
   // the two decks: paint layers, applied in order on every drawing (a later one wins). A layer gives slots from..to-1 a cargo, a
   // tone (0 dim .. 1 lit), an open lid (0..1) or presence (vis), one slot after another as its k runs 0 -> 1 (rev: from the far end)
   const CG = { none: 0, rubber: 1, drums: 2, sacks: 3, ore: 4, crates: 5, coal: 6, palm: 7, coils: 8, tanks: 9, machines: 10, screens: 11, cells: 12, nickel: 13 };
@@ -285,7 +294,7 @@
   const DECKLL = [134, 17];
   // the lanes on the Earth and the network's start on it (the space world)
   const GS = { lanes: 0, year: 2025, buy: 0, flow: 0, deck: 0, nX: 0, nM: 0, deckYear: 2002, rise: 0, nodes: 0, lift: 0, morph: 0, threads: 0,
-    dim: 0, drop: 0, stars: 1, earth: 1, bloomK: 0.62, bloomT: 0.9 };
+    dim: 0, drop: 0, stars: 1, earth: 1, bloomK: 0.62, bloomT: 0.9, only: 0, thin: 1, hDeck: 0, hN: 0, hBars: 0, hTag: 0 };   // (only: China's lane alone; thin: its width; h: close.6's pieces)
   // the relief map's nickel provinces: their outlines drawn on the ground (0..1), how far round each outline the line has run
   const PRV = { outline: 0, draw: 0 };
   const CTRYB = { on: 0, tank: 0, tI: F("palm_tanks").IDN[0], tM: F("palm_tanks").MYS[0] };       // palm.3: the two countries' outlines; the hundred tanks by each, clear ones
@@ -639,10 +648,11 @@
     // (each lane runs from Jakarta to its partner through the seas a ship would take: a few waypoints, the drawing's own, not data;
     //  its width is the data. The lanes to the United States and the European Union go on beyond the visible Earth)
 
-    const lanes = KEYS.map((k) => {
+    const lanes = KEYS.concat(["china~"]).map((kk) => { const k = kk.replace("~", ""), sm = kk !== k;
       const way = [home].concat(VIA[k] || [], [D.laneEnds[k]]).map(([lo, la]) => ll2v(lo, la, 1));
       const dense = []; way.forEach((a, i) => { if (i === way.length - 1) { dense.push(a.clone()); return; } const b = way[i + 1], ang2 = a.angleTo(b), n = Math.max(2, Math.ceil(ang2 / 0.02)), ax = new THREE.Vector3().crossVectors(a, b).normalize();
         for (let j = 0; j < n; j++) dense.push(a.clone().applyAxisAngle(ax, ang2 * j / n)); });
+      if (sm) for (let it = 0; it < 60; it++) for (let i = 1; i < dense.length - 1; i++) dense[i].multiplyScalar(2).add(dense[i - 1]).add(dense[i + 1]).normalize();     // (close.6: its corners rounded)
       const cum = [0]; for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + dense[i - 1].angleTo(dense[i]));
       const tot = cum[cum.length - 1], lift = 0.008 + 0.03 * Math.min(1, tot / 1.6);
       const pos = [], nrm = [], tt = [], side = [];
@@ -658,7 +668,7 @@
       const mk = (col, dir) => { const Un = { uCol: { value: new THREE.Color(...col) }, uK: { value: 0 }, uW: { value: 0.01 }, uOff: { value: 0 }, uDraw: { value: 0 }, uTime: { value: 0 }, uDir: { value: dir }, uLen: { value: len } };
         const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: Un, vertexShader: LANE_VS, fragmentShader: LANE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
         m.renderOrder = 5; m.frustumCulled = false; if (earth) earth.add(m); return { m, U: Un }; };
-      return { k, sold: mk([1.0, 0.88, 0.68], 1), bought: mk([0.1, 0.32, 1.0], -1) }; });
+      return { k, sm, sold: mk([1.0, 0.88, 0.68], 1), bought: mk([0.1, 0.32, 1.0], -1) }; });
     const LX2 = F("lane_x_by_year"), LM = F("lane_imports");
     const shareX = (k, y) => { const ys = Object.keys(LX2).map(Number).sort((a, b) => a - b), yc = Math.max(ys[0], Math.min(ys[ys.length - 1], y)), a = Math.floor(yc), b = Math.min(a + 1, ys[ys.length - 1]), f = yc - a;
       return lerp(LX2[String(a)][k], LX2[String(b)][k], f); };
@@ -672,6 +682,13 @@
     const CRIB = instSet(THREE, "rib", CSEG.length); CRIB.U.uMaxW.value = 0.004; CRIB.mesh.renderOrder = 6; if (earth) earth.add(CRIB.mesh);
     const tGrp = [new THREE.Group(), new THREE.Group()]; tGrp.forEach((g) => sc.add(g));
     const tMesh = tGrp.map((g) => { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0056, 0.0056, 0.0098, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }), TWN); m.frustumCulled = false; m.renderOrder = 8; g.add(m); return m; });
+    // close.6: in front of the Earth, turned to the camera: the sold deck's hundred, the nickel products' exports month by month as lit bars, a tag
+    const HUD = new THREE.Group(); sc.add(HUD); const hMat = (c) => new THREE.MeshBasicMaterial({ color: c || 0xffffff, vertexColors: true, depthTest: false, depthWrite: false, transparent: true });
+    const faceBox = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d), c = [0.62, 0.45, 1.0, 0.4, 0.86, 0.4], a = []; c.forEach((v) => { for (let q = 0; q < 4; q++) a.push(v, v, v); }); g.setAttribute("color", new THREE.Float32BufferAttribute(a, 3)); return g; };
+    const hDeck = new THREE.InstancedMesh(faceBox(0.02, 0.0135, 0.012), hMat(), 100); hDeck.frustumCulled = false; hDeck.renderOrder = 20; const hDG = new THREE.Group(); hDG.position.set(-0.475, 0.155, -1); hDG.rotation.set(0.3, 0.28, 0); hDG.add(hDeck); HUD.add(hDG);
+    const NMO = F("nickel_months"), NMX = Math.max(...NMO.map((m) => m.usd)), hBars = new THREE.InstancedMesh(faceBox(1, 1, 1).translate(0, 0.5, 0), hMat(0xf3e4c6), NMO.length); hBars.frustumCulled = false; hBars.renderOrder = 21; const hBG = new THREE.Group(); hBG.position.set(-0.475, -0.135, -1); hBG.rotation.set(0.12, 0.2, 0); hBG.add(hBars); HUD.add(hBG);
+    const hTag = (() => { const sh = new THREE.Shape(); [[-0.08, 0], [0.08, 0], [0.17, -0.1], [0.17, -0.5], [-0.17, -0.5], [-0.17, -0.1]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y))); const h = new THREE.Path(); h.absarc(0, -0.06, 0.026, 0, 7, true); sh.holes.push(h);
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).scale(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xd0b07c, depthTest: false, transparent: true })); m.renderOrder = 22; HUD.add(m); return m; })();
     const TPLACE = [[104.5, -12.2], [113.4, 10.2]], TLIT = new THREE.Color(0.52, 0.6, 0.7), TDRK = new THREE.Color(0.09, 0.065, 0.045);
     // graph.1: the network's lights rising off the globe, in the space world until the camera hands over to the studio
     const net = netDraw(THREE, sc, [0, 0, 0], "space");
@@ -682,8 +699,8 @@
       if (earth) { earth.position.y = -GS.drop; earth.visible = GS.earth > 0.5; }
       veil.material.opacity = GS.dim;
       SU.uK.value = GS.stars;
-      lanes.forEach((L) => { const ws = WPER * shareX(L.k, GS.year), wb = WPER * LM[L.k];
-        const rise = GS.rise, kS = GS.lanes * (1 - rise), kB = GS.buy * (1 - rise);
+      lanes.forEach((L) => { const ws = WPER * shareX(L.k, GS.year) * GS.thin, wb = WPER * LM[L.k] * GS.thin;
+        const rise = GS.rise, one = L.sm ? GS.only : 1 - GS.only, kS = GS.lanes * (1 - rise) * one, kB = GS.buy * (1 - rise) * one;
         L.sold.U.uW.value = ws; L.sold.U.uOff.value = ws * 0.5 + 0.0025; L.sold.U.uK.value = kS * 0.5; L.sold.U.uDraw.value = GS.lanes; L.sold.U.uTime.value = GS.flow;
         L.bought.U.uW.value = wb; L.bought.U.uOff.value = -(wb * 0.5 + 0.0025); L.bought.U.uK.value = kB * 0.72; L.bought.U.uDraw.value = GS.buy; L.bought.U.uTime.value = GS.flow;
         L.sold.m.position.set(0, 0, 0); L.sold.m.scale.setScalar(1 + rise * 0.18); L.bought.m.scale.setScalar(1 + rise * 0.18); });
@@ -703,6 +720,10 @@
         for (let s = 0; s < TWN; s++) { const b = s % 10, r = Math.floor(s / 10); m4.makeRotationX(0).setPosition((b - 4.5) * 0.0155, (r - 4.5) * 0.0125, 0.002); tMesh[d].setMatrixAt(s, m4);
           const lit = clamp01(n - s); cc.copy(TDRK).lerp(TLIT, lit); tMesh[d].setColorAt(s, cc); }
         tMesh[d].instanceMatrix.needsUpdate = true; if (tMesh[d].instanceColor) tMesh[d].instanceColor.needsUpdate = true; });
+      HUD.visible = GS.hDeck + GS.hBars + GS.hTag > 0.01; if (HUD.visible) { HUD.position.copy(camera.position); HUD.quaternion.copy(camera.quaternion);
+        hDeck.visible = GS.hDeck > 0.01; for (let s = 0; s < 100; s++) { m4.makeScale(GS.hDeck, GS.hDeck, GS.hDeck).setPosition((s % 10) * 0.0235, -(9 - Math.floor(s / 10)) * 0.0165, 0); hDeck.setMatrixAt(s, m4); cc.copy(DIM).lerp(DC[0], clamp01(GS.hN - s)); cc.multiplyScalar(0.8); hDeck.setColorAt(s, cc); } hDeck.instanceMatrix.needsUpdate = true; if (hDeck.instanceColor) hDeck.instanceColor.needsUpdate = true;
+        hBars.visible = GS.hBars > 0.01; NMO.forEach((m, k) => { const u = clamp01(GS.hBars * NMO.length - k); m4.makeScale(u > 0.01 ? 0.0078 : 0.00001, Math.max(0.0001, 0.125 * (m.usd / NMX) * u), 0.012).setPosition(k * 0.0112, 0, 0); hBars.setMatrixAt(k, m4); }); hBars.instanceMatrix.needsUpdate = true;
+        hTag.visible = GS.hTag > 0.01; hTag.position.set(-0.475 + NMO.length * 0.0112 + 0.026, -0.03 + 0.16 * (1 - GS.hTag), -0.96); hTag.rotation.set(0, -0.25, 0.3 * (1 - GS.hTag)); }
       net(camera, Object.assign({}, NS, { show: GS.nodes > 0.001 ? 1 : 0, all: GS.nodes, threads: GS.threads, morph: GS.morph, lift: GS.lift, year: 2024, wash: 0, win: 0, glow: 0, vflash: 0,
         idnGlow: 0, rays: 0, ring: 0, share: 0, nk: -1, stream: 0, cells: -1, mini: 0, dust: GS.morph }));
     };
@@ -1323,8 +1344,8 @@
     TG.add(mesh(merge([[-1.4, 0, 1.4].map((x) => [Box(0.14, 1.3, 0.14), M4(x, 0, -0.5)])].flat().concat([[Box(1.3, 0.05, 0.1), M4(-0.7, 1.2, -0.5)], [Box(1.3, 0.05, 0.1), M4(0.7, 1.2, -0.5)]])), M.steel));
     TG.add(mesh(merge([[-0.7, 0.7].map((x) => [Box(0.5, 0.05, 0.42), M4(x * 0.55, 0, 0.25)])].flat()), M.slate));
     const coinP = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.028, 22).translate(0, 0.014, 0), M.coin, 80); coinP.castShadow = true; coinP.frustumCulled = false; TG.add(coinP);
-    const DRUMD = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0x1a1410, { roughness: 0.45, metalness: 0.4 })); DRUMD.position.set(-1.05, 0, -0.75); TG.add(DRUMD);
-    const DRUMC = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0xd9e2ea, { roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.75 })); DRUMC.position.set(1.05, 0, -0.75); TG.add(DRUMC);
+    const DRUMD = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0x1a1410, { roughness: 0.45, metalness: 0.4 })); DRUMD.position.set(-1.02, 0, 0.3); TG.add(DRUMD);
+    const DRUMC = mesh(merge([[Cyl(0.28, 0.28, 0.72, 24), M4()], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.22)], [Cyl(0.29, 0.29, 0.04, 24), M4(0, 0.46)]]), Mat(0xd9e2ea, { roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.75 })); DRUMC.position.set(1.02, 0, 0.3); TG.add(DRUMC);
     const REFG = new THREE.Group(); REFG.position.set(...REFP); Q.add(REFG);
     REFG.add(mesh(merge([[Cyl(0.46, 0.5, 3.0, 24), M4()], [Cyl(0.5, 0.5, 0.08, 24), M4(0, 0.9)], [Cyl(0.5, 0.5, 0.08, 24), M4(0, 1.9)], [Cyl(0.24, 0.3, 0.5, 16), M4(0, 3.0)], [Cyl(0.3, 0.3, 1.1, 16), M4(1.1, 0)], [Cyl(0.3, 0.3, 1.1, 16), M4(-1.1, 0)]]), M.steel));
     const refB = [0.6, 1.5, 2.4].map((y) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.16, 24, 1, true), Basic(0xffe6bf, { transparent: true, opacity: 0.15 })); b.position.y = y; REFG.add(b); return b; });
@@ -1345,26 +1366,82 @@
       const pl = YT.includes(y), m1 = mesh(tagGeo, pl ? Basic(0xfff0d6) : Mat(0x8a8477, { roughness: 0.9 })); m1.scale.setScalar(pl ? 1.9 : 0.8); m1.position.set(pl ? -0.02 : 0.2, pl ? 0.72 : 0.42, 0.05); g.add(m1);
       const tk = new THREE.Group(); tk.add(mesh(merge([[hullGeo(0.42, 0.17, 0.1), M4(0, 0)], [Box(0.09, 0.1, 0.12), M4(0.13, 0.1)], [Cyl(0.02, 0.02, 0.08, 8), M4(0.17, 0.2)]]), pl ? Mat(0x7a8592, { roughness: 0.8 }) : Basic(0x9fd0ff))); tk.scale.setScalar(pl ? 0.8 : 1.9); tk.position.set(pl ? -0.22 : -0.06, pl ? 0.12 : 0.36, 0.28); g.add(tk); return g; });
     const SACK = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), Mat(0xdccca8, { roughness: 0.85 }), 60); SACK.frustumCulled = false; SACK.castShadow = true; Q.add(SACK);
-    // the gauging shed: three walls, a roof, its floor; tags on wires inside, all one shape and colour
+    // a board with words painted on it (a canvas drawn once the fonts are there), for what must be read on a thing in the place
+    const paintBoard = (w, h, draw, o) => { o = o || {}; const c = document.createElement("canvas"); c.width = 1024; c.height = Math.round(1024 * h / w);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      const front = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.em == null ? 0.3 : o.em }), flat = o.flat ? Basic(0xffffff, { map: t }) : null, side = Mat(o.side || 0x2a2118, { roughness: 0.9 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), [side, side, side, side, flat || front, side]); if (flat) flat.color.setScalar(o.flat); let ok = false;
+      const upd = () => { if (ok) return; ok = !document.fonts || document.fonts.check("700 40px " + PFONT); const x = c.getContext("2d"); draw(x, c.width, c.height); t.needsUpdate = true; };
+      upd(); return { m, front, upd }; };
+    const PFONT = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+    const lines2 = (x, W, H, ls, fs, col, y0) => { x.font = "700 " + fs + "px " + PFONT; x.fillStyle = col; x.textAlign = "center"; x.textBaseline = "middle"; ls.forEach((l, k) => x.fillText(l, W / 2, (y0 == null ? H / 2 : y0) + (k - (ls.length - 1) / 2) * fs * 1.16)); };
+    // ── the gauging shed: timber walls of boards, a board floor, posts, a front beam and rafters, one hanging work lamp ──
     const SHG = new THREE.Group(); Q.add(SHG);
-    SHG.add(mesh(merge([[Box(SH.x1 - SH.x0, SH.y, 0.12), M4((SH.x0 + SH.x1) / 2, QT, SH.z0)], [Box(0.12, SH.y, SH.z1 - SH.z0 - 0.8), M4(SH.x0, QT, (SH.z0 + SH.z1 - 0.8) / 2)], [Box(0.12, SH.y, SH.z1 - SH.z0 - 0.8), M4(SH.x1, QT, (SH.z0 + SH.z1 - 0.8) / 2)]]), Mat(0x2b3644, { roughness: 0.9 })));
-    SHG.add(mesh(merge([[Box(SH.x1 - SH.x0 + 0.5, 0.12, SH.z1 - SH.z0 + 0.3), M4((SH.x0 + SH.x1) / 2, QT + SH.y, (SH.z0 + SH.z1) / 2 - 0.1)]]), Mat(0x39465a, { roughness: 0.85 })));
-    const shL = new THREE.PointLight(0xfff1dc, 0, 24, 1.2); shL.position.set((SH.x0 + SH.x1) / 2, QT + 5.5, SH.z1 + 7); Q.add(shL);
-    const WIREY = [2.75, 1.9, 1.05].map((y) => QT + y - 0.1), WZ = -3.4;
-    const wireM = mesh(merge([...WIREY.map((y) => [Box(SH.x1 - SH.x0 - 0.2, 0.015, 0.015), M4((SH.x0 + SH.x1) / 2, y, WZ)])]), M.dark, { noShadow: true }); SHG.add(wireM);
-    const tagG2 = tagGeo, tagM2 = Basic(0xb9b2a4);
-    const ALLN = F("n_claims"), TALL = new THREE.InstancedMesh(tagG2, tagM2, ALLN); TALL.frustumCulled = false; SHG.add(TALL);
-    const T27 = F("tags_27"), T27O = T27.map((t, k) => { const g = new THREE.Group(); SHG.add(g); g.add(mesh(tagG2, tagM2)); const c = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.03).translate(0, -0.02, 0.016), Basic(t.match ? 0x35c6e0 : 0xf2f7fc)); c.visible = false; g.add(c); return { g, c, t }; });
-    // where each tag hangs: in five bundles; on one wire; the 27 in three rows of nine, in order of date (left to right, top row first)
-    const tagAt = { grp: (i) => { const gi = i % 5, j = Math.floor(i / 5); if (i >= 120) return [-19.85 + (i - 120) * 1.3, -2, WZ]; return [-20.05 + gi * 1.27 + ((j % 5) - 2) * 0.13, WIREY[0] - 0.1 - Math.floor(j / 5) * 0.16, WZ + 0.02 + j * 0.005]; },
-      wire: (i) => { const per = 41, r = Math.min(2, Math.floor(i / per)), j = i - r * per; return [lerp(SH.x0 + 0.35, SH.x1 - 1.25, j / (per - 1)), WIREY[r] - 0.1, WZ + 0.02]; },
-      row: (k) => [-19.9 + (k % 9) * 0.62, WIREY[Math.floor(k / 9)] - 0.1, WZ + 0.25] };
-    // the gauge at the wire's end: a slot between two bands of light (the 5% margin)
-    const GAUGE = new THREE.Group(); GAUGE.position.set(SH.x1 - 0.5, WIREY[0] - 0.35, WZ + 0.35); SHG.add(GAUGE);
-    GAUGE.add(mesh(merge([[Box(0.5, 0.04, 0.12), M4(0, 0.3)], [Box(0.5, 0.04, 0.12), M4(0, -0.3)]]), M.steel));
-    const gBand = [-0.14, 0.14].map((x) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.5), Basic(0xf2ead8, { transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide })); b.position.set(x, 0, 0.02); GAUGE.add(b); return b; });
-    // said.4: two teal-clipped tags side by side, held up; said.5: three counting gates, the goods through them
-    const DUOG = [0, 1].map((k) => { const g = new THREE.Group(); g.position.set(-17.6 + k * 1.4, QT + 1.7, -2.4); g.scale.setScalar(2.0); SHG.add(g); g.add(mesh(tagG2, tagM2)); const c = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.03).translate(0, -0.02, 0.016), Basic(0x35c6e0)); g.add(c); return g; });
+    { const WD = [0x6e563d, 0x5d4933, 0x7b6246].map((c) => Mat(c, { roughness: 0.92 })), P3 = [[], [], []], W = SH.x1 - SH.x0, DZ = SH.z1 - SH.z0, hs = (k) => Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
+      for (let k = 0; k < 26; k++) P3[Math.floor(hs(k + 1) * 3)].push([Box(W / 26 - 0.014, SH.y - 0.02 - 0.05 * hs(k + 70), 0.05), M4(SH.x0 + (k + 0.5) * W / 26, QT, SH.z0)]);
+      [SH.x0, SH.x1].forEach((x, q) => { for (let k = 0; k < 20; k++) P3[Math.floor(hs(k + 200 + q * 50) * 3)].push([Box(0.05, SH.y - 0.03 * hs(k), (DZ - 0.3) / 20 - 0.014), M4(x, QT, SH.z0 + (k + 0.5) * (DZ - 0.3) / 20)]); });
+      for (let k = 0; k < 18; k++) P3[Math.floor(hs(k + 400) * 3)].push([Box(W / 18 - 0.012, 0.03, DZ), M4(SH.x0 + (k + 0.5) * W / 18, QT, (SH.z0 + SH.z1) / 2)]);
+      P3.forEach((pp, k) => { const m = mesh(merge(pp), WD[k]); m.castShadow = false; SHG.add(m); });
+      const fr = [[SH.x0, SH.z1], [SH.x1, SH.z1], [SH.x0 + 0.1, SH.z0 + 0.1], [SH.x1 - 0.1, SH.z0 + 0.1]].map(([x, z]) => [Box(0.18, SH.y, 0.18), M4(x, QT, z)]);
+      fr.push([Box(W + 0.3, 0.2, 0.18), M4(SH.cx, QT + SH.y - 0.2, SH.z1)], [Box(W, 0.14, 0.1), M4(SH.cx, QT + 2.3, SH.z0 + 0.08)]);
+      for (let k = 0; k < 6; k++) fr.push([Box(0.1, 0.18, DZ), M4(SH.x0 + (k + 0.5) * W / 6, QT + SH.y - 0.2, (SH.z0 + SH.z1) / 2)]);
+      const fm = mesh(merge(fr), Mat(0x4b3b2a, { roughness: 0.95 })); fm.castShadow = false; SHG.add(fm);
+      const rf = mesh(merge([[Box(W + 0.5, 0.06, DZ + 0.4), M4(SH.cx, QT + SH.y, (SH.z0 + SH.z1) / 2)]]), Mat(0x3a3f46, { roughness: 0.85, metalness: 0.2 })); rf.castShadow = false; SHG.add(rf);
+      SHG.add(mesh(merge([[Box(0.014, 0.3, 0.014), M4(SH.cx, QT + SH.y - 0.3, -1.8)], [new THREE.ConeGeometry(0.24, 0.17, 28, 1, true), M4(SH.cx, QT + SH.y - 0.34, -1.8)]]), M.dark));
+      const blb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), Basic(0xffe6bf)); blb.position.set(SH.cx, QT + SH.y - 0.43, -1.8); SHG.add(blb);
+      const bg = sprite(0xffdba6, 0.5); bg.position.copy(blb.position); bg.material.opacity = 0.32; SHG.add(bg); }
+    const shL = new THREE.PointLight(0xffdcae, 0, 6.5, 1.5); shL.position.set(SH.cx, QT + SH.y - 0.6, -1.8); Q.add(shL);             // the lamp's own pool, on the floor and the beams
+    const shF = new THREE.PointLight(0xfff0dc, 0, 16, 0.5); shF.position.set(SH.cx, QT + 2.3, 3.4); Q.add(shF);                        // the fill: nearly the same on all five groups
+    // a manila cargo tag: its string, an eyelet, a chamfered head, its thickness; hung from its string's top (0, 0)
+    const tagBody = (() => { const sh = new THREE.Shape(); [[-0.08, -0.11], [0.08, -0.11], [0.17, -0.21], [0.17, -0.61], [-0.17, -0.61], [-0.17, -0.21]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+      const h = new THREE.Path(); h.absarc(0, -0.165, 0.024, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011); })();
+    const tagStr = merge([[new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0, -0.085, 0), M4()], [new THREE.TorusGeometry(0.036, 0.01, 8, 18), M4(0, -0.165, 0)]]);
+    const tagMM = Mat(0xd0b07c, { roughness: 0.86 }), strMM = Mat(0x7d7060, { roughness: 0.9 });
+    const hs2 = (k) => Math.abs(Math.sin(k * 78.233 + 1.7) * 43758.5453) % 1;
+    // said.1: five loose bundles, all the same (too many, too close to count), each hung from a post under its board
+    const bunG = [[], []]; for (let k = 0; k < 34; k++) { const a = k * 2.399, r = 0.05 + 0.2 * Math.sqrt(hs2(k)), m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, -0.12 - 0.34 * hs2(k + 40), Math.sin(a) * r * 0.75), new THREE.Quaternion().setFromEuler(new THREE.Euler((hs2(k + 9) - 0.5) * 0.5, (hs2(k + 20) - 0.5) * 2.2, (hs2(k + 60) - 0.5) * 0.7)), new THREE.Vector3(0.92, 0.92, 0.92)); bunG[0].push([tagBody, m]); bunG[1].push([tagStr, m]); }
+    const bunB = merge(bunG[0]), bunS = merge(bunG[1]);
+    const GRPS = F("claims_groups").map((nm, k) => { const g = new THREE.Group(); g.position.set(GRX[k], QT, GRZ); SHG.add(g);
+      g.add(mesh(merge([[Box(0.12, 2.95, 0.12), M4()], [Box(0.06, 0.06, 0.34), M4(0, 2.12, 0.2)], [Box(0.36, 0.06, 0.36), M4()]]), Mat(0x55422e, { roughness: 0.95 })));
+      const ws = nm.split(" "), ls = [""]; ws.forEach((w) => { const c = (ls[ls.length - 1] + " " + w).trim(); if (c.length > 15 && ls[ls.length - 1]) ls.push(w); else ls[ls.length - 1] = c; });
+      const b = paintBoard(1.26, 0.66, (x, W, H) => { x.fillStyle = "#2d2318"; x.fillRect(0, 0, W, H); x.strokeStyle = "rgba(255,240,214,0.05)"; for (let q = 0; q < 14; q++) { x.lineWidth = 2 + (q % 3); x.beginPath(); x.moveTo(0, (q + 0.4) * H / 14); x.bezierCurveTo(W * 0.3, (q + 0.1) * H / 14, W * 0.6, (q + 0.9) * H / 14, W, (q + 0.5) * H / 14); x.stroke(); }
+        x.fillStyle = "#8f8678"; [[0.04, 0.1], [0.96, 0.1], [0.04, 0.9], [0.96, 0.9]].forEach(([a, c2]) => { x.beginPath(); x.arc(a * W, c2 * H, 11, 0, 7); x.fill(); }); lines2(x, W, H, ls, 118, "#f0e7d4"); }, { flat: 0.74 });
+      b.m.position.set(0, 2.62, 0.09); g.add(b.m);
+      const bn = new THREE.Group(); bn.position.set(0, 2.16, 0.34); bn.scale.setScalar(0.82); g.add(bn); bn.add(mesh(bunB, tagMM)); bn.add(mesh(bunS, strMM)); return { g, b, bn }; });
+    // said.2: one wire that folds back through the shed, three runs, sagging between its hooks; the 123 tags on it in order of date
+    const ALLN = F("n_claims"), FW = { x0: -21.45, x1: -15.05, z: [-6.6, -5.75, -4.9], y: [3.2, 2.62, 2.04].map((y) => QT + y) };
+    const WUP = (y) => lerp(y, QT + 3.4 - 0.07 * (QT + 3.2 - y), Math.min(1, PQ.wup));
+    const foldAt = (u) => { const r = Math.min(2, Math.floor(u * 3)), f = u * 3 - r, ff = r % 2 ? 1 - f : f, sp = (ff * 4) % 1; return [lerp(lerp(FW.x0, FW.x1, ff), lerp(-21.3, -16.9, ff), Math.min(1, PQ.wup)), WUP(FW.y[r] - 0.1 * 4 * sp * (1 - sp)), FW.z[r] - 0.35 * Math.min(1, PQ.wup)]; };
+    const foldG = (() => { const pts = []; for (let r = 0; r < 3; r++) for (let q = 0; q <= 40; q++) { const ff = q / 40, sp = (ff * 4) % 1; pts.push(new THREE.Vector3(lerp(FW.x0, FW.x1, r % 2 ? 1 - ff : ff), FW.y[r] - 0.1 * 4 * sp * (1 - sp), FW.z[r])); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0), 360, 0.011, 6); })();
+    const FOLD = mesh(foldG, M.steel); SHG.add(FOLD);
+    const TALL = new THREE.InstancedMesh(tagBody, tagMM, ALLN), TALLS = new THREE.InstancedMesh(tagStr, strMM, ALLN); [TALL, TALLS].forEach((m) => { m.frustumCulled = false; SHG.add(m); }); TALL.castShadow = true;
+    // the display: three sagging wires, nine tags each, in order of date (left to right, the top one first)
+    const RW3 = { x0: -21.35, dx: 0.575, y: [3.0, 2.15, 1.3].map((y) => QT + y), z: [-4.0, -3.75, -3.5] };
+    const rowAt = (k) => { const r = Math.floor(k / 9), f = (k % 9) / 8; return [RW3.x0 + (k % 9) * RW3.dx, RW3.y[r] - 0.16 * 4 * f * (1 - f), RW3.z[r]]; };
+    const ROWW = mesh(merge([0, 1, 2].map((r) => { const pts = []; for (let q = 0; q <= 24; q++) { const f = q / 24; pts.push(new THREE.Vector3(lerp(RW3.x0 - 0.35, RW3.x0 + 8 * RW3.dx + 0.35, f), RW3.y[r] - 0.16 * 4 * f * (1 - f) + 0.005, RW3.z[r])); } return [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.009, 6), M4()]; })), M.steel); SHG.add(ROWW);
+    const T27 = F("tags_27"), T27O = T27.map((t, k) => { const g = new THREE.Group(); SHG.add(g); g.add(mesh(tagBody, tagMM)); g.add(mesh(tagStr, strMM));
+      const c = new THREE.Group(); c.position.set(0, -0.28, 0); g.add(c); c.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.085, 0.055), Basic(t.match ? 0x2fa9c2 : 0xc4c9ce))); c.visible = false; return { g, c, t }; });
+    // the gauge on its bench: a slot between two jaws; a band of light at each edge, 5% of the slot's width either side of the count's edge
+    const GAUGE = new THREE.Group(); GAUGE.position.set(GGP[0], QT, GGP[2]); SHG.add(GAUGE);
+    { const hw = 0.17 * GGS, mg = F("claims_rule_pct") / 100;
+      GAUGE.add(mesh(merge([[Box(1.5, 0.08, 0.8), M4(0, 0.95)], ...[[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]].map(([x, z]) => [Box(0.09, 0.95, 0.09), M4(x, 0, z)]), [Box(1.2, 1.3, 0.06), M4(0, 1.03, -0.12)], [Box(0.1, 0.1, 0.3), M4(0, 2.22, -0.02)]]), Mat(0x6a5239, { roughness: 0.92 })));
+      GAUGE.add(mesh(merge([-1, 1].map((q) => [Box(0.13, 1.02, 0.12), M4(q * (hw * (1 + mg) + 0.067), 1.05, 0)])), M.steel)); }
+    const gBand = [-1, 1].map((q) => { const hw = 0.17 * GGS, mg = F("claims_rule_pct") / 100, b = new THREE.Mesh(new THREE.BoxGeometry(2 * hw * mg, 0.98, 0.02), Basic(0xfff0d0, { transparent: true, opacity: 0.8, depthWrite: false })); b.position.set(q * hw, 1.55, 0.075); GAUGE.add(b); b.renderOrder = 6; return b; });
+    const GTAG = new THREE.Group(); SHG.add(GTAG); GTAG.add(mesh(tagBody, tagMM)); GTAG.add(mesh(tagStr, strMM));
+    // said.5's end: three stands on the quay, a matched tag hung on each (the first three different counts by date): beside a gate only where the
+    // tag's count is that gate's own count, else by itself
+    const GATECT = ["chapter 75", "the nickel chain with nickel ore", "the nickel chain with all iron and steel"];
+    const BIG3 = (() => { const seen = {}, out = []; T27.forEach((t, k) => { if (t.match && !seen[t.count] && out.length < 3) { seen[t.count] = 1; out.push(k); } }); return out; })();
+    const B3P = BIG3P(BIG3.map((k) => GATECT.indexOf(T27[k].count)));
+    const STANDS = B3P.map((P) => { const g = new THREE.Group(); g.position.set(P[0], QT, P[2] - 0.12); Q.add(g); g.add(mesh(merge([[Box(0.09, 2.25, 0.09), M4(-0.5)], [Box(0.62, 0.07, 0.07), M4(-0.22, 2.19)], [Box(0.5, 0.06, 0.4), M4(-0.5)]]), Mat(0x55422e, { roughness: 0.95 }))); return g; });
+    const DUOI = F("tags_duo");
+    // close.3-4: the standing sign: the question and the page's words; its second line lights when it is said
+    const SIGN = new THREE.Group(); SIGN.position.set(2.75, QT, -3.2); Q.add(SIGN); SIGN.add(mesh(merge([[Box(0.12, 4.2, 0.12), M4(-2.1)], [Box(0.12, 4.2, 0.12), M4(2.1)]]), M.steel));
+    const sgT = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); lines2(x, W, H, SIGN_A, 74, "#E6EEF6"); }, { side: 0x0b141c }), sgB = paintBoard(4.7, 1.3, (x, W, H) => { x.fillStyle = "#0E1A24"; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(230,238,246,0.35)"; x.fillRect(W * 0.06, 2, W * 0.88, 3); lines2(x, W, H, SIGN_B, 74, "#E6EEF6"); }, { side: 0x0b141c });
+    sgT.m.position.set(0, 3.6, 0.1); sgB.m.position.set(0, 2.3, 0.1); SIGN.add(sgT.m, sgB.m);
+    SIGN.add(mesh(merge([[Box(4.82, 0.06, 0.08), M4(0, 4.25, 0.1)], [Box(4.82, 0.06, 0.08), M4(0, 1.6, 0.1)], [Box(0.06, 2.7, 0.08), M4(-2.38, 1.6, 0.1)], [Box(0.06, 2.7, 0.08), M4(2.38, 1.6, 0.1)]]), M.steel));
+    // ore.5: the two posts of the US Geological Survey's plaque
+    const UPOST = mesh(merge([[Box(0.07, 2.85, 0.07), M4(-0.9)], [Box(0.07, 2.85, 0.07), M4(0.9)]]), M.steel); UPOST.position.set(-11.9, QT, -6.72); UPOST.rotation.y = -26 * Math.PI / 180; Q.add(UPOST);
     const GTS = GTX.map((x, k) => { const g = new THREE.Group(); g.position.set(x, QT, GTZ); Q.add(g); const w = GTW[k], mt = k === 2 ? Mat(0x8a97a6, { transparent: true, opacity: 0.6, roughness: 0.8 }) : M.steel;
       g.add(mesh(merge([[Box(0.14, 1.6, 0.14), M4(-w / 2, 0)], [Box(0.14, 1.6, 0.14), M4(w / 2, 0)], [Box(w + 0.3, 0.18, 0.2), M4(0, 1.6)]]), mt)); return g; });
     // (nickel plates through both gates; pig-iron and ferronickel ingots and stainless coils through the wide one only)
@@ -1372,7 +1449,7 @@
     const GLASS3 = glassCol(GBW, GBH * (F("chain72_2025") / 1e9), GBW); GLASS3.position.set(GBX[2], QT, GBZ); Q.add(GLASS3);
     // close.4: four grey outlines beside the mast, named as they are said
     const O4 = [0, 1, 2, 3].map((k) => { const g = glassCol(0.62, 1.1, 0.5); g.position.set(-0.2 + k * 1.45, QT, -2.4); Q.add(g); return g; });
-    const tmpM = new THREE.Matrix4(), cc0 = new THREE.Color(), RISEC = new THREE.Color(1.6, 1.25, 0.7);
+    const tmpM = new THREE.Matrix4(), cc0 = new THREE.Color(), RISEC = new THREE.Color(1.5, 1.2, 0.72), e3b = new THREE.Euler(), q3b = new THREE.Quaternion();
     return function (camera) {
       const netOn = NS.show > 0.5;
       BLOOM.studio = netOn ? { k: NS.bloomK, t: NS.bloomT } : { k: QS.bloomK, t: null };
@@ -1542,25 +1619,41 @@
       { const v3b = v3, qb = qI, sb = s3, P = PQ; let n = 0;
         TG.visible = P.toll > 0.01; TG.scale.y = Math.max(0.001, Math.min(1, P.toll * 1.2));
         if (TG.visible) { const put = (x, c) => { for (let q = 0; q < Math.floor(c); q++) { tmpM.compose(v3b.set(x * 0.55, 0.05 + q * 0.029, 0.25), qb, sb.set(1, 1, 1)); coinP.setMatrixAt(n++, tmpM); } }; put(-0.7, P.coinC); put(0.7, P.coinR); coinP.count = n; coinP.instanceMatrix.needsUpdate = true; }
-        warmL.intensity = 3.2 * P.warm; tollL.intensity = 16 * P.toll * (P.tw > 0.01 ? 0.35 : 1);
+        warmL.intensity = 13 * P.warm; tollL.intensity = 16 * P.toll * (P.tw > 0.01 ? 0.35 : 1);
         REFG.visible = P.ref > 0.005; refB.forEach((b, k) => (b.material.opacity = 0.1 + 0.55 * clamp01(P.ref * 3 - k * 0.5))); refL.intensity = 2.2 * P.ref;
         TWG.forEach((w, d) => { w.g.visible = P.tw > 0.01 && (d === 0 || P.twM > 0.5); if (!w.g.visible) return; const nC = d ? P.nM : P.nI, y0 = 0.2 + QT, k = Math.min(1, P.tw);
           for (let s = 0; s < TWN; s++) { const c = s % 10, r = Math.floor(s / 10); tmpM.compose(v3b.set((c - 4.5) * TWP, y0 + (r + 0.5) * TWP * k, 0), qb, sb.set(1, k, 1)); w.m.setMatrixAt(s, tmpM);
             const lit = clamp01(nC - s); cc0.setRGB(lerp(0.16, 0.86, lit), lerp(0.125, 0.93, lit), lerp(0.1, 1.0, lit)); if (d === 0 && s >= F("palm_tanks").IDN[0] && s < nC && P.rise > 0) cc0.lerp(RISEC, P.rise); w.m.setColorAt(s, cc0); }
           w.m.instanceMatrix.needsUpdate = true; if (w.m.instanceColor) w.m.instanceColor.needsUpdate = true; });
         { const y = (nC) => QT + 0.2 + Math.min(10, nC / 10) * TWP; TJ.visible = P.join > 0.01; if (TJ.visible) { const x0 = TWX[0] + 1.8, x1 = TWX[1] - 1.8, ya = y(P.nI), yb = y(P.nM), L2 = Math.hypot(x1 - x0, yb - ya); TJ.position.set((x0 + x1) / 2, (ya + yb) / 2, TWZ + 0.2); TJ.scale.x = L2 * P.join; TJ.rotation.z = Math.atan2(yb - ya, x1 - x0); } }
-        DR8.visible = P.roll > 0.01; if (DR8.visible) { for (let k = 0; k < 8; k++) { const u = (P.roll * 1.6 + k * 0.12) % 1; tmpM.compose(v3b.set(10 - u * 14, QT + 0.2, -4.35), qb, sb.set(1, 1, 1)); DR8.setMatrixAt(k, tmpM); } DR8.instanceMatrix.needsUpdate = true; }
-        TKR.forEach((tk, d) => { const kk = d ? P.tkB : P.tkA; tk.g.visible = kk > 0.01; tk.g.position.set(TKX + tk.L / 2 + (1 - kk) * 26, 0, TKZ[d]); tk.gl.forEach((x) => (x.material.opacity = 0.8 * kk)); });
+        DR8.visible = P.roll > 0.01; if (DR8.visible) { DR8.count = 5; for (let k = 0; k < 5; k++) { const u = (P.roll * 0.12 + k * 0.2) % 1; tmpM.compose(v3b.set(lerp(9.6, 5.2, u), QT + 0.2, lerp(-4.3, -0.55, u)), q3b.setFromEuler(e3b.set(0, -0.7, 0)), sb.set(1, 1, 1)); DR8.setMatrixAt(k, tmpM); } DR8.instanceMatrix.needsUpdate = true; }
+        TKR.forEach((tk, d) => { const kk = d ? P.tkB : P.tkA; tk.g.visible = kk > 0.01; tk.g.position.set(TKX[d] + tk.L / 2 + (1 - kk) * 26, 0, TKZ); tk.gl.forEach((x) => (x.material.opacity = 0.8 * kk)); });
         n = 0; BILLC.visible = P.billOn > 0.01; if (BILLC.visible) { for (let q = 0; q < Math.floor(P.bill); q++) { tmpM.compose(v3b.set(BILLP[0], QT + q * 0.062, BILLP[2]), qb, sb.set(1, 1, 1)); BILLC.setMatrixAt(n++, tmpM); } BILLC.count = n; BILLC.instanceMatrix.needsUpdate = true; BILLC.scale.setScalar(1); }
         tileObjs.forEach((g, k) => { g.visible = P.tilesOn > 0.01; g.position.y = QT - (1 - Math.min(1, P.tilesOn)) * 0.8; g.children.forEach((c, j) => { if (j > 0) c.visible = P.tiles > k + 0.1; }); });
         n = 0; SACK.visible = P.sacks > 0.5; if (SACK.visible) { for (let q = 0; q < Math.floor(P.sacks); q++) { const lv = Math.floor(q / 9), j = q % 9; tmpM.compose(v3b.set(RICEX0 + 7.5 + (j % 3) * 0.32 - 0.1 * lv * 0, QT + 0.12 + lv * 0.17, RICEZ - 0.3 + Math.floor(j / 3) * 0.28), qb, sb.set(1.1, 0.62, 0.8)); SACK.setMatrixAt(n++, tmpM); } SACK.count = n; SACK.instanceMatrix.needsUpdate = true; }
-        SHG.visible = P.shed > 0.01; shL.intensity = 5 * P.shed;
-        if (SHG.visible) { const e = P.wire, f = P.fwd;
-          for (let i = 0; i < ALLN; i++) { const A = tagAt.grp(i), B = tagAt.wire(i), x = lerp(A[0], B[0], e), y = lerp(A[1], B[1], e), z = lerp(A[2], B[2], e) - f * 0.4, sc2 = lerp(0.55, 0.42, e) * (1 - 0.35 * f); tmpM.compose(v3b.set(x, y, z), qb, sb.set(sc2, sc2, sc2)); TALL.setMatrixAt(i, tmpM); cc0.setScalar(1 - 0.78 * Math.max(f, P.duo)); TALL.setColorAt(i, cc0); }
-          TALL.instanceMatrix.needsUpdate = true; if (TALL.instanceColor) TALL.instanceColor.needsUpdate = true;
-          T27O.forEach((o, k) => { const A = tagAt.wire(Math.round(k * (ALLN - 1) / (T27O.length - 1))), B = tagAt.row(k), u = clamp01(f * 1.6 - k * 0.02); o.g.visible = f > 0.01; o.g.position.set(lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(A[2], B[2], u)); o.g.scale.setScalar(lerp(0.42, 1.2, u)); o.c.visible = P.clips > k + 0.05; });
-          GAUGE.visible = e > 0.5 && P.duo < 0.5 && f < 0.4; gBand.forEach((b) => (b.material.opacity = 0.2 + 0.3 * e));
-          DUOG.forEach((g) => { g.visible = P.duo > 0.01; g.scale.setScalar(Math.max(0.001, 2.0 * P.duo)); }); }
+        SHG.visible = P.shed > 0.01; shL.intensity = 1.0 * P.shed; shF.intensity = 9 * P.shed * P.fill;
+        if (SHG.visible) { const e = P.wire, T = QS.tags.t, ease = (u) => { const c = clamp01(u); return c * c * (3 - 2 * c); };
+          GRPS.forEach((o, k) => { o.g.visible = P.grp > 0.01; o.g.position.y = QT + (Math.min(1, P.grp) - 1) * 3.4; o.b.upd(); o.bn.rotation.set(0, 0.06 * Math.sin(T * 0.8), 0.025 * Math.sin(T * 1.1)); o.bn.visible = e < 0.02; });
+          FOLD.scale.y = lerp(1, 0.07, Math.min(1, P.wup)); FOLD.position.y = P.wup * (QT + 3.4 - 0.07 * (QT + 3.2)); FOLD.position.z = -0.35 * P.wup; { const sx = 4.4 / (FW.x1 - FW.x0), wu = Math.min(1, P.wup); FOLD.scale.x = lerp(1, sx, wu); FOLD.position.x = wu * (-21.3 - sx * FW.x0); } FOLD.visible = e > 0.01 && P.wup < 0.97; TALL.visible = TALLS.visible = e > 0.01 && P.wup < 0.97;
+          if (TALL.visible) { for (let i = 0; i < ALLN; i++) { const gi = i % 5, B = foldAt(i / (ALLN - 1)), u = ease(e * 1.5 - 0.5 * (i / ALLN)), ax = GRX[gi] + (hs2(i) - 0.5) * 0.4, ay = QT + 1.95 - 0.4 * hs2(i + 5), az = GRZ + 0.34 + (hs2(i + 8) - 0.5) * 0.3;
+              e3b.set(0.05 * Math.sin(T * 0.9 + i), (hs2(i + 3) - 0.5) * 0.9, (hs2(i + 2) - 0.5) * 0.16 + 0.05 * Math.sin(T * 1.15 + i * 1.7)); q3b.setFromEuler(e3b); const sc2 = lerp(0.92, 0.44, u) * Math.max(0.001, 1 - P.wup);
+              tmpM.compose(v3b.set(lerp(ax, B[0], u), lerp(ay, B[1], u) + 0.35 * Math.sin(Math.PI * u), lerp(az, B[2], u)), q3b, sb.set(sc2, sc2, sc2)); TALL.setMatrixAt(i, tmpM); TALLS.setMatrixAt(i, tmpM); }
+            TALL.instanceMatrix.needsUpdate = true; TALLS.instanceMatrix.needsUpdate = true; }
+          ROWW.visible = P.rows > 0.01; GAUGE.visible = P.gauge > 0.01; gBand.forEach((b) => (b.material.opacity = 0.85 * P.gauge));
+          // a blank tag sliding into the slot (the rule shown)
+          GTAG.visible = P.gz > 0.01 && P.gz < 1.99; if (GTAG.visible) { const u = ease(P.gz <= 1 ? P.gz : 2 - P.gz); GTAG.position.set(GGP[0] - 0.9 * (1 - u), GGP[1] + 0.95 * (1 - u), GGP[2] + 0.05 + 0.5 * (1 - u)); GTAG.scale.setScalar(GGS); GTAG.rotation.set(0, 0.5 * (1 - u), 0.25 * (1 - u)); }
+          // the 27: from the wire to the gauge's slot, held there, to their place on the display; a clip closes on each as it leaves the slot
+          T27O.forEach((o, k) => { const t0 = k < 3 ? k * JT0 : 3 * JT0 + (k - 3) * JTN, d = k < 3 ? JT0 : JTD, u = clamp01((P.jt - t0) / d); o.g.visible = P.jt > t0 && P.rows > 0.01; if (!o.g.visible) return;
+            const A = foldAt(k / (T27.length - 1)), R = rowAt(k), a = ease(u / 0.4), b = ease((u - 0.62) / 0.38), sw = 0.04 * Math.sin(T * 1.1 + k * 2.1) * b, tl0 = (hs2(k + 31) - 0.5) * 0.1 * b;
+            const gx = o.t.match ? GGP[0] : GGP[0] - 0.88;
+            let x = lerp(lerp(A[0], gx, a), R[0], b), y = lerp(lerp(A[1], GGP[1], a), R[1], b) + 0.3 * Math.sin(Math.PI * b), z = lerp(lerp(A[2], GGP[2] + 0.05, a), R[2], b) + 0.5 * Math.sin(Math.PI * a) * (1 - b), sc2 = lerp(lerp(0.44, GGS, a), 0.98, b), ry = (hs2(k + 17) - 0.5) * 0.36 * b;
+            const di = DUOI.indexOf(k), bi = BIG3.indexOf(k);
+            if (di >= 0 && P.duo > 0.001) { const q = ease(P.duo); x = lerp(x, SH.cx - 0.85 + di * 1.75, q); y = lerp(y, QT + 3.0, q); z = lerp(z, -2.35, q); sc2 = lerp(sc2, 2.15, q); ry = lerp(ry, di ? -0.16 : 0.16, q); }
+            if (bi >= 0 && P.big > 0.001) { const q = ease(P.big * 1.4 - 0.2 * bi), S3 = B3P[bi]; x = lerp(x, S3[0], q); y = lerp(y, S3[1], q) + 0.6 * Math.sin(Math.PI * q); z = lerp(z, S3[2], q); sc2 = lerp(sc2, 1.75, q); ry = lerp(ry, 0.12, q); }
+            o.g.position.set(x, y, z); o.g.scale.setScalar(sc2); o.g.rotation.set(0, ry, tl0 + sw); o.c.visible = u > 0.55; o.c.rotation.x = bi >= 0 ? Math.PI * 2 * ease(P.turn) : 0; }); }
+        STANDS.forEach((g) => { g.visible = P.big > 0.01; g.scale.y = Math.max(0.001, Math.min(1, P.big * 2)); });
+        SIGN.visible = P.sign > 0.01; SIGN.position.y = QT + (Math.min(1, P.sign) - 1) * 4.6; if (SIGN.visible) { sgT.upd(); sgB.upd(); sgB.front.emissiveIntensity = 0.02 + 0.34 * P.sign2; sgB.front.color.setScalar(0.22 + 0.78 * P.sign2); }
+        UPOST.visible = P.upost > 0.01; UPOST.scale.y = Math.max(0.001, P.upost);
         GTS.forEach((g, k) => { g.visible = (k < 2 ? P.gates : P.third) > 0.01; g.scale.y = Math.max(0.001, k < 2 ? P.gates : P.third); });
         GOOD.forEach((m, k) => { m.visible = P.gateF > 0.01; const N2 = k === 0 ? 14 : 7; m.count = N2;
           for (let q = 0; q < N2; q++) { const g1 = k === 0 && q < 7, u = ((P.flow * 0.1 + (q % 7) / 7 + (g1 ? 0 : [0.05, 0.33, 0.66][k] / 7 * 1.5)) % 1), x = g1 ? GTX[0] : GTX[1] + [-0.48, 0, 0.48][k]; tmpM.compose(v3b.set(x, QT + 0.01, GTZ - 2.0 + u * 3.6), qb, sb.set(1, 1, 1)); m.setMatrixAt(q, tmpM); } m.instanceMatrix.needsUpdate = true; });

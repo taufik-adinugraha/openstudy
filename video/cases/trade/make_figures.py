@@ -542,6 +542,13 @@ add("batt_y0", int(by[0]), "The battery share's first year", f"{BPS_CUSTOMS} (TR
 add("batt_y1", int(by[-1]), "The battery share's last year", f"{BPS_CUSTOMS} (TR-4c)", NK, "tr4c.share (last key)")
 add("batt_lit", [round(100 * C4["share"][y]) for y in by], "Containers lit on the deck of a hundred, year by year", f"{BPS_CUSTOMS} (TR-4c)", NK,
     "round(tr4c.share x 100)")
+SM = resolve(load(NK), "series")
+MSUM = [sum(g["usd"][i] for g in SM["monthly"].values()) for i in range(len(SM["months"]))]
+assert all(len(g["usd"]) == len(SM["months"]) for g in SM["monthly"].values()) and set(SM["monthly"]) == {g["k"] for g in SM["groups"]}
+for _y in SM["complete_years"]:
+    assert abs(sum(v for m, v in zip(SM["months"], MSUM) if m.startswith(str(_y))) - sum(g["usd"] for g in SM["yearly"][str(_y)].values())) < 10, _y
+add("nickel_months", [{"m": m, "usd": v} for m, v in zip(SM["months"], MSUM)], "Nickel products exported, US$, month by month (the chain's seven groups together, without ore)",
+    BPS_CUSTOMS, NK, "series.monthly: the groups' usd summed, month by month (checked against series.yearly)")
 rec("batt_status", NK, "tr4c.status", "TR-4c's outcome", f"{STUDY} (TR-4c)")
 D = resolve(load(NK), "series.destinations_2025.mhp")
 add("mhp_china_pct", 100 * dict(D["partners"])["China"] / D["total"], "MHP exported, 2025: the share that went to China (%)", BPS_CUSTOMS, NK,
@@ -705,9 +712,14 @@ T27 = []
 for c in CLD:
     for f in c.get("figures", []):
         if f.get("group") == "scored" and f.get("kind") == "nickel":
-            T27.append({"date": c["date"], "match": f["outcome"] == "matches the records", "count": f["matched_by"]["name"] if f.get("matched_by") else None})
+            T27.append({"date": c["date"], "match": f["outcome"] == "matches the records", "count": f["matched_by"]["name"] if f.get("matched_by") else None,
+                        "year": f.get("year"), "usd": f.get("usd")})
 assert len(T27) == N["scored"] if "scored" in N else len(T27) == 27
 assert sum(t["match"] for t in T27) == N["match"]
+DUO = [i for i, t in enumerate(T27) if t["match"] and t["year"] == Y and t["usd"]]
+assert len(DUO) == 2
+add("tags_duo", DUO, f"The two matching figures for {Y}: their places among the 27", STUDY, CL, "tags_27: match, year and usd")
+T27 = [{k: t[k] for k in ("date", "match", "count")} if i not in DUO else {k: t[k] for k in ("date", "match", "count", "usd")} for i, t in enumerate(T27)]
 add("tags_27", T27, "The 27 scored figures' tags, in order of date: the date, whether it matches, the count it matched", STUDY, CL,
     "claims[].figures[group=scored, kind=nickel]: date, outcome, matched_by.name")
 # ── the study's own words, for the lines with no number (the page, its word list, the plan) ──────────────────────────

@@ -117,8 +117,8 @@
     // ── gain.6, in short: the battery containers lit on the deck, the rack of hats, the shut strongbox; on the mast the third and
     //    fourth lamps teal, the fifth dark. A slow circle, then a hold ──
     inShort("gain.6", cEnd + 0.4);
-    camU(g6 - 0.6, 2.2, { tx: -8.0, ty: 1.8, tz: -1.5, dist: 25, az: 16, el: 20 }, "power2.inOut");      // (from the south-east: the mast in front of the
-    camU(g6 + 1.8, 7.0, { tx: -8.0, ty: 1.8, tz: -1.7, az: 14, dist: 22.5, el: 18 }, "sine.inOut");                                     //  parked crane, the deck, the rack and the box;
+    camU(g6 - 0.6, 2.2, { tx: -6.5, ty: 1.8, tz: -1.5, dist: 25, az: 16, el: 20 }, "power2.inOut");      // (from the south-east: the mast in front of the
+    camU(g6 + 1.8, 7.0, { tx: -6.5, ty: 1.8, tz: -1.7, az: 14, dist: 23, el: 18 }, "sine.inOut");                                     //  parked crane, the deck, the rack and the box;
                                                                                                            //  the circle a little closer)
     tl.to(NK, { slane: 0.4, duration: 1.0 }, g6);
   }

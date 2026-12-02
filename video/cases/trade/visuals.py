@@ -107,7 +107,7 @@ def build(video_dir, assets, F, cfg):
     # ── the end card's credits: the study's sources, the history's by name, the pictures' (close.7) ──
     credits = ("Data: " + F["page_bps"] + " (customs records; labour force survey, Sakernas) · CEPII, BACI · World Bank, World Development Indicators · "
                "ESDM, the energy ministry · US Geological Survey · " + F["seki_src"].replace("SEKI table", "SEKI, table") + ". History: "
-               + " · ".join(F["history_sources"]) + ". Pictures: NASA Blue Marble and Black Marble · ETOPO 2022 · province outlines geoBoundaries, "
+               + " · ".join(F["history_sources"]) + ". Pictures: NASA Blue Marble · ETOPO 2022 · province outlines geoBoundaries, "
                "© OpenStreetMap contributors · country outlines Natural Earth.")
 
     return {"asof": asof, "geo": geo, "laneEnds": ends, "home": home, "map": relief, "nickelProv": nick, "countries": ctry, "endCredits": credits,

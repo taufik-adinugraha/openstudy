@@ -137,7 +137,10 @@ def cues(cue, series):
     cue("water", at("bought.5s", -0.2), 0, 0.04, ln=1.6, fin=0.3, fout=0.6)        # the tankers again
     # ── 10 the numbers in the debate (one sound for every tag) ──
     cue("data-tick", at("said.2", 0.4), 0, 0.035, ln=2.6, fout=0.6)               # the tags to one wire
-    cue("data-tick", w("said.3", "18", plus=-0.4), 0, 0.04, ln=6.0, fout=0.8)     # the clips close
+    for k in range(3):
+        cue("tick", at("said.3", 0.85 + 0.95 * k), 0, 0.05)                        # the first three, one at a time at the gauge
+    cue("data-tick", at("said.3", 3.2), 0, 0.035, ln=4.4, fout=0.6)                # the rest, in an even rhythm
+    cue("tick", w("said.5", "chain,", plus=1.1), 0, 0.05)                          # the three clips turn
     cue("tick", at("said.4", 0.6), 0, 0.06)                                       # the two tags held up
     cue("rumble", w("said.4", "counted", plus=-0.3), 0, 0.03, ln=1.4, fout=0.6)    # the gates
     cue("fill", w("said.5", "9.7", plus=-0.6), 0, 0.06, ln=1.1, fout=0.4)         # the bars
