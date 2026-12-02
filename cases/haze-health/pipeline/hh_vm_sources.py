@@ -164,36 +164,89 @@ class Ads:
         j[key] = {**j.get(key, {}), **kw}
         c.write_json(self.ledger, j)
 
-    def get(self, key: str, dataset: str, request: dict, dest: Path, max_wait_s: int = 6 * 3600) -> Path:
-        """Collect a request promptly (uncollected jobs expire): reuse a recorded job id, else submit once."""
-        if dest.exists():
+    def submit(self, key: str, dataset: str, request: dict, dest: Path, ahead: bool = False) -> str | None:
+        """The request's job id: the recorded one, else a new job, submitted once. A job whose file was downloaded
+        and has since been lost is asked for again. A request queued ahead that the ADS refuses is left for its
+        turn (None); the request being waited for raises."""
+        rec = self.jobs().get(key, {})
+        if rec.get("job_id") and not (rec.get("status") == "downloaded" and not dest.exists()):
+            return rec["job_id"]
+        r = self._req("POST", f"/retrieve/v1/processes/{dataset}/execution", {"inputs": request})
+        if r.status_code >= 400:
+            if ahead:
+                c.log(f"  ADS refused {key}, asked ahead (HTTP {r.status_code}); it is asked for again on its turn")
+                return None
+            raise RuntimeError(f"ADS refused {key}: HTTP {r.status_code} {r.text[:300]}")
+        jid = r.json().get("jobID") or r.json().get("jobId")
+        self.put(key, job_id=jid, dataset=dataset, request=request, submitted=c.utc_now(), status="submitted",
+                 collected=None, bytes=None)
+        return jid
+
+    def status(self, jid: str) -> str:
+        s = self._req("GET", f"/retrieve/v1/jobs/{jid}")
+        return s.json().get("status") if s.status_code < 400 else ("gone" if s.status_code == 404 else "unknown")
+
+    def collect(self, key: str, jid: str, dest: Path) -> Path:
+        href = ((self._req("GET", f"/retrieve/v1/jobs/{jid}/results").json().get("asset") or {})
+                .get("value") or {}).get("href")
+        c.download(href, dest, timeout=3600)
+        self.put(key, status="downloaded", bytes=dest.stat().st_size, collected=c.utc_now())
+        try:
+            self._req("DELETE", f"/retrieve/v1/jobs/{jid}", timeout=60)
+        except Exception:  # noqa: BLE001 - freeing the slot is a courtesy
+            pass
+        return dest
+
+    def get(self, key: str, dataset: str, request: dict, dest: Path, max_wait_s: int = 6 * 3600,
+            ahead=()) -> Path:
+        """Collect a request promptly (uncollected jobs expire): reuse a recorded job id, else submit once.
+
+        `ahead` lists the requests that come next, as (key, dataset, request, dest). They are submitted now, so the
+        ADS can work on them while this one waits (the owner, 2 Dec 2026: three at once), and each is downloaded as
+        soon as it is ready and kept in its dest for its turn. Nothing is submitted twice; a problem with a request
+        asked ahead is logged and left for its turn, where it is handled as before."""
+        jid = None if dest.exists() else self.submit(key, dataset, request, dest)
+        waiting = {}
+        for k, dset, req, d in ahead:
+            if not d.exists():
+                j = self.submit(k, dset, req, d, ahead=True)
+                if j:
+                    waiting[k] = (j, d)
+        if jid is None:
             return dest
-        jid = self.jobs().get(key, {}).get("job_id")
-        if not jid:
-            r = self._req("POST", f"/retrieve/v1/processes/{dataset}/execution", {"inputs": request})
-            if r.status_code >= 400:
-                raise RuntimeError(f"ADS refused {key}: HTTP {r.status_code} {r.text[:300]}")
-            jid = r.json().get("jobID") or r.json().get("jobId")
-            self.put(key, job_id=jid, dataset=dataset, request=request, submitted=c.utc_now())
+        seen: dict = {}
+
+        def note(k, st):
+            if seen.get(k) != st:
+                seen[k] = st
+                c.log(f"  ADS {k}: {st}")
+
         t0 = time.time()
         while time.time() - t0 < max_wait_s:
-            s = self._req("GET", f"/retrieve/v1/jobs/{jid}")
-            st = s.json().get("status") if s.status_code < 400 else ("gone" if s.status_code == 404 else "unknown")
-            if st == "successful":
-                href = ((self._req("GET", f"/retrieve/v1/jobs/{jid}/results").json().get("asset") or {})
-                        .get("value") or {}).get("href")
-                c.download(href, dest, timeout=3600)
-                self.put(key, status="downloaded", bytes=dest.stat().st_size, collected=c.utc_now())
+            for k, (j, d) in list(waiting.items()):
                 try:
-                    self._req("DELETE", f"/retrieve/v1/jobs/{jid}", timeout=60)
-                except Exception:  # noqa: BLE001 - freeing the slot is a courtesy
-                    pass
-                return dest
-            if st in ("failed", "rejected", "dismissed", "gone"):
+                    st = self.status(j)
+                    note(k, st)
+                    if st == "successful":
+                        self.collect(k, j, d)
+                        del waiting[k]
+                    elif st in ADS_ENDED:
+                        self.put(k, job_id=None, status=st)
+                        del waiting[k]
+                except Exception as e:  # noqa: BLE001 - a request asked ahead never stops the one being waited for
+                    c.log(f"  ADS {k} (asked ahead): {type(e).__name__}; tried again in a minute")
+            st = self.status(jid)
+            note(key, st)
+            if st == "successful":
+                return self.collect(key, jid, dest)
+            if st in ADS_ENDED:
                 self.put(key, job_id=None, status=st)
                 raise RuntimeError(f"ADS job {key} ended {st}")
             time.sleep(60)
         raise TimeoutError(f"ADS job {key} still queued after {max_wait_s} s (job id kept; rerun to collect)")
+
+
+ADS_ENDED = ("failed", "rejected", "dismissed", "gone")
 
 
 def ads_area(area: dict) -> list[float]:

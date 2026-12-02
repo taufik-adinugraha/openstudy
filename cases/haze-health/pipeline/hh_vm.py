@@ -48,6 +48,9 @@ M5_COUNTRIES = ("MYS", "BRN", "SGP")
 PM_PRODUCTS = ("MERRA-2", "CAMS-F", "CAMS-R", "GEOS-CF v1", "GEOS-CF v2")
 OTHER_PRODUCTS = ("TROPOMI", "VIIRS-DB", "OMI", "TOMS")
 TROPOMI_SITES = ("Singapore", "Palangkaraya")      # the receptors TROPOMI CO is read at (Q6-3)
+ADS_AT_ONCE = 3        # CAMS requests at the Atmosphere Data Store at once: the one collected and the next two, which
+                       # wait in its queue meanwhile (the owner, 2 Dec 2026); collected and reduced in plan order
+ADS_WAIT_S = 24 * 3600  # one request may sit in the ADS queue for hours (4.6 h seen on 1 Dec); a stop only idles the VM
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -654,6 +657,42 @@ def pull_days_of(product: str, year: int, tim: dict) -> list[date]:
     return needed_days(product, year)
 
 
+def camsf_job(src, label: str, ds: list[date]) -> tuple:
+    """One CAMS-F month's ADS request as (key, dataset, request, file): from the UTC day before its first day."""
+    a, _ = utc_span(ds)
+    return f"camsf:{label}", src.CAMSF, src.camsf_request([a.date()] + ds), TMP / f"camsf_{label}.nc"
+
+
+def camsr_job(src, year: int, ds_all: list[date]) -> tuple:
+    """One CAMS-R year's ADS request as (key, dataset, request, file): from the day before its first day."""
+    return (f"camsr:{year}", src.CAMSR, src.camsr_request([ds_all[0] - timedelta(1)] + ds_all),
+            TMP / f"camsr_{year}.nc")
+
+
+def ads_jobs(src, product: str, plan: dict, tim: dict) -> list[tuple]:
+    """The ADS requests still to collect for CAMS-F or CAMS-R, in plan order (months, or years for CAMS-R)."""
+    folder = DER / product.replace(" ", "_")
+    out = []
+    for year in plan[product]:
+        ds_all = pull_days_of(product, year, tim)
+        if not ds_all:
+            continue
+        if product == "CAMS-R":
+            if not (folder / f"manifest_{year}.json").exists():
+                out.append(camsr_job(src, year, ds_all))
+            continue
+        out += [camsf_job(src, mon, ds) for mon, ds in months_of(ds_all).items()
+                if not (folder / f"manifest_{mon}.json").exists()]
+    return out
+
+
+def ahead_of(jobs: list[tuple], key: str) -> list[tuple]:
+    """The requests asked for while `key` is collected: the next ADS_AT_ONCE - 1 in plan order."""
+    keys = [j[0] for j in jobs]
+    i = keys.index(key) if key in keys else len(keys)
+    return jobs[i + 1:i + ADS_AT_ONCE]
+
+
 def pull(product: str) -> int:
     import hh_vm_sources as src
     c.setup_log(f"pull_{product.replace(' ', '_')}", "vm")
@@ -665,6 +704,7 @@ def pull(product: str) -> int:
     TMP.mkdir(parents=True, exist_ok=True)
     folder = DER / product.replace(" ", "_")
     with c.heavy_lock():
+        jobs = ads_jobs(src, product, plan, tim) if product in ("CAMS-F", "CAMS-R") else []
         for year in plan[product]:
             ds_all = pull_days_of(product, year, tim)
             if not ds_all:
@@ -674,8 +714,8 @@ def pull(product: str) -> int:
                 if (folder / f"manifest_{label}.json").exists():
                     continue
                 ads = src.Ads(ADS_LEDGER)
-                p = ads.get(f"camsr:{year}", src.CAMSR, src.camsr_request(
-                    [ds_all[0] - timedelta(1)] + ds_all), TMP / f"camsr_{year}.nc")
+                job = camsr_job(src, year, ds_all)
+                p = ads.get(*job, max_wait_s=ADS_WAIT_S, ahead=ahead_of(jobs, job[0]))
                 t, f, lat, lon, prov = src.read_cams(p)
                 reduce_and_keep(product, label, t, f, lat, lon, ds_all, {**prov, "request_bytes": p.stat().st_size,
                                                                          "sha256": c.sha256_file(p)})
@@ -687,13 +727,13 @@ def pull(product: str) -> int:
                     continue
                 if c.raw_gb(c.RAW) > c.RAW_CAP_GB:
                     raise RuntimeError("more than about 5 GB of raw files on disk: clear vm_tmp before going on")
-                pull_month(src, product, ds, label, tim)
+                pull_month(src, product, ds, label, tim, ahead=ahead_of(jobs, f"camsf:{label}"))
                 c.log(f"  {product} {label}: kept")
     shutil.rmtree(TMP, ignore_errors=True)
     return c.OK
 
 
-def pull_month(src, product: str, ds: list[date], label: str, tim: dict) -> None:
+def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=()) -> None:
     a, b = utc_span(ds)
     if product == "MERRA-2":
         T, F, prov = [], [], []
@@ -707,7 +747,7 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict) -> None
                         {"granules": [p["granule"] for p in prov], "bytes": sum(p["bytes"] for p in prov)})
     elif product == "CAMS-F":
         ads = src.Ads(ADS_LEDGER)
-        p = ads.get(f"camsf:{label}", src.CAMSF, src.camsf_request([a.date()] + ds), TMP / f"camsf_{label}.nc")
+        p = ads.get(*camsf_job(src, label, ds), max_wait_s=ADS_WAIT_S, ahead=ahead)
         t, f, lat, lon, prov = src.read_cams(p)
         keep = [i for i, x in enumerate(t) if a <= x <= b]
         reduce_and_keep(product, label, [t[i] for i in keep], f[keep], lat, lon, ds,
