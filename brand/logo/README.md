@@ -4,6 +4,11 @@ The `c4` mark from `../marks` set with the wordmark exactly as the homepage head
 `openstudy` in ink, `.id` in accent teal with a glow, IBM Plex Sans 600, `letter-spacing:
 0.02em`. Open `index.html` to see all four against three grounds.
 
+The dark lockups (`logo-dark`, `logo-stacked`, `logo-mono-dark`) draw the mark without c4's
+disc, so it stands on whatever dark ground it is put on, as it does in the films and the
+site's header. `logo-light` and `logo-mark` keep the disc: they go on white, where teal
+measures 1.76:1 and the mark would vanish without its own dark ground.
+
 | file | use |
 |---|---|
 | `logo-dark.svg` | the site's own ground, and any dark surface |
