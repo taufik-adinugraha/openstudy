@@ -2,10 +2,10 @@
   // By the towers stand a fare gate, a fuel pump and a parking gate with its barrier; the fifth lamp takes the pointer. A coin
   // drops at each payment and goes: at the fare gate as a bead taps through, there and back; at the pump as a motorbike fills; at
   // the parking barrier as it passes (one coin at a time, nothing to count: the two days' medians are not like for like). The
-  // hundred trips as a block: 30 teal (no dearer by bus or train), 61 dark (no bus or train within a 1.5 km walk in the model:
-  // counted as not cheaper). The 61 slide away; of the 39, 30 are lit, a lit bar of 77% inside a glass column of the 39. The
-  // parking gate: paid, a coin drops; then free, the barrier stays up, no coin; the 61 come back and lit trips go dark until 14
-  // of the hundred are left. Two rows of lit bars, the model's daily costs and BPS's; the cheap end's gap glowing; a frosted ring
+  // hundred trips as a block: 27 teal (no dearer by bus or train), 39 dark (no bus or train within reach in the model:
+  // counted as not cheaper). The 39 slide away; of the 61, 27 are lit, a lit bar of 44% inside a glass column of the 61. The
+  // parking gate: paid, a coin drops; then free, the barrier stays up, no coin; the 39 come back and lit trips go dark until 11
+  // of the hundred are left; lit again, then ojeks and an hour at twice the price: 8 left. Two rows of lit bars, the model's daily costs and BPS's; the cheap end's gap glowing; a frosted ring
   // round the three things, rough. In short: the fifth lamp lights half teal inside its frosted ring, "rough" under speed and
   // cost; the block with its 30 lit of all 100 and 77% of the 39. Then the motorbikes, cars and buses merge onto the one road,
   // and their brake lights come on down its length.
@@ -48,11 +48,14 @@
     coinDrop(PMX, ZQ, 2.5, 1.54, tFuel - 0.5);
     tl.to(ARM, { y: 0.9, duration: 0.4, ease: "power2.out" }, tPark - 0.1); tl.to(MB2, { x: PGX + 3.4, duration: 0.9, ease: "power1.in" }, tPark);
     coinDrop(PGX, ZQ, 2.1, 1.11, tPark - 0.5); tl.to(ARM, { y: 0, duration: 0.4, ease: "power2.in" }, tPark + 1.0);
-    lab3("a day’s fares", FGX, 1.5, ZQ, tFare + 0.6, t3 + 0.1, "teal up plate nmx nw", { w: 190, dy: -40 });
+    // "and any ojek to the stop": an ojek pulls up by the gate, a coin drops for it
+    const tOj2 = wx("cost.2", "ojek", -0.3), OJ2 = veh("ojek", "teal", FGX - 4.5, ZQ + 1.5, t2, t3 + 0.2, { s: 1.3 }); vSet(OJ2, tOj2 - 0.4);
+    tl.to(OJ2, { x: FGX + 1.7, duration: 0.8, ease: "power2.out" }, tOj2 - 0.3); coinDrop(FGX + 1.7, ZQ + 1.5, 2.2, 0.85, tOj2 + 0.5);
+    lab3("a day’s fares<em>and any ojek to the stop</em>", FGX, 1.5, ZQ, tFare + 0.6, t3 + 0.1, "teal up plate nmx nw", { w: 260, dy: -40 });
     lab3("a day’s fuel and parking", (PMX + PGX) / 2, 1.7, ZQ, tPark + 0.2, t3 + 0.1, "amber up plate nmx nw", { w: 300, dy: -40 });
     camU(t2 - 0.2, tFuel - t2 + 0.2, { tx: 32.2, ty: 0.9, tz: ZQ - 0.4, dist: 13, az: -6, el: 13 }, "sine.inOut");
     camU(tFuel, t3 - tFuel - 0.2, { tx: 33.0, ty: 0.9, tz: ZQ - 0.4, dist: 13, az: 4, el: 13 }, "sine.inOut");
-    credit(t2, t6 - 0.1, "The costs: the study’s model of a day’s fares by bus or train, and a day’s fuel and parking for a motorbike (" + nf(F("parking_rp")) + " rupiah a day to park at work)");
+    credit(t2, t6 - 0.1, "The costs: the study’s model of a day’s fares by bus or train with any ojek to the stop, and a day’s fuel and parking for a motorbike (" + nf(F("parking_rp")) + " rupiah a day to park at work)");
     // ── cost.3 · the hundred trips as a block: 30 teal (no dearer by bus or train); 61 dark (no bus or train within a 1.5 km walk in
     //    the model, counted as not cheaper); 9 dim slate (dearer). (Stage C: the lit rows stand at the block's far side, so their
     //    label sits above the block and the 61's below it, clear of the source strip) ──
@@ -67,7 +70,7 @@
     lab3("bus or train costs no more, in the model: <b>" + NW5 + "%</b>", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tAll + 2.2, t4 + 0.2, "teal up plate nmx nw", { w: 470, dy: -10 });
     // (every reviewer: the 61 with the condition of time.4, the 1.5 km walk)
     // (beside the block, at the height of its dark rows: below it, the subtitles would hide it)
-    lab3(leader(30, -22, 0, 34) + "<b>" + NNR + "</b>: no bus or train within a <b>" + F("max_walk_km") + " km</b> walk,<br>in the model · <b>counted as not cheaper</b>", cell(69)[0] + 0.25, 0.2, cell(69)[1], tNC, t4 + 0.6,
+    lab3(leader(30, -22, 0, 34) + "<b>" + NNR + "</b>: no bus or train within reach,<br>in the model · <b>counted as not cheaper</b>", cell(79)[0] + 0.25, 0.2, cell(79)[1], tNC, t4 + 0.6,
       "plate grey nmx nw tl", { w: 480, dx: 30, dy: -22 });
     camU(t3 - 0.3, tBut - t3, { tx: cell(55)[0], ty: 0.2, tz: cell(45)[1], dist: 12.5, az: -4, el: 56 }, "power2.inOut");                // down on the block
     camU(tBut, t4 - tBut, { tx: cell(55)[0], az: 6, el: 44, dist: 13 }, "sine.inOut");                                                  // then tilting
@@ -89,7 +92,7 @@
     camU(tTurn - 0.3, tFree - tTurn + 0.2, { tx: PGX, ty: 0.9, tz: ZQ - 0.4, dist: 10, az: -4, el: 16 }, "power2.inOut");
     const MB5 = veh("moto", "amber", PGX - 3.2, ZQ + 0.75, t5, t6, { s: 1.3 }), MB6 = veh("moto", "amber", PGX - 3.2, ZQ + 0.75, t5, t6, { s: 1.3 });
     vSet(MB5, tPays - 0.8); tl.to(MB5, { x: PGX - 0.6, duration: 0.6, ease: "power2.out" }, tPays - 0.7);
-    tl.to(ARM, { y: 0.9, duration: 0.4 }, tPays); tl.to(MB5, { x: PGX + 3.4, duration: 0.8, ease: "power1.in" }, tPays + 0.3);
+    tl.to(ARM, { y: 0.9, duration: 0.4 }, tPays); tl.to(MB5, { x: PGX + 10, duration: 1.2, ease: "power1.in" }, tPays + 0.3);
     coinDrop(PGX, ZQ, 2.1, 1.11, tPays - 0.2); tl.to(ARM, { y: 0, duration: 0.4 }, tPays + 1.2);
     lab3(nf(F("parking_rp")) + " rupiah a day<em>in the model</em>", PGX, 1.6, ZQ, tPays + 0.6, tFree, "amber up plate nmx nw", { w: 240, dy: -10 });
     tl.to(ARM, { y: 0.9, duration: 0.4 }, tFree - 0.2);                                                       // free: it stays up, no coin
@@ -98,9 +101,16 @@
     tl.to(B77.P.bars[0], { grow: 0, duration: 0.4 }, tFree); tl.to(G77, { on: 0, duration: 0.4 }, tFree);
     // (the statistician's S9: the 61 back in view, so the 14 read as 14 of all 100 trips)
     tl.to(BLK.bars.slice(NRT), { x: "-=7.5", grow: 1, duration: 0.9, ease: "power2.inOut", stagger: 0.003 }, tFree + 0.2);
-    camU(tFree + 0.4, t6 - tFree - 0.4, { tx: cell(45)[0], ty: 0.3, tz: cell(45)[1], dist: 12.5, az: -4, el: 50 }, "power2.inOut");
+    camU(tFree + 1.4, 1.6, { tx: cell(45)[0] + 0.5, ty: 0.3, tz: cell(45)[1] + 0.5, dist: 12.5, az: -4, el: 50 }, "power2.inOut");
+    camU(tFree + 3.1, t6 - tFree - 3.3, { az: 4, dist: 12.2 }, "sine.inOut");
     for (let k = NW5 - 1, q = 0; k >= NW5R; k--, q++) tl.set(BLK.bars[k], { style: "slate", h: 0.26 }, tFewer + q * 0.06);
-    lab3("with free parking, in the model: <b>about " + NW5R + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tFewer + 1.2, t6, "teal up plate nmx nw", { w: 520, dy: -10 });
+    const tAlso = wx("cost.5", "also", -0.2), tTw = wx("cost.5", "twice", -0.3), tRide = wx("cost.5", "ride", -0.4), NWT = Math.round(F("w5_twice"));
+    lab3("with free parking, in the model: <b>about " + NW5R + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tFewer + 1.2, tAlso - 0.1, "teal up plate nmx nw", { w: 520, dy: -10 });
+    // then the other turn: the 27 lit again; an hour at twice the price, ojeks ride past one after another, and lit trips go dark to 8
+    for (let k = NW5R; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, tAlso + (k - NW5R) * 0.03);
+    [0, 1, 2].forEach((q) => { const v = veh("ojek", "teal", cell(9)[0] + 1.2, cell(20 + q * 20)[1] + 0.3, t5, t6, { s: 1.5 }); vOn(v, tRide + 0.1 + q * 0.4, 0.3); coinDrop(cell(9)[0] + 1.9, cell(20 + q * 20)[1] + 0.3, 1.8, 0.6, tRide + 0.2 + q * 0.4); });
+    for (let k = NW5 - 1, q = 0; k >= NWT; k--, q++) tl.set(BLK.bars[k], { style: "slate", h: 0.26 }, tRide + q * 0.06);
+    lab3("with an hour at twice the minimum wage, in the model: <b>about " + NWT + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tRide + 0.6, t6, "teal up plate nmx nw", { w: 700, dy: -10 });
     // ── cost.6 · two rows of lit bars, the model's daily costs and BPS's; the cheap end, under 10,000 rupiah a day, far the shorter in
     //    the model, its gap glowing; the other bands dimmed; a frosted ring closes round the three things: rough. (Stage C, the
     //    panel's M12: the model's bars in the frosted grey of "rough", the survey's in a calm slate, never blue; the block and the
@@ -140,7 +150,7 @@
     //    below it, the 61 back in the picture; the three things gone, so the block and the lamps are the picture) ──
     inShort("cost.7", t8 - 0.3);
     const tSome = wx("cost.7", "some", -0.2), tFail7 = wx("cost.7", "failed", -0.1);
-    for (let k = NW5R; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, t7 - 0.3);
+    for (let k = NWT; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, t7 - 0.3);
     tl.to(BLK.bars, { grow: 1, duration: 0.4, ease: "power2.out" }, t7 - 0.3);
     PROPS.forEach((it) => tl.to(it.bars, { grow: 0, duration: 0.4 }, t7 - 0.3)); tl.to(FRT, { k: 0, duration: 0.3 }, t7 - 0.3); tl.to(FRH, { on: 0, duration: 0.3 }, t7 - 0.3);
     // (from the east, face on to the lamps: the gantry across the top, the block in the lower right, room for a figure above and below it)
@@ -151,8 +161,8 @@
     roughLab(3, t7 - 0.1, cEnd + 0.4); roughLab(4, tFail7 + 0.6, cEnd + 0.4);
     lab3("<b>" + NW5 + "</b> of all 100 trips", cell(4.5)[0], 0.45, cell(4.5)[1], t7 + 0.8, t8 - 0.3, "teal up plate nmx nw", { w: 240, dy: -40 });
     lab3("<b>" + Math.round(F("w5_routable_pct")) + "%</b> of the " + NRT + " where the model finds a bus or train", cell(94.5)[0], 0.05, cell(94.5)[1], t7 + 1.0, t8 - 0.3, "teal plate nmx nw",
-      { w: 540, dx: -270, dy: 34 });
-    tag(scene(t7 + 0.4, t8 - 0.2, "cut"), "Not counted", "buying or servicing the motorbike; an ojek to the station", LX, 650, t7 + 1.2, t8 - 0.4, { cls: "plate", w: 600 });
+      { w: 540, dx: -190, dy: 92 });
+    tag(scene(t7 + 0.4, t8 - 0.2, "cut"), "Not counted", "buying or servicing the motorbike; parking at the station", LX, 650, t7 + 1.2, t8 - 0.4, { cls: "plate", w: 600 });
     // ── cost.8 · the camera rises clear of the towers and pulls back; motorbikes, cars and buses merge onto the one road; brake lights
     //    come on down its length (stage C, the panel's M11: it began behind a tower) ──
     const tShare8 = wx("cost.8", "share", -0.2), tJam = wx("cost.8", "jams?", -0.4);

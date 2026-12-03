@@ -717,7 +717,7 @@
   },
   {
    "id": "w4_pct",
-   "value": 3.05,
+   "value": 8.22,
    "label": "Trips where the bus or train takes at most 1.5 times the motorbike's time",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.share_pct)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -725,8 +725,8 @@
   },
   {
    "id": "w4_noroute",
-   "value": 60.94,
-   "label": "Trips with no bus or train within a 1.5 km walk of home or work, in the model",
+   "value": 39.25,
+   "label": "Trips with no bus or train within reach (a 1.5 km walk, or a 3 km ojek ride), in the model",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.ratio_distribution.shares_pct.no public-transport route)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
    "key": "w4.ratio_distribution.shares_pct.no public-transport route"
@@ -740,6 +740,67 @@
    "key": "rules.max_walk_km"
   },
   {
+   "id": "ojek_max_km",
+   "value": 3.0,
+   "label": "The model's longest ojek ride to or from a stop, km by road",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.ojek_max_km)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "rules.ojek_max_km"
+  },
+  {
+   "id": "n_bus_services",
+   "value": 4,
+   "label": "Local bus services outside Jakarta in the model, the ones OpenStreetMap maps",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.bodetabek_bus_services)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "rules.bodetabek_bus_services"
+  },
+  {
+   "id": "bus_names",
+   "value": [
+    "Trans Tangerang",
+    "Trans Depok",
+    "Trans Wibawa Mukti",
+    "BisKita Trans Pakuan"
+   ],
+   "label": "The four local bus services' names",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.bus_service_names)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "rules.bus_service_names"
+  },
+  {
+   "id": "w4_fastest",
+   "value": 21.44,
+   "label": "Trips within 1.5 times the motorbike's time if an ojek is ridden whenever it is faster",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.fastest.w4)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "ways.fastest.w4"
+  },
+  {
+   "id": "w4_fastest_wording",
+   "value": "competitive on time for some trips",
+   "label": "The plan's wording for that share",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.fastest.w4_wording)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "ways.fastest.w4_wording"
+  },
+  {
+   "id": "w5_twice",
+   "value": 8.1,
+   "label": "Trips where the bus or train costs no more, with an hour valued at twice the minimum wage",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.twice.w5)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "ways.twice.w5"
+  },
+  {
+   "id": "w5_twice_wording",
+   "value": "not competitive on cost",
+   "label": "The plan's wording for that share",
+   "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.twice.w5_wording)",
+   "record": "cases/transport/web/src/data/revamp/timecost.json",
+   "key": "ways.twice.w5_wording"
+  },
+  {
    "id": "w4_k",
    "value": 1.5,
    "label": "The test's multiple of the motorbike's time (the plan's W-4)",
@@ -749,7 +810,7 @@
   },
   {
    "id": "w4_p50",
-   "value": 2.21,
+   "value": 2.11,
    "label": "Bus or train time over motorbike time, the typical routable trip",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mb.ratio_pt_over_motorbike_quantiles_routable.p50)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -757,7 +818,7 @@
   },
   {
    "id": "race_0_1_0",
-   "value": 0.17,
+   "value": 0.42,
    "label": "Trips by the bus or train's multiple of the motorbike's time: 0-1.0",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -765,7 +826,7 @@
   },
   {
    "id": "race_1_0_1_5",
-   "value": 2.87,
+   "value": 7.79,
    "label": "Trips by the bus or train's multiple of the motorbike's time: 1.0-1.5",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -773,7 +834,7 @@
   },
   {
    "id": "race_1_5_2_0",
-   "value": 10.64,
+   "value": 17.61,
    "label": "Trips by the bus or train's multiple of the motorbike's time: 1.5-2.0",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -781,7 +842,7 @@
   },
   {
    "id": "race_2_0_3_0",
-   "value": 20.24,
+   "value": 28.07,
    "label": "Trips by the bus or train's multiple of the motorbike's time: 2.0-3.0",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -789,7 +850,7 @@
   },
   {
    "id": "race_3_0_inf",
-   "value": 5.14,
+   "value": 6.87,
    "label": "Trips by the bus or train's multiple of the motorbike's time: 3.0-inf",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -797,7 +858,7 @@
   },
   {
    "id": "race_no_public_transport_route",
-   "value": 60.94,
+   "value": 39.25,
    "label": "Trips by the bus or train's multiple of the motorbike's time: no public-transport route",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -814,7 +875,7 @@
   },
   {
    "id": "t5_model_lt30",
-   "value": 18.53,
+   "value": 17.8,
    "label": "Model: share of commutes under 30 minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t5.value.<30)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -830,7 +891,7 @@
   },
   {
    "id": "w5_pct",
-   "value": 29.9,
+   "value": 26.52,
    "label": "Trips where the bus or train costs no more than the motorbike",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w5.share_pct)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -838,7 +899,7 @@
   },
   {
    "id": "routable_pct",
-   "value": 39.06,
+   "value": 60.75,
    "label": "Trips where the model finds a bus or train",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mb.public_transport_route_found_pct_weighted)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -846,14 +907,14 @@
   },
   {
    "id": "w5_routable_pct",
-   "value": 76.5489,
+   "value": 43.6543,
    "label": "Where the model finds a bus or train: share where it costs no more",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "key": "w5.share_pct / mb.public_transport_route_found_pct_weighted"
   },
   {
    "id": "w5_free_parking",
-   "value": 13.85,
+   "value": 11.14,
    "label": "Trips where the bus or train costs no more, with free parking",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mc.sensitivity_W5_pct.parking_free)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -878,7 +939,7 @@
   },
   {
    "id": "t6_model_lt10k",
-   "value": 4.05,
+   "value": 3.05,
    "label": "Model: share of commutes under Rp 10,000 a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t6.value.share_lt_10000_pct)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1242,7 +1303,7 @@
   },
   {
    "id": "t5m_lt30",
-   "value": 18.53,
+   "value": 17.8,
    "label": "Model: share of commutes in the band <30 minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1258,7 +1319,7 @@
   },
   {
    "id": "t5m_30_59",
-   "value": 46.78,
+   "value": 45.65,
    "label": "Model: share of commutes in the band 30-59 minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1274,7 +1335,7 @@
   },
   {
    "id": "t5m_60_89",
-   "value": 22.45,
+   "value": 22.57,
    "label": "Model: share of commutes in the band 60-89 minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1290,7 +1351,7 @@
   },
   {
    "id": "t5m_90_119",
-   "value": 7.49,
+   "value": 8.11,
    "label": "Model: share of commutes in the band 90-119 minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1306,7 +1367,7 @@
   },
   {
    "id": "t5m_120plus",
-   "value": 4.75,
+   "value": 5.87,
    "label": "Model: share of commutes in the band 120+ minutes",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1322,7 +1383,7 @@
   },
   {
    "id": "t6m_lt5000",
-   "value": 1.21,
+   "value": 0.83,
    "label": "Model: share of commutes costing Rp <5000 a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1338,7 +1399,7 @@
   },
   {
    "id": "t6m_5000_9999",
-   "value": 2.84,
+   "value": 2.22,
    "label": "Model: share of commutes costing Rp 5000-9999 a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1354,7 +1415,7 @@
   },
   {
    "id": "t6m_10000_14999",
-   "value": 14.89,
+   "value": 14.02,
    "label": "Model: share of commutes costing Rp 10000-14999 a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1370,7 +1431,7 @@
   },
   {
    "id": "t6m_15000_24999",
-   "value": 48.13,
+   "value": 46.86,
    "label": "Model: share of commutes costing Rp 15000-24999 a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",
@@ -1386,7 +1447,7 @@
   },
   {
    "id": "t6m_25000plus",
-   "value": 32.94,
+   "value": 36.06,
    "label": "Model: share of commutes costing Rp 25000+ a day",
    "source": "the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows)",
    "record": "cases/transport/web/src/data/revamp/timecost.json",

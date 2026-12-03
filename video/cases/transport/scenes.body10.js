@@ -34,7 +34,7 @@
     camU(t3 + 0.1, t4 - t3, { az: 56, dist: 16.5 }, "sine.inOut");
     // ── close.4 · the hundred on the road together; a dotted line starts from one door and fades before it arrives; the ojek and
     //    the local bus in grey outline at the roadside ──
-    const tWhich = wx("close.4", "which", -0.2), tFoot = wx("close.4", "foot,", -0.3), tLocal = wx("close.4", "local", -0.3);
+    const tWhich = wx("close.4", "which", -0.2), tFoot = wx("close.4", "angkot,", -0.3), tLocal = wx("close.4", "local", -0.3);
     HUN.forEach((v) => { inSlot(v, t4 - 0.4); vOn(v.it, t4 - 0.3 + (v.slot % 10) * 0.02, 0.3); });
     camU(t4 - 0.3, tWhich - t4 + 0.4, { tx: -4, ty: 0.4, tz: 0.8, dist: 32, az: -6, el: 44 }, "power2.inOut");
     const H4 = HOUSES[2 * HCOLS + 12], L4 = laneZ(2), ND4 = 18, X41 = H4.door[0] + 9;
@@ -42,12 +42,14 @@
     tl.to(DOT4.bars, { grow: 1, duration: 0.2, stagger: 1.6 / ND4 }, tWhich);
     tl.to(DOT4.bars, { grow: 0, duration: 0.6, stagger: 0.03 }, tWhich + 1.5);
     lab3("no single trip", X41, 0.4, L4, tWhich + 1.2, tFoot, "nmx up plate", { w: 200, dy: -8 });
-    const OJ4 = veh("ojek", "grey", 3.2, 6.1, t4, t5 + 0.2, { s: 1.4 }), LB4 = veh("bus", "grey", 6.4, 6.1, t4, t5 + 0.2, { s: 1.1 });
-    vOn(OJ4, tFoot - 0.2); vOn(LB4, tLocal - 0.2);
-    const O4a = addU({ kind: "outline", x: 3.2, y: 0, z: 6.1, w: 1.0, h: 0.75, d: 0.5, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2), O4b = addU({ kind: "outline", x: 6.4, y: 0, z: 6.1, w: 1.4, h: 0.85, d: 0.7, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2);
-    tl.to(O4a, { on: 0.9, duration: 0.4 }, tFoot); tl.to(O4b, { on: 0.9, duration: 0.4 }, tLocal);
-    lab3("not in the models<em>an ojek to the station; local buses outside Jakarta</em>", 4.8, 1.2, 6.1, tFoot + 0.3, t5 - 0.1, "nmx up plate grey", { w: 380, dy: -8 });
-    camU(tFoot - 0.6, t5 - tFoot + 0.4, { tx: 2.5, ty: 0.5, tz: 3.8, dist: 15, az: -16, el: 30 }, "power2.inOut");
+    const OJ4 = veh("van", "grey", 2.4, 6.1, t4, t5 + 0.2, { s: 1.3 }), LB4 = [0, 1, 2, 3].map((k) => veh("bus", "teal", 4.6 + k * 1.35, 6.1, t4, t5 + 0.2, { s: 1.05 }));
+    if (F("n_bus_services") !== 4) throw new Error("the models no longer have four local bus services");
+    vOn(OJ4, tFoot - 0.2); LB4.forEach((v, k) => vOn(v, tLocal - 0.4 + k * 0.15));
+    const O4a = addU({ kind: "outline", x: 2.4, y: 0, z: 6.1, w: 1.3, h: 0.8, d: 0.6, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2);
+    tl.to(O4a, { on: 0.9, duration: 0.4 }, tFoot);
+    lab3("angkot<em>not in the models</em>", 2.4, 1.0, 6.1, tFoot + 0.3, t5 - 0.1, "nmx up plate grey nw", { w: 260, dy: -8 });
+    lab3("four local bus services<em>in the models</em>", 6.6, 1.0, 6.1, tLocal + 0.2, t5 - 0.1, "teal nmx up plate nw", { w: 400, dy: -8 });
+    camU(tFoot - 0.6, t5 - tFoot + 0.4, { tx: 4.6, ty: 0.5, tz: 5.0, dist: 12.5, az: -10, el: 26 }, "power2.inOut");
     tag(scene(t4 + 0.1, t5, "cut"), "What this cannot tell", "which is faster or cheaper for any one person’s trip", LX, 112, t4 + 0.3, t5 - 0.2, { cls: "plate", w: 600 });
     // ── close.5 · the good news: the light warms; TransJakarta's buses pull in one after another; the gate counter spins; a glass
     //    column for 2019, a lit bar for 2025 ──

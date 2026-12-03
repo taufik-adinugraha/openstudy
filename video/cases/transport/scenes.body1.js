@@ -201,12 +201,12 @@
 
     // ── hook.8 · the glimpse of chapter 6: the hundred houses; the motorbikes leave and reach the towers; behind them a handful of
     //    bus and train lights arrive; most of the houses' lights have not moved; the camera pushes in on one still house ──
-    const t9 = at("hook.9", 0.3), tMoto8 = wx("hook.8", "motorbike", -0.3), tFew = wx("hook.8", "Few", -0.2), tMost = wx("hook.8", "most", -0.3);
+    const t9 = at("hook.9", 0.3), tMoto8 = wx("hook.8", "motorbike", -0.3), tOj8 = wx("hook.8", "ojek", -0.3), tFew = wx("hook.8", "Few", -0.2), tMost = tFew + 1.3;
     studioOn(t8 + 0.05, { tx: -9, ty: 0.6, tz: 0.6, dist: 27, az: -6, el: 32, night: 0.45 }, 0.32);
     veilLight(t8 + 0.1, { k: 0.4, in: 0.2, out: 0.45 });
     // (B1 fix: in the widest shot the motorbikes were specks; the camera now comes in low and rides with them to the towers)
     camU(tMoto8 - 0.3, 0.9, { tx: -8, ty: 0.4, tz: 1.6, dist: 12.5, az: -24, el: 17 }, "power2.inOut");
-    camU(tMoto8 + 0.6, tFew - tMoto8 + 0.2, { tx: 29, ty: 0.5, tz: 0.8, dist: 13.5, az: -16, el: 18 }, "sine.inOut");    // with the motorbikes, to the towers
+    camU(tMoto8 + 0.6, tOj8 - tMoto8 - 0.8, { tx: 29, ty: 0.5, tz: 0.8, dist: 13.5, az: -16, el: 18 }, "sine.inOut");    // with the motorbikes, to the towers
     const STILLH = HOUSES[3 * HCOLS + 15];
     camU(tMost - 0.4, 1.6, { tx: -9, ty: 0.6, tz: 0.6, dist: 26, az: -4, el: 30 }, "power2.inOut");                     // back: most lights have not moved
     camU(tMost + 1.25, t9 - 0.4 - tMost - 1.25, { tx: STILLH.door[0], ty: 0.35, tz: STILLH.door[2], dist: 6.5, az: -14, el: 14 }, "sine.inOut");
@@ -214,16 +214,23 @@
     REST8.forEach((v) => vOff(v.it, t8 + 0.02, 0.01));
     OWN8.forEach((v, k) => { const t = tMoto8 + (19 - v.H.c) * 0.05 + v.H.r * 0.03, z1 = laneZ(v.H.r);
       tl.to(v.it, { z: z1, duration: 0.25 }, t); tl.to(v.it, { x: TOWX - 5 - (k % 4) * 0.6, z: laneC((k * 3) % NL) * 0.9, duration: 2.6 + (19 - v.H.c) * 0.03, ease: "power1.inOut" }, t + 0.2); });
-    // the bus and train trips of the same hundred: a teal light at every door; three arrive with the motorbikes, thirty-six well
-    // after; sixty-one never move (the split the race of chapter 6 draws: F race_* and w4)
+    // the bus and train trips of the same hundred: a teal light at every door; eight arrive with the motorbikes, fifty-three well
+    // after; thirty-nine never move (the split the race of chapter 6 draws: F race_* and w4)
     const NFAST = Math.round(F("w4_pct")), NNONE = Math.round(F("w4_noroute")), NSLOW = HN - NFAST - NNONE;
     const ordT = Array.from({ length: HN }, (_, i) => i), rT = V.rng(77);
     for (let i = HN - 1; i > 0; i--) { const j = Math.floor(rT() * (i + 1)); [ordT[i], ordT[j]] = [ordT[j], ordT[i]]; }
+    // (an ojek at one of the doors, on "ojek": it waits there and leaves with that door's light)
     if (ordT.slice(0, NFAST + NSLOW).includes(STILLH.i)) { const a = ordT.indexOf(STILLH.i), b = HN - 1; [ordT[a], ordT[b]] = [ordT[b], ordT[a]]; }
+    const HO8 = HOUSES[ordT.slice(NFAST, NFAST + NSLOW).find((h) => HOUSES[h].r === 4 && HOUSES[h].c > 2 && HOUSES[h].c < 17) ?? ordT[NFAST]], kO8 = ordT.indexOf(HO8.i);
+    const OJ8 = veh("ojek", "teal", HO8.door[0] - 3.2, laneZ(HO8.r), t8, t9, { s: 1.4 }); vSet(OJ8, tOj8 - 0.2);
+    tl.to(OJ8, { x: HO8.door[0] + 0.1, duration: 0.9, ease: "power2.out" }, tOj8);
+    tl.to(OJ8, { x: HO8.door[0] + 8, duration: 1.6, ease: "power1.in" }, tFew + 0.5);
+    camU(tOj8 - 0.15, 1.1, { tx: HO8.door[0] + 0.4, ty: 0.4, tz: laneZ(HO8.r), dist: 9, az: -18, el: 20 }, "power2.inOut");
+    camU(tOj8 + 1.0, tFew - tOj8 - 0.1, { az: -10, dist: 8.6 }, "sine.inOut");
     const TL8 = HOUSES.map((H) => addU({ kind: "lights", n: 1, w: 0, d: 0, x: H.door[0], y: 0.2, z: H.door[2] + 0.2, size: 3.0, color: 0x35c6e0, k: 1, t: 0, on: 0, seed: 5 + H.i }, t8, t9));
     TL8.forEach((L, i) => tl.to(L, { on: 0.95, duration: 0.4 }, t8 + 0.4 + (i % 10) * 0.02));
     ordT.forEach((h, k) => { const L = TL8[h], H = HOUSES[h]; if (k >= NFAST + NSLOW) return;
-      const t = k < NFAST ? tMoto8 + 0.4 + k * 0.2 : tFew + 0.6 + (k - NFAST) * 0.06, d = k < NFAST ? 2.8 : 3.4;
+      const t = k < NFAST ? tMoto8 + 0.4 + k * 0.2 : tFew + 0.6 + (k - NFAST) * 0.03, d = k < NFAST ? 2.8 : 3.4;
       tl.to(L, { z: laneZ(H.r) + 0.2, duration: 0.25 }, t); tl.to(L, { x: TOWX - 4.5, z: laneC(k % NL) * 0.8, duration: d, ease: "power1.inOut" }, t + 0.2); });
     studioOff(t9, 0.3);
     OWN8.forEach((v) => home(v, t9 + 0.02)); HUN.forEach((v) => vOff(v.it, t9 + 0.02, 0.01));

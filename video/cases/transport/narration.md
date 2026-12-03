@@ -15,11 +15,11 @@ Numbers are written the way the voice should say them. **Nothing is recorded unt
 | hook.5 | 0:14.6 | Greater Jakarta is Jakarta and the cities and districts around it. Every day, 4.4 million people there cross into another city or district for work or school. |
 | hook.6 | 0:26.2 | This study set five tests of winning before measuring any: riders, the share of trips, a stop within a walk, speed and cost. |
 | hook.7 | 0:35.2 | Trains and buses carry more riders than before the pandemic. The government's target asks for more, and there the answer changes. *(teaser: share)* |
-| hook.8 | 0:44.4 | The study's model timed the same commutes by motorbike and by bus or train. Few buses and trains kept up, and for most the reason was not speed. *(teaser: race)* |
-| hook.9 | 0:55.6 | And on Sundays, when traffic thins, one pollutant over Jakarta is lower. Another shows no clear change. *(teaser: air)* |
-| hook.10 | 1:04.3 | By the end, you will have an answer on each of the five, and a place to look up your own city's commute. *(teaser: promise)* |
+| hook.8 | 0:44.4 | The study's model timed the same commutes by motorbike and by bus or train, with an ojek to the station where that paid. Few buses and trains kept up. *(teaser: race)* |
+| hook.9 | 0:55.9 | And on Sundays, when traffic thins, one pollutant over Jakarta is lower. Another shows no clear change. *(teaser: air)* |
+| hook.10 | 1:04.5 | By the end, you will have an answer on each of the five, and a place to look up your own city's commute. *(teaser: promise)* |
 
-Chapter runs 0:00.0 to 1:12.3.
+Chapter runs 0:00.0 to 1:12.6.
 
 ## 2. One morning
 
@@ -27,15 +27,15 @@ Chapter runs 0:00.0 to 1:12.3.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| commute.1 | 1:15.1 | First, the morning itself. In 2023, BPS, Statistics Indonesia, asked commuters when they leave home and how they travel. |
-| commute.2 | 1:25.5 | A commuter, in that survey, is someone who crosses into another city or regency every day for work or school. A regency is a district at the same level as a city. |
-| commute.3 | 1:38.0 | By seven in the morning, about 52 percent have already left home. |
-| commute.4 | 1:43.1 | And how do they travel? 79 percent ride their own motorbike or drive their own car. |
-| commute.5 | 1:49.8 | About 20 percent use public transport, a count in which BPS includes taxis and ojek, the motorbike taxi. |
-| commute.6 | 1:58.6 | In short: 4.4 million people cross into another city or regency every day. 79 percent of them go on their own motorbike or in their own car. |
-| commute.7 | 2:10.6 | Two of the five tests set the bus and train against a motorbike, the vehicle most commuters rode when BPS last counted it apart, in 2019. But the first test is riders. |
+| commute.1 | 1:15.4 | First, the morning itself. In 2023, BPS, Statistics Indonesia, asked commuters when they leave home and how they travel. |
+| commute.2 | 1:25.8 | A commuter, in that survey, is someone who crosses into another city or regency every day for work or school. A regency is a district at the same level as a city. |
+| commute.3 | 1:38.3 | By seven in the morning, about 52 percent have already left home. |
+| commute.4 | 1:43.4 | And how do they travel? 79 percent ride their own motorbike or drive their own car. |
+| commute.5 | 1:50.0 | About 20 percent use public transport, a count in which BPS includes taxis and ojek, the motorbike taxi. |
+| commute.6 | 1:58.8 | In short: 4.4 million people cross into another city or regency every day. 79 percent of them go on their own motorbike or in their own car. |
+| commute.7 | 2:10.9 | Two of the five tests set the bus and train against a motorbike, the vehicle most commuters rode when BPS last counted it apart, in 2019. But the first test is riders. |
 
-Chapter runs 1:12.3 to 2:25.4.
+Chapter runs 1:12.6 to 2:25.6.
 
 ## 3. Riders
 
@@ -43,15 +43,15 @@ Chapter runs 1:12.3 to 2:25.4.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| riders.1 | 2:28.2 | Are more people riding trains and buses than before the pandemic? Yes. |
-| riders.2 | 2:34.2 | The count is of boardings. A boarding is one person getting on one train or bus, so a trip with a change counts twice. |
-| riders.3 | 2:43.3 | Six systems are counted. The KRL, the electric commuter train. TransJakarta, the city's bus company. The MRT, Jakarta's metro. Two light-rail lines, called LRT. And the airport train. |
-| riders.4 | 2:59.8 | In 2025, the six counted 34 percent more boardings than in 2019, the last year before the pandemic. |
-| riders.5 | 3:08.6 | Most of the rise came on TransJakarta. The KRL carried only a little more than in 2019. |
-| riders.6 | 3:15.8 | In short: yes. The six systems counted 34 percent more boardings in 2025 than in 2019, most of the rise on TransJakarta. |
-| riders.7 | 3:27.6 | More riders is one test. The government's target asks more. |
+| riders.1 | 2:28.4 | Are more people riding trains and buses than before the pandemic? Yes. |
+| riders.2 | 2:34.5 | The count is of boardings. A boarding is one person getting on one train or bus, so a trip with a change counts twice. |
+| riders.3 | 2:43.5 | Six systems are counted. The KRL, the electric commuter train. TransJakarta, the city's bus company. The MRT, Jakarta's metro. Two light-rail lines, called LRT. And the airport train. |
+| riders.4 | 3:00.0 | In 2025, the six counted 34 percent more boardings than in 2019, the last year before the pandemic. |
+| riders.5 | 3:08.8 | Most of the rise came on TransJakarta. The KRL carried only a little more than in 2019. |
+| riders.6 | 3:16.0 | In short: yes. The six systems counted 34 percent more boardings in 2025 than in 2019, most of the rise on TransJakarta. |
+| riders.7 | 3:27.9 | More riders is one test. The government's target asks more. |
 
-Chapter runs 2:25.4 to 3:34.0.
+Chapter runs 2:25.6 to 3:34.3.
 
 ## 4. The share of trips
 
@@ -59,17 +59,17 @@ Chapter runs 2:25.4 to 3:34.0.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| share.1 | 3:36.8 | Is public transport's share of trips on track for the target? No. *(pays off: share)* |
-| share.2 | 3:42.1 | The target comes from the government's transport master plan for Greater Jakarta. By the end of 2029, public transport should carry 60 percent of the region's trips. |
-| share.3 | 3:53.8 | Jakarta's transport agency counts that share each year, for trips inside Jakarta. In 2025, it was 23.6 percent. |
-| share.4 | 4:03.9 | To reach 60 percent in equal steps each year from 2019, the share would stand at about 45 percent by 2025. |
-| share.5 | 4:13.9 | That 60 percent is the region's target. The agency's own target for 2025 was lower, and by its count, it met it. |
-| share.6 | 4:23.3 | And what does the share count? Twelve kinds of transport, among them online ojek, ride-hailing cars and taxis. |
-| share.7 | 4:32.1 | Trains and TransJakarta alone carry about 12 percent of the trips inside Jakarta, by the same count. |
-| share.8 | 4:39.5 | In short: no. Jakarta's share is 23.6 percent, where equal steps to 60 would be at about 45, though it met the agency's own target for the year. |
-| share.9 | 4:52.6 | One reason commuters give for not switching is that the stop is too far. That is the third test. |
+| share.1 | 3:37.1 | Is public transport's share of trips on track for the target? No. *(pays off: share)* |
+| share.2 | 3:42.3 | The target comes from the government's transport master plan for Greater Jakarta. By the end of 2029, public transport should carry 60 percent of the region's trips. |
+| share.3 | 3:54.0 | Jakarta's transport agency counts that share each year, for trips inside Jakarta. In 2025, it was 23.6 percent. |
+| share.4 | 4:04.1 | To reach 60 percent in equal steps each year from 2019, the share would stand at about 45 percent by 2025. |
+| share.5 | 4:14.2 | That 60 percent is the region's target. The agency's own target for 2025 was lower, and by its count, it met it. |
+| share.6 | 4:23.6 | And what does the share count? Twelve kinds of transport, among them online ojek, ride-hailing cars and taxis. |
+| share.7 | 4:32.4 | Trains and TransJakarta alone carry about 12 percent of the trips inside Jakarta, by the same count. |
+| share.8 | 4:39.8 | In short: no. Jakarta's share is 23.6 percent, where equal steps to 60 would be at about 45, though it met the agency's own target for the year. |
+| share.9 | 4:52.9 | One reason commuters give for not switching is that the stop is too far. That is the third test. |
 
-Chapter runs 3:34.0 to 5:01.7.
+Chapter runs 3:34.3 to 5:02.0.
 
 ## 5. A stop within a walk
 
@@ -77,50 +77,50 @@ Chapter runs 3:34.0 to 5:01.7.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| reach.1 | 5:04.5 | Can people walk to a bus or train that comes often? Few people can. |
-| reach.2 | 5:10.4 | The test counts residents within a 500 metre walk of a frequent stop. That is a station or bus stop where one line or route comes at least every ten minutes in the morning peak. |
-| reach.3 | 5:22.9 | In Jakarta, that is 24.5 percent of residents. In Bodetabek, the cities and regencies around it, 1.2 percent. |
-| reach.4 | 5:34.5 | Jakarta's figure is a minimum. The timetable of Mikrotrans, TransJakarta's neighbourhood minibuses, gives no real frequency, so none of their stops could be counted. |
-| reach.5 | 5:46.2 | Outside Jakarta, the count has only the trains and TransJakarta. The surrounding cities' own buses are not in it, nor are angkot, the shared minibuses. |
-| reach.6 | 5:57.1 | A stop of any kind is another matter. Jakarta's transport agency says 92.4 percent of residents live within 500 metres of a TransJakarta stop, and the study's own count agrees. |
-| reach.7 | 6:10.1 | In short: few people. A frequent stop is within a 500 metre walk for 24.5 percent of residents in Jakarta and 1.2 percent in Bodetabek. |
-| reach.8 | 6:23.0 | Living near a frequent stop is one thing. Getting to work as fast as on a motorbike is another. |
+| reach.1 | 5:04.8 | Can people walk to a bus or train that comes often? Few people can. |
+| reach.2 | 5:10.7 | The test counts residents within a 500 metre walk of a frequent stop. That is a station or bus stop where one line or route comes at least every ten minutes in the morning peak. |
+| reach.3 | 5:23.1 | In Jakarta, that is 24.5 percent of residents. In Bodetabek, the cities and regencies around it, 1.2 percent. |
+| reach.4 | 5:34.7 | Jakarta's figure is a minimum. The timetable of Mikrotrans, TransJakarta's neighbourhood minibuses, gives no real frequency, so none of their stops could be counted. |
+| reach.5 | 5:46.4 | Outside Jakarta, the count has only the trains and TransJakarta. The surrounding cities' own buses are not in it, nor are angkot, the shared minibuses. |
+| reach.6 | 5:57.4 | A stop of any kind is another matter. Jakarta's transport agency says 92.4 percent of residents live within 500 metres of a TransJakarta stop, and the study's own count agrees. |
+| reach.7 | 6:10.3 | In short: few people. A frequent stop is within a 500 metre walk for 24.5 percent of residents in Jakarta and 1.2 percent in Bodetabek. |
+| reach.8 | 6:23.3 | Living near a frequent stop is one thing. Getting to work as fast as on a motorbike is another. |
 
-Chapter runs 5:01.7 to 6:30.6.
+Chapter runs 5:02.0 to 6:30.8.
 
 ## 6. As fast as a motorbike?
 
-*On screen:* The road from above, a plaque 'the study's model'. One trip on two lanes: a motorbike door to door; a bead walking, waiting, riding a bus, changing to a train, walking: 'door to door'. All hundred set off twice; at '1.5×' 3 buses and trains are in. Sixty-one houses stay inside dashed 1.5 km rings that touch no stop; an ojek, a station beyond the ring and a local bus in grey outline, 'not in the model'. The dial runs on: 14 by 2×, 34 by 3×, 5 after. Two rows of lit bars, model and survey, 'under 30 minutes': 18.5% against 25.8%; a frosted ring, 'rough'. The fourth lamp lights amber inside the ring.
+*On screen:* The road from above, a plaque 'the study's model'. One trip on two lanes: a motorbike door to door; a bead walking, waiting, riding a bus, changing to a train, walking: 'door to door'. All hundred set off twice; at '1.5×' 8 buses and trains are in. Thirty-nine houses stay inside dashed rings that touch no stop, '1.5 km on foot or 3.0 km by ojek'; an angkot in grey outline, 'not in the model', and four lit local buses, 'in the model'. The dial runs on: 26 by 2×, 54 by 3×, 7 after; an ojek and a coin at a stop, then the same race with an ojek whenever it is faster, 21 lit at the line. Two rows of lit bars, model and survey, 'under 30 minutes': 17.8% against 25.8%; a frosted ring, 'rough'. The fourth lamp lights amber inside the ring.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| time.1 | 6:33.4 | Is the bus or train as fast as a motorbike? No, by the study's model. |
-| time.2 | 6:40.2 | The model times each commuter trip twice, by motorbike and by bus or train. It times them door to door: the whole trip, with the walk to the stop, the wait and the changes. |
-| time.3 | 6:52.1 | On about 3 percent of the trips, the bus or train takes at most one and a half times as long as the motorbike. |
-| time.4 | 7:00.7 | For 61 percent, the model finds no bus or train within a 1.5 kilometre walk of home or of work. |
-| time.5 | 7:09.1 | That is a limit of the model, not of the network. Its commuters reach a stop only on foot: no ojek or motorbike ride to the station, and no local buses outside Jakarta. *(pays off: race)* |
-| time.6 | 7:21.7 | Where the model does find a trip, the bus or train typically takes more than twice the motorbike's time. |
-| time.7 | 7:28.6 | And the model failed its own test: set against what commuters told BPS, it has too few short trips. So its answers are rough, and they are no one's own trip. |
-| time.8 | 7:42.9 | In short: no, by a model that failed its test. About 3 percent of trips come within one and a half times the motorbike's time. For 61 percent, the model finds no bus or train within a 1.5 kilometre walk. |
+| time.1 | 6:33.6 | Is the bus or train as fast as a motorbike? No, by the study's model. |
+| time.2 | 6:40.4 | The model times each commuter trip twice, by motorbike and by bus or train. It times them door to door: the whole trip, with the way to the stop, the wait and the changes. |
+| time.3 | 6:52.2 | On about 8 percent of the trips, the bus or train takes at most one and a half times as long as the motorbike. |
+| time.4 | 6:59.9 | For 39 percent, the model finds no bus or train within reach: a walk of 1.5 kilometres, or an ojek ride of 3. |
+| time.5 | 7:10.0 | That is a limit of the model, not of the network. It has no angkot, and outside Jakarta only four local bus services, the ones OpenStreetMap maps. *(pays off: race)* |
+| time.6 | 7:21.4 | Where the model does find a trip, the bus or train typically takes more than twice the motorbike's time. It takes an ojek to the stop only where the time saved is worth the fare. If it took one whenever that was faster, 21 percent of trips would pass, and the answer would become: for some trips. |
+| time.7 | 7:40.7 | And the model failed its own test: set against what commuters told BPS, it has too few short trips. So its answers are rough, and they are no one's own trip. |
+| time.8 | 7:55.0 | In short: no, by a model that failed its test. About 8 percent of trips come within one and a half times the motorbike's time. For 39 percent, the model finds no bus or train within reach. |
 
-Chapter runs 6:30.6 to 8:00.9.
+Chapter runs 6:30.8 to 8:11.5.
 
 ## 7. Cheaper?
 
-*On screen:* At the towers a fare gate, a fuel pump and a parking gate. Two trays fill with coins: a day's fares; a day's fuel and parking. The hundred trips as a block: 30 lit teal, the 61 dark and hatched, 'counted as not cheaper'. The 61 slide away; of 39, 30 lit, a lit bar '77%'. The parking gate: 'Rp 10,000 a day in the model', then free parking: lit trips go dark to 14 (13.8%). Lit bars, model and survey: 'under Rp 10,000 a day: 4% against 23%'; the frosted ring. The fifth lamp lights half teal inside the ring. Motorbikes, cars and buses merge onto one road, brake lights on.
+*On screen:* At the towers a fare gate, a fuel pump and a parking gate. Two trays fill with coins: a day's fares; a day's fuel and parking. The hundred trips as a block: 27 lit teal, the 39 dark and hatched, 'counted as not cheaper'. The 39 slide away; of 61, 27 lit, a lit bar '44%'. The parking gate: 'Rp 10,000 a day in the model', then free parking: lit trips go dark to 11 (11.1%); an hour at twice the price, to 8. Lit bars, model and survey: 'under Rp 10,000 a day: 3% against 23%'; the frosted ring. The fifth lamp lights half teal inside the ring. Motorbikes, cars and buses merge onto one road, brake lights on.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| cost.1 | 8:03.7 | Is the bus or train cheaper? For some trips. |
-| cost.2 | 8:07.9 | The same model sets a day's fares by bus or train against a day's fuel and parking for a motorbike. |
-| cost.3 | 8:15.2 | Over all the trips, the bus or train costs no more on about 30 percent. But every trip with no bus or train in the model counts as not cheaper. |
-| cost.4 | 8:26.3 | Where the model does find a bus or train, it costs no more on about 77 percent of trips. |
-| cost.5 | 8:33.6 | The answer turns on parking. In the model, the motorbike pays to park at work. With free parking, the bus or train costs no more on far fewer trips, and the answer becomes no. |
-| cost.6 | 8:47.9 | This model failed its test too: set against what commuters told BPS, it has too few cheap commutes. |
-| cost.7 | 8:56.4 | In short: for some trips, by a model that failed its test. The bus or train costs no more on about 30 percent of all trips, and on about 77 percent where the model finds one. |
-| cost.8 | 9:11.3 | Motorbikes, cars and buses all share the same roads. So how bad are the jams? |
+| cost.1 | 8:14.3 | Is the bus or train cheaper? For some trips. |
+| cost.2 | 8:18.4 | The same model sets a day's fares by bus or train, and any ojek to the stop, against a day's fuel and parking for a motorbike. |
+| cost.3 | 8:27.9 | Over all the trips, the bus or train costs no more on about 27 percent. But every trip with no bus or train in the model counts as not cheaper. |
+| cost.4 | 8:38.8 | Where the model does find a bus or train, it costs no more on about 44 percent of trips. |
+| cost.5 | 8:45.9 | The answer turns on parking, and on the ojek. In the model, the motorbike pays to park at work. With free parking, the bus or train costs no more on far fewer trips, and the answer becomes no. It also becomes no if commuters put twice the price on their time, and so ride an ojek more often. |
+| cost.6 | 9:08.7 | This model failed its test too: set against what commuters told BPS, it has too few cheap commutes. |
+| cost.7 | 9:17.2 | In short: for some trips, by a model that failed its test. The bus or train costs no more on about 27 percent of all trips, and on about 44 percent where the model finds one. |
+| cost.8 | 9:31.3 | Motorbikes, cars and buses all share the same roads. So how bad are the jams? |
 
-Chapter runs 8:00.9 to 9:19.4.
+Chapter runs 8:11.5 to 9:39.4.
 
 ## 8. The jams
 
@@ -128,16 +128,16 @@ Chapter runs 8:00.9 to 9:19.4.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| jams.1 | 9:22.2 | In the centre of Jakarta, a trip takes about 60 percent longer than it would on empty roads. That is the 2025 average from TomTom, the navigation company. |
-| jams.2 | 9:33.3 | At six in the evening on a weekday, it takes more than twice as long. |
-| jams.3 | 9:38.5 | What does that take from a commuter? By the study's model, about 100 hours a year for one who rides a motorbike to another city or regency. |
-| jams.4 | 9:48.6 | That is about 24 minutes every working day. |
-| jams.5 | 9:53.0 | Put a price on it, and nearly all of the cost is time, not money paid out. The fuel burned in queues is the small part. |
-| jams.6 | 10:02.2 | These hours come from the same model whose door-to-door times failed their test. So they are rough too. |
-| jams.7 | 10:09.9 | In short: in the centre, a trip takes about 60 percent longer than on empty roads. By a rough model, the jams take about 100 hours a year from a commuter on a motorbike. |
-| jams.8 | 10:22.9 | Traffic costs time and money. It also puts exhaust into the air. |
+| jams.1 | 9:42.2 | In the centre of Jakarta, a trip takes about 60 percent longer than it would on empty roads. That is the 2025 average from TomTom, the navigation company. |
+| jams.2 | 9:53.4 | At six in the evening on a weekday, it takes more than twice as long. |
+| jams.3 | 9:58.5 | What does that take from a commuter? By the study's model, about 100 hours a year for one who rides a motorbike to another city or regency. |
+| jams.4 | 10:08.7 | That is about 24 minutes every working day. |
+| jams.5 | 10:13.0 | Put a price on it, and nearly all of the cost is time, not money paid out. The fuel burned in queues is the small part. |
+| jams.6 | 10:22.2 | These hours come from the same model whose door-to-door times failed their test. So they are rough too. |
+| jams.7 | 10:30.0 | In short: in the centre, a trip takes about 60 percent longer than on empty roads. By a rough model, the jams take about 100 hours a year from a commuter on a motorbike. |
+| jams.8 | 10:42.9 | Traffic costs time and money. It also puts exhaust into the air. |
 
-Chapter runs 9:19.4 to 10:30.1.
+Chapter runs 9:39.4 to 10:50.2.
 
 ## 9. The air
 
@@ -145,16 +145,16 @@ Chapter runs 9:19.4 to 10:30.1.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| air.1 | 10:32.9 | Does the air change when traffic thins? For one gas, yes. For fine dust, not clearly. *(pays off: air)* |
-| air.2 | 10:40.9 | The gas is nitrogen dioxide, NO2, from burning fuel. The European satellite Sentinel-5P measures it over Jakarta once a day. |
-| air.3 | 10:52.3 | On Sundays, from 2019 to 2026, it was 26 percent lower over Jakarta than on a midweek day with the same weather. |
-| air.4 | 11:02.5 | But it was also 8 percent lower over the power plants and industry west of Jakarta, where the gas does not come from Jakarta's traffic. So a Sunday cannot single out traffic. |
-| air.5 | 11:15.1 | One test was built to do that: Lebaran, the holiday at the end of Ramadan, when millions leave and the roads empty. It failed: the gas fell over the plants too. |
-| air.6 | 11:27.7 | Fine dust, the particles called PM 2.5, is measured on the ground, at the US Embassy's two monitors. On Sundays, it showed no clear change. |
-| air.7 | 11:39.1 | Fine dust has more sources than traffic, and many of them are outside the city. |
-| air.8 | 11:45.1 | In short: on Sundays, nitrogen dioxide is 26 percent lower over Jakarta and fine dust shows no clear change. The one test built to single out traffic failed. |
+| air.1 | 10:53.0 | Does the air change when traffic thins? For one gas, yes. For fine dust, not clearly. *(pays off: air)* |
+| air.2 | 11:00.9 | The gas is nitrogen dioxide, NO2, from burning fuel. The European satellite Sentinel-5P measures it over Jakarta once a day. |
+| air.3 | 11:12.4 | On Sundays, from 2019 to 2026, it was 26 percent lower over Jakarta than on a midweek day with the same weather. |
+| air.4 | 11:22.5 | But it was also 8 percent lower over the power plants and industry west of Jakarta, where the gas does not come from Jakarta's traffic. So a Sunday cannot single out traffic. |
+| air.5 | 11:35.2 | One test was built to do that: Lebaran, the holiday at the end of Ramadan, when millions leave and the roads empty. It failed: the gas fell over the plants too. |
+| air.6 | 11:47.7 | Fine dust, the particles called PM 2.5, is measured on the ground, at the US Embassy's two monitors. On Sundays, it showed no clear change. |
+| air.7 | 11:59.2 | Fine dust has more sources than traffic, and many of them are outside the city. |
+| air.8 | 12:05.2 | In short: on Sundays, nitrogen dioxide is 26 percent lower over Jakarta and fine dust shows no clear change. The one test built to single out traffic failed. |
 
-Chapter runs 10:30.1 to 12:00.6.
+Chapter runs 10:50.2 to 12:20.7.
 
 ## 10. The answer
 
@@ -162,18 +162,18 @@ Chapter runs 10:30.1 to 12:00.6.
 
 | Line | At | Narration |
 | --- | ---: | --- |
-| close.1 | 12:03.4 | So, is public transport winning in Greater Jakarta? |
-| close.2 | 12:07.6 | On riders, yes. On its share of trips, on stops within a walk and on speed, no. On cost, for some trips. *(pays off: promise)* |
-| close.3 | 12:18.3 | The answers on speed and on cost come from models that failed their tests, so they are rough. |
-| close.4 | 12:25.3 | What this cannot tell you: which is faster or cheaper for any one person's trip. The models reach a stop only on foot, and leave out local buses outside Jakarta. |
-| close.5 | 12:38.4 | Still, there is good news. TransJakarta counted about 57 percent more boardings in 2025 than in 2019: about 150 million more. |
-| close.6 | 12:49.8 | And Jakarta's share of trips by public transport has risen every year since 2020. In 2024, it passed its level of 2019. |
-| close.7 | 12:59.7 | On the site, look up your own city's commute: when people leave, how far they go, and by what. |
-| close.8 | 13:06.9 | openstudy.id/transport. |
+| close.1 | 12:23.5 | So, is public transport winning in Greater Jakarta? |
+| close.2 | 12:27.6 | On riders, yes. On its share of trips, on stops within a walk and on speed, no. On cost, for some trips. *(pays off: promise)* |
+| close.3 | 12:38.3 | The answers on speed and on cost come from models that failed their tests, so they are rough. |
+| close.4 | 12:45.3 | What this cannot tell you: which is faster or cheaper for any one person's trip. The models leave out angkot, and outside Jakarta they have only four local bus services. |
+| close.5 | 12:57.5 | Still, there is good news. TransJakarta counted about 57 percent more boardings in 2025 than in 2019: about 150 million more. |
+| close.6 | 13:08.9 | And Jakarta's share of trips by public transport has risen every year since 2020. In 2024, it passed its level of 2019. |
+| close.7 | 13:18.7 | On the site, look up your own city's commute: when people leave, how far they go, and by what. |
+| close.8 | 13:26.0 | openstudy.id/transport. |
 
-Chapter runs 12:00.6 to 13:15.0.
+Chapter runs 12:20.7 to 13:34.1.
 
-**81 lines, 1729 words, 9,215 characters, 13:15 (timed from the recorded voice).**
+**81 lines, 1792 words, 9,540 characters, 13:34 (timed from the recorded voice).**
 
 ## Where the figures come from
 
@@ -216,6 +216,7 @@ Chapter runs 12:00.6 to 13:15.0.
 | moto_2019_largest | The mode most commuters rode in 2019 | motorbike | BPS, Statistik Komuter Jabodetabek 2019 (released 4 December 2019) |
 | moto_2019_pct | Share of commuters by motorbike, 2019 | 63.2703 | BPS, Statistik Komuter Jabodetabek 2019 (released 4 December 2019), Table 27 |
 | mrt_opened | When the MRT opened (its first month running in 2019) | April 2019 | Statistik Transportasi Provinsi DKI Jakarta 2020, Tabel 2.11 (PDF p. 36) |
+| n_bus_services | Local bus services outside Jakarta in the model, the ones OpenStreetMap maps | 4 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.bodetabek_bus_services) |
 | n_kinds | Kinds of transport the share counts | 12 | Dinas Perhubungan DKI Jakarta, LKIP 2025 (Jakarta's transport agency) |
 | n_systems | Train and bus systems counted | 6 | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named |
 | n_tests | Tests of winning set before measuring | 5 | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named |
@@ -225,6 +226,7 @@ Chapter runs 12:00.6 to 13:15.0.
 | no2_sundays | Sundays in the comparison | 113 | Copernicus Sentinel-5P TROPOMI NO2 with ERA5 weather; US Embassy PM2.5 via OpenAQ; the study's weather-adjusted ratios (air.json: t11.n_sundays) |
 | no2_y0 | First year of the Sunday comparison | 2019 | Copernicus Sentinel-5P TROPOMI NO2 with ERA5 weather; US Embassy PM2.5 via OpenAQ; the study's weather-adjusted ratios |
 | no2_y1 | Last year of the Sunday comparison | 2026 | Copernicus Sentinel-5P TROPOMI NO2 with ERA5 weather; US Embassy PM2.5 via OpenAQ; the study's weather-adjusted ratios |
+| ojek_max_km | The model's longest ojek ride to or from a stop, km by road | 3.0 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.ojek_max_km) |
 | parking_rp | Motorbike parking at work in the model, Rp a day | 10000 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: rules.parking_main_rp_per_day.motorbike) |
 | pm_hi | PM2.5 Sunday ratio, upper bound | 1.109 | Copernicus Sentinel-5P TROPOMI NO2 with ERA5 weather; US Embassy PM2.5 via OpenAQ; the study's weather-adjusted ratios (air.json: t12.sunday.pm25.ci[1]) |
 | pm_lo | PM2.5 Sunday ratio, lower bound | 0.8457 | Copernicus Sentinel-5P TROPOMI NO2 with ERA5 weather; US Embassy PM2.5 via OpenAQ; the study's weather-adjusted ratios (air.json: t12.sunday.pm25.ci[0]) |
@@ -248,9 +250,9 @@ Chapter runs 12:00.6 to 13:15.0.
 | survey_year | The survey's year | 2023 | BPS, Statistik Komuter Jabodetabek 2023 (survey of October 2023, released 28 March 2024) |
 | t10_ctl_ok | The Lebaran test's control box held (at least 0.90) | False | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named |
 | t5_bps_lt30 | BPS: share of commutes under 30 minutes | 25.81 | BPS, Statistik Komuter Jabodetabek 2023 (survey of October 2023, released 28 March 2024), Table 20 (timecost.json: t5.bps_2023_table20_pct.<30) |
-| t5_model_lt30 | Model: share of commutes under 30 minutes | 18.53 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t5.value.<30) |
+| t5_model_lt30 | Model: share of commutes under 30 minutes | 17.8 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t5.value.<30) |
 | t6_bps_lt10k | BPS: share of commutes under Rp 10,000 a day | 22.88 | BPS, Statistik Komuter Jabodetabek 2023 (survey of October 2023, released 28 March 2024), Table 35 (timecost.json: t6.bps_2023_table35_pct.share_lt_10000_pct) |
-| t6_model_lt10k | Model: share of commutes under Rp 10,000 a day | 4.05 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t6.value.share_lt_10000_pct) |
+| t6_model_lt10k | Model: share of commutes under Rp 10,000 a day | 3.05 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: t6.value.share_lt_10000_pct) |
 | target_pct | The master plan's target share of trips by public transport | 60 | Perpres 55/2018 (RITJ), via BPTJ/Kemenhub (w.json: W-2.target.pct) |
 | target_year | The target's year (end of) | 2029 | Perpres 55/2018 (RITJ), via BPTJ/Kemenhub (w.json: W-2.target.year) |
 | title | The study's question | Is public transport winning in Greater Jakarta? | the study's page (meta.json: question) |
@@ -271,18 +273,22 @@ Chapter runs 12:00.6 to 13:15.0.
 | w2_wording | W-2's wording | behind the path to 60% | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named (w.json: W-2.wording) |
 | w3_wording | W-3's wording | few people | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named (w.json: headline_parts.reach_jakarta) |
 | w3b_wording | W-3's wording, Bodetabek | few people | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named (w.json: headline_parts.reach_bodetabek) |
+| w4_fastest | Trips within 1.5 times the motorbike's time if an ojek is ridden whenever it is faster | 21.44 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.fastest.w4) |
+| w4_fastest_wording | The plan's wording for that share | competitive on time for some trips | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.fastest.w4_wording) |
 | w4_k | The test's multiple of the motorbike's time (the plan's W-4) | 1.5 | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named |
-| w4_noroute | Trips with no bus or train within a 1.5 km walk of home or work, in the model | 60.94 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.ratio_distribution.shares_pct.no public-transport route) |
-| w4_p50 | Bus or train time over motorbike time, the typical routable trip | 2.21 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mb.ratio_pt_over_motorbike_quantiles_routable.p50) |
-| w4_pct | Trips where the bus or train takes at most 1.5 times the motorbike's time | 3.05 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.share_pct) |
+| w4_noroute | Trips with no bus or train within reach (a 1.5 km walk, or a 3 km ojek ride), in the model | 39.25 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.ratio_distribution.shares_pct.no public-transport route) |
+| w4_p50 | Bus or train time over motorbike time, the typical routable trip | 2.11 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mb.ratio_pt_over_motorbike_quantiles_routable.p50) |
+| w4_pct | Trips where the bus or train takes at most 1.5 times the motorbike's time | 8.22 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w4.share_pct) |
 | w4_wording | W-4's wording | not competitive on time | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named (w.json: W-4.wording) |
-| w5_free_parking | Trips where the bus or train costs no more, with free parking | 13.85 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mc.sensitivity_W5_pct.parking_free) |
-| w5_pct | Trips where the bus or train costs no more than the motorbike | 29.9 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w5.share_pct) |
-| w5_routable_pct | Where the model finds a bus or train: share where it costs no more | 76.5489 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) |
+| w5_free_parking | Trips where the bus or train costs no more, with free parking | 11.14 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: mc.sensitivity_W5_pct.parking_free) |
+| w5_pct | Trips where the bus or train costs no more than the motorbike | 26.52 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: w5.share_pct) |
+| w5_routable_pct | Where the model finds a bus or train: share where it costs no more | 43.6543 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) |
+| w5_twice | Trips where the bus or train costs no more, with an hour valued at twice the minimum wage | 8.1 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.twice.w5) |
+| w5_twice_wording | The plan's wording for that share | not competitive on cost | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (timecost.json: ways.twice.w5_wording) |
 | w5_wording | W-5's wording | competitive on cost for some trips | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named (w.json: W-5.wording) |
 | walk_m | The test's walk, metres | 500 | the transport study's own analysis (cases/transport/spec/plan-2026-10.md), from the records named |
 | working_days | Working days a year in the model | 250 | the study's time and cost model (6,700 commuter trips drawn from BPS's 2023 flows) (jamcost.json: year.working_days) |
 
 ## To look at before approval
 
-- video: warning: estimated 13:15, past the aim of 12:52
+- video: warning: estimated 13:34, past the aim of 12:52

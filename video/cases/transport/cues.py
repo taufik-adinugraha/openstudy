@@ -104,9 +104,12 @@ def cues(cue, series):
     cue("data-tick", at("time.3", 0.25), 0, 0.07, ln=1.8, fout=0.4)             # the hundred set off
     cue("chime", w("time.3", "one", plus=0.9), 0, 0.08, ln=0.9, fout=0.5)       # 1.5x: three in
     cue("rise", w("time.4", "finds", plus=-0.3), 0, 0.06, ln=1.4, fout=0.5)     # the rings
-    cue("whoosh", w("time.5", "ojek", plus=-0.3), 0, 0.05, ln=1.0, fout=0.4)    # the ojek pulls up
-    cue("whoosh", w("time.5", "local", plus=-0.4), 0, 0.04, ln=1.6, fout=0.6)   # the local bus passes
+    cue("whoosh", w("time.5", "angkot,", plus=-0.4), 0, 0.05, ln=1.0, fout=0.4)    # the angkot pulls up
+    cue("whoosh", w("time.5", "four", plus=-0.4), 0, 0.05, ln=1.8, fout=0.6)   # the four local buses come
     cue("data-tick", at("time.6", 0.2), 0, 0.06, ln=4.4, fout=0.6)              # the dial runs on
+    cue("whoosh", w("time.6", "It", plus=-0.1), 0, 0.05, ln=1.0, fout=0.4)     # the ojek pulls up
+    cue("tick", w("time.6", "fare.", plus=0.4), 0, 0.12)                        # the fare's coin
+    cue("data-tick", w("time.6", "percent", plus=-0.6), 0, 0.06, ln=1.1, fout=0.3)   # twenty-one ringed
     cue("fill", w("time.7", "set", plus=-0.2), 0, 0.06, ln=1.8, fout=0.5)       # the bands rise
     cue("rise", w("time.7", "rough,", plus=-0.3), 0, 0.06, ln=0.9, fout=0.4)    # the frosted ring
     cue("chime", w("time.8", "no,", plus=-0.1), 0, 0.12, ln=1.2, fout=0.6)      # the fourth lamp lights
@@ -116,6 +119,7 @@ def cues(cue, series):
     cue("blip", c + 1.6, 0, 0.12)                                                # the fifth lamp's pointer
     # (stage C: one coin at each payment, as the picture now has it: no stacks)
     cue("tick", w("cost.2", "fares", plus=-0.2), 0, 0.12); cue("tick", w("cost.2", "fares", plus=0.6), 0, 0.12)   # a coin at the fare gate, there and back
+    cue("tick", w("cost.2", "ojek", plus=1.0), 0, 0.12)                          # the ojek's coin
     cue("tick", w("cost.2", "fuel", plus=-0.3), 0, 0.12)                         # a coin at the pump
     cue("blip", w("cost.2", "parking", plus=-0.2), 0, 0.08)                      # the barrier lifts
     cue("tick", w("cost.2", "parking", plus=0.0), 0, 0.12)                       # a coin at the barrier
@@ -124,6 +128,8 @@ def cues(cue, series):
     cue("rise", w("cost.4", "costs", plus=0.0), 0, 0.06, ln=0.9, fout=0.4)      # the 77% bar
     cue("blip", w("cost.5", "pays", plus=-0.3), 0, 0.08); cue("tick", w("cost.5", "pays", plus=0.1), 0, 0.12)   # the barrier lifts; a coin
     cue("data-tick", w("cost.5", "fewer", plus=-0.2), 0, 0.05, ln=1.0, fout=0.3)   # lit trips go dark
+    cue("whoosh", w("cost.5", "twice", plus=0.1), 0, 0.05, ln=1.6, fout=0.6)    # the ojeks ride past
+    cue("data-tick", w("cost.5", "ride", plus=-0.4), 0, 0.05, ln=1.2, fout=0.3)   # lit trips go dark again
     cue("fill", w("cost.6", "set", plus=-0.6), 0, 0.06, ln=1.6, fout=0.5)       # the cost bands rise
     cue("rise", w("cost.6", "commutes.", plus=-0.6), 0, 0.06, ln=0.9, fout=0.4)   # the frosted ring
     cue("chime", w("cost.7", "some", plus=-0.2), 0, 0.12, ln=1.2, fout=0.6)     # the fifth lamp lights

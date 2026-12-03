@@ -88,8 +88,9 @@ s.claim(f("w5_wording") == "competitive on cost for some trips", "W-5's wording 
 
 # ── wording the lines rest on ──
 # the question
-s.claim(f("w4_pct") < 20 and f("w4_noroute") / (100 - f("w4_pct")) > 0.5,
-        "few buses and trains no longer keep up, or 'no route' is no longer most of the reason (hook.8)")
+s.claim(f("w4_pct") < 20, "few buses and trains no longer keep up (hook.8)")
+s.claim(f("w4_fastest") >= 20 and "for some trips" in f("w4_fastest_wording"), "with the fastest way the answer no longer becomes 'for some trips' (time.6)")
+s.claim(f("w5_twice") < 20 and f("w5_twice_wording").startswith("not"), "with time at twice the price the cost answer is no longer 'no' (cost.5)")
 s.claim(f("no2_sun") < 1 and f("pm_lo") < 1 < f("pm_hi"), "on Sundays NO2 is no longer lower, or fine dust no longer shows no clear change (hook.9)")
 # one morning
 s.claim(f("survey") == f"October {f('survey_year')}", "the commuter survey's date changed")
@@ -115,7 +116,7 @@ s.claim(f("far_rank") == 3, "'too far' is no longer one of the reasons commuters
 s.claim(f("walk_m") == 500 and f("headway_min") == 10, "the test's walk or its frequency changed")
 s.claim(abs(f("tj_cover_study") - f("tj_cover_agency")) <= 5 and f("T-3") == "pass", "the study's count no longer agrees with the agency's 92.4%")
 # speed and cost
-s.claim(f("w4_k") == 1.5 and f("max_walk_km") == 1.5, "the 1.5 times or the 1.5 km walk changed ('one and a half times')")
+s.claim(f("w4_k") == 1.5 and f("max_walk_km") == 1.5 and f("ojek_max_km") == 3.0, "the 1.5 times, the 1.5 km walk or the 3 km ojek ride changed")
 s.claim(2 < f("w4_p50") < 3, "where it finds a trip, the bus or train no longer typically takes more than twice the motorbike's time")
 s.claim(f("t5_model_lt30") < f("t5_bps_lt30"), "the time model no longer has too few short trips")
 s.claim(f("w5_free_parking") < 20 < f("w5_pct") < 50, "with free parking the answer is no longer 'no', or 'for some trips' changed")
@@ -152,8 +153,8 @@ s.chapter("hook", "The question", screen=(
      "walk, speed and cost."),
     line("Trains and buses carry more riders than before the pandemic. The government's target asks for more, and there the "
          "answer changes.", tease="share"),
-    line("The study's model timed the same commutes by motorbike and by bus or train. Few buses and trains kept up, and for "
-         "most the reason was not speed.", tease="race"),
+    line("The study's model timed the same commutes by motorbike and by bus or train, with an ojek to the station where that "
+         "paid. Few buses and trains kept up.", tease="race"),
     line("And on Sundays, when traffic thins, one pollutant over Jakarta is lower. Another shows no clear change.", tease="air"),
     line(f"By the end, you will have an answer on each of the {word('n_tests')}, and a place to look up your own city's commute.",
          hold=0.8, tease="promise"),
@@ -247,39 +248,44 @@ s.chapter("reach", "A stop within a walk", screen=(
 s.chapter("time", "As fast as a motorbike?", screen=(
     "The road from above, a plaque 'the study's model'. One trip on two lanes: a motorbike door to door; a bead walking, "
     f"waiting, riding a bus, changing to a train, walking: 'door to door'. All hundred set off twice; at '1.5×' "
-    f"{sv('w4_pct', 0)} buses and trains are in. Sixty-one houses stay inside dashed {sv('max_walk_km')} km rings that touch "
-    "no stop; an ojek, a station beyond the ring and a local bus in grey outline, 'not in the model'. The dial runs on: 14 "
-    f"by 2×, 34 by 3×, 5 after. Two rows of lit bars, model and survey, 'under 30 minutes': {sv('t5_model_lt30')}% against "
+    f"{sv('w4_pct', 0)} buses and trains are in. Thirty-nine houses stay inside dashed rings that touch no stop, "
+    f"'{sv('max_walk_km')} km on foot or {sv('ojek_max_km')} km by ojek'; an angkot in grey outline, 'not in the model', and four lit "
+    "local buses, 'in the model'. The dial runs on: 26 by 2×, 54 by 3×, 7 after; an ojek and a coin at a stop, then the same race "
+    f"with an ojek whenever it is faster, {sv('w4_fastest', 0)} lit at the line. Two rows of lit bars, model and survey, 'under 30 minutes': {sv('t5_model_lt30')}% against "
     f"{sv('t5_bps_lt30')}%; a frosted ring, 'rough'. The fourth lamp lights amber inside the ring."), lines=[
     "Is the bus or train as fast as a motorbike? No, by the study's model.",
     ("The model times each commuter trip twice, by motorbike and by bus or train. It times them door to door: the whole trip, "
-     "with the walk to the stop, the wait and the changes."),
+     "with the way to the stop, the wait and the changes."),
     f"On {P('w4_pct', ab=True)} of the trips, the bus or train takes at most one and a half times as long as the motorbike.",
-    f"For {P('w4_noroute')}, the model finds no bus or train within a {n('max_walk_km', 1)} kilometre walk of home or of work.",
-    line("That is a limit of the model, not of the network. Its commuters reach a stop only on foot: no ojek or motorbike ride "
-         "to the station, and no local buses outside Jakarta.", pays="race"),
-    "Where the model does find a trip, the bus or train typically takes more than twice the motorbike's time.",
+    (f"For {P('w4_noroute')}, the model finds no bus or train within reach: a walk of {n('max_walk_km', 1)} kilometres, or an "
+     f"ojek ride of {n('ojek_max_km')}."),
+    line("That is a limit of the model, not of the network. It has no angkot, and outside Jakarta only "
+         f"{word('n_bus_services')} local bus services, the ones OpenStreetMap maps.", pays="race"),
+    ("Where the model does find a trip, the bus or train typically takes more than twice the motorbike's time. It takes an ojek "
+     f"to the stop only where the time saved is worth the fare. If it took one whenever that was faster, {P('w4_fastest')} of trips "
+     "would pass, and the answer would become: for some trips."),
     ("And the model failed its own test: set against what commuters told BPS, it has too few short trips. So its answers are "
      "rough, and they are no one's own trip."),
     line(f"In short: no, by a model that failed its test. {P('w4_pct', ab=True, cap=True)} of trips come within one and a half "
-         f"times the motorbike's time. For {P('w4_noroute')}, the model finds no bus or train within a "
-         f"{n('max_walk_km', 1)} kilometre walk.", hold=0.8),
+         f"times the motorbike's time. For {P('w4_noroute')}, the model finds no bus or train within reach.", hold=0.8),
 ])
 
 s.chapter("cost", "Cheaper?", screen=(
     "At the towers a fare gate, a fuel pump and a parking gate. Two trays fill with coins: a day's fares; a day's fuel and "
-    f"parking. The hundred trips as a block: 30 lit teal, the 61 dark and hatched, 'counted as not cheaper'. The 61 slide "
-    f"away; of 39, 30 lit, a lit bar '{sv('w5_routable_pct', 0)}%'. The parking gate: 'Rp {sv('parking_rp')} a day in the "
-    f"model', then free parking: lit trips go dark to 14 ({sv('w5_free_parking')}%). Lit bars, model and survey: 'under "
+    f"parking. The hundred trips as a block: 27 lit teal, the 39 dark and hatched, 'counted as not cheaper'. The 39 slide "
+    f"away; of 61, 27 lit, a lit bar '{sv('w5_routable_pct', 0)}%'. The parking gate: 'Rp {sv('parking_rp')} a day in the "
+    f"model', then free parking: lit trips go dark to 11 ({sv('w5_free_parking')}%); an hour at twice the price, "
+    f"to {sv('w5_twice', 0)}. Lit bars, model and survey: 'under "
     f"Rp 10,000 a day: {sv('t6_model_lt10k', 0)}% against {sv('t6_bps_lt10k', 0)}%'; the frosted ring. The fifth lamp lights "
     "half teal inside the ring. Motorbikes, cars and buses merge onto one road, brake lights on."), lines=[
     "Is the bus or train cheaper? For some trips.",
-    "The same model sets a day's fares by bus or train against a day's fuel and parking for a motorbike.",
+    "The same model sets a day's fares by bus or train, and any ojek to the stop, against a day's fuel and parking for a motorbike.",
     (f"Over all the trips, the bus or train costs no more on {P('w5_pct', ab=True)}. But every trip with no bus or train in "
      "the model counts as not cheaper."),
     f"Where the model does find a bus or train, it costs no more on {P('w5_routable_pct', ab=True)} of trips.",
-    ("The answer turns on parking. In the model, the motorbike pays to park at work. With free parking, the bus or train costs "
-     "no more on far fewer trips, and the answer becomes no."),
+    ("The answer turns on parking, and on the ojek. In the model, the motorbike pays to park at work. With free parking, the bus "
+     "or train costs no more on far fewer trips, and the answer becomes no. It also becomes no if commuters put twice the price "
+     "on their time, and so ride an ojek more often."),
     "This model failed its test too: set against what commuters told BPS, it has too few cheap commutes.",
     line(f"In short: for some trips, by a model that failed its test. The bus or train costs no more on {P('w5_pct', ab=True)} "
          f"of all trips, and on {P('w5_routable_pct', ab=True)} where the model finds one.", hold=0.8),
@@ -343,8 +349,8 @@ s.chapter("close", "The answer", screen=(
     "So, is public transport winning in Greater Jakarta?",
     line("On riders, yes. On its share of trips, on stops within a walk and on speed, no. On cost, for some trips.", pays="promise"),
     "The answers on speed and on cost come from models that failed their tests, so they are rough.",
-    ("What this cannot tell you: which is faster or cheaper for any one person's trip. The models reach a stop only on foot, "
-     "and leave out local buses outside Jakarta."),
+    ("What this cannot tell you: which is faster or cheaper for any one person's trip. The models leave out angkot, and "
+     f"outside Jakarta they have only {word('n_bus_services')} local bus services."),
     # the hopeful fact, from the study's own records (the page's "What is moving the right way")
     (f"Still, there is good news. TransJakarta counted {P('tj_more_pct', ab=True)} more boardings in 2025 than in 2019: "
      f"{about('tj_more_n', 2)} more."),
@@ -393,6 +399,13 @@ for row in APPROVED.read_text().splitlines():
         chapter_titles.append(cells[1].strip("*").split(". ", 1)[1])
     elif len(cells) == 2 and re.fullmatch(r"[a-z]+\.\d+", cells[0]):
         approved[cells[0]] = cells[1]
+_ids = list(approved)
+for row in (s.dir / "direction" / "APPROVED-2026-12-04.md").read_text().splitlines():   # the 13 lines changed after the fourth run
+    cells = [c.strip() for c in row.strip().strip("|").split("|")] if row.startswith("| ") else []
+    if len(cells) == 2 and re.fullmatch(r"[a-z]+\.\d+", cells[0]):
+        s.claim(cells[0] in approved, f"{cells[0]} is not a line of the 81")
+        approved[cells[0]] = cells[1]
+s.claim(list(approved) == _ids, "the changed lines are no longer lines of the 81")
 said = {f"{cid}.{k}": plain(str(ln)) for cid, _t, items, _sc in s.chapters for k, ln in enumerate(items, 1)}
 s.claim(len(approved) == 81 and [t for _c, t, _i, _s in s.chapters] == chapter_titles and list(said) == list(approved),
         "the chapters or the line ids are no longer the approved ten and eighty-one")

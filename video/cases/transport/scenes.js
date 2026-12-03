@@ -314,6 +314,10 @@
     bus: (c, s) => [bx(-0.42 * s, 0, 0, 0.16 * s, 0.14 * s, 0.46 * s, "dim"), bx(0.26 * s, 0, 0, 0.16 * s, 0.14 * s, 0.46 * s, "dim"),
       bx(-0.5 * s, 0.07 * s, 0, 1.0 * s, 0.44 * s, 0.42 * s, c), bx(-0.46 * s, 0.32 * s, 0, 0.92 * s, 0.12 * s, 0.43 * s, "dim"),
       bx(0.5 * s, 0.12 * s, 0, 0.03 * s, 0.07 * s, 0.34 * s, "rkSteel")],
+    // an angkot: a short van, its side door open on the south side (a dark gap), a windscreen
+    van: (c, s) => [bx(-0.36 * s, 0, 0, 0.16 * s, 0.14 * s, 0.42 * s, "dim"), bx(0.2 * s, 0, 0, 0.16 * s, 0.14 * s, 0.42 * s, "dim"),
+      bx(-0.44 * s, 0.08 * s, 0, 0.84 * s, 0.4 * s, 0.4 * s, c), bx(-0.36 * s, 0.28 * s, 0, 0.68 * s, 0.13 * s, 0.41 * s, "dim"),
+      bx(-0.06 * s, 0.1 * s, 0.01 * s, 0.22 * s, 0.34 * s, 0.4 * s, "dim"), bx(0.4 * s, 0.12 * s, 0, 0.03 * s, 0.06 * s, 0.32 * s, "rkSteel")],
     bike: (c, s) => [bx(-0.3 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c), bx(0.12 * s, 0, 0, 0.2 * s, 0.2 * s, 0.03 * s, c),
       bx(-0.2 * s, 0.17 * s, 0, 0.42 * s, 0.03 * s, 0.03 * s, c), bx(0.1 * s, 0.2 * s, 0, 0.03 * s, 0.14 * s, 0.03 * s, c)],
   };
@@ -728,12 +732,12 @@
 
     // ── hook.8 · the glimpse of chapter 6: the hundred houses; the motorbikes leave and reach the towers; behind them a handful of
     //    bus and train lights arrive; most of the houses' lights have not moved; the camera pushes in on one still house ──
-    const t9 = at("hook.9", 0.3), tMoto8 = wx("hook.8", "motorbike", -0.3), tFew = wx("hook.8", "Few", -0.2), tMost = wx("hook.8", "most", -0.3);
+    const t9 = at("hook.9", 0.3), tMoto8 = wx("hook.8", "motorbike", -0.3), tOj8 = wx("hook.8", "ojek", -0.3), tFew = wx("hook.8", "Few", -0.2), tMost = tFew + 1.3;
     studioOn(t8 + 0.05, { tx: -9, ty: 0.6, tz: 0.6, dist: 27, az: -6, el: 32, night: 0.45 }, 0.32);
     veilLight(t8 + 0.1, { k: 0.4, in: 0.2, out: 0.45 });
     // (B1 fix: in the widest shot the motorbikes were specks; the camera now comes in low and rides with them to the towers)
     camU(tMoto8 - 0.3, 0.9, { tx: -8, ty: 0.4, tz: 1.6, dist: 12.5, az: -24, el: 17 }, "power2.inOut");
-    camU(tMoto8 + 0.6, tFew - tMoto8 + 0.2, { tx: 29, ty: 0.5, tz: 0.8, dist: 13.5, az: -16, el: 18 }, "sine.inOut");    // with the motorbikes, to the towers
+    camU(tMoto8 + 0.6, tOj8 - tMoto8 - 0.8, { tx: 29, ty: 0.5, tz: 0.8, dist: 13.5, az: -16, el: 18 }, "sine.inOut");    // with the motorbikes, to the towers
     const STILLH = HOUSES[3 * HCOLS + 15];
     camU(tMost - 0.4, 1.6, { tx: -9, ty: 0.6, tz: 0.6, dist: 26, az: -4, el: 30 }, "power2.inOut");                     // back: most lights have not moved
     camU(tMost + 1.25, t9 - 0.4 - tMost - 1.25, { tx: STILLH.door[0], ty: 0.35, tz: STILLH.door[2], dist: 6.5, az: -14, el: 14 }, "sine.inOut");
@@ -741,16 +745,23 @@
     REST8.forEach((v) => vOff(v.it, t8 + 0.02, 0.01));
     OWN8.forEach((v, k) => { const t = tMoto8 + (19 - v.H.c) * 0.05 + v.H.r * 0.03, z1 = laneZ(v.H.r);
       tl.to(v.it, { z: z1, duration: 0.25 }, t); tl.to(v.it, { x: TOWX - 5 - (k % 4) * 0.6, z: laneC((k * 3) % NL) * 0.9, duration: 2.6 + (19 - v.H.c) * 0.03, ease: "power1.inOut" }, t + 0.2); });
-    // the bus and train trips of the same hundred: a teal light at every door; three arrive with the motorbikes, thirty-six well
-    // after; sixty-one never move (the split the race of chapter 6 draws: F race_* and w4)
+    // the bus and train trips of the same hundred: a teal light at every door; eight arrive with the motorbikes, fifty-three well
+    // after; thirty-nine never move (the split the race of chapter 6 draws: F race_* and w4)
     const NFAST = Math.round(F("w4_pct")), NNONE = Math.round(F("w4_noroute")), NSLOW = HN - NFAST - NNONE;
     const ordT = Array.from({ length: HN }, (_, i) => i), rT = V.rng(77);
     for (let i = HN - 1; i > 0; i--) { const j = Math.floor(rT() * (i + 1)); [ordT[i], ordT[j]] = [ordT[j], ordT[i]]; }
+    // (an ojek at one of the doors, on "ojek": it waits there and leaves with that door's light)
     if (ordT.slice(0, NFAST + NSLOW).includes(STILLH.i)) { const a = ordT.indexOf(STILLH.i), b = HN - 1; [ordT[a], ordT[b]] = [ordT[b], ordT[a]]; }
+    const HO8 = HOUSES[ordT.slice(NFAST, NFAST + NSLOW).find((h) => HOUSES[h].r === 4 && HOUSES[h].c > 2 && HOUSES[h].c < 17) ?? ordT[NFAST]], kO8 = ordT.indexOf(HO8.i);
+    const OJ8 = veh("ojek", "teal", HO8.door[0] - 3.2, laneZ(HO8.r), t8, t9, { s: 1.4 }); vSet(OJ8, tOj8 - 0.2);
+    tl.to(OJ8, { x: HO8.door[0] + 0.1, duration: 0.9, ease: "power2.out" }, tOj8);
+    tl.to(OJ8, { x: HO8.door[0] + 8, duration: 1.6, ease: "power1.in" }, tFew + 0.5);
+    camU(tOj8 - 0.15, 1.1, { tx: HO8.door[0] + 0.4, ty: 0.4, tz: laneZ(HO8.r), dist: 9, az: -18, el: 20 }, "power2.inOut");
+    camU(tOj8 + 1.0, tFew - tOj8 - 0.1, { az: -10, dist: 8.6 }, "sine.inOut");
     const TL8 = HOUSES.map((H) => addU({ kind: "lights", n: 1, w: 0, d: 0, x: H.door[0], y: 0.2, z: H.door[2] + 0.2, size: 3.0, color: 0x35c6e0, k: 1, t: 0, on: 0, seed: 5 + H.i }, t8, t9));
     TL8.forEach((L, i) => tl.to(L, { on: 0.95, duration: 0.4 }, t8 + 0.4 + (i % 10) * 0.02));
     ordT.forEach((h, k) => { const L = TL8[h], H = HOUSES[h]; if (k >= NFAST + NSLOW) return;
-      const t = k < NFAST ? tMoto8 + 0.4 + k * 0.2 : tFew + 0.6 + (k - NFAST) * 0.06, d = k < NFAST ? 2.8 : 3.4;
+      const t = k < NFAST ? tMoto8 + 0.4 + k * 0.2 : tFew + 0.6 + (k - NFAST) * 0.03, d = k < NFAST ? 2.8 : 3.4;
       tl.to(L, { z: laneZ(H.r) + 0.2, duration: 0.25 }, t); tl.to(L, { x: TOWX - 4.5, z: laneC(k % NL) * 0.8, duration: d, ease: "power1.inOut" }, t + 0.2); });
     studioOff(t9, 0.3);
     OWN8.forEach((v) => home(v, t9 + 0.02)); HUN.forEach((v) => vOff(v.it, t9 + 0.02, 0.01));
@@ -1470,10 +1481,10 @@
   // The road from above under a plaque, "the study's model"; the fourth lamp takes the pointer. One trip on two lanes: a
   // motorbike from the door to the towers; a bead of light that walks to the stop (footprints of light), waits while a clock
   // turns, rides a bus, changes to a train and walks the last stretch: door to door. Then the race: all hundred set off twice;
-  // a dial counts in the motorbike's own time; at 1x every motorbike is in, at 1.5x 3 buses and trains (3%). The camera flies
-  // back to the houses: 61 never left, a ring round each door (no bus or train within a 1.5 km walk, in the model). At one of
-  // them an ojek, a station just beyond the ring and a local bus, all grey and outlined: not in the model. The dial runs on: by
-  // 2x 14, by 3x 34, 5 more after. Two rows of lit bars, the model's times and BPS's in five bands, the first band short; a
+  // a dial counts in the motorbike's own time; at 1x every motorbike is in, at 1.5x 8 buses and trains (8%). The camera flies
+  // back to the houses: 39 never left, a ring round each door (no bus or train within reach, in the model). At one of them an
+  // angkot, grey and outlined: not in the model; four local buses, lit: in it. The dial runs on: by 2x 26, by 3x 54, 7 more after.
+  // An ojek at a door, a clock and a coin; then the race again with an ojek whenever it is faster, 21 ringed. Two rows of lit bars, the model's times and BPS's in five bands, the first band short; a
   // frosted ring over the dial, rough; the hundred dim together. In short: the fourth lamp lights amber inside its frosted ring.
   {
     const c0 = BEG("time"), t1 = at("time.1"), t2 = at("time.2"), t3 = at("time.3"), t4 = at("time.4"), t5 = at("time.5");
@@ -1490,10 +1501,10 @@
     // ── time.2 · one trip, twice: a motorbike from the door to the towers; a bead that walks to the stop (footprints of light),
     //    waits while a clock turns, rides a bus, changes to a train and walks the last stretch ──
     const H2 = HOUSES[2 * HCOLS + 15], L2z = laneZ(2), tMo = wx("time.2", "motorbike", -0.1), tDoor = wx("time.2", "door", -0.2);
-    const tWalk = wx("time.2", "walk", -0.4), tWait = wx("time.2", "wait", -0.5), tCh = wx("time.2", "changes.", -0.4);
+    const tWalk = wx("time.2", "way", -0.4), tWait = wx("time.2", "wait", -0.5), tCh = wx("time.2", "changes.", -0.4);
     const M2 = veh("moto", "amber", H2.door[0], H2.door[2], t2 - 0.3, t3 + 0.2, { s: 1.3 }); vSet(M2, t2 - 0.2);
-    tl.to(M2, { z: L2z, duration: 0.3 }, tMo); tl.to(M2, { x: EXITX, duration: 0.7, ease: "power1.in" }, tMo + 0.25);
-    tl.to(M2, { x: TOWX - 3.0, z: -1.5, duration: 1.9, ease: "power1.out" }, tMo + 0.95);
+    tl.to(M2, { z: L2z, duration: 0.3 }, tMo); tl.to(M2, { x: EXITX, duration: 0.6, ease: "none" }, tMo + 0.25);
+    tl.to(M2, { x: TOWX - 3.0, z: -1.5, duration: 1.5, ease: "power1.inOut" }, tMo + 0.85);
     // (the bead floats a little above the ground, so it shows over the bus's and the train's roofs as it rides)
     const BD = spot(H2.door[0] + 0.2, 0.95, H2.door[2] + 0.1, t2 - 0.3, t3 + 0.2, { size: 2.4, color: 0xbff4ff, seed: 140 });
     tl.to(BD, { on: 1, duration: 0.3 }, tDoor - 0.3);
@@ -1517,12 +1528,13 @@
     tl.to(BD, { x: XCH + 1.0, z: RAILZ, duration: 0.4 }, tCh); tl.to(TR2, { x: TOWX - 7, duration: 1.0, ease: "power1.inOut" }, tCh + 0.45);
     tl.to(BD, { x: TOWX - 8.2, duration: 1.0, ease: "power1.inOut" }, tCh + 0.45);
     tl.to(BD, { x: TOWX - 3.0, z: 1.5, duration: 0.6 }, tCh + 1.5);
-    tag(scene(tDoor - 0.2, t3, "cut"), "Door to door", "the whole trip: the walk to the stop, the wait, the changes", LX, 112, tDoor, t3 - 0.2, { cls: "plate", w: 620 });
+    tag(scene(tDoor - 0.2, t3, "cut"), "Door to door", "the whole trip: the way to the stop, the wait, the changes", LX, 112, tDoor, t3 - 0.2, { cls: "plate", w: 620 });
     camU(t2 - 0.2, tMo - t2 + 0.3, { tx: H2.door[0] + 2, ty: 0.5, tz: L2z, dist: 11, az: -30, el: 22 }, "power2.inOut");
     // (closer, riding along with it: the C list's thin band)
-    camU(tMo + 0.2, 0.8, { tx: 4, ty: 0.5, tz: L2z - 0.5, dist: 9, az: -24, el: 20 }, "sine.inOut");
-    camU(tMo + 1.0, 2.2, { tx: 35.4, ty: 0.5, tz: -1.3, dist: 10, az: -24, el: 20 }, "power1.inOut");
-    camU(tDoor - 0.3, tWait - tDoor + 0.2, { tx: -2.5, ty: 0.5, tz: (L2z + SZs) / 2, dist: 11, az: -22, el: 26 }, "power2.inOut"); // back to the bead
+    camU(tMo + 0.2, 0.6, { tx: EXITX + 0.4, ty: 0.5, tz: L2z - 0.2, dist: 9, az: -24, el: 20 }, "sine.inOut");
+    camU(tMo + 0.85, 1.5, { tx: TOWX - 2.6, ty: 0.5, tz: -1.4, dist: 9.5, az: -24, el: 20 }, "power1.inOut");
+    camU(tDoor - 0.6, 1.1, { tx: H2.door[0] + 3, ty: 0.5, tz: L2z + 0.4, dist: 10.5, az: -24, el: 27 }, "power2.inOut"); // back to the bead, then along with it
+    camU(tDoor + 0.55, tWait - tDoor - 0.6, { tx: -2.5, ty: 0.5, tz: (L2z + SZs) / 2, dist: 11, az: -22, el: 26 }, "sine.inOut");
     camU(tWait + 0.3, tCh + 1.8 - tWait, { tx: 14, ty: 0.8, tz: 6.5, dist: 25, az: -4, el: 24 }, "sine.inOut");
     // ── the race (time.3, then on in time.6): all hundred set off twice; the dial counts in the motorbike's own time ──
     const RACE = [F("race_0_1_0"), F("race_1_0_1_5"), F("race_1_5_2_0"), F("race_2_0_3_0"), F("race_3_0_inf")];
@@ -1592,32 +1604,52 @@
     const STILL = ordR.slice(NIN);
     const RINGS6 = STILL.map((h, k) => { const H = HOUSES[h]; return model("zonering", { x: H.door[0] + 0.25, y: 0.03, z: H.door[2] + 0.15, r: 0.62, color: 0xa8b6c8, k: 0, on: 1, drop: 0 }, t4 - 0.2, cEnd + 0.6); });
     RINGS6.forEach((R, k) => tl.to(R, { k: 1, duration: 0.6, ease: "power1.inOut" }, tRing + (k % 20) * 0.04));
-    lab3("no bus or train within a <b>" + F("max_walk_km") + " km</b> walk, in the model: <b>" + Math.round(F("w4_noroute")) + "%</b>", -12, 1.4, -6.2, tRing + 0.9, t5 + 0.4, "nmx up plate", { w: 560, dy: -6 });
-    // ── time.5 · at one of the 61: an ojek pulls up, a station glows just beyond the ring, a local bus passes at the end of the
-    //    street; all three grey, outlined: not in the model ──
+    lab3("no bus or train within reach, in the model: <b>" + Math.round(F("w4_noroute")) + "%</b><em>a walk of " + F("max_walk_km") + " km, or an ojek ride of " + F("ojek_max_km") + " km</em>", -12, 1.4, -6.2, tRing + 0.9, t5 + 0.4, "nmx up plate nw", { w: 620, dy: 46 });
+    // ── time.5 · at one of the 39: an angkot pulls up, grey, outlined: not in the model; then four local buses, lit, pass one after
+    //    another: the four services in the model, their names on a card ──
     const H5 = HOUSES[STILL.find((h) => HOUSES[h].r === 4 && HOUSES[h].c > 3 && HOUSES[h].c < 11) ?? STILL.find((h) => HOUSES[h].r === 4)], L5 = laneZ(4);
-    const tOj = wx("time.5", "ojek", -0.3), tSta = wx("time.5", "station,", -0.4), tLoc = wx("time.5", "local", -0.4), tLim = wx("time.5", "limit", -0.2);
-    camU(t5 - 0.2, tOj - t5, { tx: H5.door[0] + 1.4, ty: 0.4, tz: L5 + 0.3, dist: 12, az: -14, el: 34 }, "power2.inOut");
-    camU(tOj, t6 - tOj, { tx: H5.door[0] + 1.6, az: 14, el: 32, dist: 12.5 }, "sine.inOut");                                         // circling the house
-    const OJ = veh("ojek", "grey", H5.door[0] - 3.5, L5, t5, t6 + 0.2, { s: 1.4 }); vSet(OJ, tOj - 0.1);
-    tl.to(OJ, { x: H5.door[0] + 0.5, duration: 1.0, ease: "power2.out" }, tOj);
-    const OO = addU({ kind: "outline", x: H5.door[0] + 0.5, y: 0, z: L5, w: 1.0, h: 0.75, d: 0.5, on: 0, color: 0xb4c3d2 }, tOj, t6 + 0.2); tl.to(OO, { on: 0.9, duration: 0.4 }, tOj + 0.9);
-    const SXt = H5.door[0] + 2.6, SZt = L5 + 0.85;
-    const STA = addU({ kind: "bars", x: SXt, y: 0, z: SZt, bars: [bx(-0.9, 0, 0, 1.8, 0.16, 0.7, "steelLit"), bx(-0.7, 0.16, -0.25, 0.05, 0.7, 0.05, "steelLit"), bx(0.65, 0.16, -0.25, 0.05, 0.7, 0.05, "steelLit"), bx(-0.75, 0.86, -0.25, 1.5, 0.22, 0.06, "slate")] }, tSta - 0.2, t6 + 0.2);
-    vOn(STA, tSta);
-    const SO = addU({ kind: "outline", x: SXt, y: 0, z: SZt, w: 2.1, h: 1.2, d: 1.0, on: 0, color: 0xb4c3d2 }, tSta, t6 + 0.2); tl.to(SO, { on: 0.9, duration: 0.4 }, tSta + 0.3);
-    const LB = veh("bus", "grey", H5.door[0] - 6, L5 + 1.7, t5, t6 + 0.2, { s: 1.0 }); vSet(LB, tLoc - 0.1);
-    tl.to(LB, { x: H5.door[0] + 6, duration: 2.4, ease: "none" }, tLoc);
-    lab3("not in the model", H5.door[0] + 1.2, 1.4, L5, tSta + 0.6, t6, "nmx up plate grey", { w: 220, dy: -6 });
-    // (stage C, the statistician's M7: by line, as the record has it, with its own source strip)
-    tag(scene(tLim - 0.2, t6 + 0.2, "cut"), "A limit of the model", F("ojek_station_year") + ": " + Math.round(F("ojek_station_lo")) + " to " + Math.round(F("ojek_station_hi")) + "% of riders at edge stations on the East and West lines<br>arrived by online ojek; " +
-      Math.round(F("ojek_station_south")) + "% on the South line (JICA)", LX, 112, tOj + 0.2, t6, { cls: "plate", w: 720 });
-    credit(t5 + 0.3, t6 - 0.1, "Riders reaching stations by online ojek, " + F("ojek_station_year") + ": " + F("jica_src"));
-    credit(t6, t7 - 0.1, "The race: the study’s model of " + nf(F("model_trips")) + " commuter trips drawn from BPS’s 2023 flows, timed door to door by motorbike and by bus or train");
+    const tAng = wx("time.5", "angkot,", -0.4), tFour = wx("time.5", "four", -0.4), tOSM = wx("time.5", "OpenStreetMap", -0.3), tLim = wx("time.5", "limit", -0.2);
+    if (F("n_bus_services") !== 4 || F("bus_names").length !== 4) throw new Error("the model no longer has four local bus services");
+    camU(t5 - 0.2, tAng - t5, { tx: H5.door[0] + 1.4, ty: 0.4, tz: L5 + 0.5, dist: 12, az: -14, el: 34 }, "power2.inOut");
+    camU(tAng, t6 - tAng, { tx: H5.door[0] + 1.6, az: 14, el: 30, dist: 12.5 }, "sine.inOut");                                      // circling the house
+    const AK = veh("van", "grey", H5.door[0] - 3.5, L5, t5, t6 + 0.2, { s: 1.5 }); vSet(AK, tAng - 0.1);
+    tl.to(AK, { x: H5.door[0] + 0.4, duration: 1.0, ease: "power2.out" }, tAng);
+    const AO = addU({ kind: "outline", x: H5.door[0] + 0.4, y: 0, z: L5, w: 1.5, h: 0.9, d: 0.75, on: 0, color: 0xb4c3d2 }, tAng, t6 + 0.2); tl.to(AO, { on: 0.9, duration: 0.4 }, tAng + 0.9);
+    lab3("<b>angkot</b>, a shared minibus<em>not in the model</em>", H5.door[0] + 0.4, 1.0, L5, tAng + 0.6, t6, "nmx up plate grey", { w: 300, dy: -6 });
+    const LB5 = [0, 1, 2, 3].map((k) => { const v = veh("bus", "teal", H5.door[0] - 7, L5 + 1.7, t5, t6 + 0.2, { s: 1.1 }); vSet(v, tFour + k * 0.28 - 0.1);
+      tl.to(v, { x: H5.door[0] + 4.6 - k * 1.5, duration: 1.7, ease: "power2.out" }, tFour + k * 0.28); return v; });
+    lab3("<b>four</b> local bus services<em>in the model</em>", H5.door[0] + 2.4, 0.85, L5 + 1.7, tFour + 1.5, t6, "teal nmx plate nw", { w: 300, dy: 150 });
+    tag(scene(tLim - 0.2, t6 + 0.2, "cut"), "A limit of the model", F("bus_names").slice(0, 2).join(" · ") + "<br>" + F("bus_names").slice(2).join(" · ") + "<br>the local bus services OpenStreetMap maps", LX, 112, tOSM, t6, { cls: "plate", w: 820 });
+    credit(t5 + 0.3, t6 - 0.1, "Local bus routes outside Jakarta: © OpenStreetMap contributors, read by the study");
     // ── time.6 · the dial runs on: by 2x 14 are in, by 3x 34, 5 more after; the 39 line up at the towers by their motorbikes ──
     const tTyp = wx("time.6", "typically", -0.3);
     camU(t6 - 0.3, 2.0, CAMF, "power2.inOut");
-    tag(scene(tTyp - 0.2, t7, "cut"), "Where the model finds a trip", "typically <b>" + p1(F("w4_p50")) + " times</b> the motorbike’s time", LX, 112, tTyp + 0.1, t7 - 0.2, { cls: "plate", w: 520 });
+    const tTakes = wx("time.6", "It", -0.2), tSaved = wx("time.6", "saved", -0.4), tFare6 = wx("time.6", "fare.", -0.4), tIf = wx("time.6", "If", -0.2), t21 = wx("time.6", Math.round(F("w4_fastest")) + "", -0.3), tAns = wx("time.6", "answer", -0.2);
+    tag(scene(tTyp - 0.2, tTakes + 0.3, "cut"), "Where the model finds a trip", "typically <b>" + p1(F("w4_p50")) + " times</b> the motorbike’s time", LX, 112, tTyp + 0.1, tTakes - 0.1, { cls: "plate", w: 520 });
+    // an ojek at a door on "ojek": a clock for the time it saves, a coin for its fare; the model takes it only where the first is worth the second
+    const HO = HOUSES[ordR.slice(N2, N3).find((h) => HOUSES[h].r === 4) ?? ordR[N2]], LO = laneZ(HO.r);
+    const OJ6 = veh("ojek", "teal", HO.door[0] - 4, LO, t6, t7 + 0.2, { s: 1.5 }); vSet(OJ6, tTakes);
+    tl.to(OJ6, { x: HO.door[0] + 0.2, duration: 1.0, ease: "power2.out" }, tTakes + 0.1);
+    tl.to(OJ6, { x: HO.door[0] + 7, duration: 1.5, ease: "power1.in" }, tIf - 0.9);
+    camU(tTakes, 1.3, { tx: HO.door[0] + 0.6, ty: 0.5, tz: LO, dist: 10.5, az: -12, el: 22 }, "power2.inOut");
+    camU(tTakes + 1.3, tIf - tTakes - 1.5, { az: 4, dist: 10 }, "sine.inOut");
+    const gO = layer(tSaved - 0.1, tIf + 0.2, "cut"), KO = clockFace(gO, 560, 730, 60);
+    KO.set(7, 0, 0); KO.run(7, 7 + 15 / 60, tSaved, 1.0); tl.fromTo(KO.g, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tSaved - 0.1);
+    T(gO, 560, 856, "the time saved", "clk-l", "middle");
+    const CO6 = addU({ kind: "flow", pts: [[HO.door[0] + 2.2, 2.4, LO], [HO.door[0] + 2.2, 1.7, LO], [HO.door[0] + 2.2, 1.0, LO]], color: "amber", bead: "coin", n: 1, speed: 1.6, stopAt: 0.999, t: 0, on: 0 }, tFare6 - 0.2, tIf + 0.2);
+    tl.fromTo(CO6, { t: 0 }, { t: 0.62, duration: 0.6, ease: "power2.in", immediateRender: false }, tFare6 - 0.1); tl.set(CO6, { on: 1 }, tFare6 - 0.1);
+    lab3("the fare", HO.door[0] + 2.2, 0.5, LO, tFare6 + 0.3, tIf, "amber plate nmx nw", { w: 130, dy: 30 });
+    tl.to(dg, { opacity: 0, duration: 0.4 }, tTakes - 0.2);
+    // then the same race with an ojek whenever it is faster: back at the finish, the next thirteen lights brighten inside rings, 21 in all
+    const NFST = Math.round(F("w4_fastest"));
+    if (!(NFST > N15 && NFST <= NIN)) throw new Error("the fastest way's share no longer lies between the two");
+    camU(tIf - 0.2, 1.8, CAMF, "power2.inOut");
+    camU(tIf + 1.7, t7 - tIf - 2.2, { dist: 17.8, az: -40 }, "sine.inOut");
+    // (thirteen more buses line up behind the eight, in the pale teal of "what if")
+    for (let k = N15; k < NFST; k++) { const j = k - N15, v = veh("bus", "carCyan", FINP(0)[0] + 0.5 + 1.4 * (1 + Math.floor(j / 8)), laneC(LORD[j % 8]) * 0.92, tIf, t7 + 0.4, { s: 1.0 });
+      vOn(v, t21 + j * 0.06, 0.3); vOff(v, t7 - 0.1, 0.3); }
+    tag(scene(tIf - 0.2, t7, "cut"), "An ojek whenever it is faster", "<b>" + NFST + "%</b> within " + F("w4_k") + " times the motorbike’s time, not " + Math.round(F("w4_pct")) + "%", LX, 112, t21 + 0.2, t7 - 0.2, { cls: "plate", w: 640 });
+    tag(scene(tAns - 0.2, t7, "cut"), "", "the answer would become: <b>for some trips</b>", LX, 224, tAns + 0.4, t7 - 0.2, { cls: "plate", w: 560 });
     // ── time.7 · two rows of lit bars: the model's commute times and BPS's, in five bands; the first band short; a frosted ring
     //    closes over the dial; on "no one's own trip" the hundred dim together ──
     const BANDS = F("t5_bands").map((b, i) => [bandId(b), bandSay(b, i === 0 ? " min" : "")]);
@@ -1650,7 +1682,7 @@
     tl.to(FRL, { opacity: 1, duration: 0.4 }, tRough + 0.3);
     // (the panel's S11: the dial only while it counts and for its frosted ring; not over time.4, time.5 or the bars of time.7)
     tl.to(dg, { opacity: 0, duration: 0.4 }, t4 + 0.1); tl.to(dg, { opacity: 1, duration: 0.4 }, t6 - 0.3);
-    tl.to(dg, { opacity: 0, duration: 0.3 }, tSet - 0.4); tl.to(dg, { opacity: 1, duration: 0.4 }, tRough - 0.6);
+    tl.to(dg, { opacity: 1, duration: 0.4 }, tRough - 0.6);
     camU(tRough - 0.4, t8 - tRough + 0.2, Object.assign({}, CAMF, { dist: 17 }), "power2.inOut");                      // back to the hundred
     tl.to(PT, { on: 0.3, duration: 0.6 }, tOwn);
     tag(scene(tOwn - 0.2, t8, "cut"), "", "no one’s own trip", LX, 112, tOwn, t8 - 0.2, { cls: "plate", w: 380 });
@@ -1669,7 +1701,7 @@
     // (on cards under the In short: the gantry fills the middle of the frame, the houses and their rings beyond it)
     const m8 = scene(t8 + 0.4, cEnd - 0.2, "cut");
     tag(m8, "", "<b>" + Math.round(F("w4_pct")) + "</b> of the hundred within " + F("w4_k") + " times the motorbike’s time", LX, 160, t8 + 1.0, cEnd - 0.4, { cls: "plate nw", w: 900 });
-    tag(m8, "", "<b>" + Math.round(F("w4_noroute")) + "</b> of the hundred: no bus or train within a <b>" + F("max_walk_km") + " km</b> walk, in the model", LX, 222, t8 + 1.4, cEnd - 0.4, { cls: "plate nw", w: 900 });
+    tag(m8, "", "<b>" + Math.round(F("w4_noroute")) + "</b> of the hundred: no bus or train within reach, in the model", LX, 222, t8 + 1.4, cEnd - 0.4, { cls: "plate nw", w: 900 });
     // the race ends with the chapter: its pieces go as the next begins
     tl.to(PT, { on: 0, duration: 0.4 }, cEnd + 0.2); RM.forEach((v) => vOff(v, cEnd + 0.2, 0.3)); RINGS6.forEach((R) => tl.to(R, { k: 0, duration: 0.3 }, cEnd + 0.2));
   }
@@ -1678,10 +1710,10 @@
   // By the towers stand a fare gate, a fuel pump and a parking gate with its barrier; the fifth lamp takes the pointer. A coin
   // drops at each payment and goes: at the fare gate as a bead taps through, there and back; at the pump as a motorbike fills; at
   // the parking barrier as it passes (one coin at a time, nothing to count: the two days' medians are not like for like). The
-  // hundred trips as a block: 30 teal (no dearer by bus or train), 61 dark (no bus or train within a 1.5 km walk in the model:
-  // counted as not cheaper). The 61 slide away; of the 39, 30 are lit, a lit bar of 77% inside a glass column of the 39. The
-  // parking gate: paid, a coin drops; then free, the barrier stays up, no coin; the 61 come back and lit trips go dark until 14
-  // of the hundred are left. Two rows of lit bars, the model's daily costs and BPS's; the cheap end's gap glowing; a frosted ring
+  // hundred trips as a block: 27 teal (no dearer by bus or train), 39 dark (no bus or train within reach in the model:
+  // counted as not cheaper). The 39 slide away; of the 61, 27 are lit, a lit bar of 44% inside a glass column of the 61. The
+  // parking gate: paid, a coin drops; then free, the barrier stays up, no coin; the 39 come back and lit trips go dark until 11
+  // of the hundred are left; lit again, then ojeks and an hour at twice the price: 8 left. Two rows of lit bars, the model's daily costs and BPS's; the cheap end's gap glowing; a frosted ring
   // round the three things, rough. In short: the fifth lamp lights half teal inside its frosted ring, "rough" under speed and
   // cost; the block with its 30 lit of all 100 and 77% of the 39. Then the motorbikes, cars and buses merge onto the one road,
   // and their brake lights come on down its length.
@@ -1724,11 +1756,14 @@
     coinDrop(PMX, ZQ, 2.5, 1.54, tFuel - 0.5);
     tl.to(ARM, { y: 0.9, duration: 0.4, ease: "power2.out" }, tPark - 0.1); tl.to(MB2, { x: PGX + 3.4, duration: 0.9, ease: "power1.in" }, tPark);
     coinDrop(PGX, ZQ, 2.1, 1.11, tPark - 0.5); tl.to(ARM, { y: 0, duration: 0.4, ease: "power2.in" }, tPark + 1.0);
-    lab3("a day’s fares", FGX, 1.5, ZQ, tFare + 0.6, t3 + 0.1, "teal up plate nmx nw", { w: 190, dy: -40 });
+    // "and any ojek to the stop": an ojek pulls up by the gate, a coin drops for it
+    const tOj2 = wx("cost.2", "ojek", -0.3), OJ2 = veh("ojek", "teal", FGX - 4.5, ZQ + 1.5, t2, t3 + 0.2, { s: 1.3 }); vSet(OJ2, tOj2 - 0.4);
+    tl.to(OJ2, { x: FGX + 1.7, duration: 0.8, ease: "power2.out" }, tOj2 - 0.3); coinDrop(FGX + 1.7, ZQ + 1.5, 2.2, 0.85, tOj2 + 0.5);
+    lab3("a day’s fares<em>and any ojek to the stop</em>", FGX, 1.5, ZQ, tFare + 0.6, t3 + 0.1, "teal up plate nmx nw", { w: 260, dy: -40 });
     lab3("a day’s fuel and parking", (PMX + PGX) / 2, 1.7, ZQ, tPark + 0.2, t3 + 0.1, "amber up plate nmx nw", { w: 300, dy: -40 });
     camU(t2 - 0.2, tFuel - t2 + 0.2, { tx: 32.2, ty: 0.9, tz: ZQ - 0.4, dist: 13, az: -6, el: 13 }, "sine.inOut");
     camU(tFuel, t3 - tFuel - 0.2, { tx: 33.0, ty: 0.9, tz: ZQ - 0.4, dist: 13, az: 4, el: 13 }, "sine.inOut");
-    credit(t2, t6 - 0.1, "The costs: the study’s model of a day’s fares by bus or train, and a day’s fuel and parking for a motorbike (" + nf(F("parking_rp")) + " rupiah a day to park at work)");
+    credit(t2, t6 - 0.1, "The costs: the study’s model of a day’s fares by bus or train with any ojek to the stop, and a day’s fuel and parking for a motorbike (" + nf(F("parking_rp")) + " rupiah a day to park at work)");
     // ── cost.3 · the hundred trips as a block: 30 teal (no dearer by bus or train); 61 dark (no bus or train within a 1.5 km walk in
     //    the model, counted as not cheaper); 9 dim slate (dearer). (Stage C: the lit rows stand at the block's far side, so their
     //    label sits above the block and the 61's below it, clear of the source strip) ──
@@ -1743,7 +1778,7 @@
     lab3("bus or train costs no more, in the model: <b>" + NW5 + "%</b>", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tAll + 2.2, t4 + 0.2, "teal up plate nmx nw", { w: 470, dy: -10 });
     // (every reviewer: the 61 with the condition of time.4, the 1.5 km walk)
     // (beside the block, at the height of its dark rows: below it, the subtitles would hide it)
-    lab3(leader(30, -22, 0, 34) + "<b>" + NNR + "</b>: no bus or train within a <b>" + F("max_walk_km") + " km</b> walk,<br>in the model · <b>counted as not cheaper</b>", cell(69)[0] + 0.25, 0.2, cell(69)[1], tNC, t4 + 0.6,
+    lab3(leader(30, -22, 0, 34) + "<b>" + NNR + "</b>: no bus or train within reach,<br>in the model · <b>counted as not cheaper</b>", cell(79)[0] + 0.25, 0.2, cell(79)[1], tNC, t4 + 0.6,
       "plate grey nmx nw tl", { w: 480, dx: 30, dy: -22 });
     camU(t3 - 0.3, tBut - t3, { tx: cell(55)[0], ty: 0.2, tz: cell(45)[1], dist: 12.5, az: -4, el: 56 }, "power2.inOut");                // down on the block
     camU(tBut, t4 - tBut, { tx: cell(55)[0], az: 6, el: 44, dist: 13 }, "sine.inOut");                                                  // then tilting
@@ -1765,7 +1800,7 @@
     camU(tTurn - 0.3, tFree - tTurn + 0.2, { tx: PGX, ty: 0.9, tz: ZQ - 0.4, dist: 10, az: -4, el: 16 }, "power2.inOut");
     const MB5 = veh("moto", "amber", PGX - 3.2, ZQ + 0.75, t5, t6, { s: 1.3 }), MB6 = veh("moto", "amber", PGX - 3.2, ZQ + 0.75, t5, t6, { s: 1.3 });
     vSet(MB5, tPays - 0.8); tl.to(MB5, { x: PGX - 0.6, duration: 0.6, ease: "power2.out" }, tPays - 0.7);
-    tl.to(ARM, { y: 0.9, duration: 0.4 }, tPays); tl.to(MB5, { x: PGX + 3.4, duration: 0.8, ease: "power1.in" }, tPays + 0.3);
+    tl.to(ARM, { y: 0.9, duration: 0.4 }, tPays); tl.to(MB5, { x: PGX + 10, duration: 1.2, ease: "power1.in" }, tPays + 0.3);
     coinDrop(PGX, ZQ, 2.1, 1.11, tPays - 0.2); tl.to(ARM, { y: 0, duration: 0.4 }, tPays + 1.2);
     lab3(nf(F("parking_rp")) + " rupiah a day<em>in the model</em>", PGX, 1.6, ZQ, tPays + 0.6, tFree, "amber up plate nmx nw", { w: 240, dy: -10 });
     tl.to(ARM, { y: 0.9, duration: 0.4 }, tFree - 0.2);                                                       // free: it stays up, no coin
@@ -1774,9 +1809,16 @@
     tl.to(B77.P.bars[0], { grow: 0, duration: 0.4 }, tFree); tl.to(G77, { on: 0, duration: 0.4 }, tFree);
     // (the statistician's S9: the 61 back in view, so the 14 read as 14 of all 100 trips)
     tl.to(BLK.bars.slice(NRT), { x: "-=7.5", grow: 1, duration: 0.9, ease: "power2.inOut", stagger: 0.003 }, tFree + 0.2);
-    camU(tFree + 0.4, t6 - tFree - 0.4, { tx: cell(45)[0], ty: 0.3, tz: cell(45)[1], dist: 12.5, az: -4, el: 50 }, "power2.inOut");
+    camU(tFree + 1.4, 1.6, { tx: cell(45)[0] + 0.5, ty: 0.3, tz: cell(45)[1] + 0.5, dist: 12.5, az: -4, el: 50 }, "power2.inOut");
+    camU(tFree + 3.1, t6 - tFree - 3.3, { az: 4, dist: 12.2 }, "sine.inOut");
     for (let k = NW5 - 1, q = 0; k >= NW5R; k--, q++) tl.set(BLK.bars[k], { style: "slate", h: 0.26 }, tFewer + q * 0.06);
-    lab3("with free parking, in the model: <b>about " + NW5R + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tFewer + 1.2, t6, "teal up plate nmx nw", { w: 520, dy: -10 });
+    const tAlso = wx("cost.5", "also", -0.2), tTw = wx("cost.5", "twice", -0.3), tRide = wx("cost.5", "ride", -0.4), NWT = Math.round(F("w5_twice"));
+    lab3("with free parking, in the model: <b>about " + NW5R + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tFewer + 1.2, tAlso - 0.1, "teal up plate nmx nw", { w: 520, dy: -10 });
+    // then the other turn: the 27 lit again; an hour at twice the price, ojeks ride past one after another, and lit trips go dark to 8
+    for (let k = NW5R; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, tAlso + (k - NW5R) * 0.03);
+    [0, 1, 2].forEach((q) => { const v = veh("ojek", "teal", cell(9)[0] + 1.2, cell(20 + q * 20)[1] + 0.3, t5, t6, { s: 1.5 }); vOn(v, tRide + 0.1 + q * 0.4, 0.3); coinDrop(cell(9)[0] + 1.9, cell(20 + q * 20)[1] + 0.3, 1.8, 0.6, tRide + 0.2 + q * 0.4); });
+    for (let k = NW5 - 1, q = 0; k >= NWT; k--, q++) tl.set(BLK.bars[k], { style: "slate", h: 0.26 }, tRide + q * 0.06);
+    lab3("with an hour at twice the minimum wage, in the model: <b>about " + NWT + "%</b> of all trips", cell(4.5)[0], 0.5, cell(0)[1] - 0.3, tRide + 0.6, t6, "teal up plate nmx nw", { w: 700, dy: -10 });
     // ── cost.6 · two rows of lit bars, the model's daily costs and BPS's; the cheap end, under 10,000 rupiah a day, far the shorter in
     //    the model, its gap glowing; the other bands dimmed; a frosted ring closes round the three things: rough. (Stage C, the
     //    panel's M12: the model's bars in the frosted grey of "rough", the survey's in a calm slate, never blue; the block and the
@@ -1816,7 +1858,7 @@
     //    below it, the 61 back in the picture; the three things gone, so the block and the lamps are the picture) ──
     inShort("cost.7", t8 - 0.3);
     const tSome = wx("cost.7", "some", -0.2), tFail7 = wx("cost.7", "failed", -0.1);
-    for (let k = NW5R; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, t7 - 0.3);
+    for (let k = NWT; k < NW5; k++) tl.set(BLK.bars[k], { style: "cyan", h: 0.42 }, t7 - 0.3);
     tl.to(BLK.bars, { grow: 1, duration: 0.4, ease: "power2.out" }, t7 - 0.3);
     PROPS.forEach((it) => tl.to(it.bars, { grow: 0, duration: 0.4 }, t7 - 0.3)); tl.to(FRT, { k: 0, duration: 0.3 }, t7 - 0.3); tl.to(FRH, { on: 0, duration: 0.3 }, t7 - 0.3);
     // (from the east, face on to the lamps: the gantry across the top, the block in the lower right, room for a figure above and below it)
@@ -1827,8 +1869,8 @@
     roughLab(3, t7 - 0.1, cEnd + 0.4); roughLab(4, tFail7 + 0.6, cEnd + 0.4);
     lab3("<b>" + NW5 + "</b> of all 100 trips", cell(4.5)[0], 0.45, cell(4.5)[1], t7 + 0.8, t8 - 0.3, "teal up plate nmx nw", { w: 240, dy: -40 });
     lab3("<b>" + Math.round(F("w5_routable_pct")) + "%</b> of the " + NRT + " where the model finds a bus or train", cell(94.5)[0], 0.05, cell(94.5)[1], t7 + 1.0, t8 - 0.3, "teal plate nmx nw",
-      { w: 540, dx: -270, dy: 34 });
-    tag(scene(t7 + 0.4, t8 - 0.2, "cut"), "Not counted", "buying or servicing the motorbike; an ojek to the station", LX, 650, t7 + 1.2, t8 - 0.4, { cls: "plate", w: 600 });
+      { w: 540, dx: -190, dy: 92 });
+    tag(scene(t7 + 0.4, t8 - 0.2, "cut"), "Not counted", "buying or servicing the motorbike; parking at the station", LX, 650, t7 + 1.2, t8 - 0.4, { cls: "plate", w: 600 });
     // ── cost.8 · the camera rises clear of the towers and pulls back; motorbikes, cars and buses merge onto the one road; brake lights
     //    come on down its length (stage C, the panel's M11: it began behind a tower) ──
     const tShare8 = wx("cost.8", "share", -0.2), tJam = wx("cost.8", "jams?", -0.4);
@@ -2156,7 +2198,7 @@
     camU(t3 + 0.1, t4 - t3, { az: 56, dist: 16.5 }, "sine.inOut");
     // ── close.4 · the hundred on the road together; a dotted line starts from one door and fades before it arrives; the ojek and
     //    the local bus in grey outline at the roadside ──
-    const tWhich = wx("close.4", "which", -0.2), tFoot = wx("close.4", "foot,", -0.3), tLocal = wx("close.4", "local", -0.3);
+    const tWhich = wx("close.4", "which", -0.2), tFoot = wx("close.4", "angkot,", -0.3), tLocal = wx("close.4", "local", -0.3);
     HUN.forEach((v) => { inSlot(v, t4 - 0.4); vOn(v.it, t4 - 0.3 + (v.slot % 10) * 0.02, 0.3); });
     camU(t4 - 0.3, tWhich - t4 + 0.4, { tx: -4, ty: 0.4, tz: 0.8, dist: 32, az: -6, el: 44 }, "power2.inOut");
     const H4 = HOUSES[2 * HCOLS + 12], L4 = laneZ(2), ND4 = 18, X41 = H4.door[0] + 9;
@@ -2164,12 +2206,14 @@
     tl.to(DOT4.bars, { grow: 1, duration: 0.2, stagger: 1.6 / ND4 }, tWhich);
     tl.to(DOT4.bars, { grow: 0, duration: 0.6, stagger: 0.03 }, tWhich + 1.5);
     lab3("no single trip", X41, 0.4, L4, tWhich + 1.2, tFoot, "nmx up plate", { w: 200, dy: -8 });
-    const OJ4 = veh("ojek", "grey", 3.2, 6.1, t4, t5 + 0.2, { s: 1.4 }), LB4 = veh("bus", "grey", 6.4, 6.1, t4, t5 + 0.2, { s: 1.1 });
-    vOn(OJ4, tFoot - 0.2); vOn(LB4, tLocal - 0.2);
-    const O4a = addU({ kind: "outline", x: 3.2, y: 0, z: 6.1, w: 1.0, h: 0.75, d: 0.5, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2), O4b = addU({ kind: "outline", x: 6.4, y: 0, z: 6.1, w: 1.4, h: 0.85, d: 0.7, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2);
-    tl.to(O4a, { on: 0.9, duration: 0.4 }, tFoot); tl.to(O4b, { on: 0.9, duration: 0.4 }, tLocal);
-    lab3("not in the models<em>an ojek to the station; local buses outside Jakarta</em>", 4.8, 1.2, 6.1, tFoot + 0.3, t5 - 0.1, "nmx up plate grey", { w: 380, dy: -8 });
-    camU(tFoot - 0.6, t5 - tFoot + 0.4, { tx: 2.5, ty: 0.5, tz: 3.8, dist: 15, az: -16, el: 30 }, "power2.inOut");
+    const OJ4 = veh("van", "grey", 2.4, 6.1, t4, t5 + 0.2, { s: 1.3 }), LB4 = [0, 1, 2, 3].map((k) => veh("bus", "teal", 4.6 + k * 1.35, 6.1, t4, t5 + 0.2, { s: 1.05 }));
+    if (F("n_bus_services") !== 4) throw new Error("the models no longer have four local bus services");
+    vOn(OJ4, tFoot - 0.2); LB4.forEach((v, k) => vOn(v, tLocal - 0.4 + k * 0.15));
+    const O4a = addU({ kind: "outline", x: 2.4, y: 0, z: 6.1, w: 1.3, h: 0.8, d: 0.6, on: 0, color: 0xb4c3d2 }, t4, t5 + 0.2);
+    tl.to(O4a, { on: 0.9, duration: 0.4 }, tFoot);
+    lab3("angkot<em>not in the models</em>", 2.4, 1.0, 6.1, tFoot + 0.3, t5 - 0.1, "nmx up plate grey nw", { w: 260, dy: -8 });
+    lab3("four local bus services<em>in the models</em>", 6.6, 1.0, 6.1, tLocal + 0.2, t5 - 0.1, "teal nmx up plate nw", { w: 400, dy: -8 });
+    camU(tFoot - 0.6, t5 - tFoot + 0.4, { tx: 4.6, ty: 0.5, tz: 5.0, dist: 12.5, az: -10, el: 26 }, "power2.inOut");
     tag(scene(t4 + 0.1, t5, "cut"), "What this cannot tell", "which is faster or cheaper for any one person’s trip", LX, 112, t4 + 0.3, t5 - 0.2, { cls: "plate", w: 600 });
     // ── close.5 · the good news: the light warms; TransJakarta's buses pull in one after another; the gate counter spins; a glass
     //    column for 2019, a lit bar for 2025 ──

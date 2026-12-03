@@ -309,7 +309,8 @@ def timecost(W: dict) -> dict:
 def ojek_rules() -> dict:
     """The ojek ride's settings (amendments A3 and A4), from the code that ran."""
     import acc_common as C
-    return {"ojek_max_km": C.OJEK_MAX_KM, "ojek_wait_min": C.OJEK_WAIT_MIN, "bodetabek_bus_services": len(C.BUS_SERVICES)}
+    return {"ojek_max_km": C.OJEK_MAX_KM, "ojek_wait_min": C.OJEK_WAIT_MIN, "bodetabek_bus_services": len(C.BUS_SERVICES),
+            "bus_service_names": list(C.BUS_SERVICES)}
 
 
 # ── the jams (TomTom, Dishub, the carpool replication) and what they cost (M-E, T-9) ─────────────────────────────────

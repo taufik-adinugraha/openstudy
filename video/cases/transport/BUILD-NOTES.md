@@ -551,3 +551,16 @@ scratch folder; the 30 whose pixels changed replaced their c-N (3, 4, 5, 7, 8, 9
 `vk scan transport` (whole video, since the wheels, roofs and lamp touch most road scenes): **"frames 23852 flags 0"** (714 s,
 against 485 s before: the wheels' cut-outs add drawing time, so a render will run longer too). After every browser job, no headless
 Chrome of this build left.
+
+### The fourth model run's numbers (4 December 2026)
+
+- The owner approved 13 changed lines word for word (direction/APPROVED-2026-12-04.md); script.py checks them against that record. Recorded
+  alone (13 lines, 2,161 characters); the old takes are in `voice/aside-2026-12-04/`. Transcribed back: every line says its words
+  (the only differences are spellings of the same sounds, such as "ojec"). Their last 30 ms lie within the earlier takes' range.
+- figures.json reads the fourth run through revamp_export.py: 8% within 1.5 times, 39% no route, 27% no dearer, 44% where there is a route,
+  11% with free parking, 8% with an hour at twice the wage, 21% with an ojek whenever it is faster.
+- Pictures: hook.8 gets an ojek at a door; time.2's camera stays with the motorbike, then with the walk; time.4's label says the reach;
+  time.5 an angkot outside the model and the four local bus services, named; time.6 an ojek with a clock and a coin, then 21 buses at
+  the line; cost.2 an ojek and its coin; cost.5 a second turn, three ojeks and 8 lit; close.4 the angkot and the four services. A new
+  vehicle, the angkot's van, in the head. The JICA plate and credit are gone with the line they belonged to.
+- Real output (4 December): `vk sound` `165 cues + 81 voice lines, 13:34, -16.1 LUFS` · `vk sync` `in sync` · build 814.1 s, 81 lines, 206 figures · rules 0 errors, 1 warning (maps) · `vk audit` `81 moments checked, 0 issues`, every frame seen · `vk scan` `frames 24424 flags 0` · stacked sets 0 within 1.5 ms and 0 within 40 ms. Not rendered.

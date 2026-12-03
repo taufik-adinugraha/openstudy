@@ -209,7 +209,7 @@ def build(video_dir, assets, F, cfg):
            "(Dinas Perhubungan DKI Jakarta), LKIP 2025 · TransJakarta, KAI Commuter, MRT Jakarta, LRT Jakarta, LRT Jabodebek, Railink · "
            "OpenStreetMap contributors (ODbL) · WorldPop and GHSL (CC BY 4.0) · TomTom Traffic Index 2025, TomTom International BV · "
            "Contains modified Copernicus Sentinel data (Sentinel-5P TROPOMI, via NASA GES DISC) · ERA5, Copernicus Climate Change "
-           "Service · US Embassy fine dust via OpenAQ · JICA · ITB · geoBoundaries · EOxCloudless 2016 · ETOPO 2022 · "
+           "Service · US Embassy fine dust via OpenAQ · ITB · geoBoundaries · EOxCloudless 2016 · ETOPO 2022 · "
            "the study's model and checks: openstudy.id/transport")
     return {"week": week, "rail": {"stations": sorted({tuple(v) for v in stops.values()}), "lines": lines, "freq": freq_segs, "freqStations": len(fst)},
             "boxes": {"plants": air["t10"]["box"]}, "endCredits": end, "bpsNotice": notice,

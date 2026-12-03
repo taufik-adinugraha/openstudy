@@ -204,8 +204,15 @@ add("T-3", resolve(load(AC), "t3.status"), "The check of the agency's 92.4%", ST
 
 # ── as fast as a motorbike? (W-4) and cheaper? (W-5) ──
 rec("w4_pct", TC, "w4.share_pct", "Trips where the bus or train takes at most 1.5 times the motorbike's time", MODEL)
-rec("w4_noroute", TC, "w4.ratio_distribution.shares_pct.no public-transport route", "Trips with no bus or train within a 1.5 km walk of home or work, in the model", MODEL)
+rec("w4_noroute", TC, "w4.ratio_distribution.shares_pct.no public-transport route", "Trips with no bus or train within reach (a 1.5 km walk, or a 3 km ojek ride), in the model", MODEL)
 rec("max_walk_km", TC, "rules.max_walk_km", "The model's longest walk to or from a stop, km", MODEL)
+rec("ojek_max_km", TC, "rules.ojek_max_km", "The model's longest ojek ride to or from a stop, km by road", MODEL)
+rec("n_bus_services", TC, "rules.bodetabek_bus_services", "Local bus services outside Jakarta in the model, the ones OpenStreetMap maps", MODEL)
+rec("bus_names", TC, "rules.bus_service_names", "The four local bus services' names", MODEL)
+rec("w4_fastest", TC, "ways.fastest.w4", "Trips within 1.5 times the motorbike's time if an ojek is ridden whenever it is faster", MODEL)
+rec("w4_fastest_wording", TC, "ways.fastest.w4_wording", "The plan's wording for that share", MODEL)
+rec("w5_twice", TC, "ways.twice.w5", "Trips where the bus or train costs no more, with an hour valued at twice the minimum wage", MODEL)
+rec("w5_twice_wording", TC, "ways.twice.w5_wording", "The plan's wording for that share", MODEL)
 PLAN = f"{CASE}/spec/plan-2026-10.md"
 K = float(re.search(r"W-4\. Time\.\*\*\n- \*\*Measure:\*\*.*?takes at most ([\d.]+)\s+times as long as a motorbike", (ROOT / PLAN).read_text(), re.S).group(1))
 SH = resolve(load(TC), "w4.ratio_distribution.shares_pct")
