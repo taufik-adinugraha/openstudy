@@ -178,6 +178,13 @@ OJEK_MAX_KM_SENS = 5.0                            # "the longest ride at 5 km"
 OJEK_FARE_SCORED = 0                              # index into OJEK: the low end of KP 667/2022's band is scored ...
 OJEK_FARE_BESIDE = 1                              # ... and the high end reported beside it
 BUS_SERVICES = ("Trans Tangerang", "Trans Depok", "Trans Wibawa Mukti", "BisKita Trans Pakuan")
+
+# ---- A4, 3 Dec 2026, written before the fourth run (spec, Amendments): A3's set-up, but each ojek ride counts as its
+# fare in minutes as well as its time (fare / the home city's 2026 minimum wage per hour). Everything else is A3's.
+A4_RUN = "fourth-run-2026-12-03"
+A4_WORK = WORK / "a4"
+A4_CHECKS = CHECKS / A4_RUN
+A4_VARIANTS = {"main": 1.0, "half": 0.5, "twice": 2.0, "fastest": None}   # x the wage; None: the fare has no weight (A3's rule)
 BUS_RELATIONS = {  # OSM route relations of the four services (research note 2026-12-01, analysis/osm_routes_all.csv)
     17772209: "Trans Tangerang", 17772230: "Trans Tangerang", 17776265: "Trans Tangerang", 17776488: "Trans Tangerang",
     17770414: "Trans Tangerang", 17770465: "Trans Tangerang", 17777726: "Trans Tangerang", 17777595: "Trans Tangerang",
