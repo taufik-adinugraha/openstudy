@@ -118,7 +118,12 @@ const t5Table = T5.value ? table("T-5: one-way commute times (% of commuters)", 
 const t6Table = T6.bands_model_pct ? table("T-6: daily cost of the round trip (% of commuters)", ["Band (Rp)", "Model", "BPS 2023"],
   Object.keys(T6.bands_model_pct).map((k) => [k, f(T6.bands_model_pct[k], 2), f(T6.bands_bps_pct[k], 2)])) : "";
 const PV = Object.entries(T6.parking_variants_not_judged ?? {});
-const FR = RU.first ?? null, SD = RU.second_draw ?? null;
+const SD = RU.second_draw ?? null;
+const WAYS = TC.ways ?? {}, RP = RU.reproduction ?? null;
+const RUNS = ["first", "second", "third", "fourth"].map((k) => [k, RU.all?.[k]]).filter(([, r]) => r);
+const RUN_SAY = { first: "First, 22 October 2026", second: "Second, 28 October 2026", third: "Third, 1 to 3 December 2026", fourth: "Fourth, 4 December 2026" };
+const runsTable = RUNS.length ? table("The four runs (T-5: the largest gap from BPS, in points, against a mark of 7; T-6: shares of commuters)", ["Run", "T-5 largest gap", "Under 30 min", "T-6 Rp 25,000+", "T-6 under Rp 10,000", "T-9 (Rp a year)", "W-4", "W-5"],
+  RUNS.map(([k, r]) => [RUN_SAY[k], f(r.t5_gap, 2), pct(r.t5.value["<30"], 2), pct(r.t6.value.share_ge_25000_pct, 2), pct(r.t6.value.share_lt_10000_pct, 2), int(r.t9.value), pct(r.w4, 2), pct(r.w5, 2)])) : "";
 
 // jams, their cost, the air
 const TT = JM.tomtom ?? {};
@@ -300,34 +305,39 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           standing for its pair's commuters; together they cover {f(SD?.coverage_pct, 1)}% of commuters. Homes are drawn in proportion to population and workplaces in proportion to
           non-residential floorspace, at road lengths drawn to each home city's distance bands in BPS's 2023 survey (a trip's road length taken as its straight line times {SD?.detour});
           each trip leaves at an hour drawn from its home city's departure hours in the survey.</p>
-        <p><b>Times.</b> Public transport: the median door-to-door time over the one-minute departures of the hour, walking at 4.8 km/h up to 1.5 km to the first stop, transfers allowed.
+        <p><b>Times.</b> Public transport: the median door-to-door time over the one-minute departures of the hour, walking at 4.8 km/h up to 1.5 km to the first stop, transfers allowed. Instead of walking, a commuter may ride an ojek of up to {TC.rules?.ojek_max_km} km by road to a rail station or a TransJakarta stop, and from one to work, at the motorbike's time for that hour after a wait of {TC.rules?.ojek_wait_min} minutes.
+          Each trip takes the way, and the stops, with the least sum of minutes and fare-minutes: an ojek's fare (KP 667/2022, zone II, the lower end) divided by the home city's 2026 minimum wage per hour (the monthly wage ÷ 173). The bus or train fare has no part in that choice; the time reported is the real time of the way chosen, and the cost its real cost.
+          Outside Jakarta the model adds four bus services whose routes OpenStreetMap maps (Trans Tangerang, Trans Depok, Trans Wibawa Mukti and BisKita Trans Pakuan) at 14.7 km/h, every 20 minutes (every 12 on Trans Wibawa Mukti).
           Motorbike and car: the shortest time on OpenStreetMap's roads at TomTom's 2025 speeds for that hour and road class, the motorbike barred from toll roads and riding at 1.25 times
           the car's speed elsewhere (1.0 to 1.5 as the range), with 5 minutes at each end for a motorbike and 10 for a car. Car times take no account of the odd-even number-plate rule (ganjil-genap). A trip with no stop
-          within the walk at one end or the other, or over four hours, counts as public transport not within 1.5 times and not cheaper. The model has no ojek, motorbike or angkot leg to a station, and no bus network but TransJakarta's.
+          within the walk at one end or the other, or over four hours, counts as public transport not within 1.5 times and not cheaper. The model has no motorbike parked at a station, no angkot, and no other bus networks outside Jakarta.
           {F("jutpi_ojol_station_access_2018") && <>{" "}{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2, Annex 02")} /></>}</p>
         <p><b>Costs.</b> Fares by each operator's rules (TransJakarta, the MRT's station table, LRT Jakarta's flat fare, LRT Jabodebek's distance fare with its caps, the KRL's distance fare,
           the city's cap on combined fares); fuel at Pertalite's price over published fuel use per km; parking at work at the top of the cap Jakarta sets for office parking, priced as a
-          monthly pass; tolls for cars from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek at the two ends of the transport ministry's fare band. A day is two trips. Buying, taxing and servicing a vehicle are not counted, nor is an ojek ride or parking at a station.</p>
+          monthly pass; tolls for cars from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek at the two ends of the transport ministry's fare band. A day is two trips. An ojek ride to a stop is counted at the lower end of that band, before app fees. Buying, taxing and servicing a vehicle are not counted, nor is parking at a station.</p>
         <div class="tw"><Fragment set:html={inputsTable} /></div>
         <p><b>Results.</b> Within 1.5 times: {f(W4.share_pct, 2)}% of commuter-weighted trips ({f(W4.share_unweighted_pct, 2)}% unweighted); no route: {f(RB["no public-transport route"], 2)}%.
           Among trips with a route, the ratio's median is {f(Q.p50, 2)} (middle half {f(Q.p25, 2)} to {f(Q.p75, 2)}). Typical door-to-door times: {f(MED.motorbike, 1)} minutes by motorbike and {f(MED.car, 1)}
           by car, over all trips; {f(MED.public_transport, 1)} by public transport, over the {f(ROUTE, 2)}% of trips with a route, so the three are not over the same trips. Cheaper or equal by bus or train: {f(W5.share_pct, 2)}% of all trips ({f(W5.share_unweighted_pct, 2)}% unweighted), the trips with no route counted as not cheaper;
           that is {f((100 * W5.share_pct) / ROUTE, 1)}% of the trips with a route ({int(W5.trips_without_a_fare_left_out)} trips with a route but no fare found are left out). Typical daily cost:
           Rp {int(MC.public_transport)} by public transport where there is a route, Rp {int(MC.motorbike)} by motorbike, of which Rp {int(TC.rules?.parking_main_rp_per_day?.motorbike)} is parking, and Rp {int(MC.car)} by car.</p>
-        <p><b>Ranges set in the plan.</b> Within 1.5 times, with the motorbike as fast as a car: {f(S4["k=1.0"], 2)}%; at 1.5 times a car's speed: {f(S4["k=1.5"], 2)}%; with the minibuses at
-          12 minutes: {f(S4.mikrotrans_12min, 2)}%. Cheaper or equal with low parking: {f(S5.parking_low, 2)}%; with high parking: {f(S5.parking_high, 2)}%; with free parking: {f(S5.parking_free, 2)}%.
+        <p><b>Ranges set in the plan.</b> Within 1.5 times, with the motorbike as fast as a car: {f(S4["k=1.0"], 2)}%; at 1.5 times a car's speed: {f(S4["k=1.5"], 2)}%. Cheaper or equal with low parking: {f(S5.parking_low, 2)}%; with high parking: {f(S5.parking_high, 2)}%; with free parking: {f(S5.parking_free, 2)}%.
           {S5.parking_free != null && ` With free parking the plan's wording would be "${bandWord(S5.parking_free, "cost")}"; with low parking "${bandWord(S5.parking_low, "cost")}" and with high parking "${bandWord(S5.parking_high, "cost")}".`}
-          {" "}The shares come from one draw of {int(TC.mb?.trips)} trips; no sampling range was computed.</p>
+          {" "}These are the second run's settings, recomputed on the fourth run's trips. The shares come from one draw of {int(TC.mb?.trips)} trips; no sampling range was computed.</p>
         {["T-5", "T-6"].map(ck).filter(Boolean).map((r) => <p><span class={`pill ${r.o.cls}`}><span class="ic" aria-hidden="true">{r.o.icon}</span>{r.o.word}</span> <b>{r.id}.</b> {r.text}</p>)}
         <div class="tw"><Fragment set:html={t5Table} /></div>
         <div class="tw"><Fragment set:html={t6Table} /></div>
         {PV.length > 0 && <p>Reported beside the check and not judged, as the plan set out: {PV.map(([k, v]) => `${k.split(":")[0].replace("parking_", "").replace("_", " ")} parking, Rp 25,000 or more ${f(v.share_ge_25000_pct, 2)}% and under Rp 10,000 ${f(v.share_lt_10000_pct, 2)}%`).join("; ")}.</p>}
-        {FR && <p><b>Two runs.</b> The models ran first on 22 October 2026, drawing homes and workplaces independently across both cities of each pair and timing every trip at 7 or 8 in
-          the morning. That run failed both checks: under 30 minutes it had {f(FR.t5.value["<30"], 2)}% of trips against BPS's {f(T5.bps_2023_table20_pct?.["<30"], 2)}%, and under Rp 10,000 a day
-          {" "}{f(FR.t6.value.share_lt_10000_pct, 2)}%; within 1.5 times was {f(FR.w4, 2)}% and cheaper or equal {f(FR.w5, 2)}%. On 28 October 2026, before running again, the plan was amended
-          to draw the trips to BPS's distance bands and departure hours, with the pass marks and every other input unchanged. The second run, shown here and on the main page, fits the
-          distance bands (under 10 km: {f(SD?.jabodetabek_fit?.drawn_pct?.["<10"], 2)}% drawn against BPS's {f(SD?.jabodetabek_fit?.bps_pct?.["<10"], 2)}%) and failed both checks again, more narrowly on time.
-          The jam cost per commuter was {rpM(FR.t9.value)} in the first run.</p>}
+        {RUNS.length > 0 && <><p><b>Four runs.</b> The time and cost models ran four times, and T-5 and T-6 failed in every one; T-9 passed in every one. Each change was written into the plan before its run, with the pass marks unchanged, and the fourth run is the one shown here and on the main page.
+          The first drew homes and workplaces independently across both cities of each pair and timed every trip at 7 or 8 in the morning. The second drew trips to BPS's distance bands and departure hours (under 10 km: {f(SD?.jabodetabek_fit?.drawn_pct?.["<10"], 2)}% drawn against BPS's {f(SD?.jabodetabek_fit?.bps_pct?.["<10"], 2)}%).
+          The third let a commuter ride an ojek to a stop and from one to work, whenever that was faster, and added the four bus services. The fourth lets the ojek's fare count in that choice: among the commuters who use public transport and have a route in the third run, 86.7% rode an ojek at both ends, at a median of Rp 50,800 a day.
+          What each run gave:</p>
+        <div class="tw"><Fragment set:html={runsTable} /></div>
+        {RP && <p>A check on the fourth run's code: with the ojek's fare given no weight, it gives the third run's result again (W-4 {f(RP["W-4"].again, 2)}% against {f(RP["W-4"].third_run, 2)}%, W-5 {f(RP["W-5"].again, 2)}% against {f(RP["W-5"].third_run, 2)}%). Trip times differ by a median of {f(RP.abs_difference_min.median, 1)} minutes and at most {f(RP.abs_difference_min.max, 0)},
+          and {int(RP.trips_with_a_route_differ)} of the {int(TC.mb?.trips)} trips differ in having a route at all: the router draws at random within each minute.</p>}
+        {WAYS.fastest && <p><b>How far the choice of ojek moves the result.</b> Reported beside it and not judged: an hour valued at half the minimum wage gives W-4 {f(WAYS.half.w4, 2)}% and W-5 {f(WAYS.half.w5, 2)}%; at twice, {f(WAYS.twice.w4, 2)}% and {f(WAYS.twice.w5, 2)}%; everyone walking to the stop, {f(WAYS.walk_only.w4, 2)}% and {f(WAYS.walk_only.w5, 2)}%;
+          an ojek whenever it is faster, {f(WAYS.fastest.w4, 2)}% and {f(WAYS.fastest.w5, 2)}%. By the plan's wording W-4 is "{WAYS.half.w4_wording}" at half the wage, "{WAYS.twice.w4_wording}" at twice and "{WAYS.fastest.w4_wording}" with the fastest way; W-5 is "{WAYS.twice.w5_wording}" at twice the wage and "{WAYS.fastest.w5_wording}" with the fastest way.
+          No source fixes the value of an hour for this choice.</p>}</>}
         <p>Because both checks failed, the "your trip" finder planned for the main page is not offered: it was to be shown only if both passed.</p>
 
         <h2 id="jams">7. The jams</h2>
@@ -379,14 +389,16 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
             points of eight job centres.</li>
           <li><b>28 October 2026, after the first run of the time and cost models failed their checks and before the second.</b> Trip lengths drawn to BPS's distance bands and
             departure hours to its survey; nothing else in the models, and no pass mark, changed. The first run stays on record and is stated above.</li>
+          <li><b>1 December 2026, after the second run failed the same checks and before the third.</b> An ojek ride to a stop and from one to work, up to 3 km by road, and four bus services in Bodetabek; nothing else, and no pass mark, changed.</li>
+          <li><b>3 December 2026, after the third run failed the same checks and before the fourth.</b> An ojek ride is taken only when the time it saves is worth its fare; nothing else, and no pass mark, changed. A breakdown of the third run showed beforehand that T-6 could not realistically pass.</li>
         </ul>
 
         <h2 id="limits">12. Limits</h2>
         <ul class="limits">
           <li>Boardings are not trips. The airport train's 2019 count is a rounded figure its operator gave; the MRT and LRT Jakarta ran only part of 2019.</li>
           <li>The official shares count different things, and none publishes a full method; Jakarta's covers trips inside Jakarta by twelve modes. Its 2019 value is read from a chart. The share of the whole region's trips rests on a 2018 count quoted second-hand.</li>
-          <li>The rail timetables were entered by hand, and the minibus timetable is a placeholder. The only bus timetable is TransJakarta's: buses run by the cities and regencies of Bodetabek, and angkot outside Jakarta, are missing.</li>
-          <li>The time and cost models failed their checks; their answers are reported with that failure beside them, and no single trip is shown. They reach a stop on foot only, up to 1.5 km: a trip that starts with an ojek, motorbike or angkot ride to the station counts as "no route".</li>
+          <li>The rail timetables were entered by hand, and the minibus timetable is a placeholder. The only bus timetable is TransJakarta's: buses run by the cities and regencies of Bodetabek, and angkot outside Jakarta, are missing from the reach count; the time and cost models add four bus services there.</li>
+          <li>The time and cost models failed their checks; their answers are reported with that failure beside them, and no single trip is shown. They reach a stop on foot, up to 1.5 km, or by an ojek of up to {TC.rules?.ojek_max_km} km: a motorbike parked at the station and an angkot ride are not in them.</li>
           <li>Road speeds rest on TomTom's published averages by hour and road class; car times take no account of the odd-even number-plate rule (ganjil-genap). The jam delays come from the same time model.</li>
           <li>The satellite passes around 1:30 in the afternoon and misses the rush hours; clouds remove many days; fine dust comes from only two monitors, which stopped in 2025. The 95% intervals for Lebaran and Sundays are somewhat too narrow.</li>
           <li>BPS's survey covers only commuters who cross a city or regency boundary, and records the longest leg of each trip.</li>

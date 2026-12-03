@@ -1,6 +1,6 @@
 # Transport: is public transport winning in Greater Jakarta?
 
-**Status:** pre-registered on 20 October 2026; nothing computed yet.
+**Status:** pre-registered on 20 October 2026; every check run. The time and cost models ran four times (the fourth on 4 December 2026) and failed T-5 and T-6 each time.
 
 **Where things are:**
 - **Plan:** `docs/proposal-transport.md`.

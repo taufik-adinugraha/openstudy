@@ -3,7 +3,7 @@
 // them, set off together twice: once by motorbike, once by bus or train. The clock runs in multiples of the motorbike's
 // door-to-door time for the same trip, so every motorbike arrives at 1×. The bus or train trips arrive band by band
 // (each group drawn arriving at the top of its band: by 1.5×, by 2×, by 3×, later), and the trips with no bus or train
-// route within a walk never leave. Shares only, from the commuter-weighted bands of the time model (data/revamp/
+// route within reach never leave. Shares only, from the commuter-weighted bands of the time model (data/revamp/
 // timecost.json); no single trip, stop or route. The time model failed its check (T-5), and the figure says so above the
 // picture. Play/pause and a keyboard scrubber; with reduced motion, or without script, the still of the end state is
 // shown. The text summary and the table carry the same numbers.
@@ -58,7 +58,7 @@ const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
         <div class="k-moto"><dd data-c="moto">100</dd><dt>of 100 trips by motorbike have arrived</dt></div>
         <div class="k-arrived"><dd data-c="within">{within}</dd><dt>by bus or train arrived within 1.5 times the motorbike's time</dt></div>
         <div class="k-arrived"><dd data-c="pt">{ROUTED}</dd><dt>by bus or train have arrived at all</dt></div>
-        <div><dd data-c="none">{NONE}</dd><dt>have no bus or train the model can find within a 1.5 km walk</dt></div>
+        <div><dd data-c="none">{NONE}</dd><dt>have no bus or train the model can find within reach</dt></div>
       </dl>
     </div>
   </div>
@@ -74,7 +74,7 @@ const ROUTED = bands.filter((b) => b.edge != null).reduce((a, b) => a + b.n, 0);
   <ul class="rc-legend" aria-label="Key">
     <li><i class="k-moto"></i>a trip by motorbike</li>
     <li><i class="k-pt"></i>the same trip by bus or train</li>
-    <li><i class="k-none"></i>no bus or train within a 1.5 km walk</li>
+    <li><i class="k-none"></i>no bus or train within reach (a 1.5 km walk or a 3 km ojek ride)</li>
   </ul>
   <p class="psrc">{credit}</p>
   <details class="data"><summary>Show the numbers</summary><div class="tw">

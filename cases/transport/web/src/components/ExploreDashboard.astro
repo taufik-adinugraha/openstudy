@@ -76,7 +76,7 @@ const CLK_SRC = CLK ? `Source: ${CLK.credit}, ${TT_YEAR != null ? `${TT_YEAR} da
 // Jakarta's reach is a minimum, in the story's words, with the two counts from the record
 const CITY_MIN_SAY = CITY_MIN ? ` Jakarta's figures are minimums: of TransJakarta's ${int(CITY_MIN.served)} stops, ${int(CITY_MIN.mikro)} are served only by Mikrotrans minibuses, whose timetable gives no real frequency, so none of them is counted.` : "";
 const CITY_SRC_TAIL = CITY_MIN_SAY + (CITY?.seribu ? ` ${CITY.seribu.say}, with ${int(CITY.seribu.population)} residents, is not in BPS's commuter tables; ${CITY.seribu.w500 > 0 ? `${pct(CITY.seribu.w500, 1)} of its residents live` : "none of its residents lives"} within a 500 m walk of a frequent stop.` : "") + " This tool shows no trip times or costs from our models: both failed their checks.";
-const COST_SRC_TAIL = (COST?.noroute != null ? ` The ${pct(COST.noroute, 0)} of trips for which the model finds no bus or train within a ${COST.walkKm} km walk count as not cheaper.` : "") + " The motorbike's day is fuel and parking only.";
+const COST_SRC_TAIL = (COST?.noroute != null ? ` The ${pct(COST.noroute, 0)} of trips for which the model finds no bus or train within reach (a ${COST.walkKm} km walk, or an ojek ride to a stop) count as not cheaper.` : "") + " The motorbike's day is fuel and parking only.";
 const MAIN = COST?.variants?.[0] ?? null;
 // counts said from the records' own lists, never typed
 const N_KINDS = SH?.counts ? word(SH.counts.modes.length) : "";

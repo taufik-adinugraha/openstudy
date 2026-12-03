@@ -26,6 +26,9 @@ from statistics import mean
 CASE = Path(__file__).resolve().parents[1]
 DATA = CASE / "data"
 REC, MEAS, CHK, KOM = DATA / "records", DATA / "measurements", DATA / "checks", DATA / "komuter"
+# the time and cost models' result is the fourth run's (amendment A4, 3 Dec 2026); the other three are kept on record
+FOURTH = CHK / "fourth-run-2026-12-03"
+RUN_CHECKS = ("T-5", "T-6", "T-9")
 WEB = CASE / "web" / "src" / "data"
 OUT = WEB / "revamp"
 SPEC = CASE / "spec" / "plan-2026-10.md"
@@ -253,21 +256,60 @@ def cost_cases() -> dict:
         return {"parking_variants_rp_per_day": None, "km_per_l": None}
 
 
+def model_result(W: dict) -> dict:
+    """W-4 and W-5 of the fourth run (amendment A4), in the shape the page reads (W.json's own). The median and the spread
+    of the ratio are over the trips with a route, as before. page.json: figures derived from the same run's saved trips
+    (acc_a4_page.py), none of them judged."""
+    w, pg = load(FOURTH / "W.json"), load(FOURTH / "page.json")
+    note = lambda t: f"{t} failed: the model did not reproduce BPS's bands"  # noqa: E731
+    w4 = {k: w["W-4"][k] for k in ("share_pct", "wording", "share_unweighted_pct", "t5_status")}
+    return {"W-4": {**w4, "ratio_distribution": {"quantiles_routable": pg["W4_quantiles_routable"],
+                                                 "shares_pct": w["W-4"]["ratio_shares_pct"]},
+                    "note": None if w4["t5_status"] == "pass" else note("T-5")},
+            "W-5": {**w["W-5"], "note": None if w["W-5"]["t6_status"] == "pass" else note("T-6")}}
+
+
 def timecost(W: dict) -> dict:
     mb, mc = load(MEAS / "M-B.json"), load(MEAS / "M-C.json")
-    t5, t6 = load(CHK / "T-5.json"), load(CHK / "T-6.json")
+    f4b, f4c, pg, sens = load(FOURTH / "M-B.json"), load(FOURTH / "M-C.json"), load(FOURTH / "page.json"), load(FOURTH / "sensitivities.json")
+    t5, t6 = load(FOURTH / "T-5.json"), load(FOURTH / "T-6.json")
     pick = lambda d, ks: {k: d.get(k) for k in ks}  # noqa: E731
-    return {"w4": W["W-4"], "w5": W["W-5"],
-            "mb": pick(mb, ("trips", "pairs", "commuters_represented", "public_transport_route_found_pct_weighted",
-                            "door_to_door_min_weighted_median", "ratio_pt_over_motorbike_quantiles_routable",
-                            "ratio_pt_over_motorbike_shares_pct", "by_home_area_pt_within_1_5x_pct", "sensitivity_W4_pct")),
-            "mc": pick(mc, ("daily_cost_rp_weighted_median", "fare_found_pct_of_routable", "car_tolls_rp_weighted_mean",
-                            "car_variants_daily_rp_weighted_median", "ownership_variant", "sensitivity_W5_pct")),
+    cases = sens["cases"]
+    mbx = pick(mb, ("trips", "pairs", "commuters_represented"))
+    mbx.update({"public_transport_route_found_pct_weighted": f4b["public_transport_route_found_pct_weighted"],
+                "door_to_door_min_weighted_median": pg["door_to_door_min_weighted_median"],
+                "ratio_pt_over_motorbike_quantiles_routable": {k: round(v, 2) for k, v in pg["W4_quantiles_routable"].items()},
+                "ratio_pt_over_motorbike_shares_pct": f4b["ratio_pt_over_motorbike_shares_pct"],
+                "by_home_area_pt_within_1_5x_pct": f4b["by_home_area_pt_within_1_5x_pct"],
+                "no_route_by_home_area_pct": pg["no_route_by_home_area_pct"],
+                "how_trips_are_made_pct_weighted": f4b["how_trips_are_made_pct_weighted"],
+                "an_ojek_of_routable_pct": pg["an_ojek_of_routable_pct"],
+                "within_1_5x_of_routable_pct": pg["W4_within_1_5x_of_routable_pct"],
+                "sensitivity_W4_pct": pg["sensitivity_W4_pct"]})
+    # the road-only figures (motorbike, car, ojek all the way, tolls) are the second run's: A3 and A4 change only how a
+    # trip is made by public transport, and the fourth run's T-9 gives the second's value again
+    med = dict(mc["daily_cost_rp_weighted_median"])
+    med["public_transport"] = pg["daily_cost_pt_rp_weighted_median"]
+    mcx = {"daily_cost_rp_weighted_median": med, "fare_found_pct_of_routable": pg["fare_found_pct_of_routable"],
+           "trips_paying_an_ojek_pct_weighted": f4c["trips_paying_an_ojek_pct_weighted"],
+           **pick(mc, ("car_tolls_rp_weighted_mean", "car_variants_daily_rp_weighted_median", "ownership_variant")),
+           "sensitivity_W5_pct": pg["sensitivity_W5_pct"], "cost_no_more_of_routable_with_fare_pct": pg["W5_of_routable_with_fare_pct"]}
+    ways = {k: {"w4": cases[k]["W-4"]["share_pct"], "w4_wording": cases[k]["W-4"]["wording"],
+                "w5": cases[k]["W-5"]["share_pct"], "w5_wording": cases[k]["W-5"]["wording"],
+                "route_found_pct": cases[k]["route_found_pct_weighted"]} for k in ("half", "twice", "fastest", "walk_only")}
+    r = model_result(W)
+    return {"w4": r["W-4"], "w5": r["W-5"], "mb": mbx, "mc": mcx, "ways": ways,
             "t5": pick(t5, ("status", "value", "pass_mark", "bps_2023_table20_pct", "difference_points", "largest_gap_points",
                             "public_transport_weight_dropped_pct")),
-            "rules": model_rules(mc),
+            "rules": {**model_rules(mc), **ojek_rules()},
             "t6": pick(t6, ("status", "value", "pass_mark", "bps_2023_table35_pct", "difference_points", "bands_model_pct",
                             "bands_bps_pct", "parking_variants_not_judged"))}
+
+
+def ojek_rules() -> dict:
+    """The ojek ride's settings (amendments A3 and A4), from the code that ran."""
+    import acc_common as C
+    return {"ojek_max_km": C.OJEK_MAX_KM, "ojek_wait_min": C.OJEK_WAIT_MIN, "bodetabek_bus_services": len(C.BUS_SERVICES)}
 
 
 # ── the jams (TomTom, Dishub, the carpool replication) and what they cost (M-E, T-9) ─────────────────────────────────
@@ -303,7 +345,8 @@ def jams() -> dict:
 
 
 def jamcost() -> dict:
-    me, t9 = load(MEAS / "M-E.json"), load(CHK / "T-9.json")
+    me, t9 = load(MEAS / "M-E.json"), load(CHK / "T-9.json")   # road times only: the fourth run's T-9 is the same
+    assert t9["value"] == load(FOURTH / "T-9.json")["value"], "T-9 differs between the runs"
     yr = re.search(r"x (\d+) trips x (\d+) days", t9.get("notes") or "")
     wy = re.search(r"home city's (\d{4}) minimum wage", me.get("notes") or "")
     return {"me": {k: me.get(k) for k in ("per_commuter_who_rides_or_drives_rp_a_year", "region_floor_rp_a_year",
@@ -366,7 +409,7 @@ def checks(spec: dict) -> dict:
     out = {}
     for i in range(1, 14):
         cid = f"T-{i}"
-        rec = load(CHK / f"{cid}.json")
+        rec = load((FOURTH if cid in RUN_CHECKS else CHK) / f"{cid}.json")
         sp = spec.get(cid, {})
         if cid == "T-8":
             out[cid] = {"status": "retired", **sp}
@@ -382,7 +425,7 @@ def checks(spec: dict) -> dict:
     return out
 
 
-# ── the two runs of the time and cost models (the plan's second amendment asks the article to state both) ─────────
+# ── the four runs of the time and cost models (the plan's amendments ask the article to state all) ────────────────
 def runs() -> dict:
     fr = CHK / "first-run-2026-10-22"
     if not fr.exists():
@@ -392,7 +435,19 @@ def runs() -> dict:
     w, mb, me = load(fr / "W.json"), load(fr / "M-B.json"), load(fr / "M-E.json")
     tm = load(DATA / "acc" / "trips_meta.json") or {}
     jab = (tm.get("distance_fit") or {}).get("Jabodetabek", {})
-    return {"first": {"computed_utc": t5.get("computed_utc"), "t5": pick(t5, ("status", "value", "difference_points")),
+    def one(folder):
+        r5, r6, r9, rw = (load(CHK / folder / f"{k}.json") for k in ("T-5", "T-6", "T-9", "W"))
+        if not r5:
+            return None
+        return {"computed_utc": r5.get("computed_utc"), "t5": pick(r5, ("status", "value", "difference_points")),
+                "t5_gap": max(abs(v) for v in r5["difference_points"].values()),
+                "t6": pick(r6, ("status", "value", "difference_points")), "t9": pick(r9, ("status", "value")),
+                "w4": rw["W-4"].get("share_pct"), "w5": rw["W-5"].get("share_pct")}
+    rep = load(FOURTH / "reproduction_check.json")
+    return {"all": {"first": one("first-run-2026-10-22"), "second": one("second-run-2026-10-28"),
+                    "third": one("third-run-2026-12-01"), "fourth": one(FOURTH.name)},
+            "reproduction": {k: rep[k] for k in ("trips_with_a_route_differ", "abs_difference_min", "W-4", "W-5")},
+            "first": {"computed_utc": t5.get("computed_utc"), "t5": pick(t5, ("status", "value", "difference_points")),
                       "t6": pick(t6, ("status", "value", "difference_points")), "t9": pick(t9, ("status", "value")),
                       "w4": w["W-4"].get("share_pct"), "w5": w["W-5"].get("share_pct"),
                       "medians": mb.get("door_to_door_min_weighted_median"), "floor": me.get("region_floor_rp_a_year")},
@@ -409,6 +464,8 @@ def window(riders_: dict, air_: dict) -> dict:
 
 def main() -> None:
     W = load(MEAS / "W.json")
+    W.update(model_result(W))        # W-4 and W-5 are the fourth run's
+    assert W["W-4"]["wording"] == W["headline_parts"]["time"] and W["W-5"]["wording"] == W["headline_parts"]["cost"], "the headline's words"
     spec = spec_checks()
     ctx = load(REC / "context.json")
     rd = riders(W)

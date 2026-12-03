@@ -252,7 +252,7 @@ const SWITCH = t31 ? sh(t31.yes, t31.total) : null;
 // ── 6. cost (W-5 with T-6 beside it) ───────────────────────────────────────────────────────────────────────────────
 const MC = TC.mc?.daily_cost_rp_weighted_median ?? {};
 const costW = MC.public_transport != null ? both((a, o) => hbars([
-  { label: "Bus or train, fares", v: MC.public_transport, cls: "k-1", lab: rp(MC.public_transport), tip: `Bus or train\nRp ${int(MC.public_transport)} a day, the typical commuter trip's fares there and back` },
+  { label: "Bus or train, with any ojek to the stop", v: MC.public_transport, cls: "k-1", lab: rp(MC.public_transport), tip: `Bus or train\nRp ${int(MC.public_transport)} a day, the typical commuter trip's fares and any ojek ride to the stop, there and back` },
   { label: "Motorbike, fuel and parking", v: MC.motorbike, cls: "k-2", lab: rp(MC.motorbike), tip: `Motorbike\nRp ${int(MC.motorbike)} a day: fuel there and back and a day's parking at work` },
   { label: "Car, fuel, parking, tolls", v: MC.car, cls: "k-3", lab: rp(MC.car), tip: `Car\nRp ${int(MC.car)} a day: fuel, a day's parking and tolls` },
   { label: "Ojek, both ways", v: MC.ojek_low, cls: "k-4", lab: `${rp(MC.ojek_low)}–${int(MC.ojek_high)}`, tip: `Ojek\nRp ${int(MC.ojek_low)} to Rp ${int(MC.ojek_high)} a day, at the two ends of the fare band the transport ministry sets` },
@@ -349,6 +349,8 @@ const ck = (id) => CROWS.find((r) => r.id === id);
 const p1 = (v) => pct(v, 1);
 const p0 = (v) => (v != null && v < 0.5 ? "under 1%" : pct(v, 0));       // the models' shares, rounded: one draw of trips
 const RULES = TC.rules ?? {};
+const OJ_KM = RULES.ojek_max_km ?? null, OJ_WAIT = RULES.ojek_wait_min ?? null, N_BUS = RULES.bodetabek_bus_services ?? null;
+const WAYS = TC.ways ?? {};
 const WALK_KM = RULES.max_walk_km ?? null, PARK_MB = RULES.parking_main_rp_per_day?.motorbike ?? null, MAX_H = RULES.max_trip_min ? RULES.max_trip_min / 60 : null;
 const ROUTE = TC.mb?.public_transport_route_found_pct_weighted ?? null;
 const W5_ROUTED = ROUTE ? (100 * W5.share_pct) / ROUTE : null;          // of the trips with a route, the share no dearer by bus or train
@@ -393,7 +395,7 @@ const ANSWERS = [
   W1.status === "complete" && { q: "Are more people riding trains and buses?", href: "#riders", a: `${cap(YN.riders)}. ${cap(HP.riders)}: ${mil(W1.total_2025)} boardings on the six train and bus systems in 2025, ${f((W1.ratio - 1) * 100, 0)}% more than the ${mil(W1.total_2019)} of 2019. A boarding is one person getting on one train or bus.` },
   W2.status === "complete" && { q: "Is public transport's share of trips on track?", href: "#share", a: `${cap(YN.share)}. ${cap(HP.share)}: Jakarta counts ${p1(LP)} of its trips by public transport in ${LY}. To reach ${TGT.pct}% by the end of ${TGT.year} in equal yearly steps from ${SER[0]?.x}, it would be at ${p1(PATH)}.${DTGT != null && LP >= DTGT ? ` It did pass the transport agency's own target for ${LY}, ${pct(DTGT, 2)}.` : ""} The share counts online ojek, ride-hailing cars and taxis${SCHED_ALL != null ? `; trains and TransJakarta alone carry ${p1(SCHED_ALL)} of the trips inside Jakarta, by the agency's count` : ""}${UBJ ? `, and about ${p1(UBJ.upper_bound_pct)} of the whole region's when their boardings are set against a 2018 count of all trips` : ""}.` },
   W3J && { q: "Can people walk to a frequent bus or train?", href: "#access", a: `${cap(YN.reach)}. ${cap(W3J === W3B ? W3J : `${W3J} in Jakarta, ${W3B} in Bodetabek`)}: ${p1(W3JP)} of Jakarta's residents and ${p1(W3BP)} of Bodetabek's live within a 500 m walk of a station or bus stop where one route or line comes at least every 10 minutes at the morning peak.${NEAR_LINE ? ` Jakarta sits just under the ${MANY_FROM}% the plan set for "many people", and its figure is a minimum: the minibuses' timetable gives no real frequency, so their stops are not counted.` : ""}` },
-  HP.time && { q: "Is it as fast as a motorbike?", href: "#time", a: `${cap(YN.time)}, by our model. ${cap(HP.time)}: on about ${p0(W4.share_pct)} of modelled commuter trips a bus or train takes at most 1.5 times as long. For ${p0(NOROUTE)} the model finds no bus or train within a ${WALK_KM} km walk of home or of work; it has no ojek, motorbike or angkot ride to the station, and no local buses outside Jakarta. ${CL.besideT5(T5)}` },
+  HP.time && { q: "Is it as fast as a motorbike?", href: "#time", a: `${cap(YN.time)}, by our model. ${cap(HP.time)}: on about ${p0(W4.share_pct)} of modelled commuter trips a bus or train takes at most 1.5 times as long. For ${p0(NOROUTE)} the model finds no bus or train within reach, a ${WALK_KM} km walk or an ojek ride of up to ${OJ_KM} km; it has no angkot, and outside Jakarta only ${word(N_BUS)} local bus services, the ones OpenStreetMap maps. ${CL.besideT5(T5)}` },
   HP.cost && { q: "Is it cheaper?", href: "#cost", a: `${cap(YN.cost)}. ${cap(HP.cost)}: over all the modelled trips, a day by bus or train costs no more than by motorbike on about ${p0(W5.share_pct)}. The ${p0(NOROUTE)} with no route count as not cheaper; where the model finds a route (${p0(ROUTE)} of trips), it costs no more on about ${p0(W5_ROUTED)}.${SENS5.parking_free != null ? ` This rests on paid parking at work (${rp(PARK_MB)} a day for a motorbike): with free parking the ${p0(W5.share_pct)} falls to about ${p0(SENS5.parking_free)}, which the plan would word "${bandWord(SENS5.parking_free, "cost")}".` : ""} ${CL.besideT6(T6)}` },
   JAM_SAY && { q: "What do the jams cost a commuter?", href: "#jamcost", a: `${JAM_SAY} ${JAM_BESIDE}` },
   A11.value != null && { q: "Does traffic pollute the air?", href: "#air", a: `NO2, a gas from burning fuel, is ${lower(A11.value)} over Jakarta on Sundays than on a midweek day with the same weather${CTL ? `; over the power plants and industry to the west it is ${lower(CTL.ratio)}` : ""}. Fine dust shows no clear change${S12.pm25?.ci ? `: on the ${int(S12.pm25.n_sundays)} Sundays with a fine-dust reading it is somewhere ${CL.range(S12.pm25.ci)}` : ""}. The one test built to single out traffic, over the Lebaran holiday, failed.` },
@@ -439,7 +441,8 @@ const HERO_STREAM_CAP = `The ${word(HERO_STREAMS.length)} largest streams from a
 
 // ── the morning race, in the chapter on time (the time model, which failed its check, T-5) ──────────────────────────
 // a hundred trips from the commuter-weighted shares, by largest remainder so the bands add to exactly a hundred
-const NOROUTE_SAY = `no bus or train within a ${WALK_KM} km walk`;
+const NOROUTE_SAY = `no bus or train within reach`;
+const REACH_SAY = `within reach: a ${WALK_KM} km walk or an ojek ride of up to ${OJ_KM} km to a stop, at home and at work`;
 const RACE_B = [["0-1.0", "faster than the motorbike", 1.0], ["1.0-1.5", "up to 1.5 times as long", 1.5], ["1.5-2.0", "1.5 to 2 times as long", 2.0], ["2.0-3.0", "2 to 3 times as long", 3.0],
   ["3.0-inf", "3 times as long or more", 4.0], ["no public-transport route", NOROUTE_SAY, null]].filter(([k]) => RB[k] != null);
 const raw = RACE_B.map(([k]) => RB[k]);
@@ -687,15 +690,15 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="time"><span class="chn">Part five</span>Is it as fast as a motorbike?</h2>
         {HP.time && <p class="result"><b>{cap(YN.time)}, by our model: {HP.time}.</b> {CL.besideT5(T5)} On about {p0(W4.share_pct)} of the modelled commuter trips, a bus or train takes at most
-          1.5 times as long as a motorbike, door to door. For {p0(NOROUTE)} the model finds no bus or train trip: no stop within a {WALK_KM} km walk of home or of work{MAX_H ? `, or a trip of more than ${f(MAX_H, 0)} hours` : ""}.</p>}
-        <p>"No route" is a limit of the model, not of the network. The model lets a commuter reach a stop only on foot. It has no ojek, motorbike or angkot ride to the station, and its only bus
-          timetable is TransJakarta's, so local buses in Bodetabek are missing. {F("jutpi_ojol_station_access_2018") && <>{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2")} /></>}</p>
+          1.5 times as long as a motorbike, door to door. For {p0(NOROUTE)} the model finds no bus or train trip: no stop within a {WALK_KM} km walk or an ojek ride of up to {OJ_KM} km, at home and at work{MAX_H ? `, or a trip of more than ${f(MAX_H, 0)} hours` : ""}.</p>}
+        <p>"No route" is a limit of the model, not of the network. The model has no angkot and no motorbike parked at the station, and outside Jakarta it has TransJakarta's timetable and only {word(N_BUS)} local bus services, the ones
+          OpenStreetMap maps. A commuter takes an ojek to a stop only where the time it saves is worth its fare, at the minimum wage. {F("jutpi_ojol_station_access_2018") && <>{F("jutpi_ojol_station_access_2018").claim}{" "}<Fragment set:html={cite("jutpi_ojol_station_access_2018", "JICA, JUTPI 2")} /></>}</p>
         {T5.status === "fail" && T5.value && <p><b>What "failed its check" means.</b> The model's commute times were tested against what commuters told BPS, and missed the mark set beforehand: the model has
           {" "}{DP["<30"] < 0 ? "too few" : "too many"} trips under half an hour ({pct(T5.value["<30"], 1)}, against BPS's {pct(T5.bps_2023_table20_pct["<30"], 1)}). So its answers are rough, and are no one's own trip.</p>}
         {MED.motorbike != null && <p>Where the model finds a bus or train trip, it typically takes {f(MED.public_transport, 0)} minutes door to door, {f(TC.mb?.ratio_pt_over_motorbike_quantiles_routable?.p50, 1)} times
           the motorbike's time on the same trip (half of those trips fall between {f(TC.mb?.ratio_pt_over_motorbike_quantiles_routable?.p25, 1)} and {f(TC.mb?.ratio_pt_over_motorbike_quantiles_routable?.p75, 1)} times).
           Across all the modelled trips, with a route or without, the motorbike typically takes {f(MED.motorbike, 0)} minutes and the car {f(MED.car, 0)}; those cover more trips than the {f(MED.public_transport, 0)} minutes does, so the two
-          are not to be subtracted. The model times each trip at the hour its commuters leave, by BPS's survey, on the roads at TomTom's speeds for that hour.</p>}
+          are not to be subtracted. An ojek takes part in {p0(TC.mb?.an_ojek_of_routable_pct)} of the trips with a route. The model times each trip at the hour its commuters leave, by BPS's survey, on the roads at TomTom's speeds for that hour.</p>}
         {RACE.length > 0 && <Race bands={RACE} title={RACE_TITLE} deck={RACE_DECK} fail={RACE_FAIL} credit={RACE_CREDIT} summary={RACE_SUMMARY} tableRows={RACE_ROWS} ticks={RACE_TICKS} within={WITHIN} />}
         {ck("T-5") && <p><span class={`pill ${ck("T-5").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-5").o.icon}</span>{ck("T-5").o.word}</span>{" "}<b>The time model against the survey.</b> {ck("T-5").text}</p>}
         {t5W && <figure class="pfig viz">
@@ -706,6 +709,8 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <p class="psrc">Sources: BPS, Statistik Komuter Jabodetabek 2023, Table 20; the model.</p>
         </figure>}
         {SENS4["k=1.0"] != null && <p>Across the range of motorbike speeds set in advance, the share within 1.5 times runs from about {p0(SENS4["k=1.5"])} to about {p0(SENS4["k=1.0"])}.</p>}
+        {WAYS.fastest && <p><b>The answer turns on the ojek.</b> With everyone walking to the stop, about {p0(WAYS.walk_only.w4)} of trips come within 1.5 times the motorbike's time. With everyone taking an ojek whenever it is faster, whatever it costs, it is {p0(WAYS.fastest.w4)},
+          and the plan's rule would word that "{WAYS.fastest.w4_wording}". With an hour valued at half the minimum wage it is {p0(WAYS.half.w4)}, at twice the minimum wage {p0(WAYS.twice.w4)}.</p>}
         {reasonsW && <figure class="pfig viz">
           <figcaption><span class="ptitle">Most who use no public transport and do not want to switch say it is impractical or takes too long</span>
             <span class="pdeck">The main reason given by commuters who use no public transport either way and do not want to switch. Of all who use none, only {pct(SWITCH, 1)} said they would like to.</span></figcaption>
@@ -716,20 +721,21 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
         <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="cost"><span class="chn">Part six</span>Is it cheaper?</h2>
-        {HP.cost && <p class="result"><b>{cap(YN.cost)}: {HP.cost}.</b> {CL.besideT6(T6)} Over all the modelled trips, a day's fares by bus or train cost no more than a day's
+        {HP.cost && <p class="result"><b>{cap(YN.cost)}: {HP.cost}.</b> {CL.besideT6(T6)} Over all the modelled trips, a day by bus or train, with any ojek ride to the stop, costs no more than a day's
           fuel and parking for a motorbike on about {p0(W5.share_pct)}.</p>}
         {W5_ROUTED != null && <p>That {p0(W5.share_pct)} is over every trip, and the {p0(NOROUTE)} with no bus or train trip in the model count as "not cheaper". Where the model finds a trip
           ({p0(ROUTE)} of trips), the bus or train costs no more on about {p0(W5_ROUTED)} ({f(W5.share_pct, 1)} ÷ {f(ROUTE, 1)}{W5.trips_without_a_fare_left_out ? `; ${int(W5.trips_without_a_fare_left_out)} of the ${int(TC.mb?.trips)} modelled trips, with a route but no fare found, are left out of the cost count` : ""}).</p>}
-        {SENS5.parking_free != null && <p><b>The answer turns on parking.</b> The motorbike's day includes {rp(PARK_MB)} for parking at work, the top of the cap Jakarta sets for office parking, priced as a monthly pass.
+        {SENS5.parking_free != null && <p><b>The answer turns on parking and on the ojek.</b> The motorbike's day includes {rp(PARK_MB)} for parking at work, the top of the cap Jakarta sets for office parking, priced as a monthly pass.
           With free parking at work the bus or train costs no more on about {p0(SENS5.parking_free)} of trips, not {p0(W5.share_pct)}, and the plan's rule would word that "{bandWord(SENS5.parking_free, "cost")}".
-          With the low parking price set in advance it is about {p0(SENS5.parking_low)}, with the high one about {p0(SENS5.parking_high)}.</p>}
+          With the low parking price set in advance it is about {p0(SENS5.parking_low)}, with the high one about {p0(SENS5.parking_high)}.
+          With everyone walking to the stop it is about {p0(WAYS.walk_only?.w5)}; if an hour is valued at twice the minimum wage, so that more people take an ojek, about {p0(WAYS.twice?.w5)}, which the plan's rule would word "{WAYS.twice?.w5_wording}".</p>}
         {costW && <figure class="pfig viz">
           <figcaption><span class="ptitle">{COST_TITLE}</span>
-            <span class="pdeck">Typical daily cost of the modelled trips, there and back, rupiah. Parking at work is priced at the cap Jakarta sets for office parking, as a monthly pass: of the motorbike's {rp(MC.motorbike)}, {rp(PARK_MB)} is parking. The bus or train figure covers only the trips with a route; the others cover every trip.</span></figcaption>
+            <span class="pdeck">Typical daily cost of the modelled trips, there and back, rupiah. Parking at work is priced at the cap Jakarta sets for office parking, as a monthly pass: of the motorbike's {rp(MC.motorbike)}, {rp(PARK_MB)} is parking. The bus or train figure covers only the trips with a route and includes any ojek ride to the stop; the others cover every trip.</span></figcaption>
           <div class="chartbox"><Fragment set:html={costW} /></div>
           <p class="psrc">Model: fares as set by each operator's rules; fuel at Pertalite's price and published fuel use; tolls from the tables of the toll-road regulator, BPJT (Badan Pengatur Jalan Tol); ojek from the transport ministry's fare band.</p>
         </figure>}
-        {costW && <p>The motorbike's cost here is fuel and parking only, not buying, taxing or servicing it. The bus or train's cost is fares only, not an ojek ride or parking at the station. The fares are those in force in October 2026.</p>}
+        {costW && <p>The motorbike's cost here is fuel and parking only, not buying, taxing or servicing it. The bus or train's cost is fares and any ojek ride to the stop, at the transport ministry's lowest fare, and no parking at the station. The fares are those in force in October 2026.</p>}
         {ck("T-6") && <p><span class={`pill ${ck("T-6").o.cls}`}><span class="ic" aria-hidden="true">{ck("T-6").o.icon}</span>{ck("T-6").o.word}</span>{" "}<b>The cost model against the survey.</b> {ck("T-6").text}</p>}
         {t6W && <figure class="pfig viz">
           <figcaption><span class="ptitle">{T6_TITLE}</span>
@@ -840,10 +846,10 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
           <li>Boardings are not trips: a trip with a change counts twice. The MRT and LRT Jakarta ran only part of 2019, LRT Jabodebek not at all, and the airport train's 2019 count is a rounded figure its operator gave.</li>
           <li>Jakarta's public-transport share counts trips inside Jakarta by twelve modes, online ojek, bajaj and ride-hailing cars among them; the 2029 target is for the whole region's urban public transport. The 2019 value is read from the agency's chart, whose other years match its report.</li>
           <li>The share of the whole region's trips uses JICA's 2018 count of trips a day, as an analyst quotes it, and BPTJ's "more than 75 million"; neither is a traced, dated count for 2025.</li>
-          <li>The walk to a stop follows OpenStreetMap's paths from 100 m population squares. The only bus timetable is TransJakarta's: buses run by the cities and regencies of Bodetabek, and angkot outside Jakarta, are not in it, so they count neither as frequent stops nor as routes. The minibus timetable gives every route the same frequency, not a real timetable, so minibus stops are never counted as frequent. The train timetables were entered by hand.</li>
-          <li>The time and cost models let a commuter reach a stop only on foot, up to {WALK_KM} km. A trip that starts with an ojek, motorbike or angkot ride to the station counts as "no route".</li>
+          <li>The walk to a stop follows OpenStreetMap's paths from 100 m population squares. The only bus timetable is TransJakarta's: buses run by the cities and regencies of Bodetabek, and angkot outside Jakarta, are not in it, so they do not count as frequent stops; the time and cost models add only the four bus services there that OpenStreetMap maps. The minibus timetable gives every route the same frequency, not a real timetable, so minibus stops are never counted as frequent. The train timetables were entered by hand.</li>
+          <li>The time and cost models let a commuter reach a stop on foot, up to {WALK_KM} km, or by an ojek ride of up to {OJ_KM} km where the time it saves is worth its fare at the minimum wage. A motorbike parked at the station and an angkot ride are not in them, and the ojek ride is priced at the transport ministry's lowest fare, before app fees.</li>
           <li>Car times take no account of the odd-even number-plate rule (ganjil-genap).</li>
-          <li>The motorbike's and car's costs are fuel, parking and tolls only, not buying or servicing the vehicle; the bus or train's are fares only.</li>
+          <li>The motorbike's and car's costs are fuel, parking and tolls only, not buying or servicing the vehicle; the bus or train's are fares and any ojek ride to the stop.</li>
           <li>Road speeds are TomTom's published averages by hour. The jam delays come from the time model whose door-to-door times failed their check, and an hour is valued at the minimum wage; at the incomes commuters report, the total is lower.</li>
           <li>The satellite sees NO2 once a day around 1:30 in the afternoon, and clouds hide many days; fine dust comes from only two monitors, which stopped in 2025.</li>
           <li>BPS's survey covers only commuters who cross a city or regency boundary, and records the longest leg of each trip.</li>

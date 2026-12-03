@@ -78,7 +78,7 @@ export function sentence(id, A, X = {}) {
     }
     case "T-6": {
       const b = X.timecost?.t6?.bps_2023_table35_pct ?? {};
-      return `The cost model's daily costs did not match BPS's survey: Rp 25,000 or more came within the 5 points (${pct(v.share_ge_25000_pct, 1)} against ${pct(b.share_ge_25000_pct, 1)}), but it has too few cheap commutes: under Rp 10,000 a day, ${pct(v.share_lt_10000_pct, 2)} against BPS's ${pct(b.share_lt_10000_pct, 1)}. Its comparison of costs is shown with that failure beside it.`;
+      return `The cost model's daily costs did not match BPS's survey: ${Math.abs(v.share_ge_25000_pct - b.share_ge_25000_pct) <= 5 ? "Rp 25,000 or more came within the 5 points" : `it has too ${v.share_ge_25000_pct > b.share_ge_25000_pct ? "many" : "few"} dear commutes, at Rp 25,000 or more a day`} (${pct(v.share_ge_25000_pct, 1)} against ${pct(b.share_ge_25000_pct, 1)}), ${Math.abs(v.share_ge_25000_pct - b.share_ge_25000_pct) <= 5 ? "but" : "and"} too few cheap ones: under Rp 10,000 a day, ${pct(v.share_lt_10000_pct, 2)} against BPS's ${pct(b.share_lt_10000_pct, 1)}. Its comparison of costs is shown with that failure beside it.`;
     }
     case "T-7": {
       const t7 = X.jams?.t7 ?? {};
