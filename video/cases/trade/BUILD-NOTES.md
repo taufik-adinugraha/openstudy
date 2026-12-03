@@ -861,3 +861,15 @@ touched: `script.py`, `timings.json`, the narration files. Source copies from be
 - Real output on this build (no edit after 22:49): stacked sets 0 within 1.5 ms and 0 within 40 ms (633 zero-length tweens, 879 sets) · `vk audit` `70 moments
   checked, 0 issues` · `vk scan` `frames 26855 flags 0` (one "odd", 230.37, the light cut into today.6) · `vk sound` `120 cues + 70 voice lines, 14:55,
   -16.1 LUFS` · `vk sync` `in sync`, ore.6's end +62 ms.
+
+### history.6's new words (3 December)
+
+- The owner approved the new line word for word (TRIAGE A): "... counted a cost. One found wood export earnings 14 percent lower than without
+  the ban. The other found a net loss: ...". Recorded alone (`vk voice --only history.6`, 282 characters); the old take is in
+  `voice/aside-2026-12-03-history6/`. Transcribed back word for word; its last 50 ms are silent (-91 dB), so not cut off. today.5's and ore.6's
+  hand-set times were put back after the recording. `APPROVED-2026-12-01.md` and script.py's claims carry the new words.
+- The picture: the "one study" plate comes with "One"; the plywood still loads in 2 s (a slower load left single boards drifting on the apron);
+  the beam, its loads and its two names come with "the other"; the thud cue moved to "other".
+- Real output (07:00 to 07:20): `vk sound` `120 cues + 70 voice lines, 15:02, -16.1 LUFS` · `vk sync` `in sync` · build 902.0 s, 70 lines, 355
+  figures · rules 0 errors, 1 warning (maps) · stacked sets 0 within 1.5 ms and 0 within 40 ms · `vk audit` `70 moments checked, 0 issues` ·
+  `vk scan` `frames 27061 flags 0` (before the plywood fix), then `134 161` `frames 811 flags 0` after it. Stills of history.6 seen, every 0.75 s.

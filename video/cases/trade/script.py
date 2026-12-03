@@ -199,7 +199,9 @@ s.claim(f("oil_fall_pct") >= 40, "oil no longer 'fell sharply' (history.4)")
 s.claim("plywood" in f("logs_purpose"), "the log ban's purpose changed (history.5)")
 s.claim(f("plywood_fold") == "eightfold", "plywood capacity no longer 'rose eightfold' (history.6)")
 s.claim(f("loss_said").startswith("a net loss") and "did not make up for what the government and the log producers lost" in f("loss_said"),
-        "the two studies' net loss changed (history.6)")
+        "the second study's net loss changed (history.6)")
+s.claim(f("loss_studies") == 2 and f("log_earn_pct") > 0 and f("log_net_loss") == "a net loss",
+        "one study's lower earnings, the other's net loss: changed (history.6)")
 s.claim(f("wto_quote").endswith("instead seems to be pushing rattan prices down"), "the WTO Secretariat's words changed (history.7)")
 s.claim(f("page_mix") == "From rubber, to oil, to factories, to a mix", "the page's history title changed (history.8)")
 # sold and bought
@@ -332,7 +334,8 @@ s.chapter("history", "The turns in world trade", screen=(
     hi(5, f"Processing at home is not new either. In the early {text('logs_decade')}, Indonesia banned the export of logs, to build a plywood "
           "industry."),
     hi(6, f"Plywood capacity rose {text('plywood_fold')}. But {word('loss_studies')} studies, cited in a {y('loss_article_year')} journal article, counted a "
-          "net loss: the industry's income did not make up for what the government and log producers lost.", pays="tries"),
+          f"cost. One found wood export earnings {P('log_earn_pct')} lower than without the ban. The other found a net loss: the industry's "
+          "income did not make up for what the government and log producers lost.", pays="tries"),
     HI7,
     pick(HI8, HI8S),
 ))

@@ -1956,22 +1956,24 @@
     tl.to(QS.mill, { on: 1, presses: 1, duration: 1.2, ease: "power2.out" }, tPly);
     lab3("<small>processing at home, an earlier try</small><b>logs into plywood</b>", MILL[0], QT + 2.5, MILL[2], tPly + 0.6, h6 + 2.2, "up plate", { w: 500, dy: 36 });
     // history.6: one press becomes eight; plywood sheets stack and load. Then the two studies, on a plain beam
-    const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2);
+    const t8x = wx("history.6", "eightfold.", -0.4), tTwo = wx("history.6", "two", -0.1), tOne = wx("history.6", "One", -0.1), tOth = wx("history.6", "other", -0.2), tNet = wx("history.6", "net", -0.2), tInc = wx("history.6", "income", -0.2);
     camU(h6 - 0.5, 1.3, { tx: PRESSX + 0.93, ty: 0.9, tz: -8.7, dist: 6.0, az: -12, el: 30, shiftX: 0, shiftY: 0.02 }, "power2.inOut");      // (the presses, clear of the ramp)
     tl.to(QS.mill, { presses: 8, duration: 1.4, ease: "none" }, t8x);
     tl.to(QS.mill, { sheets: 1, duration: 2.4, ease: "none" }, t8x + 0.4); tl.to(QS.mill, { load: 1, duration: 2.0, ease: "none" }, t8x + 1.6);
-    lab3("<small>plywood capacity</small><b>" + F("plywood_times") + " times</b>", PRESSX + 0.93, QT + 1.25, -9.0, t8x + 0.6, tTwo + 0.2, "up plate", { w: 200, dy: -14 });
-    // (the two studies: a plain beam, a covered load on each tray, the same size: no amount is drawn. Both the recorded line and the
-    //  owner's proposed one say "two studies", "net" and "income": nothing hangs on any other word)
+    lab3("<small>plywood capacity</small><b>" + F("plywood_times") + " times</b>", PRESSX + 0.93, QT + 1.25, -9.0, t8x + 0.6, tTwo + 1.6, "up plate", { w: 200, dy: -14 });
+    // (the two studies: a plain beam, a covered load on each tray, the same size: no amount is drawn. The first study's finding
+    //  (earnings) comes over the loading plywood; the beam is the second study's, and comes with "the other")
     const TMX = (TRAY[0][0] + TRAY[1][0]) / 2;
-    camU(tTwo - 0.6, 1.4, { tx: TMX, ty: 0.95, tz: -2.2, dist: 7.6, az: 8, el: 16, shiftX: 0.17, shiftY: 0 }, "power2.inOut");
-    camU(tTwo + 0.8, h8 - tTwo - 1.4, { dist: 6.9, az: -7, el: 15 }, "sine.inOut");
-    tl.to(QS.trays, { on: 1, load: 1, duration: 0.6, ease: "back.out(1.3)" }, tTwo - 0.3);
-    const m6s = scene(tTwo, h8, "cut"), cited = "as cited in Kurniadi and others, " + F("loss_article_year");
-    tag(m6s, "one study", "wood export earnings " + F("log_earn_pct") + "% lower than without a ban<em>" + cited + "</em>", LX, 170, tTwo + 0.3, h8 - 0.3, { cls: "plate t28", w: 640 });
-    tag(m6s, "the other", F("log_net_loss") + " for Indonesia<em>" + cited + "</em>", LX, 350, tNet - 0.1, h8 - 0.3, { cls: "plate t28", w: 640 });
-    lab3("the industry<br>earned", TRAY[0][0], QT + 0.46, TRAY[0][2] + 0.6, tTwo + 0.5, h8 - 0.3, "nm plate nw t28", { w: 220, dy: 6 });
-    lab3("government and log<br>producers lost", TRAY[1][0] + 0.1, QT + 0.34, TRAY[1][2] + 0.6, tTwo + 0.5, h8 - 0.3, "nm plate nw t28", { w: 310, dy: 6 });
+    camU(tTwo + 1.7, tOne - tTwo - 1.8, { tx: PRESSX + 0.4, ty: 0.9, tz: -5.2, dist: 10.5, az: -22, el: 22, shiftX: 0.17, shiftY: 0 }, "power2.inOut");
+    camU(tOne - 0.05, tOth - tOne - 0.7, { dist: 9.7, az: -16 }, "sine.inOut");
+    camU(tOth - 0.7, 1.4, { tx: TMX, ty: 0.95, tz: -2.2, dist: 7.6, az: 8, el: 16, shiftX: 0.17, shiftY: 0 }, "power2.inOut");
+    camU(tOth + 0.75, h8 - tOth - 1.35, { dist: 6.9, az: -7, el: 15 }, "sine.inOut");
+    tl.to(QS.trays, { on: 1, load: 1, duration: 0.6, ease: "back.out(1.3)" }, tOth - 0.4);
+    const m6s = scene(tOne, h8, "cut"), cited = "as cited in Kurniadi and others, " + F("loss_article_year");
+    tag(m6s, "one study", "wood export earnings " + F("log_earn_pct") + "% lower than without a ban<em>" + cited + "</em>", LX, 170, tOne + 0.2, h8 - 0.3, { cls: "plate t28", w: 640 });
+    tag(m6s, "the other", F("log_net_loss") + " for Indonesia<em>" + cited + "</em>", LX, 350, tNet - 0.3, h8 - 0.3, { cls: "plate t28", w: 640 });
+    lab3("the industry<br>earned", TRAY[0][0], QT + 0.46, TRAY[0][2] + 0.6, tOth + 0.9, h8 - 0.3, "nm plate nw t28", { w: 220, dy: 6 });
+    lab3("government and log<br>producers lost", TRAY[1][0] + 0.1, QT + 0.34, TRAY[1][2] + 0.6, tOth + 0.9, h8 - 0.3, "nm plate nw t28", { w: 310, dy: 6 });
     tl.to(QS.trays, { tip: 1, duration: 1.6, ease: "sine.inOut" }, tInc + 0.2);
     tag(m6s, "", "amounts not given in the article · not to scale", LX, 520, tNet + 0.2, h8 - 0.3, { cls: "t28", w: 640 });
     tl.to(QS.trays, { on: 0, load: 0, duration: 0.4 }, h8 - 0.2);

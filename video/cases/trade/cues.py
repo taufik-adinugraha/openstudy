@@ -56,7 +56,7 @@ def cues(cue, series):
     cue("thud", w("history.5", "banned", plus=0.4), 0, 0.14)                      # the barrier drops across the ramp
     cue("rise", w("history.5", "plywood", plus=-0.4), 0, 0.07, ln=1.2, fout=0.5)  # the mill rises
     series("tick", w("history.6", "eightfold.", plus=-0.4), 7, 0.2, gain=0.08)         # its presses, one by one
-    cue("thud", w("history.6", "two", plus=-0.2), 0, 0.06)                        # the two covered loads set on the beam
+    cue("thud", w("history.6", "other", plus=-0.3), 0, 0.06)                       # the two covered loads set on the beam
     cue("whoosh", w("history.6", "income", plus=0.2), 0, 0.035, ln=1.4, fout=0.6)   # the beam tips
     # ── 3 sold and bought, and with whom ──
     cue("fill", w("today.2", "fuels,", plus=-0.2), 0, 0.06, ln=2.8, fout=0.6)      # the leaving deck's three blocks light
