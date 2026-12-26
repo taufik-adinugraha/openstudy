@@ -1,15 +1,15 @@
 ---
 /* The smoke is back. How many people does it make sick? The technical article of the haze case, set out as a paper: the
- * data and their licences; the method and the rules, as the frozen plan fixed them; every check against its pass mark, with
- * its result where it has run and the reason it waits where it has not; the plan, its amendments and every departure from it,
- * as neutral disclosures; the outside sources, each with the passage it rests on; and where the code, the data and the plan
- * can be found. Sections: 1 the questions and the design; 2 the data; 3 the method; 4 the results, check by check; 5 the plan
- * and its amendments; 6 what waits for December; 7 limits; 8 code, data and plan; then the sources.
+ * questions and the design; the data and their licences; the method and the rules, as the frozen plan fixed them; every check
+ * against its pass mark, with its result; the results on Sumatra and Kalimantan, added after the national results were known;
+ * the plan, its amendments and every departure from it, as neutral disclosures; the three items without their inputs; limits;
+ * where the code, the data and the plan can be found; then the sources, each with the passage it rests on.
  *
  * Every figure comes from a record: summary.json (the gates, checks and measures, written by the pipeline from data/checks),
- * singapore.json, releases.json, register.json, meta.json and facts.json (outside facts, each checked against the saved copy
- * of its source by pipeline/hh_context.py). The plan's commit dates are read from git at build time, as "Built" is. A check's
- * code is never shown, only its plain name and the spec's rule. Nothing measured is typed.
+ * islands.json (Sumatra and Kalimantan), singapore.json, releases.json, register.json, meta.json and facts.json (outside
+ * facts, each checked against the saved copy of its source by pipeline/hh_context.py). The plan's commit dates are read from
+ * git at build time, as "Built" is. Nothing measured is typed. The weekly surveillance tables are never republished: only
+ * ratios and percentages derived from them appear.
  */
 import "../styles/tokens.css";
 import "../styles/case.css";
@@ -17,7 +17,6 @@ import "../styles/haze.css";
 import "../styles/magazine.css";
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import SUM from "../data/summary.json";
 import SG from "../data/singapore.json";
 import REL from "../data/releases.json";
 import REG from "../data/register.json";
@@ -27,8 +26,8 @@ import TR from "../data/tracer.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
-import { int, f, pc, join, word, Word, cap } from "../lib/fmt.js";
-import { cite } from "../lib/cite.js";
+import { int, f, pc, join, word, Word, cap, place } from "../lib/fmt.js";
+import { SUM, ISL, R, A, B, Q1, est, estSpan, spanPc, lohi, EN, PROV, SEVEN, deathCell, JAVA, GROUPS, NOT_COLLECTED, PKY } from "../lib/results.js";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 const OPS = read("src/data/operational.json", null) ?? read("../../fire-haze/web/src/data/operational.json", { report: {} });
@@ -42,120 +41,142 @@ const gitOut = (args) => { try { return execSync(`git ${args}`, { cwd: process.c
 const commitAdding = (path, text) => { const d = gitOut(`log --format=%cs -S${JSON.stringify(text)} -- ${path}`).split("\n").filter(Boolean).pop(); return /^\d{4}-\d{2}-\d{2}$/.test(d ?? "") ? d : null; };
 const SPEC_PATH = "cases/haze-health/spec/spec-2026-10.md";
 const SPEC_SET = firstCommitISO("../spec/spec-2026-10.md");
-const AM1_AT = commitAdding("../spec/spec-2026-10.md", "### Amendment 1,");
-const AM2_AT = commitAdding("../spec/spec-2026-10.md", "### Amendment 2,");
+const amended = (n) => commitAdding("../spec/spec-2026-10.md", `### Amendment ${n},`);
 const AM2_5_AT = commitAdding("../spec/spec-2026-10.md", "a week with a missing row");
-// internal-ok: two code paths read for their first commit dates; the page shows the dates, never the file names
+// internal-ok: a code path read for its first commit date; the page shows the date, never the file name
 const PIPE_AT = firstCommitISO("../pipeline/hh_common.py");
-// internal-ok: as above
-const PASS1_CODE_AT = firstCommitISO("../pipeline/hh_score_laptop.py");
-const RESULTS_AT = firstCommitISO("src/data/summary.json");
 
 // ── records ────────────────────────────────────────────────────────────────────────────────────────────────────
-const R = SUM.records, TH = SUM.thresholds, MK = SUM.marks, P1 = SUM.pass1;
-const scored = (id) => R[id] && R[id].status !== "waiting";
-const G1 = R["G-1"], G7 = R["G-7"], Q42 = R["Q4-2"], M5 = R["M-5"], PT4 = R["PT-4"];
-const Q = Q42?.detail ?? null;
+const TH = SUM.thresholds, MK = SUM.marks;
+const G1 = R["G-1"], G5 = R["G-5"], G6 = R["G-6"], G7 = R["G-7"], Q42 = R["Q4-2"], M5 = R["M-5"], Q31 = R["Q3-1"], C32 = R["Q3-2"].controls;
+const Q = Q42.detail;
 const SEASONS = Object.keys(SG.seasons).map(Number).sort();
-const Y26 = Math.max(...SEASONS), Y15 = Math.min(...SEASONS);
-const m5 = M5?.singapore_measured ?? {};
-const FACT = Object.fromEntries((FX.facts ?? []).map((x) => [x.id, x]));
-const fx = (id) => FACT[id] ?? null;
+const [Y15, Y19, Y23, Y26] = SEASONS;
+const m5 = M5.singapore_measured;
+const NAME = { "MERRA-2": "MERRA-2", "CAMS-F": "CAMS forecasts", "CAMS-R": "CAMS reanalysis", "GEOS-CF": "GEOS-CF", "GEOS-CF v1": "GEOS-CF, version 1", "GEOS-CF v2": "GEOS-CF, version 2", TROPOMI: "TROPOMI" };
 const BUILT = builtISO();
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${said(META.data_from)} to ${said(META.data_to)}`;
 const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
 const CITE_URL = `https://openstudy.id${CASE_BASE}/article/`;
-const DEC = "waits for the December data pull";
 const RELS = [...REL.releases].sort((a, b) => a.released.localeCompare(b.released));
 const HEAD = RELS.filter((r) => r.window_start && r.regencies_n && r.cumulative_ispa).reduce((a, b) => (a && a.cumulative_ispa >= b.cumulative_ispa ? a : b), null);
+const mln = (v) => (Math.abs(v) < 0.05 ? "0" : v >= 100 ? int(v) : f(v, 1));
+const ci = (xs, d = 2) => `${f(xs[0], d)} to ${f(xs[1], d)}`;
+const spc = (v, d = 1) => `${v > 0 ? "+" : ""}${f(v, d)}%`;
+const none = (k) => (k ? word(k) : "none");
+const N_ALL = SUM.order.length, N_WAIT = NOT_COLLECTED.length;
 
-// ── the checks: name, the spec's pass mark in words, the result in words ──────────────────────────────────────
-const sgLine = (y) => `${y}: ${int(G1?.nea?.[y]?.valid_days)} of ${SG.seasons[y].dates.length} days`;
-const q42Result = () => {
-  if (!Q) return "";
-  if (Q42.status === "undecidable") return `Undecidable: ${int(Q.haze_weeks_under_c)} haze weeks under the decisive indicator, fewer than ${int(MK.Q42_min_haze_weeks)}.`;
-  const ci = (k) => `${f(Q.ci[k][0], 3)} to ${f(Q.ci[k][1], 3)}`;
-  return `${cap(Q42.status)}. Decisive indicator c (${MK.Q42_last_free_year}'s ${word(Q.haze_weeks_under_c)} haze weeks): upper respiratory infections ${f(Q.c.urti, 3)} (${ci("urti")}), diarrhoea ${f(Q.c.diarrhoea, 3)} (${ci("diarrhoea")}), chickenpox ${f(Q.c.chickenpox, 3)} (${ci("chickenpox")}); the difference of the first two ${f(Q.ci_urti_minus_diarrhoea[0], 3)} to ${f(Q.ci_urti_minus_diarrhoea[1], 3)}. In percent of visits: ${f(Q.percent_urti, 1)}% (${f(Q.percent_urti_ci[0], 1)}% to ${f(Q.percent_urti_ci[1], 1)}%).`;
-};
+// ── the checks: name, the plan's pass mark in words, the result in words ──────────────────────────────────────
+const both = (fn) => [A, B].map((m) => `${NAME[m]} ${fn(m)}`).join(", ");
+const q1Res = (id, y) => `Indonesia: ${R[id].status === "the products disagree" ? "the models disagree" : R[id].status}; ${both((m) => f(R[id].detail.R[m], 2))}. Sumatra and Kalimantan: ${Q1[y].status}; ${both((m) => f(Q1[y].R[m], 2))}. GEOS-CF is out, its ${Y26} being another version.`;
+const g2 = R["G-2"].products, g3 = R["G-3"].products, q61 = R["Q6-1"].products, q62 = R["Q6-2"].products, q64 = R["Q6-4"].sites, q74 = R["Q7-4"].detail;
 const CHECKS = [
-  { id: "G-1", q: "Gate", name: "Ground monitors complete enough to use", mark: `NEA: at least ${pc(MK.G1_nea_share)} of a season's window days valid (a day needs ${SG.rules.day_min_hours} valid hours; an hour needs ${SG.rules.hour_min_regions} of 5 regions). AERONET: at least ${int(MK.G1_aeronet_min)} daily values per site and season.`,
-    res: G1 ? `NEA: every season complete (${SEASONS.map(sgLine).join("; ")}). AERONET: scored on the four sites' files as refreshed on ${said(G1.computed_utc.slice(0, 10))}; its counts stay in the record until the site investigators have been written to, as AERONET's data policy asks.` : "" },
-  { id: "G-2", q: "Gate", name: "Each model follows Singapore's monitors at all", mark: "Spearman's ρ at least 0.4 between a model's daily PM2.5 at Singapore and the monitors', per season; quiet seasons judged on the pooled ρ." },
-  { id: "G-3", q: "Gate", name: "Version seams inside a model's record", mark: `CAMS forecasts: ${Y26}'s ratio of box totals to MERRA-2's inside the range of the earlier seasons' ratios, or within 25% of their geometric mean. GEOS-CF: version 2 over version 1 within 1 ± 0.15 and ρ at least 0.9 over the overlap.` },
-  { id: "G-4", q: "Gate", name: "The population map against the census", mark: "WorldPop's regency totals within 10% of BPS's in at least 90% of regencies; otherwise rescaled within each regency, and said so." },
-  { id: "G-5", q: "Gate", name: "The weekly report tables read correctly", mark: "For each weekly surveillance report used, the province values add up to its printed national total within 1%; a failing report is read again once, then dropped. The script prints pass or fail only." },
-  { id: "G-6", q: "Gate", name: "A baseline year exists for each province", mark: "The reports bracketing the province's smoke window exist in both 2025 and 2026 (an edge may move outward by at most two weeks); week counts can be formed for 80% of the window's weeks; and the central model shows no smoke-driven day above the standard for that province in the same weeks of 2025." },
-  { id: "G-7", q: "Gate", name: "The school-order register is usable", mark: `At least ${pc(MK.G7.regency_share)} of the regencies with any order have start and end dates for at least ${pc(MK.G7.order_share)} of their orders, and at least ${int(MK.G7.min_regencies)} regencies qualify.`,
-    res: G7 ? `${cap(G7.status)}: ${int(G7.regencies_with_any_order)} regencies with any order; ${int(G7.n_qualifying)} qualify, ${pc(G7.share_qualifying, 1)}. Open-ended orders ("until the smoke clears"), per-school decisions, madrasah orders and conflicting dates count against a regency.` : "" },
-  { id: "Q1-1", q: "1", name: `${Y26} against ${Y15}`, mark: "R = smoke-driven person-days above the standard in 2026 ÷ the same in the earlier season, with the 2026 population in both; worse if R > 1.10 in every eligible model, milder if R < 0.90 in every one; otherwise the models disagree; undecidable with fewer than two eligible models." },
-  { id: "Q1-2", q: "1", name: `${Y26} against ${SEASONS[1]}`, mark: "As above." },
-  { id: "Q1-3", q: "1", name: `${Y26} against ${SEASONS[2]}`, mark: "As above." },
-  { id: "Q2-1", q: "2", name: "The regencies with the most smoke, named only if the lists are stable", mark: "Two top-ten lists per model (person-days, and days per person); stable if every pair of models shares at least 7 of 10 in both." },
-  { id: "Q2-2", q: "2", name: "Are small children over-represented among the exposed?", mark: "Under-fives' share of smoke-driven person-days minus their share of the population: at least +1 point in every model, or at most −1, or the models disagree, or about in proportion." },
-  { id: "Q3-1", q: "3", name: "Extra ISPA in smoke weeks", mark: "For each of the seven provinces: 2026 ISPA in its smoke weeks ÷ (the same weeks of 2025 × the pre-season reporting ratio), against the 95th percentile of the same ratio in at least ten no-smoke provinces; extra if above in at least 4 provinces." },
-  { id: "Q3-2", q: "3", name: "Control illnesses", mark: "The same test on acute diarrhoea and animal bites; a control that rose in at least 4 provinces turns the finding into 'recorded ISPA rose; we cannot separate the smoke from more reporting'." },
-  { id: "Q3-3", q: "3", name: "Is the extra what published studies predict?", mark: "Measured ÷ predicted (4.1% per 10 µg/m³ of smoke, the quiet-year floor subtracted) between 0.5 and 2; run only if the extra stands after the controls." },
-  { id: "Q4-1", q: "4", name: "How fast recorded ISPA follows the smoke", mark: "Spearman's ρ between weekly smoke and weekly excess ISPA at lags of 0 to 3 weeks; within a week if the largest positive ρ is at lag 0 or 1 with its interval above 0; undecidable with fewer than 8 smoke province-weeks." },
-  { id: "Q4-2", q: "4", name: "The Singapore clean test", mark: `A least-squares fit of the logarithm of weekly average daily polyclinic attendances on year effects, week-of-year effects, public holidays Monday to Saturday, influenza positivity where it can be read for 90% of weeks, and two haze indicators (${Y15}'s, reported only; c for the decisive years). Haze weeks raised respiratory visits if c for upper respiratory infections is above 0 with its interval above 0, exceeds diarrhoea's with that interval above 0, and chickenpox's interval includes 0. Intervals from ${int(MK.n_boot)} block resamplings (${MK.block_weeks_sg}-week blocks within years). Undecidable with fewer than ${int(MK.Q42_min_haze_weeks)} haze weeks under c.`,
-    res: q42Result() },
-  { id: "Q5-1", q: "5", name: "Children's extra ISPA against everyone's", mark: "Runs only if the ministry sends counts by age; the ratio of the two excesses per 1,000 people, children hit harder if its interval is above 1." },
-  { id: "Q5-2", q: "5", name: "Yearly under-five pneumonia in smoke years", mark: "The seven provinces' pooled ratio to the nearest earlier quiet year above the 90th percentile of the other provinces' ratios in at least 2 of the 3 smoke years." },
-  { id: "Q6-1", q: "6", name: "Models follow day-to-day smoke at the clean site", mark: "Spearman's ρ per model and season at Singapore: follows if at least 0.6, does not if below 0.4." },
-  { id: "Q6-2", q: "6", name: "Models read the bad days right, near and far", mark: "Median of model ÷ ground on smoke days, with its interval: within about a quarter if inside 0.8 to 1.25; reads low or high otherwise; at Singapore every season, and at Palangka Raya in 2019 against a sensor network." },
-  { id: "Q6-3", q: "6", name: "Carbon monoxide from space tracks the smoke people breathe", mark: "ρ between TROPOMI's CO anomaly within 50 km and ground PM2.5: tracks if at least 0.5, does not if below 0.3." },
-  { id: "Q6-4", q: "6", name: "Satellites go blind on the worst days", mark: "VIIRS Deep Blue missing at least 1.5 times as often on smoke days as on other days, with the interval of the difference above 0." },
-  { id: "Q6-5", q: "6", name: "A correction made far from the fires holds near them", mark: "A factor fitted at Singapore brings the model within 0.7 to 1.3 of the ground at Palangka Raya in 2019." },
-  { id: "Q7-1", q: "7", name: "Our short-term pipeline reproduces a published 2015 estimate", mark: "Inside 6,153 to 17,270 deaths on the published domain and baseline; on failure the short-term range is widened by the miss." },
-  { id: "Q7-2", q: "7", name: "Our long-term pipeline reproduces another", mark: "Inside 34,672 to 53,948 deaths on the published domain, approximated and checked by its stated populations." },
-  { id: "Q7-3", q: "7", name: `Our August ${Y26} against a published August ${Y26}`, mark: "Within a factor of 2 of 1,700 deaths, all of Indonesia, natural deaths." },
-  { id: "Q7-4", q: "7", name: "The death baseline against the statistics office", mark: "Expected all-cause deaths from WHO's rates and the population map within 15% of BPS's crude death rate × population in at least 6 of the 8 fire provinces." },
-  { id: "Q7-5", q: "7", name: "How far the estimate leans beyond the studies", mark: "At most 25% of long-term deaths where the annual mean passes 50 µg/m³, and of short-term deaths on days whose 3-day mean passes 200 before capping." },
-  { id: "Q8-1", q: "8", name: "Did school orders cover the days our model put above the trigger?", mark: "Of our model's days above 150.4 µg/m³, at least two thirds covered by a closure or remote-learning order, and at most a fifth of order days at or below 55.4; undecidable if the register is not usable (G-7) or the model's level near the fires is not established.",
-    res: G7 && G7.status !== "usable" ? "Undecidable in advance: the register is not usable (G-7). Our model cannot say how well the orders matched the air." : "" },
+  { id: "G-1", name: "Ground monitors complete enough to use", mark: `Singapore: at least ${pc(MK.G1_nea_share)} of a season's days valid (a day needs ${SG.rules.day_min_hours} valid hours; an hour needs ${SG.rules.hour_min_regions} of 5 regions). AERONET: at least ${int(MK.G1_aeronet_min)} daily values per site and season.`,
+    word: "Complete", res: `Singapore: ${join(SEASONS.map((y) => `${int(G1.nea[y].valid_days)} of ${SG.seasons[y].dates.length} days in ${y}`))}. AERONET's counts are held until the scientists who run the sites have been written to, as its data policy asks.` },
+  { id: "G-2", name: "Each model follows Singapore's monitors at all", mark: "Spearman's ρ at least 0.4 between a model's daily PM2.5 at Singapore and the monitors', per season; a season with few smoky days is judged on the pooled ρ.",
+    word: "All fit", res: Object.entries(g2).map(([m, v]) => `${NAME[m]}: ${Object.entries(v.seasons).map(([y, s]) => `${y} ${f(s.rho, 2)}`).join(", ")}`).join(". ") + "." },
+  { id: "G-3", name: "Version seams inside a model's record", mark: `CAMS forecasts: ${Y26}'s ratio of totals to MERRA-2's inside the range of the earlier seasons' ratios, or within 25% of their geometric mean. GEOS-CF: version 2 over version 1 within 0.85 to 1.15 and ρ at least 0.9 over the months both cover.`,
+    word: "One of two", res: `CAMS forecasts are comparable: ${Y26}'s ratio is ${f(g3["CAMS-F"].ratios[Y26], 2)}, inside ${f(Math.min(...[Y15, Y19, Y23].map((y) => g3["CAMS-F"].ratios[y])), 2)} to ${f(Math.max(...[Y15, Y19, Y23].map((y) => g3["CAMS-F"].ratios[y])), 2)}. GEOS-CF is not: version 2 over version 1 is ${f(g3["GEOS-CF"].ratio_of_sums, 2)} (ρ ${f(g3["GEOS-CF"].rho, 2)}), so its ${Y26} has no excess.` },
+  { id: "G-4", name: "The population map against the census office", mark: "WorldPop's regency totals within 10% of BPS's in at least 90% of regencies; otherwise rescaled within each regency, and said so.",
+    word: "Rescaled", res: `${pc(R["G-4"].share_within_10pct, 1)} of ${int(R["G-4"].regencies)} regencies are within 10%, so the map was rescaled to BPS's totals.` },
+  { id: "G-5", name: "The weekly report tables read correctly", mark: "In each weekly surveillance report used, the province values add up to its printed national total within 1%; a failing report is read again once, then dropped. The script prints pass or fail only.",
+    word: `${int(G5.read.ispa)} of ${int(G5.reports)}`, res: `ISPA read correctly in ${int(G5.ispa_by_year["2025"][0])} of ${int(G5.ispa_by_year["2025"][1])} reports of 2025 and ${int(G5.ispa_by_year[Y26][0])} of ${int(G5.ispa_by_year[Y26][1])} of ${Y26}; acute diarrhoea in ${int(G5.read.diare_akut)} of ${int(G5.reports)} and animal bites in ${int(G5.read.ghpr)}. The rest were dropped.` },
+  { id: "G-6", name: "A baseline year exists for each province", mark: "The reports bracketing the province's smoke window exist in both 2025 and 2026; week counts can be formed for 80% of the window's weeks; and the central model shows no smoke-driven day above the standard there in the same weeks of 2025.",
+    word: "In part", res: `All ${word(SEVEN.length)} provinces have both ends of their windows and no smoke in 2025, so the whole-window test runs. None has enough single weeks: in 2025, ${spanPc(...lohi(Math.min(...SEVEN.map((p) => G6.provinces[p].weekly_share["2025"])), Math.max(...SEVEN.map((p) => G6.provinces[p].weekly_share["2025"]))))} of the window's weeks.` },
+  { id: "G-7", name: "The school-order register is usable", mark: `At least ${pc(MK.G7.regency_share)} of the regencies with any order have start and end dates for at least ${pc(MK.G7.order_share)} of their orders, and at least ${int(MK.G7.min_regencies)} regencies qualify.`,
+    word: "Not usable", res: `Of ${int(G7.regencies_with_any_order)} regencies with any order, ${int(G7.n_qualifying)} qualify (${pc(G7.share_qualifying, 1)}). Orders without an end, per-school decisions, madrasah orders and conflicting dates count against a regency.` },
+  { id: "Q1-1", name: `${Y26} against ${Y15}`, mark: `Smoke-driven person-days above the standard in ${Y26} over the same in the earlier season, with ${Y26}'s population in both. Worse if above 1.10 in every eligible model, milder if below 0.90 in every one; otherwise the models disagree.`, word: "Models disagree", res: q1Res("Q1-1", Y15) },
+  { id: "Q1-2", name: `${Y26} against ${Y19}`, mark: "As above.", word: "Worse", res: q1Res("Q1-2", Y19) },
+  { id: "Q1-3", name: `${Y26} against ${Y23}`, mark: "As above.", word: "Worse", res: q1Res("Q1-3", Y23) },
+  { id: "Q2-1", name: "The regencies with the most smoke, named only if the lists are stable", mark: "Two lists of ten per model (person-days, and days per person); stable if every pair of models shares at least 7 of 10 in both.",
+    word: "Unstable", res: `Of ten names, the two models share ${join(Object.values(R["Q2-1"].shared)[0].map(none))} for Indonesia and ${join(Object.values(ISL["Q2-1"].shared)[0].map(none))} for Sumatra and Kalimantan (by person-days, and by days per person). The lists are in part 5.` },
+  { id: "Q2-2", name: "Are small children over-represented among the exposed?", mark: "Under-fives' share of smoke-driven person-days minus their share of the population: at least +1 point in every model, at most −1 in every model, in proportion, or the models disagree.",
+    word: "In proportion", res: `Gap in points, Indonesia: ${both((m) => f(R["Q2-2"].detail.gap_points[m], 2))}. Sumatra and Kalimantan: ${both((m) => f(ISL["Q2-2"].gap_points[m], 2))}.` },
+  { id: "Q3-1", name: "Extra ISPA in smoke weeks", mark: "For each of the seven provinces: 2026 ISPA in its smoke weeks over the same weeks of 2025 times the growth in reporting before the season, against the 95th percentile of the same ratio in at least ten provinces without smoke; extra if above in at least 4 provinces.",
+    word: "Not shown", res: `Above in ${none(Q31.above.length)} of ${word(SEVEN.length)}. Pooled, the ratio is ${f(Q31.pooled.ratio, 2)}. By province in the table below.` },
+  { id: "Q3-2", name: "Control illnesses", mark: "The same test on acute diarrhoea and animal bites. A control that rose in at least 4 provinces means the smoke cannot be told apart from more reporting.",
+    word: "One rose", res: `Acute diarrhoea was above in ${word(C32.diare_akut.above.length)} of the ${word(C32.diare_akut.n_left)} provinces left to test; animal bites in ${none(C32.ghpr.above.length)} of ${word(C32.ghpr.n_left)}.` },
+  { id: "Q3-3", name: "Is the extra what published studies predict?", mark: "Measured over predicted between 0.5 and 2; run only if an extra stands after the controls.", word: "Not run", res: "No extra to compare." },
+  { id: "Q4-1", name: "How fast recorded ISPA follows the smoke", mark: "Spearman's ρ between weekly smoke and weekly excess ISPA at lags of 0 to 3 weeks; undecidable with fewer than 8 smoke province-weeks.", word: "Undecidable", res: "No province has enough single weeks of 2025, so no province-week enters." },
+  { id: "Q4-2", name: "The Singapore clean test", mark: `A least-squares fit of the logarithm of weekly clinic visits on year, week of the year, public holidays and haze weeks. Haze raised respiratory visits if its coefficient c is above 0 with its interval above 0, exceeds diarrhoea's with that interval above 0, and chickenpox's interval includes 0. Undecidable with fewer than ${int(MK.Q42_min_haze_weeks)} haze weeks.`,
+    word: "Not shown", res: `${MK.Q42_last_free_year}'s ${word(Q.haze_weeks_under_c)} haze weeks: upper respiratory infections ${spc(Q.percent.urti[0])} (${ci(Q.percent.urti.slice(1), 1)}%), diarrhoea ${spc(Q.percent.diarrhoea[0])} (${ci(Q.percent.diarrhoea.slice(1), 1)}%), chickenpox ${spc(Q.percent.chickenpox[0])} (${ci(Q.percent.chickenpox.slice(1), 1)}%).` },
+  { id: "Q5-1", name: "Children's extra ISPA against everyone's", mark: "Runs only with the ministry's counts by age: the ratio of the two excesses per 1,000 people, children hit harder if its interval is above 1.", word: "Undecidable", res: "Counts by age, place and week are not public." },
+  { id: "Q5-2", name: "Yearly under-five pneumonia in smoke years", mark: "The seven provinces' pooled ratio to the nearest earlier quiet year above the 90th percentile of the other provinces' in at least 2 of the 3 smoke years.", word: "Not run", res: R["Q5-2"].why },
+  { id: "Q6-1", name: "Models follow day-to-day smoke at Singapore", mark: "Spearman's ρ per model and season: follows if at least 0.6, does not if below 0.4; undecidable with fewer than 10 days above 37.5 µg/m³.",
+    word: "Mostly", res: Object.entries(q61).map(([m, v]) => `${NAME[m]}: ${Object.entries(v).map(([y, s]) => `${y} ${s.status}${s.status === "undecidable" ? "" : ` (${f(s.rho, 2)})`}`).join(", ")}`).join(". ") + "." },
+  { id: "Q6-2", name: "Models read the bad days right, near and far", mark: "Median of model over ground on smoke days, with its interval: about right if the interval lies inside 0.8 to 1.25, low or high if it lies outside, unclear otherwise; at Singapore every season, and at Palangka Raya in 2019 against a sensor network.",
+    word: "Mixed", res: `Singapore, all seasons: ${Object.entries(q62).map(([m, v]) => `${NAME[m]} ${f(v.pooled.median, 2)} (${ci(v.pooled.ci)}), ${v.pooled.status}`).join("; ")}. Palangka Raya ${Y19}: MERRA-2 ${f(PKY, 2)} (${ci(q62[A].palangka_raya_2019.all.ci)}), reads low; GEOS-CF, version 1, undecidable, because its verdict changes when the sensors' highest days are left out; CAMS forecasts quoted from a published test, ${int(R["Q6-2"].published_cams.low_above_100)}% low on days above 100 µg/m³ and ${int(R["Q6-2"].published_cams.low_other)}% on others.` },
+  { id: "Q6-3", name: "Carbon monoxide from space tracks the smoke people breathe", mark: "ρ between TROPOMI's carbon monoxide anomaly within 50 km and ground PM2.5: tracks if at least 0.5, does not if below 0.3; undecidable with fewer than 10 overpass days above 37.5 µg/m³.",
+    word: "Tracks it", res: Object.entries(R["Q6-3"].sites).map(([s, v]) => `${s.replace("Palangkaraya", "Palangka Raya")}: ${v.status}${v.status === "undecidable" ? "" : ` (${f(v.rho, 2)}, ${int(v.n_days)} days)`}`).join("; ") + "." },
+  { id: "Q6-4", name: "Satellites go blind on the worst days", mark: "VIIRS haze readings missing at least 1.5 times as often on smoke days as on other days, with the interval of the difference above 0; undecidable with fewer than 15 smoke days with an overpass.",
+    word: "Not shown", res: `${Object.entries(q64).map(([s, v]) => `${s}: ${v.status}${v.times ? `, missing on ${pc(v.share_smoke_blind)} of smoke days and ${pc(v.share_other_blind)} of others` : ""}`).join("; ")}. Three sites near the fires rest on AERONET and are held.` },
+  { id: "Q6-5", name: "A correction made far from the fires holds near them", mark: "A factor fitted at Singapore brings the model within 0.7 to 1.3 of the ground at Palangka Raya in 2019; run only if the model's error at Singapore is clear.", word: "Not run", res: "No model's error at Singapore is clear, so there is no factor to carry." },
+  { id: "Q7-1", name: `Our short-term method reproduces a published ${Y15} estimate`, mark: "Inside 6,153 to 17,270 deaths on the published domain and baseline (Crippa et al. 2016).", word: "Reproduces", res: `${est(R["Q7-1"].detail.deaths)} deaths, after taking off ${est(R["Q7-1"].floor)} that a year with few fires gives.` },
+  { id: "Q7-2", name: "Our long-term method reproduces another", mark: "Inside 34,672 to 53,948 deaths on the published domain, approximated and checked by its stated populations (Kiely et al. 2020).", word: "Reproduces", res: `${est(R["Q7-2"].detail.deaths)} deaths, after taking off ${est(R["Q7-2"].floor)}.` },
+  { id: "Q7-3", name: `Our August ${Y26} against a published one`, mark: "Within a factor of 2 of 1,700 deaths, over the 15 provinces of that estimate (CREA 2026).", word: "Consistent", res: `${est(R["Q7-3"].detail.deaths)} deaths, ${f(R["Q7-3"].detail.deaths / R["Q7-3"].detail.crea, 1)} times the published figure.` },
+  { id: "Q7-4", name: "The death baseline against the statistics office", mark: "Expected deaths from WHO's rates and the population map within 15% of BPS's crude death rate times its population in at least 6 of the 8 fire provinces.", word: "Sane", res: `${Word(q74.within.length)} of ${word(q74.covered.length)}; ${join(Object.entries(q74.ratio).map(([p, v]) => `${EN[p]} ${f(v, 2)}`))}.` },
+  { id: "Q7-5", name: "How far the estimate leans beyond the studies", mark: "At most 25% of long-term deaths where the yearly mean passes 50 µg/m³, and of short-term deaths on days whose 3-day mean passes 200.", word: "Within", res: `Indonesia, CAMS forecasts: ${pc(R["Q7-5"].detail.share_B_where_over_50, 1)} and ${pc(R["Q7-5"].detail.share_A_days_over_200, 1)}. Sumatra and Kalimantan: ${both((m) => `${pc(ISL.deaths["Q7-5"][m].share_B_where_over_50, 1)} and ${pc(ISL.deaths["Q7-5"][m].share_A_days_over_200, 1)}`)}.` },
+  { id: "Q8-1", name: "Did school orders cover the days our model put above the trigger?", mark: "Of the model's days above 150.4 µg/m³, at least two thirds covered by a closure or remote-learning order, and at most a fifth of order days at or below 55.4; undecidable if the register is not usable.", word: "Undecidable", res: "The register is not usable. Our model cannot say how well the orders matched the air." },
 ];
+const blind = R["M-6"].shares, SITES = [["Palangkaraya", "Palangka Raya"], ["Jambi", "Jambi"], ["Pontianak", "Pontianak"], ["Singapore", "Singapore"]];
+const pt5 = Object.fromEntries(Object.entries(R["PT-5"].detail).map(([k, v]) => [k.startsWith("closed house, Palangka") ? "pky" : k.includes("Bangkok") ? "bkk" : k.includes("Chiang") ? "cnx" : k.startsWith("HEPA") ? "hepa" : k, v]));
 const MEASURES = [
-  { id: "M-1", name: "Person-days above the standard by regency, province and country, every season and model" },
-  { id: "M-2", name: "Under-five and over-65 smoke-driven person-days, each season's own population" },
-  { id: "M-3", name: "Smoke excess in µg/m³ × days by regency and season" },
-  { id: "M-4", name: "Reach: regencies with at least five smoke-driven days, and the farthest from a fire cluster" },
-  { id: "M-5", name: "Across borders: Singapore measured; Malaysia and Brunei from models", res: M5 ? `Singapore measured (valid days / above ${TH.decide} / above ${TH.it3} / above ${TH.who} µg/m³): ${SEASONS.map((y) => `${y}: ${int(m5[y]?.valid_days)} / ${int(m5[y]?.above_55)} / ${int(m5[y]?.["above_37.5"])} / ${int(m5[y]?.above_15)}`).join("; ")}. Malaysia and Brunei: ${DEC}.` : "" },
-  { id: "M-6", name: "Blind days: the share of window days with no valid retrieval near four sites" },
-  { id: "M-7", name: "1997, from MERRA-2 alone, labelled" },
-  { id: "M-8", name: "Airport visibility below 2 km at 13:00, 1997 to 2023" },
-  { id: "PT-2", name: "Timing of school orders against our model's days" },
-  { id: "PT-3", name: "Pupil-days above the trigger, with and without an order" },
-  { id: "PT-4", name: "Whether Singapore's 24-hour PSI reached 300, the level at which its schools consider closing", res: PT4 ? SEASONS.map((y) => `${y}: ${PT4.by_season[y].reached_300 ? `yes, ${join(PT4.by_season[y].days.map(said))}` : "no"}`).join("; ") + "." : "" },
-  { id: "PT-5", name: "Days above the standard outdoors and indoors under published settings, an illustration" },
-  { id: "PT-6", name: "Worn filtration per mask type and wearer, from studies" },
-  { id: "PT-7", name: "Clean-air rooms and their users, where published" },
-  { id: "PT-8", name: "The dated response timeline beside each province's smoke onset" },
+  { id: "M-1", name: "Person-days above the standard, every season and model", res: "In the table of person-days below." },
+  { id: "M-2", name: "Exposure of children under five and people over 65", res: `Million smoke-driven person-days above the standard in ${Y26}, Indonesia: under five, ${both((m) => mln(R["M-2"].million[m][Y26].under5_55))}; over 65, ${both((m) => mln(R["M-2"].million[m][Y26].over65_55))}.` },
+  { id: "M-3", name: "Extra fine dust by regency and season", res: `Median regency's excess over the season, in µg/m³ times days: ${SEASONS.map((y) => `${y}, ${both((m) => int(R["M-3"].median[m][y]))}`).join("; ")}.` },
+  { id: "M-4", name: "How many places the smoke reached", res: `Regencies, and provinces, with at least five smoke-driven days: ${SEASONS.map((y) => `${y}, ${both((m) => R["M-4"].counts[m][y].map((v) => int(v)).join(" and "))}`).join("; ")}.` },
+  { id: "M-5", name: "Across borders: Singapore measured; Malaysia and Brunei from models", res: `Singapore is in its own table below. Million smoke-driven person-days above the standard in ${Y26}: Malaysia, ${both((m) => mln(M5.malaysia_brunei_models[m].MYS.smoke_driven_55 / 1e6))}; Brunei, ${both((m) => mln(M5.malaysia_brunei_models[m].BRN.smoke_driven_55 / 1e6))}.` },
+  { id: "M-6", name: "Days when satellites saw nothing", res: "In the table of blind days below." },
+  { id: "M-7", name: "1997, from MERRA-2 alone", res: R["M-7"].why, wait: true },
+  { id: "M-8", name: "Airport visibility, 1997 to 2023", res: R["M-8"].why, wait: true },
+  { id: "PT-2", name: "Timing of school orders against our model's days", res: "Not run: the register is not usable.", wait: true },
+  { id: "PT-3", name: "Pupils' days above the trigger, with and without an order", res: "Not run: the register is not usable.", wait: true },
+  { id: "PT-4", name: "Whether Singapore's 24-hour air index reached 300, the level at which its schools may be closed", res: `${SEASONS.map((y) => `${y}: ${SG.seasons[y].psi_300_days.length ? `yes, on ${join(SG.seasons[y].psi_300_days.map(said))}` : "no"}`).join("; ")}.` },
+  { id: "PT-5", name: "Days above the standard outdoors and indoors at Palangka Raya, an illustration", res: `CAMS forecasts, ${Y26}: ${pt5.outdoors} days outdoors. With indoor shares measured in closed houses in Palangka Raya, Bangkok and Chiang Mai: ${pt5.pky}, ${pt5.bkk} and ${pt5.cnx}. With an air cleaner running, as measured in Canada: ${pt5.hepa}.` },
+  { id: "PT-6", name: "What masks filter, as worn", res: "Quoted from published studies on the main page, with their passages under Sources." },
+  { id: "PT-7", name: "Clean-air rooms and their users", res: "Quoted from the health ministry's 2019 report, with its passage under Sources." },
+  { id: "PT-8", name: "Each province's first smoke week beside the response", res: `First day of the first smoke week in CAMS forecasts: ${join(Object.entries(R["PT-8"].onsets).filter(([p]) => ISL.area.includes(p)).sort((x, y) => x[1].localeCompare(y[1])).map(([p, d]) => `${EN[p]} ${said(d).split(" ").slice(0, 2).join(" ")}`))}.` },
 ];
-const statusWord = (id) => scored(id) ? (R[id].status === "measured" ? "Measured" : R[id].status === "see seasons" ? "Scored" : cap(R[id].status)) : "December";
-const N_ALL = CHECKS.length + MEASURES.length, N_SCORED = [...CHECKS, ...MEASURES].filter((x) => scored(x.id)).length;
+
+// ── tables ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const GRP = Object.keys(GROUPS(B, Y26));
+const GRP_YEARS = [Y15, Y19, Y23, 2025, Y26];
+const sumG = (m, y) => Object.values(GROUPS(m, y)).reduce((s, v) => s + v, 0);
+const LINES = [["A-low", "Within days, low", "Orellano et al. 2020, all fine dust"], ["A-centre", "Within days, centre", "Chen et al. 2021, wildfire dust"], ["A-high", "Within days, high", "Chen et al. 2021, upper bound"], ["B-centre", "Following years, centre", "GEMM, Burnett et al. 2018, adults"], ["B-who", "Following years, linear", "Chen and Hoek 2020, 8% per 10 µg/m³"], ["B-one", "Following years, highest", "1% per µg/m³"], ["C-mehta", "Children under five", "Lung infections, Mehta's function as Marlier et al. 2019 used it"], ["C-xue", "Under 18", "All causes, Xue et al. 2021"]];
+const natCell = (m, line) => SUM.deaths_national.cells[`${m}|None|ghe_bps`].net[line];
+const GN = SUM.deaths_national.grid, GI = ISL.deaths.grid;
+const LISTS = (src) => [A, B].flatMap((m) => [[m, "person-days", src.lists[m][0]], [m, "days per person", src.lists[m][1]]]);
+const C3 = SEVEN.map((p) => ({ p, i: Q31.provinces[p], d: C32.diare_akut.provinces[p], b: C32.ghpr.provinces[p] }));
 
 // ── the plan and its amendments, with dates from git ───────────────────────────────────────────────────────────
+const at = (n) => { const d = amended(n); return d ? ` (${said(d)})` : ""; };
 const PLAN_LINES = [
-  SPEC_SET ? `The plan was frozen and first committed on ${said(SPEC_SET)}, before any exposure or health value was read: 7 gates, 23 checks and 15 measures, each with its pass mark, the seen items that make some checks only partly blind, the wording the page may use for each outcome, and the explanations written in advance.` : "",
-  AM1_AT ? `Amendment 1 (${said(AM1_AT)}) filled gaps found while the code was built: the area of the August ${Y26} comparison, the 2019 sensor network's calibration, the start of the pulls at data week 26, the day used for model cells outside a regency, the under-18 population, a tie rule, the province population table, and six inputs the operations lists had left out. No pass mark changed.` : "",
-  AM2_AT ? `Amendment 2 (${said(AM2_AT)}) was written before any gate, check or measure was computed on real data. It splits the scoring in two passes: the items that rest only on records collected on the laptop (${join((P1.scored ?? []).map(String))}) scored now, in the plan's order among themselves, and every other item scored after the December pull, from the plan's first step. It fixes AERONET's files at their refresh of that day, so the first gate cannot move between passes. It names the source of Singapore's public holidays, which the plan's operations lists had not: the Ministry of Manpower's own page as the Internet Archive captured it, one capture per year for 2014 to 2019 (${join(Object.entries(META.holiday_captures ?? {}).map(([y, c]) => `${y} from ${said(`${c.slice(0, 4)}-${c.slice(4, 6)}-${c.slice(6, 8)}`)}`))}), and MOM's lists on data.gov.sg from 2020. And it carries the values of Amendment 1 into the code's open points.` : "",
-  AM2_5_AT ? `A fifth item was added to Amendment 2 on ${said(AM2_5_AT)}, before any Singapore fit was computed: the first run had stopped on an epi week whose chickenpox row is absent from the open file; such a week leaves the fit and is named in the record${Q?.weeks_left_out_missing_row?.length ? ` (${join(Q.weeks_left_out_missing_row)})` : ""}.` : "",
-].filter(Boolean);
+  `The plan was frozen and first committed${SPEC_SET ? ` on ${said(SPEC_SET)}` : ""}, before any exposure or health value was read: 7 gates, 23 checks and 15 measures, each check with its pass mark, the items already seen that make some checks only partly blind, the wording the page may use for each outcome, and the explanations written in advance.`,
+  `Amendment 1${at(1)} filled gaps found while the code was built: the area of the August ${Y26} comparison, the 2019 sensor network's calibration, the start of the pulls, the day used for model cells outside a regency, the under-18 population, a tie rule, the province population table, and six inputs the plan had left out. No pass mark changed.`,
+  `Amendment 2${at(2)}, written before anything was scored, split the scoring in two: what rests only on Singapore's records and the order register first, everything else after the models and the weekly tables were pulled. It named the source of Singapore's public holidays, the Ministry of Manpower's own page as the Internet Archive captured it each year (${join(Object.entries(META.holiday_captures).map(([y, d]) => `${y} from ${said(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`)}`))}).${AM2_5_AT ? ` An item added on ${said(AM2_5_AT)}, before any fit, drops a week with a missing row (${join(Q.weeks_left_out_missing_row)}).` : ""}`,
+  `Amendment 3${at(3)}, before the pull, fixed how three files are read: GEOS-CF's store format, its repeated hours, and the 1997 aerosol index. No measured quantity changed.`,
+  `Amendment 4${at(4)}, before any carbon monoxide value was looked at: 2018's TROPOMI values come from one processor version only, and an orbit without its quality file gives none.`,
+  `Amendment 5${at(5)}, before any count of illness was opened: province charts printed as pictures are read by the shapes of their digits, proved on eight diseases this study does not use; each table is placed in the week its own chart prints; and the reference for growth before the season is the year to date at week 24, because the two 2025 reports the plan had chosen disagree with their own national totals.`,
+  `Amendment 6${at(6)}, written after every result was known: the main page leads with Sumatra and Kalimantan. It changes no recorded result, pass mark, model or population. The reason is in part 5.`,
+];
 const DEPARTURES = [
-  "The plan's order of scoring puts the questions after the gates and the smoke weeks. Q4-2 was scored in the first pass, before gates G-2 to G-6, because it reads no model field and no Indonesian health count; the order exists to keep those blind, and they are. Its decisive years, haze weeks and model are exactly as the plan wrote them.",
-  `Q4-2 is partly blind by the plan's own account: Singapore's 2026 statements were seen before the check ran, and ${Y15}'s response in the same series was published by others, which is why ${Y15} is reported and decides nothing.`,
-  `The plan has influenza positivity in the Singapore model where it can be read for 90% of the weeks; the open file carries none, so the fit ran without it${Q && Q.flu_entered === false ? ", as the record states" : ""}. The weekly bulletins that carry it are the Communicable Diseases Agency's, whose terms forbid use without written permission; a letter asking for it is drafted.`,
-  "The plan's letters to the health ministry (counts by age and regency, the 2025 comparison), the weather agency (fire-belt monitor history), the environment ministry, the education ministry, the Communicable Diseases Agency and the AERONET site investigators are drafted and have not been sent. Until they are, the checks that rest on an answer stay as the plan says: Q5-1 undecidable, the AERONET counts in the record only, Singapore's 2023 and 2026 clinic weeks out of the fit.",
-].filter(Boolean);
+  "Two repairs were made to the code while the deaths were being scored, before the results they touch existed. WHO's death tables state their size as a single cell, which cut every row; the reader now ignores it. Palau lies in one comparison's domain and has no WHO table; its 15,208 people stay in the population test and carry no deaths.",
+  `The Singapore clinic test was scored before the model gates, because it reads no model and no Indonesian count. It is partly blind by the plan's own account: Singapore's ${Y26} statements were seen before it ran, and ${Y15}'s response in the same series had been published, which is why ${Y15} is reported and decides nothing.`,
+  "The plan has influenza in the Singapore fit where it can be read for 90% of the weeks. The open file carries none, so the fit ran without it.",
+  "The smoke's farthest reach from a fire cluster was planned as a measure and is not published: on days when only Papua had enough detections, the rule returned distances of about 4,000 km for haze over Sumatra.",
+];
 
 // ── sources, quotes and glossary ───────────────────────────────────────────────────────────────────────────────
 const FACTS = [...(FX.facts ?? [])].sort((a, b) => a.source.localeCompare(b.source));
 const BY_SOURCE = [...new Map(FACTS.map((x) => [x.url, { source: x.source, url: x.url, items: FACTS.filter((y) => y.url === x.url) }])).values()];
 const REL_SOURCES = [...new Map(RELS.flatMap((r) => r.sources).map((s) => [s.url, s])).values()];
-const PUBLISHERS = Object.entries(REG.orders.reduce((a, o) => ((a[o.publisher] = (a[o.publisher] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
-const nCities = TR.gates?.["G-J3"]?.per_receptor ? Object.keys(TR.gates["G-J3"].per_receptor).length : 0;
-const ABSTRACT = `This study asks how much smoke people in Indonesia breathed in ${Y26} against ${join(SEASONS.filter((y) => y !== Y26).map(String))}, who breathed most, how many of the acute respiratory infections (ISPA) recorded in the smoke-affected provinces the smoke added, how fast recorded cases follow the smoke, whether children were hit hardest, whether satellites and models can measure the smoke people breathe, how many lives it may cost, and what protects people. Its plan, with ${N_ALL} gates, checks and measures and their pass marks, was frozen${SPEC_SET ? ` on ${said(SPEC_SET)}` : ""} before any value was read. ${N_SCORED} items have been scored, those resting only on records already collected: Singapore's monitors are complete in every season; the register of ${int(REG.n_orders)} school orders is not usable for the planned school check; the Singapore clean test on the open polyclinic years finds ${Q42 ? Q42.status : ""}; at Singapore's monitors ${Y26} had ${word(m5[Y26]?.above_55)} days above Indonesia's daily standard against ${word(m5[Y15]?.above_55)} in ${Y15}. The ${N_ALL - N_SCORED} others, among them every national exposure figure, the extra ISPA, the model tests and the death estimate, wait for one December pull of the smoke models, the weekly surveillance tables and the population maps, and are scored then in the plan's order.`;
+const PUBLISHERS = Object.entries(REG.orders.reduce((a, o) => ((a[o.publisher] = (a[o.publisher] ?? 0) + 1), a), {}));
+const nCities = Object.keys(TR.gates["G-J3"].per_receptor).length;
+const AL = lohi(deathCell(A, "A-centre"), deathCell(B, "A-centre")), BL = lohi(deathCell(A, "B-centre"), deathCell(B, "B-centre"));
+const DP = (y) => { const v = lohi(ISL.days_per_person[A][y], ISL.days_per_person[B][y]); return `${f(v[0], 1)} to ${f(v[1], 1)}`; };
+const ABSTRACT = `Smoke from forest and peat fires returned to Sumatra and Kalimantan in ${Y26}. This study asks how much of it people breathed, who breathed most, how many of the acute respiratory infections (ISPA) recorded under it the smoke added, how many lives it may cost, and what protects people. The plan, ${N_ALL} gates, checks and measures with their pass marks, was frozen${SPEC_SET ? ` on ${said(SPEC_SET)}` : ""} before any value was read. On the two islands the average person had ${DP(Y26)} days of smoke-driven fine dust above Indonesia's daily standard of ${TH.decide} µg/m³ between July and October, in two models, against ${DP(Y15)} in ${Y15}, ${DP(Y19)} in ${Y19} and ${DP(Y23)} in ${Y23}. Recorded ISPA in the smoke weeks was not clearly higher than in provinces without smoke, in any of ${word(SEVEN.length)} provinces, and diarrhoea, a control illness, rose too, so the public records cannot say how many cases the smoke added. In Singapore's public clinics, visits for respiratory infections did not clearly rise in ${MK.Q42_last_free_year}'s haze weeks. We estimate ${estSpan(...AL)} deaths on the two islands within days of the smoke and ${estSpan(...BL)} over the following years; the two are not added. The area was chosen after the national results were known, because one model puts ${pc(JAVA.share)} of the country's smoke-driven exposure on Java and as much there in a year with few fires. National results are given in full.`;
 const __text = __src.slice(__src.indexOf("\n---", 3));
-const __rendered = [ABSTRACT, CHECKS.flatMap((x) => [x.name, x.mark, x.res ?? ""]), MEASURES.flatMap((x) => [x.name, x.res ?? ""]), PLAN_LINES, DEPARTURES, FACTS.map((x) => x.claim)];
+const __rendered = [ABSTRACT, CHECKS.flatMap((x) => [x.name, x.mark, x.res]), MEASURES.flatMap((x) => [x.name, x.res]), PLAN_LINES, DEPARTURES, FACTS.map((x) => x.claim)];
 const __glossary = glossaryFor(__text, ...__rendered);
 ---
 <html lang="en" data-case="haze" data-theme="dark">
@@ -179,8 +200,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .stamp-bar .home .tld { color: var(--accent); }
       @media (max-width: 700px) { .stamp-bar .home .words { display: none; } }
       @media (max-width: 40rem) { .stamp-bar .stamp:not(.dim), .stamp-bar .hash { display: none; } .stamp { font-size: 0.66rem; } }
-      /* As on the fire study's article (its own <style>), copied 28 November 2026: the haze app had the fire app's
-         stylesheets but not these, so the header band, limits, sources, word list, colophon and cite box were unstyled. */
+      /* as on the fire study's article (its own <style>) */
       body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; }
       *, *::before, *::after { box-sizing: border-box; }
       a { color: var(--accent); }
@@ -243,6 +263,17 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .paper .refs li { margin: 0 0 0.8rem; }
       .paper .refs .claim { display: block; font-size: 0.9rem; }
       .paper code { font-size: 0.85em; }
+      .paper .tw { overflow-x: auto; margin: 0.9rem 0 1.2rem; }
+      .paper .tw table { margin: 0; min-width: 34rem; }
+      .paper caption { text-align: left; caption-side: top; font-size: 0.88rem; font-weight: 600; color: var(--ink); padding: 0 0 0.45rem; }
+      .paper td.id { white-space: normal; min-width: 11rem; font-family: inherit; font-size: 0.9rem; }
+      .paper td.id small { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+      .paper td.id b { font-weight: 600; }
+      .paper b.rs { color: var(--accent); }
+      .paper table.nm td { font-variant-numeric: tabular-nums; }
+      .paper table.nm td.up { font-weight: 700; }
+      .paper tr.all td { font-weight: 600; }
+      .paper p.small { font-size: 0.86rem; color: var(--ink-muted); }
     </style>
   </head>
   <body>
@@ -260,113 +291,180 @@ const __glossary = glossaryFor(__text, ...__rendered);
       <p class="abstract">{ABSTRACT}</p>
       <p class="toc">
         <a href="#design">1 · Questions and design</a><a href="#data">2 · Data</a><a href="#method">3 · Method</a><a href="#results">4 · Results</a>
-        <a href="#plan">5 · Plan and amendments</a><a href="#december">6 · December</a><a href="#limits">7 · Limits</a><a href="#code">8 · Code, data and plan</a><a href="#refs">Sources</a>
+        <a href="#islands">5 · Sumatra and Kalimantan</a><a href="#deaths">6 · Deaths</a><a href="#plan">7 · Plan and amendments</a><a href="#limits">8 · Limits</a><a href="#code">9 · Code, data and plan</a><a href="#refs">Sources</a>
       </p>
 
       <section id="design">
         <h2><span class="num">1</span> The questions and the design</h2>
-        <p>Eight questions, set before the research: how much smoke people breathed in {Y26} against {join(SEASONS.filter((y) => y !== Y26).map(String))} (and 1997 where any record reaches); who breathed most; how many ISPA cases the smoke added to the ministry's count; whether recorded cases rise when the smoke arrives, with Singapore's polyclinics as a clean test; whether children are hit hardest; whether satellites and models measure the smoke people breathe; how many lives it may cost, as published estimates and our own range; and what protects people. Each is answered by named checks with pass marks fixed in advance, and by measures that carry no pass mark and are stated as measurements. A failed or undecidable check allows no claim beyond saying so.</p>
-        <p>The design separates three things that are easily confused. Counts are not causes: the ministry's figures are ISPA cases recorded in smoke-affected areas. A rise in recorded cases is not a rise in illness: more posts, free care and attention raise recording, which is why no-smoke provinces and two control illnesses are built into the main health check. And a death estimate is a model: the study quotes the published ones with their areas, windows, ages and risk functions, and will give its own as a range, never adding short-term and long-term deaths.</p>
-        <p>The smoke-origin tracer for {word(nCities)} cities, shown on the main page, was built and checked in the sibling fire case in August {Y26}; its two checks there are read from a copy of that case's record and are not part of this plan's {N_ALL} items.</p>
+        <p>Eight questions were set before the research: how much smoke people breathed in {Y26} against {join([Y15, Y19, Y23].map(String))}; who breathed most; how many ISPA cases the smoke added to the ministry's count; whether recorded cases rise when the smoke arrives, with Singapore's polyclinics as a clean test; whether children are hit hardest; whether satellites and models measure the smoke people breathe; how many lives it may cost; and what protects people. Each is answered by checks with pass marks fixed in advance, and by measures that carry no pass mark and are stated as measurements. A failed or undecidable check allows no claim beyond saying so.</p>
+        <p>The design separates three things that are easily confused. Counts are not causes: the ministry's figures are ISPA cases recorded in smoke-affected areas. A rise in recorded cases is not a rise in illness: more posts reporting raises a count by itself, which is why provinces without smoke and two control illnesses are built into the main health check. And a death estimate is a model: published ones are quoted with their areas, windows, ages and risk functions, and ours is given as a range, with short-term and long-term deaths never added.</p>
+        <p>The smoke-origin tracer for {word(nCities)} cities, shown on the main page, was built and checked in the sibling fire case in August {Y26}. Its checks there are not part of this plan's {N_ALL} items.</p>
       </section>
 
       <section id="data">
         <h2><span class="num">2</span> The data</h2>
-        <h3>Collected and used in the first pass</h3>
+        <h3>Smoke</h3>
         <ul class="limits">
-          <li><b>Singapore's monitors.</b> The National Environment Agency's hourly PM2.5 and hourly 24-hour PSI for five regions, {said(META.singapore_record[0])} to {said(META.singapore_record[1])}: the historical files through data.gov.sg to the end of September {Y26}, and October {Y26} from the agency's two daily endpoints, one call a day. An hour's PM2.5 is the mean of the regions reporting, valid with at least {SG.rules.hour_min_regions} of 5; a day is valid with at least {SG.rules.day_min_hours} valid hours; a PSI haze day has any hourly 24-hour reading above {TH.psi_haze} in any region. {SG.attribution}.</li>
-          <li><b>Singapore's polyclinics.</b> The Ministry of Health's average daily polyclinic attendances for selected diseases, weekly, {META.polyclinic_weeks[0]} to {META.polyclinic_weeks[1]}, through data.gov.sg. Its values were not read before the check ran. {Q42?.attribution ?? ""}. The Communicable Diseases Agency's bulletins for 2023 to {Y26} are not used until the agency permits in writing.</li>
-          <li><b>Singapore's public holidays.</b> The Ministry of Manpower's lists for {META.holiday_years?.[0]} to {META.holiday_years?.at(-1)}, read from its public-holidays page as the Internet Archive captured it, one capture per year, each checked by hand; a holiday day is a date MOM lists, including each Monday MOM names as a public holiday after a Sunday holiday.</li>
-          <li><b>The ministry's releases.</b> {word(REL.n)} dated releases of {Y26}'s ISPA count by the health ministry and the disaster agency, {said(META.releases[0])} to {said(META.releases[1])}, each kept as its own point with its window and regency count, cited with the full source under Law 28 of 2014, article 44(1), and shown as derived figures.</li>
-          <li><b>The school-order register.</b> {int(REG.n_orders)} orders of {Y26} in {Object.keys(REG.by_province).length} provinces, built by hand from public documents and press reports ({PUBLISHERS.length} publishers), every quoted passage checked against its saved source; {int(REG.with_closed_dates)} orders carry both dates, {int(REG.open_ended)} are open-ended.</li>
+          <li><b>Models of the air.</b> Daily PM2.5 at the ground from MERRA-2 (NASA, from {META.data_from.slice(0, 4)}), the CAMS forecast stream (Copernicus, from {Y15}) and GEOS-CF (NASA, from 2018), with the CAMS reanalysis for tests on {Y15} only. Years with few fires, the quiet years, were fixed from NASA FIRMS fire counts before any PM2.5 was read: {join(Object.entries(SUM.quiet_years).filter(([m]) => m === A || m === B).map(([m, ys]) => `${ys.join(", ")} for ${NAME[m]}`))}.</li>
+          <li><b>Satellites.</b> TROPOMI carbon monoxide (Sentinel-5P), and the haze readings of VIIRS and OMI near {join(SITES.map(([, n]) => n))}.</li>
+          <li><b>Singapore's monitors.</b> The National Environment Agency's hourly PM2.5 and 24-hour air index (PSI) for five regions, {said(META.singapore_record[0])} to {said(META.singapore_record[1])}, through data.gov.sg. An hour's PM2.5 is the mean of the regions reporting, valid with at least {SG.rules.hour_min_regions} of 5; a day is valid with at least {SG.rules.day_min_hours} valid hours; a haze day has any hourly 24-hour PSI above {TH.psi_haze} in any region.</li>
+          <li><b>Palangka Raya's sensors.</b> King's College London's network of low-cost sensors, 2019, calibrated as Amendment 1 fixes.</li>
+          <li><b>AERONET.</b> Daily readings at {join(G1.aeronet_sites.map((x) => (x === "Palangkaraya" ? "Palangka Raya" : x)))} were collected and scored. Nothing resting on them is shown until the scientists who run the sites have been written to, as AERONET's data policy asks.</li>
         </ul>
-        <h3>Collected, used in December</h3>
+        <h3>Health and people</h3>
         <ul class="limits">
-          <li>AERONET version 3, level 1.5 daily aerosol optical depth at Palangkaraya, Jambi, Pontianak and Singapore, as refreshed on {G1 ? said(G1.computed_utc.slice(0, 10)) : ""}; public domain; no AERONET-based result is published before the site investigators have been written to, and the page will carry AERONET's acknowledgement.</li>
-          <li>The 2019 Palangka Raya sensor network (King's College London, CC BY 4.0), raw two-minute readings, to be calibrated as Amendment 1 fixes.</li>
-          <li>WHO Global Health Estimates 2023 (deaths by cause and age; CC BY-NC-SA 3.0 IGO: the death figures, when shown, will carry its licence line and only our own estimates are published), UN World Population Prospects 2024 (CC BY 3.0 IGO), and BPS's crude death rates and populations through its WebAPI. Layanan ini menggunakan API Badan Pusat Statistik (BPS).</li>
+          <li><b>The ministry's weekly surveillance reports</b> (SKDR), {int(G5.reports)} reports of 2025 and {Y26}: ISPA, acute diarrhoea and animal bites by province. Their tables are not republished; only ratios and percentages derived from them appear here, with the source.</li>
+          <li><b>The ministry's releases.</b> {Word(REL.n)} dated releases of {Y26}'s ISPA count by the health ministry and the disaster agency, {said(META.releases[0])} to {said(META.releases[1])}, each kept as its own point with its window and places, cited with the full source under Law 28 of 2014, article 44(1).</li>
+          <li><b>Singapore's polyclinics.</b> The Ministry of Health's average daily attendances for selected diseases, weekly, {META.polyclinic_weeks[0]} to {META.polyclinic_weeks[1]}, through data.gov.sg. The Communicable Diseases Agency's bulletins for 2023 to {Y26} are not used, because its terms forbid it without written permission.</li>
+          <li><b>Population.</b> WorldPop's map of {Y26} by age, rescaled within each regency to BPS's totals.</li>
+          <li><b>Death rates.</b> WHO Global Health Estimates 2023 by cause and age, UN World Population Prospects 2024, and BPS's crude death rates by province.</li>
+          <li><b>The school-order register.</b> {int(REG.n_orders)} orders of {Y26} in {word(Object.keys(REG.by_province).length)} provinces, built by hand from public documents and press reports of {PUBLISHERS.length} publishers, every quoted passage checked against its saved source.</li>
         </ul>
-        <h3>Pulled in December</h3>
-        <p>Three smoke models (MERRA-2, the CAMS forecast stream and GEOS-CF, with the CAMS reanalysis for 2003 to 2025 only), TROPOMI carbon monoxide, VIIRS Deep Blue and OMI aerosol fields, the TOMS index for 1997, WorldPop's population by age, NASA FIRMS fire counts (which fix each model's quiet years before any PM2.5 is read), and the ministry's weekly surveillance reports by province, read by text and by OCR and gated by G-5. One session, on or after 1 December {Y26}, when MERRA-2 covers October.</p>
       </section>
 
       <section id="method">
         <h2><span class="num">3</span> The method, as the plan fixed it</h2>
-        <p><b>Window and calendar.</b> The season window is 1 July to 31 October of each year, {SG.seasons[Y26].dates.length} days; every model is pulled from 29 June so that the first days have their lag days. Weeks are epidemiological weeks, Sunday to Saturday, numbered as the ministry and Singapore number them. Thresholds: {TH.decide} µg/m³, Indonesia's 24-hour PM2.5 standard, decides; {TH.who} (WHO's 2021 guideline) is reported as smoke-driven days only; {TH.it3} (WHO's interim target 3) is reported at Singapore. Index values are never shown as concentrations.</p>
-        <p><b>Smoke, in December.</b> For each model, a regency's daily PM2.5 is the population-weighted mean of its cells (WorldPop {Y26}, held fixed for every season). The quiet-year median for each regency and calendar day (±7 days) over the model's five lowest-fire years is the baseline; the smoke excess is the signed difference; a smoke-driven day above a threshold is one the median does not pass. Person-days multiply such days by the people. Every comparison between seasons is made inside one model; a model's record broken by a version seam loses its {Y26} excess.</p>
-        <p><b>Health, in December.</b> A province's smoke weeks are weeks with at least two smoke-driven days above the standard in the central model. Its {Y26} ISPA over those weeks is set against the same week numbers of 2025, scaled by the pre-season ratio of 2026 to 2025 reporting, and judged against the 95th percentile of the same ratio in no-smoke provinces; the smoke weeks and the placebo lists are written to file before any count is opened, and the extraction gate prints only pass or fail. Diarrhoea and animal bites are run as controls.</p>
-        <p><b>The Singapore clean test, scored now.</b> For each of three illnesses apart, a least-squares fit of the logarithm of weekly average daily attendances on year effects, week-of-year effects (week 53 joins 52), the number of public holidays falling Monday to Saturday, influenza positivity where it can be read for 90% of the weeks (it could not), and two haze indicators: one for {Y15}'s haze weeks, reported only, and c for the decisive years, {MK.Q42_last_free_year} now and 2023 and {Y26} if the agency permits. A haze week holds at least one PSI haze day. Weeks run from the one holding {said(MK.Q42_first_day)} to the end of {MK.Q42_last_free_year}; a week missing a row for any of the three illnesses leaves the fit. Intervals come from {int(MK.n_boot)} resamplings of {MK.block_weeks_sg}-week blocks within years, the same draw for all three illnesses, from a random generator seeded by the check's place in the plan.</p>
-        <p><b>Gates scored now.</b> G-1 counts each season's valid NEA days against {pc(MK.G1_nea_share)} of the window, and each AERONET site's daily values against {int(MK.G1_aeronet_min)}. G-7 counts, among regencies with any order, those whose orders carry both a start and an end for at least {pc(MK.G7.order_share)} of them; the register is usable if they are at least {pc(MK.G7.regency_share)} of the regencies and at least {int(MK.G7.min_regencies)} in number.</p>
+        <p><b>Window and thresholds.</b> The season is 1 July to 31 October of each year, {SG.seasons[Y26].dates.length} days. Weeks run Sunday to Saturday, numbered as the ministry and Singapore number them. {TH.decide} µg/m³, Indonesia's 24-hour standard for PM2.5, decides; {TH.who} µg/m³, WHO's 2021 guideline, is reported for smoke-driven days only. Index values are never shown as concentrations.</p>
+        <p><b>Smoke.</b> A regency's daily PM2.5 is the population-weighted mean of a model's cells. Its quiet-year median, for each calendar day within a week either side, is the baseline; the excess is the signed difference. A smoke-driven day is one above the threshold whose median is not. Person-days multiply such days by {Y26}'s people in every season, so that a comparison between seasons measures the air and not population growth. Every comparison is made inside one model.</p>
+        <p><b>Illness.</b> A province's smoke weeks are those with at least two smoke-driven days above the standard in the central model, the one that follows Singapore's monitors best in {Y26}, which is the CAMS forecasts (ρ {f(R["Q6-1"].central.rho_2026, 2)}). Its {Y26} ISPA over those weeks is set against the same weeks of 2025, scaled by how much its reporting had grown by week 24, and judged against the 95th percentile of the same ratio in provinces without smoke. The smoke weeks and the comparison provinces were written to file before any count was opened.</p>
+        <p><b>Singapore.</b> For each of three illnesses apart, a least-squares fit of the logarithm of weekly average daily visits on year, week of the year, public holidays from Monday to Saturday, and two haze indicators: one for {Y15}, reported only, and c for {MK.Q42_last_free_year}, which decides. Intervals come from {int(MK.n_boot)} resamplings of {MK.block_weeks_sg}-week blocks within years.</p>
+        <p><b>Deaths.</b> Expected deaths by age and cause, times the fraction a published risk function attributes to the smoke excess, summed over regencies and days. The same sum for each quiet year against the others gives a floor, which is subtracted. Short-term lines use all-cause deaths and a three-day mean capped at 200 µg/m³; long-term lines use the yearly mean, capped at 50 where the function is linear.</p>
       </section>
 
       <section id="results">
         <h2><span class="num">4</span> The results, check by check</h2>
-        <p>{Word(N_SCORED)} of {N_ALL} items have run{P1.computed_utc ? `, in the first scoring pass of ${said(P1.computed_utc.slice(0, 10))}` : ""}; the rest say "December". Every result is decided on unrounded numbers.</p>
-        <table>
-          <caption>Gates and checks: the plan's pass mark, and the result where the check has run</caption>
-          <thead><tr><th scope="col">Check</th><th scope="col">Pass mark, as planned</th><th scope="col">Result</th><th scope="col"></th></tr></thead>
-          <tbody>{CHECKS.map((x) => <tr><td class="id">{x.id}<br/><span style="font-family:inherit">{x.name}</span></td><td>{x.mark}</td><td>{x.res || (scored(x.id) ? cap(R[x.id].status) : `Not run: ${DEC}.`)}</td><td class={`st ${scored(x.id) ? "ok" : "dec"}`}>{statusWord(x.id)}</td></tr>)}</tbody>
-        </table>
-        <table>
-          <caption>Measured, not judged</caption>
-          <thead><tr><th scope="col">Measure</th><th scope="col">Result</th><th scope="col"></th></tr></thead>
-          <tbody>{MEASURES.map((x) => <tr><td class="id">{x.id}<br/><span style="font-family:inherit">{x.name}</span></td><td>{x.res || `Not run: ${DEC}.`}</td><td class={`st ${scored(x.id) ? "ok" : "dec"}`}>{statusWord(x.id)}</td></tr>)}</tbody>
-        </table>
-        {Q && <>
-          <h3>The Singapore clean test in detail</h3>
-          <p>{int(Q.weeks)} weeks entered the fit{Q.weeks_left_out_missing_row?.length ? `; ${join(Q.weeks_left_out_missing_row)} left it for a missing row` : ""}. Haze weeks by year, as the PSI record gives them: {join(Object.entries(Q.haze_weeks ?? {}).map(([y, ws]) => `${y}: ${ws.length ? ws.join(", ") : "none"}`))}. Influenza positivity {Q.flu_entered ? "entered" : "did not enter"} the fit.</p>
-          <table>
-            <caption>Coefficients of the haze indicators on the logarithm of weekly average daily attendances, with 95% percentile intervals</caption>
-            <thead><tr><th scope="col">Illness</th><th scope="col">c, {MK.Q42_last_free_year}'s haze weeks (decisive)</th><th scope="col">Interval</th><th scope="col">{Y15}'s haze weeks (reported only)</th></tr></thead>
-            <tbody>{["urti", "diarrhoea", "chickenpox"].map((k) => <tr><td>{{ urti: "Acute upper respiratory infections", diarrhoea: "Acute diarrhoea", chickenpox: "Chickenpox" }[k]}</td><td>{f(Q.c[k], 3)}</td><td>{f(Q.ci[k][0], 3)} to {f(Q.ci[k][1], 3)}</td><td>{f(Q.h2015_reported[k], 3)}{Q.percent_2015 ? ` (${Q.percent_2015[k] > 0 ? "+" : ""}${f(Q.percent_2015[k], 1)}%)` : ""}</td></tr>)}</tbody>
-          </table>
-          <p>Upper respiratory infections minus diarrhoea: {f(Q.ci_urti_minus_diarrhoea[0], 3)} to {f(Q.ci_urti_minus_diarrhoea[1], 3)}. The outcome rule needs the first two intervals above 0 and chickenpox's to include 0; the result is "{Q42.status}". In percent of visits, c for upper respiratory infections is {f(Q.percent_urti, 1)}% ({f(Q.percent_urti_ci[0], 1)}% to {f(Q.percent_urti_ci[1], 1)}%).</p>
-        </>}
-        {M5 && <>
-          <h3>Singapore's monitors, by season</h3>
-          <table>
-            <caption>Valid days and days above each threshold at Singapore's monitors, 1 July to 31 October</caption>
-            <thead><tr><th scope="col">Season</th><th scope="col">Valid days</th><th scope="col">Above {TH.decide} µg/m³</th><th scope="col">Above {TH.it3}</th><th scope="col">Above {TH.who}</th><th scope="col">PSI haze days</th><th scope="col">Worst day</th></tr></thead>
-            <tbody>{SEASONS.map((y) => <tr><td>{y}</td><td>{int(m5[y]?.valid_days)}</td><td>{int(m5[y]?.above_55)}</td><td>{int(m5[y]?.["above_37.5"])}</td><td>{int(m5[y]?.above_15)}</td><td>{int(SG.seasons[y].psi_haze_days)}</td><td>{SG.seasons[y].max_pm25_date ? `${said(SG.seasons[y].max_pm25_date)}, ${f(SG.seasons[y].max_pm25, 0)} µg/m³` : "—"}</td></tr>)}</tbody>
-          </table>
-        </>}
-        {HEAD && <>
-          <h3>The ministry's count</h3>
-          <p>The headline figure is {int(HEAD.cumulative_ispa)} ISPA cases in {int(HEAD.regencies_n)} regencies and cities of seven provinces from {said(HEAD.window_start)} to {said(HEAD.data_as_of)} ({HEAD.who_where}, {said(HEAD.released)}){HEAD.age_0_5 ? `, ${int(HEAD.age_0_5)} of them aged 0 to 5` : ""}. The {word(RELS.length)} releases are listed below with their windows; a line on the main page joins two only where both state the same start date and the same places.</p>
-          <table>
-            <caption>Kemenkes's and BNPB's dated releases of {Y26}'s ISPA count</caption>
-            <thead><tr><th scope="col">Released</th><th scope="col">Who</th><th scope="col">Data as of</th><th scope="col">Window</th><th scope="col">Places</th><th scope="col">Cumulative ISPA</th><th scope="col">Aged 0 to 5</th></tr></thead>
-            <tbody>{RELS.map((r) => <tr><td>{said(r.released)}</td><td>{r.who_where}</td><td>{r.data_as_of}</td><td>{r.window_start ? `${said(r.window_start)} to ${r.window_end ? said(r.window_end) : "the data date"}` : r.window_text}</td><td>{r.regencies_text || "—"}</td><td>{r.cumulative_ispa ? int(r.cumulative_ispa) : "—"}</td><td>{r.age_0_5 ? int(r.age_0_5) : (r.age_0_5_text || "—")}</td></tr>)}</tbody>
-          </table>
-        </>}
+        <p>{Word(N_ALL - N_WAIT)} of the {N_ALL} items have been decided; {word(N_WAIT)} wait for inputs not yet collected. Scoring ended on {said(META.scored_utc.slice(0, 10))}. Every result is decided on unrounded numbers. Where a row says Indonesia, it is the check as planned; Sumatra and Kalimantan is the area added by Amendment 6.</p>
+        <div class="tw"><table>
+          <caption>Gates and checks: the plan's pass mark, and the result</caption>
+          <thead><tr><th scope="col">Check</th><th scope="col">Pass mark, as planned</th><th scope="col">Result</th></tr></thead>
+          <tbody>{CHECKS.map((x) => <tr><td class="id"><small>{x.id}</small><b>{x.name}</b></td><td>{x.mark}</td><td><b class="rs">{x.word}.</b> {x.res}</td></tr>)}</tbody>
+        </table></div>
+        <div class="tw"><table>
+          <caption>Measured or quoted, with no pass mark</caption>
+          <thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead>
+          <tbody>{MEASURES.map((x) => <tr><td class="id"><small>{x.id}</small><b>{x.name}</b></td><td>{x.res}</td></tr>)}</tbody>
+        </table></div>
+
+        <h3>Smoke-driven exposure, all of Indonesia</h3>
+        <div class="tw"><table class="nm">
+          <caption>Million person-days, 1 July to 31 October, with {Y26}'s population in every season</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Season</th><th scope="col">All days above {TH.decide}</th><th scope="col">Smoke-driven, above {TH.decide}</th><th scope="col">Smoke-driven, above {TH.who}</th></tr></thead>
+          <tbody>{Object.entries(R["M-1"].million).flatMap(([m, ys]) => Object.entries(ys).map(([y, v]) => <tr><td>{NAME[m]}</td><td>{y}</td><td>{mln(v.plain_55)}</td><td>{mln(v.smoke_driven_55)}</td><td>{mln(v.smoke_driven_15)}</td></tr>))}</tbody>
+        </table></div>
+        <p>GEOS-CF's {Y26} comes from another version of the model and is not compared with its earlier seasons.</p>
+
+        <h3>ISPA and the control illnesses in the smoke weeks, by province</h3>
+        <div class="tw"><table class="nm">
+          <caption>{Y26} over the same weeks of 2025 times the growth by week 24, with the line set by provinces without smoke (95th percentile)</caption>
+          <thead><tr><th scope="col">Province</th><th scope="col">Smoke weeks</th><th scope="col">Growth by week 24</th><th scope="col">ISPA</th><th scope="col">Line</th><th scope="col">Diarrhoea</th><th scope="col">Line</th><th scope="col">Animal bites</th><th scope="col">Line</th></tr></thead>
+          <tbody>{C3.map((r) => <tr><td>{EN[r.p]}</td><td>{r.i.weeks[0]} to {r.i.weeks.at(-1)}</td><td>{spc(100 * r.i.before, 0)}</td><td>{f(r.i.ratio, 2)}</td><td>{f(r.i.P95, 2)}</td><td class={r.d.ratio > r.d.P95 && r.d.ratio != null ? "up" : ""}>{r.d.ratio == null ? "not tested" : f(r.d.ratio, 2)}</td><td>{f(r.d.P95, 2)}</td><td>{f(r.b.ratio, 2)}</td><td>{f(r.b.P95, 2)}</td></tr>)}</tbody>
+        </table></div>
+        <p>A ratio above its line, in bold, would be a rise beyond what provinces without smoke show. Riau's diarrhoea could not be tested, because no comparison province was left for it. The seven provinces' ISPA over their smoke weeks was {spc(100 * Q31.pooled.in_weeks, 0)} on the same weeks of 2025, before allowing for that growth.</p>
+
+        <h3>The Singapore clean test in detail</h3>
+        <p>{int(Q.weeks)} weeks entered the fit; {join(Q.weeks_left_out_missing_row)} left it for a missing row. Haze weeks by year: {join(Object.entries(Q.haze_weeks).filter(([, ws]) => ws.length).map(([y, ws]) => `${y}, ${ws.length > 1 ? "weeks" : "week"} ${ws.join(" ")}`))}. No influenza series could be read for enough of the weeks, so none entered.</p>
+        <div class="tw"><table class="nm">
+          <caption>Coefficients of the haze indicators on the logarithm of weekly average daily visits, with 95% intervals</caption>
+          <thead><tr><th scope="col">Illness</th><th scope="col">c, {MK.Q42_last_free_year} (decides)</th><th scope="col">Interval</th><th scope="col">{Y15} (reported only)</th></tr></thead>
+          <tbody>{[["urti", "Upper respiratory infections"], ["diarrhoea", "Acute diarrhoea"], ["chickenpox", "Chickenpox"]].map(([k, n]) => <tr><td>{n}</td><td>{f(Q.c[k], 3)}</td><td>{ci(Q.ci[k], 3)}</td><td>{f(Q.h2015_reported[k], 3)} ({spc(Q.percent_2015[k])})</td></tr>)}</tbody>
+        </table></div>
+        <p>Upper respiratory infections minus diarrhoea: {ci(Q.ci_urti_minus_diarrhoea, 3)}.</p>
+
+        <h3>Singapore's monitors, by season</h3>
+        <div class="tw"><table class="nm">
+          <caption>Days above each level at Singapore's monitors, 1 July to 31 October</caption>
+          <thead><tr><th scope="col">Season</th><th scope="col">Valid days</th><th scope="col">Above {TH.decide} µg/m³</th><th scope="col">Above {TH.it3}</th><th scope="col">Above {TH.who}</th><th scope="col">Haze days</th><th scope="col">Worst day</th></tr></thead>
+          <tbody>{SEASONS.map((y) => <tr><td>{y}</td><td>{int(m5[y].valid_days)}</td><td>{int(m5[y].above_55)}</td><td>{int(m5[y]["above_37.5"])}</td><td>{int(m5[y].above_15)}</td><td>{int(SG.seasons[y].psi_haze_days)}</td><td>{said(SG.seasons[y].max_pm25_date)}, {f(SG.seasons[y].max_pm25, 0)} µg/m³</td></tr>)}</tbody>
+        </table></div>
+
+        <h3>Blind days</h3>
+        <div class="tw"><table class="nm">
+          <caption>Share of the season's days with no haze reading near each place</caption>
+          <thead><tr><th scope="col">Instrument</th><th scope="col">Season</th>{SITES.map(([, n]) => <th scope="col">{n}</th>)}</tr></thead>
+          <tbody>{Object.entries(blind).flatMap(([ins, ys]) => Object.entries(ys).map(([y, v]) => <tr><td>{ins === "VIIRS-DB" ? "VIIRS" : ins}</td><td>{y}</td>{SITES.map(([k]) => <td>{pc(v[k])}</td>)}</tr>))}</tbody>
+        </table></div>
+
+        <h3>The ministry's count</h3>
+        <p>The largest count is {int(HEAD.cumulative_ispa)} ISPA cases in {int(HEAD.regencies_n)} regencies and cities of seven provinces from {said(HEAD.window_start)} to {said(HEAD.data_as_of)}. The releases start on different days and cover different places, so they are not one series.</p>
+        <div class="tw"><table class="nm">
+          <caption>Dated releases of {Y26}'s ISPA count by the health ministry (Kemenkes) and the disaster agency (BNPB)</caption>
+          <thead><tr><th scope="col">Released</th><th scope="col">Who</th><th scope="col">Data as of</th><th scope="col">Window</th><th scope="col">Places</th><th scope="col">ISPA so far</th><th scope="col">Aged 0 to 5</th></tr></thead>
+          <tbody>{RELS.map((r) => <tr><td>{said(r.released)}</td><td>{r.who_where}</td><td>{r.data_as_of}</td><td>{r.window_start ? `${said(r.window_start)} to ${r.window_end ? said(r.window_end) : "the data date"}` : r.window_text}</td><td>{r.regencies_text || "—"}</td><td>{r.cumulative_ispa ? int(r.cumulative_ispa) : "—"}</td><td>{r.age_0_5 ? int(r.age_0_5) : (r.age_0_5_text || "—")}</td></tr>)}</tbody>
+        </table></div>
+      </section>
+
+      <section id="islands">
+        <h2><span class="num">5</span> Sumatra and Kalimantan, added after the results were known</h2>
+        <p>The main page leads with the {word(ISL.area.length)} provinces of Sumatra and Kalimantan, home to {f(ISL.people_2026 / 1e6, 1)} million people. That choice was made after every check had been scored, and this part says why, so that it can be judged.</p>
+        <p>The CAMS forecasts put {pc(JAVA.share)} of Indonesia's smoke-driven person-days of {Y26} on Java: {int(JAVA.now)} million. They put {int(JAVA.before)} million there in 2025, one of the model's own quiet years. MERRA-2 puts {int(JAVA.other)} million there in {Y26}. A level that is as high without fires as with them is not that season's smoke, whatever its cause, which this study does not test. Left in, it makes the two models disagree about {Y15}, fills the CAMS lists of regencies with places on Java, and supplies more than half of the national death estimate's central figure.</p>
+        <div class="tw"><table class="nm">
+          <caption>Million smoke-driven person-days above {TH.decide} µg/m³, by island group; 2025 had few fires</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Season</th>{GRP.map((g) => <th scope="col">{g}</th>)}<th scope="col">Indonesia</th></tr></thead>
+          <tbody>{[A, B].flatMap((m) => GRP_YEARS.map((y) => <tr><td>{NAME[m]}</td><td>{y}</td>{GRP.map((g) => <td>{mln(GROUPS(m, y)[g] / 1e6)}</td>)}<td>{mln(sumG(m, y) / 1e6)}</td></tr>))}</tbody>
+        </table></div>
+        <p>On the two islands the plan's own rules, with the same pass marks, give the results below. The seven provinces of the ministry's count all lie inside the area. South Papua, a fire province, does not.</p>
+        <div class="tw"><table class="nm">
+          <caption>{Y26} against the earlier seasons on Sumatra and Kalimantan</caption>
+          <thead><tr><th scope="col">Against</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th><th scope="col">Result</th></tr></thead>
+          <tbody>{[Y15, Y19, Y23].map((y) => <tr><td>{y}</td><td>{f(Q1[y].R[A], 2)}</td><td>{f(Q1[y].R[B], 2)}</td><td>{Q1[y].status}</td></tr>)}</tbody>
+        </table></div>
+        <div class="tw"><table class="nm">
+          <caption>Smoke-driven days above {TH.decide} µg/m³ per person, {NAME[A]} and {NAME[B]}</caption>
+          <thead><tr><th scope="col">Province</th>{SEASONS.map((y) => <th scope="col">{y}</th>)}</tr></thead>
+          <tbody>{PROV.map((p) => <tr><td>{p.name}</td>{SEASONS.map((y) => <td>{f(p.y[y].a, 1)} and {f(p.y[y].b, 1)}</td>)}</tr>)}
+            <tr class="all"><td>Both islands</td>{SEASONS.map((y) => <td>{f(ISL.days_per_person[A][y], 1)} and {f(ISL.days_per_person[B][y], 1)}</td>)}</tr></tbody>
+        </table></div>
+        <div class="tw"><table>
+          <caption>The ten regencies each model puts first in {Y26}. The lists are too different to name a regency on the main page</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col">Model</th><th scope="col">By</th><th scope="col">Ten, in order</th></tr></thead>
+          <tbody>{[["Sumatra and Kalimantan", ISL["Q2-1"]], ["Indonesia", R["Q2-1"]]].flatMap(([area, src]) => LISTS(src).map(([m, by, xs]) => <tr><td>{area}</td><td>{NAME[m]}</td><td>{by}</td><td>{xs.join(", ")}</td></tr>))}</tbody>
+        </table></div>
+      </section>
+
+      <section id="deaths">
+        <h2><span class="num">6</span> The death estimates</h2>
+        <p>Each figure is an estimate linked to {Y26}'s smoke, with a quiet year's figure already subtracted. Rows are alternatives, not parts of a total. Short-term and long-term lines are never added. On the main page each figure is the range across the two models; the plan's central cell, the CAMS forecasts with WHO's rates scaled to BPS's, is the last column.</p>
+        <div class="tw"><table class="nm">
+          <caption>Sumatra and Kalimantan: estimated deaths by risk function and model, WHO's rates scaled to BPS's</caption>
+          <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
+          <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(deathCell(A, k))}</td><td>{est(deathCell(B, k))}</td></tr>)}</tbody>
+        </table></div>
+        <p>With the UN's death rates in place of WHO's, the two islands' figures run from {est(GI.A_lowest[0])} to {est(GI.A_highest[0])} within days and from {est(GI.B_lowest[0])} to {est(GI.B_highest[0])} over the following years, across every line and both models. The quiet-year figure subtracted from the central cell is {est(GI.floor_beside_central.A)} and {est(GI.floor_beside_central.B)}.</p>
+        <div class="tw"><table class="nm">
+          <caption>All of Indonesia, as the plan first asked. More than half of the {NAME[B]} figures come from Java</caption>
+          <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
+          <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(natCell(A, k))}</td><td>{est(natCell(B, k))}</td></tr>)}</tbody>
+        </table></div>
+        <p>Nationally the range is {est(GN.A_lowest[0])} to {est(GN.A_highest[0])} within days and {est(GN.B_lowest[0])} to {est(GN.B_highest[0])} over the following years. The quiet-year figure subtracted from the central cell is {est(GN.floor_beside_central.A)} and {est(GN.floor_beside_central.B)}, half as large as the short-term estimate itself, which is another reason not to lead with it.</p>
+        <p class="small">{ISL.deaths.licence}</p>
       </section>
 
       <section id="plan">
-        <h2><span class="num">5</span> The plan, its amendments, and every departure from it</h2>
+        <h2><span class="num">7</span> The plan, its amendments, and every departure from it</h2>
         <ul class="limits">{PLAN_LINES.map((l) => <li>{l}</li>)}</ul>
-        <h3>Departures from the plan, and partly-blind items</h3>
+        <h3>Departures, repairs and partly blind items</h3>
         <ul class="limits">{DEPARTURES.map((l) => <li>{l}</li>)}</ul>
-      </section>
-
-      <section id="december">
-        <h2><span class="num">6</span> What waits for December, and why</h2>
-        <p>The plan pulls every {Y26} source once, in one session on or after 1 December {Y26}, when the MERRA-2 reanalysis covers October; nothing is refreshed on a schedule, and no check can be redone until the answer suits. Until then {N_ALL - N_SCORED} of the {N_ALL} items have no result, and the main page says so wherever one would stand: the national exposure comparisons and the regencies and children's share (questions 1 and 2), the extra ISPA, its controls and its timing in Indonesia (3 and 4), the yearly pneumonia check (5), every model and satellite test (6), the death estimate and the checks that reproduce published work (7), and the school check, which is already undecidable because its register is not usable (8). The second pass runs from the plan's first step, fire counts and quiet years, so that only the needed years are pulled and no model's PM2.5 is read before its baseline years are fixed.</p>
+        <h3>What still waits</h3>
+        <ul class="limits">{NOT_COLLECTED.map((id) => <li><b>{[...CHECKS, ...MEASURES].find((x) => x.id === id).name}.</b> {R[id].why}</li>)}</ul>
       </section>
 
       <section id="limits">
-        <h2><span class="num">7</span> What this cannot tell you</h2>
+        <h2><span class="num">8</span> What this cannot tell you</h2>
         <ul class="limits">
           <li>Causes of single cases, or that any person fell ill or died from the smoke.</li>
-          <li>The Singapore test fits {int(Q?.weeks ?? 0)} weeks of a series whose network grew over the years (the year effects absorb that), from clinics that see about a fifth of primary care; it says nothing about hospitals, private clinics or Indonesia.</li>
-          <li>Singapore's 2023 and {Y26} clinic weeks, until their publisher permits their use; and influenza positivity, which the open file lacks.</li>
-          <li>The register of school orders is what public documents and the press reported, read by hand; an order reported without an end date is recorded as open-ended, not as absent.</li>
-          <li>Malaysia and Brunei have no open clinic counts, so neither is a measured clean test.</li>
+          <li>That the smoke added no ISPA. ISPA entered the weekly reports in 2025 and more places began to report during that year. A low count early in 2025 raises the growth figure and the number expected, so an effect of the smoke would be understated rather than overstated.</li>
+          <li>How well the 2025 comparison would hold with more reports: {int(G5.ispa_by_year["2025"][1] - G5.ispa_by_year["2025"][0])} of its {int(G5.ispa_by_year["2025"][1])} disagree with their own national totals and were dropped.</li>
+          <li>The true thickness of the smoke near the fires. MERRA-2 read {pc(PKY)} of the ground's PM2.5 at Palangka Raya on {Y19}'s smoke days, and a published test found the CAMS forecasts lower still. Days above the standard, and deaths, may be understated there.</li>
+          <li>The Singapore test fits {int(Q.weeks)} weeks of a series whose network grew over the years, from clinics that see about a fifth of primary care. It says nothing about hospitals, private clinics or Indonesia.</li>
+          <li>Whether risk functions measured mostly where the air is cleaner hold in this smoke. The share of deaths that leans beyond the studies is in the table of checks.</li>
+          <li>The register of school orders is what public documents and the press reported; an order reported without an end date is recorded so.</li>
+          <li>Malaysia and Brunei have no open clinic counts, so neither is a measured test.</li>
         </ul>
       </section>
 
       <section id="code">
-        <h2><span class="num">8</span> Code, data and plan</h2>
-        <p>The code of every step, from the downloads to this page, is in a public repository{REPO ? <>, <a href={REPO}>{REPO.replace(/^https?:\/\//, "")}</a></> : ""}, in the folder <code>cases/haze-health</code>, under the MIT licence. The plan is <a href={REPO ? `${REPO}/blob/main/${SPEC_PATH}` : "#"}><code>{SPEC_PATH}</code></a>{SPEC_SET ? `, first committed on ${said(SPEC_SET)}` : ""}; its <a href={REPO ? `${REPO}/commits/main/${SPEC_PATH}` : "#"}>history</a> shows every later change, each amendment dated and reasoned.{PIPE_AT ? ` The pipeline was first committed on ${said(PIPE_AT)}, tested on made-up data before any real value was read` : ""}{PASS1_CODE_AT ? `; the first-pass scorer on ${said(PASS1_CODE_AT)}` : ""}{RESULTS_AT ? `; the record this page reads on ${said(RESULTS_AT)}` : ""}.</p>
+        <h2><span class="num">9</span> Code, data and plan</h2>
+        <p>The code of every step, from the downloads to this page, is in a public repository{REPO ? <>, <a href={REPO}>{REPO.replace(/^https?:\/\//, "")}</a></> : ""}, in the folder <code>cases/haze-health</code>, under the MIT licence. The plan is <a href={REPO ? `${REPO}/blob/main/${SPEC_PATH}` : "#"}><code>{SPEC_PATH}</code></a>{SPEC_SET ? `, first committed on ${said(SPEC_SET)}` : ""}; its <a href={REPO ? `${REPO}/commits/main/${SPEC_PATH}` : "#"}>history</a> shows every later change, each amendment dated and reasoned.{PIPE_AT ? ` The pipeline was first committed on ${said(PIPE_AT)} and tested on made-up data before any real value was read.` : ""}</p>
         <p>In the repository: the code, the plan with its history, the page sources, and every record this page reads, in <code>cases/haze-health/web/src/data</code>. Not in it: the files downloaded from the sources and the tables made from them, which are kept in a private archive, and the saved copies of the outside sources quoted here. Data taken from the sources listed below keep their sources' own terms.</p>
       </section>
 
@@ -374,17 +472,32 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h2>Sources</h2>
         <h3>Data</h3>
         <ul class="srclist">
+          <li><a href="https://gmao.gsfc.nasa.gov/reanalysis/MERRA-2/">NASA MERRA-2</a>, Global Modeling and Assimilation Office: hourly aerosol fields, from which PM2.5 is made.</li>
+          <li><a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts">CAMS global atmospheric composition forecasts</a> and <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4">CAMS global reanalysis (EAC4)</a>. Contains modified Copernicus Atmosphere Monitoring Service information {Y26}.</li>
+          <li><a href="https://gmao.gsfc.nasa.gov/weather_prediction/GEOS-CF/">NASA GEOS-CF</a>, versions 1 and 2: hourly PM2.5.</li>
+          <li><a href="https://dataspace.copernicus.eu/">Sentinel-5P TROPOMI</a> carbon monoxide. Contains modified Copernicus Sentinel data 2018 to {Y26}.</li>
+          <li><a href="https://www.earthdata.nasa.gov/">NASA Earthdata</a>: VIIRS Deep Blue and OMI aerosol fields; <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> fire detections.</li>
           <li><a href="https://data.gov.sg/">Singapore National Environment Agency</a>: Historical 1-hr PM2.5 and Historical 24-hr PSI, five regions, with October {Y26} from the agency's daily endpoints. {SG.attribution}.</li>
-          <li><a href="https://data.gov.sg/">Singapore Ministry of Health</a>: Average Daily Polyclinic Attendances for Selected Diseases, weekly, {META.polyclinic_weeks[0]} to {META.polyclinic_weeks[1]}. {Q42?.attribution ?? ""}.</li>
-          <li><a href="https://www.mom.gov.sg/employment-practices/public-holidays">Singapore Ministry of Manpower</a>: public holidays, from the page's Internet Archive captures named in section 5.</li>
-          <li><a href="https://kemkes.go.id/">Kementerian Kesehatan</a> and <a href="https://bnpb.go.id/">BNPB</a>: the {word(REL.n)} releases listed in section 4, at the addresses below.</li>
-          <li><a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia) WebAPI</a>: crude death rates by province (SUPAS 2025) and population by regency and age, collected for December. Layanan ini menggunakan API Badan Pusat Statistik (BPS).</li>
-          <li><a href="https://aeronet.gsfc.nasa.gov/">AERONET</a> (NASA Goddard): version 3 level 1.5 daily aerosol optical depth at four sites, collected; results withheld until the site investigators have been written to.</li>
-          <li><a href="https://doi.org/10.18742/25533376">Palangka Raya 2019 sensor network</a> (King's College London), CC BY 4.0, collected for December.</li>
-          <li><a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels">Copernicus ERA5</a> winds, <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> fire detections and <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-fire-emissions-gfas">Copernicus GFAS</a> plume heights: the smoke tracing, as in the fire case.</li>
+          <li><a href="https://data.gov.sg/">Singapore Ministry of Health</a>: Average Daily Polyclinic Attendances for Selected Diseases, weekly. {Q42.attribution}.</li>
+          <li><a href="https://www.mom.gov.sg/employment-practices/public-holidays">Singapore Ministry of Manpower</a>: public holidays, from the captures named in part 7.</li>
+          <li><a href="https://kemkes.go.id/">Kementerian Kesehatan</a> and <a href="https://bnpb.go.id/">BNPB</a>: the weekly surveillance reports (SKDR) of 2025 and {Y26}, and the {word(REL.n)} releases listed in part 4.</li>
+          <li><a href="https://doi.org/10.5258/SOTON/WP00842">WorldPop R2025A</a>, population by age and sex, CC BY 4.0.</li>
+          <li><a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia) WebAPI</a>: crude death rates by province (SUPAS 2025) and population by regency and age. {SUM.licences.bps}</li>
+          <li><a href="https://www.who.int/data/global-health-estimates">WHO Global Health Estimates 2023</a>, CC BY-NC-SA 3.0 IGO. {SUM.licences.ghe}</li>
+          <li><a href="https://population.un.org/wpp/">World Population Prospects</a>: {SUM.licences.wpp}.</li>
+          <li><a href="https://doi.org/10.18742/25533376">Palangka Raya 2019 sensor network</a>, King's College London, CC BY 4.0.</li>
+          <li><a href="https://aeronet.gsfc.nasa.gov/">AERONET</a>, NASA Goddard: version 3 level 1.5 daily aerosol optical depth at four sites; results held.</li>
+          <li><a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels">Copernicus ERA5</a> winds, FIRMS fire detections and <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-fire-emissions-gfas">Copernicus GFAS</a> plume heights: the smoke tracing, as in the fire case. Contains modified Copernicus Climate Change Service information.</li>
         </ul>
-        {REL_SOURCES.length > 0 && <h3>The releases cited</h3>}
-        {REL_SOURCES.length > 0 && <ul class="srclist">{REL_SOURCES.map((s) => <li><a href={s.url}>{s.url}</a></li>)}</ul>}
+        <h3>Risk functions</h3>
+        <ul class="srclist">
+          <li><a href="https://doi.org/10.1016/S2542-5196(21)00200-X">Chen, G. et al. (2021)</a>. Mortality risk attributable to wildfire-related PM2.5 pollution: a global time series study in 749 locations. The Lancet Planetary Health.</li>
+          <li><a href="https://doi.org/10.1016/j.envint.2020.105876">Orellano, P. et al. (2020)</a>. Short-term exposure to particulate matter (PM10 and PM2.5), nitrogen dioxide (NO2), and ozone (O3) and all-cause and cause-specific mortality: systematic review and meta-analysis. Environment International.</li>
+          <li><a href="https://doi.org/10.1073/pnas.1803222115">Burnett, R. et al. (2018)</a>. Global estimates of mortality associated with long-term exposure to outdoor fine particulate matter. Proceedings of the National Academy of Sciences.</li>
+          <li><a href="https://doi.org/10.1016/j.envint.2020.105974">Chen, J. and Hoek, G. (2020)</a>. Long-term exposure to PM and all-cause and cause-specific mortality: a systematic review and meta-analysis. Environment International.</li>
+        </ul>
+        <h3>The releases cited</h3>
+        <ul class="srclist">{REL_SOURCES.map((s) => <li><a href={s.url}>{s.url}</a></li>)}</ul>
         <h3>Literature and statements, each with the passage it rests on</h3>
         <p>Every outside fact on these pages was checked against a saved copy of its source: the passage below was found in that copy, and the sentence it supports is given with it ({FX.n} passages, checked on {said(FX.checked_utc.slice(0, 10))}).</p>
         <ol class="refs">{BY_SOURCE.map((s) => <li><a href={s.url}>{s.source}</a>{s.items.map((x) => <><span class="claim">{x.claim}</span><blockquote>{x.quote}</blockquote></>)}</li>)}</ol>
@@ -398,12 +511,12 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <div>
           <h3>Analysis</h3>
           <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
-          <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including the ones that fail or wait. Implementation was AI-assisted (Claude), under the author's direction.</p>
+          <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including the ones that fail. Figures are rounded for reading. Implementation was AI-assisted (Claude), under the author's direction.</p>
         </div>
         <div>
           <h3>Cite this article</h3>
           <p class="sm cite-as">openstudy.id. ({CITE_DATE}). <i>{QUESTION}</i> Technical article. {CITE_URL}</p>
-          <p class="sm">The findings are CC BY 4.0; outside data keep their own terms. Please keep each number's label: an estimate stays an estimate, and a range stays a range.</p>
+          <p class="sm">The findings are CC BY 4.0; outside data keep their own terms, and the death estimates are CC BY-NC-SA 3.0 IGO. Please keep each number's label: an estimate stays an estimate, and a range stays a range.</p>
         </div>
       </section>
       <p class="fixme"><b>Found something wrong?</b> <a href={REPORT}>Report a correction</a>{OPS.report.email && <> or email <a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a></>}. Corrections are credited by name in the <a href={OPS.report.errata ?? "/errata/"}>errata</a>.</p>

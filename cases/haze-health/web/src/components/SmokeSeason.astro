@@ -1,0 +1,237 @@
+---
+// The opening picture: a season's smoke over Sumatra and Kalimantan, day by day, for the four seasons the study compares.
+// The field is the central model's fine dust above its quiet-year level (public/data/smoke-<year>.bin, one byte per cell and
+// day, pipeline/hh_hero.py), drawn smoothly between cells and between days; a slow drifting texture is added by the drawing
+// and the words under the picture say so. The timeline's bars are the people of the two islands on smoke-driven days above the
+// standard, each day (data/smoke.json). Play and pause, the timeline (arrow keys move a day) and the season buttons control
+// it; under reduced motion nothing plays and the season's worst day shows. The same figures stand in words and in a table
+// below. WebGL draws the smoke; without it the same bytes are drawn once per day on a plain canvas.
+import S from "../data/smoke.json";
+import RC from "../../public/data/receptors.json";
+import { f, int, join } from "../lib/fmt.js";
+import { said } from "../lib/asof.js";
+interface Props { title: string; lead: string; credit: string; dpp: Record<string, string>; model: string; other: string }
+const { title, lead, credit, dpp, model, other } = Astro.props;
+const YEARS = Object.keys(S.seasons).map(Number).sort((a, b) => b - a);
+const NOW = YEARS[0];
+const NAME = { singapore: "Singapore", palembang: "Palembang", medan: "Medan", pekanbaru: "Pekanbaru", palangkaraya: "Palangka Raya", pontianak: "Pontianak" };
+const CITIES = Object.entries(NAME).filter(([k]) => RC.receptors[k]).map(([k, n]) => [n, RC.receptors[k].lat, RC.receptors[k].lon]);
+const mln = (v) => (v >= 10 ? `${f(v, 0)} million` : v > 0 ? `${f(v, 1)} million` : "none");
+const PK = S.seasons[String(NOW)].peak;
+const dayOnly = (iso) => said(iso).split(" ").slice(0, 2).join(" ");
+const DATA = { base: import.meta.env.BASE_URL.replace(/\/$/, ""), code: S.code, lat: S.lat, lon: S.lon, now: NOW, people: S.people / 1e6, cities: CITIES, other,
+  seasons: Object.fromEntries(YEARS.map((y) => { const s = S.seasons[String(y)]; return [y, { from: s.from, n: s.days, a: s.people_million, b: s.people_million_merra2, pk: s.peak.day }]; })) };
+---
+<section class="smk" aria-labelledby="page-title">
+  <div class="smk-map" id="smk-map" aria-hidden="true">
+    <canvas id="smk-land"></canvas><canvas id="smk-air"></canvas><canvas id="smk-top"></canvas>
+  </div>
+  <div class="smk-copy">
+    <h1 id="page-title">{title}</h1>
+    <p class="lead">{lead}</p>
+  </div>
+  <div class="smk-hud" id="smk-hud" hidden>
+    <span class="smk-day" id="smk-day"></span>
+    <span class="smk-n"><b id="smk-n"></b> people under smoke above the daily standard</span>
+    <span class="smk-o" id="smk-o"></span>
+  </div>
+  <div class="smk-ctl" id="smk-ctl" hidden>
+    <button type="button" class="smk-play" id="smk-play">Pause</button>
+    <div class="smk-tl">
+      <canvas id="smk-bars" aria-hidden="true"></canvas>
+      <input type="range" id="smk-scrub" min="0" max="122" value="0" aria-label="Day of the season" />
+    </div>
+    <div class="smk-years" role="group" aria-label="Season">
+      {YEARS.map((y) => <button type="button" data-y={y} aria-pressed={y === NOW ? "true" : "false"}>{y}</button>)}
+    </div>
+  </div>
+  <p class="smk-credit">{credit}</p>
+</section>
+<div class="smk-under">
+  <div class="smk-key" aria-hidden="true"><span class="smk-ramp"></span><span class="smk-t" style="left:20.6%">15</span><span class="smk-t" style="left:43.7%">55</span><span class="smk-t" style="left:66.2%">150</span><span class="smk-t" style="left:90%">400</span></div>
+  <p>Colour is the extra fine dust, in micrograms per cubic metre, above what the same days carry in years with few fires. The picture replays 1 July to 31 October of each season in {model}, one of the two models this study uses. On {said(PK.day)}, {NOW}'s worst day in it, {mln(PK.million)} of the two islands' {f(S.people / 1e6, 0)} million people were under smoke above Indonesia's daily standard; {other}, the second model, puts {mln(PK.million_merra2)} there that day. The drifting texture is drawn; where the smoke lies and how thick it is come from the model. The map stops north of Java, for the reason given under <a href="#limits">What this does not show</a>.</p>
+  <details class="fhero-data">
+    <summary>The four seasons in a table</summary>
+    <div class="tw"><table>
+      <caption>Sumatra and Kalimantan, 1 July to 31 October of each season, with today's population in every season</caption>
+      <thead><tr><th scope="col">Season</th><th scope="col">Worst day in {model}</th><th scope="col">People that day, {model}</th><th scope="col">The same day, {other}</th><th scope="col">Smoky days per person</th></tr></thead>
+      <tbody>{YEARS.map((y) => { const p = S.seasons[String(y)].peak; return <tr><th scope="row">{y}</th><td>{dayOnly(p.day)}</td><td>{mln(p.million)}</td><td>{mln(p.million_merra2)}</td><td>{dpp[y]}</td></tr>; })}</tbody>
+    </table></div>
+  </details>
+</div>
+<script is:inline type="application/json" id="smk-data" set:html={JSON.stringify(DATA)} />
+
+<script>
+  const D = JSON.parse(document.getElementById("smk-data")!.textContent || "{}");
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const $ = (id: string) => document.getElementById(id)!;
+  const map = $("smk-map"), land = $("smk-land") as HTMLCanvasElement, air = $("smk-air") as HTMLCanvasElement, topc = $("smk-top") as HTMLCanvasElement;
+  const bars = $("smk-bars") as HTMLCanvasElement, scrub = $("smk-scrub") as HTMLInputElement, playB = $("smk-play") as HTMLButtonElement;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NX = D.lon.length, NY = D.lat.length, CELLS = NX * NY;
+  const step = D.lon[1] - D.lon[0], W0 = D.lon[0] - step / 2, E0 = D.lon[NX - 1] + step / 2, N0 = D.lat[0] + step / 2, S0 = D.lat[NY - 1] - step / 2;
+  const files = new Map<number, Promise<Uint8Array | null>>();
+  const load = (y: number) => { if (!files.has(y)) files.set(y, fetch(`${D.base}/data/smoke-${y}.bin`).then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null)).catch(() => null)); return files.get(y)!; };
+
+  let geo: any = null, dpr = 1, W = 0, H = 0, k = 1, ox = 0, oy = 0;
+  let year: number = D.now, field: Uint8Array | null = null, pos = 0, shown = -1, playing = !reduced, visible = true, last = 0, clock = 0, hold = 0;
+  const X = (lon: number) => ox + (lon - W0) * k, Y = (lat: number) => oy + (N0 - lat) * k;
+  const seas = () => D.seasons[year];
+  const dayOf = (y: number, i: number) => new Date(new Date(`${D.seasons[y].from}T00:00:00Z`).getTime() + i * 864e5);
+  const label = (y: number, i: number) => { const d = dayOf(y, i); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+  const mln = (v: number) => (v >= 10 ? `${Math.round(v)} million` : v > 0 ? `${v.toFixed(1)} million` : "0");
+
+  // ── the smoke: two days' cells as textures, sampled with a smooth cubic filter and blended ─────────────────────
+  const gl = air.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }) as WebGLRenderingContext | null;
+  let draw: (a: number, b: number, m: number, t: number) => void = () => {};
+  const RAMP = [[118, 110, 98], [196, 146, 84], [226, 86, 158], [250, 214, 232]];
+  const lvl = (v: number) => Math.log2(1 + v / 12) / Math.log2(51);
+  function glSetup() {
+    const vs = "attribute vec2 p; varying vec2 q; void main(){ q = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
+    const fs = `precision highp float; varying vec2 q; uniform sampler2D A, B; uniform float M, T; uniform vec2 G; uniform vec4 V;
+      vec4 cub(float v){ vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
+      float smp(sampler2D t, vec2 uv){ vec2 p = uv * G - 0.5; vec2 f = fract(p); p -= f; vec4 xc = cub(f.x), yc = cub(f.y);
+        vec4 c = p.xxyy + vec2(-0.5, 1.5).xyxy; vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw); vec4 o = (c + vec4(xc.yw, yc.yw) / s) / G.xxyy;
+        float sx = s.x / (s.x + s.y), sy = s.z / (s.z + s.w);
+        return mix(mix(texture2D(t, o.yw).r, texture2D(t, o.xw).r, sx), mix(texture2D(t, o.yz).r, texture2D(t, o.xz).r, sx), sy); }
+      float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * n(p); p = p * 2.03 + 17.0; a *= 0.5; } return s; }
+      vec3 ramp(float t){ vec3 a = vec3(${RAMP[0].map((x) => (x / 255).toFixed(4)).join(",")}), b = vec3(${RAMP[1].map((x) => (x / 255).toFixed(4)).join(",")}), c = vec3(${RAMP[2].map((x) => (x / 255).toFixed(4)).join(",")}), d = vec3(${RAMP[3].map((x) => (x / 255).toFixed(4)).join(",")});
+        return t < 0.44 ? mix(a, b, clamp((t - 0.12) / 0.32, 0.0, 1.0)) : t < 0.7 ? mix(b, c, (t - 0.44) / 0.26) : mix(c, d, clamp((t - 0.7) / 0.3, 0.0, 1.0)); }
+      void main(){ vec2 g = V.xy + vec2(q.x, 1.0 - q.y) * V.zw; if (g.x < 0.0 || g.x > 1.0 || g.y < 0.0 || g.y > 1.0) { gl_FragColor = vec4(0.0); return; }
+        float s = mix(smp(A, g), smp(B, g), M) * 255.0 / ${Number(D.code).toFixed(1)}; float t = log2(1.0 + s * s / 12.0) / log2(51.0);
+        vec2 w = g * vec2(26.0, 13.4); float tx = fbm(w * 0.9 + vec2(T * 0.10, T * 0.035) + 0.8 * fbm(w * 0.7 - T * 0.05));
+        float e = t * (0.80 + 0.42 * tx); float al = smoothstep(0.10, 0.78, e) * 0.94;
+        float edge = smoothstep(0.0, 0.03, g.x) * smoothstep(0.0, 0.03, 1.0 - g.x) * smoothstep(0.0, 0.05, 1.0 - g.y);
+        al *= edge; gl_FragColor = vec4(ramp(e) * al, al); }`;
+    const g = gl!, sh = (t: number, s: string) => { const o = g.createShader(t)!; g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o) || "shader"); return o; };
+    const pr = g.createProgram()!; g.attachShader(pr, sh(g.VERTEX_SHADER, vs)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, fs)); g.linkProgram(pr); g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const lp = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(lp); g.vertexAttribPointer(lp, 2, g.FLOAT, false, 0, 0);
+    g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+    const tex = [0, 1].map((u) => { const t = g.createTexture()!; g.activeTexture(g.TEXTURE0 + u); g.bindTexture(g.TEXTURE_2D, t);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); return t; });
+    const U = (s: string) => g.getUniformLocation(pr, s);
+    const uA = U("A"), uB = U("B"), uM = U("M"), uT = U("T"), uG = U("G"), uV = U("V");
+    const has = [-1, -1]; let of: Uint8Array | null = null;
+    const put = (u: number, d: number) => { if (of === field && has[u] === d) return; g.activeTexture(g.TEXTURE0 + u); g.bindTexture(g.TEXTURE_2D, tex[u]);
+      g.texImage2D(g.TEXTURE_2D, 0, g.LUMINANCE, NX, NY, 0, g.LUMINANCE, g.UNSIGNED_BYTE, field!.subarray(d * CELLS, (d + 1) * CELLS)); has[u] = d; };
+    draw = (a, b, m, t) => {
+      if (!field) return;
+      if (of !== field) { has[0] = has[1] = -1; }
+      put(0, a); put(1, b); of = field;
+      g.viewport(0, 0, air.width, air.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+      g.uniform1i(uA, 0); g.uniform1i(uB, 1); g.uniform1f(uM, m); g.uniform1f(uT, t); g.uniform2f(uG, NX, NY);
+      const sx = (E0 - W0) * k, sy = (N0 - S0) * k;
+      g.uniform4f(uV, -ox / sx, -oy / sy, W / sx, H / sy);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+    };
+  }
+  function flatSetup() {
+    const c2 = air.getContext("2d")!, im = document.createElement("canvas"); im.width = NX; im.height = NY; const ic = im.getContext("2d")!;
+    draw = (a) => {
+      if (!field) return;
+      const px = ic.createImageData(NX, NY);
+      for (let i = 0; i < CELLS; i++) { const v = (field[a * CELLS + i] / D.code) ** 2, t = lvl(v), j = t < 0.44 ? 0 : t < 0.7 ? 1 : 2, q = Math.min(1, Math.max(0, j === 0 ? (t - 0.12) / 0.32 : j === 1 ? (t - 0.44) / 0.26 : (t - 0.7) / 0.3));
+        for (let c = 0; c < 3; c++) px.data[i * 4 + c] = RAMP[j][c] + (RAMP[j + 1][c] - RAMP[j][c]) * q;
+        px.data[i * 4 + 3] = 240 * Math.min(1, Math.max(0, (t - 0.1) / 0.6)); }
+      ic.putImageData(px, 0, 0); c2.clearRect(0, 0, air.width, air.height); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = "high";
+      c2.drawImage(im, X(W0), Y(N0), (E0 - W0) * k, (N0 - S0) * k);
+    };
+  }
+
+  // ── the map under and over the smoke, drawn once per size ────────────────────────────────────────────────────
+  function layout() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.round(map.clientWidth * dpr); H = Math.round(map.clientHeight * dpr);
+    for (const c of [land, topc]) { c.width = W; c.height = H; }
+    const half = gl ? Math.min(1, 1100 / Math.max(1, map.clientWidth * dpr)) : 1;   // the smoke is soft: a smaller surface is enough
+    air.width = Math.max(1, Math.round(W * half)); air.height = Math.max(1, Math.round(H * half));
+    const wide = W > 1.35 * H;
+    k = Math.max(W / (E0 - W0), H / (N0 - S0));
+    if (!wide) k = W / (E0 - W0);
+    ox = (W - (E0 - W0) * k) / 2; oy = (H - (N0 - S0) * k) * (wide ? 0.72 : 0.5);
+    const b = land.getContext("2d")!, t = topc.getContext("2d")!;
+    b.clearRect(0, 0, W, H); t.clearRect(0, 0, W, H);
+    if (!geo) return;
+    for (const ft of geo.features) {
+      const polys = ft.geometry.type === "Polygon" ? [ft.geometry.coordinates] : ft.geometry.coordinates, home = ft.properties.country === "IDN";
+      for (const poly of polys) {
+        const path = new Path2D();
+        for (const ring of poly) { ring.forEach(([lo, la]: number[], i: number) => (i ? path.lineTo(X(lo), Y(la)) : path.moveTo(X(lo), Y(la)))); path.closePath(); }
+        b.fillStyle = home ? "rgba(239,234,230,0.095)" : "rgba(239,234,230,0.045)"; b.fill(path, "evenodd");
+        t.strokeStyle = home ? "rgba(239,234,230,0.30)" : "rgba(239,234,230,0.12)"; t.lineWidth = Math.max(0.6, 0.6 * dpr); t.stroke(path);
+      }
+    }
+    const small = map.clientWidth < 700, fs = (small ? 10.5 : 12.5) * dpr;
+    t.font = `500 ${fs}px "IBM Plex Sans", sans-serif`; t.textBaseline = "middle"; t.lineJoin = "round";
+    for (const [name, la, lo] of D.cities) {
+      if (small && (name === "Medan" || name === "Pontianak")) continue;
+      const x = X(lo), y = Y(la);
+      t.beginPath(); t.arc(x, y, 2.6 * dpr, 0, 6.284); t.fillStyle = "#EFEAE6"; t.fill(); t.strokeStyle = "rgba(18,16,15,0.9)"; t.lineWidth = 1.4 * dpr; t.stroke();
+      t.strokeStyle = "rgba(18,16,15,0.75)"; t.lineWidth = 3 * dpr; t.strokeText(name, x + 6 * dpr, y); t.fillStyle = "rgba(239,234,230,0.92)"; t.fillText(name, x + 6 * dpr, y);
+    }
+  }
+  function layBars() {
+    const w = Math.max(60, bars.clientWidth), h = Math.max(20, bars.clientHeight), s = seas(), c = bars.getContext("2d")!;
+    bars.width = Math.round(w * dpr); bars.height = Math.round(h * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const base = h - 14, bw = w / s.n, i0 = Math.floor(pos);
+    for (let i = 0; i < s.n; i++) {
+      const v = s.a[i] / D.people, bh = Math.max(1, v * (base - 2));
+      c.fillStyle = i === i0 ? "#FFF4F9" : i < i0 ? "rgba(226,86,158,0.95)" : "rgba(226,86,158,0.38)";
+      c.fillRect(i * bw + 0.3, base - bh, Math.max(1, bw - 0.7), bh);
+    }
+    c.fillStyle = "rgba(239,234,230,0.72)"; c.font = '10.5px "IBM Plex Mono", monospace'; c.textBaseline = "alphabetic";
+    for (let i = 0; i < s.n; i++) { const d = dayOf(year, i); if (d.getUTCDate() === 1) { c.fillText(MON[d.getUTCMonth()].slice(0, 3), i * bw + 1, h - 2); } }
+  }
+  function words() {
+    const i = Math.min(seas().n - 1, Math.floor(pos)), s = seas();
+    if (i === shown) return; shown = i;
+    $("smk-day").textContent = `${label(year, i)} ${year}`;
+    $("smk-n").textContent = mln(s.a[i]);
+    $("smk-o").textContent = `of the two islands' ${Math.round(D.people)} million. In ${D.other}: ${mln(s.b[i])}`;
+    scrub.value = String(i);
+    scrub.setAttribute("aria-valuetext", `${label(year, i)} ${year}: ${mln(s.a[i])} people under smoke above the daily standard`);
+    layBars();
+  }
+  function paint() { const n = seas().n, a = Math.min(n - 1, Math.floor(pos)), b = Math.min(n - 1, a + 1); draw(a, b, pos - a > 1 ? 1 : pos - a, clock); words(); }
+  function frame(t: number) {
+    const dt = Math.min(80, last ? t - last : 16); last = t;
+    if (playing && visible && field) {
+      clock += dt / 1000;
+      if (hold > 0) { hold -= dt; if (hold <= 0) pos = 0; }
+      else { pos += dt / 165; if (pos >= seas().n - 1) { pos = seas().n - 1; hold = 2600; } }
+      paint(); requestAnimationFrame(frame);
+    } else last = 0;
+  }
+  const run = () => { last = 0; if (playing && visible) requestAnimationFrame(frame); else paint(); };
+  function setPlay(p: boolean) { const was = playing; playing = p; playB.textContent = p ? "Pause" : "Play"; if (p && !was) { if (pos >= seas().n - 1) { pos = 0; hold = 0; } run(); } else if (!p) paint(); }
+  const goto = (i: number) => { hold = 0; pos = Math.min(seas().n - 1, Math.max(0, i)); shown = -1; };
+
+  (async () => {
+    const [g, b] = await Promise.all([fetch(`${D.base}/data/adm1.geo.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null), load(year)]);
+    if (!b || !g) return;
+    geo = g; field = b;
+    try { if (!gl) throw new Error("no webgl"); glSetup(); } catch { if (!gl) flatSetup(); else return; }
+    $("smk-hud").hidden = false; $("smk-ctl").hidden = false;
+    scrub.max = String(seas().n - 1);
+    layout();
+    const pk = Math.round((new Date(`${seas().pk}T00:00:00Z`).getTime() - dayOf(year, 0).getTime()) / 864e5);
+    goto(reduced ? pk : 24);                        // a reader arrives as the first smoke does; still pictures show the worst day
+    playB.textContent = playing ? "Pause" : "Play";
+    run();
+    playB.addEventListener("click", () => setPlay(!playing));
+    scrub.addEventListener("input", () => { setPlay(false); goto(Number(scrub.value)); paint(); });
+    for (const btn of document.querySelectorAll<HTMLButtonElement>(".smk-years button")) btn.addEventListener("click", async () => {
+      const y = Number(btn.dataset.y), nb = await load(y); if (!nb) return;
+      year = y; field = nb; hold = 0; shown = -1;
+      for (const o of document.querySelectorAll(".smk-years button")) o.setAttribute("aria-pressed", String(o === btn));
+      if (!playing) paint();
+    });
+    let rs = 0; addEventListener("resize", () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => { layout(); shown = -1; paint(); }); }, { passive: true });
+    new IntersectionObserver((es) => { const v = es.some((e) => e.isIntersecting); if (v !== visible) { visible = v; if (v) run(); } }).observe(map);
+    document.fonts?.ready.then(() => { layout(); shown = -1; paint(); });
+  })();
+</script>
