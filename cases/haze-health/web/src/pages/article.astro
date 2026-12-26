@@ -258,9 +258,10 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .paper td.st.dec { color: var(--ink-muted); }
       .paper td.st.ok { color: var(--accent); }
       .paper .toc a { margin-right: 0.9rem; font-size: 0.9rem; }
-      .paper .abstract { border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; }
+      .paper .abstract { border-left: 3px solid var(--accent); padding: 1rem 1.2rem; }
       .paper blockquote { margin: 0.3rem 0 0.6rem; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 2px solid var(--hairline); color: var(--ink-muted); font-size: 0.9rem; }
       .paper .refs li { margin: 0 0 0.8rem; }
+      .paper a { overflow-wrap: anywhere; }
       .paper .refs .claim { display: block; font-size: 0.9rem; }
       .paper code { font-size: 0.85em; }
       .paper .tw { overflow-x: auto; margin: 0.9rem 0 1.2rem; }
@@ -271,6 +272,15 @@ const __glossary = glossaryFor(__text, ...__rendered);
       .paper td.id b { font-weight: 600; }
       .paper b.rs { color: var(--accent); }
       .paper table.nm td { font-variant-numeric: tabular-nums; }
+      .paper table.nm td:first-child { white-space: nowrap; }
+      .paper caption span { display: block; position: sticky; left: 0; max-width: calc(100vw - 2.6rem); }
+      @media (max-width: 40rem) {
+        .paper .tw table.ck { min-width: 0; }
+        .paper table.ck thead { display: none; }
+        .paper table.ck tr { display: block; padding: 0.6rem 0; border-bottom: 1px solid var(--hairline); }
+        .paper table.ck td { display: block; padding: 0.15rem 0; border: 0; }
+        .paper table.ck td:nth-child(2):nth-last-child(2)::before { content: "Pass mark: "; font-weight: 600; }
+      }
       .paper table.nm td.up { font-weight: 700; }
       .paper tr.all td { font-weight: 600; }
       .paper p.small { font-size: 0.86rem; color: var(--ink-muted); }
@@ -334,20 +344,20 @@ const __glossary = glossaryFor(__text, ...__rendered);
       <section id="results">
         <h2><span class="num">4</span> The results, check by check</h2>
         <p>{Word(N_ALL - N_WAIT)} of the {N_ALL} items have been decided; {word(N_WAIT)} wait for inputs not yet collected. Scoring ended on {said(META.scored_utc.slice(0, 10))}. Every result is decided on unrounded numbers. Where a row says Indonesia, it is the check as planned; Sumatra and Kalimantan is the area added by Amendment 6.</p>
-        <div class="tw"><table>
-          <caption>Gates and checks: the plan's pass mark, and the result</caption>
+        <div class="tw"><table class="ck">
+          <caption><span>Gates and checks: the plan's pass mark, and the result</span></caption>
           <thead><tr><th scope="col">Check</th><th scope="col">Pass mark, as planned</th><th scope="col">Result</th></tr></thead>
           <tbody>{CHECKS.map((x) => <tr><td class="id"><small>{x.id}</small><b>{x.name}</b></td><td>{x.mark}</td><td><b class="rs">{x.word}.</b> {x.res}</td></tr>)}</tbody>
         </table></div>
-        <div class="tw"><table>
-          <caption>Measured or quoted, with no pass mark</caption>
+        <div class="tw"><table class="ck">
+          <caption><span>Measured or quoted, with no pass mark</span></caption>
           <thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead>
           <tbody>{MEASURES.map((x) => <tr><td class="id"><small>{x.id}</small><b>{x.name}</b></td><td>{x.res}</td></tr>)}</tbody>
         </table></div>
 
         <h3>Smoke-driven exposure, all of Indonesia</h3>
         <div class="tw"><table class="nm">
-          <caption>Million person-days, 1 July to 31 October, with {Y26}'s population in every season</caption>
+          <caption><span>Million person-days, 1 July to 31 October, with {Y26}'s population in every season</span></caption>
           <thead><tr><th scope="col">Model</th><th scope="col">Season</th><th scope="col">All days above {TH.decide}</th><th scope="col">Smoke-driven, above {TH.decide}</th><th scope="col">Smoke-driven, above {TH.who}</th></tr></thead>
           <tbody>{Object.entries(R["M-1"].million).flatMap(([m, ys]) => Object.entries(ys).map(([y, v]) => <tr><td>{NAME[m]}</td><td>{y}</td><td>{mln(v.plain_55)}</td><td>{mln(v.smoke_driven_55)}</td><td>{mln(v.smoke_driven_15)}</td></tr>))}</tbody>
         </table></div>
@@ -355,7 +365,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
 
         <h3>ISPA and the control illnesses in the smoke weeks, by province</h3>
         <div class="tw"><table class="nm">
-          <caption>{Y26} over the same weeks of 2025 times the growth by week 24, with the line set by provinces without smoke (95th percentile)</caption>
+          <caption><span>{Y26} over the same weeks of 2025 times the growth by week 24, with the line set by provinces without smoke (95th percentile)</span></caption>
           <thead><tr><th scope="col">Province</th><th scope="col">Smoke weeks</th><th scope="col">Growth by week 24</th><th scope="col">ISPA</th><th scope="col">Line</th><th scope="col">Diarrhoea</th><th scope="col">Line</th><th scope="col">Animal bites</th><th scope="col">Line</th></tr></thead>
           <tbody>{C3.map((r) => <tr><td>{EN[r.p]}</td><td>{r.i.weeks[0]} to {r.i.weeks.at(-1)}</td><td>{spc(100 * r.i.before, 0)}</td><td>{f(r.i.ratio, 2)}</td><td>{f(r.i.P95, 2)}</td><td class={r.d.ratio > r.d.P95 && r.d.ratio != null ? "up" : ""}>{r.d.ratio == null ? "not tested" : f(r.d.ratio, 2)}</td><td>{f(r.d.P95, 2)}</td><td>{f(r.b.ratio, 2)}</td><td>{f(r.b.P95, 2)}</td></tr>)}</tbody>
         </table></div>
@@ -364,7 +374,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h3>The Singapore clean test in detail</h3>
         <p>{int(Q.weeks)} weeks entered the fit; {join(Q.weeks_left_out_missing_row)} left it for a missing row. Haze weeks by year: {join(Object.entries(Q.haze_weeks).filter(([, ws]) => ws.length).map(([y, ws]) => `${y}, ${ws.length > 1 ? "weeks" : "week"} ${ws.join(" ")}`))}. No influenza series could be read for enough of the weeks, so none entered.</p>
         <div class="tw"><table class="nm">
-          <caption>Coefficients of the haze indicators on the logarithm of weekly average daily visits, with 95% intervals</caption>
+          <caption><span>Coefficients of the haze indicators on the logarithm of weekly average daily visits, with 95% intervals</span></caption>
           <thead><tr><th scope="col">Illness</th><th scope="col">c, {MK.Q42_last_free_year} (decides)</th><th scope="col">Interval</th><th scope="col">{Y15} (reported only)</th></tr></thead>
           <tbody>{[["urti", "Upper respiratory infections"], ["diarrhoea", "Acute diarrhoea"], ["chickenpox", "Chickenpox"]].map(([k, n]) => <tr><td>{n}</td><td>{f(Q.c[k], 3)}</td><td>{ci(Q.ci[k], 3)}</td><td>{f(Q.h2015_reported[k], 3)} ({spc(Q.percent_2015[k])})</td></tr>)}</tbody>
         </table></div>
@@ -372,14 +382,14 @@ const __glossary = glossaryFor(__text, ...__rendered);
 
         <h3>Singapore's monitors, by season</h3>
         <div class="tw"><table class="nm">
-          <caption>Days above each level at Singapore's monitors, 1 July to 31 October</caption>
+          <caption><span>Days above each level at Singapore's monitors, 1 July to 31 October</span></caption>
           <thead><tr><th scope="col">Season</th><th scope="col">Valid days</th><th scope="col">Above {TH.decide} µg/m³</th><th scope="col">Above {TH.it3}</th><th scope="col">Above {TH.who}</th><th scope="col">Haze days</th><th scope="col">Worst day</th></tr></thead>
           <tbody>{SEASONS.map((y) => <tr><td>{y}</td><td>{int(m5[y].valid_days)}</td><td>{int(m5[y].above_55)}</td><td>{int(m5[y]["above_37.5"])}</td><td>{int(m5[y].above_15)}</td><td>{int(SG.seasons[y].psi_haze_days)}</td><td>{said(SG.seasons[y].max_pm25_date)}, {f(SG.seasons[y].max_pm25, 0)} µg/m³</td></tr>)}</tbody>
         </table></div>
 
         <h3>Blind days</h3>
         <div class="tw"><table class="nm">
-          <caption>Share of the season's days with no haze reading near each place</caption>
+          <caption><span>Share of the season's days with no haze reading near each place</span></caption>
           <thead><tr><th scope="col">Instrument</th><th scope="col">Season</th>{SITES.map(([, n]) => <th scope="col">{n}</th>)}</tr></thead>
           <tbody>{Object.entries(blind).flatMap(([ins, ys]) => Object.entries(ys).map(([y, v]) => <tr><td>{ins === "VIIRS-DB" ? "VIIRS" : ins}</td><td>{y}</td>{SITES.map(([k]) => <td>{pc(v[k])}</td>)}</tr>))}</tbody>
         </table></div>
@@ -387,7 +397,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h3>The ministry's count</h3>
         <p>The largest count is {int(HEAD.cumulative_ispa)} ISPA cases in {int(HEAD.regencies_n)} regencies and cities of seven provinces from {said(HEAD.window_start)} to {said(HEAD.data_as_of)}. The releases start on different days and cover different places, so they are not one series.</p>
         <div class="tw"><table class="nm">
-          <caption>Dated releases of {Y26}'s ISPA count by the health ministry (Kemenkes) and the disaster agency (BNPB)</caption>
+          <caption><span>Dated releases of {Y26}'s ISPA count by the health ministry (Kemenkes) and the disaster agency (BNPB)</span></caption>
           <thead><tr><th scope="col">Released</th><th scope="col">Who</th><th scope="col">Data as of</th><th scope="col">Window</th><th scope="col">Places</th><th scope="col">ISPA so far</th><th scope="col">Aged 0 to 5</th></tr></thead>
           <tbody>{RELS.map((r) => <tr><td>{said(r.released)}</td><td>{r.who_where}</td><td>{r.data_as_of}</td><td>{r.window_start ? `${said(r.window_start)} to ${r.window_end ? said(r.window_end) : "the data date"}` : r.window_text}</td><td>{r.regencies_text || "—"}</td><td>{r.cumulative_ispa ? int(r.cumulative_ispa) : "—"}</td><td>{r.age_0_5 ? int(r.age_0_5) : (r.age_0_5_text || "—")}</td></tr>)}</tbody>
         </table></div>
@@ -398,24 +408,24 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <p>The main page leads with the {word(ISL.area.length)} provinces of Sumatra and Kalimantan, home to {f(ISL.people_2026 / 1e6, 1)} million people. That choice was made after every check had been scored, and this part says why, so that it can be judged.</p>
         <p>The CAMS forecasts put {pc(JAVA.share)} of Indonesia's smoke-driven person-days of {Y26} on Java: {int(JAVA.now)} million. They put {int(JAVA.before)} million there in 2025, one of the model's own quiet years. MERRA-2 puts {int(JAVA.other)} million there in {Y26}. A level that is as high without fires as with them is not that season's smoke, whatever its cause, which this study does not test. Left in, it makes the two models disagree about {Y15}, fills the CAMS lists of regencies with places on Java, and supplies more than half of the national death estimate's central figure.</p>
         <div class="tw"><table class="nm">
-          <caption>Million smoke-driven person-days above {TH.decide} µg/m³, by island group; 2025 had few fires</caption>
+          <caption><span>Million smoke-driven person-days above {TH.decide} µg/m³, by island group; 2025 had few fires</span></caption>
           <thead><tr><th scope="col">Model</th><th scope="col">Season</th>{GRP.map((g) => <th scope="col">{g}</th>)}<th scope="col">Indonesia</th></tr></thead>
           <tbody>{[A, B].flatMap((m) => GRP_YEARS.map((y) => <tr><td>{NAME[m]}</td><td>{y}</td>{GRP.map((g) => <td>{mln(GROUPS(m, y)[g] / 1e6)}</td>)}<td>{mln(sumG(m, y) / 1e6)}</td></tr>))}</tbody>
         </table></div>
         <p>On the two islands the plan's own rules, with the same pass marks, give the results below. The seven provinces of the ministry's count all lie inside the area. South Papua, a fire province, does not.</p>
         <div class="tw"><table class="nm">
-          <caption>{Y26} against the earlier seasons on Sumatra and Kalimantan</caption>
+          <caption><span>{Y26} against the earlier seasons on Sumatra and Kalimantan</span></caption>
           <thead><tr><th scope="col">Against</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th><th scope="col">Result</th></tr></thead>
           <tbody>{[Y15, Y19, Y23].map((y) => <tr><td>{y}</td><td>{f(Q1[y].R[A], 2)}</td><td>{f(Q1[y].R[B], 2)}</td><td>{Q1[y].status}</td></tr>)}</tbody>
         </table></div>
         <div class="tw"><table class="nm">
-          <caption>Smoke-driven days above {TH.decide} µg/m³ per person, {NAME[A]} and {NAME[B]}</caption>
+          <caption><span>Smoke-driven days above {TH.decide} µg/m³ per person, {NAME[A]} and {NAME[B]}</span></caption>
           <thead><tr><th scope="col">Province</th>{SEASONS.map((y) => <th scope="col">{y}</th>)}</tr></thead>
           <tbody>{PROV.map((p) => <tr><td>{p.name}</td>{SEASONS.map((y) => <td>{f(p.y[y].a, 1)} and {f(p.y[y].b, 1)}</td>)}</tr>)}
             <tr class="all"><td>Both islands</td>{SEASONS.map((y) => <td>{f(ISL.days_per_person[A][y], 1)} and {f(ISL.days_per_person[B][y], 1)}</td>)}</tr></tbody>
         </table></div>
         <div class="tw"><table>
-          <caption>The ten regencies each model puts first in {Y26}. The lists are too different to name a regency on the main page</caption>
+          <caption><span>The ten regencies each model puts first in {Y26}. The lists are too different to name a regency on the main page</span></caption>
           <thead><tr><th scope="col">Area</th><th scope="col">Model</th><th scope="col">By</th><th scope="col">Ten, in order</th></tr></thead>
           <tbody>{[["Sumatra and Kalimantan", ISL["Q2-1"]], ["Indonesia", R["Q2-1"]]].flatMap(([area, src]) => LISTS(src).map(([m, by, xs]) => <tr><td>{area}</td><td>{NAME[m]}</td><td>{by}</td><td>{xs.join(", ")}</td></tr>))}</tbody>
         </table></div>
@@ -425,13 +435,13 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h2><span class="num">6</span> The death estimates</h2>
         <p>Each figure is an estimate linked to {Y26}'s smoke, with a quiet year's figure already subtracted. Rows are alternatives, not parts of a total. Short-term and long-term lines are never added. On the main page each figure is the range across the two models; the plan's central cell, the CAMS forecasts with WHO's rates scaled to BPS's, is the last column.</p>
         <div class="tw"><table class="nm">
-          <caption>Sumatra and Kalimantan: estimated deaths by risk function and model, WHO's rates scaled to BPS's</caption>
+          <caption><span>Sumatra and Kalimantan: estimated deaths by risk function and model, WHO's rates scaled to BPS's</span></caption>
           <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
           <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(deathCell(A, k))}</td><td>{est(deathCell(B, k))}</td></tr>)}</tbody>
         </table></div>
         <p>With the UN's death rates in place of WHO's, the two islands' figures run from {est(GI.A_lowest[0])} to {est(GI.A_highest[0])} within days and from {est(GI.B_lowest[0])} to {est(GI.B_highest[0])} over the following years, across every line and both models. The quiet-year figure subtracted from the central cell is {est(GI.floor_beside_central.A)} and {est(GI.floor_beside_central.B)}.</p>
         <div class="tw"><table class="nm">
-          <caption>All of Indonesia, as the plan first asked. More than half of the {NAME[B]} figures come from Java</caption>
+          <caption><span>All of Indonesia, as the plan first asked. More than half of the {NAME[B]} figures come from Java</span></caption>
           <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
           <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(natCell(A, k))}</td><td>{est(natCell(B, k))}</td></tr>)}</tbody>
         </table></div>

@@ -149,7 +149,7 @@ const DATA = { base: import.meta.env.BASE_URL.replace(/\/$/, ""), code: S.code, 
     for (const c of [land, topc]) { c.width = W; c.height = H; }
     const half = gl ? Math.min(1, 1100 / Math.max(1, map.clientWidth * dpr)) : 1;   // the smoke is soft: a smaller surface is enough
     air.width = Math.max(1, Math.round(W * half)); air.height = Math.max(1, Math.round(H * half));
-    const wide = W > 1.35 * H;
+    const wide = W > 1.35 * H && !matchMedia("(max-width: 52rem)").matches;   // on a phone the map has its own box, filled edge to edge
     // on a wide screen the map stands to the right of the words, both islands in view, above the timeline
     k = wide ? Math.max((0.7 * W) / (E0 - W0), Math.min((0.8 * W) / (E0 - W0), (H - 96 * dpr) / (N0 - S0))) : W / (E0 - W0);
     ox = wide ? W - (E0 - W0) * k : 0; oy = wide ? Math.min(0.12 * H, Math.max(-0.06 * H, H - 96 * dpr - (N0 - S0) * k)) : (H - (N0 - S0) * k) / 2;
