@@ -267,9 +267,13 @@ def world(tmp_path, monkeypatch):
                 tables[fld] = {"provinces": provs, "national": sum(provs.values())}
             v = {f: "pass" for f in tables}
             (c.UNREAD / "skdr" / f"{key}.json").write_text(json.dumps({"report": key, "tables": tables,
-                                                                       "verdicts": v, "data_week": dw}))
+                                                                       "verdicts": v, "data_week": dw,
+                                                                       "weeks": {f: {"year": y, "week": n - 1} if n > 1
+                                                                                 else {"year": y - 1, "week": 53}
+                                                                                 for f in tables}}))
             verdicts[key] = v
-            weeks[key] = {"year": y, "report": n, "data_week": dw, "readable": {f: True for f in tables}}
+            wk = {f: {"year": y, "week": n - 1} if n > 1 else {"year": y - 1, "week": 53} for f in tables}
+            weeks[key] = {"year": y, "report": n, "data_week": dw, "weeks": wk, "readable": {f: True for f in tables}}
     (c.UNREAD / "skdr" / "g5_verdicts.json").write_text(json.dumps(verdicts))
     (der / "skdr_weeks.json").write_text(json.dumps(weeks))
 

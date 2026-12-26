@@ -58,7 +58,7 @@ ADS_WAIT_S = 24 * 3600  # one request may sit in the ADS queue for hours (4.6 h 
 # Day spans
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 def pre_season_span(year: int) -> tuple[date, date]:
-    """Data weeks 17-25 (reports M17 and M26): the pre-season test's days."""
+    """Data weeks 17-25: the pre-season test's days as first planned (Amendment 5 adds weeks 1-16, pull_pre)."""
     return c.epi_week_start(year, 17), c.epi_week_start(year, 25) + timedelta(6)
 
 
@@ -595,10 +595,10 @@ def _sg_weights(lat, lon) -> dict:
 
 
 def reduce_and_keep(product: str, label: str, times: list[datetime], fields: np.ndarray, lat, lon, days: list[date],
-                    prov: dict) -> None:
+                    prov: dict, keep_as: str | None = None) -> None:
     """Daily cell fields for offsets 7, 8, 9 (kept); regency days at each province's offset; Singapore's (UTC+8)."""
     import hh_reduce as rd
-    folder = DER / product.replace(" ", "_")
+    folder = DER / (keep_as or product).replace(" ", "_")
     folder.mkdir(parents=True, exist_ok=True)
     lat, lon = np.asarray(lat), np.asarray(lon)
     flat = fields.reshape(fields.shape[0], -1)
@@ -747,7 +747,29 @@ def pull(product: str) -> int:
     return c.OK
 
 
-def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=()) -> None:
+def pre_days(year: int) -> list[date]:
+    """Data weeks 1-16 of a year (Amendment 5), from 1 January: the pre-season test's days that were never pulled."""
+    return [d for d in c.days(c.epi_week_start(year, 1), c.epi_week_start(year, 17) - timedelta(1)) if d.year == year]
+
+
+def pull_pre() -> int:
+    """CAMS-F over data weeks 1-16 of 2025 and 2026, kept apart in CAMS-F_pre: only the pre-season test reads it."""
+    import hh_vm_sources as src
+    c.setup_log("pull_pre", "vm")
+    TMP.mkdir(parents=True, exist_ok=True)
+    folder = DER / "CAMS-F_pre"
+    todo = [(f"{mon}-pre", ds) for y in (c.BASELINE_YEAR, 2026) for mon, ds in months_of(pre_days(y)).items()
+            if not (folder / f"manifest_{mon}-pre.json").exists()]
+    with c.heavy_lock():
+        jobs = [camsf_job(src, label, ds) for label, ds in todo]
+        for label, ds in todo:
+            pull_month(src, "CAMS-F", ds, label, {}, ahead=ahead_of(jobs, f"camsf:{label}"), keep_as="CAMS-F pre")
+            c.log(f"  CAMS-F {label}: kept")
+    shutil.rmtree(TMP, ignore_errors=True)
+    return c.OK
+
+
+def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=(), keep_as: str | None = None) -> None:
     a, b = utc_span(ds)
     if product == "MERRA-2":
         T, F, prov = [], [], []
@@ -764,7 +786,7 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=(
         p = ads.get(*camsf_job(src, label, ds), max_wait_s=ADS_WAIT_S, ahead=ahead)
         t, f, lat, lon, prov = src.read_cams(p)
         keep = [i for i, x in enumerate(t) if a <= x <= b]
-        reduce_and_keep(product, label, [t[i] for i in keep], f[keep], lat, lon, ds,
+        reduce_and_keep(product, label, [t[i] for i in keep], f[keep], lat, lon, ds, keep_as=keep_as, prov=
                         {**prov, "bytes": p.stat().st_size, "sha256": c.sha256_file(p)})
         p.unlink()
     elif product in ("GEOS-CF v1", "GEOS-CF v2"):
@@ -848,6 +870,7 @@ def skdr() -> int:
             # dates and availability without counts: the smoke weeks and G-6 are built from this file alone
             weeks = c.read_json(DER / "skdr_weeks.json", {})
             weeks[key] = {"year": y, "report": n, "data_week": res["data_week"],
+                          "weeks": res["weeks"],
                           "readable": {f: v.startswith("pass") for f, v in res["verdicts"].items()}}
             c.write_json(DER / "skdr_weeks.json", weeks)
             print(f"{key}: " + ", ".join(f"{f} {v}" for f, v in res["verdicts"].items()), flush=True)
@@ -880,7 +903,7 @@ def archive() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["preflight", "timing", "fires", "places", "worldpop", "pull", "skdr", "archive"])
+    ap.add_argument("step", choices=["preflight", "timing", "fires", "places", "worldpop", "pull", "pull-pre", "skdr", "archive"])
     ap.add_argument("product", nargs="?")
     a = ap.parse_args()
     if a.step != "preflight" and datetime.now(timezone.utc).date() < c.VM_RUN_EARLIEST:
@@ -892,7 +915,7 @@ def main() -> int:
             return c.ERROR
         return pull(a.product)
     return {"preflight": preflight, "timing": timing, "fires": fires, "places": places, "worldpop": worldpop,
-            "skdr": skdr, "archive": archive}[a.step]()
+            "pull-pre": pull_pre, "skdr": skdr, "archive": archive}[a.step]()
 
 
 if __name__ == "__main__":

@@ -43,7 +43,8 @@ def test_pre_season_smoky_any_week_with_two_plain_days_in_either_year():
     w = {2025: wd(2025), 2026: wd(2026)}
     assert not h.pre_season_smoky({2026: {w[2026][20][0]}}, w)
     assert h.pre_season_smoky({2025: set(w[2025][17][:2])}, w)
-    assert not h.pre_season_smoky({2026: set(w[2026][26][:3])}, w)      # week 26 is not pre-season
+    assert h.pre_season_smoky({2026: set(w[2026][8][:2])}, w)           # Amendment 5: weeks 1-24, the reference's own
+    assert not h.pre_season_smoky({2026: set(w[2026][25][:3])}, w)      # week 25 is not in the reference
 
 
 # ── counts ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -62,6 +63,11 @@ def test_window_and_week_counts_and_pre_ratio():
     ytd = ytd_from_weekly(weekly)
     assert h.window_count(ytd, 2026, "P", 30, 33) == 48 and h.week_count(ytd, 2025, "P", 30) == 10
     assert h.pre_ratio(ytd, "P") == pytest.approx(1.2)
+    assert h.later_ratio(ytd, "P") == pytest.approx(1.2)
+    gone = {y: {n: t for n, t in tb.items() if (y, n) != (2026, 25)} for y, tb in ytd.items()}
+    assert h.pre_count(gone, 2026, "P") == pytest.approx(12.0 * 24)           # M25 missing: midpoint of M24 and M26
+    del gone[2026][26]
+    assert math.isnan(h.pre_ratio(gone, "P"))
     del ytd[2026][34]
     assert math.isnan(h.window_count(ytd, 2026, "P", 30, 33))
 
@@ -111,8 +117,8 @@ def test_q3_1_left_out_and_undecidable():
 def test_q3_1_smoky_pre_season_uses_placebo_median_R():
     ytd, _ = _scenario(noise=0.0)
     p = SEVEN[0]
-    for n in range(18, 27):                                      # smoke in the 2026 pre-season inflates p's own R
-        ytd[2026][n][p] += 400.0 * (n - 17)
+    for n in ytd[2026]:                                          # smoke in the 2026 pre-season inflates p's own R
+        ytd[2026][n][p] += 100.0 * min(max(n - 10, 0), 14)
     r = h.province_ratios(ytd, _spec([p], 12, smoky=True))
     assert r[p]["R_used"] == pytest.approx(1.1) and r[p]["R_own"] > 1.3
 

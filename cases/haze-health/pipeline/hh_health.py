@@ -63,8 +63,8 @@ def placebos_for(p_window_days_2025: list[date], placebos: list[str], sd_2025: d
 
 def pre_season_smoky(plain_days_by_year: dict[int, set[date]], week_days_by_year: dict[int, dict[int, list[date]]]
                      ) -> bool:
-    """Smoky if, in 2025 or 2026, any of data weeks 17-25 has at least 2 days above 55 (plain days) in the central
-    product."""
+    """Smoky if, in 2025 or 2026, any of data weeks 1-24 (Amendment 5) has at least 2 days above 55 (plain days) in the
+    central product."""
     lo, hi = c.Q31["pre_weeks"]
     for y in (c.BASELINE_YEAR, 2026):
         for w in range(lo, hi + 1):
@@ -88,11 +88,25 @@ def week_count(ytd: dict, year: int, p: str, w: int) -> float:
 
 
 def pre_ratio(ytd: dict, p: str) -> float:
-    """R_p = p's 2026 count over its 2025 count in pre-season data weeks 17-25: (YTD(M26) - YTD(M17))."""
-    a, b = c.Q31["pre_reports"]
-    num = window_count(ytd, 2026, p, a, b - 1)
-    den = window_count(ytd, c.BASELINE_YEAR, p, a, b - 1)
-    return num / den if den and math.isfinite(den) and den > 0 else math.nan
+    """R_p = p's 2026 count over its 2025 count in data weeks 1-24, the year to date at report M25 (Amendment 5)."""
+    num, den = pre_count(ytd, 2026, p), pre_count(ytd, c.BASELINE_YEAR, p)
+    return num / den if math.isfinite(den) and den > 0 else math.nan
+
+
+def pre_count(ytd: dict, year: int, p: str) -> float:
+    """The year to date at report M25. An illness whose M25 is missing in a year (2026's M25 has no diarrhoea page)
+    takes the midpoint of M24's and M26's (Amendment 5)."""
+    n = c.Q31["pre_report"]
+    y = ytd.get(year, {})
+    got = [y.get(k, {}).get(p) for k in ((n,) if n in y else (n - 1, n + 1))]
+    return math.nan if any(v is None for v in got) else float(np.mean(got))
+
+
+def later_ratio(ytd: dict, p: str) -> float:
+    """The sensitivity's R: data weeks 25-27 (YTD(M28) - YTD(M25)); it decides nothing."""
+    a, b = c.Q31["sens_reports"]
+    num, den = window_count(ytd, 2026, p, a, b - 1), window_count(ytd, c.BASELINE_YEAR, p, a, b - 1)
+    return num / den if math.isfinite(den) and den > 0 else math.nan
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -122,6 +136,8 @@ def province_ratios(ytd: dict, provinces: dict[str, dict], min_expected: float =
         rec["ratio"] = o_p / e_p if e_p and math.isfinite(e_p) and e_p > 0 else math.nan
         rec["excess_range"] = (o_p - base_p * r_p, o_p - base_p * med_rq)
         rec["excess_R1_sensitivity"] = o_p - base_p
+        r_l = later_ratio(ytd, p)
+        rec["R_weeks_25_27_sensitivity"], rec["excess_R_weeks_25_27_sensitivity"] = r_l, o_p - base_p * r_l
         rec["left_out"] = (len(qr) < c.Q31["min_placebos"] or not math.isfinite(rec["ratio"])
                            or (min_expected and not (math.isfinite(e_p) and e_p >= min_expected)))
         out[p] = rec

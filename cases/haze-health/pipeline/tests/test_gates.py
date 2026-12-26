@@ -151,8 +151,10 @@ def test_edge_rule_moves_outward_at_most_two_weeks():
 def test_g6_parts():
     out = g.g6(30, 35, _have(), smoke_driven_2025_in_window=False)
     assert out["enters_q31_q32"] and out["enters_q33_q41"]
-    out = g.g6(30, 35, _have(missing26=(17,)), smoke_driven_2025_in_window=False)
+    out = g.g6(30, 35, _have(missing26=(25,)), smoke_driven_2025_in_window=False)
     assert not out["a_ok"] and not out["enters_q31_q32"]
+    out = g.g6(30, 35, _have(missing25=(17, 26)), smoke_driven_2025_in_window=False)      # no longer needed (Am. 5)
+    assert out["a_ok"] and out["enters_q31_q32"]
     out = g.g6(30, 35, _have(), smoke_driven_2025_in_window=True)
     assert not out["c_ok"] and not out["enters_q31_q32"]
     # weeks 31 and 32 cannot be formed in 2026 (M32 missing: count(31) = M32-M31, count(32) = M33-M32)

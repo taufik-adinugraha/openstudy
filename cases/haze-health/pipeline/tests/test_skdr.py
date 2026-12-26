@@ -90,4 +90,48 @@ def test_g5_report_reads_once_more_then_drops(monkeypatch, tmp_path):
     monkeypatch.setattr(sk, "read_report", fake)
     r = sk.g5_report(tmp_path / "x.pdf", tmp_path)
     assert r["verdicts"] == {"ispa": "pass", "diare_akut": "pass (read again)", "ghpr": "fail (dropped)"}
-    assert calls == ["text", "ocr"] and set(r["tables"]) == {"ispa", "diare_akut"}
+    assert calls == ["text", "picture"] and set(r["tables"]) == {"ispa", "diare_akut"}
+    assert set(r["weeks"]) == set(sk.FIELDS)
+
+
+def test_each_chart_gives_its_own_week():
+    t = "RIAU 12 Data Kasus ISPA s.d M37 Tahun 2025. Sumber: SKDR Tanggal 19 September 2025"
+    assert sk.chart_week(t) == {"year": 2025, "week": 37}
+    assert sk.chart_week("s.d M53 Tahun 2025. Sumber: SKDR Tanggal 10 Januari 2026") == {"year": 2025, "week": 53}
+    assert sk.chart_week("Minggu 16) di tahun 2023") is None
+
+
+def test_tables_are_placed_by_their_own_week_not_the_label(monkeypatch, tmp_path):
+    import json
+
+    import hh_common as c
+    import hh_score as S
+    monkeypatch.setattr(c, "UNREAD", tmp_path / "unread")
+    monkeypatch.setattr(S, "DER", tmp_path)
+    monkeypatch.setattr(S, "HEALTH_INPUTS", tmp_path / "hi.json")
+    monkeypatch.setattr(S, "state", lambda: {"step": 5})
+    (tmp_path / "hi.json").write_text("{}")
+    (tmp_path / "unread" / "skdr").mkdir(parents=True)
+    weeks = {}
+    for key, wk, val in (("2025-M37", (2025, 37), 1), ("2025-M38", (2025, 37), 2), ("2026-M01", (2025, 53), 3),
+                         ("2026-M02", (2026, 1), 4), ("2026-M03", None, 5)):
+        w = {"ispa": {"year": wk[0], "week": wk[1]} if wk else None}
+        (tmp_path / "unread" / "skdr" / f"{key}.json").write_text(json.dumps(
+            {"report": key, "tables": {"ispa": {"provinces": {"14": val}}}, "verdicts": {"ispa": "pass"}, "weeks": w}))
+        weeks[key] = {"year": int(key[:4]), "report": int(key[6:]), "weeks": w, "readable": {"ispa": True}}
+    (tmp_path / "skdr_weeks.json").write_text(json.dumps(weeks))
+    assert S.availability("ispa") == {2025: {38, 54}, 2026: {2}}
+    ytd = S.skdr_counts("ispa")
+    assert ytd == {2025: {38: {"14": 2}, 54: {"14": 3}}, 2026: {2: {"14": 4}}}       # M38 fits its week; M37 does not
+
+
+# ── totals drawn on the summary chart ────────────────────────────────────────────────────────────────────────
+def test_a_total_needs_two_equal_readings_and_a_clear_label(monkeypatch, tmp_path):
+    def page(ispa, dengue="539,040"):
+        return [word("ISPA", 50, 100), word(ispa, 300, 101), word("Suspek", 20, 120), word("Dengue", 60, 120),
+                word(dengue, 280, 121), word("Suspek", 20, 140), word("Tetnus", 60, 140), word("1", 200, 141)]
+    reads = iter([page("9,876,543"), page("9,876,543"), page("9,376,543"), page("9,876,548", "589,040"),
+                  page("9", "589,040")])
+    monkeypatch.setattr(sk, "ocr_box", lambda *a, **k: next(reads))
+    assert sk.picture_totals(tmp_path / "x.pdf", 1, tmp_path) == {"ispa": 9876543, "dengue": 539040}
+    assert sk.match_name("SULAWESITENGAR", {"SULAWESITENGAH": "72", "SULAWESITENGGARA": "74"})[0] is None

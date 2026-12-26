@@ -229,13 +229,13 @@ def week_formable(w: int, have_year: set) -> bool:
 
 def g6(a: int, b: int, have: dict[int, set], smoke_driven_2025_in_window: bool) -> dict:
     """Province p (smoke window a..b of 2026's data weeks) enters Q3-1 and Q3-2 when (a) and (c) hold, Q3-3 and
-    Q4-1 when (b) holds as well. (a) M17, M26 and the bracketing reports exist in both years (after the edge rule);
+    Q4-1 when (b) holds as well. (a) M25 (Amendment 5) and the bracketing reports exist in both years (after the edge rule);
     (b) week counts can be formed for >= 80% of the window's weeks in both years; (c) the central product shows no
     smoke-driven day above 55 for p in 2025 within the window's data weeks (smoke_driven_2025_in_window, computed by
     the caller on the window this function returns)."""
-    pre = all(n in have[y] for y in (c.BASELINE_YEAR, 2026) for n in c.Q31["pre_reports"])
+    pre = all(c.Q31["pre_report"] in have[y] for y in (c.BASELINE_YEAR, 2026))
     ew = edge_window(a, b, have)
-    out = {"pre_reports": pre, "edge": ew}
+    out = {"pre_report": pre, "edge": ew}
     out["a_ok"] = pre and ew["ok"]
     if ew["ok"]:
         weeks = list(range(ew["a"], ew["b"] + 1))

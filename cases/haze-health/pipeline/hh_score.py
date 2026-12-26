@@ -72,11 +72,12 @@ def waiting(cid: str, what: str, needs: str) -> dict:
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # Loaders (derived tables from the VM)
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
-def regency_daily(product: str) -> sm.Daily | None:
-    """The product's regency x local-day table over every pulled year (GEOS-CF: v1 before 2026, v2 in 2026)."""
+def regency_daily(product: str, extra: tuple[str, ...] = ()) -> sm.Daily | None:
+    """The product's regency x local-day table over every pulled year (GEOS-CF: v1 before 2026, v2 in 2026). extra:
+    more folders, read only where they are asked for (the pre-season's early weeks, Amendment 5)."""
     rows: dict = {}
     codes = None
-    for folder in FOLDERS[product]:
+    for folder in (*FOLDERS[product], *extra):
         for p in sorted((DER / folder).glob("regency_*.npz")):
             z = np.load(p)
             cs = [str(x) for x in z["codes"]]
@@ -299,14 +300,22 @@ def week_days_from_reports() -> dict[int, dict[int, list[date]]]:
 def availability(field: str = "ispa") -> dict[int, set]:
     have = {c.BASELINE_YEAR: set(), 2026: set()}
     for rec in c.read_json(DER / "skdr_weeks.json", {}).values():
-        if rec["readable"].get(field):
-            have[rec["year"]].add(rec["report"])
+        at = placed(rec, field)
+        if at and at[0] in have and rec["readable"].get(field):
+            have[at[0]].add(at[1])
     return have
+
+
+def placed(rec: dict, field: str) -> tuple[int, int] | None:
+    """(year, n) where a table belongs: n - 1 is the data week its own chart prints, never the report's label
+    (Amendment 5: 2025's M37 holds week 37, and 2026's M1 the last week of 2025). A chart without a week is not used."""
+    w = (rec.get("weeks") or {}).get(field)
+    return (w["year"], w["week"] + 1) if w else None
 
 
 def province_flags(p: str, q: list[int]) -> dict:
     """Province series of a product (2026 population weights), its medians, and the smoke-driven days above 55."""
-    f = regency_daily(p)
+    f = regency_daily(p, extra=(f"{p}_pre",))
     pop = population_2026()
     groups: dict = {}
     for code in f.units:
@@ -388,12 +397,17 @@ def skdr_counts(field: str) -> dict:
         raise SystemExit("refused: SKDR counts are opened only after the smoke weeks, pre-season tests and placebo "
                          "lists are written (step 4) and G-6 is scored (step 5)")
     ytd = {c.BASELINE_YEAR: {}, 2026: {}}
+    own = set()                                     # filled by the report whose label fits its week: no other replaces it
     for p in sorted((c.UNREAD / "skdr").glob("*-M*.json")):
         rec = c.read_json(p)
-        t = rec["tables"].get(field)
-        if t and rec["verdicts"].get(field, "").startswith("pass"):
-            y, n = int(rec["report"][:4]), int(rec["report"].split("-M")[1])
+        t, at = rec["tables"].get(field), placed(rec, field)
+        if t and at and at[0] in ytd and rec["verdicts"].get(field, "").startswith("pass"):
+            y, n = at
+            if (y, n) in own:
+                continue
             ytd[y][n] = t["provinces"]
+            if rec["report"] == f"{y}-M{n:02d}":
+                own.add((y, n))
     return ytd
 
 
