@@ -312,6 +312,9 @@ def main() -> int:
         if not ok:
             failed.append((fid, track, where, [str(p) for p in paths]))
             continue
+        if not (url or saved_url):                      # the page links every fact; a copy without its address file is incomplete
+            failed.append((fid, track, where, ["no address: SOURCE or meta.txt is missing beside the saved copy"]))
+            continue
         facts.append({"id": fid, "track": track, "quote": q, "claim": claim, "source": source,
                       "url": url or saved_url, "date": when, "saved_copy": c.rel(path),
                       "research": "docs/haze-health/research/" + {"health-counts": "health-counts"}.get(track, track) + ".md"})

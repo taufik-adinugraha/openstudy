@@ -56,7 +56,7 @@ const FACT = Object.fromEntries((FX.facts ?? []).map((x) => [x.id, x]));
 const fx = (id) => FACT[id] ?? null;
 // a quoted fact in the page's own words, with its source; facts from one source in a row share one citation. A fact that is
 // missing stops the build
-const C = (...ids) => ids.map((id, i) => { const x = fx(id); if (!x) throw new Error(`no such fact: ${id}`);
+const C = (...ids) => ids.map((id, i) => { const x = fx(id); if (!x) throw new Error(`no such fact: ${id}`); if (!x.url) throw new Error(`no source address: ${id}`);
   return `${esc(x.claim)}${fx(ids[i + 1])?.url === x.url ? "" : ` <span class="srcin">(<a href="${esc(x.url)}" title="${esc(x.source)}">${esc(cite({ name: x.source }))}</a>)</span>`}`; }).join(" ");
 const srcOf = (id) => C(id).slice(esc(fx(id).claim).length + 1);
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
@@ -499,7 +499,7 @@ const __glossary = [...glossaryFor(__text, ...__rendered).filter((g) => g.term !
 
         <header class="part" id="fast"><span class="part-n">Part four</span><h2>Do recorded cases rise when the smoke comes?</h2></header>
         <p class="pull">Not clearly, in Singapore's clinics. Indonesia's weekly reports have too many gaps to test it.</p>
-        <p>If smoke sends people to the doctor, visits should climb in the weeks it arrives. For Indonesia that needs both years week by week. In 2025 between {spanPc(...SHARE25)} of a province's smoky weeks can be read, where the test asks for 80%.</p>
+        <p>If smoke sends people to the doctor, visits should climb in the weeks it arrives. For Indonesia that needs both years week by week. In 2025 only {spanPc(...SHARE25)} of a province's smoky weeks can be read, and the test asks for 80%.</p>
         <p>Singapore keeps a longer record. <Fragment set:html={C("polyclinics_20", "urti_definition")} /> A haze week here is a week with a day when the city's 24-hour air index passed {TH.psi_haze}. {MK.Q42_last_free_year}, the last haze year whose figures may be used, had {word(Q_HAZE.length)}.</p>
         <div class="pfig">
           <p class="rw-h">Clinic visits in {MK.Q42_last_free_year}'s haze weeks, against what those weeks usually bring</p>
