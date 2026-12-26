@@ -115,7 +115,7 @@ def test_tropomi_day_reader_live():
             split += [f"{s} {share:.0%} of the disc has data (orbit {kc.split('/')[-1][20:35]}): old {old[s]!r}, "
                       f"new {new[s]!r}" for s, share in _tropomi_disc(kc, sites).items() if 0.05 < share < 0.95]
         vers_old, day_old = _old_pull_day(day)
-        vers_new, vals = vm.tropomi_day(src, day, sites)
+        vers_new, vals, _ = vm.tropomi_day(src, day, sites)
         day_new = {s: ({day.isoformat(): v} if v else {}) for s, v in vals.items()}
         assert vers_new == vers_old and list(day_new) == list(day_old)
         for s in day_old:

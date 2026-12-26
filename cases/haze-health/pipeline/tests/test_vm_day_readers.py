@@ -154,6 +154,7 @@ def tropomi_files(tmp_path, monkeypatch):
         "O2": orbit("O2", 95.0, 6.0, 200, 240, co_values, "fraction", None),      # ends at 105 E: misses Palangkaraya
         "O3": orbit("O3", 98.0, 4.0, 400, 200, cloud_sg, "fraction", None),       # Singapore all NaN
         "O4": orbit("O4", 100.0, 3.0, 340, 140, co_values, "percent", None),      # both sites inside
+        "O5": orbit("O5", 95.0, 6.0, 500, 240, lambda la, lo: np.full(la.shape, -9999.0), "percent", -9999.0),  # empty
     }
     opens = []
     real_open = rasterio.open
@@ -179,7 +180,7 @@ def test_window_means_equal_window_mean_bit_for_bit(tropomi_files):
         old = {s: src.window_mean(kc, kq, lat, lon, c.Q63["radius_km"]) for s, (lon, lat) in SITES.items()}
         n = len(opens)
         new = src.window_means(kc, kq, SITES, c.Q63["radius_km"])
-        assert len(opens) - n == 2                                     # each file opened once for both sites
+        assert len(opens) - n == (1 if name == "O5" else 2)            # each file at most once for both sites
         assert list(new) == list(old) and all(same_bits(old[s], new[s]) for s in SITES), (name, old, new)
         seen |= {"none" if v is None else "nan" if math.isnan(v) else "value" for v in old.values()}
     assert seen == {"none", "nan", "value"}                             # every branch met
@@ -205,8 +206,13 @@ def test_tropomi_day_equals_the_old_pull_loop(tropomi_files, monkeypatch, names)
     monkeypatch.setattr(src, "tropomi_orbits", lambda day: ("RPRO", [orbits[n] for n in names]))
     vers_old, old = _old_pull_day(DAY)
     n = len(opens)
-    vers_new, vals = vm.tropomi_day(src, DAY, SITES)
+    vers_new, vals, rec = vm.tropomi_day(src, DAY, SITES)
     assert len(opens) - n == 2 * len(names)
+    assert rec["no_qa_file"] == []
+    for s in SITES:                                                    # the record holds the same means, in order
+        assert [f for f, _ in rec["orbits"][s]] == [f for f in (orbits[m][0] for m in names)
+                                                    if f in {g for g, _ in rec["orbits"][s]}]
+        assert [v for _, v in rec["orbits"][s]] == vals[s]
     new = {s: ({DAY.isoformat(): v} if v else {}) for s, v in vals.items()}
     assert vers_new == vers_old and list(new) == list(old)
     for s in old:
@@ -214,3 +220,70 @@ def test_tropomi_day_equals_the_old_pull_loop(tropomi_files, monkeypatch, names)
         for k in old[s]:
             assert len(new[s][k]) == len(old[s][k]) and all(map(same_bits, old[s][k], new[s][k]))
             assert same_bits(float(np.mean(old[s][k])), float(np.mean(new[s][k])))   # the day's value written
+
+
+def test_qa_file_is_opened_only_when_a_disc_holds_co(tropomi_files):
+    """An orbit that passes elsewhere (no CO pixel near a site) gives what window_mean gave, without its qa file."""
+    orbits, opens = tropomi_files
+    kc, kq = orbits["O5"]
+    old = {s: src.window_mean(kc, kq, lat, lon, c.Q63["radius_km"]) for s, (lon, lat) in SITES.items()}
+    n, lost = len(opens), []
+    new = src.window_means(kc, kq, SITES, c.Q63["radius_km"], no_qa=lost)
+    assert len(opens) - n == 1 and lost == []
+    assert all(same_bits(old[s], new[s]) and math.isnan(new[s]) for s in SITES)
+
+
+def test_missing_qa_file_loses_no_other_orbit_and_is_recorded(tropomi_files, monkeypatch):
+    """5 Dec 2026: the bucket had no qa file for one orbit, and the pull stopped on its 404. Now that orbit gives no
+    value (a pixel without a qa value cannot pass qa >= 0.5), the others are unchanged, and the record names it."""
+    orbits, _ = tropomi_files
+    monkeypatch.setattr(src, "tropomi_orbits", lambda day: ("RPRO", [orbits[n] for n in ("O4",)]))
+    _, only_o4, _ = vm.tropomi_day(src, DAY, SITES)
+    pairs = [orbits["O4"], (orbits["O2"][0], None), (orbits["O5"][0], None)]
+    monkeypatch.setattr(src, "tropomi_orbits", lambda day: ("RPRO", pairs))
+    _, vals, rec = vm.tropomi_day(src, DAY, SITES)
+    assert vals == only_o4 and all(len(v) == 1 for v in vals.values())
+    assert rec["no_qa_file"] == [{"file": orbits["O2"][0], "sites_that_lost_a_value": ["Singapore"]},
+                                 {"file": orbits["O5"][0], "sites_that_lost_a_value": []}]
+
+
+CO_KEY = ("COGT/RPRO/L2__CO____/2018/10/06/S5P_RPRO_L2__CO_____20181006T{a}_20181006T{b}_{o}_03_020400_"
+          "20220906T062047_PRODUCT_{v}_4326.tif")
+
+
+def _keys(*orbits_qa):
+    out = []
+    for i, has_qa in enumerate(orbits_qa):
+        k = dict(a=f"0{i}0000", b=f"0{i}4000", o=f"0508{i}")
+        out += [CO_KEY.format(v="carbonmonoxide_total_column", **k)] + ([CO_KEY.format(v="qa_value", **k)]
+                                                                        if has_qa else [])
+    return out
+
+
+def test_tropomi_orbits_pairs_only_listed_qa_files(monkeypatch):
+    ks = _keys(True, False, True)
+    monkeypatch.setattr(src, "meeo_keys", lambda stream, day: ks if stream == "RPRO" else [])
+    stream, pairs = src.tropomi_orbits(date(2018, 10, 6))
+    assert stream == "RPRO" and len(pairs) == 3 and [q is None for _, q in pairs] == [False, True, False]
+    assert all(q is None or q in ks for _, q in pairs)
+    assert src.processor_version(pairs[0][0]) == "020400"
+
+
+def test_the_month_written_keeps_orbits_and_missing_files(tropomi_files, monkeypatch, tmp_path):
+    orbits, _ = tropomi_files
+    days = [date(2018, 10, 6), date(2018, 10, 7)]
+    by_day = {days[0]: [orbits["O4"], orbits["O2"]], days[1]: [orbits["O4"], (orbits["O5"][0], None)]}
+    monkeypatch.setattr(src, "tropomi_orbits", lambda day: ("RPRO", by_day[day]))
+    monkeypatch.setattr(vm, "DER", tmp_path)
+    logged = []
+    monkeypatch.setattr(c, "log", lambda m, *a, **k: logged.append(m))
+    vm.pull_month(src, "TROPOMI", days, "2018-10", {})
+    out = tmp_path / "TROPOMI"
+    sites, rec, man = (c.read_json(out / f"{n}_2018-10.json") for n in ("sites", "orbits", "manifest"))
+    for d in days:
+        for s in SITES:
+            got = [v for _, v in rec[d.isoformat()][s]]
+            assert got and sites[s][d.isoformat()] == float(np.mean(got))
+    assert man["orbits_without_qa_file"] == [{"day": "2018-10-07", "file": orbits["O5"][0],
+                                              "sites_that_lost_a_value": []}]
+    assert len(logged) == 1 and "no qa file" in logged[0]

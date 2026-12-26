@@ -48,6 +48,7 @@ M5_COUNTRIES = ("MYS", "BRN", "SGP")
 PM_PRODUCTS = ("MERRA-2", "CAMS-F", "CAMS-R", "GEOS-CF v1", "GEOS-CF v2")
 OTHER_PRODUCTS = ("TROPOMI", "VIIRS-DB", "OMI", "TOMS")
 TROPOMI_SITES = ("Singapore", "Palangkaraya")      # the receptors TROPOMI CO is read at (Q6-3)
+TROPOMI_AT_ONCE = 4                                # orbits read at the same time (small windows; the wait is network)
 ADS_AT_ONCE = 3        # CAMS requests at the Atmosphere Data Store at once: the one collected and the next two, which
                        # wait in its queue meanwhile (the owner, 2 Dec 2026); collected and reduced in plan order
 ADS_WAIT_S = 24 * 3600  # one request may sit in the ADS queue for hours (4.6 h seen on 1 Dec); a stop only idles the VM
@@ -633,18 +634,31 @@ def reduce_and_keep(product: str, label: str, times: list[datetime], fields: np.
                                                     "provenance": prov, "written_utc": c.utc_now()})
 
 
-def tropomi_day(src, day: date, sites: dict) -> tuple[set, dict]:
-    """One day's TROPOMI orbits: (processor versions, {site: the orbit means with valid pixels, in orbit order}). Each
-    orbit's two files are opened once for all the sites (window_means)."""
+def tropomi_day(src, day: date, sites: dict) -> tuple[set, dict, dict]:
+    """One day's TROPOMI orbits: (processor versions, {site: the orbit means with valid pixels, in orbit order}, the
+    day's record). Each orbit's files are opened at most once for all the sites (window_means), TROPOMI_AT_ONCE orbits
+    at a time (the wait is the network's). The record keeps every orbit mean with its file name (so its processor
+    version) and names the orbits the bucket holds without a qa file, with the sites whose value was lost by it."""
+    from concurrent.futures import ThreadPoolExecutor
     stream, orbits = src.tropomi_orbits(day)
+
+    def read(pair):
+        lost: list = []
+        return src.window_means(*pair, sites, c.Q63["radius_km"], no_qa=lost), lost
+
+    with ThreadPoolExecutor(TROPOMI_AT_ONCE) as ex:
+        read_all = list(ex.map(read, orbits))
     vers, vals = set(), {s: [] for s in sites}
-    for kc, kq in orbits:
+    rec = {"orbits": {s: [] for s in sites}, "no_qa_file": []}
+    for (kc, kq), (got, lost) in zip(orbits, read_all):
         vers.add(f"{stream}:{src.processor_version(kc)}")
-        got = src.window_means(kc, kq, sites, c.Q63["radius_km"])
+        if kq is None:
+            rec["no_qa_file"].append({"file": kc.rsplit("/", 1)[-1], "sites_that_lost_a_value": lost})
         for s in sites:
             if got[s] is not None and math.isfinite(got[s]):
                 vals[s].append(got[s])
-    return vers, vals
+                rec["orbits"][s].append([kc.rsplit("/", 1)[-1], got[s]])
+    return vers, vals, rec
 
 
 def pull_days_of(product: str, year: int, tim: dict) -> list[date]:
@@ -762,10 +776,15 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=(
     elif product == "TROPOMI":
         sites = {s: c.RECEPTORS[s] for s in TROPOMI_SITES}
         offs = {"Singapore": 8, "Palangkaraya": 7}
-        out, vers = {s: {} for s in sites}, set()
+        out, vers, orbit_rec, no_qa = {s: {} for s in sites}, set(), {}, []
         for d in ds:
-            day_vers, vals = tropomi_day(src, d, sites)
+            day_vers, vals, rec = tropomi_day(src, d, sites)
             vers |= day_vers
+            orbit_rec[d.isoformat()] = rec["orbits"]
+            for miss in rec["no_qa_file"]:
+                no_qa.append({"day": d.isoformat(), **miss})
+                c.log(f"  TROPOMI {d}: no qa file at the source for {miss['file']}; values lost at: "
+                      f"{', '.join(miss['sites_that_lost_a_value']) or 'no site (no CO pixel near either)'}")
             for s, vs in vals.items():
                 if vs:
                     out[s][d.isoformat()] = vs
@@ -773,7 +792,9 @@ def pull_month(src, product: str, ds: list[date], label: str, tim: dict, ahead=(
         folder.mkdir(parents=True, exist_ok=True)
         c.write_json(folder / f"sites_{label}.json", {s: {k: float(np.mean(v)) for k, v in dd.items()}
                                                       for s, dd in out.items()})
+        c.write_json(folder / f"orbits_{label}.json", orbit_rec)    # every orbit mean with its file (its processor)
         c.write_json(folder / f"manifest_{label}.json", {"versions": sorted(vers), "written_utc": c.utc_now(),
+                                                        "orbits_without_qa_file": no_qa,
                                                         "day_rule": "the orbit's UTC day (overpass about 13:30 "
                                                                     "local, the same calendar day)"})
     elif product in ("VIIRS-DB", "OMI", "TOMS"):

@@ -390,13 +390,16 @@ def meeo_keys(stream: str, day: date) -> list[str]:
         token = nt.text
 
 
-def tropomi_orbits(day: date) -> tuple[str, list[tuple[str, str]]]:
-    """(stream, [(CO column key, qa key)]): RPRO where it covers the day, OFFL after."""
+def tropomi_orbits(day: date) -> tuple[str, list[tuple[str, str | None]]]:
+    """(stream, [(CO column key, qa key)]): RPRO where it covers the day, OFFL after. The qa key is None where the
+    bucket lists no qa file for the orbit (found 26 Dec 2026: one of the plan's 15,609 orbits, 05087 of 2018-10-06)."""
     for stream in ("RPRO", "OFFL"):
         ks = meeo_keys(stream, day)
+        listed = set(ks)
         co = sorted(k for k in ks if k.endswith("carbonmonoxide_total_column_4326.tif"))
         if co:
-            return stream, [(k, k.replace("carbonmonoxide_total_column_4326.tif", "qa_value_4326.tif")) for k in co]
+            qa = [k.replace("carbonmonoxide_total_column_4326.tif", "qa_value_4326.tif") for k in co]
+            return stream, [(k, q if q in listed else None) for k, q in zip(co, qa)]
     return "none", []
 
 
@@ -430,34 +433,51 @@ def window_mean(key_co: str, key_qa: str, lat: float, lon: float, radius_km: flo
     return float(v[ok].mean()) if ok.any() else math.nan
 
 
-def window_means(key_co: str, key_qa: str, sites: dict, radius_km: float, qa_min: float = 0.5) -> dict:
-    """window_mean for every site ({name: (lon, lat)}) from one opening of the orbit's two files: for each site the
-    same bounds test, window, reads and mean as window_mean (kept as the reference; tests check the two agree bit for
-    bit). Returns {name: None (outside the file), NaN (no valid pixel) or the mean}."""
+def window_means(key_co: str, key_qa: str | None, sites: dict, radius_km: float, qa_min: float = 0.5,
+                 no_qa: list | None = None) -> dict:
+    """window_mean for every site ({name: (lon, lat)}) from one opening of the orbit's files: for each site the same
+    bounds test, window, reads and mean as window_mean (kept as the reference; tests check the two agree bit for bit).
+    Returns {name: None (outside the file), NaN (no valid pixel) or the mean}.
+
+    The qa file is opened only when a site's disc holds a CO pixel: without one the answer is NaN whatever the qa says.
+    An orbit with no qa file (key_qa None) gives NaN too, since no pixel can be shown to reach qa_min; the sites where
+    it did hold CO pixels are added to `no_qa`, so a lost value is recorded and never silent."""
     import rasterio
     from rasterio.windows import from_bounds
     from hh_measures import haversine_km
-    out = {}
-    with rasterio.open(f"/vsicurl/{MEEO}/{key_co}") as co, rasterio.open(f"/vsicurl/{MEEO}/{key_qa}") as qa:
-        b = co.bounds
-        for name, (lon, lat) in sites.items():
-            dlat = radius_km / 111.0
-            dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
-            if lon + dlon < b.left or lon - dlon > b.right or lat + dlat < b.bottom or lat - dlat > b.top:
-                out[name] = None
-                continue
-            w = from_bounds(lon - dlon, lat - dlat, lon + dlon, lat + dlat, co.transform)
-            v = co.read(1, window=w, boundless=True, fill_value=np.nan).astype(float)
-            q = qa.read(1, window=w, boundless=True, fill_value=0).astype(float)
-            if co.nodata is not None:
-                v[v == co.nodata] = np.nan
-            q = q / 100.0 if np.nanmax(q) > 1.0 else q
-            t = rasterio.windows.transform(w, co.transform)
-            rows, cols = np.mgrid[0:v.shape[0], 0:v.shape[1]]
-            xs, ys = rasterio.transform.xy(t, rows.ravel(), cols.ravel(), offset="center")
-            d = haversine_km(lat, lon, np.asarray(ys), np.asarray(xs)).reshape(v.shape)
-            ok = (d <= radius_km) & np.isfinite(v) & (q >= qa_min)
-            out[name] = float(v[ok].mean()) if ok.any() else math.nan
+    out, held = {}, {}
+    with rasterio.Env(GDAL_HTTP_MAX_RETRY=4, GDAL_HTTP_RETRY_DELAY=5):       # a dropped or 5xx read is asked again
+        with rasterio.open(f"/vsicurl/{MEEO}/{key_co}") as co:
+            b = co.bounds
+            for name, (lon, lat) in sites.items():
+                dlat = radius_km / 111.0
+                dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
+                if lon + dlon < b.left or lon - dlon > b.right or lat + dlat < b.bottom or lat - dlat > b.top:
+                    out[name] = None
+                    continue
+                w = from_bounds(lon - dlon, lat - dlat, lon + dlon, lat + dlat, co.transform)
+                v = co.read(1, window=w, boundless=True, fill_value=np.nan).astype(float)
+                if co.nodata is not None:
+                    v[v == co.nodata] = np.nan
+                t = rasterio.windows.transform(w, co.transform)
+                rows, cols = np.mgrid[0:v.shape[0], 0:v.shape[1]]
+                xs, ys = rasterio.transform.xy(t, rows.ravel(), cols.ravel(), offset="center")
+                d = haversine_km(lat, lon, np.asarray(ys), np.asarray(xs)).reshape(v.shape)
+                near = (d <= radius_km) & np.isfinite(v)
+                out[name] = math.nan
+                if near.any():
+                    held[name] = (w, v, near)
+        if held and key_qa is None:
+            if no_qa is not None:
+                no_qa += list(held)
+        elif held:
+            with rasterio.open(f"/vsicurl/{MEEO}/{key_qa}") as qa:
+                for name, (w, v, near) in held.items():
+                    q = qa.read(1, window=w, boundless=True, fill_value=0).astype(float)
+                    q = q / 100.0 if np.nanmax(q) > 1.0 else q
+                    ok = near & (q >= qa_min)
+                    if ok.any():
+                        out[name] = float(v[ok].mean())
     return out
 
 
