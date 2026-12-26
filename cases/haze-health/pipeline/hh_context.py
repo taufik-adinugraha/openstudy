@@ -187,7 +187,7 @@ FACTS = [
      "https://doi.org/10.1016/j.heliyon.2023.e18513", "2023"),
     ("pky_mean_274", "protection", "infiltration-2019-indonesia-pregnant-full",
      "the mean PM2.5 concentration measured during the wildfire season studied here was 274 μg/m3",
-     "The same study's sensor network averaged 274 micrograms per cubic metre of fine dust outdoors over the 2019 season in Palangka Raya, five times Indonesia's daily standard.",
+     "In Palangka Raya a network of sensors averaged 274 micrograms per cubic metre of fine dust outdoors over the 2019 season, five times Indonesia's daily standard.",
      "Ardiyani, V. et al. (2023), as above", "https://doi.org/10.1016/j.heliyon.2023.e18513", "2023"),
     ("hepa_0_19", "protection", "barn-2008-hepa-forest-fire",
      "0.19+/-0.20 were found on corresponding days when HEPA filters were in place.",
