@@ -297,6 +297,10 @@ def world(tmp_path, monkeypatch):
         (der / "TROPOMI" / f"sites_{y}.json").write_text(json.dumps({s: {d.isoformat(): 0.03 + 0.001 * sg_value(d)
                                                                          for d in c.window_days(y)}
                                                                      for s in ("Singapore", "Palangkaraya")}))
+    name = "S5P_RPRO_L2__CO_____20180701T060000_20180701T074000_03700_{}_20220906T062047_PRODUCT_co.tif"
+    (der / "TROPOMI" / "orbits_2018.json").write_text(json.dumps({       # an old and a v02.04 file of each orbit
+        d.isoformat(): {s: [[name.format("01_010202"), 9.0], [name.format("03_020400"), 0.03 + 0.001 * sg_value(d)]]
+                        for s in ("Singapore", "Palangkaraya")} for d in c.window_days(2018)}))
     for y in c.SEASONS:
         recs = {d.isoformat(): {s: {"overpass": True, "valid": not (smoke_on("62", d) and d.day % 2)}
                                 for s in c.AERONET_SITES} for d in c.window_days(y)}

@@ -290,7 +290,8 @@ Q42 = dict(min_haze_weeks=3, flu_share=0.90, first_day=date(2014, 4, 1), last_fr
 Q52 = dict(pct=90, min_years=2, years=(2015, 2019, 2023), covid=(2020, 2021))
 Q61 = dict(follows=0.6, does_not=0.4, min_days_above=10)
 Q62 = dict(sg_smoke=T_IT3, pky_smoke=100.0, band=(0.8, 1.25), min_days=10, sensor_cap=500.0)
-Q63 = dict(radius_km=50.0, tracks=0.5, does_not=0.3, min_days=30, sg_min_above=10)
+Q63 = dict(radius_km=50.0, tracks=0.5, does_not=0.3, min_days=30, sg_min_above=10,
+           processor_only={2018: "020400"})      # Amendment 4: 2018's folders also hold v01 files of the same orbits
 Q64 = dict(radius_km=25.0, aod_smoke=2.0, ratio=1.5, min_days=15)
 Q65 = dict(band=(0.7, 1.3))
 Q71 = dict(gamma=0.00104, start=date(2015, 9, 1), end=date(2015, 10, 31), target=11_880,

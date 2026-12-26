@@ -40,6 +40,38 @@ def _season_pop(year: int) -> dict:
     return dict(zip(codes, sum(z[b].astype(float) for b in z.files if b.startswith("t_"))))
 
 
+def tropomi_sites() -> tuple[dict, dict]:
+    """TROPOMI's daily CO: ({site: {day: value}}, what Amendment 4 did). A year named in c.Q63["processor_only"] is
+    rebuilt from its orbit records with that processor's files alone: a day's value is the mean of those orbits, and a
+    day without one has no value. Without the orbit records of such a year the scoring stops: its daily means mix
+    processors. Every other year keeps the pull's daily means."""
+    from hh_vm_sources import processor_version
+    folder = c.DERIVED / "TROPOMI"
+    sites: dict = {}
+    did: dict = {}
+    for p in sorted(folder.glob("sites_*.json")):
+        label = p.stem[len("sites_"):]
+        want = c.Q63["processor_only"].get(int(label[:4]))
+        daily = c.read_json(p)
+        if want:
+            orbits = c.read_json(folder / f"orbits_{label}.json", None)
+            if orbits is None:
+                raise RuntimeError(f"TROPOMI {label}: no orbit record, so Amendment 4 cannot be applied")
+            pulled, daily = daily, {s: {} for s in daily}
+            for d, by_site in orbits.items():
+                for s, recs in by_site.items():
+                    vals = [v for name, v in recs if processor_version(name) == want]
+                    if vals:
+                        daily[s][d] = float(np.mean(vals))
+            y = did.setdefault(label[:4], {"processor": want, "days_kept": {}, "days_lost": {}})
+            for s in daily:
+                y["days_kept"][s] = y["days_kept"].get(s, 0) + len(daily[s])
+                y["days_lost"][s] = y["days_lost"].get(s, 0) + len(set(pulled[s]) - set(daily[s]))
+        for s, dd in daily.items():
+            sites.setdefault(s, {}).update({date.fromisoformat(d): v for d, v in dd.items()})
+    return sites, did
+
+
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # Q1, Q2 and M-1..M-3
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -259,10 +291,7 @@ def satellites(st: dict, q: dict) -> dict:
              "see products", products=out65, note="CAMS-F partly blind (its uncorrected ratio there is published)")
     # Q6-3 TROPOMI
     tro = {}
-    sites: dict = {}
-    for p in sorted((c.DERIVED / "TROPOMI").glob("sites_*.json")):
-        for s, dd in c.read_json(p).items():
-            sites.setdefault(s, {}).update({date.fromisoformat(d): v for d, v in dd.items()})
+    sites, one_processor = tropomi_sites()
     if sites:
         ds = sorted(set(d for v in sites.values() for d in v))
         f = sm.Daily(ds, list(sites), np.array([[sites[s].get(d, np.nan) for s in sites] for d in ds]))
@@ -277,7 +306,7 @@ def satellites(st: dict, q: dict) -> dict:
                 gv = [pky.get(d, {}).get("pm25", math.nan) for d in ex["days"]]
             tro[f"{s} {y}"] = k.q6_3(an, gv, s)
     c.record("Q6-3", "Carbon monoxide from space tracks the smoke people breathe", "rho >= 0.5", "see sites",
-             sites=tro)
+             sites=tro, one_processor=one_processor)
     # Q6-4 VIIRS Deep Blue
     aer = S.aeronet()
     v4 = {}
