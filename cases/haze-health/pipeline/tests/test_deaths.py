@@ -276,3 +276,31 @@ def test_read_wpp_synthetic(tmp_path):
                         str(a), a, 1, 9.0, 9.0, 18.0])
     out = dt.read_wpp_single(p, ["IDN"], 2023, "PopTotal")
     assert out["IDN"][0] == 2000.0 and out["IDN"][100] == 2000.0 and out["IDN"].sum() == 101 * 2000.0
+
+
+def test_read_ghe_ignores_the_sheet_size_the_file_states(tmp_path):
+    """WHO's sheets say they are one cell wide; read as stated, every row loses its columns (found 27 Dec 2026)."""
+    import re
+    import zipfile
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    for k, g in enumerate(dt.GHE_GROUPS):
+        ws = wb.create_sheet(g)
+        ws.append(["Sex", "GHE code", "Cause", "Indonesia"])
+        ws.append([None, None, "ISO-3 Code", "IDN"])
+        for code, v in ((0, 10.0), (390, 1.0), (600, 6.0), (1510, 2.0)):
+            ws.append(["Persons", code, "x", v + k])
+    whole, cut = tmp_path / "whole.xlsx", tmp_path / "cut.xlsx"
+    wb.save(whole)
+    with zipfile.ZipFile(whole) as a, zipfile.ZipFile(cut, "w") as b:
+        for n in a.namelist():
+            x = a.read(n)
+            if n.startswith("xl/worksheets/"):
+                x, hits = re.subn(rb'<dimension ref="[^"]*"', b'<dimension ref="A1"', x)
+                assert hits == 1
+            b.writestr(n, x)
+    got = dt.read_ghe(cut, ["IDN"])
+    assert got == dt.read_ghe(whole, ["IDN"])
+    assert got["IDN"]["0-4"] == {"all": 10000.0, "lri": 1000.0, "ncd": 6000.0, "injuries": 2000.0,
+                                 "natural": 8000.0, "ncd_lri": 7000.0}

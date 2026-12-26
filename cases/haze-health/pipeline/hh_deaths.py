@@ -32,6 +32,7 @@ WORLDPOP_BANDS = {"t_00": (0, 1), "t_01": (1, 5), **{f"t_{a:02d}": (a, a + 5) fo
 GEMM_BANDS = {**{f"{a}-{a + 4}": (a, a + 5) for a in range(25, 80, 5)}, "80+": (80, 101)}
 FUNCTION_BANDS = {**GEMM_BANDS, "30+": (30, 101), "<5": (0, 5), "<18": (0, 18), "25+": (25, 101)}
 CAUSES = ("all", "natural", "ncd_lri", "ncd", "lri")
+NO_GHE_TABLE = ("PLW",)      # WHO publishes no table for Palau (15,208 people in Crippa's domain): people yes, deaths no
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -59,6 +60,7 @@ def read_ghe(path, iso3s: list[str]) -> dict[str, dict[str, dict[str, float]]]:
     out = {i: {} for i in iso3s}
     for g in GHE_GROUPS:
         ws = wb[g]
+        ws.reset_dimensions()                       # WHO's sheets state their size as one cell, which would cut every row
         rows = list(ws.iter_rows(min_row=1, max_row=230, values_only=True))
         iso_row = next(r for r in rows if "ISO-3 Code" in [v for v in r if isinstance(v, str)])
         cols = {v: j for j, v in enumerate(iso_row) if isinstance(v, str)}

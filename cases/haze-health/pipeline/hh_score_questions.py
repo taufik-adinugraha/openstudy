@@ -368,14 +368,16 @@ def crippa_kiely(q: dict) -> None:
     dom = ((lo2 >= c.CRIPPA_DOMAIN["lon0"]) & (lo2 <= c.CRIPPA_DOMAIN["lon1"]) & (la2 >= c.CRIPPA_DOMAIN["lat0"]) &
            (la2 <= c.CRIPPA_DOMAIN["lat1"])).ravel()
     bands, tot = _cell_people_2015(len(dom))
-    isos = [i for i in bands if i not in ("IDN-PAPUA",)]
+    isos = [i for i in bands if i != "IDN-PAPUA" and i not in dt.NO_GHE_TABLE]
+    based = [i for i in bands if i not in dt.NO_GHE_TABLE]          # the domain's population keeps every country
+    no_table = {i: float(tot[i][dom].sum()) for i in bands if i in dt.NO_GHE_TABLE}
     ghe = dt.read_ghe(c.RAW / "who_ghe2023" / "ghe2023_deaths_bycountry_age_sex_2015.xlsx", isos)
     wpp = dt.read_wpp_single(c.RAW / "wpp2024" / "WPP2024_PopulationBySingleAgeSex_Medium_1950-2023.csv.gz", isos,
                              2015, "PopTotal")
     ghe["IDN-PAPUA"], wpp["IDN-PAPUA"] = ghe["IDN"], wpp["IDN"]
     qq = q["CAMS-R"]
     # Q7-1: A-crippa, NCD deaths of each country (all ages) / WPP's 2015 population, WorldPop 2015 people
-    d_ncd = sum(tot[i] * sum(ghe[i][gp]["ncd"] for gp in dt.GHE_GROUPS) / wpp[i].sum() for i in bands) / 365.0
+    d_ncd = sum(tot[i] * sum(ghe[i][gp]["ncd"] for gp in dt.GHE_GROUPS) / wpp[i].sum() for i in based) / 365.0
     d_ncd = np.where(dom, d_ncd, 0.0)
     pop_dom = float(sum(tot[i][dom].sum() for i in bands))
 
@@ -389,12 +391,12 @@ def crippa_kiely(q: dict) -> None:
     r = dt.q7_1(net, pop_dom)
     c.record("Q7-1", "Our short-term pipeline reproduces Crippa 2015", "inside 6,153-17,270", r["status"], detail=r,
              raw=raw, floor=fl, baseline="WHO GHE 2015 NCD deaths of each country (Crippa used WHO GHO 2012)",
-             licence=c.LICENCE_GHE)
+             people_without_a_who_table=no_table, licence=c.LICENCE_GHE)
     # Q7-2: B-kiely, GEMM (with the cohort) on NCD + LRI by age, the box without Papua's regencies
     kiely = [i for i in bands if i != "IDN-PAPUA"]
     params = dt.gemm_params()
     d_band = {b: sum(dt.band_rate(ghe[i], wpp[i], dt.GEMM_BANDS[b], "ncd_lri") *
-                     dt.worldpop_band_people(bands[i], dt.GEMM_BANDS[b]) for i in kiely) * dom
+                     dt.worldpop_band_people(bands[i], dt.GEMM_BANDS[b]) for i in kiely if i in based) * dom
               for b in dt.GEMM_BANDS}
     x0 = sm.background(f, qq)
 
@@ -409,7 +411,7 @@ def crippa_kiely(q: dict) -> None:
     r2 = dt.q7_2(net2, float(sum(tot[i][dom].sum() for i in kiely)), float(tot["IDN"][dom].sum()))
     c.record("Q7-2", "Our long-term pipeline reproduces Kiely 2015", "inside 34,672-53,948", r2["status"],
              detail=r2, raw=raw2, floor=fl2, baseline="WHO GHE 2015 NCD + LRI by age (Kiely used GBD 2017)",
-             licence=c.LICENCE_GHE)
+             people_without_a_who_table=no_table, licence=c.LICENCE_GHE)
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # Deaths and Q7
