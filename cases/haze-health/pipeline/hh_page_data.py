@@ -116,6 +116,10 @@ def compact(cid: str, rec: dict) -> dict:
         out["above"] = rec["detail"]["above"]
         out["pooled"] = {"in_weeks": o / sum(v["E"] / v["R_used"] for v in pv.values()) - 1,
                          "ratio": o / sum(v["E"] for v in pv.values())}
+        # the plan's two other readings of the growth before the season, which decide nothing: growth from weeks 25-27
+        late = [v for v in pv.values() if math.isfinite(v["R_weeks_25_27_sensitivity"] or math.nan)]
+        out["reported_only"] = {"weeks_25_27_ratio": sum(v["O"] for v in late) / sum(v["E"] / v["R_used"] * v["R_weeks_25_27_sensitivity"] for v in late),
+                                "weeks_25_27_n": len(late)}
         out["final"] = rec["final_after_q3_2"]
     elif cid == "Q3-2":
         out["controls"] = {k: {"status": v["status"], "above": v["above"], "n_left": v["n_left"],

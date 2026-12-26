@@ -25,7 +25,7 @@ import META from "../data/meta.json";
 import TR from "../data/tracer.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
-import { builtISO, firstCommitISO, said } from "../lib/asof.js";
+import { builtISO, firstCommitISO, said, wibDay } from "../lib/asof.js";
 import { int, f, pc, join, word, Word, cap, place } from "../lib/fmt.js";
 import { SUM, ISL, R, A, B, Q1, est, estSpan, spanPc, lohi, EN, PROV, SEVEN, deathCell, JAVA, GROUPS, NOT_COLLECTED, PKY } from "../lib/results.js";
 
@@ -113,7 +113,7 @@ const CHECKS = [
   { id: "Q6-5", name: "A correction made far from the fires holds near them", mark: "A factor fitted at Singapore brings the model within 0.7 to 1.3 of the ground at Palangka Raya in 2019; run only if the model's error at Singapore is clear.", word: "Not run", res: "No model's error at Singapore is clear, so there is no factor to carry." },
   { id: "Q7-1", name: `Our short-term method reproduces a published ${Y15} estimate`, mark: "Inside 6,153 to 17,270 deaths on the published domain and baseline (Crippa et al. 2016).", word: "Reproduces", res: `${est(R["Q7-1"].detail.deaths)} deaths, after taking off ${est(R["Q7-1"].floor)} that a year with few fires gives.` },
   { id: "Q7-2", name: "Our long-term method reproduces another", mark: "Inside 34,672 to 53,948 deaths on the published domain, approximated and checked by its stated populations (Kiely et al. 2020).", word: "Reproduces", res: `${est(R["Q7-2"].detail.deaths)} deaths, after taking off ${est(R["Q7-2"].floor)}.` },
-  { id: "Q7-3", name: `Our August ${Y26} against a published one`, mark: "Within a factor of 2 of 1,700 deaths, over the 15 provinces of that estimate (CREA 2026).", word: "Consistent", res: `${est(R["Q7-3"].detail.deaths)} deaths, ${f(R["Q7-3"].detail.deaths / R["Q7-3"].detail.crea, 1)} times the published figure.` },
+  { id: "Q7-3", name: `Our August ${Y26} against a published one`, mark: "Within a factor of 2 of 1,700 deaths (CREA 2026), over all of Indonesia. The plan had said 15 provinces; Amendment 1 changed it before any value was read.", word: "Consistent", res: `${est(R["Q7-3"].detail.deaths)} deaths, ${f(R["Q7-3"].detail.deaths / R["Q7-3"].detail.crea, 1)} times the published figure.` },
   { id: "Q7-4", name: "The death baseline against the statistics office", mark: "Expected deaths from WHO's rates and the population map within 15% of BPS's crude death rate times its population in at least 6 of the 8 fire provinces.", word: "Sane", res: `${Word(q74.within.length)} of ${word(q74.covered.length)}; ${join(Object.entries(q74.ratio).map(([p, v]) => `${EN[p]} ${f(v, 2)}`))}.` },
   { id: "Q7-5", name: "How far the estimate leans beyond the studies", mark: "At most 25% of long-term deaths where the yearly mean passes 50 µg/m³, and of short-term deaths on days whose 3-day mean passes 200.", word: "Within", res: `Indonesia, CAMS forecasts: ${pc(R["Q7-5"].detail.share_B_where_over_50, 1)} and ${pc(R["Q7-5"].detail.share_A_days_over_200, 1)}. Sumatra and Kalimantan: ${both((m) => `${pc(ISL.deaths["Q7-5"][m].share_B_where_over_50, 1)} and ${pc(ISL.deaths["Q7-5"][m].share_A_days_over_200, 1)}`)}.` },
   { id: "Q8-1", name: "Did school orders cover the days our model put above the trigger?", mark: "Of the model's days above 150.4 µg/m³, at least two thirds covered by a closure or remote-learning order, and at most a fifth of order days at or below 55.4; undecidable if the register is not usable.", word: "Undecidable", res: "The register is not usable. Our model cannot say how well the orders matched the air." },
@@ -135,7 +135,7 @@ const MEASURES = [
   { id: "PT-5", name: "Days above the standard outdoors and indoors at Palangka Raya, an illustration", res: `CAMS forecasts, ${Y26}: ${pt5.outdoors} days outdoors. With indoor shares measured in closed houses in Palangka Raya, Bangkok and Chiang Mai: ${pt5.pky}, ${pt5.bkk} and ${pt5.cnx}. With an air cleaner running, as measured in Canada: ${pt5.hepa}.` },
   { id: "PT-6", name: "What masks filter, as worn", res: "Quoted from published studies on the main page, with their passages under Sources." },
   { id: "PT-7", name: "Clean-air rooms and their users", res: "Quoted from the health ministry's 2019 report, with its passage under Sources." },
-  { id: "PT-8", name: "Each province's first smoke week beside the response", res: `First day of the first smoke week in CAMS forecasts: ${join(Object.entries(R["PT-8"].onsets).filter(([p]) => ISL.area.includes(p)).sort((x, y) => x[1].localeCompare(y[1])).map(([p, d]) => `${EN[p]} ${said(d).split(" ").slice(0, 2).join(" ")}`))}.` },
+  { id: "PT-8", name: "Each province's first smoke week beside the response", res: `First day of the first smoke week in CAMS forecasts, on Sumatra and Kalimantan: ${join(Object.entries(R["PT-8"].onsets).filter(([p]) => ISL.area.includes(p)).sort((x, y) => x[1].localeCompare(y[1])).map(([p, d]) => `${EN[p]} ${said(d).split(" ").slice(0, 2).join(" ")}`))}.` },
 ];
 
 // ── tables ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -156,7 +156,7 @@ const PLAN_LINES = [
   `Amendment 2${at(2)}, written before anything was scored, split the scoring in two: what rests only on Singapore's records and the order register first, everything else after the models and the weekly tables were pulled. It named the source of Singapore's public holidays, the Ministry of Manpower's own page as the Internet Archive captured it each year (${join(Object.entries(META.holiday_captures).map(([y, d]) => `${y} from ${said(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`)}`))}).${AM2_5_AT ? ` An item added on ${said(AM2_5_AT)}, before any fit, drops a week with a missing row (${join(Q.weeks_left_out_missing_row)}).` : ""}`,
   `Amendment 3${at(3)}, before the pull, fixed how three files are read: GEOS-CF's store format, its repeated hours, and the 1997 aerosol index. No measured quantity changed.`,
   `Amendment 4${at(4)}, before any carbon monoxide value was looked at: 2018's TROPOMI values come from one processor version only, and an orbit without its quality file gives none.`,
-  `Amendment 5${at(5)}, before any count of illness was opened: province charts printed as pictures are read by the shapes of their digits, proved on eight diseases this study does not use; each table is placed in the week its own chart prints; and the reference for growth before the season is the year to date at week 24, because the two 2025 reports the plan had chosen disagree with their own national totals.`,
+  `Amendment 5${at(5)}, written after the gates, the central model and the smoke weeks were scored and before any count of illness was opened, because as the plan stood no province could have entered the ISPA check: province charts printed as pictures are read by the shapes of their digits, proved on eight diseases this study does not use; each table is placed in the week its own chart prints; and the reference for growth before the season is the year to date at week 24, because the two 2025 reports the plan had chosen disagree with their own national totals. The test for smoke before the season was widened to the same 24 weeks, for which eight more months of CAMS forecasts were pulled.`,
   `Amendment 6${at(6)}, written after every result was known: the main page leads with Sumatra and Kalimantan. It changes no recorded result, pass mark, model or population. The reason is in part 5.`,
 ];
 const DEPARTURES = [
@@ -164,6 +164,7 @@ const DEPARTURES = [
   `The Singapore clinic test was scored before the model gates, because it reads no model and no Indonesian count. It is partly blind by the plan's own account: Singapore's ${Y26} statements were seen before it ran, and ${Y15}'s response in the same series had been published, which is why ${Y15} is reported and decides nothing.`,
   "The plan has influenza in the Singapore fit where it can be read for 90% of the weeks. The open file carries none, so the fit ran without it.",
   "The smoke's farthest reach from a fire cluster was planned as a measure and is not published: on days when only Papua had enough detections, the rule returned distances of about 4,000 km for haze over Sumatra.",
+  `Three planned lines that decide nothing are not computed: conjunctivitis beside coughs and colds in Singapore's clinics, one haze indicator pooled over every season, and a regression of weekly visits on fine dust. A fourth, the long-term deaths with the risk function's version that leaves out its Chinese cohort, gives ${est(GI.gemm_without_cohort_sensitivity)} on the two islands with the central model, against ${est(deathCell(B, "B-centre"))}.`,
 ];
 
 // ── sources, quotes and glossary ───────────────────────────────────────────────────────────────────────────────
@@ -315,7 +316,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h2><span class="num">2</span> The data</h2>
         <h3>Smoke</h3>
         <ul class="limits">
-          <li><b>Models of the air.</b> Daily PM2.5 at the ground from MERRA-2 (NASA, from {META.data_from.slice(0, 4)}), the CAMS forecast stream (Copernicus, from {Y15}) and GEOS-CF (NASA, from 2018), with the CAMS reanalysis for tests on {Y15} only. Years with few fires, the quiet years, were fixed from NASA FIRMS fire counts before any PM2.5 was read: {join(Object.entries(SUM.quiet_years).filter(([m]) => m === A || m === B).map(([m, ys]) => `${ys.join(", ")} for ${NAME[m]}`))}.</li>
+          <li><b>Models of the air.</b> Daily PM2.5 at the ground from MERRA-2 (NASA, from {META.data_from.slice(0, 4)}), the CAMS forecast stream (Copernicus, from {Y15}) and GEOS-CF (NASA, from 2018), with the CAMS reanalysis for tests on past seasons only, never compared with {Y26}. Years with few fires, the quiet years, were fixed from NASA FIRMS fire counts before any PM2.5 was read: {join(Object.entries(SUM.quiet_years).filter(([m]) => m === A || m === B).map(([m, ys]) => `${ys.join(", ")} for ${NAME[m]}`))}.</li>
           <li><b>Satellites.</b> TROPOMI carbon monoxide (Sentinel-5P), and the haze readings of VIIRS and OMI near {join(SITES.map(([, n]) => n))}.</li>
           <li><b>Singapore's monitors.</b> The National Environment Agency's hourly PM2.5 and 24-hour air index (PSI) for five regions, {said(META.singapore_record[0])} to {said(META.singapore_record[1])}, through data.gov.sg. An hour's PM2.5 is the mean of the regions reporting, valid with at least {SG.rules.hour_min_regions} of 5; a day is valid with at least {SG.rules.day_min_hours} valid hours; a haze day has any hourly 24-hour PSI above {TH.psi_haze} in any region.</li>
           <li><b>Palangka Raya's sensors.</b> King's College London's network of low-cost sensors, 2019, calibrated as Amendment 1 fixes.</li>
@@ -324,7 +325,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h3>Health and people</h3>
         <ul class="limits">
           <li><b>The ministry's weekly surveillance reports</b> (SKDR), {int(G5.reports)} reports of 2025 and {Y26}: ISPA, acute diarrhoea and animal bites by province. Their tables are not republished; only ratios and percentages derived from them appear here, with the source.</li>
-          <li><b>The ministry's releases.</b> {Word(REL.n)} dated releases of {Y26}'s ISPA count by the health ministry and the disaster agency, {said(META.releases[0])} to {said(META.releases[1])}, each kept as its own point with its window and places, cited with the full source under Law 28 of 2014, article 44(1).</li>
+          <li><b>The ministry's releases.</b> {Word(REL.n)} dated releases and statements on {Y26}'s ISPA, by the health ministry, the disaster agency and, once, a member of parliament, {said(META.releases[0])} to {said(META.releases[1])}, {word(RELS.filter((r) => r.cumulative_ispa).length)} of them with a running count, each kept as its own point with its window and places, cited with the full source under Law 28 of 2014, article 44(1).</li>
           <li><b>Singapore's polyclinics.</b> The Ministry of Health's average daily attendances for selected diseases, weekly, {META.polyclinic_weeks[0]} to {META.polyclinic_weeks[1]}, through data.gov.sg. The Communicable Diseases Agency's bulletins for 2023 to {Y26} are not used, because its terms forbid it without written permission.</li>
           <li><b>Population.</b> WorldPop's map of {Y26} by age, rescaled within each regency to BPS's totals.</li>
           <li><b>Death rates.</b> WHO Global Health Estimates 2023 by cause and age, UN World Population Prospects 2024, and BPS's crude death rates by province.</li>
@@ -343,7 +344,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
 
       <section id="results">
         <h2><span class="num">4</span> The results, check by check</h2>
-        <p>{Word(N_ALL - N_WAIT)} of the {N_ALL} items have been decided; {word(N_WAIT)} wait for inputs not yet collected. Scoring ended on {said(META.scored_utc.slice(0, 10))}. Every result is decided on unrounded numbers. Where a row says Indonesia, it is the check as planned; Sumatra and Kalimantan is the area added by Amendment 6.</p>
+        <p>{Word(N_ALL - N_WAIT)} of the {N_ALL} items have been decided; {word(N_WAIT)} wait for inputs not yet collected. Scoring ended on {said(wibDay(META.scored_utc))}. Every result is decided on unrounded numbers. Where a row says Indonesia, it is the check as planned; Sumatra and Kalimantan is the area added by Amendment 6.</p>
         <div class="tw"><table class="ck">
           <caption><span>Gates and checks: the plan's pass mark, and the result</span></caption>
           <thead><tr><th scope="col">Check</th><th scope="col">Pass mark, as planned</th><th scope="col">Result</th></tr></thead>
@@ -366,10 +367,12 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h3>ISPA and the control illnesses in the smoke weeks, by province</h3>
         <div class="tw"><table class="nm">
           <caption><span>{Y26} over the same weeks of 2025 times the growth by week 24, with the line set by provinces without smoke (95th percentile)</span></caption>
-          <thead><tr><th scope="col">Province</th><th scope="col">Smoke weeks</th><th scope="col">Growth by week 24</th><th scope="col">ISPA</th><th scope="col">Line</th><th scope="col">Diarrhoea</th><th scope="col">Line</th><th scope="col">Animal bites</th><th scope="col">Line</th></tr></thead>
+          <thead><tr><th scope="col">Province</th><th scope="col">Weeks compared</th><th scope="col">Growth by week 24</th><th scope="col">ISPA</th><th scope="col">Line</th><th scope="col">Diarrhoea</th><th scope="col">Line</th><th scope="col">Animal bites</th><th scope="col">Line</th></tr></thead>
           <tbody>{C3.map((r) => <tr><td>{EN[r.p]}</td><td>{r.i.weeks[0]} to {r.i.weeks.at(-1)}</td><td>{spc(100 * r.i.before, 0)}</td><td>{f(r.i.ratio, 2)}</td><td>{f(r.i.P95, 2)}</td><td class={r.d.ratio > r.d.P95 && r.d.ratio != null ? "up" : ""}>{r.d.ratio == null ? "not tested" : f(r.d.ratio, 2)}</td><td>{f(r.d.P95, 2)}</td><td>{f(r.b.ratio, 2)}</td><td>{f(r.b.P95, 2)}</td></tr>)}</tbody>
         </table></div>
         <p>A ratio above its line, in bold, would be a rise beyond what provinces without smoke show. Riau's diarrhoea could not be tested, because no comparison province was left for it. The seven provinces' ISPA over their smoke weeks was {spc(100 * Q31.pooled.in_weeks, 0)} on the same weeks of 2025, before allowing for that growth.</p>
+        <p>The weeks compared are each province's smoke weeks, from the first to the last. Where the report at an edge could not be used in both years, the plan moves that edge outward to the next usable one, by at most two weeks: West Kalimantan's and South Sumatra's comparisons start before their first smoke week, and East Kalimantan's ends after its last.</p>
+        <p>Two other readings were planned and decide nothing. With no allowance for growth, ISPA over the seven provinces is {pc(1 + Q31.pooled.in_weeks)} of the same weeks of 2025. With the growth taken from weeks 25 to 27 instead, it is {pc(Q31.reported_only.weeks_25_27_ratio)} of the number expected.</p>
 
         <h3>The Singapore clean test in detail</h3>
         <p>{int(Q.weeks)} weeks entered the fit; {join(Q.weeks_left_out_missing_row)} left it for a missing row. Haze weeks by year: {join(Object.entries(Q.haze_weeks).filter(([, ws]) => ws.length).map(([y, ws]) => `${y}, ${ws.length > 1 ? "weeks" : "week"} ${ws.join(" ")}`))}. No influenza series could be read for enough of the weeks, so none entered.</p>
@@ -439,9 +442,9 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
           <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(deathCell(A, k))}</td><td>{est(deathCell(B, k))}</td></tr>)}</tbody>
         </table></div>
-        <p>With the UN's death rates in place of WHO's, the two islands' figures run from {est(GI.A_lowest[0])} to {est(GI.A_highest[0])} within days and from {est(GI.B_lowest[0])} to {est(GI.B_highest[0])} over the following years, across every line and both models. The quiet-year figure subtracted from the central cell is {est(GI.floor_beside_central.A)} and {est(GI.floor_beside_central.B)}.</p>
+        <p>Across both sets of death rates, WHO's and the UN's, the two islands' figures run from {est(GI.A_lowest[0])} to {est(GI.A_highest[0])} within days and from {est(GI.B_lowest[0])} to {est(GI.B_highest[0])} over the following years, across every risk function and both models. The quiet-year figure subtracted from the central cell is {est(GI.floor_beside_central.A)} and {est(GI.floor_beside_central.B)}.</p>
         <div class="tw"><table class="nm">
-          <caption><span>All of Indonesia, as the plan first asked. More than half of the {NAME[B]} figures come from Java</span></caption>
+          <caption><span>All of Indonesia, as the plan first asked. More than half of each central {NAME[B]} figure comes from Java</span></caption>
           <thead><tr><th scope="col">Line</th><th scope="col">Risk function</th><th scope="col">{NAME[A]}</th><th scope="col">{NAME[B]}</th></tr></thead>
           <tbody>{LINES.map(([k, n, src]) => <tr><td>{n}</td><td>{src}</td><td>{est(natCell(A, k))}</td><td>{est(natCell(B, k))}</td></tr>)}</tbody>
         </table></div>
@@ -450,7 +453,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
       </section>
 
       <section id="plan">
-        <h2><span class="num">7</span> The plan, its amendments, and every departure from it</h2>
+        <h2><span class="num">7</span> The plan, its amendments, and the departures from it</h2>
         <ul class="limits">{PLAN_LINES.map((l) => <li>{l}</li>)}</ul>
         <h3>Departures, repairs and partly blind items</h3>
         <ul class="limits">{DEPARTURES.map((l) => <li>{l}</li>)}</ul>
@@ -509,7 +512,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         <h3>The releases cited</h3>
         <ul class="srclist">{REL_SOURCES.map((s) => <li><a href={s.url}>{s.url}</a></li>)}</ul>
         <h3>Literature and statements, each with the passage it rests on</h3>
-        <p>Every outside fact on these pages was checked against a saved copy of its source: the passage below was found in that copy, and the sentence it supports is given with it ({FX.n} passages, checked on {said(FX.checked_utc.slice(0, 10))}).</p>
+        <p>Each sentence below was checked against a saved copy of its source, and the passage under it was found in that copy ({FX.n} passages, checked on {said(wibDay(FX.checked_utc))}). A date or place in a sentence may come from the lines around its passage.</p>
         <ol class="refs">{BY_SOURCE.map((s) => <li><a href={s.url}>{s.source}</a>{s.items.map((x) => <><span class="claim">{x.claim}</span><blockquote>{x.quote}</blockquote></>)}</li>)}</ol>
         <details class="glossary" id="glossary">
           <summary><span>Words on this page, in plain language</span><span class="gcount">{__glossary.length} terms</span></summary>

@@ -18,6 +18,8 @@ const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eig
   "twenty-six", "twenty-seven", "twenty-eight", "twenty-nine", "thirty"];
 export const word = (k) => WORDS[k] ?? int(k);
 export const Word = (k) => { const w = word(k); return w[0].toUpperCase() + w.slice(1); };
+// "a, b or c"
+export const joinOr = (xs) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`);
 export const join = (xs) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

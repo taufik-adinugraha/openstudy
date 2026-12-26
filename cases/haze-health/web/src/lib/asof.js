@@ -24,6 +24,8 @@ export function firstCommitISO(path) {
     return null;
   }
 }
+// the day in western Indonesia (UTC+7) of a moment a record gives in UTC
+export const wibDay = (utc) => new Date(new Date(utc).getTime() + 7 * 36e5).toISOString().slice(0, 10);
 // "2026-10-17" → "17 October 2026"; "2026-08" → "August 2026"; "2019" → "2019"
 export function said(iso) {
   const [y, m, d] = String(iso).split("-");

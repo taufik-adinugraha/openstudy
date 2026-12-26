@@ -12,6 +12,7 @@ const must = (ok, what) => { if (!ok) throw new Error(`the page's words no longe
 export const Q1 = ISL.Q1;
 must(Q1["2015"].status === "2026 was milder" && Q1["2019"].status === "2026 was worse" && Q1["2023"].status === "2026 was worse", "2026 against the earlier seasons");
 must(ISL["Q2-1"].status === "unstable" && ISL["Q2-2"].status === "about in proportion", "who breathed the most");
+must(R["Q1-1"].status === "the products disagree" && R["Q1-2"].status === "2026 was worse" && R["Q1-3"].status === "2026 was worse" && R["Q2-1"].status === "unstable" && R["Q2-2"].status === "about in proportion", "the planned national results");
 must(R["Q3-1"].status === "not clearly more than without smoke" && R["Q3-1"].above.length === 0, "extra ISPA");
 must(R["Q3-2"].controls.diare_akut.status === "rose" && R["Q3-2"].controls.ghpr.status === "quiet", "the control illnesses");
 must(R["Q3-3"].status === "not run" && R["Q4-1"].status === "undecidable" && R["Q4-2"].status === "not shown" && R["Q5-1"].status === "undecidable", "timing, Singapore, children");
@@ -64,19 +65,19 @@ const G5 = R["G-5"], Q31 = R["Q3-1"], Q32 = R["Q3-2"].controls, Q62 = R["Q6-2"].
 export const PKY = Q62[A].palangka_raya_2019.all.median;
 export const RESULT = {
   "G-1": ["pass", "Complete", "Every day of all four seasons is valid at Singapore's monitors."],
-  "G-2": [allFit ? "pass" : "null", allFit ? "Passed" : "Mixed", "All four models follow Singapore's monitors well enough to be used."],
+  "G-2": [allFit ? "pass" : "null", allFit ? "Passed" : "Mixed", "MERRA-2, the CAMS forecasts, the CAMS reanalysis and GEOS-CF all follow Singapore's monitors well enough to be used."],
   "G-3": ["null", "One of two", `CAMS's 2026 can be set beside its earlier seasons. GEOS-CF's cannot: its new version reads ${f(100 * (R["G-3"].products["GEOS-CF"].ratio_of_sums - 1), 0)}% above the old one, so its 2026 is left out.`],
   "G-4": ["null", "Rescaled", `${f(100 * R["G-4"].share_within_10pct, 0)}% of regencies are within 10% of the statistics office's count, short of the 90% asked, so the map was scaled to the office's figures.`],
   "G-5": ["null", `${int(G5.read.ispa)} of ${int(G5.reports)}`, `${int(G5.read.ispa)} of the ${int(G5.reports)} weekly reports read correctly for ISPA; the others were dropped.`],
   "G-6": ["null", "In part", "All seven provinces could be compared over their whole smoke weeks, none of them week by week."],
   "G-7": ["fail", "Not usable", "Too few school orders carry both a start and an end date."],
-  "Q1-1": ["pass", "Milder", "2026 had less smoke than 2015 in both models."],
-  "Q1-2": ["pass", "Worse", "2026 had more smoke than 2019 in both models."],
-  "Q1-3": ["pass", "Worse", "2026 had more smoke than 2023 in both models."],
-  "Q2-1": ["fail", "Unstable", "The two models' lists differ, so no regency is named."],
-  "Q2-2": ["pass", "In proportion", "Children under five were exposed about as much as everyone else."],
+  "Q1-1": ["null", "Disagree", `As planned, for all of Indonesia, the models disagree: ${f(n("Q1-1").detail.R[A], 2)} and ${f(n("Q1-1").detail.R[B], 2)} times 2015. On Sumatra and Kalimantan 2026 had less smoke in both.`],
+  "Q1-2": ["pass", "Worse", "2026 had more smoke than 2019 in both models, on the two islands and in all of Indonesia."],
+  "Q1-3": ["pass", "Worse", "2026 had more smoke than 2023 in both models, on the two islands and in all of Indonesia."],
+  "Q2-1": ["fail", "Unstable", "The two models' lists differ, for the two islands and for all of Indonesia, so no regency is named."],
+  "Q2-2": ["pass", "In proportion", "Children under five were exposed about as much as everyone else, on the two islands and in all of Indonesia."],
   "Q3-1": ["null", "Not shown", "In none of the seven provinces was the rise clearly above that of provinces without smoke."],
-  "Q3-2": ["null", "One rose", "Diarrhoea rose above that range too; animal bites did not."],
+  "Q3-2": ["null", "One rose", "Diarrhoea rose above the range of provinces without smoke; animal bites did not."],
   "Q3-3": ["aside", "Not run", "It runs only when an extra has been found."],
   "Q4-1": ["fail", "Undecidable", "The 2025 reports have too many gaps to compare week by week."],
   "Q4-2": ["null", "Not shown", "No clear rise in Singapore's 2019 haze weeks."],
@@ -85,14 +86,14 @@ export const RESULT = {
   "Q6-1": ["null", "Mostly", `Both models follow the monitors in 2026 and 2015; CAMS only partly in 2019. 2023 had too few smoky days to test.`],
   "Q6-2": ["null", "Mixed", `Unclear at Singapore; near the fires, in Palangka Raya in 2019, MERRA-2 reads low.`],
   "Q6-3": ["pass", "Tracks it", "At Singapore in 2019 and 2026 and at Palangka Raya in 2019."],
-  "Q6-4": ["null", "Not shown", "At Singapore. Results at three sites near the fires rest on another network's sensors and are held until its scientists have been told."],
+  "Q6-4": ["null", "Not shown", "At Singapore. Results at three sites near the fires rest on another network's sensors and are not shown yet."],
   "Q6-5": ["aside", "Not run", "It needs a clear error at Singapore to correct, and none was clear."],
   "Q7-1": ["pass", "Reproduces", "Our short-term method lands inside a published range for 2015."],
   "Q7-2": ["pass", "Reproduces", "Our long-term method lands inside another published range for 2015."],
   "Q7-3": ["pass", "Consistent", "Our August 2026 is within a factor of two of a published one."],
-  "Q7-4": ["pass", "Sane", `Within 15% of the statistics office's deaths in ${word(R["Q7-4"].detail.within.length)} of ${word(R["Q7-4"].detail.covered.length)} fire provinces.`],
+  "Q7-4": ["pass", "Close", `Within 15% of the statistics office's deaths in ${word(R["Q7-4"].detail.within.length)} of ${word(R["Q7-4"].detail.covered.length)} fire provinces.`],
   "Q7-5": ["pass", "Within", "Few of the estimated deaths come from air dirtier than the studies saw."],
-  "Q8-1": ["fail", "Undecidable", "The register of school orders is not usable."],
+  "Q8-1": ["fail", "Undecidable", "Too few school orders have both a first and a last day."],
   "M-7": ["aside", "Not run", n("M-7").why], "M-8": ["aside", "Not run", n("M-8").why],
   "PT-2": ["aside", "Not run", n("PT-2").why], "PT-3": ["aside", "Not run", n("PT-3").why],
   "PT-6": ["pass", "Quoted", "From published studies."], "PT-7": ["pass", "Quoted", "From the ministry's reports."],

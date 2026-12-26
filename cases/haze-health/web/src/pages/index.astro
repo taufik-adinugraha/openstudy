@@ -21,12 +21,13 @@ import META from "../data/meta.json";
 import SMK from "../data/smoke.json";
 import TR from "../data/tracer.json";
 import TODO from "../data/todo.json";
+import TRACE_DAYS from "../../public/data/days.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./index.astro?raw";
 import SmokeSeason from "../components/SmokeSeason.astro";
 import SmokeTrace from "../components/SmokeTrace.astro";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
-import { int, f, pc, join, word, Word } from "../lib/fmt.js";
+import { int, f, pc, join, joinOr, word, Word } from "../lib/fmt.js";
 import { cite } from "../lib/cite.js";
 import { against, intervals, pairs, plain } from "../lib/rows.js";
 import { SUM, ISL, R, A, B, Q1, span, spanPc, est, estSpan, lohi, dpp, dppSaid, EN, PROV, RANKED, TOP3, SEVEN, D_A, D_B, D_A_ALL, D_B_ALL, FLOOR, deathCell,
@@ -87,8 +88,8 @@ const HEAD = COUNTS.reduce((a, b) => (a && a.cumulative_ispa >= b.cumulative_isp
 const HF = RELS.find((r) => r.cumulative_ispa === HEAD.cumulative_ispa && r.window_start && r.regencies_n) ?? HEAD;
 const U5 = HF.age_0_5 ?? RELS.filter((r) => r.age_0_5 && r.cumulative_ispa === HEAD.cumulative_ispa).map((r) => r.age_0_5)[0];
 const COUNT_LINE = `${int(HF.cumulative_ispa)} ISPA cases in ${int(HF.regencies_n)} regencies and cities of seven provinces, from ${said(HF.window_start)} to ${said(HF.data_as_of)}`;
-const N_WINDOWS = new Set(COUNTS.map((r) => `${r.window_start ?? r.window_text}`)).size;
-const REG_COUNTS = [...new Set(RELS.map((r) => r.regencies_n).filter(Boolean))].sort((a, b) => a - b);
+const DATED = COUNTS.filter((r) => r.window_start), STARTS = [...new Set(DATED.map((r) => r.window_start))].sort();
+const REG_COUNTS = [...new Set(COUNTS.map((r) => r.regencies_n).filter(Boolean))].sort((a, b) => a - b);
 
 // ── ISPA in the smoke weeks ────────────────────────────────────────────────────────────────────────────────────
 const P7 = SEVEN.map((p) => ({ code: p, name: EN[p], ...Q31.provinces[p] }));
@@ -125,21 +126,21 @@ const HOPE = {
 const ANSWERS = [
   { q: "How much smoke did people breathe?", href: "#smoke", lead: `Less than in ${Y15}, more than in ${Y19} and ${Y23}.`, a: `On Sumatra and Kalimantan the average person had ${dppSaid(Y26)} days of smoke above Indonesia's daily standard between July and October ${Y26}, by two models. In ${Y15} it was ${dppSaid(Y15)}.` },
   { q: "Who breathed the most?", href: "#who", lead: `People in ${TOPN}.`, a: `In ${RANKED[0].name} the average person had ${psaid(RANKED[0])} such days. Children under five were exposed about as much as everyone else.` },
-  { q: "How many cases did the smoke add?", href: "#count", lead: "The public records cannot tell.", a: "Recorded ISPA in smoke weeks was not clearly higher than in provinces without smoke." },
+  { q: "How many cases did the smoke add?", href: "#count", lead: "The public records cannot tell.", a: "Recorded ISPA did not clearly rise more in smoky weeks than in provinces without smoke." },
   { q: "Do recorded cases rise when the smoke comes?", href: "#fast", lead: "Not clearly, in Singapore's clinics.", a: "Indonesia's weekly reports have too many gaps in 2025 to test the timing." },
   { q: "Are children hit hardest?", href: "#children", lead: "The public counts cannot tell.", a: "They give children's cases, not the extra ones." },
   { q: "Can satellites measure the smoke people breathe?", href: "#satellites", lead: "In part.", a: `The models built on them follow its rise and fall. Close to the fires, in Palangka Raya in ${Y19}, one of them read ${pc(PKY)} of what sensors on the ground measured.` },
-  { q: "How many lives could it cost?", href: "#lives", lead: `About ${estSpan(...D_A)} deaths within days of the smoke, by our estimate.`, a: `Over the following years, about ${estSpan(...D_B)}. Both are for Sumatra and Kalimantan, both are models, and they are not added together.` },
-  { q: "What protects people?", href: "#protect", lead: "Masks that fit and cleaned indoor air, measured in studies.", a: "Whether school orders matched the smoke could not be checked: too few of them carry an end date." },
+  { q: "How many lives could it cost?", href: "#lives", lead: `About ${estSpan(...D_A)} deaths within days of the smoke, by our estimate.`, a: `With every risk rate and death rate we tried it runs from ${estSpan(...D_A_ALL)}. Over the following years it is about ${estSpan(...D_B)}, or ${estSpan(...D_B_ALL)} with every rate. Both are models for Sumatra and Kalimantan. They overlap, so they are not added together.` },
+  { q: "What protects people?", href: "#protect", lead: "Masks that fit and cleaned indoor air, measured in studies.", a: "Whether school orders came on the smoky days could not be checked: too few places have orders with both a first and a last day." },
 ];
 const LEAD = `Nobody can say from the public records. People on Sumatra and Kalimantan had ${dppSaid(Y26)} days of smoke above Indonesia's daily standard. Recorded coughs, colds and chest infections rose too, but they were rising before the smoke came, and not clearly faster under it than away from it.`;
 
 // ── the checks, as the plan lists them ─────────────────────────────────────────────────────────────────────────
 const CHECK_GROUPS = [
   ["Before all: is each source good enough to use?", [["G-1", "Ground monitors complete enough to use"], ["G-2", "Each model follows Singapore's monitors at all"], ["G-3", "A model's versions can be compared across seasons"], ["G-4", "The population map against the census office"], ["G-5", "The weekly report tables read correctly"], ["G-6", "2025 can serve as the year to compare with"], ["G-7", "The school-order register is usable"]]],
-  ["1. How much smoke, on the two islands", [["Q1-1", `${Y26} against ${Y15}`], ["Q1-2", `${Y26} against ${Y19}`], ["Q1-3", `${Y26} against ${Y23}`]]],
-  ["2. Who breathed the most, on the two islands", [["Q2-1", "The regencies with the most smoke, named only if both models' lists agree"], ["Q2-2", "Are small children over-represented among the exposed?"]]],
-  ["3. How many did the smoke add", [["Q3-1", "Extra ISPA in smoke weeks, against provinces without smoke"], ["Q3-2", "Illnesses that have nothing to do with air"], ["Q3-3", "Is the extra what published studies predict?"]]],
+  ["1. How much smoke", [["Q1-1", `${Y26} against ${Y15}`], ["Q1-2", `${Y26} against ${Y19}`], ["Q1-3", `${Y26} against ${Y23}`]]],
+  ["2. Who breathed the most", [["Q2-1", "The regencies with the most smoke, named only if both models' lists agree"], ["Q2-2", "Are small children over-represented among the exposed?"]]],
+  ["3. How many did the smoke add", [["Q3-1", "Extra ISPA in smoke weeks, against provinces without smoke"], ["Q3-2", "Two illnesses that smoke should not move"], ["Q3-3", "Is the extra what published studies predict?"]]],
   ["4. How fast", [["Q4-1", "How fast recorded ISPA follows the smoke"], ["Q4-2", "The Singapore clinics"]]],
   ["5. Children", [["Q5-1", "Children's extra ISPA against everyone's"], ["Q5-2", "Yearly pneumonia in children under five"]]],
   ["6. Satellites", [["Q6-1", "Models follow day-to-day smoke at Singapore"], ["Q6-2", "Models read the bad days right, near and far"], ["Q6-3", "Carbon monoxide from space tracks the smoke people breathe"], ["Q6-4", "Satellites go blind on the worst days"], ["Q6-5", "A correction made far from the fires holds near them"]]],
@@ -223,9 +224,12 @@ const homeRows = plain([{ label: "Outdoors", v: PT5.outdoors, say: `${PT5.outdoo
   aria: `Days above the standard in Palangka Raya in ${Y26}, by the CAMS model: ${PT5.outdoors} outdoors, ${PT5.closed} in a closed house, ${PT5.hepa} with an air cleaner running.` });
 const finder = PROV.map((p) => ({ ...p, rows: pairs([...SEASONS].reverse().map((y) => pairRow(String(y), p.y[y], { on: y === Y26 })), { max: PMAX, ticks: DTICKS, style: "--lab:3.2rem",
   aria: `${p.name}, days of smoke above the standard for the average person: ${[...SEASONS].reverse().map((y) => `${y}, ${psaid(p, y)}`).join("; ")}.` }), ispa: Q31.provinces[p.code] ?? null }));
-const ORD_LINE = `${int(REG.n_orders)} orders in ${word(PROVS.length)} provinces, found in public documents and press reports and read one by one. ${int(REG.with_closed_dates)} have both a start and an end date; ${int(REG.open_ended)} set no end, and the other ${int(REG.n_orders - REG.with_closed_dates - REG.open_ended)} give no clear dates.`;
+const N_OPEN = REG.orders.filter((o) => o.end_open && !(o.start && o.end && !o.dates_conflict)).length;
+const ORD_LINE = `We found ${int(REG.n_orders)} school orders in ${word(PROVS.length)} provinces, in public documents and press reports. ${int(REG.with_closed_dates)} have both a first and a last day; ${int(N_OPEN)} set no end; the other ${int(REG.n_orders - REG.with_closed_dates - N_OPEN)} give no clear or agreed dates.`;
 
 // ── published death estimates, each a model (question 7) ───────────────────────────────────────────────────────
+const BEYOND = Math.max(...[A, B].flatMap((m) => [ISL.deaths["Q7-5"][m].share_A_days_over_200, ISL.deaths["Q7-5"][m].share_B_where_over_50]));
+const FLOOR_A = lohi(...[A, B].map((m) => ISL.deaths.cells[`${m}|None|ghe_bps`].floor["A-centre"]));
 const CELL2 = (line) => lohi(deathCell(A, line), deathCell(B, line));
 const EST = [["crippa_2015", "2015", "Short-term, September and October; Indonesia, Malaysia and Singapore; all ages"], ["kiely_2015", "2015", "Over the following years; Equatorial Asia; adults"], ["koplitz_2015", "2015", "Over the following years; adults; Indonesia's figure with its range"], ["grosvenor_2019", "2019", "Over the following years; Indonesia; a model checked against sensors in Palangka Raya"], ["crea_2026", "August 2026", "Short-term, one month; Indonesia"]].filter(([id]) => fx(id));
 
@@ -235,16 +239,21 @@ const FACTS_USED = Object.values(FACT);
 const ALSO = [...new Map(FACTS_USED.map((x) => [x.url, x])).values()].sort((a, b) => a.source.localeCompare(b.source));
 const REL_SOURCES = [...new Map(RELS.flatMap((r) => r.sources).map((s) => [s.url, s])).values()];
 const PUBLISHERS = Object.entries(REG.orders.reduce((a, o) => ((a[o.publisher] = (a[o.publisher] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
+const TRACE_END = [...TRACE_DAYS.episodes.map((e) => e.day)].sort().at(-1);
 const nCities = TR.gates?.["G-J3"]?.per_receptor ? Object.keys(TR.gates["G-J3"].per_receptor).length : 0;
-const GL_WHAT = `Haze is the smoke of Indonesia's forest and land fires. This page measures the smoke people breathed on Sumatra and Kalimantan in ${Y26}, against ${join([Y15, Y19, Y23].map(String))}, and asks how much of the illness recorded under it the smoke added. Every check was written down before any number was computed.`;
-const GL_WHY = `The health ministry counted ${int(HF.cumulative_ispa)} cases of ISPA between ${said(HF.window_start)} and ${said(HF.data_as_of)} in the smoke-hit places of seven provinces, ${int(U5)} of them children aged five or under. ISPA is the clinics' word for an acute respiratory infection: a cough, cold or chest infection that brings someone to a health post. Those are cases recorded where the smoke was. They are not all cases the smoke caused.`;
+const GL_WHAT = `Haze is the smoke of Indonesia's forest and land fires. This page measures the smoke people breathed on Sumatra and Kalimantan in ${Y26}, against ${join([Y15, Y19, Y23].map(String))}, and asks how much of the illness recorded under it the smoke added. The checks were written down before any was run on ${Y26}; the technical article lists every later change. The two islands were chosen as the area after the national results were known; What this does not show gives the reason.`;
+const GL_WHY = `The health ministry counted ${int(HF.cumulative_ispa)} cases of ISPA between ${said(HF.window_start)} and ${said(HF.data_as_of)} in ${int(HF.regencies_n)} regencies and cities of seven provinces, ${int(U5)} of them children aged five or under. ISPA is the clinics' word for an acute respiratory infection: a cough, cold or chest infection that brings someone to a health post. The count takes in every case, whatever caused it.`;
 const GL_USE = `Look up your province's smoke in four seasons, trace where the smoke over ${word(nCities)} cities came from, and follow the ministry's count release by release.`;
 const META_D = `${QUESTION} ${LEAD}`;
 const DPP_TABLE = Object.fromEntries(SEASONS.map((y) => [y, dppSaid(y, dpp(y).b < 2 ? 1 : 0)]));
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __rendered = [LEAD, GL_WHAT, GL_WHY, GL_USE, ANSWERS.map((x) => `${x.q} ${x.lead} ${x.a}`), COUNT_LINE, ORD_LINE, HOPE.lead, HOPE.body, Object.values(RESULT).map((x) => x[2]),
   CHECK_GROUPS.flatMap(([g, xs]) => [g, ...xs.map(([, n]) => n)]), MEASURES.map(([, n]) => n), FACTS_USED.map((x) => x.claim)];
-const __glossary = glossaryFor(__text, ...__rendered);
+const WORDS = [
+  { term: "ISPA", plain: "Infeksi saluran pernapasan akut, an acute respiratory infection: a cough, cold or chest infection that brings someone to a clinic. The ministry counts every case, whatever caused it." },
+  { term: "MERRA-2", plain: "NASA's computer model of the air, run the same way over every year since 1980 and steered by satellite readings. It has a figure for every place, including places without a sensor." },
+];
+const __glossary = [...glossaryFor(__text, ...__rendered).filter((g) => g.term !== "a look"), ...WORDS].sort((a, b) => a.term.localeCompare(b.term));
 ---
 <html lang="en" data-case="haze" data-theme="dark">
   <head>
@@ -427,18 +436,18 @@ const __glossary = glossaryFor(__text, ...__rendered);
       </nav>
 
       <article class="col mag">
-        <p class="lede">In {Y26} the smoke of Indonesia's forest and peat fires lay over Sumatra and Kalimantan again, and Singapore's air index passed 100 on {word(HAZE_DAYS(Y26))} days between July and October. This page follows the smoke to the {PEOPLE} people of the two islands, and then to the illness recorded under it.</p>
+        <p class="lede">In {Y26} the smoke of Indonesia's forest and peat fires lay over Sumatra and Kalimantan again, and Singapore's air index passed 100, where air turns unhealthy, on {word(HAZE_DAYS(Y26))} days between July and October <span class="srcin">(<a href="https://data.gov.sg/" title="Singapore National Environment Agency, through data.gov.sg">NEA</a>)</span>. This page follows the smoke to the {PEOPLE} people of the two islands <span class="srcin">(<a href="https://webapi.bps.go.id/" title="BPS, Statistics Indonesia">BPS</a>)</span>, and then to the illness recorded under it.</p>
 
         <header class="part" id="smoke"><span class="part-n">Part one</span><h2>How much smoke did people breathe?</h2></header>
         <p class="pull">Less than in {Y15}, more than in {Y19} and {Y23}. On the two islands the average person had {dppSaid(Y26)} days of smoke above Indonesia's daily standard.</p>
-        <p>The standard is {TH.decide} micrograms of fine dust in a cubic metre of air, averaged over a day. Fine dust, PM2.5, is the part of smoke small enough to reach deep into the lungs. No open sensor near the fires has a record that reaches back to {Y15}, so the seasons are compared in two computer models of the air, MERRA-2 from NASA and CAMS from Europe's Copernicus programme. Each is compared only with itself. A day counts only when the air passed the standard at a time of year when, in years with few fires, it does not.</p>
+        <p>The standard is {TH.decide} micrograms of fine dust in a cubic metre of air, averaged over a day <span class="srcin">(<a href="https://peraturan.bpk.go.id/Details/161852/pp-no-22-tahun-2021" title="Government Regulation 22 of 2021, Annex VII">PP 22/2021</a>)</span>. Fine dust, PM2.5, is the part of smoke small enough to reach deep into the lungs. No open sensor near the fires has a record that reaches back to {Y15}, so the seasons are compared in two computer models of the air, MERRA-2 from NASA and CAMS from Europe's Copernicus programme. Each is compared only with itself. A day counts only if the air was above the standard and, in a typical year with few fires, it would not be at that time of year.</p>
         <div class="pfig">
           <p class="rw-h">Days of smoke above the standard, for the average person on Sumatra and Kalimantan</p>
           <p class="rw-n">1 July to 31 October of each season.</p>
           <ul class="rw-key"><li><i class="o"></i>MERRA-2</li><li><i class="f"></i>CAMS</li></ul>
           <Fragment set:html={seasonRows} />
         </div>
-        <p>The models disagree on how many days there were and agree on the order. Against {Y15}, {Y26} had {spanPc(...RR(Y15))} as many. It had {MORE(Y19)} more than {Y19}, and {word(Math.round(RR(Y23)[0]))} to {word(Math.round(RR(Y23)[1]))} times as many as {Y23}.</p>
+        <p>The models disagree on how many days there were and agree on the order. Against {Y15}, {Y26} had {FEWER15} fewer. It had {MORE(Y19)} more than {Y19}, and {word(Math.round(RR(Y23)[0]))} to {word(Math.round(RR(Y23)[1]))} times as many as {Y23}.</p>
         <p>Singapore, downwind, gives the check that needs no model: its monitors have measured fine dust every hour since {said(META.singapore_record[0]).split(" ").slice(1).join(" ")}. They put the seasons in the same order: {join(RANK55.map((y) => `${y} with ${d55(y) || "no"}`))} days above {TH.decide}.</p>
         <div class="chartbox pfig">
           <p class="rw-h">Fine dust in Singapore, day by day</p>
@@ -447,7 +456,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <Fragment set:html={both(sgSvg, [760, 300], [430, 280])} />
           <p class="psrc">{SG.attribution}. Hover or tab for a day of {Y26}.</p>
         </div>
-        <p>{Y26}'s worst day there was {dm(PEAK_SG(Y26))}, at {f(sgs(Y26).max_pm25, 0)} micrograms; {Y15}'s was {dm(PEAK_SG(Y15))}, at {f(sgs(Y15).max_pm25, 0)}. Larger still was 1997. <Fragment set:html={C("huijnen_1997", "marlier_1997_pm")} /></p>
+        <p>{Y26}'s worst day there was {dm(PEAK_SG(Y26))}, at {f(sgs(Y26).max_pm25, 0)} micrograms; {Y15}'s was {dm(PEAK_SG(Y15))}, at {f(sgs(Y15).max_pm25, 0)}. The fires of 1997 were larger than those of {Y15}. <Fragment set:html={C("huijnen_1997")} /></p>
         <p class="inshort"><b>In short:</b> people on the two islands had {FEWER15} fewer days under the smoke in {Y26} than in {Y15}, and more than in {Y19} and {Y23}, in both models.</p>
 
         <header class="part" id="who"><span class="part-n">Part two</span><h2>Who breathed the most?</h2></header>
@@ -459,14 +468,14 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <ul class="rw-key"><li><i class="o"></i>MERRA-2</li><li><i class="f"></i>CAMS</li></ul>
           <Fragment set:html={provRows} />
         </div>
-        <p>Where the two marks lie far apart, as in {WIDEST.name}, the models disagree, and the figure is a range and no more. Smaller places are worse: of the ten regencies each model puts first, too few are the same, so no regency is named here.</p>
+        <p>Where the two marks lie far apart, as in {WIDEST.name}, the models disagree, and the figure is a range and no more. For single regencies the models agree even less: of the ten each puts first, too few are the same, so no regency is named here.</p>
         <p>Children under five were {spanPc(...KID, 1)} of the people under that smoke, and {pc(KIDPOP, 1)} of the people who live there. They were exposed about as much as everyone else. Whether the same air harms them more is <a href="#children">part five</a>.</p>
-        <p>Where the smoke goes depends on the wind. <a href="#smoke-trace">Trace it below</a> for {word(nCities)} cities, day by day.</p>
+        <p>Where the smoke goes depends on the wind. <a href="#smoke-trace">Trace it below</a> for {word(nCities)} cities, on smoky days up to {said(TRACE_END)}.</p>
         <p class="inshort"><b>In short:</b> people in {TOPN} had the most smoke; small children had as much of it as the adults around them.</p>
 
         <header class="part" id="count"><span class="part-n">Part three</span><h2>The ministry counted {int(HF.cumulative_ispa)} cases. How many did the smoke add?</h2></header>
-        <p class="pull">The public records cannot tell. Recorded ISPA in smoke weeks was not clearly higher than in provinces without smoke.</p>
-        <p>ISPA is a cough, cold or chest infection that brings someone to a health post. The health ministry's largest count is {COUNT_LINE}. It is every ISPA case written down in those places, whatever caused it, and it is not one series: the {word(COUNTS.length)} releases start on {word(N_WINDOWS)} different days and cover {join(REG_COUNTS.map(String))} regencies and cities.</p>
+        <p class="pull">The public records cannot tell. Recorded ISPA did not clearly rise more in smoky weeks than in provinces without smoke.</p>
+        <p>ISPA is a cough, cold or chest infection that brings someone to a health post. The health ministry's largest count is {COUNT_LINE} <span class="srcin">(<a href={HF.sources[0].url} title="BNPB, quoting the health ministry">BNPB</a>)</span>. It is every ISPA case written down in those places, whatever caused it, and it is not one series: of the {word(COUNTS.length)} releases that give a running count, only {word(DATED.length)} state a start date, {joinOr(STARTS.map(dm))}, and those that name their places cover {joinOr(REG_COUNTS.map(String))} regencies and cities.</p>
         <div class="chartbox pfig">
           <p class="rw-h">What the ministry announced, and when</p>
           <p class="rw-n">ISPA cases counted so far, one dot per release. A line joins two releases only where both state the same start date and the same places.</p>
@@ -484,7 +493,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <p class="psrc">Computed from the ministry's weekly surveillance reports; {int(G5.read.ispa)} of {int(G5.reports)} could be read for ISPA.</p>
         </div>
         <p>Two other illnesses went through the same test, because smoke should not move them. Animal bites did not rise. Diarrhoea did, in {word(DIA.above.length)} of the {word(DIA_TESTED)} provinces where it could be tested. Something besides smoke was lifting the records there, so even a rise in ISPA could not have been put down to the smoke alone.</p>
-        <p>None of this shows the smoke did no harm. It shows these records cannot carry the answer. <Fragment set:html={C("skdr_2025", "kemenkes_63_rose")} /> A list of places chosen because cases rose will show cases rising. And near the fires there was at least one sign of it: <Fragment set:html={lower(C("hospital_3x"))} /></p>
+        <p>None of this shows the smoke did no harm. It shows how weak these records are. <Fragment set:html={C("skdr_2025", "kemenkes_63_rose")} /> A list of places chosen because cases rose will show cases rising. <Fragment set:html={C("hospital_3x")} /> That is the hospital's own report and no part of the tests above.</p>
         <p>Earlier seasons had counts of their own, each over its own months and places, so they cannot be ranked against this one. <Fragment set:html={C("bnpb_2015", "bnpb_2019", "kemenkes_2015_research")} /></p>
         <p class="inshort"><b>In short:</b> {int(HF.cumulative_ispa)} cases were recorded where the smoke was. How many would have come without it, the public records cannot say.</p>
 
@@ -498,15 +507,15 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <Fragment set:html={sgRows} />
           <p class="psrc">Computed from Singapore Ministry of Health data through data.gov.sg, {int(Q.weeks)} weeks, {said(MK.Q42_first_day).split(" ").slice(1).join(" ")} to {MK.Q42_last_free_year}.</p>
         </div>
-        <p>Visits for coughs, colds and sore throats did not clearly rise in haze weeks beyond what moves every visit. {Y15} was worse, and known before this study began: in its {word(Q.haze_weeks[String(Y15)].length)} haze weeks those visits ran {f(Q.percent_2015.urti, 0)}% above the usual. Chickenpox, which has nothing to do with air, ran {f(Q.percent_2015.chickenpox, 0)}% above it too.</p>
+        <p>Visits for coughs, colds and sore throats did not clearly rise in haze weeks beyond what moves every visit. In {Y15}, when the haze was worse, those visits ran {f(Q.percent_2015.urti, 0)}% above the usual over {word(Q.haze_weeks[String(Y15)].length)} haze weeks. Chickenpox, a virus infection put in the test because smoke should not move it, ran {f(Q.percent_2015.chickenpox, 0)}% above the usual too, so the rise cannot be put down to smoke alone. The {Y15} figures were known before the checks were written, so they are shown and decide nothing.</p>
         <p>In {Y26} the city saw more patients, and more than one cause. <Fragment set:html={C("moh_uptick", "moh_flu", "cda_terms")} /></p>
         <p class="inshort"><b>In short:</b> no clear rise in Singapore's clinics in {MK.Q42_last_free_year}, no answer yet for {Y26}, and no weekly record good enough to test Indonesia.</p>
 
         <header class="part" id="children"><span class="part-n">Part five</span><h2>Are children hit hardest?</h2></header>
-        <p class="pull">Public figures count children's cases, not the extra ones, so they cannot tell. Studies of earlier fires point to the youngest.</p>
-        <p>{int(U5)} of the ministry's {int(HF.cumulative_ispa)} cases, {pc(U5 / HF.cumulative_ispa)}, were children aged five or under. That does not show the smoke picking out children, because it does not say how many of them would have fallen ill anyway. Only the extra cases would, and for those the counts have to be split by age, place and week. Such counts are not public.</p>
-        <p>What fire smoke does to children has been estimated for earlier years. <Fragment set:html={C("jayachandran_1997", "xue_children", "marlier_children")} /> These come from a census and from models, and they lie far apart. None is a count of children who died.</p>
-        <p class="inshort"><b>In short:</b> {Y26}'s public counts cannot say whether children were hit hardest. Research on earlier fires gives reason to fear it.</p>
+        <p class="pull">Public figures count children's cases, not the extra ones, so they do not answer it. Studies of earlier fires disagree.</p>
+        <p>{int(U5)} of the ministry's {int(HF.cumulative_ispa)} cases, {pc(U5 / HF.cumulative_ispa)}, were children aged five or under. That does not show the smoke picking out children, because the releases do not say what their share is without smoke. Only the extra cases would show it, and for those the counts have to be split by age, place and week. Such counts are not public.</p>
+        <p>What fire smoke does to children has been estimated for earlier years. <Fragment set:html={C("jayachandran_1997", "xue_children", "marlier_children")} /> Not every study finds a link. <Fragment set:html={C("malaysia_under5")} /> None of these is a count of children who died of smoke.</p>
+        <p class="inshort"><b>In short:</b> {Y26}'s public counts leave open whether children were hit hardest. Studies of earlier fires do not settle it: some estimate thousands of child deaths, and one found no link.</p>
 
         <header class="part" id="satellites"><span class="part-n">Part six</span><h2>Can satellites measure the smoke people breathe?</h2></header>
         <p class="pull">In part. They follow the smoke's rise and fall, and miss much of it close to the fires.</p>
@@ -518,18 +527,18 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <Fragment set:html={pkyRows} />
           <p class="psrc">MERRA-2: our test, on {int(R["Q6-2"].products[A].palangka_raya_2019.all.n_smoke_days)} days. CAMS: <a href={fx("grosvenor_2019").url} title={fx("grosvenor_2019").source}>{cite({ name: fx("grosvenor_2019").source })}</a>, days above 100 micrograms.</p>
         </div>
-        <p>So near the fires, the days of smoke on this page may be too few. One thing seen from space did better. Carbon monoxide, a gas that fires give off, followed the fine dust on the ground at both places, with a match of {f(CO[0], 2)} to {f(CO[1], 2)}.</p>
-        <p>Satellites also go blind. The VIIRS instruments, which map haze by day, gave no reading on {spanPc(...BLIND)} of the {Y26} season's days over {join(Object.keys(R["M-6"].shares["VIIRS-DB"][Y26]).map((k) => (k === "Palangkaraya" ? "Palangka Raya" : k)))}.</p>
+        <p>So near the fires, the days of smoke on this page may be too few. Satellites can also see carbon monoxide, a gas that fires give off. It followed the fine dust on the ground at both places, with a match of {f(CO[0], 2)} to {f(CO[1], 2)}.</p>
+        <p>Satellites also go blind. VIIRS, an instrument on the Suomi NPP satellite that maps haze by day, gave no reading on {spanPc(...BLIND)} of the {Y26} season's days over {join(Object.keys(R["M-6"].shares["VIIRS-DB"][Y26]).map((k) => (k === "Palangkaraya" ? "Palangka Raya" : k)))}.</p>
         <p class="inshort"><b>In short:</b> satellites and models tell when the smoke comes and roughly where. How thick it is beside the fires still takes a sensor on the ground.</p>
 
         <header class="part" id="lives"><span class="part-n">Part seven</span><h2>How many lives could the smoke cost?</h2></header>
         <p class="pull">About {estSpan(...D_A)} deaths within days of the smoke, by our estimate, on Sumatra and Kalimantan in {Y26}.</p>
-        <p>Nobody counts deaths from smoke. They are estimated from three things: how much smoke people breathed, how many people die in an ordinary week, and what earlier studies found when the air got worse. The first of the two figures below is for deaths within days. The second is for deaths over the following years, from having breathed it. The two overlap, so they are never added.</p>
+        <p>Nobody counts deaths from smoke. They are estimated from three things: how much smoke people breathed, how many people die in an ordinary week, and how much the risk of dying rose in earlier studies when the air got worse. The first of the two figures below is for deaths within days. The second is for deaths over the following years, from having breathed it. The two overlap, so they are never added.</p>
         <div class="est2">
-          <div><span class="k">Within days of the smoke</span><span class="v">{estSpan(...D_A)}</span><span class="u">estimated deaths linked to {Y26}'s smoke. Lowest and highest across every risk figure and both models we tried: {estSpan(...D_A_ALL)}.</span></div>
-          <div><span class="k">Over the following years</span><span class="v">{estSpan(...D_B)}</span><span class="u">estimated deaths linked to {Y26}'s smoke, adults. Lowest and highest across every risk figure and both models we tried: {estSpan(...D_B_ALL)}.</span></div>
+          <div><span class="k">Within days of the smoke</span><span class="v">{estSpan(...D_A)}</span><span class="u">estimated deaths linked to {Y26}'s smoke. Lowest and highest across every risk rate, both sets of death rates and both models: {estSpan(...D_A_ALL)}.</span></div>
+          <div><span class="k">Over the following years</span><span class="v">{estSpan(...D_B)}</span><span class="u">estimated deaths linked to {Y26}'s smoke, adults. Lowest and highest across every risk rate, both sets of death rates and both models: {estSpan(...D_B_ALL)}.</span></div>
         </div>
-        <p>The two ends of each figure are the two models. Even a year with few fires seems to have extra deaths by this method, about {est(FLOOR.A)} a season, because the air is never the same two days running. That much is already taken off.</p>
+        <p>The two ends of each figure are the two models. By this method even a year with few fires shows about {estSpan(...FLOOR_A)} deaths a season within days, because the air varies from day to day. That number is already subtracted.</p>
         <p>For children the studies are fewer and answer different questions. One gives {estSpan(...CELL2("C-mehta"))} deaths of children under five from lung infections, another {estSpan(...CELL2("C-xue"))} deaths of anyone under 18 from any cause. The gap is too wide to lean on either.</p>
         <p>Before trusting the method we ran it on seasons others had estimated. For September and October {Y15}, over the region one study covered, it gives {est(R["Q7-1"].detail.deaths)} deaths within days, inside that study's range. For the years after the {Y15} smoke it gives {est(R["Q7-2"].detail.deaths)}, next to another study's {fx("kiely_2015").claim.match(/[\d,]+(?= excess)/)[0]}. For August {Y26} it gives {est(R["Q7-3"].detail.deaths)} across Indonesia, about twice another group's {int(R["Q7-3"].detail.crea)}.</p>
         <table class="est"><caption>What others have estimated, each with a model</caption>
@@ -537,7 +546,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <tbody>{EST.map(([id, season, covers]) => <tr><td class="n">{season}</td><td><Fragment set:html={C(id)} /></td><td>{covers}</td></tr>)}</tbody></table>
         <p>The figures for {Y15} differ several times over, partly because they cover different places and spans of time. <Fragment set:html={C("kiely_uncertainty")} /></p>
         <p class="small">{ISL.deaths.licence}</p>
-        <p class="inshort"><b>In short:</b> an estimated {estSpan(...D_A)} deaths within days of the smoke, and more over the years after it. Nobody can say which death was one of them.</p>
+        <p class="inshort"><b>In short:</b> an estimated {estSpan(...D_A)} deaths within days of the smoke. A separate estimate, over the following years, is {estSpan(...D_B)}. The two overlap and are not added, and nobody can say which death was one of them.</p>
 
         <header class="part" id="protect"><span class="part-n">Part eight</span><h2>What protects people?</h2></header>
         <p class="pull">Masks that fit and cleaned indoor air, measured in studies. Closing the windows alone does little.</p>
@@ -549,7 +558,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <Fragment set:html={homeRows} />
         </div>
         <p>Some of that clean air can be shared. <Fragment set:html={C("rooms_198", "rooms_2472")} /></p>
-        <p>In {Y26} many schools moved their lessons home. <Fragment set:html={C("schools_2sep", "klh_se17")} /> {ORD_LINE}</p>
+        <p>In {Y26} many schools moved their lessons home. <Fragment set:html={C("schools_2sep", "klh_se17", "school_circular")} /> {ORD_LINE}</p>
         <div class="chartbox pfig">
           <p class="rw-h">School orders and the first week of smoke</p>
           <p class="rw-n">One bar for each order, from its first day to its last.</p>
@@ -557,15 +566,15 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <Fragment set:html={both(ordSvg, [760], [430])} />
           <p class="psrc">From public documents and press reports. Hover or tab for an order and its source.</p>
         </div>
-        <p>Our model cannot say how well the orders matched the air. That needs orders with a first and a last day, and only {pc(G7.share_qualifying)} of the regencies in the register have enough of them, where the test asks for {pc(MK.G7.regency_share)}. The picture is a calendar of what was done. It says nothing about who was late or early.</p>
+        <p>How well the orders matched the smoke could not be tested. That needs orders with both a first and a last day. Only {pc(G7.share_qualifying)} of the regencies in the register have enough of them; the test asks for {pc(MK.G7.regency_share)}. The picture is a calendar of what was done. It says nothing about who was late or early.</p>
         <p class="inshort"><b>In short:</b> a mask that seals and a filter that runs cut what people breathe. A closed house keeps out little. Whether the school orders came on the right days, the records cannot show.</p>
 
         <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, how many people does the smoke make sick?</h2></header>
-        <p class="pull">Nobody can say from the public records. The smoke itself is well enough known: {dppSaid(Y26)} days of it for the average person on the two islands.</p>
-        <dl class="board">{ANSWERS.map((x) => <div><dt>{x.q}</dt><dd>{x.lead} {x.a}</dd></div>)}</dl>
+        <p class="pull">Nobody can say from the public records. The smoke itself can be estimated: {dppSaid(Y26)} days of it above the standard for the average person on the two islands.</p>
+        <dl class="board">{ANSWERS.slice(0, 2).concat(ANSWERS.slice(3)).map((x) => <div><dt>{x.q}</dt><dd>{x.lead}</dd></div>)}</dl>
         <p>What would settle it is a plain table: ISPA by age, regency and week, for several years, from provinces with smoke and without.</p>
         <p class="pull hope">{HOPE.lead}<span class="hope-b">{HOPE.body} <Fragment set:html={srcOf("moe_300")} /></span></p>
-        <p class="inshort"><b>In short:</b> the smoke was real, the harm is estimated in thousands of lives, and the count of illness it caused is missing because the records needed for it are not public.</p>
+        <p class="inshort"><b>In short:</b> the smoke was real, and the deaths linked to it are estimated in the thousands. How much illness it added is unknown, because the records that could show it are incomplete or not public.</p>
       </article>
 
       <section class="xwrap" aria-labelledby="explore">
@@ -579,7 +588,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
               <p class="rw-h" style="margin-top:1rem">{p.name}: days of smoke above the standard for the average person</p>
               <ul class="rw-key"><li><i class="o"></i>MERRA-2</li><li><i class="f"></i>CAMS</li></ul>
               <Fragment set:html={p.rows} />
-              <p>{p.ispa ? `Recorded ISPA in ${p.name}'s smoky weeks of ${Y26} came to ${pc(p.ispa.ratio)} of what the same weeks of 2025 and the year's earlier growth predict. ${Word(p.ispa.n_placebos)} provinces without smoke, put through the same sum, reach ${pc(p.ispa.P95)} before a rise counts as clear.`
+              <p>{p.ispa ? `Recorded ISPA in ${p.name}'s smoky weeks of ${Y26} came to ${pc(p.ispa.ratio)} of what the same weeks of 2025 and the year's earlier growth predict. ${Word(p.ispa.n_placebos)} provinces without smoke, put through the same sum, set the line at ${pc(p.ispa.P95)}: only a figure above it would count as a clear rise.`
                 : `${p.name} is not one of the seven provinces in the ministry's count, so its ISPA was not tested here.`}</p>
             </div>
           ))}
@@ -590,9 +599,9 @@ const __glossary = glossaryFor(__text, ...__rendered);
       <div class="col after">
         <h2 id="limits">What this does not show</h2>
         <ul class="limits">
-          <li><b>Whether any one person fell ill or died because of the smoke.</b> Counts are not causes, and the deaths here are estimates from studies done mostly where the air is cleaner.</li>
+          <li><b>Whether any one person fell ill or died because of the smoke.</b> Counts are not causes, and the deaths here are estimates. Their risk rates come mostly from places with cleaner air; {pc(BEYOND)} of either estimate at most rests on air thicker than those studies covered.</li>
           <li><b>That the smoke added no cases.</b> The records cannot tell. ISPA entered the weekly reports only in 2025, and a low count early that year makes a real effect harder to see.</li>
-          <li><b>The whole country.</b> CAMS puts {pc(JAVA.share)} of Indonesia's days under smoke on Java, and put as many there in 2025, a year with few fires. MERRA-2 does not. That is not this season's haze, so the page leads with Sumatra and Kalimantan. The choice was made after the national results were known, and those are in the <a href={`${CASE_BASE}/article/`}>technical article</a>.</li>
+          <li><b>The whole country.</b> CAMS puts {pc(JAVA.share)} of Indonesia's days under smoke on Java, and put as many there in 2025, a year with few fires. MERRA-2 does not. A level reached with or without fires is not this season's haze, so the page leads with Sumatra and Kalimantan. The choice was made after the national results were known, and those are in the <a href={`${CASE_BASE}/article/`}>technical article</a>.</li>
           <li><b>Papua.</b> South Papua had fires too and lies outside the area.</li>
           <li><b>How thick the smoke was beside the fires.</b> The models read low there, so the days given for Kalimantan's peat provinces may be too few.</li>
           <li><b>Singapore's clinics in {Y23} and {Y26}.</b> Those figures may not be reused without their publisher's permission.</li>
@@ -601,7 +610,7 @@ const __glossary = glossaryFor(__text, ...__rendered);
         </ul>
 
         <h2 id="checks">How sure we are</h2>
-        <p>Every check below was written down, with the result that would count as a pass, before any was run on {Y26}. A dash marks a check that ran and found no clear answer; a cross, one that failed.</p>
+        <p>Every check below was written down, with the result that would count as a pass, before any was run on {Y26}. The plan covered all of Indonesia. Sumatra and Kalimantan were chosen after the national results were known, so parts 1 and 2 give both. A dash marks a check that found no clear answer; a cross, one that failed or could not be decided; dots, one that was not run.</p>
         {CHECK_GROUPS.map(([group, xs]) => (
           <div class="cgroup">
             <h3>{group}</h3>
@@ -636,8 +645,9 @@ const __glossary = glossaryFor(__text, ...__rendered);
           <li><a href="https://gmao.gsfc.nasa.gov/weather_prediction/GEOS-CF/">NASA GEOS-CF</a><span class="st">A third model, tested and left out of {Y26}'s comparison because its version changed.</span></li>
           <li><a href="https://doi.org/10.5258/SOTON/WP00842">WorldPop</a> and <a href="https://webapi.bps.go.id/">BPS (Statistics Indonesia)</a><span class="st">Where people live, by age. WorldPop is CC BY 4.0. {SUM.licences.bps}</span></li>
           <li><a href="https://www.who.int/data/global-health-estimates">WHO Global Health Estimates 2023</a> and <a href="https://population.un.org/wpp/">UN World Population Prospects 2024</a><span class="st">Ordinary death rates by cause and age. {SUM.licences.ghe} {SUM.licences.wpp}.</span></li>
+          <li><a href="https://peraturan.bpk.go.id/Details/161852/pp-no-22-tahun-2021">Government Regulation 22 of 2021, Annex VII</a><span class="st">Indonesia's daily standard for fine dust, {TH.decide} micrograms per cubic metre.</span></li>
           <li><a href={fx("skdr_2025").url}>Kementerian Kesehatan, weekly surveillance reports</a><span class="st">ISPA, diarrhoea and animal bites by province, 2025 and {Y26}. Only figures derived from them are shown.</span></li>
-          <li><a href="https://kemkes.go.id/">Kementerian Kesehatan and BNPB, releases</a><span class="st">The {word(REL.n)} dated releases of {Y26}'s ISPA count, listed below.</span></li>
+          <li><a href="https://kemkes.go.id/">Kementerian Kesehatan and BNPB, releases</a><span class="st">The {word(REL.n)} dated releases of {Y26} used here, listed below; {word(COUNTS.length)} of them give a running count. Some are cited from more than one outlet.</span></li>
           <li><a href="https://data.gov.sg/">Singapore National Environment Agency, through data.gov.sg</a><span class="st">Hourly fine dust and the 24-hour air index for five regions, {said(META.singapore_record[0])} to {said(META.singapore_record[1])}. {SG.attribution}.</span></li>
           <li><a href="https://data.gov.sg/">Singapore Ministry of Health, through data.gov.sg</a><span class="st">Average daily polyclinic attendances for selected diseases, weekly, {META.polyclinic_weeks[0].slice(0, 4)} to {META.polyclinic_weeks[1].slice(0, 4)}. {Q42.attribution}.</span></li>
           <li><a href="https://www.mom.gov.sg/employment-practices/public-holidays">Singapore Ministry of Manpower</a><span class="st">Public holidays {META.holiday_years[0]} to {META.holiday_years.at(-1)}, as captured by the Internet Archive.</span></li>
