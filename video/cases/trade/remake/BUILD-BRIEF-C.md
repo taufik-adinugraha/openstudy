@@ -7,7 +7,7 @@ Tools, limits and picture rules are those of the earlier briefs. Notes go under 
 
 ## What to know
 
-- `timings.json` holds two hand-set corrections: today.5's 10.44 and ore.6's 14 words (commit 10ed0ced). Never run
+- `timings.json` holds two hand-set corrections: today.5's 10.44 and ore.6's 14 words (commit ddebaf12). Never run
   `vk voice`; it would undo them.
 - **history.6's spoken line waits for the owner** (TRIAGE A). Build its picture so that it works with both wordings: the
   two plates and the sides appear on "two studies", on the second half, and nothing hangs on a word the new line lacks.

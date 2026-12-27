@@ -370,7 +370,7 @@ DECISIONS = [
          "not in this network: kept on disk, out of the history inversion. hyp3_plan_v2.json is not re-planned. Order: hyp3_submit.py --plan "
          "../data/hyp3_plan_semarang_history.json (B4: stacks in this order, split by secondary date when a month's "
          "credits run out; pairs in hyp3_jobs.jsonl skipped; job names sinking-semarang-demak-<track>, as the "
-         "monitor's); --submit was refused while B7 was a draft (decisions.DRAFTS, 31963dad and 48a0765f). "
+         "monitor's); --submit was refused while B7 was a draft (decisions.DRAFTS, 8d833a2f and 7d845cc0). "
          "data/chains.json, once the registered-chain runs that read it (gs5_licsbas.py, checks.py) are done: "
          "semarang_demak 127A and "
          "76D: chain 'licsar' -> 'hyp3', add chain_registered 'licsar' and amended_by 'B7', append 'decisions.B7' to "
@@ -436,4 +436,4 @@ DECISIONS = [
 # the text (and, for an order, its price) first. An approved draft moves into DECISIONS as approved, with any paired
 # value in config.py's amendment section. Nothing is ordered, run or scored under a draft; hyp3_submit.py refuses
 # --submit for a plan whose decision is listed here.
-DRAFTS: list = []        # B7 (draft from 31963dad) moved into DECISIONS when the owner approved it, 2026-11-24
+DRAFTS: list = []        # B7 (draft from 8d833a2f) moved into DECISIONS when the owner approved it, 2026-11-24
