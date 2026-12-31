@@ -1,0 +1,26 @@
+---
+// The glossy thing on a turntable beside the title of People, Contribute, Rights and Errata (scripts/home/open-<scene>.js), in the look of
+// the home page's road. The slot holds the same thing drawn flat, in a box of 500 by 300: it stays without WebGL or JavaScript, with
+// Save-Data, and when anything fails (scripts/home/lesson-opening.js).
+interface Props { scene: "fork" | "doors" | "keys" | "ledger"; data: unknown; aria: string }
+const { scene, data, aria } = Astro.props;
+---
+<div class="art">
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
+  <div class="stage" role="img" aria-label={aria}>
+    <svg class="flat" viewBox="0 0 500 300" aria-hidden="true" focusable="false"><ellipse cx="250" cy="214" rx="244" ry="80" fill="#0C262E" /><ellipse cx="250" cy="208" rx="244" ry="80" fill="#1B444F" /><slot /></svg>
+    <canvas data-scene={scene} data-shown={JSON.stringify(data)} aria-hidden="true"></canvas>
+  </div>
+  <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+</div>
+<script>
+  import { lessonOpening } from "../scripts/home/lesson-opening.js";
+  const SCENES = import.meta.glob("../scripts/home/open-{fork,doors,keys,ledger}.js"), { scene, shown } = document.querySelector<HTMLElement>("canvas[data-scene]")!.dataset;
+  lessonOpening(() => SCENES[`../scripts/home/open-${scene}.js`](), async () => JSON.parse(shown!), { reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });
+</script>

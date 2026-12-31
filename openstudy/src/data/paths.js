@@ -1,73 +1,11 @@
-// The ways in, routed by what someone already has rather than by what they call
-// themselves. A quantitative economist is a researcher and a data scientist both; asking
-// people to pick an identity sorts them into boxes none of them fit, and it contradicts
-// CRediT, which exists to credit contributions rather than titles.
-//
-// `status` is capacity, stated honestly. One person cannot service five doors, and a door
-// marked open that answers in three weeks costs more trust than one marked "case by case".
-// Shared between the homepage router and /contribute/ so the two cannot disagree.
-//
-//   "open"          published as available now
-//   "case by case"  real, has happened, but rationed by review time — ask first
-
-import { SEEKING } from "./instruments.js";
-
+// The ways to contribute, by what a person already has and not by a job title. Read by the page (pages/contribute.astro) for its list, its
+// sections and the doors in its picture (scripts/home/open-doors.js), in this order.
+//   open    true: open now. false: real, but there is little time for it, so ask first
 export const PATHS = [
-  {
-    anchor: "published",
-    have: "A published paper, and the data behind it",
-    path: "An instrument built on it",
-    status: "open",
-    note: "No preprint risk, nothing to negotiate, and something you can present. The research is already refereed.",
-  },
-  {
-    anchor: "interpret",
-    have: "A subject you know, and no instrument",
-    path: `Interpret one of the ${SEEKING.length} waiting`,
-    status: "open",
-    note: "No data to find, no code to write. Write the conclusion, take first author.",
-  },
-  {
-    anchor: "new",
-    have: "A question and a data source, no analysis yet",
-    path: "A new study, gated before anything is built",
-    status: "open",
-    note: "Question, source and thresholds in writing first. Then it gets built.",
-  },
-  {
-    anchor: "attack",
-    have: "Skills and time, no particular subject",
-    path: "Replicate or break an existing instrument",
-    status: "open",
-    note: "The most valuable thing per hour spent here, and the fastest way to be useful.",
-  },
-  {
-    anchor: "simulation",
-    have: "Simulation or model output nobody outside your group can open",
-    path: "A browser-native visualization of it",
-    status: "case by case",
-    note: "Built to the visualization standard, with no gate claims — there is nothing here to validate.",
-  },
-  {
-    anchor: "bring",
-    have: "An instrument you built, and no domain author",
-    path: "Bring it, with a named target",
-    status: "case by case",
-    note: `There are already ${SEEKING.length} without one — so bring someone who wants to interpret it.`,
-  },
+  { anchor: "published", colour: "#22CDB3", open: true, short: "A published paper", have: "A published paper, and the data behind it", path: "An interactive study built on it" },
+  { anchor: "interpret", colour: "#FFB31A", open: true, short: "A subject you know", have: "A subject you know, and no data or code", path: "What a result here means in your field" },
+  { anchor: "new", colour: "#6FB0FF", open: true, short: "A question and data", have: "A question and a source of data, with no analysis yet", path: "A new study, its pass marks agreed first" },
+  { anchor: "attack", colour: "#FF7F6B", open: true, short: "Skills and time", have: "Skills and time, and no particular subject", path: "Trying to break a study that is here" },
+  { anchor: "bring", colour: "#D6E27A", open: false, short: "A study of your own", have: "A study that you built yourself", path: "Bringing it here, with someone to interpret it" },
+  { anchor: "simulation", colour: "#AD98FF", open: false, short: "Simulation output", have: "Output of a simulation or model that others cannot open", path: "A version that opens in a browser" },
 ];
-
-/** "five doors" / "six doors" — the router prose reads this instead of a written number. */
-export const DOOR_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven"];
-
-export const OPEN_PATHS = PATHS.filter((p) => p.status === "open");
-export const ASK_FIRST = PATHS.filter((p) => p.status !== "open");
-
-/** "4 ways in are open, and one more on request" — so no page hardcodes either count. */
-export function waysPhrase() {
-  const words = ["no", "one", "two", "three", "four", "five", "six"];
-  const open = OPEN_PATHS.length;
-  const ask = ASK_FIRST.length;
-  if (!ask) return `All ${words[open] ?? open} ways in are open`;
-  return `${open} ways in are open, and ${words[ask] ?? ask} more on request`;
-}

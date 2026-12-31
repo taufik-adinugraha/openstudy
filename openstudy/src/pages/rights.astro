@@ -1,232 +1,145 @@
 ---
+// Who owns what, how to cite, and what is kept about a reader. In the look of the home page's road since 31 December 2026.
+//
+// WHAT IS KEPT ABOUT A READER must stay true to the code: the questions in platform/assistant/api/qlog.py (FIELDS, MAX_DAYS, PRUNE_BYTES), the
+// visits in platform/assistant/api/traffic.py (KEEP_DAYS) and the server's own log (14 days). Change them together.
+// A passage about one study shows only while that study is listed (data/cases.js). Linked from other pages: #cite, #visitors, #visits.
 import Page from "../layouts/Page.astro";
-// A passage about one case is shown only while that case is listed (isListed, data/cases.js), and comes back with it.
+import Turntable from "../components/Turntable.astro";
+import "../styles/night.css";
+import "../styles/opened.css";
+import "../styles/words.css";
 import { isListed } from "../data/cases.js";
+
+const HELD = [
+  { word: "Findings", colour: "#22CDB3", who: "the researcher", name: "The finding, its interpretation and the text", what: "Held by the researcher, under CC BY 4.0: anyone may reuse them with credit." },
+  { word: "Code", colour: "#FFB31A", who: "the author", name: "The code of the analysis and the pages", what: "Held by Taufik Adi Nugraha, under the MIT licence." },
+  { word: "Data", colour: "#6FB0FF", who: "its provider", name: "The data that a study reads", what: "Held by whoever provided it. Every study names its sources and their terms." },
+  { word: "Website", colour: "#AD98FF", who: "openstudy.id", name: "This website", what: "openstudy.id holds the design of the site and the site's own code, and nothing else." },
+];
+const NO_LICENCE = [isListed("forest") && "the map of old-growth forest", isListed("nightlights") && "the locations of gas flares"].filter(Boolean).join(" and ");
+const QUESTION = [
+  ["The question", "Its text, up to 500 characters, and the time it was asked."],
+  ["The page", "The address of the page it was asked on, such as /electric-car/."],
+  ["The kind of answer", "Whether it was a definition, a pointer to a page, an explanation, a referral to the author and so on, how many links it had, and whether it also pointed you to the author."],
+  ["What produced it", "The glossary, a fixed reply or a language model. If a model, which one, which way of answering was on, and what the answer cost."],
+  ["Speed, language and limit", "How long it took, whether it was in English or Indonesian, and whether the question reached the limit of use."],
+  ["Two lengths", "How long the answer was, and how much of the page's visible text was sent with the question. Only the number of characters is kept, not the text."],
+  ["What had no source", "How many quotations in the answer were not in its sources, and any figures in it that were not."],
+];
+const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD98FF", personal: "#D6E27A", visitors: "#FF9E70", visits: "#4FD8C0" };
 ---
 
 <Page
   title="Rights and licences"
-  description="Who owns what: authors keep copyright, the site takes a non-exclusive licence to publish, code is permissive, and every data source states its terms."
+  description="Who owns what: authors keep their copyright, the code is free to reuse, and every source of data is named with its terms. Also how to cite a page, and what is kept about a reader."
   current="/rights/"
 >
-  <h1>Rights and licences</h1>
-  <p class="lead">
-    This site does not own contributed work and does not ask to. It needs permission to
-    publish and archive, and nothing more.
-  </p>
-
-  <section class="sec">
-    <div class="rail">Ownership<span>element by element</span></div>
-    <div class="col">
-      <h2>Who holds what</h2>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Element</th><th>Held by</th><th>Licence</th></tr></thead>
-          <tbody>
-            <tr><td>The finding, the interpretation, the written discussion</td>
-              <td><b>the researcher</b></td><td>CC BY 4.0</td></tr>
-            <tr><td>Pipeline and dashboard code</td>
-              <td><b>Taufik Adi Nugraha</b></td><td>MIT</td></tr>
-            <tr><td>Upstream data</td>
-              <td>the original provider</td><td>stated per source, in every study</td></tr>
-            <tr><td>This website</td>
-              <td>openstudy.id</td><td>site code and design only</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout">
-        <p>
-          What the site takes is a <b>non-exclusive, perpetual licence to publish and
-          archive</b>. You can republish the same work anywhere, put it on your own site,
-          submit it to a journal, or fold it into a thesis — without asking.
-        </p>
-      </div>
-      <p class="dim">
-        Many journals require an exclusive copyright transfer. This site asks for none.
-      </p>
+  <section class="hero">
+    <div class="words">
+      <p class="eyebrow">Rights and licences</p>
+      <h1>What you make <em>stays yours.</em></h1>
+      <p class="lead">This site does not own the work that people contribute, and does not ask to. It needs permission to publish the work and to keep it online, and nothing more.</p>
+      <ul class="key">
+        {HELD.map((h) => <li style={`--c:${h.colour}`}><i aria-hidden="true"></i>{h.word}: {h.who}</li>)}
+      </ul>
     </div>
+    <Turntable scene="keys" data={HELD.map(({ word, colour }) => ({ word, colour }))} aria={`Four keys on a rail on a turntable, in four colours, one for each holder: ${HELD.map((h) => `${h.word.toLowerCase()}, held by ${h.who}`).join("; ")}.`}>
+      <path d="M92 206V52H408V206" fill="none" stroke="#C6D8DC" stroke-width="6" stroke-linejoin="round" />
+      {HELD.map((h, i) => <g transform={`translate(${142 + 72 * i} 56) rotate(${[-3, 2, -1, 4][i]})`}><circle cx="0" cy="22" r="17" fill="none" stroke={h.colour} stroke-width="9" /><path d="M0 40V112M0 108H17M0 98H11M0 88H17" fill="none" stroke={h.colour} stroke-width="7" /></g>)}
+      {HELD.map((h, i) => <Fragment><rect x={110 + 72 * i} y="222" width="64" height="24" rx="4" fill="#0F2A33" /><rect x={110 + 72 * i} y="243" width="64" height="3" fill={h.colour} /><text x={142 + 72 * i} y="238" text-anchor="middle" fill="#F4FAF9" font-size="12" font-weight="600" font-family="var(--sans)">{h.word}</text></Fragment>)}
+    </Turntable>
   </section>
 
-  <section class="sec" id="cite">
-    <div class="rail">Citing<span>anyone may</span></div>
-    <div class="col">
-      <h2>How to cite a page</h2>
-      <p>
-        Anyone may cite these pages, a ministry or its critics alike. A page measures, and
-        says what the data cannot tell; it takes no side on what should be done, so an
-        argument built on its numbers belongs to whoever makes it.
-      </p>
-      <p>Each study's page ends with a "Cite this page" box that gives its reference in this form:</p>
-      <div class="callout">
-        <p>openstudy.id. (Year, Month Day). <i>The page's question.</i> https://openstudy.id/&lt;study&gt;/</p>
-      </div>
-      <ul>
-        <li><b>Cite the version you read.</b> Pages are updated in place, so the date is the
-          one the page shows as "Built".</li>
-        <li><b>Keep each number's label.</b> An estimate stays an estimate, a range stays a
-          range, and "could not be decided" stays undecided.</li>
-        <li><b>Reuse with credit.</b> The findings are CC BY 4.0. Data from outside sources
-          keep their own terms, listed on each page.</li>
+  <section class="layer" id="own" style={`--c:${SEC.own}`}>
+    <h2>Who <b>holds what</b></h2>
+    <div class="plate">
+      <ul class="items">{HELD.map((h) => <li style={`--c:${h.colour}`}><p class="name"><b>{h.name}</b></p><p class="what">{h.what}</p></li>)}</ul>
+    </div>
+    <div class="note">
+      <h3>What the site asks for</h3>
+      <p>It asks for a non-exclusive, perpetual licence to publish and archive the work. "Non-exclusive" means that you can publish the same work anywhere else, put it on your own site, send it to a journal or make it part of a thesis, without asking.</p>
+    </div>
+    <p class="aside">Many journals ask for an exclusive transfer of the copyright. This site asks for none.</p>
+  </section>
+
+  <section class="layer" id="cite" style={`--c:${SEC.cite}`}>
+    <h2>How to <b>cite a page</b></h2>
+    <p class="say">Anyone may cite these pages, a ministry or its critics alike. A page measures, and says what the data cannot tell. It takes no side on what should be done, so an argument built on its numbers belongs to whoever makes it.</p>
+    <p class="say">Each study's page ends with a box, "Cite this page", that gives its reference in this form:</p>
+    <p class="form">openstudy.id. (Year, Month Day). <i>The page's question.</i> https://openstudy.id/&lt;study&gt;/</p>
+    <div class="plate">
+      <ul class="items three">
+        <li><p class="name"><b>Cite the version you read</b></p><p class="what">Pages are updated in place, so the date to give is the one that the page shows as "Built".</p></li>
+        <li><p class="name"><b>Keep each number's label</b></p><p class="what">An estimate stays an estimate, a range stays a range, and "could not be decided" stays undecided.</p></li>
+        <li><p class="name"><b>Reuse with credit</b></p><p class="what">The findings are under CC BY 4.0. Data from other sources keeps its own terms, which each page lists.</p></li>
       </ul>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="rail">Data<span>fetched, not redistributed</span></div>
-    <div class="col">
-      <h2>Nothing here redistributes somebody else's dataset</h2>
-      <p>
-        Pipelines fetch from the origin every time, and each source's licence is named in the study that
-        uses it. What is published is the derived result (counts, model outputs, figures), not a copy of
-        the input.
-      </p>
-      <p>
-        There are two reasons. A site that redistributes data takes on every upstream licence question,
-        which a one-person site cannot carry. And when a source withdraws its data, the pipeline stops,
-        so no stale copy stays in circulation.
-      </p>
-      <div class="aside">
-        Where a source's terms are unclear, it is not used. Where they permit use with
-        attribution, the attribution is on the study's own page, not only on this one.
-      
-
-      {isListed("transit") && (
-      <div class="callout warn">
-        <p>
-          <b>One exception.</b> The transit study uses TransJakarta's own published GTFS feed, which
-          carries no licence statement. It is attributed and not redistributed, and written
-          confirmation has been requested. The study's page says the same.
-        </p>
-      </div>
-      )}</div>
-    </div>
+  <section class="layer" id="data" style={`--c:${SEC.data}`}>
+    <h2>No copies of <b>other people's data</b></h2>
+    <p class="say">The code fetches the data from its source, and each study names the terms of every source it uses. What is published is the result: counts, the output of models, and figures.</p>
+    <p class="say">There are two reasons. A site that passes data on takes on every question about its licence, which one person cannot carry. And when a source withdraws its data, the analysis stops, so no old copy stays in use.</p>
+    <p class="aside">Where a source asks for credit, the study's own page gives it.{NO_LICENCE && ` Where a source states no licence, the study credits it and says so. That is the case for ${NO_LICENCE}.`}</p>
+    {isListed("transit") && <p class="aside">The transit study uses TransJakarta's own published timetable feed, which carries no licence statement. It is credited and not passed on, and written confirmation has been requested. The study's page says the same.</p>}
   </section>
 
-  <section class="sec">
-    <div class="rail">Copyright<span>what binds you</span></div>
-    <div class="col">
-      <h2>Copyright binds the author, wherever the work is published</h2>
-      <p>
-        If you signed an exclusive transfer to a publisher, that binds you wherever you publish next: a
-        figure you cannot reuse here is one you cannot reuse on your own site either.
-      </p>
-      <p>
-        In practice this rarely matters here, because studies are built from <b>the data and the
-        code</b>, never from a publisher's typeset PDF. Figures are re-rendered
-        from source. Nothing reproduces the article. Where a paper is open access under
-        CC BY, reuse is explicit anyway.
-      </p>
+  <section class="layer" id="copyright" style={`--c:${SEC.copyright}`}>
+    <h2>What <b>binds you</b> elsewhere</h2>
+    <p class="say">If you signed an exclusive transfer to a publisher, it binds you wherever you publish next. A figure that you cannot reuse here is one that you cannot reuse on your own site either.</p>
+    <p class="say">In practice this rarely matters here, because studies are built from the data and the code, never from a publisher's PDF. The figures are drawn again from their source, and nothing copies the article. A paper that is open access under CC BY may be reused in any case.</p>
+    <div class="note">
       <h3>What you confirm</h3>
-      <div class="callout">
-        <p>
-          "I hold the rights to the data and code published here, and this artifact is
-          compatible with my publisher's or target journal's policy."
-        </p>
-      </div>
-      <p>
-        That is the whole declaration. This site does not interpret publisher contracts. The judgement
-        stays with the person who has read the agreement.
-      </p>
+      <p>"I hold the rights to the data and code published here, and this artifact is compatible with my publisher's or target journal's policy."</p>
     </div>
+    <p class="aside">That is the whole declaration. This site does not interpret publishers' contracts. The judgement stays with the person who has read the agreement.</p>
   </section>
 
-  <section class="sec">
-    <div class="rail">Personal data<span>none</span></div>
-    <div class="col">
-      <h2>No personal data</h2>
-      <p>
-        Aggregate only. No names, identity numbers, addresses, contact details or anything
-        else that identifies a person, in any published file, not only on the visible page. This is
-        checked automatically for every study before publication.
-      </p>
-      <p class="dim">
-        This is a limit on scope. Handling personal data properly brings obligations that a one-person
-        site should not take on, so the site holds none.
-      </p>
+  <section class="layer" id="personal" style={`--c:${SEC.personal}`}>
+    <h2><b>No personal data</b> in the studies</h2>
+    <p class="say">The studies publish only totals and averages. No published file holds a name, an identity number, an address, contact details or anything else that identifies a person, and that goes for the files behind a page as well as for the page. A program checks this for every study before it is published.</p>
+    <p class="aside">This is a limit on what can be studied here. Handling personal data properly brings duties that a site run by one person should not take on.</p>
+  </section>
 
-      <h2 id="visitors">What is recorded about you</h2>
-      <p>
-        The paragraph above is about the published datasets. The same question applies to you as a
-        reader: <b>the assistant keeps the questions people ask it</b>, and nothing about who asked. Each question is stored as one line holding:
-      </p>
-      <ul>
-        <li>the text of the question, up to 500 characters, and the time it was asked;</li>
-        <li>the address of the page it was asked on, such as <code>/electric-car/</code>;</li>
-        <li>what kind of answer it got (a definition, a pointer to a page, an explanation,
-          a referral to the author, and so on), how many links the answer carried, and
-          whether it also pointed you to the author;</li>
-        <li>which part of the assistant produced the answer (the glossary, a fixed reply or
-          a language model), and if a model, which one, which answering mode was on, and
-          what that answer cost;</li>
-        <li>how long it took, whether it replied in English or Indonesian, and whether the
-          question hit the usage limit;</li>
-        <li>how long the answer was and how much of the page's visible text was sent with
-          the question, both as character counts, never the text itself;</li>
-        <li>a count of quotations in the answer that its sources did not contain, and any
-          figures it stated that its sources did not contain.</li>
+  <section class="layer" id="visitors" style={`--c:${SEC.visitors}`}>
+    <h2>What is kept about you: <b>your questions</b></h2>
+    <p class="say">The assistant, "Ask me", keeps the questions that people ask it, and nothing about who asked.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>Kept with each question</h3>
+        <ul class="items three">{QUESTION.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+      </div>
+      <div class="plate">
+        <h3>What happens to it</h3>
+        <ul class="items">
+          <li><p class="name"><b>Not kept</b></p><p class="what">The answer, apart from any figures that had no source, so that a made-up number can be traced. Also no IP address, no conversation, no details of your browser and no identifier of any kind: nothing that could join one question to another, or to a person.</p></li>
+          <li><p class="name"><b>Where it goes</b></p><p class="what">To get an answer, the question, the conversation so far and the visible text of the page may be sent to Claude, a language model run by the company Anthropic.</p></li>
+          <li><p class="name"><b>How long it is kept</b></p><p class="what">The log is trimmed only once it has grown past a set size. Then every question older than thirty days is deleted, and at most 5,000 stay. Until then older questions stay, which can be for months.</p></li>
+          <li><p class="name"><b>Why it is kept</b></p><p class="what">Real questions find faults that written tests miss. The first two questions from a real reader showed two faults that fifty written test questions had not.</p></li>
+        </ul>
+      </div>
+    </div>
+    <p class="aside">A question can reveal something by itself: "is our province's figure wrong?" says who is worried about what. That is why it is stored with nothing that it could be tied to. The assistant says so where the question is typed, as well.</p>
+  </section>
+
+  <section class="layer" id="visits" style={`--c:${SEC.visits}`}>
+    <h2>What is kept about you: <b>your visits</b></h2>
+    <p class="say">No page here has a tracking script. There is no beacon, no cookie and no outside analytics, and nothing in your browser that follows you from page to page.</p>
+    <p class="say">What is known comes from the log that every web server writes: the time, the page, the status, the link you came from, what the browser says about itself, and the address that the request came from. Since 3 September 2026 that log is also read to see who reads the site, when, and in what order. Before that date it served only to run the site.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>What happens to the address</b></p><p class="what">It is turned into a code with a secret that is held on the server, and looked up for an organisation and a country. The code shows that several requests are one visit, and that a reader has come back. If the secret is deleted, no code can ever be traced to an address again, not even by whoever holds the files.</p></li>
+        <li><p class="name"><b>This is not anonymity</b></p><p class="what">The code links one reader's visits to each other, and looking up an address often gives the name of an employer: a ministry, a university, a company. Both are kept on purpose. "Somebody at a ministry read the study of electric cars and then its article" is what this site needs to know about its readers.</p></li>
+        <li><p class="name"><b>How long it is kept</b></p><p class="what">The server's own log, with the addresses, is deleted after about two weeks. A visit is kept for ninety days. The code, with its organisation, its country and the days it was seen, is kept longer, and has no end date yet.</p></li>
+        <li><p class="name"><b>What is not kept</b></p><p class="what">Outside the server's own log: the address, the full name of the computer, and exactly what the browser said about itself. Requests from programs that look for weak spots are only counted.</p></li>
+        <li><p class="name"><b>Who sees it</b></p><p class="what">Only the author. The page that shows the visits is behind a password.</p></li>
+        <li><p class="name"><b>What other companies see</b></p><p class="what">The typefaces are loaded from Google, and a video from YouTube once you press play. Each of them then receives a request from your browser.</p></li>
       </ul>
-      <p>
-        The answer itself is not stored; those unsupported figures are the only part of an
-        answer that is, so that a made-up number can be traced. Nothing else is kept — no IP
-        address, no conversation thread, no browser details, no identifier of any kind,
-        nothing that could join one question to another or to a person.
-      </p>
-      <p>
-        The log trims itself as it grows: a trim deletes every entry older than thirty days
-        and keeps at most 5,000. A trim runs only once the file has passed a set size, so in
-        a quiet month an entry can stay longer than thirty days.
-      </p>
-      <p>
-        <b>Why keep them at all.</b> Real questions find faults that written tests miss: the
-        first two questions a real reader asked exposed two faults that fifty written test
-        questions had not. Without the log, those questions would have been lost.
-      </p>
-      <p class="dim">
-        The question is kept and the person who asked is not. A question can be revealing on its own:
-        <em>is our province's figure wrong?</em> says who is worried about what. So it is stored with
-        nothing it could be attached to. The log is useful for fixing the assistant and cannot identify
-        anybody.
-      </p>
-
-      <h2 id="visits">The request log</h2>
-      <p>
-        <b>This changed on 3 September 2026.</b> This section used to say the web server's access logs
-        were "the host's operational logs and are not read for anything else." They are now also
-        aggregated into a dashboard of who reads the site, when, and in what order.
-      </p>
-      <p>
-        <b>There is still no tracking script on any page here.</b> No beacon, no cookie, no
-        third-party analytics, nothing that runs in your browser or follows you between
-        pages. Everything comes from the log a web server unavoidably writes: the time,
-        the page, the status, the referring link, the browser's self-description, and the
-        address the request came from.
-      </p>
-      <p>
-        What happens to the address: it is hashed with a secret held on the server,
-        resolved to an organisation and a country, and then dropped. The hash is kept so
-        that a run of requests can be recognised as one visit and a returning reader as
-        returning; the address itself is written nowhere. Delete that secret and every
-        stored hash becomes permanently unlinkable to any address, including by whoever
-        holds the files.
-      </p>
-      <p class="dim">
-        <b>That is pseudonymity, not anonymity.</b> A stable hash links one visitor's
-        visits to each other, and a reverse-DNS lookup on an address frequently names an
-        employer — a ministry, a university, a company. Both are kept on purpose, because "somebody at a
-        ministry read the electric-car study and then its technical article" is what this site needs to
-        know about its readers. Visits are kept for ninety days; the server's own log is kept for
-        fourteen. What is never kept: the address, the full hostname, the exact browser string, and
-        anything about automated requests that scan for vulnerabilities.
-      </p>
-      <p class="dim">
-        You can read the result at <a href="/traffic/">/traffic/</a>. It is not linked from elsewhere on
-        the site, because it is operational and not part of the studies. It shows the same numbers to
-        you as to anybody else.
-      </p>
-      <p class="dim">
-        A site that asks readers to correct it should not record their words without saying so. The
-        assistant states this where the question is typed, as well as here.
-      </p>
     </div>
   </section>
 </Page>
+
+<style>
+  .form { margin: 0 0 1.4rem; padding: 0.85rem 1.1rem; border-radius: 12px; max-width: 66ch; background: rgba(3, 13, 17, 0.72); box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.14); font-family: var(--sans); font-size: 0.95rem; line-height: 1.5; overflow-wrap: anywhere; }
+</style>

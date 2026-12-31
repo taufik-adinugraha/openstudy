@@ -11,19 +11,11 @@ import { stage } from "./open-stage.js";
 import { lit as glowing, label, many, one, place } from "./road-stops.js";
 import { makeCar } from "./road-car.js";
 import { MINT, Pile, clamp, lacquer, lin, mix, rand, roundBox, satin, smooth } from "./road-look.js";
+import { way } from "./road-strip.js";
 import { ball, foot, over, rod, shine } from "./space.js";
 
 const LONG = 5.6, SIZE = 13.2, WIDE = 2.5, EDGE = 12.1, CAR = 0.68, BIG = 1.24, BACK = [5.3, 4.4, 4.4, 5.3], STOPS = [0.232, 0.402, 0.572, 0.735], END = 0.842, START = 0.13;
-const WAY = new THREE.CatmullRomCurve3([[-13.6, -2], [-12.4, 0.2], [-10.2, 3.4], [-5.6, 6.6], [0, 7.9], [5.6, 6.6], [10.2, 3.4], [12.4, 0.2], [13.6, -2]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "catmullrom", 0.5);
-const at = (s) => { const p = WAY.getPointAt(s), d = WAY.getTangentAt(s); return { p, d, a: Math.atan2(-d.z, d.x), n: new THREE.Vector3(-d.z, 0, d.x) }; };       // n points to the reader's side
-
-// a strip that follows the road: across its width it has the outline of rows [how far from the middle, height]. Nothing of it leaves the table
-function strip(rows, from = 0, to = 1, K = 150) {
-  const p = [], idx = [], M = rows.length;
-  for (let i = 0; i <= K; i++) { const { p: c, n } = at(mix(from, to, i / K)); for (const [off, y] of rows) { let x = c.x + n.x * off, z = c.z + n.z * off; const r = Math.hypot(x, z); if (r > EDGE) { x *= EDGE / r; z *= EDGE / r; } p.push(x, y, z); } }
-  for (let i = 0; i < K; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
+const { at, strip, curve: WAY } = way([[-13.6, -2], [-12.4, 0.2], [-10.2, 3.4], [-5.6, 6.6], [0, 7.9], [5.6, 6.6], [10.2, 3.4], [12.4, 0.2], [13.6, -2]], EDGE);
 
 // ── the four things, each about 4.4 wide and up to 5 high on its foot; each gives what moves it ──
 const THING = {

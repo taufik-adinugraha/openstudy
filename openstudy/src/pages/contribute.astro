@@ -1,598 +1,262 @@
 ---
-import Page from "../layouts/Page.astro";
-import { LISTED, isListed, word, Word } from "../data/cases.js";
-import { SEEKING } from "../data/instruments.js";
-import { PATHS, DOOR_WORD } from "../data/paths.js";
-
-// Openings to break, each in one case. Only those in a listed case are shown (isListed, data/cases.js), and with none
-// the box goes; the rest come back when their case is listed again.
-const OPENINGS = [
-  { case: "transit", href: "/transit/", name: "The Hour",
-    rest: ", the transit study, has two failed tests: timetable sanity and network integrity. Do they undermine the result?" },
-  { case: "rice", href: "/rice/", name: "The rice harvest study",
-    rest: ": its R² goes from −11.09 to 0.82 through a least-squares calibration. Is that legitimate, or is it fitting the answer?" },
-  { case: "fire", href: "/fire/", name: "The fire study",
-    rest: " scores an event with a 3.8% base rate using AUC. Would a precision-recall measure be the better choice?" },
-].filter((o) => isListed(o.case));
-
-// Contribution is routed by what someone already has, not by what they call themselves.
-// A quantitative economist is a researcher and a data scientist both; asking them to pick
-// an identity sorts people into boxes none of them fit, and it contradicts CRediT, which
-// exists precisely to credit contributions rather than titles.
+// The ways to contribute, by what a person can bring. In the look of the home page's road since 31 December 2026.
 //
-// Each path carries its real capacity. One person cannot service five doors, and a door
-// advertised as open that answers in three weeks costs more trust than one marked honestly.
-// PATHS lives in src/data/paths.js so this page and the homepage cannot disagree.
+// The ways, their colours and whether they are open come from data/paths.js, which the picture (scripts/home/open-doors.js) reads too. The
+// figures of the fire forecast come from that study's record, and the passage shows only while the study is listed (data/cases.js).
+// Linked from other pages: #interpret, #new, #attack.
+import Page from "../layouts/Page.astro";
+import Turntable from "../components/Turntable.astro";
+import "../styles/night.css";
+import "../styles/opened.css";
+import "../styles/words.css";
+import { LISTED, isListed, word, Word } from "../data/cases.js";
+import { AUTHORED } from "../data/instruments.js";
+import { PATHS } from "../data/paths.js";
+import FIRE from "../../../cases/fire-haze/web/src/data/article.json";
+
+const N = PATHS.length, REPO = "https://github.com/taufik-adinugraha/openstudy", EMAIL = "taufik.adi@openstudy.id";
+const WAITING = LISTED.filter((c) => !AUTHORED.some((a: { slug: string }) => a.slug === c.slug)).length, waiting = WAITING === LISTED.length ? `all ${word(WAITING)} studies` : `${word(WAITING)} of the ${word(LISTED.length)} studies`;
+const C = Object.fromEntries(PATHS.map((p) => [p.anchor, `--c:${p.colour}`])), rare = FIRE.rescore.per_lead["1"].base_rate;
+
+const PAPER = [
+  ["Your paper stays as it is", "It is published already, so nothing here affects a submission."],
+  ["The research has been reviewed", "The study adds to it, and does not replace it."],
+  ["Authorship is settled", "The study is a separate work that cites your paper."],
+  ["Nobody has to wait", "The interpretation is already written."],
+  ["You have something to show", "When someone at a conference asks about another assumption, you can answer on the spot."],
+];
+const WORK = [
+  ["How long is the text?", "About 800 to 1,500 words: what the result means in your field, which of the study's assumptions you accept, and what you would need before you believe it. Nobody has written one yet, so this is the plan, not experience."],
+  ["By when?", "There is no deadline, and there are no reminders. Until then the study's page stays as it is."],
+  ["Do you have to read the code?", "No. Every study has a main page in plain language, and its article explains its terms. If a term is unclear, that is a fault of the page and worth reporting."],
+  ["Can you say \"do not publish this\"?", "Yes, and that settles it. If you think that a study should not carry an interpretation, because its method cannot support one or because it would do harm, the page says so."],
+  ["Can you withdraw?", "Yes, at any time before it goes live, and without giving a reason. Nothing is published under your name that you have not read in its place."],
+  ["What if you disagree with the study?", "Then the interpretation says so, and why. That is better than having none."],
+];
+const RISK = [
+  ["You choose the framing", "A finding can often be put as a question about a method or as a verdict on an institution. Where both are accurate, the choice is yours."],
+  ["You are never the only name", "The analysis is credited separately, so that a reader can see which parts are yours."],
+  ["Your employer is not named", "Not unless you write it in yourself."],
+  ["You can ask me to hold it", "Until a thesis is defended, or until a contract ends."],
+];
+const STEPS = [
+  ["You say what the question is", "And you point to the data. This is a conversation, not a form."],
+  ["I say what can be built", "What is possible with data that you can share, what is not, and where the limits are. If it cannot be done well, you hear it now and not later."],
+  ["We agree on the pass marks", "What would count as success and what would count as failure, in writing, before anything runs."],
+  ["The study is built", "You see it while it is being built, not only at the end."],
+  ["You write the interpretation", "What the result means, what surprised you, and what it does not settle."],
+  ["It is published", "With your name as its lead author, and with a DOI if you want one."],
+];
+const BREAK = [
+  ["Test the evaluation", "about a day", "Is the measure right for the problem? Has the simple guess seen the test data? Does the way the data is split keep the answer from leaking in? If you find a fault, it is published and credited to you."],
+  ["Beat the simple guess", "about a week", "Every model here is scored against a simple guess that already holds what is commonly known. Build a better guess. If yours wins, the study's result is weaker, and that is published. If it loses, the result is stronger."],
+];
+const ROLES = [
+  ["Yours", "Conceptualization, investigation, the first draft of the text, and resources: data from your field, and access to it."],
+  ["Shared", "Methodology."],
+  ["The builder's", "Formal analysis, validation, software, data curation and visualization."],
+];
+const REFUSED = [
+  ["Personal data", "Only totals and averages, without exception."],
+  ["Copies of other people's data", "The code fetches the data from its source and names the licence. A study publishes its results, not somebody else's data."],
+  ["Accusations against a named company or project", "Methods and totals, yes. Calling a named party guilty, no. This is a limit of liability, not a moral position: one person with no institution behind them cannot carry the risk of a defamation case in Indonesia. It has a cost. A study can work out an overlap with a concession and still cannot name the company."],
+  ["A finding that nobody can check", "If its checks cannot be stated, the study cannot be built."],
+];
+const LIMITS = "#D9F3EE", CREDIT = "#4FD8C0";
 ---
 
 <Page
   title="How to contribute"
-  description="Six ways to contribute, organised by what you can bring, not by job title: a published paper, a subject you know, a question and data, skills and time, a study of your own, or simulation output that others cannot open. Four are open now, and each states its real capacity."
+  description={`${Word(N)} ways to contribute, by what you can bring and not by job title: ${PATHS.map((p) => p.short.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " or $1")}. ${Word(PATHS.filter((p) => p.open).length)} are open now.`}
   current="/contribute/"
 >
-  <h1>How to contribute</h1>
-  <p class="lead">
-    The ways to contribute are organised by what you can bring, not by job title: a quantitative economist,
-    for example, is both a researcher and a data scientist. Each path below states its real capacity,
-    because one person looks after all {DOOR_WORD[PATHS.length] ?? PATHS.length} of them.
-  </p>
-
-  <section class="sec" id="ways">
-    <div class="rail">Ways in<span>find your row</span></div>
-    <div class="col wide">
-      <div class="tw">
-        <table>
-          <thead><tr><th>What you already have</th><th>The path</th><th>Status</th></tr></thead>
-          <tbody>
-            {PATHS.map((p) => (
-              <tr>
-                <td>{p.have}</td>
-                <td><a href={`#${p.anchor}`}>{p.path}</a></td>
-                <td>
-                  <span class={p.status === "open" ? "chip open" : "chip later"}>{p.status}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="dim">
-        <b>Case by case</b> means the path is real and has been used, but capacity is limited. Please
-        ask before you invest time.
-      </p>
-
-      <div class="callout warn">
-        <p>
-          <b>There is no row here for fieldwork-based research, and this is deliberate.</b>
-          Interviews, transcripts, household rosters, participatory maps and life histories cannot be
-          accepted: this site publishes aggregate data only, has no confidentiality infrastructure and
-          no ethics route, and its visualization standard requires drill-down to the unit of analysis,
-          which for that work would disclose too much.
-        </p>
-        <p class="dim">
-          All six paths are closed to this kind of research. What remains open to researchers in these
-          fields is <a href="#attack">testing an evaluation</a>, which needs no data, and where a
-          critique of how a question is framed is most useful.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="published">
-    <div class="rail">Path one<span>a published paper</span></div>
-    <div class="col">
-      <h2>An interactive study built on a published paper</h2>
-      <p>
-        A paper's analysis is often its most reusable part and its least accessible. The figures are
-        fixed in a PDF, and a reader cannot ask <em>what happens if I change this assumption?</em> An
-        interactive version that can answer that question is what gets built here, on top of work that
-        has already passed review.
-      </p>
-      <p>
-        This is the simplest path, because the complications of the others do not arise:
-      </p>
-      <div class="sides">
-        <div class="side good">
-          <h3>Why it is simple</h3>
-          <ul>
-            <li><b>No preprint problem.</b> Your paper is published. Nothing here affects a
-              submission you have already made</li>
-            <li><b>No peer-review caveat.</b> The research is refereed; the study built here is an
-            addition to it, not a substitute</li>
-            <li><b>Authorship is settled.</b> There is nothing to negotiate: the study is a separate
-            work that cites your paper</li>
-            <li><b>It is fast.</b> The interpretation is already done, so nothing waits on
-            anyone</li>
-            <li><b>You get something to present.</b> A question from the floor at a conference,
-            <em>what if you change that assumption?</em>, becomes one you can answer on the
-            spot</li>
-          </ul>
-        </div>
-      <div class="callout warn">
-        <p>
-          <b>The order matters.</b> The
-          replication is done <b>from the paper alone, before any data is asked for</b> —
-          it needs neither your data nor your code. Your data is needed only for the dashboard. If the
-          rebuild then contradicts your published result, you have not handed over the material that
-          produced the contradiction: the finding rests on your published text, as any replication
-          does, and the conversation about data happens afterwards, with that already known.
-        </p>
-        <p class="dim">
-          If data were asked for first, authorship would stay settled only while the rebuild agreed
-          with the paper.
-        </p>
-      </div>
-      </div>
-
-      {/* This second `.sides` was opened INSIDE the one above rather than after it,
-          which put it in row 2 / column 1 of a two-column grid — 297px of a 626px
-          column, with the right half empty. That is what made the panel below look
-          broken. The outer grid now closes on the line above. */}
-      <div class="sides">
-        <div class="side warn">
-          <h3>Two things that can prevent it</h3>
-          <ul>
-            <li><b>The data.</b> If you cannot share the data behind the paper, the study cannot be
-            built. This is the first question asked</li>
-            <li><b>Publisher copyright.</b> Findings and data are yours to re-express, but
-              the journal usually holds the typeset figures and text. Everything is rebuilt
-              from the data; the published figures are never reproduced</li>
-          </ul>
-        </div>
-      </div>
-      <p>
-        The most immediate use is often a practical one: something to present at a conference, a defence
-        or a grant panel. Your publication record does not change; what you can show does.
-      </p>
-
-      <div class="callout">
-        <p>
-          <b>It is not a figure service.</b> The result is more than a better-looking chart: the
-          pipeline can be rerun from source, the models are scored against the baselines the paper
-          reports, or against a simple baseline if it names none, and the tests are published,
-          including any that fail. If rerunning your analysis weakens a result, the study says so. The
-          same rule applies to every study here.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="interpret">
-    <div class="rail">Path two<span>a subject you know</span></div>
-    <div class="col">
-      <h2>{Word(SEEKING.length)} studies are waiting for a specialist's interpretation</h2>
-      <p>
-        There is no data to find, no code to write and nothing to build. The measurement is finished on
-        each of them. What you can add is what the result <em>means</em> in its own field.
-      </p>
-      <p>
-        If you write that interpretation, you are its <b>first author</b>, and you are accountable for
-        it. The pages measure and stop there; the interpretation is the part a specialist adds.
-      </p>
-      <h3>How much work it is</h3>
-      <p>
-        The size of the request, in concrete terms:
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Question</th><th>Answer</th></tr></thead>
-          <tbody>
-            <tr><td><b>How long is the writing?</b></td>
-              <td>Roughly 800–1,500 words: what the result means in your field, which of the
-              study's assumptions you accept, and what you would need before believing it. No
-              interpretation has been written yet, so this is the intended length, not a tested
-              one.</td></tr>
-            <tr><td><b>By when?</b></td>
-              <td>There is no deadline. If it takes six months the page stays exactly as
-                it is, marked as still seeking an author. I will not send reminders.</td></tr>
-            <tr><td><b>Do you have to read the code?</b></td>
-              <td>No. Every study has a main page in plain language, and its technical article
-              explains its terms. If a term is unclear, that is a fault in the page, and worth
-              reporting.</td></tr>
-            <tr><td><b>Can you say "do not publish this"?</b></td>
-              <td><b>Yes, and that settles it.</b> If your reading is that the study should not
-              carry an interpretation, because the method cannot support one or because publishing
-              it would do harm, I accept that and the page says so. Looking at a study does not
-              oblige you to write anything.</td></tr>
-            <tr><td><b>Can you withdraw after seeing the draft?</b></td>
-              <td>Yes, at any point before it goes live, with no explanation required.
-                Nothing is published under your name that you have not read in place.</td></tr>
-            <tr><td><b>What if you disagree with the study?</b></td>
-              <td>Then the published interpretation says you disagree, and why. An interpretation that contradicts the measurement is a better outcome than none.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>The risk falls on you more than on me</h3>
-      <p>
-        Several of these studies touch official statistics, ministry programmes or provincial figures.
-        If you are a doctoral candidate, or you work near the agency whose numbers a study recalculates,
-        putting your name to an interpretation carries a risk that I do not carry. For that reason:
-      </p>
-      <ul>
-        <li><b>You choose the framing.</b> Where a finding can be stated as a question
-          about method rather than a verdict about an institution, and both are accurate, the choice
-          is yours.</li>
-        <li><b>You are never the only name.</b> The build is credited separately under
-          <a href="#credit">CRediT roles</a>, so a reader can see which parts are yours.</li>
-        <li><b>Nothing goes out under your affiliation</b> unless you write it in
-          yourself.</li>
-        <li><b>You can write it and ask me to hold it</b> until a thesis is defended or a
-          contract ends. I will hold it.</li>
+  <section class="hero">
+    <div class="words">
+      <p class="eyebrow">How to contribute</p>
+      <h1>{Word(N)} ways in, <em>by what you can bring.</em></h1>
+      <p class="lead">What counts is what you already have, not your job title. One person looks after all {word(N)}, so each way says whether it is open or whether to ask first.</p>
+      <ul class="key">
+        {PATHS.map((p) => <li style={`--c:${p.colour}`}><a href={`#${p.anchor}`}><i aria-hidden="true"></i>{p.short}</a></li>)}
       </ul>
-
-      <p>
-        <a href="/work/">See all the studies</a>.
-      </p>
     </div>
+    <Turntable scene="doors" data={PATHS.map(({ colour, open }) => ({ colour, open }))} aria={`${Word(N)} doors around the site's mark on a turntable, one for each way to contribute. ${Word(PATHS.filter((p) => p.open).length)} stand wide open, with light falling out of them. ${Word(PATHS.filter((p) => !p.open).length)} are ajar: those are the ways to ask about first.`}>
+      {PATHS.map((p, i) => { const x = 34 + (i * 432) / (N - 1), y = 176 - 34 * Math.sin((i / (N - 1)) * Math.PI), s = i < N / 2 ? 1 : -1, w = p.open ? 12 : 36; return (
+        <Fragment>
+          <path d={`M${x - 19} ${y}H${x + 19}L${250 + 0.18 * (x - 250) + 16} 244H${250 + 0.18 * (x - 250) - 16}Z`} fill={p.colour} opacity={p.open ? 0.16 : 0.05} />
+          <rect x={x - 24} y={y - 86} width="48" height="88" rx="3" fill="#E9F3F2" /><rect x={x - 19} y={y - 80} width="38" height="80" fill={p.colour} opacity="0.45" />
+          <path d={`M${x - 19 * s} ${y - 80}L${x + (w - 19) * s} ${y - 76}V${y + 6}L${x - 19 * s} ${y}Z`} fill={p.colour} /><circle cx={x + (w - 23) * s} cy={y - 36} r="2.2" fill="#F3B63E" />
+        </Fragment>); })}
+      <ellipse cx="250" cy="250" rx="44" ry="13" fill="#10272F" stroke="#22CDB3" stroke-width="1.6" />
+      <path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" transform="translate(194 171) scale(3.5)" fill="none" stroke="#22CDB3" stroke-width="3.1" />
+    </Turntable>
   </section>
 
-  <section class="sec" id="new">
-    <div class="rail">Path three<span>a question and data</span></div>
-    <div class="col">
-      <h2>Starting from a question, with tests agreed before anything is built</h2>
-      <p>
-        This is the most valuable path and the easiest to abandon halfway, so it goes in fixed steps.
-        Nothing is built until the first three are done in writing.
-      </p>
-
-      <h3>What happens, in order</h3>
-      <ol class="steps">
-        <li><b>You say what the question is</b> and point at the data. A conversation, not a form.</li>
-        <li><b>I scope it</b>: what can be built from data you can share, what cannot, and where the limits are. If it cannot be built well, you are told then, not later.</li>
-        <li><b>Thresholds are agreed before anything runs.</b> What would count as the model working, and what would count as it failing. Written down first.</li>
-        <li><b>The study is built.</b> You see it while it is being built, not only at the end.</li>
-        <li><b>You write the interpretation.</b> What the result means, what surprised you, what it does not settle.</li>
-        <li><b>It is published</b> with your name as lead author, and a DOI if you want one.</li>
-      </ol>
-
-      {/* MOVED HERE from /publishing/, which was deleted. These were the only two facts
-          on that page a contributor acts on, and this page already promised both of them
-          — "a DOI if you want one" above, and a withdrawal question in the table below —
-          without stating the terms anywhere the reader would see them. The rest of that
-          page was a draft -> published -> published+DOI ladder that no case on this site
-          occupies: all ten are published, and all ten have the same three parts. */}
-      <h3 id="preview">Before it is public, and afterwards</h3>
-      <p>
-        <b>You see the study before anyone else does, and you can stop it.</b> Until it is published the
-        page is unlisted: linked from nowhere and kept out of search. If your reading is that it should
-        not be published, it is not published, with no argument and no cost. Unlisted is not private:
-        anyone given the address can open it. Anything that must stay confidential is shared as a file
-        or on a screen share, not on this site.
-      </p>
-      <h3 id="doi">A DOI if you want one, and not otherwise</h3>
-      <p>
-        A DOI is a promise of permanence, and most studies do not need one: a study without a specialist
-        author can be cited by its address. Once your name and your interpretation are on it, it is a
-        result others may cite or dispute, so a DOI is offered. Publishing here does not replace a paper
-        and does not claim peer review. If a study is published before your paper, it counts as a
-        preprint, so your journal's preprint policy applies. Please check it first: policies vary by
-        publisher and by field, and this site does not track them. <a href="/rights/">What binds, and what does not</a>.
-      </p>
-
-      <div class="callout warn">
-        <p>
-          <b>Step 3 matters most.</b> Pass marks are never moved to fit an outcome. If the study does
-          not support your finding, the page says so, with the numbers. That is why a reader can rely
-          on a study that does support one.
-        </p>
-      </div>
-      <p class="dim">
-        <b>Data you can lawfully share, from a source with a stated licence</b>: aggregate only, no
-        human subjects. The requirement is not "open data". Several sources this site depends on need a
-        free account and an API key (NASA Earthdata, Copernicus, BPS, UN Comtrade), and one, EOG's
-        night-lights product, became subscriber-only in 2026; the <a href="/standards/#sources">sources
-        table</a> lists them. What matters is whether you may share the data and whether its terms are
-        stated. This is not a judgement about your work: a one-person site cannot carry ethics review or
-        personal data, as the <a href="#limits">limits</a> below explain.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec" id="attack">
-    <div class="rail">Path four<span>skills, no subject</span></div>
-    <div class="col">
-      <h2>Replicate or challenge an existing study</h2>
-      <p>
-        Per hour spent, this is the most valuable contribution anyone can make here. Every other path
-        adds a study; this one establishes <b>whether the existing studies hold up under scrutiny</b>. A
-        study that an independent engineer has tried and failed to break is stronger evidence than one
-        nobody has checked.
-      </p>
-      <p>
-        It needs no subject, no data and no permission. Pick a study, read its tests, and try to make
-        them fail. <b>The code is public</b> at
-        <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>, MIT
-        licence, so the pipeline, the pass marks and the test records can all be read and rerun.
-      </p>
-
-      <h3>Test the evaluation: about a day</h3>
-      <p>
-        Is the metric right for the problem? Did a baseline see the test set? Does the cross-validation
-        prevent leakage? <b>If you find a fault, it is published</b>, with Validation credit.
-      </p>
-
-      <h3>Beat the baseline: about a week</h3>
-      <p>
-        Every model here is scored against a simple baseline that already contains the obvious
-        knowledge. Build a better baseline. If yours wins, the study's result is weaker, and that is
-        published; if it loses, the result is stronger. Either outcome is useful.
-      </p>
-
-      <div class="callout">
-        <p>
-          <b>Students: this path suits you.</b> It needs no data, no subject and nobody's permission,
-          and the work is judged exactly as everyone else's is. Finding a fault in the evaluation
-          behind a published study is real work that you can show.
-        </p>
-        <p class="dim">
-          This site cannot at present <b>supervise a thesis</b>. One person reviews everything here,
-          and carrying a project through to a defence is a different task from the one offered. <a
-          href="#new">Path three</a> stays open to anyone, student or not, who has a question and data
-          they are able to share.
-        </p>
-      </div>
-
-      {OPENINGS.length > 0 && (
-        <div class="callout">
-          <p><b>{Word(OPENINGS.length)} specific opening{OPENINGS.length === 1 ? "" : "s"} right now:</b></p>
-          <ul>
-            {OPENINGS.map((o) => <li><b><a href={o.href}>{o.name}</a></b>{o.rest}</li>)}
-          </ul>
-        </div>
-      )}
-    </div>
-  </section>
-
-  <section class="sec" id="bring">
-    <div class="rail">Case by case<span>your own study</span></div>
-    <div class="col">
-      <h2>Bringing a study you built yourself</h2>
-      <p>
-        This is possible: every study here was built before it had a specialist author. The constraint
-        is that <b>{word(SEEKING.length)} studies are already waiting for one</b>. What is needed most
-        is specialists to interpret the studies, not more studies.
-      </p>
-      <p>
-        So a study is welcome when it comes with <b>a named target</b>: a person or an institution you
-        have already approached about interpreting it. Without one, it would wait with the others.
-      </p>
-      <p class="dim">
-        It also has to meet the <a href="/standards/">published standard</a>, which includes the
-        visualization criteria.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec" id="simulation">
-    <div class="rail">Case by case<span>simulation output</span></div>
-    <div class="col">
-      <h2>Simulation output that others cannot open</h2>
-      <p>
-        A molecular-dynamics trajectory, a CFD field, a finite-element run, a model
-        ensemble. The science is finished, because the simulation <em>is</em> the analysis. But the
-        result is in a file format that a referee, a co-author abroad or a funder cannot open, and the
-        desktop tools that can open it were not built for sharing.
-      </p>
-      <p>
-        What gets built is <b>a version that opens in a browser and can be explored</b>: scrub the
-        trajectory at the frame rate it was written, pick a residue or a cell and watch every
-        other panel filter to it, change the cutoff or the smoothing window and see the
-        answer move.
-      </p>
-
-      <div class="callout warn">
-        <p>
-          <b>This path has no tests, and the page will say so.</b> Every study here is scored against
-          a simple baseline. A visualization of your simulation makes no estimate, so there is nothing
-          to score. It is delivered as the <a href="/standards/#visualization">visualization stage
-          alone</a>, judged against those six criteria, and it makes <b>no validation claim</b>. It is
-          not called a study.
-        </p>
-      </div>
-
-      <div class="callout warn">
-        <p>
-          <b>Check the existing tools first; they may already do what you need.</b> MDAnalysis and
-          MDTraj read XTC, DCD, TRR, NetCDF and PDB. Mol*, NGL and MDsrv already stream
-          trajectories in a browser; ParaView Glance, VTK.js and Trame do CFD and FEM;
-          neuroglancer streams very large volumes. If one of those does what you need, use it: there
-          is no reason to wait for a custom build of something you can already install.
-        </p>
-        <p class="dim">
-          What remains is narrower: a viewer built around <em>your specific finding</em> rather than
-          the general format — the two quantities that
-          matter next to each other, the frame where the argument happens, and a page a
-          ministry counterpart can open without installing anything.
-        </p>
-      </div>
-
-      <h3>Three things that decide whether it is feasible</h3>
-      <ul>
-        <li><b>Size.</b> A modest trajectory is gigabytes. The web version is a derived
-          representation — subsampled frames, precomputed contact maps, quantised
-          coordinates — and agreeing what may be thrown away is the first conversation.</li>
-        <li><b>Format.</b> XTC, DCD, TRR, NetCDF, PDB and whatever your analysis scripts
-          emit. Please ask first: the format can decide whether the work is feasible.</li>
-        <li><b>What to show is your decision.</b> A rotating molecule alone answers nothing. Which
-        quantity answers the question (RMSF, occupancy, a contact map, a pocket volume) is a judgement
-        in your field, and it has to come from you.</li>
+  <section class="layer" id="ways" style="--c:#22CDB3">
+    <h2>What you have, and <b>where it leads</b></h2>
+    <div class="plate">
+      <ul class="items">
+        {PATHS.map((p) => <li style={`--c:${p.colour}`}><p class="name"><b>{p.have}</b> <span class={p.open ? "chip" : "chip ask"}>{p.open ? "open" : "ask first"}</span></p><p class="what"><a href={`#${p.anchor}`}>{p.path}</a></p></li>)}
       </ul>
-      <p class="dim">
-        <b>Case by case</b>, because these formats are complex and capacity is limited.
-        A short description of the output and the question it answers is enough to find out.
-      </p>
+    </div>
+    <p class="aside">"Ask first" means that the way is real, but that there is little time for it. Please write before you put work into it: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+    <div class="note">
+      <h3>One kind of research has no way in</h3>
+      <p>Interviews, transcripts, lists of households, maps drawn with a community and life histories cannot be part of a study here. This site publishes only totals and averages. It has no safe way to keep confidential material and no ethics review, and its pages let a reader go down to the smallest unit, which for such work would reveal too much.</p>
+      <p>People who do this research can still <a href="#attack">test a study</a>. That needs no data, and a critique of how a question is framed is most useful there.</p>
     </div>
   </section>
 
-  <section class="sec" id="credit">
-    <div class="rail">Credit<span>CRediT, not authorship</span></div>
-    <div class="col">
-      <h2>Naming what each person did</h2>
-      <p>
-        The Contributor Roles Taxonomy replaces "author or not" with fourteen named roles.
-        It is a published standard, used by many journals, and it describes this arrangement accurately.
-        It is also the reason the paths are organised by contribution, not by job title.
-      </p>
-      <h3>Credit differs by path</h3>
-      <p>
-        Credit follows what was done, so a path that adds an interactive study to finished research does
-        not carry the same credit as one where the analysis is designed here. Path by path:
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Path</th><th>First author</th><th>What the build takes</th><th>Joint publication?</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><a href="#published">Published paper → study</a></td>
-              <td>Already settled — your paper</td>
-              <td>Software, Visualization, Data curation <b>on the study</b>; your paper
-                is cited, not co-authored</td>
-              <td class="no">No</td>
-            </tr>
-            <tr>
-              <td><b>…and the rebuild produces a finding</b></td>
-              <td>Whoever wrote the finding</td>
-              <td>+ Formal analysis, Validation — a re-analysis that recovers or contradicts
-              something is new work, not presentation</td>
-              <td class="yes">Yes, a short separate output</td>
-            </tr>
-            <tr>
-              <td><a href="#interpret">Interpret one of the {word(SEEKING.length)} waiting</a></td>
-              <td class="yes">You</td>
-              <td>Six roles → <b>methods co-author</b></td>
-              <td class="yes">Yes</td>
-            </tr>
-            <tr>
-              <td><a href="#new">New study, tests agreed first</a></td>
-              <td class="yes">You</td>
-              <td>Six roles → <b>methods co-author</b></td>
-              <td class="yes">Yes</td>
-            </tr>
-            <tr>
-              <td><a href="#attack">Replicate or break</a></td>
-              <td>You, on your own finding</td>
-              <td>Nothing — it is your result</td>
-              <td>Published as its own note</td>
-            </tr>
-            <tr>
-              <td><a href="#bring">Your own study</a> · <a href="#simulation">simulation</a></td>
-              <td>Agreed before anything starts</td>
-              <td>Agreed before anything starts</td>
-              <td>Case by case</td>
-            </tr>
-          </tbody>
-        </table>
+  <section class="layer" id="published" style={C.published}>
+    <h2>A <b>published paper</b>, made interactive</h2>
+    <p class="say">The figures in a paper are fixed. A reader cannot ask what would happen if an assumption changed. An interactive study built on the paper can answer that, and it stands on work that has already been reviewed.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>Why this way is simple</h3>
+        <ul class="items three">{PAPER.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
       </div>
-      <div class="callout warn">
-        <p>
-          <b>The second row needs care.</b> A rebuild that fails to reproduce something, or recovers a
-          parameter the original no longer has, is a finding. It is then published as a finding, and
-          you are offered co-authorship and a right of reply. It does not become joint work
-          automatically, because you may disagree with it.
-        </p>
+      <div class="plate">
+        <h3>What can prevent it</h3>
+        <ul class="items">
+          <li><p class="name"><b>Data that cannot be shared</b></p><p class="what">Without the data behind the paper the study cannot be built, so this is the first question asked.</p></li>
+          <li><p class="name"><b>The publisher's copyright</b></p><p class="what">The journal usually holds the printed figures and text. Everything here is drawn again from the data, and the printed figures are never copied.</p></li>
+        </ul>
       </div>
-
-      <h3>The six roles, where they apply</h3>
-      <p class="dim">
-        The interpret and new-study rows above: the paths where the analysis is designed
-        here.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Role</th><th>Domain author</th><th>Measurement</th></tr></thead>
-          <tbody>
-            <tr><td>Conceptualization</td><td class="yes">yes</td><td class="dim">—</td></tr>
-            <tr><td>Investigation</td><td class="yes">yes</td><td class="dim">—</td></tr>
-            <tr><td>Writing – original draft</td><td class="yes">yes</td><td class="dim">—</td></tr>
-            <tr><td>Resources <span class="dim">— domain data, access</span></td>
-              <td class="yes">yes</td><td class="dim">—</td></tr>
-            <tr><td>Methodology</td><td>shared</td><td class="yes">yes</td></tr>
-            <tr><td>Formal analysis</td><td class="dim">—</td><td class="yes">yes</td></tr>
-            <tr><td>Validation</td><td class="dim">—</td><td class="yes">yes</td></tr>
-            <tr><td>Software</td><td class="dim">—</td><td class="yes">yes</td></tr>
-            <tr><td>Data curation</td><td class="dim">—</td><td class="yes">yes</td></tr>
-            <tr><td>Visualization</td><td class="dim">—</td><td class="yes">yes</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Six roles, including Methodology and Formal analysis, amount to a <b>methods co-authorship</b>
-        under the criteria most journals apply: designing the analysis and evaluating the models is more
-        than a technical service. It does not claim the finding: you lead, you own the interpretation, and you are accountable for what
-        the result means.
-      </p>
-      <div class="callout">
-        <p><b>Author order, where there is a joint publication at all.</b> Whoever writes
-        the interpretation is first author. Whoever built the measurement is second, as
-        methods co-author. On a published-paper build there is no joint publication and
-        nothing to order — the paper is cited.</p>
-        <p class="dim">
-          This is stated here so that it is never negotiated later. If a study has several
-          contributors, order follows contribution and is agreed before publication — never
-          after, and never by seniority.
-        </p>
-      </div>
-      <p>
-        Running the site, without contributing to a study, earns an <b>editor</b> credit and not
-        authorship. The same rule applies to the person who runs it.
-      </p>
-
-      <h3>AI assistance, disclosed</h3>
-      <p>
-        The pipelines and models are implemented with AI assistance, under my direction. Each study's
-        technical article says so in a sentence, so that no reader has to work it out.
-      </p>
     </div>
+    <div class="note">
+      <h3>The paper first, then the data</h3>
+      <p>The result is first rebuilt from the paper alone, before any data is asked for. Your data is needed only for the interactive page.</p>
+      <p>The order protects you. If the rebuilt result contradicts the paper, you have not handed over what produced the contradiction. It rests on your published text, as with any replication, and we talk about data only when that is known.</p>
+    </div>
+    <p class="aside">This is more than a better-looking chart. The analysis can be run again from its source, the models are scored against the paper's own baselines or against a simple guess, and the checks are published, including any that fail. If running your analysis again weakens a result, the study says so.</p>
   </section>
 
-  <section class="sec" id="limits">
-    <div class="rail">Limits<span>what is not accepted</span></div>
-    <div class="col">
-      <h2>What this site will not publish</h2>
-      <ul>
-        <li><b>Personal data.</b> Aggregate only, no exceptions.</li>
-        <li><b>Redistributed source data.</b> Pipelines fetch from the origin and cite the licence; a
-        study publishes derived results, not somebody else's dataset.</li>
-        <li><b>Accusations against named companies or projects.</b> Methods and aggregate
-          distributions, yes. Naming an actor as culpable, no. <b>This is a liability limit,
-          not an ethical position</b>. One person with no institution behind them cannot carry a
-          defamation risk in Indonesia. It is a limit on what this site can host, and it has a real
-          cost: a study can compute an overlap with a concession and still cannot name the
-          company.</li>
-        <li><b>A finding without a way to check it.</b> If the tests cannot be stated, the study cannot
-        be built.</li>
+  <section class="layer" id="interpret" style={C.interpret}>
+    <h2>What a result <b>means in your field</b></h2>
+    <p class="say">So far {waiting} are waiting for a person who works in the field to say what the result means. The measuring is finished. There is no data to find and no code to write.</p>
+    <p class="say">If you write that interpretation, you are its first author, and you are accountable for it.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>How much work it is</h3>
+        <ul class="items">{WORK.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+      </div>
+      <div class="plate">
+        <h3>The risk is more yours than mine</h3>
+        <p class="within">Some of these studies recalculate figures that an agency publishes. If you are writing a doctorate, or work close to that agency, your name on an interpretation carries a risk that I do not carry. So:</p>
+        <ul class="items">{RISK.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+      </div>
+    </div>
+    <p class="go"><a href="/work/">See the studies</a></p>
+  </section>
+
+  <section class="layer" id="new" style={C.new}>
+    <h2>A <b>new study</b>, with its pass marks first</h2>
+    <p class="say">This is the way that is easiest to give up halfway, so it goes in fixed steps. Nothing is built until the first three are done in writing.</p>
+    <div class="plate">
+      <ol class="items three count">{STEPS.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ol>
+    </div>
+    <div class="note">
+      <h3>The third step matters most</h3>
+      <p>Pass marks are never moved to fit a result. If the study does not support your idea, the page says so, with the numbers. That is why a reader can rely on a study that does support one.</p>
+    </div>
+    <div class="note" id="preview">
+      <h3>Before it is public</h3>
+      <p>You see the study before anyone else, and you can stop it. If you think that it should not be published, it is not, and you owe no explanation.</p>
+      <p>Until then its page is linked from nowhere and kept out of search engines. That does not make it private: anyone who has the address can open it. So anything confidential is shared as a file or on a call, and not on this site.</p>
+    </div>
+    <div class="note" id="doi">
+      <h3>A DOI, if you want one</h3>
+      <p>A DOI is an address that never changes. Most studies do not need one and can be cited by their own address. Once your name and your interpretation are on a study, others may cite it or dispute it, so a DOI is offered.</p>
+      <p>Publishing here does not replace a paper, and claims no peer review. A study that is published before your paper counts as a preprint. Please check your journal's policy on that first, because policies differ and this site does not keep track of them. <a href="/rights/#copyright">What binds you elsewhere</a>.</p>
+    </div>
+    <p class="aside">The data must be data that you may lawfully share, from a source that states its terms, as totals or averages and with nothing about single people. It need not be "open data": <a href="/standards/#sources">several sources here</a> ask for a free account. This is no judgement of your work. One person cannot carry an ethics review.</p>
+  </section>
+
+  <section class="layer" id="attack" style={C.attack}>
+    <h2>Try to <b>break a study</b></h2>
+    <p class="say">For each hour spent, nothing helps this site more. The other ways add a study. This one shows whether the studies that are here hold up. A study that an independent engineer has tried to break, and could not, is stronger evidence than one that nobody has tested.</p>
+    <p class="say">It needs no subject, no data and no permission. <a href={REPO}>The code is public</a> under the MIT licence, so anyone can read and run the analysis, the pass marks and the checks.</p>
+    <div class="plate">
+      <ul class="items">
+        {BREAK.map(([name, time, what]) => <li><p class="name"><b>{name}</b> <span class="tag">{time}</span></p><p class="what">{what}</p></li>)}
+        <li><p class="name"><b>For students</b></p><p class="what">This way suits you. Nobody has to give permission, and your work is judged as everyone else's is. A fault that you find in a published study is real work that you can show.</p></li>
+        <li><p class="name"><b>Not a supervised thesis</b></p><p class="what">One person reviews everything here, and cannot also carry a project through to its defence. If you have a question and data that you may share, <a href="#new">a new study</a> is open to you as to anyone.</p></li>
       </ul>
-      <p class="dim">
-        These are limits on the site, not judgements about your work. Some of them exist because a
-        one-person site cannot carry the risk; the rest are on the
-        <a href="/standards/">standards page</a> with the reasoning.
-      </p>
     </div>
+    {isListed("fire") && <p class="aside">One place to start: <a href="/fire/article/">the fire study</a> forecasts something rare. On an average day, {(100 * rare).toFixed(1)}% of the squares on its map have a fire. It is scored by AUC, which can flatter a forecast of rare events, and the article gives the average precision beside it. Is that enough?</p>}
+  </section>
+
+  <section class="layer" id="bring" style={C.bring}>
+    <h2>A <b>study of your own</b> <span class="chip ask">ask first</span></h2>
+    <p class="say">Every study here was built before it had a specialist to interpret it, so yours can come in the same way. But studies are not what is missing. {waiting[0].toUpperCase() + waiting.slice(1)} are waiting for an interpretation.</p>
+    <p class="say">So please bring your study with a name: a person or an institution that you have already asked to interpret it. Without one, it would wait with the others.</p>
+    <p class="aside">It also has to have <a href="/standards/#contain">what every study must have</a>, and to meet what is asked of <a href="/standards/#visualization">its pictures</a>.</p>
+  </section>
+
+  <section class="layer" id="simulation" style={C.simulation}>
+    <h2><b>Simulation output</b> that others cannot open <span class="chip ask">ask first</span></h2>
+    <p class="say">A trajectory from molecular dynamics, a flow field, a finite-element run, a set of model runs. The science is finished, because the simulation is the analysis. But the result sits in a file that a referee, a co-author abroad or a funder cannot open.</p>
+    <p class="say">What gets built is a version that opens in a browser and can be explored: play the trajectory, pick a residue or a cell and see the other pictures follow, change a cut-off and see the answer move.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>Look at the existing tools first</h3>
+        <ul class="items">
+          <li><p class="name"><b>One of them may be enough</b></p><p class="what">MDAnalysis and MDTraj read XTC, DCD, TRR, NetCDF and PDB files. Mol*, NGL and MDsrv already play trajectories in a browser. ParaView Glance, VTK.js and Trame show flow fields and finite elements, and neuroglancer very large volumes. If one of these does what you need, use it.</p></li>
+          <li><p class="name"><b>What remains is narrower</b></p><p class="what">A page built around your own finding: the two quantities that matter side by side, the moment where it happens, and nothing to install for the person you show it to.</p></li>
+        </ul>
+      </div>
+      <div class="plate">
+        <h3>What decides whether it can be done</h3>
+        <ul class="items three">
+          <li><p class="name"><b>Its size</b></p><p class="what">Even a modest trajectory is gigabytes. The page shows a smaller version, with fewer frames or with values worked out beforehand. What may be left out is the first thing to agree on.</p></li>
+          <li><p class="name"><b>Its format</b></p><p class="what">Please name it first. The format alone can decide.</p></li>
+          <li><p class="name"><b>What to show</b></p><p class="what">A turning molecule answers nothing by itself. Which quantity answers the question, a contact map or the volume of a pocket for example, is a judgement in your field, and has to come from you.</p></li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      <h3>This one has no checks, and its page will say so</h3>
+      <p>Every study here is scored against a simple guess. A picture of your simulation estimates nothing, so there is nothing to score. It has to meet only <a href="/standards/#visualization">what is asked of a picture</a>. It claims no validation, and it is not called a study.</p>
+    </div>
+    <p class="aside">A short description of the output, and of the question that it answers, is enough to find out.</p>
+  </section>
+
+  <section class="layer" id="credit" style={`--c:${CREDIT}`}>
+    <h2>Named for <b>what you did</b></h2>
+    <p class="say">Credit follows the Contributor Roles Taxonomy (CRediT), a published standard that many journals use. In place of "author or not" it names fourteen roles. So the credit depends on the way that you took.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>Way by way</h3>
+        <ul class="items">
+          <li style={C.published}><p class="name"><b>A published paper</b></p><p class="what">Your paper keeps its authors and is cited. The study's builder is credited, on the study, for software, visualization and data curation. There is no joint publication.</p></li>
+          <li style={C.published}><p class="name"><b>If the rebuild finds something new</b></p><p class="what">A rebuild that cannot reproduce something, or that recovers what the original no longer has, is a finding of its own. It becomes a short separate publication, and whoever wrote it is first author. You are offered co-authorship and a right of reply. It does not become joint work by itself, because you may disagree with it.</p></li>
+          <li style={C.interpret}><p class="name"><b>An interpretation, or a new study</b></p><p class="what">You are the first author. The builder takes six of the roles and is co-author for the methods. This is a joint publication.</p></li>
+          <li style={C.attack}><p class="name"><b>Breaking a study</b></p><p class="what">The finding is yours. It is published as a note of its own, and the builder takes no credit for it.</p></li>
+          <li style={C.bring}><p class="name"><b>Your own study, or a simulation</b></p><p class="what">All of it is agreed before anything starts.</p></li>
+        </ul>
+      </div>
+      <div class="plate">
+        <h3>The roles, for an interpretation or a new study</h3>
+        <ul class="items three">{ROLES.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+      </div>
+    </div>
+    <div class="note">
+      <h3>Whose name comes first</h3>
+      <p>Whoever writes the interpretation comes first. Whoever built the measurement comes second, as co-author for the methods: to design an analysis and test its models is more than a technical service, and most journals count it as authorship. It is no claim to the finding. You lead, and you are accountable for what the result means.</p>
+      <p>If there are several contributors, the order follows what each one did. It is agreed before publication, never after, and never by seniority.</p>
+    </div>
+    <p class="aside">Running the site without contributing to a study earns an editor's credit, not authorship. That holds for the person who runs it as well. The analysis and the pages are built with AI assistance, under my direction, and every study says so.</p>
+  </section>
+
+  <section class="layer" id="limits" style={`--c:${LIMITS}`}>
+    <h2>What this site <b>will not publish</b></h2>
+    <div class="plate">
+      <ul class="items">{REFUSED.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+    </div>
+    <p class="aside">These are limits of the site, not judgements of your work. The other rules, with their reasons, are on the page about <a href="/standards/">how results are checked</a>.</p>
+    <p class="mail"><a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
   </section>
 </Page>
 
 <style>
-  .steps { padding-left: 1.3rem; margin: 0 0 1rem; }
-  .steps li { margin-bottom: 0.6rem; }
-  .steps li::marker { color: var(--accent); font-family: var(--sans); font-size: 0.85rem; }
-
-  /* `.sec .col.wide { max-width: none }` was here and did nothing — the 66ch
-     clamp is the grid track on .sec, not a max-width on the item. Use
-     `class="sec wide"` if a section here ever needs the full width. */
-
-  /* Two states only: a path that is open, and one that needs asking first. Coral for open
-     because it is the invitation; muted for the rest, which are real but rationed. */
-  .chip {
-    font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    border: 1px solid currentColor; padding: 0.15rem 0.45rem;
-    white-space: nowrap;
-  }
-  .chip.open {
-    color: var(--flag);
-    text-shadow: 0 0 14px var(--glow-flag);
-    box-shadow: 0 0 18px -12px var(--glow-flag);
-  }
-  .chip.later { color: var(--muted); }
+  .within { margin: 0 0 1rem; max-width: 66ch; font-family: var(--sans); font-size: 0.95rem; line-height: 1.5; }
 </style>

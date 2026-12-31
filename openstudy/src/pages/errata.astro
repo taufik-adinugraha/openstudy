@@ -1,18 +1,20 @@
 ---
+// The corrections made to published work, read from data/errata.js: the list, the count and the sheet in the picture cannot disagree
+// (scripts/home/open-ledger.js). In the look of the home page's road since 31 December 2026. An entry about a study shows only while that study
+// is listed (data/cases.js). Linked from other pages: #credit.
 import Page from "../layouts/Page.astro";
-import { ERRATA as ALL_ERRATA, REPO } from "../data/errata.js";
+import Turntable from "../components/Turntable.astro";
+import "../styles/night.css";
+import "../styles/opened.css";
+import "../styles/words.css";
+import { ERRATA as ALL, REPO } from "../data/errata.js";
 import { BY_SLUG, LISTED, isListed, Word } from "../data/cases.js";
 
-// Every entry is read from data/errata.js, so the count in the prose and the rows in the
-// table cannot disagree — and an empty list renders as a claim rather than a blank page.
-// An entry about a case that is not listed (its page's first path segment is an unlisted case's slug) is left out
-// until that case is listed again; pages that belong to no case, and folded studies, stay.
-const caseOf = (page) => page.split("/")[1];
-const ERRATA = ALL_ERRATA.filter((e) => !BY_SLUG[caseOf(e.page)] || isListed(caseOf(e.page)));
-const changed = ERRATA.filter((e) => e.changed_finding).length;
-const fmt = (iso) =>
-  new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB",
-    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+type Entry = { date: string; page: string; found_by: string; affiliation?: string; was: string; now: string; why: string; changed_finding: boolean; issue: number | null };
+const of = (page: string) => page.split("/")[1], ERRATA = (ALL as Entry[]).filter((e) => !(BY_SLUG as Record<string, unknown>)[of(e.page)] || isListed(of(e.page)));
+const N = ERRATA.length, changed = ERRATA.filter((e) => e.changed_finding).length, day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const FINDING = "#FF9E70", WORDING = "#FFB31A", hue = (e: Entry) => (e.changed_finding ? FINDING : WORDING);
+const SEC = { record: "#22CDB3", report: "#FFB31A", needs: "#6FB0FF", newer: "#AD98FF", credit: "#FF9E70", not: "#D9F3EE" };
 ---
 
 <Page
@@ -20,149 +22,96 @@ const fmt = (iso) =>
   description="Every correction made to published work on this site, who found it, and whether it changed a finding."
   current="/errata/"
 >
-  <h1>Errata<br /><em>and who found them</em></h1>
-  <p class="lead">
-    Every correction made to work published here, newest first, with the name of whoever
-    found it and whether it changed a finding or only the wording.
-  </p>
+  <section class="hero">
+    <div class="words">
+      <p class="eyebrow">Errata</p>
+      <h1>Every correction, <em>and who found it.</em></h1>
+      <p class="lead">When something published here turns out to be wrong, it is listed on this page, newest first: what was wrong, who found it, and whether it changed a finding or only the wording.</p>
+      <ul class="key">
+        {N === 0 ? <li style={`--c:${SEC.record}`}><i aria-hidden="true"></i><b>0</b> corrections so far</li> : (
+          <Fragment>
+            <li style={`--c:${FINDING}`}><i aria-hidden="true"></i><b>{changed}</b> changed a finding</li>
+            <li style={`--c:${WORDING}`}><i aria-hidden="true"></i><b>{N - changed}</b> changed the wording</li>
+          </Fragment>
+        )}
+      </ul>
+    </div>
+    <Turntable scene="ledger" data={ERRATA.map(hue)} aria={`A sheet of lined paper on a writing board, with a pencil at its first empty line. ${N === 0 ? "No line is filled, because no correction has been recorded." : `${Word(N)} of its lines ${N === 1 ? "is" : "are"} filled, one for each correction.`}`}>
+      <path d="M176 40H324L340 246H160Z" fill="#168A79" /><path d="M186 52H314L328 236H172Z" fill="#EFE8D8" /><rect x="222" y="32" width="56" height="16" rx="5" fill="#C6D8DC" /><rect x="200" y="66" width="56" height="7" rx="2" fill="#22A08D" />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <Fragment><circle cx={197 - 2 * i} cy={92 + 21 * i} r="4.4" fill={ERRATA[i] ? hue(ERRATA[i]) : "none"} stroke="#8FA6AC" stroke-width="1.6" /><path d={`M${210 - 2 * i} ${96 + 21 * i}H${300 + i}`} stroke="#8FA6AC" stroke-width="1.6" /></Fragment>)}
+      <g transform={`translate(${214 - 2 * Math.min(6, N)} ${90 + 21 * Math.min(6, N)}) rotate(58)`}><path d="M0 0L-7 -18H7Z" fill="#F2D3A4" /><path d="M0 0L-2 -5H2Z" fill="#1B2B31" /><rect x="-7" y="-104" width="14" height="86" fill="#FFB31A" /><rect x="-7" y="-114" width="14" height="10" fill="#C6D8DC" /><rect x="-7" y="-126" width="14" height="13" rx="5" fill="#FF8F84" /></g>
+    </Turntable>
+  </section>
 
-  <section class="sec">
-    <div class="rail">The record<span>{ERRATA.length} to date</span></div>
-    <div class="col">
-      {ERRATA.length === 0 ? (
-        <>
-          <h2>No corrections have been recorded yet</h2>
-          <p>
-            {Word(LISTED.length)} studies are published here. Some of their tests failed, and each
-            study reports those itself. No outside reader has yet reported an error, which may mean
-            only that few people have looked.
-          </p>
-          <p>
-            <b>The page is published empty on purpose.</b> The site promises that corrections are
-            made in the open. An empty list is a claim a reader can check, and it commits the site
-            to recording the first correction here.
-          </p>
-          <p>
-            Corrections from outside readers are especially welcome. A study that reports its own
-            failed tests has been checked by its author; a correction from a reader is an
-            independent check.
-          </p>
-        </>
-      ) : (
-        <>
-          <h2>
-            {ERRATA.length} correction{ERRATA.length === 1 ? "" : "s"}, {changed} of which
-            changed a finding
-          </h2>
-          <div class="tw">
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th><th>Page</th><th>What was wrong</th>
-                  <th>Found by</th><th>Changed the finding</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ERRATA.map((e) => (
-                  <tr>
-                    <td>{fmt(e.date)}</td>
-                    <td><a href={e.page}>{e.page}</a></td>
-                    <td>
-                      {e.why}
-                      <span class="dim"> Was: “{e.was}” Now: “{e.now}”.</span>
-                    </td>
-                    <td>
-                      {e.found_by}
-                      {e.affiliation && <span class="dim">, {e.affiliation}</span>}
-                      {e.issue != null && (
-                        <> — <a href={`${REPO}/issues/${e.issue}`}>issue {e.issue}</a></>
-                      )}
-                    </td>
-                    <td>{e.changed_finding ? "Yes" : "No"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+  <section class="layer" id="record" style={`--c:${SEC.record}`}>
+    {N === 0 ? (
+      <Fragment>
+        <h2><b>No corrections</b> so far</h2>
+        <p class="say">{Word(LISTED.length)} studies are published here. Some of their checks failed, and each study reports those itself. No reader has yet reported an error in one, which may mean only that few people have looked.</p>
+        <p class="say">The list is published empty on purpose. The site promises to make its corrections in the open, and an empty list is a claim that a reader can check.</p>
+        <p class="aside">A correction from a reader is especially welcome. A study that reports its own failed checks has been tested by its author. A correction from a reader is an independent test.</p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <h2><b>{N}</b> correction{N === 1 ? "" : "s"}, of which {changed} changed a finding</h2>
+        <div class="plate">
+          <ul class="items">
+            {ERRATA.map((e) => (
+              <li style={`--c:${hue(e)}`}>
+                <p class="name"><a href={e.page}>{e.page}</a> <span class="tag">{e.changed_finding ? "Changed the finding" : "Changed the wording"}</span></p>
+                <p class="what">{e.why} It said "{e.was}" and now says "{e.now}".</p>
+                <p class="what">{day(e.date)}. Found by {e.found_by}{e.affiliation && `, ${e.affiliation}`}.{e.issue != null && <> <a href={`${REPO}/issues/${e.issue}`}>The report</a>.</>}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Fragment>
+    )}
+  </section>
+
+  <section class="layer" id="report" style={`--c:${SEC.report}`}>
+    <h2><b>Reporting</b> an error</h2>
+    <p class="say">Every page has a line near its foot that opens a report on GitHub with the page's address already filled in. E-mail is just as welcome.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>You need not know what is wrong</b></p><p class="what">"The second chart does not match the number in the sentence above it" is a complete and useful report.</p></li>
+        <li><p class="name"><b>You need not be right</b></p><p class="what">A report that turns out to be mistaken gets a reply and is not published on this site. An error that nobody reports leaves a page wrong, so every report is worth sending.</p></li>
+      </ul>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="rail">How it works<span>reporting and credit</span></div>
-    <div class="col">
-      <h2>Reporting an error</h2>
-      <p>
-        Every page on this site has a line at its foot that opens a pre-filled issue naming that page.
-        You do not need to know which figure is wrong, or why: “the second chart does not match the
-        number in the sentence above it” is a complete and useful report. If you prefer not to use
-        GitHub, e-mail is equally welcome.
-      </p>
-      <p>
-        <b>A report does not have to be right.</b> A report that turns out to be mistaken gets a reply
-        and is not published anywhere. An unreported error leaves a page wrong, so every report is worth
-        sending.
-      </p>
-      <h2>What happens next</h2>
-      <p>
-        A correction is never a silent edit. If it changes a finding, the page says so where the finding
-        is, not only here. If it changes only the wording, it appears here and nowhere else.
-      </p>
-
-      {/* MOVED HERE from /publishing/, which was deleted. That page framed this as one
-          rung of a draft -> published -> published+DOI ladder, which was three states
-          nobody on this site occupies: every case is published and has the same three
-          parts. The rule itself is about the ten cases as they stand, so it belongs on
-          the page that lists their corrections. */}
-      <h2>What each kind of change requires</h2>
-      <p>
-        What a change requires depends on what it changes for a reader.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>What changed</th><th>What it needs</th></tr></thead>
-          <tbody>
-            <tr><td>Typo, broken link, clearer wording</td>
-              <td>Nothing. It is edited directly, because no reader's understanding changes.</td></tr>
-            <tr><td><b>A number moves</b></td>
-              <td>A visible updated date and one line saying what changed. Somebody may
-                have quoted the old figure.</td></tr>
-            <tr><td><b>The conclusion changes</b></td>
-              <td>A new version, with the old one still reachable. Never a silent
-                edit.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        <b>The middle row matters most.</b> If a number changes without a date, a reader may cite a
-        figure that is no longer on the page.
-      </p>
-
-      <h2>When new data changes the answer</h2>
-      <p>
-        The studies can be rerun, and they are rerun when new data arrive. Sometimes a finding does not
-        hold in the newer data. That is a result in its own right: <em>this held in 2024 data and does
-        not hold in 2026 data</em> is worth publishing.
-      </p>
-      <p>
-        The earlier version stays reachable, marked <b>superseded</b>.
-      </p>
-      <h2 id="credit">How credit works</h2>
-      <p>
-        A correction is credited to whoever found it, by name, beside the correction.
-        If you ask not to be named, the entry reads Anonymous and is still published. An affiliation
-        appears only if you supply one. Some of these studies recalculate figures that an agency
-        publishes, so <a href="/contribute/">whether to put your name to a correction</a> is your
-        decision.
-      </p>
-
-      <h2>What this page is not</h2>
-      <p>
-        It is not a changelog. Ordinary revisions, such as a redrawn chart, a clearer sentence or a new
-        month of data, are visible in <a href={REPO}>the repository's history</a> and do not appear
-        here. This page records only what was published and was <em>wrong</em>.
-      </p>
+  <section class="layer" id="changes" style={`--c:${SEC.needs}`}>
+    <h2>What a change <b>requires</b></h2>
+    <p class="say">An error is never put right in silence. If the correction changes a finding, the page says so where the finding is, and not only here. If it leaves the finding as it was, it is listed here and nowhere else.</p>
+    <div class="plate">
+      <ul class="items three">
+        <li><p class="name"><b>A slip of the pen</b></p><p class="what">A typing error, a broken link or a clearer sentence is simply edited, because no reader's understanding changes.</p></li>
+        <li><p class="name"><b>A number that moves</b></p><p class="what">It needs a visible date and a line that says what changed. Someone may have quoted the old figure.</p></li>
+        <li><p class="name"><b>A conclusion that changes</b></p><p class="what">It needs a new version, with the old one still within reach.</p></li>
+      </ul>
     </div>
+    <p class="aside">The second matters most. If a number changed without a date, a reader could cite a figure that is no longer on the page.</p>
+  </section>
+
+  <section class="layer" id="newer" style={`--c:${SEC.newer}`}>
+    <h2>When <b>new data</b> changes the answer</h2>
+    <p class="say">The studies can be run again, and are when new data arrives. Sometimes a finding does not hold in the newer data. That is a result in its own right: "this held in the data of 2024 and does not in that of 2026" is worth publishing.</p>
+    <p class="say">The earlier version stays within reach, and is marked as superseded.</p>
+  </section>
+
+  <section class="layer" id="credit" style={`--c:${SEC.credit}`}>
+    <h2><b>Credit</b> for a correction</h2>
+    <p class="say">Whoever finds an error is named beside the correction. If you ask not to be named, the entry says "Anonymous" and is published all the same. Your employer is named only if you give it.</p>
+    <p class="aside">Some of these studies recalculate figures that an agency publishes, so <a href="/contribute/#interpret">whether to put your name to a correction</a> is for you to decide.</p>
+  </section>
+
+  <section class="layer" id="not" style={`--c:${SEC.not}`}>
+    <h2>What is not listed here</h2>
+    <p class="say">Ordinary changes, such as a redrawn chart, a clearer sentence or a new month of data, are in <a href={`${REPO}/commits`}>the history of the code</a>. This page lists only what was published and was wrong.</p>
+    <p class="go">
+      <a href="/people/">Decisions and corrections</a>
+      <a href="/contribute/#attack">Try to break a study</a>
+      <a href="/standards/">How results are checked</a>
+    </p>
   </section>
 </Page>
