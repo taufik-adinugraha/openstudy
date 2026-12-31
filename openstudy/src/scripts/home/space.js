@@ -2,6 +2,7 @@
 // (open-strips.js) and what they see (open-signals.js).
 //   globe(env, picture)              { earth, air }: the Earth, radius EARTH, its face a picture of the whole Earth (longitude across,
 //                                    latitude up), and the glow of its air. A place at longitude L faces the reader at a turn of -90° - L
+//   air(r)                           that glow alone, around a ball of radius r
 //   craft({ wings, radar, dish })    a satellite: x points up from the Earth, z along its way, y across it
 //   orbit(parent, r, tilt, node, material, geometry, size, colour)      { spin, light, it, size }: a ring of light with a satellite on it
 //   foot(env, g, r, hue)             a round foot with a line of light
@@ -19,11 +20,13 @@ export const shine = (env, k = 0.14, o = {}) => glowing(lacquer(env, "#FFFFFF", 
 export function globe(env, picture) {
   const g = new THREE.SphereGeometry(EARTH, 96, 64), map = picture ? new THREE.Texture(picture) : null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true; }
   const earth = new THREE.Mesh(g, glowing(lacquer(env, map ? "#FFFFFF" : "#1C4E8C", { map, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.2, envMapIntensity: 0.55 }), 0.55)); earth.castShadow = true;
-  // the air: a glow that starts at the Earth's edge and thins outwards
-  const k = 1.13, edge = Math.sqrt(1 - 1 / (k * k)), air = new THREE.Mesh(new THREE.SphereGeometry(EARTH * k, 64, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { c: { value: lin("#6FB8FF") } },
+  return { earth, air: air(EARTH) };
+}
+// the air around a ball of radius r: a glow that starts at its edge and thins outwards
+export function air(r, k = 1.13) {
+  const edge = Math.sqrt(1 - 1 / (k * k)); return new THREE.Mesh(new THREE.SphereGeometry(r * k, 64, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { c: { value: lin("#6FB8FF") } },
     vertexShader: "varying vec3 n, p; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; p = q.xyz; gl_Position = projectionMatrix * q; }",
     fragmentShader: `varying vec3 n, p; uniform vec3 c; void main(){ float d = clamp(-dot(normalize(n), normalize(-p)) / ${edge.toFixed(4)}, 0.0, 1.0); gl_FragColor = vec4(c, 0.62 * d * d * d); \n#include <colorspace_fragment>\n }` }));
-  return { earth, air };
 }
 // ── a satellite: x points up from the Earth, z along its way, y across it. wings: its solar panels, to either side or one ──
 export function craft({ wings, radar = false, dish = false }) {

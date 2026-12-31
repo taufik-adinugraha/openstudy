@@ -1,8 +1,9 @@
 ---
 // Learn · The satellite atlas.
 //
-// The first screen is the atlas itself: every satellite and instrument in the inventory
-// (src/data/satellites.js: operating, no longer sending data, launched with data not yet
+// It opens with three satellites that read their own pictures (scripts/home/open-signals.js), in
+// the look of the road (styles/lesson.css). Then the atlas: every satellite and instrument in the
+// inventory (src/data/satellites.js: operating, no longer sending data, launched with data not yet
 // public), on a launch timeline and a filterable wall. Picking one opens its profile, and the
 // address carries it (?sat=<id>). Below, "From signal to picture" runs six real scenes from
 // raw numbers to a usable picture, then says where each step fails, then lists the cases that
@@ -13,15 +14,19 @@
 // 3D models and their credits from src/data/atlas-models.json; every figure in the demos'
 // text from src/data/atlas-demos.json, which the scripts that made the demo files wrote.
 //
-// WEIGHT. The wall is built here, so the first screen needs no data download. The instrument
+// WEIGHT. The wall is built here, so the atlas needs no data download. The instrument
 // table, the 3D viewer (three.js and the Draco decoder) and each demo's files are fetched only
 // when a profile is opened or a demo comes near the screen.
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
 import DEMOS from "../../data/atlas-demos.json";
 import MODELS from "../../data/atlas-models.json";
 import INST from "../../data/atlas-instruments.json";
 import { FAMILIES, CASE, INVENTORY, AS_OF } from "../../data/satellites.js";
 import { isListed } from "../../data/cases.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
 import { glossaryFor } from "../../data/glossary.js";
 import PAGE_SRC from "./satellites.astro?raw";
 import { atlasEntries, LISTS, ORBIT_KINDS, ORBIT_TAG, orbitKind, isDrifting, OWNER_GROUPS, OTHER_OWNER, ownerGroups, leadOwner, launchYear } from "../../scripts/learn/atlas-entries.js";
@@ -219,6 +224,12 @@ const GL = [...OWN_TERMS, ...SHARED_TERMS.filter((g) => !OWN.has(g.term.toLowerC
   .sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
 const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]));
 const term = (t) => TERM[t.toLowerCase()] ?? "#words";
+
+// ── the look: a colour for each part, and the three satellites of the opening (the same three colours in open-signals.js) ──
+const HUE = LESSON_COLOUR.satellites, SEEN = { camera: "#5FE0A8", radar: "#FF9A5A", disk: "#8CC8FF" };
+const SEC = { grid: SEEN.camera, levels: "#6FB0FF", mosaic: HUE, radar: SEEN.radar, swath: "#AD98FF", geostationary: SEEN.disk, fails: "#FF9C8C", used: HUE, words: "#D9F3EE" };
+const PICS = [`${G.folder}batur-true.webp`, `${RA.folder}manado-vv-db.webp`, `${GE.folder}himawari-disk.webp`];
+const ARIA = `A turntable with three satellites, each above its own picture, which it reads row by row. Left, a camera and Mount Batur in Bali; right, a radar and the city of Manado; in the middle, ${GE.satellite} and the side of the Earth it faces.`;
 ---
 
 <Page
@@ -226,27 +237,65 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   description={`${N} Earth-observing satellites and instruments: ${N_OP + N_RET} whose data are free to the public, at least in part, and ${N_UP} launched with data not yet public. What each carries, its orbit, its owner and how to get its data; then six real scenes, from raw numbers to a picture, and where each step fails.`}
   current="/learn/"
 >
-  <section class="atlas" id="atlas" aria-label="The satellite atlas">
-    <header class="at-head">
-      <p class="crumbs"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> The satellite atlas</p>
-      <h1>The satellite atlas</h1>
-      <p class="standfirst">
-        This atlas holds {N} Earth-observing satellites and instruments: {N_OP + N_RET} whose data are
-        free to the public, at least in part (some only with registration or conditions), and {N_UP}
-        launched with data not yet public.
-        Their data feed weather forecasts, maps of fires, floods and crops, and the studies on this site.
-        Pick one to see what it carries, where it flies, who owns it and how to get its data.
-        <a href="#signal">Below the atlas, six real scenes</a> show how a picture is made from a
-        satellite's raw numbers.
-        Each step ends with what it cannot fix.
-      </p>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (!ok) return;
+      document.documentElement.classList.add("glossy");
+      window.__seen = ["grid/batur-true", "radar/manado-vv-db", "geostationary/himawari-disk"].map(function (f) {      // the three pictures, asked for before anything else
+        var im = new Image(); im.src = "/learn/atlas/" + f + ".webp"; return im;
+      });
+    })();
+  </script>
+
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · The satellite atlas</p>
+      <h1>What satellites <em>see.</em></h1>
+      <p class="lead">A satellite sends down numbers, not pictures. Here are {N} Earth-observing satellites and instruments, what each one carries, and {words(DEMO_LIST.length)} real scenes that show how the numbers become a picture.</p>
+      <p class="on">In the picture, three real satellites read three real pictures, row by row. The sizes, the heights and the movement are not real.</p>
+      <ul class="key">
+        <li style={`--c:${SEEN.camera}`}><span><i aria-hidden="true"></i>{G.satellite}, a camera: Mount Batur, Bali</span></li>
+        <li style={`--c:${SEEN.disk}`}><span><i aria-hidden="true"></i>{GE.satellite}: the side of the Earth it faces</span></li>
+        <li style={`--c:${SEEN.radar}`}><span><i aria-hidden="true"></i>{RA.satellite}, a radar: Manado</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#atlas">Open the atlas</a><a href="#signal">How a picture is made</a></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="304" rx="196" ry="70" fill={HUE} /><ellipse cx="250" cy="300" rx="196" ry="70" fill="#0C262E" /><ellipse cx="250" cy="296" rx="196" ry="70" fill="#1B444F" />
+          <rect x="34" y="170" width="132" height="132" rx="7" fill="#17444F" /><image href={PICS[0]} x="40" y="176" width="120" height="120" />
+          <rect x="334" y="170" width="132" height="132" rx="7" fill="#17444F" /><image href={PICS[1]} x="340" y="176" width="120" height="120" />
+          <circle cx="250" cy="176" r="79" fill="#6FB8FF" opacity="0.2" /><image href={PICS[2]} x="173" y="99" width="154" height="154" />
+          <path d="M100 124L40 226H160Z" fill={SEEN.camera} opacity="0.3" /><path d="M40 226H160" stroke={SEEN.camera} stroke-width="3" />
+          <path d="M420 124L340 226H460Z" fill={SEEN.radar} opacity="0.3" /><path d="M340 226H460" stroke={SEEN.radar} stroke-width="3" />
+          <path d="M250 52L177 152Q250 140 323 152Z" fill={SEEN.disk} opacity="0.3" /><path d="M177 152Q250 140 323 152" fill="none" stroke={SEEN.disk} stroke-width="3" />
+          {[[100, 112, SEEN.camera, [-1]], [250, 40, SEEN.disk, [1]], [420, 112, SEEN.radar, [-1, 1]]].map(([x, y, c, wings]) => <g transform={`translate(${x} ${y})`}>{wings.map((w) => <path d={`M${w * 11} -7h${w * 27}v14h${w * -27}z`} fill="#2A59C4" stroke="#C5D6F5" stroke-width="1.2" />)}<rect x="-9" y="-10" width="18" height="20" rx="3.5" fill="#F3B63E" stroke={c} stroke-width="1.5" /></g>)}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  <section class="layer lab atlas" id="atlas" style={`--c:${HUE}`}>
+    <h2>The satellite <b>atlas</b></h2>
+    <p class="say">
+      This atlas holds {N} Earth-observing satellites and instruments: {N_OP + N_RET} whose data are
+      free to the public, at least in part (some only with registration or conditions), and {N_UP}
+      launched with data not yet public.
+      Their data feed weather forecasts, maps of fires, floods and crops, and the studies on this site.
+      Pick one to see what it carries, where it flies, who owns it and how to get its data.
+    </p>
+    <div class="plate atlasplate">
       <ul class="kpis" aria-label="The atlas in numbers">
         <li><b>{N}</b><span>satellites and instruments; an instrument on another spacecraft gets its own entry</span></li>
         <li><b>{N_INST}</b><span>instruments described, from {fmt(N_SRC)} sources</span></li>
         <li><button type="button" class="kpi-btn" id="kpi-3d" aria-describedby="kpi-3d-t"><b>{N_OWN}</b><span id="kpi-3d-t">in 3D, plus {N_STAND} shown by a labelled stand-in</span></button></li>
         <li><b>{Y0}–{Y1}</b><span>launch years; the oldest is {andList(OLDEST)}</span></li>
       </ul>
-    </header>
 
     <figure class="tl" id="tl">
       <figcaption class="tl-cap">
@@ -320,7 +369,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
       <div class="wall" id="wall">
         {WALL.map((g) => (
           <section class="wg" data-fam={g.k} aria-labelledby={`wg-${g.k}`}>
-            <h2 id={`wg-${g.k}`}><i style={`background:${g.color}`} aria-hidden="true"></i>{g.label} <b data-n>{g.rows.length}</b></h2>
+            <h3 id={`wg-${g.k}`}><i style={`background:${g.color}`} aria-hidden="true"></i>{g.label} <b data-n>{g.rows.length}</b></h3>
             <p class="wg-blurb">{g.blurb}</p>
             <ul class="tiles">
               {g.rows.map((r) => (
@@ -346,6 +395,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
         <p class="wall-empty" id="wall-empty" hidden>No satellite matches. Clear the filters to see them all again.</p>
       </div>
     </div>
+    </div>
   </section>
 
   <dialog class="profile" id="profile" aria-labelledby="pf-name" data-listed={JSON.stringify(LISTED_KEYS)}>
@@ -363,9 +413,9 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     <div id="pf-body"></div>
   </dialog>
 
-  <section class="lesson-intro" id="signal">
-    <h2 class="eyebrow">From signal to picture</h2>
-    <p class="lead">
+  <section class="layer lesson-part" id="signal" style={`--c:${HUE}`}>
+    <h2>From signal <b>to picture</b></h2>
+    <p class="say">
       A satellite sends down numbers, not pictures. Six real scenes, each from an open archive,
       show the steps that turn those numbers into something you can use, and what each step
       changes. In the first four, and on the sixth one's disk, you can read any pixel: point at it,
@@ -373,510 +423,503 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     </p>
   </section>
 
-  <section class="sec wide demo" id="demo-grid" data-demo="grid">
-    <div class="rail">1 · {SHORT_TITLE.grid}<span>a grid of numbers</span></div>
-    <div class="col">
-      <h2>A picture is a grid of numbers: this square of Bali holds {fmt(GN.numbers_in_crop.value)} of them, {words(N_BANDS_10M)} for every pixel</h2>
-      <p class="note">
-        This is {G.place.name}, recorded by {G.satellite} at {WITA(G.acquired_utc, "Bali time")}. The square is
-        {fmt(GN.crop_km.value, 2)} km across: {GN.pixels_across.value} pixels each way, each covering
-        {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground. A grid like this is a
-        <a class="term" href={term("raster")}>raster</a>. Every pixel holds {words(N_BANDS_10M)} numbers, one for each
-        <a class="term" href={term("band")}>band</a> the satellite records at {GN.pixel_m.value} m: the
-        <a class="term" href={term("reflectance")}>reflectance</a> of the ground in blue, green, red and
-        <a class="term" href={term("near-infrared")}>near-infrared</a> light. A colour picture is only a choice of
-        which three numbers to show as red, green and blue.
-      </p>
-      <p class="note">
-        Plants reflect near-infrared light strongly. Show it as red, in
-        <a class="term" href={term("false colour")}>false colour</a>, and plants turn red. The vegetation index
-        (<a class="term" href={term("NDVI")}>NDVI</a>) compares the two: near-infrared minus red, divided by
-        their sum. On this square its median is {sgn(ndviBy.vegetation.ndvi_median, 2)} where ESA's own
-        classification of the scene marks plants, {sgn(ndviBy["not vegetated (bare)"].ndvi_median, 2)} on bare
-        ground and {sgn(ndviBy.water.ndvi_median, 2)} on the lake.
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <div class="seg" role="radiogroup" aria-label="Show the square as" data-k="view">
-            <button type="button" role="radio" aria-checked="true" data-v="true">True colour</button>
-            <button type="button" role="radio" aria-checked="false" data-v="false">False colour</button>
-            <button type="button" role="radio" aria-checked="false" data-v="ndvi">Vegetation index</button>
-          </div>
+  <section class="layer lesson-part demo" id="demo-grid" data-demo="grid" style={`--c:${SEC.grid}`}>
+    <p class="step">1 · {SHORT_TITLE.grid}: a grid of numbers</p>
+    <h2>A picture is a grid of numbers: <b>this square of Bali holds {fmt(GN.numbers_in_crop.value)} of them, {words(N_BANDS_10M)} for every pixel</b></h2>
+    <p class="say">
+      This is {G.place.name}, recorded by {G.satellite} at {WITA(G.acquired_utc, "Bali time")}. The square is
+      {fmt(GN.crop_km.value, 2)} km across: {GN.pixels_across.value} pixels each way, each covering
+      {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground. A grid like this is a
+      <a class="term" href={term("raster")}>raster</a>. Every pixel holds {words(N_BANDS_10M)} numbers, one for each
+      <a class="term" href={term("band")}>band</a> the satellite records at {GN.pixel_m.value} m: the
+      <a class="term" href={term("reflectance")}>reflectance</a> of the ground in blue, green, red and
+      <a class="term" href={term("near-infrared")}>near-infrared</a> light. A colour picture is only a choice of
+      which three numbers to show as red, green and blue.
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <div class="seg" role="radiogroup" aria-label="Show the square as" data-k="view">
+          <button type="button" role="radio" aria-checked="true" data-v="true">True colour</button>
+          <button type="button" role="radio" aria-checked="false" data-v="false">False colour</button>
+          <button type="button" role="radio" aria-checked="false" data-v="ndvi">Vegetation index</button>
         </div>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div class="frame px" data-frame tabindex="0" role="img" aria-label="The square of Bali; with focus, the arrow keys move the cursor and the readout beside it gives that pixel's numbers">
-              <img data-pic width="512" height="512" alt="" />
-              <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
-              <p class="dm-chip" data-chip aria-hidden="true"></p>
-            </div>
-            <figcaption>
-              <span class="ndvi-key" data-key="ndvi" hidden><span>Vegetation index</span><i style={`background:${ramp(NDVI_STOPS, "ndvi", NDVI_MAX)}`}></i><span>0 to {fmt(NDVI_MAX, 1)}</span></span>
-              Point at the picture or tap it; or give it focus and use the arrow keys (Shift moves ten pixels). {G.credit}
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">The pixel under the cursor</p>
-            <div data-read><p class="rd-small">Loading the numbers…</p></div>
-            <p class="dm-k" data-loupe-k>Its neighbours</p>
-            <div class="loupe" data-loupe></div>
-          </div>
-        </div>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
       </div>
-    </div>
-  </section>
-
-  <section class="sec wide demo" id="demo-levels" data-demo="levels">
-    <div class="rail">2 · {SHORT_TITLE.levels}<span>not a photograph</span></div>
-    <div class="col">
-      <h2>What arrives is not a photograph: over this square, the correction for the air takes away {BLUE_SHARE} of the blue light the satellite records</h2>
-      <p class="note">
-        The satellite records the light that reaches it, at the
-        <a class="term" href={term("top of the atmosphere")}>top of the atmosphere</a>. Air and haze scatter
-        sunlight back up before it reaches the ground, mostly blue light, so the picture as recorded
-        looks pale and bluish. <a class="term" href={term("atmospheric correction")}>Atmospheric correction</a>
-        estimates that light and takes it out, to give reflectance at the surface. Here is the same square of
-        Bali, from the same pass (one flight over Bali), as recorded (the product called Level-1C) and
-        corrected (Level-2A).
-      </p>
-      <p class="note">
-        Both products arrive as whole numbers. To turn one into reflectance, subtract
-        {fmt(-LN.l1c_add_offset.value)} and divide by {fmt(LN.l1c_quantification_value.value)}: both values
-        are written in each product's own description. Over the whole square the correction takes
-        {fmt(CM.B02.difference, 3)} off the blue reflectance (from {fmt(CM.B02.toa, 3)} to {fmt(CM.B02.surface, 3)}),
-        {fmt(CM.B03.difference, 3)} off green and {fmt(CM.B04.difference, 3)} off red. In the near-infrared it goes
-        the other way, from {fmt(CM.B08.toa, 3)} to {fmt(CM.B08.surface, 3)}: there the air takes away more
-        light than it adds, so the ground is brighter than it looked from space.
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <div class="seg" role="radiogroup" aria-label="Show" data-k="view">
-            <button type="button" role="radio" aria-checked="true" data-v="toa">As recorded</button>
-            <button type="button" role="radio" aria-checked="false" data-v="surface">At the surface</button>
-            <button type="button" role="radio" aria-checked="false" data-v="diff">Blue light taken out</button>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div class="frame px" data-frame tabindex="0" role="img" aria-label="The square of Bali; with focus, the arrow keys move the cursor and the readout beside it gives that pixel's numbers">
+            <img data-pic width="512" height="512" alt="" />
+            <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+            <p class="dm-chip" data-chip aria-hidden="true"></p>
           </div>
-          <div class="seg seg-scroll" role="radiogroup" aria-label="Sample pixel" data-k="sample">
-            {LV.samples.map((s, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{i + 1} <span>{s.label}</span></button>)}
-          </div>
-        </div>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div class="frame" data-frame tabindex="0" role="img" aria-label="The square of Bali as recorded or corrected, with six numbered sample pixels; with focus, the arrow keys move the cursor">
-              <img data-pic width="512" height="512" alt="" />
-              <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
-              <p class="dm-chip" data-chip aria-hidden="true"></p>
-            </div>
-            <figcaption>
-              <span class="ndvi-key" data-key="diff" hidden><span>Taken out of blue</span><i style={`background:${ramp(DIFF_STOPS, "difference", DIFF_MAX)}`}></i><span>0 to {fmt(DIFF_MAX, 2)}</span></span>
-              The numbered rings mark six sample pixels, one for each kind of ground in the scene: {andList(LV.samples.map((s) => s.label))}. {LV.credit}
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">The sample pixel</p>
-            <div data-sample><p class="rd-small">Loading the numbers…</p></div>
-            <p class="dm-k">The pixel under the cursor</p>
-            <div data-read></div>
-          </div>
-        </div>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec wide demo" id="demo-mosaic" data-demo="mosaic">
-    <div class="rail">3 · {SHORT_TITLE.mosaic}<span>passes into a mosaic</span></div>
-    <div class="col">
-      <h2>Even {words(MN.scenes.value)} passes in {MO_DAYS} days leave {pct(MN.never_clear_share.value, 1)} of this part of Bali never seen clear of cloud</h2>
-      <p class="note">
-        {MO.place.name}: {fmt(MN.crop_km.value, 2)} km across, from {dayOf(MO_FIRST)} to {dayOf(MO_LAST)}. The area sits
-        where the strips of two neighbouring orbits overlap, so each pass covers only part of it, and cloud hides much
-        of what it does cover: no single pass shows more than {pct(MO_BEST)} of it clear. A pixel counts as clear when
-        the cloud mask that comes with each picture (ESA's own map of cloud and cloud shadow) says so; here the mask is
-        widened by {MN.cloud_buffer_m.value} m to catch cloud edges.
-      </p>
-      <p class="note">
-        A <a class="term" href={term("mosaic")}>mosaic</a>, or <a class="term" href={term("composite")}>composite</a>,
-        fills each pixel from a pass that saw it clearly. Here each pixel takes its latest clear view. Use the slider to
-        add the passes one at a time: after the first, {pct(MO_FILLED[0], 1)} of the area has been seen clear; after
-        all {words(MN.scenes.value)}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the middle value of each pixel's
-        clear views instead of the latest changes its reflectance by {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)}
-        on average, where at least two passes were clear.
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <label class="range">
-            <span>Passes added</span>
-            <input type="range" min="1" max={MO_SCENES.length} step="1" value="1" data-k="passes" />
-          </label>
-          <div class="seg" role="radiogroup" aria-label="Show" data-k="mview">
-            <button type="button" role="radio" aria-checked="true" data-v="picture">The picture</button>
-            <button type="button" role="radio" aria-checked="false" data-v="dates">The pass each pixel came from</button>
-          </div>
-        </div>
-        <ol class="thumbs" aria-label="The passes, in time order">
-          {MO_SCENES.map((s, i) => (
-            <li><button type="button" data-thumb aria-pressed={i === 0 ? "true" : "false"} aria-label={`Add passes up to ${s.day}, ${s.satellite}: ${pct(s.clear)} clear`}>
-              <img data-src={`${MO.folder}${s.file}`} width="512" height="512" alt="" loading="lazy" />
-              <span class="th-d"><i style={`background:rgb(${DATE_RGB[i].join(",")})`} aria-hidden="true"></i>{s.day}</span>
-              <span class="th-c">{s.satellite} · {pct(s.clear)} clear</span>
-            </button></li>
-          ))}
-        </ol>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div class="frame" data-frame tabindex="0" role="img" aria-label="The mosaic so far; with focus, the arrow keys move the cursor and the readout says which pass that pixel came from">
-              <canvas data-canvas width="512" height="512"></canvas>
-              <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
-              <p class="dm-chip" data-chip aria-hidden="true"></p>
-            </div>
-            <figcaption>
-              <span class="mo-key">
-                <span class="mo-dates" data-key="dates" hidden>{MO_SCENES.map((s, i) => <span><i style={`background:rgb(${DATE_RGB[i].join(",")})`}></i>{s.day}</span>)}</span>
-                <span><i class="k-cloud" style={STILL_CLOUDY_KEY}></i>hatched: under cloud on every pass so far</span>
-                <span><i style="background:#000;border:1px solid var(--grid)"></i>black: no pass so far covered it</span>
-              </span>
-              Each pixel here averages the {GN.pixel_m.value} m pixels of an {MN.pixel_m.value} m block. {MO.credit}
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">So far</p>
-            <p class="rd-big-p" data-filled>Loading the passes…</p>
-            <p class="dm-k">The pixel under the cursor</p>
-            <p class="rd-small" data-read></p>
-          </div>
-        </div>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec wide demo" id="demo-radar" data-demo="radar">
-    <div class="rail">4 · {SHORT_TITLE.radar}<span>speckle and scale</span></div>
-    <div class="col">
-      <h2>The city sends back {fmt(RN.city_over_sea.value)} times as much radar echo as the sea; in decibels, that is {fmt(R_GAP, 1)} dB more</h2>
-      <p class="note">
-        This is {RA.place.name}, recorded by {RA.satellite} at {WITA(RA.acquired_utc)}. Radar brings its own
-        signal, so it needs no daylight. Each pixel gives the strength of the echo (its echo power) from
-        {RN.pixel_m.value} m by {RN.pixel_m.value} m of ground, adjusted for the slope of the land
-        (<a class="term" href={term("terrain-corrected")}>terrain-corrected</a>; radar specialists call this
-        <a class="term" href={term("γ⁰ (gamma nought)")}>γ⁰</a>). Calm water reflects the pulse away, like a mirror, so
-        the bay is dark: its median is {sgn(R_SEA)} dB. Walls and roofs send it back towards the satellite, so the
-        city is bright: {sgn(R_CITY)} dB.
-      </p>
-      <p class="note">
-        The range is huge: the brightest pixel is {fmt(R_BRIGHT)} times the median one. Drawn as it is,
-        with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out pure
-        black. <a class="term" href={term("decibel (dB)")}>Decibels</a> count tenfold steps: ten times the power is
-        10 dB more, a hundred times is 20 dB more (dB = 10 × log₁₀ of the power). On that scale, sea and city fit
-        in one picture.
-      </p>
-      <p class="note">
-        The grain is <a class="term" href={term("speckle")}>speckle</a>: within one pixel, echoes from many small
-        surfaces add up or cancel out at random. Over the calm sea, where the surface is much the same
-        everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB
-        (<a class="term" href={term("standard deviation")}>one standard deviation</a>).
-        {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at
-        the cost of detail. The page averages the echo power of the pixels first and turns the result into
-        decibels after, which is the right order.
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <div class="seg" role="radiogroup" aria-label="Scale" data-k="scale">
-            <button type="button" role="radio" aria-checked="false" data-v="lin">As measured, brightest pixel white</button>
-            <button type="button" role="radio" aria-checked="false" data-v="lin99">As measured, brightest 1% white</button>
-            <button type="button" role="radio" aria-checked="true" data-v="db">In decibels</button>
-          </div>
-          <div class="ctl-row">
-            <span class="ctl-l" id="avg-l">Average over</span>
-            <div class="seg" role="radiogroup" aria-labelledby="avg-l" data-k="filter">
-              <button type="button" role="radio" aria-checked="true" data-v="none">One pixel</button>
-              {R_K.map((r) => <button type="button" role="radio" aria-checked="false" data-v={r.k}>{r.n} × {r.n} pixels</button>)}
-            </div>
-          </div>
-          <p class="dm-hint" data-filter-note hidden>The averaging shows on the decibel picture: the page averages the echo power first, then turns it into decibels.</p>
-        </div>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div class="frame" data-frame tabindex="0" role="img" aria-label="Radar picture of Manado and its bay, with the sea and city boxes whose medians the text quotes; with focus, the arrow keys move the cursor">
-              <img data-pic width="512" height="512" alt="" />
-              <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
-              <p class="dm-chip" data-chip aria-hidden="true"></p>
-            </div>
-            <figcaption>
-              {DBK && <span class="ndvi-key" data-scale-key="db"><span>Decibels</span><i style="background:linear-gradient(90deg,#000,#fff)"></i><span>{sgn(+DBK[1], 0)} to +{fmt(+DBK[2])} dB</span></span>}
-              <span class="ndvi-key" data-scale-key="lin" hidden>White: the brightest pixel</span>
-              <span class="ndvi-key" data-scale-key="lin99" hidden>White: the brightest 1% of pixels, which all show as white</span>
-              The dashed boxes are the sea and city areas whose medians the text gives. {RA.credit}
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">The pixel under the cursor</p>
-            <div data-read><p class="rd-small">Loading the numbers…</p></div>
-          </div>
-        </div>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec wide demo" id="demo-swath" data-demo="swath">
-    <div class="rail">5 · {SHORT_TITLE.swath}<span>pixels at the edge</span></div>
-    <div class="col">
-      <h2>At the edge of its sweep, a weather satellite's pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one straight below</h2>
-      <p class="note">
-        {SW.instrument.split(",")[0]}, the imager on {SW.satellite}, sweeps from side to side as the satellite flies; in this
-        pass each sweep covered {fmt(SN.scan_ground_length_km.value)} km of ground, the width of its
-        <a class="term" href={term("swath")}>swath</a>. The pass holds {SW_MIN} minutes of data, {SN.scans.value} sweeps,
-        recorded from {WITA(SW.acquired_utc)}; {SW.place.name} lie at its eastern edge. Straight below the satellite, at
-        <a class="term" href={term("nadir")}>nadir</a>, a pixel is {fmt(SN.along_scan_nadir_km.value, 2)} km across the
-        sweep and {fmt(SN.along_track_nadir_km.value, 2)} km in the direction the satellite flies (along its track).
-        Towards the edge the instrument looks at the ground at a slant, {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from
-        straight down, and each pixel stretches to {fmt(SN.along_scan_edge_km.value, 2)} by
-        {fmt(SN.along_track_edge_km.value, 2)} km.
-      </p>
-      <p class="note">
-        Neighbouring sweeps then overlap at the edges, the
-        <a class="term" href={term("bow-tie effect")}>bow-tie effect</a>. The instrument deletes the overlapping
-        rows before it sends the data down: {pct(SN.bowtie_deleted_share_granule.value, 1)} of all the pixels in
-        this pass. They are the black lines in the close-up of the edge; the next sweep covers that ground.
-        To put the pass on a map, each {fmt(SW.crop.map_grid.pixel_m)} m map cell takes the nearest recorded
-        pixel. At the edge the recorded pixels are bigger than the cells, so on average each one fills
-        {fmt(SN.map_cells_per_source_pixel.value, 2)} cells: <a class="term" href={term("reprojection")}>reprojection</a>
-        repeats values, it does not add detail.
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <div class="seg" role="radiogroup" aria-label="Show" data-k="sview">
-            <button type="button" role="radio" aria-checked="true" data-v="whole">The whole pass</button>
-            <button type="button" role="radio" aria-checked="false" data-v="edge">The edge, as recorded</button>
-            <button type="button" role="radio" aria-checked="false" data-v="grid">The edge, on a map</button>
-            <button type="button" role="radio" aria-checked="false" data-v="nadir">The same islands {SW_LATER} days later, straight below the satellite</button>
-          </div>
-        </div>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div class="frame" data-frame>
-              <img data-pic width="512" height="515" alt="" />
-              <canvas data-cur width="1024" height="1030" aria-hidden="true"></canvas>
-            </div>
-            <figcaption>
-              <span data-cap="whole">The whole pass as recorded, turned so north is roughly up. The yellow box is the edge close-up.</span>
-              <span data-cap="edge" hidden>The eastern edge, one recorded pixel per picture pixel ({SW_EDGE.size_px[0]} × {SW_EDGE.size_px[1]}). The islands look squeezed from side to side because each pixel there covers more ground across the sweep; the black lines are the deleted rows.</span>
-              <span data-cap="grid" hidden>The same ground on a {fmt(SW.crop.map_grid.pixel_m)} m map grid ({SW_GRID.size_px[0]} × {SW_GRID.size_px[1]} cells): the islands have their true shape, and nothing is sharper.</span>
-              <span data-cap="nadir" hidden>The same islands {SW_LATER} days later, straight below the satellite, where pixels are smallest: the detail the edge cannot show.</span>
-              From NASA's LAADS archive.
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">The size of one pixel on the ground</p>
-            <label class="range"><span>Position across the sweep</span><input type="range" min="0" max="1" step="1" value="0" data-k="sample" /></label>
-            <div class="jumps" role="group" aria-label="Jump to">
-              <button type="button" data-jump="0">One edge</button>
-              <button type="button" data-jump="mid">Below the satellite</button>
-              <button type="button" data-jump="end">The other edge</button>
-            </div>
-            <div data-read></div>
-            <div class="footprint" data-footprint></div>
-          </div>
-        </div>
-        <figure class="dm-chart">
-          <div data-chart></div>
-          <figcaption><span class="key-l1"></span>across the sweep <span class="key-l2"></span>along the track (the direction it flies). The jumps are where the instrument changes how many raw readings it merges into each pixel: more near the middle and fewer towards the edges, which keeps the pixels from growing as fast as they otherwise would.</figcaption>
+          <figcaption>
+            <span class="ndvi-key" data-key="ndvi" hidden><span>Vegetation index</span><i style={`background:${ramp(NDVI_STOPS, "ndvi", NDVI_MAX)}`}></i><span>0 to {fmt(NDVI_MAX, 1)}</span></span>
+            Point at the picture or tap it; or give it focus and use the arrow keys (Shift moves ten pixels). {G.credit}
+          </figcaption>
         </figure>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec wide demo" id="demo-geostationary" data-demo="geostationary">
-    <div class="rail">6 · {SHORT_TITLE.geostationary}<span>the disk on a map</span></div>
-    <div class="col">
-      <h2>Seen from a satellite fixed above the equator, a pixel over Indonesia stretches at most {fmt(HN.indonesia_max_stretch.value, 2)} times; near the Earth's edge, over Sri Lanka, {fmt(COLOMBO.stretch, 2)} times</h2>
-      <p class="note">
-        {GE.satellite} stays above the equator at {fmt(HN.subpoint_lon.value, 1)}° E, on a
-        <a class="term" href={term("geostationary orbit")}>geostationary</a> orbit, and records the
-        <a class="term" href={term("full disk")}>full disk</a> of the Earth it faces. Directly below it, a pixel
-        of this picture is {fmt(HN.pixel_at_subpoint_km.value, 1)} km across. Farther away, the line of sight
-        meets the ground at a slant, and each pixel stretches along it.
-      </p>
-      <p class="note">
-        Over Indonesia the stretch is modest: at most {fmt(HN.indonesia_max_stretch.value, 2)} times, on
-        {HN.indonesia_max_stretch.where} ({fmt(WEH.stretch, 2)} at Weh Island, just east of them), and
-        {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean, towards the
-        <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at Colombo,
-        Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value, 1)} of the picture has pixels more
-        than twice their size below the satellite, and {pct(SLANT_SHARE, 1)} is seen more than {SLANT}° from
-        straight down.
-      </p>
-      <p class="note">
-        To draw the disk on a map, each map cell is filled from the pixel, or pixels, that cover it. Where pixels are
-        bigger than the cells, neighbouring cells repeat the same value. In the two close-ups the cells are
-        {fmt(CLOSE.papua.cell_km, 1)} km: near the point below the satellite each pixel fills
-        {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells, almost one each; in northern Sumatra,
-        {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}. And the disk is not one instant: this one took
-        {fmt(HN.scan_time_minutes.value, 1)} minutes to scan from top to bottom, starting at
-        {clockAt(SCAN_FROM, 0)} UTC ({clockAt(SCAN_FROM, 7)} in western Indonesia).
-      </p>
-      <div class="dm" data-demo-root>
-        <div class="dm-ctl">
-          <div class="seg" role="radiogroup" aria-label="Show" data-k="gview">
-            <button type="button" role="radio" aria-checked="true" data-v="disk">The disk</button>
-            <button type="button" role="radio" aria-checked="false" data-v="stretch">How much each pixel stretches</button>
-            <button type="button" role="radio" aria-checked="false" data-v="map">Indonesia on a map</button>
-            <button type="button" role="radio" aria-checked="false" data-v="close">Two close-ups</button>
-          </div>
-          <div class="seg seg-scroll" role="radiogroup" aria-label="Place" data-k="place">
-            {PLACES.map((p, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{cap(p.place.split(",")[0])}</button>)}
-          </div>
+        <div class="dm-read">
+          <p class="dm-k">The pixel under the cursor</p>
+          <div data-read><p class="rd-small">Loading the numbers…</p></div>
+          <p class="dm-k" data-loupe-k>Its neighbours</p>
+          <div class="loupe" data-loupe></div>
         </div>
-        <div class="dm-body">
-          <figure class="dm-fig">
-            <div data-pane="disk">
-              <div class="frame disk" data-frame tabindex="0" role="img" aria-label="Himawari's full disk; with focus, the arrow keys move the cursor and the readout says how much a pixel stretches there">
-                <img data-pic width="512" height="512" alt="" />
-                <canvas data-canvas width="512" height="512" hidden></canvas>
-                <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
-                <p class="dm-chip" data-chip aria-hidden="true"></p>
-              </div>
-            </div>
-            <div data-pane="map" hidden>
-              <img class="wide-img" data-src={`${GE.folder}himawari-indonesia.webp`} width="512" height="192" alt="Indonesia from Himawari-9, drawn on a latitude and longitude map" />
-            </div>
-            <div data-pane="close" hidden class="closeups">
-              <figure><img data-src={`${GE.folder}himawari-papua.webp`} width="512" height="256" alt="Cenderawasih Bay and the Bird's Head of Papua, near the point below the satellite" />
-                <figcaption>{GE.crop.closeups.papua.name}: {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells per pixel.</figcaption></figure>
-              <figure><img data-src={`${GE.folder}himawari-sumatra.webp`} width="512" height="256" alt="Northern Sumatra and Lake Toba, far from the point below the satellite" />
-                <figcaption>{GE.crop.closeups.sumatra.name}: {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)} cells per pixel.</figcaption></figure>
-            </div>
-            <figcaption>
-              <span class="ndvi-key stretch-key" data-stretch-key hidden><span>Stretch</span><span class="sk"><i style={`background:${STRETCH_GRAD}`}></i><span class="sk-t">{STRETCH_AT.map((v, i) => <span>{fmt(v, 2)}×{i === STRETCH_AT.length - 1 ? "+" : ""}</span>)}</span></span></span>
-              {GE.credit}
-            </figcaption>
-          </figure>
-          <div class="dm-read">
-            <p class="dm-k">One pixel at the chosen place</p>
-            <div data-footprint></div>
-            <p class="dm-k">Under the cursor</p>
-            <p class="rd-small" data-read>Point at the disk, or give it focus and use the arrow keys.</p>
-          </div>
+      </div>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
+    </div>
+    <p class="say">
+      Plants reflect near-infrared light strongly. Show it as red, in
+      <a class="term" href={term("false colour")}>false colour</a>, and plants turn red. The vegetation index
+      (<a class="term" href={term("NDVI")}>NDVI</a>) compares the two: near-infrared minus red, divided by
+      their sum. On this square its median is {sgn(ndviBy.vegetation.ndvi_median, 2)} where ESA's own
+      classification of the scene marks plants, {sgn(ndviBy["not vegetated (bare)"].ndvi_median, 2)} on bare
+      ground and {sgn(ndviBy.water.ndvi_median, 2)} on the lake.
+    </p>
+  </section>
+
+  <section class="layer lesson-part demo" id="demo-levels" data-demo="levels" style={`--c:${SEC.levels}`}>
+    <p class="step">2 · {SHORT_TITLE.levels}: not a photograph</p>
+    <h2>What arrives is not a photograph: <b>over this square, the correction for the air takes away {BLUE_SHARE} of the blue light the satellite records</b></h2>
+    <p class="say">
+      The satellite records the light that reaches it, at the
+      <a class="term" href={term("top of the atmosphere")}>top of the atmosphere</a>. Air and haze scatter
+      sunlight back up before it reaches the ground, mostly blue light, so the picture as recorded
+      looks pale and bluish. <a class="term" href={term("atmospheric correction")}>Atmospheric correction</a>
+      estimates that light and takes it out, to give reflectance at the surface. Here is the same square of
+      Bali, from the same pass (one flight over Bali), as recorded (the product called Level-1C) and
+      corrected (Level-2A).
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <div class="seg" role="radiogroup" aria-label="Show" data-k="view">
+          <button type="button" role="radio" aria-checked="true" data-v="toa">As recorded</button>
+          <button type="button" role="radio" aria-checked="false" data-v="surface">At the surface</button>
+          <button type="button" role="radio" aria-checked="false" data-v="diff">Blue light taken out</button>
         </div>
-        <p class="dm-status" data-status hidden></p>
-        <p class="vh" aria-live="polite" data-live></p>
+        <div class="seg seg-scroll" role="radiogroup" aria-label="Sample pixel" data-k="sample">
+          {LV.samples.map((s, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{i + 1} <span>{s.label}</span></button>)}
+        </div>
       </div>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div class="frame" data-frame tabindex="0" role="img" aria-label="The square of Bali as recorded or corrected, with six numbered sample pixels; with focus, the arrow keys move the cursor">
+            <img data-pic width="512" height="512" alt="" />
+            <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+            <p class="dm-chip" data-chip aria-hidden="true"></p>
+          </div>
+          <figcaption>
+            <span class="ndvi-key" data-key="diff" hidden><span>Taken out of blue</span><i style={`background:${ramp(DIFF_STOPS, "difference", DIFF_MAX)}`}></i><span>0 to {fmt(DIFF_MAX, 2)}</span></span>
+            The numbered rings mark six sample pixels, one for each kind of ground in the scene: {andList(LV.samples.map((s) => s.label))}. {LV.credit}
+          </figcaption>
+        </figure>
+        <div class="dm-read">
+          <p class="dm-k">The sample pixel</p>
+          <div data-sample><p class="rd-small">Loading the numbers…</p></div>
+          <p class="dm-k">The pixel under the cursor</p>
+          <div data-read></div>
+        </div>
+      </div>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
     </div>
+    <p class="say">
+      Both products arrive as whole numbers. To turn one into reflectance, subtract
+      {fmt(-LN.l1c_add_offset.value)} and divide by {fmt(LN.l1c_quantification_value.value)}: both values
+      are written in each product's own description. Over the whole square the correction takes
+      {fmt(CM.B02.difference, 3)} off the blue reflectance (from {fmt(CM.B02.toa, 3)} to {fmt(CM.B02.surface, 3)}),
+      {fmt(CM.B03.difference, 3)} off green and {fmt(CM.B04.difference, 3)} off red. In the near-infrared it goes
+      the other way, from {fmt(CM.B08.toa, 3)} to {fmt(CM.B08.surface, 3)}: there the air takes away more
+      light than it adds, so the ground is brighter than it looked from space.
+    </p>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>step by step</span></div>
-    <div class="col">
-      <h2>Each step has a limit no processing removes</h2>
-      <div class="fails">
-        <article>
-          <h3>A pixel is one number for a whole square</h3>
-          <p class="note">
-            Each pixel of the Bali square is one value per band for {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground.
-            A pixel that is half roof and half tree gives one blended number, not two. An index built from two small
-            numbers is also fragile: over dark water, red and near-infrared are both tiny, so a small error in either
-            swings the index a long way. The rounding on this page is enough to show it. The numbers here are stored in
-            steps of {GN.page_step.value}, and for 99 pixels in 100 that rounding alone moves the index by at most
-            {fmt(GN.page_ndvi_error.value.land_p99, 3)} on land, but by as much as {fmt(GN.page_ndvi_error.value.water_p99, 2)}
-            over the lake.
-          </p>
-        </article>
-        <article>
-          <h3>The correction is an estimate of the air</h3>
-          <p class="note">
-            Atmospheric correction rests on an estimate of how hazy the air was: here an
-            <a class="term" href={term("aerosol optical depth")}>aerosol optical depth</a> (a measure of haze) of
-            {fmt(LN.aot_mean.value, 3)} on average over the square. If that estimate is off, every corrected value is off
-            with it, most of all where little light comes back. In the shadow of the summit crater, the correction took
-            away {pct(SHADOW.share_of_toa_removed.B04)} of the red light recorded and left only
-            {fmt(SHADOW.level_2a.B04.reflectance, 4)}, so a small error in the haze there becomes a large error in what is left.
-          </p>
-        </article>
-        <article>
-          <h3>Some places are never seen clear</h3>
-          <p class="note">
-            After {words(MN.scenes.value)} passes, {pct(MN.never_clear_share.value, 1)} of the west Bali area had still not been
-            seen clear. {pct(MN.never_clear_in_one_track_share.value)} of those gaps lie where only one of the two strips
-            passes, so those places had {words(ONE_TRACK_CHANCES)} chances instead of {words(MN.scenes.value)}. A thin line along
-            both coasts stays empty, because on every date the cloud mask took the white surf for cloud. Small bright specks
-            at cloud edges, which the mask missed, remain in the mosaic. The sea also changes brightness at the seams between
-            passes, because sunlight mirrored off the water (sun glint) differs from day to day.
-          </p>
-        </article>
-        <article>
-          <h3>Slopes still fool radar</h3>
-          <figure class="fail-fig">
-            <img src={`${RA.folder}klabat-vv-db.webp`} width="512" height="512" loading="lazy"
-              alt="Radar picture of Mount Klabat: bright and dark facets on its slopes" />
-            <figcaption>{RA.extra_crop.name}, same pass and same scale as Manado.</figcaption>
-          </figure>
-          <p class="note">
-            Slopes facing the radar look brighter, and slopes facing away darker, than the same ground would on the flat,
-            and the terrain correction does not remove all of it. On {RA.extra_crop.name.split(",")[0]} the values spread by
-            {fmt(RN.klabat_db_spread.value, 1)} dB (one standard deviation), partly because of that, against
-            {fmt(RN.sea_spread_db.value.none, 2)} dB over the calm sea. A slope hidden from the radar sends back nothing, and no
-            correction can restore it.
-          </p>
-        </article>
-        <article>
-          <h3>Average the power, not the decibels</h3>
-          <p class="note">
-            Averaging decibel values gives too low an answer. Over the Manado picture, a {R_KMAX.n} × {R_KMAX.n} average taken
-            in decibels reads {fmt(RN.db_averaging_bias_mean7.value, 2)} dB lower than one taken in echo power, which is
-            {pct(R_LESS)} less echo. The demo above averages the power first, so it does not make this mistake.
-          </p>
-        </article>
-        <article>
-          <h3>Edge pixels are big, slanted and partly deleted</h3>
-          <p class="note">
-            At the edge of the sweep a pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one at nadir,
-            seen {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from straight down, through far more air. The instrument deleted
-            {pct(SN.bowtie_deleted_share_edge_window.value)} of the rows in the edge close-up ({pct(SN.bowtie_deleted_share_granule.value, 1)}
-            over the whole pass). A map grid finer than the pixels only repeats them.
-          </p>
-        </article>
-        <article>
-          <h3>Near the Earth's edge, a geostationary picture shows little detail</h3>
-          <p class="note">
-            {pct(SLANT_SHARE, 1)} of Himawari's disk is seen more than {SLANT}° from straight down, and in
-            {pct(HN.disk_share_stretch_over_4.value, 1)} a pixel is more than four times its size below the satellite.
-            Reprojection cannot restore that detail, and the disk itself took {fmt(HN.scan_time_minutes.value, 1)}
-            minutes to scan, so clouds have moved between its top and its bottom.
-          </p>
-        </article>
+  <section class="layer lesson-part demo" id="demo-mosaic" data-demo="mosaic" style={`--c:${SEC.mosaic}`}>
+    <p class="step">3 · {SHORT_TITLE.mosaic}: passes into a mosaic</p>
+    <h2>Even {words(MN.scenes.value)} passes in {MO_DAYS} days leave <b>{pct(MN.never_clear_share.value, 1)} of this part of Bali never seen clear of cloud</b></h2>
+    <p class="say">
+      {MO.place.name}: {fmt(MN.crop_km.value, 2)} km across, from {dayOf(MO_FIRST)} to {dayOf(MO_LAST)}. The area sits
+      where the strips of two neighbouring orbits overlap, so each pass covers only part of it, and cloud hides much
+      of what it does cover: no single pass shows more than {pct(MO_BEST)} of it clear. A pixel counts as clear when
+      the cloud mask that comes with each picture (ESA's own map of cloud and cloud shadow) says so; here the mask is
+      widened by {MN.cloud_buffer_m.value} m to catch cloud edges.
+    </p>
+    <p class="say">
+      A <a class="term" href={term("mosaic")}>mosaic</a>, or <a class="term" href={term("composite")}>composite</a>,
+      fills each pixel from a pass that saw it clearly. Here each pixel takes its latest clear view. Use the slider to
+      add the passes one at a time: after the first, {pct(MO_FILLED[0], 1)} of the area has been seen clear; after
+      all {words(MN.scenes.value)}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the middle value of each pixel's
+      clear views instead of the latest changes its reflectance by {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)}
+      on average, where at least two passes were clear.
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <label class="range">
+          <span>Passes added</span>
+          <input type="range" min="1" max={MO_SCENES.length} step="1" value="1" data-k="passes" />
+        </label>
+        <div class="seg" role="radiogroup" aria-label="Show" data-k="mview">
+          <button type="button" role="radio" aria-checked="true" data-v="picture">The picture</button>
+          <button type="button" role="radio" aria-checked="false" data-v="dates">The pass each pixel came from</button>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <section class="sec wide" id="used">
-    <div class="rail">Used in<span>on this site</span></div>
-    <div class="col">
-      <h2 class="vh">Used in our cases</h2>
-      <p class="note">Our studies that read these satellites' data:</p>
-      <ul class="cases">
-        {caseRows.map((c) => (
-          <li><a href={c.href}>{c.title}</a><span>{c.sats.join("; ")}</span></li>
+      <ol class="thumbs" aria-label="The passes, in time order">
+        {MO_SCENES.map((s, i) => (
+          <li><button type="button" data-thumb aria-pressed={i === 0 ? "true" : "false"} aria-label={`Add passes up to ${s.day}, ${s.satellite}: ${pct(s.clear)} clear`}>
+            <img data-src={`${MO.folder}${s.file}`} width="512" height="512" alt="" loading="lazy" />
+            <span class="th-d"><i style={`background:rgb(${DATE_RGB[i].join(",")})`} aria-hidden="true"></i>{s.day}</span>
+            <span class="th-c">{s.satellite} · {pct(s.clear)} clear</span>
+          </button></li>
         ))}
-      </ul>
-      <p class="note">
-        To see where each satellite is right now, open the live globe in <a href="/learn/orbits/">Where satellites are</a>.
-        Or go back to <a href="/learn/">all lessons</a>.
-      </p>
+      </ol>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div class="frame" data-frame tabindex="0" role="img" aria-label="The mosaic so far; with focus, the arrow keys move the cursor and the readout says which pass that pixel came from">
+            <canvas data-canvas width="512" height="512"></canvas>
+            <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+            <p class="dm-chip" data-chip aria-hidden="true"></p>
+          </div>
+          <figcaption>
+            <span class="mo-key">
+              <span class="mo-dates" data-key="dates" hidden>{MO_SCENES.map((s, i) => <span><i style={`background:rgb(${DATE_RGB[i].join(",")})`}></i>{s.day}</span>)}</span>
+              <span><i class="k-cloud" style={STILL_CLOUDY_KEY}></i>hatched: under cloud on every pass so far</span>
+              <span><i style="background:#000;border:1px solid var(--grid)"></i>black: no pass so far covered it</span>
+            </span>
+            Each pixel here averages the {GN.pixel_m.value} m pixels of an {MN.pixel_m.value} m block. {MO.credit}
+          </figcaption>
+        </figure>
+        <div class="dm-read">
+          <p class="dm-k">So far</p>
+          <p class="rd-big-p" data-filled>Loading the passes…</p>
+          <p class="dm-k">The pixel under the cursor</p>
+          <p class="rd-small" data-read></p>
+        </div>
+      </div>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
     </div>
   </section>
 
-  <section class="sec wide" id="credits">
-    <div class="rail">Credits<span>and sources</span></div>
-    <div class="col">
-      <h2>Where every picture, model and number comes from</h2>
+  <section class="layer lesson-part demo" id="demo-radar" data-demo="radar" style={`--c:${SEC.radar}`}>
+    <p class="step">4 · {SHORT_TITLE.radar}: speckle and scale</p>
+    <h2>The city sends back {fmt(RN.city_over_sea.value)} times as much radar echo as the sea; <b>in decibels, that is {fmt(R_GAP, 1)} dB more</b></h2>
+    <p class="say">
+      This is {RA.place.name}, recorded by {RA.satellite} at {WITA(RA.acquired_utc)}. Radar brings its own
+      signal, so it needs no daylight. Each pixel gives the strength of the echo (its echo power) from
+      {RN.pixel_m.value} m by {RN.pixel_m.value} m of ground, adjusted for the slope of the land
+      (<a class="term" href={term("terrain-corrected")}>terrain-corrected</a>; radar specialists call this
+      <a class="term" href={term("γ⁰ (gamma nought)")}>γ⁰</a>). Calm water reflects the pulse away, like a mirror, so
+      the bay is dark: its median is {sgn(R_SEA)} dB. Walls and roofs send it back towards the satellite, so the
+      city is bright: {sgn(R_CITY)} dB.
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <div class="seg" role="radiogroup" aria-label="Scale" data-k="scale">
+          <button type="button" role="radio" aria-checked="false" data-v="lin">As measured, brightest pixel white</button>
+          <button type="button" role="radio" aria-checked="false" data-v="lin99">As measured, brightest 1% white</button>
+          <button type="button" role="radio" aria-checked="true" data-v="db">In decibels</button>
+        </div>
+        <div class="ctl-row">
+          <span class="ctl-l" id="avg-l">Average over</span>
+          <div class="seg" role="radiogroup" aria-labelledby="avg-l" data-k="filter">
+            <button type="button" role="radio" aria-checked="true" data-v="none">One pixel</button>
+            {R_K.map((r) => <button type="button" role="radio" aria-checked="false" data-v={r.k}>{r.n} × {r.n} pixels</button>)}
+          </div>
+        </div>
+        <p class="dm-hint" data-filter-note hidden>The averaging shows on the decibel picture: the page averages the echo power first, then turns it into decibels.</p>
+      </div>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div class="frame" data-frame tabindex="0" role="img" aria-label="Radar picture of Manado and its bay, with the sea and city boxes whose medians the text quotes; with focus, the arrow keys move the cursor">
+            <img data-pic width="512" height="512" alt="" />
+            <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+            <p class="dm-chip" data-chip aria-hidden="true"></p>
+          </div>
+          <figcaption>
+            {DBK && <span class="ndvi-key" data-scale-key="db"><span>Decibels</span><i style="background:linear-gradient(90deg,#000,#fff)"></i><span>{sgn(+DBK[1], 0)} to +{fmt(+DBK[2])} dB</span></span>}
+            <span class="ndvi-key" data-scale-key="lin" hidden>White: the brightest pixel</span>
+            <span class="ndvi-key" data-scale-key="lin99" hidden>White: the brightest 1% of pixels, which all show as white</span>
+            The dashed boxes are the sea and city areas whose medians the text gives. {RA.credit}
+          </figcaption>
+        </figure>
+        <div class="dm-read">
+          <p class="dm-k">The pixel under the cursor</p>
+          <div data-read><p class="rd-small">Loading the numbers…</p></div>
+        </div>
+      </div>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
+    </div>
+    <p class="say">
+      The range is huge: the brightest pixel is {fmt(R_BRIGHT)} times the median one. Drawn as it is,
+      with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out pure
+      black. <a class="term" href={term("decibel (dB)")}>Decibels</a> count tenfold steps: ten times the power is
+      10 dB more, a hundred times is 20 dB more (dB = 10 × log₁₀ of the power). On that scale, sea and city fit
+      in one picture.
+    </p>
+    <p class="say">
+      The grain is <a class="term" href={term("speckle")}>speckle</a>: within one pixel, echoes from many small
+      surfaces add up or cancel out at random. Over the calm sea, where the surface is much the same
+      everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB
+      (<a class="term" href={term("standard deviation")}>one standard deviation</a>).
+      {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at
+      the cost of detail. The page averages the echo power of the pixels first and turns the result into
+      decibels after, which is the right order.
+    </p>
+  </section>
+
+  <section class="layer lesson-part demo" id="demo-swath" data-demo="swath" style={`--c:${SEC.swath}`}>
+    <p class="step">5 · {SHORT_TITLE.swath}: pixels at the edge</p>
+    <h2>At the edge of its sweep, a weather satellite's pixel covers <b>{fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one straight below</b></h2>
+    <p class="say">
+      {SW.instrument.split(",")[0]}, the imager on {SW.satellite}, sweeps from side to side as the satellite flies; in this
+      pass each sweep covered {fmt(SN.scan_ground_length_km.value)} km of ground, the width of its
+      <a class="term" href={term("swath")}>swath</a>. The pass holds {SW_MIN} minutes of data, {SN.scans.value} sweeps,
+      recorded from {WITA(SW.acquired_utc)}; {SW.place.name} lie at its eastern edge. Straight below the satellite, at
+      <a class="term" href={term("nadir")}>nadir</a>, a pixel is {fmt(SN.along_scan_nadir_km.value, 2)} km across the
+      sweep and {fmt(SN.along_track_nadir_km.value, 2)} km in the direction the satellite flies (along its track).
+      Towards the edge the instrument looks at the ground at a slant, {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from
+      straight down, and each pixel stretches to {fmt(SN.along_scan_edge_km.value, 2)} by
+      {fmt(SN.along_track_edge_km.value, 2)} km.
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <div class="seg" role="radiogroup" aria-label="Show" data-k="sview">
+          <button type="button" role="radio" aria-checked="true" data-v="whole">The whole pass</button>
+          <button type="button" role="radio" aria-checked="false" data-v="edge">The edge, as recorded</button>
+          <button type="button" role="radio" aria-checked="false" data-v="grid">The edge, on a map</button>
+          <button type="button" role="radio" aria-checked="false" data-v="nadir">The same islands {SW_LATER} days later, straight below the satellite</button>
+        </div>
+      </div>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div class="frame" data-frame>
+            <img data-pic width="512" height="515" alt="" />
+            <canvas data-cur width="1024" height="1030" aria-hidden="true"></canvas>
+          </div>
+          <figcaption>
+            <span data-cap="whole">The whole pass as recorded, turned so north is roughly up. The yellow box is the edge close-up.</span>
+            <span data-cap="edge" hidden>The eastern edge, one recorded pixel per picture pixel ({SW_EDGE.size_px[0]} × {SW_EDGE.size_px[1]}). The islands look squeezed from side to side because each pixel there covers more ground across the sweep; the black lines are the deleted rows.</span>
+            <span data-cap="grid" hidden>The same ground on a {fmt(SW.crop.map_grid.pixel_m)} m map grid ({SW_GRID.size_px[0]} × {SW_GRID.size_px[1]} cells): the islands have their true shape, and nothing is sharper.</span>
+            <span data-cap="nadir" hidden>The same islands {SW_LATER} days later, straight below the satellite, where pixels are smallest: the detail the edge cannot show.</span>
+            From NASA's LAADS archive.
+          </figcaption>
+        </figure>
+        <div class="dm-read">
+          <p class="dm-k">The size of one pixel on the ground</p>
+          <label class="range"><span>Position across the sweep</span><input type="range" min="0" max="1" step="1" value="0" data-k="sample" /></label>
+          <div class="jumps small" role="group" aria-label="Jump to">
+            <button type="button" data-jump="0">One edge</button>
+            <button type="button" data-jump="mid">Below the satellite</button>
+            <button type="button" data-jump="end">The other edge</button>
+          </div>
+          <div data-read></div>
+          <div class="footprint" data-footprint></div>
+        </div>
+      </div>
+      <figure class="dm-chart">
+        <div data-chart></div>
+        <figcaption><span class="key-l1"></span>across the sweep <span class="key-l2"></span>along the track (the direction it flies). The jumps are where the instrument changes how many raw readings it merges into each pixel: more near the middle and fewer towards the edges, which keeps the pixels from growing as fast as they otherwise would.</figcaption>
+      </figure>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
+    </div>
+    <p class="say">
+      Neighbouring sweeps then overlap at the edges, the
+      <a class="term" href={term("bow-tie effect")}>bow-tie effect</a>. The instrument deletes the overlapping
+      rows before it sends the data down: {pct(SN.bowtie_deleted_share_granule.value, 1)} of all the pixels in
+      this pass. They are the black lines in the close-up of the edge; the next sweep covers that ground.
+      To put the pass on a map, each {fmt(SW.crop.map_grid.pixel_m)} m map cell takes the nearest recorded
+      pixel. At the edge the recorded pixels are bigger than the cells, so on average each one fills
+      {fmt(SN.map_cells_per_source_pixel.value, 2)} cells: <a class="term" href={term("reprojection")}>reprojection</a>
+      repeats values, it does not add detail.
+    </p>
+  </section>
+
+  <section class="layer lesson-part demo" id="demo-geostationary" data-demo="geostationary" style={`--c:${SEC.geostationary}`}>
+    <p class="step">6 · {SHORT_TITLE.geostationary}: the disk on a map</p>
+    <h2>Seen from a satellite fixed above the equator, a pixel over Indonesia stretches at most {fmt(HN.indonesia_max_stretch.value, 2)} times; <b>near the Earth's edge, over Sri Lanka, {fmt(COLOMBO.stretch, 2)} times</b></h2>
+    <p class="say">
+      {GE.satellite} stays above the equator at {fmt(HN.subpoint_lon.value, 1)}° E, on a
+      <a class="term" href={term("geostationary orbit")}>geostationary</a> orbit, and records the
+      <a class="term" href={term("full disk")}>full disk</a> of the Earth it faces. Directly below it, a pixel
+      of this picture is {fmt(HN.pixel_at_subpoint_km.value, 1)} km across. Farther away, the line of sight
+      meets the ground at a slant, and each pixel stretches along it.
+    </p>
+    <div class="plate dm" data-demo-root>
+      <div class="dm-ctl">
+        <div class="seg" role="radiogroup" aria-label="Show" data-k="gview">
+          <button type="button" role="radio" aria-checked="true" data-v="disk">The disk</button>
+          <button type="button" role="radio" aria-checked="false" data-v="stretch">How much each pixel stretches</button>
+          <button type="button" role="radio" aria-checked="false" data-v="map">Indonesia on a map</button>
+          <button type="button" role="radio" aria-checked="false" data-v="close">Two close-ups</button>
+        </div>
+        <div class="seg seg-scroll" role="radiogroup" aria-label="Place" data-k="place">
+          {PLACES.map((p, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{cap(p.place.split(",")[0])}</button>)}
+        </div>
+      </div>
+      <div class="dm-body">
+        <figure class="dm-fig">
+          <div data-pane="disk">
+            <div class="frame disk" data-frame tabindex="0" role="img" aria-label="Himawari's full disk; with focus, the arrow keys move the cursor and the readout says how much a pixel stretches there">
+              <img data-pic width="512" height="512" alt="" />
+              <canvas data-canvas width="512" height="512" hidden></canvas>
+              <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+              <p class="dm-chip" data-chip aria-hidden="true"></p>
+            </div>
+          </div>
+          <div data-pane="map" hidden>
+            <img class="wide-img" data-src={`${GE.folder}himawari-indonesia.webp`} width="512" height="192" alt="Indonesia from Himawari-9, drawn on a latitude and longitude map" />
+          </div>
+          <div data-pane="close" hidden class="closeups">
+            <figure><img data-src={`${GE.folder}himawari-papua.webp`} width="512" height="256" alt="Cenderawasih Bay and the Bird's Head of Papua, near the point below the satellite" />
+              <figcaption>{GE.crop.closeups.papua.name}: {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells per pixel.</figcaption></figure>
+            <figure><img data-src={`${GE.folder}himawari-sumatra.webp`} width="512" height="256" alt="Northern Sumatra and Lake Toba, far from the point below the satellite" />
+              <figcaption>{GE.crop.closeups.sumatra.name}: {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)} cells per pixel.</figcaption></figure>
+          </div>
+          <figcaption>
+            <span class="ndvi-key stretch-key" data-stretch-key hidden><span>Stretch</span><span class="sk"><i style={`background:${STRETCH_GRAD}`}></i><span class="sk-t">{STRETCH_AT.map((v, i) => <span>{fmt(v, 2)}×{i === STRETCH_AT.length - 1 ? "+" : ""}</span>)}</span></span></span>
+            {GE.credit}
+          </figcaption>
+        </figure>
+        <div class="dm-read">
+          <p class="dm-k">One pixel at the chosen place</p>
+          <div data-footprint></div>
+          <p class="dm-k">Under the cursor</p>
+          <p class="rd-small" data-read>Point at the disk, or give it focus and use the arrow keys.</p>
+        </div>
+      </div>
+      <p class="dm-status" data-status hidden></p>
+      <p class="vh" aria-live="polite" data-live></p>
+    </div>
+    <p class="say">
+      Over Indonesia the stretch is modest: at most {fmt(HN.indonesia_max_stretch.value, 2)} times, on
+      {HN.indonesia_max_stretch.where} ({fmt(WEH.stretch, 2)} at Weh Island, just east of them), and
+      {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean, towards the
+      <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at Colombo,
+      Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value, 1)} of the picture has pixels more
+      than twice their size below the satellite, and {pct(SLANT_SHARE, 1)} is seen more than {SLANT}° from
+      straight down.
+    </p>
+    <p class="say">
+      To draw the disk on a map, each map cell is filled from the pixel, or pixels, that cover it. Where pixels are
+      bigger than the cells, neighbouring cells repeat the same value. In the two close-ups the cells are
+      {fmt(CLOSE.papua.cell_km, 1)} km: near the point below the satellite each pixel fills
+      {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells, almost one each; in northern Sumatra,
+      {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}. And the disk is not one instant: this one took
+      {fmt(HN.scan_time_minutes.value, 1)} minutes to scan from top to bottom, starting at
+      {clockAt(SCAN_FROM, 0)} UTC ({clockAt(SCAN_FROM, 7)} in western Indonesia).
+    </p>
+  </section>
+
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+    <h2>Each step has a limit <b>no processing removes</b></h2>
+    <div class="plates fails">
+      <article class="plate">
+        <h3>A pixel is one number for a whole square</h3>
+        <p>
+          Each pixel of the Bali square is one value per band for {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground.
+          A pixel that is half roof and half tree gives one blended number, not two. An index built from two small
+          numbers is also fragile: over dark water, red and near-infrared are both tiny, so a small error in either
+          swings the index a long way. The rounding on this page is enough to show it. The numbers here are stored in
+          steps of {GN.page_step.value}, and for 99 pixels in 100 that rounding alone moves the index by at most
+          {fmt(GN.page_ndvi_error.value.land_p99, 3)} on land, but by as much as {fmt(GN.page_ndvi_error.value.water_p99, 2)}
+          over the lake.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>The correction is an estimate of the air</h3>
+        <p>
+          Atmospheric correction rests on an estimate of how hazy the air was: here an
+          <a class="term" href={term("aerosol optical depth")}>aerosol optical depth</a> (a measure of haze) of
+          {fmt(LN.aot_mean.value, 3)} on average over the square. If that estimate is off, every corrected value is off
+          with it, most of all where little light comes back. In the shadow of the summit crater, the correction took
+          away {pct(SHADOW.share_of_toa_removed.B04)} of the red light recorded and left only
+          {fmt(SHADOW.level_2a.B04.reflectance, 4)}, so a small error in the haze there becomes a large error in what is left.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>Some places are never seen clear</h3>
+        <p>
+          After {words(MN.scenes.value)} passes, {pct(MN.never_clear_share.value, 1)} of the west Bali area had still not been
+          seen clear. {pct(MN.never_clear_in_one_track_share.value)} of those gaps lie where only one of the two strips
+          passes, so those places had {words(ONE_TRACK_CHANCES)} chances instead of {words(MN.scenes.value)}. A thin line along
+          both coasts stays empty, because on every date the cloud mask took the white surf for cloud. Small bright specks
+          at cloud edges, which the mask missed, remain in the mosaic. The sea also changes brightness at the seams between
+          passes, because sunlight mirrored off the water (sun glint) differs from day to day.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>Slopes still fool radar</h3>
+        <figure class="fail-fig">
+          <img src={`${RA.folder}klabat-vv-db.webp`} width="512" height="512" loading="lazy"
+            alt="Radar picture of Mount Klabat: bright and dark facets on its slopes" />
+          <figcaption>{RA.extra_crop.name}, same pass and same scale as Manado.</figcaption>
+        </figure>
+        <p>
+          Slopes facing the radar look brighter, and slopes facing away darker, than the same ground would on the flat,
+          and the terrain correction does not remove all of it. On {RA.extra_crop.name.split(",")[0]} the values spread by
+          {fmt(RN.klabat_db_spread.value, 1)} dB (one standard deviation), partly because of that, against
+          {fmt(RN.sea_spread_db.value.none, 2)} dB over the calm sea. A slope hidden from the radar sends back nothing, and no
+          correction can restore it.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>Average the power, not the decibels</h3>
+        <p>
+          Averaging decibel values gives too low an answer. Over the Manado picture, a {R_KMAX.n} × {R_KMAX.n} average taken
+          in decibels reads {fmt(RN.db_averaging_bias_mean7.value, 2)} dB lower than one taken in echo power, which is
+          {pct(R_LESS)} less echo. The demo above averages the power first, so it does not make this mistake.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>Edge pixels are big, slanted and partly deleted</h3>
+        <p>
+          At the edge of the sweep a pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one at nadir,
+          seen {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from straight down, through far more air. The instrument deleted
+          {pct(SN.bowtie_deleted_share_edge_window.value)} of the rows in the edge close-up ({pct(SN.bowtie_deleted_share_granule.value, 1)}
+          over the whole pass). A map grid finer than the pixels only repeats them.
+        </p>
+      </article>
+      <article class="plate">
+        <h3>Near the Earth's edge, a geostationary picture shows little detail</h3>
+        <p>
+          {pct(SLANT_SHARE, 1)} of Himawari's disk is seen more than {SLANT}° from straight down, and in
+          {pct(HN.disk_share_stretch_over_4.value, 1)} a pixel is more than four times its size below the satellite.
+          Reprojection cannot restore that detail, and the disk itself took {fmt(HN.scan_time_minutes.value, 1)}
+          minutes to scan, so clouds have moved between its top and its bottom.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="layer lesson-part" id="used" style={`--c:${SEC.used}`}>
+    <h2>Where these satellites <b>turn up in our work</b></h2>
+    <p class="say">Our studies that read these satellites' data:</p>
+    <div class="plates"><div class="plate">
+      <ul class="items">
+        {caseRows.map((c) => <li><p class="name"><a href={c.href}>{c.title}</a></p><p class="what">{c.sats.join("; ")}</p></li>)}
+      </ul>
+    </div></div>
+    <p class="go"><a href="/learn/orbits/">Where each satellite is right now, on a live globe</a><a href="/learn/">All lessons</a></p>
+  </section>
+
+  <section class="layer lesson-part" id="words" style={`--c:${SEC.words}`}>
+    <h2>The words <b>this page uses</b></h2>
+    <div class="plate">
+      <details class="glossary" id="glossary">
+        <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms</span></summary>
+        <dl>
+          {GL.map((g) => (
+            <div id={g.id}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+          ))}
+        </dl>
+      </details>
+    </div>
+  </section>
+
+  <section class="layer lesson-part" id="credits" style={`--c:${SEC.words}`}>
+    <h2>Where every picture, model and number <b>comes from</b></h2>
+    <div class="plate">
       <ul class="credits">
         {DEMO_LIST.map((d, i) => (
           <li>
@@ -910,84 +953,65 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
           Orbits: CelesTrak element sets.
         </li>
       </ul>
-      <p class="credits-note">Copernicus Sentinel data {COP_YEARS} are used under the Copernicus data terms; NOAA and JMA data under NOAA's open-data terms; NASA data under NASA's data use guidance. No agency endorses this page.</p>
     </div>
-  </section>
-
-  <section class="sec wide" id="words">
-    <div class="rail">Words<span>used on this page</span></div>
-    <div class="col">
-      <h2 class="vh">Words used on this page</h2>
-      <details class="glossary" id="glossary">
-        <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms this page uses</span></summary>
-        <dl>
-          {GL.map((g) => (
-            <div id={g.id}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
-          ))}
-        </dl>
-      </details>
-    </div>
+    <p class="small-print">Copernicus Sentinel data {COP_YEARS} are used under the Copernicus data terms; NOAA and JMA data under NOAA's open-data terms; NASA data under NASA's data use guidance. No agency endorses this page.</p>
   </section>
 </Page>
 
 <style is:global>
   /* Every rule here is prefixed by this page's own containers (.atlas, #profile, .demo, #fails,
-     #credits, #words, .lesson-intro): the profile and the demos' readouts are built by script,
-     so scoped rules could not reach them, and a page-only global sheet can. */
-  .atlas, #profile, .demo, #fails, #credits, #used, #words { --cond: "IBM Plex Sans Condensed", var(--sans); }
+     #credits): the profile and the demos' readouts are built by script, so scoped rules could not
+     reach them, and a page-only global sheet can. The opening, the headings, the plates and the
+     choices come from opened.css and lesson.css. */
+  .atlas, #profile, .demo, #fails, #credits { --cond: "IBM Plex Sans Condensed", var(--sans); --panel: #17363F; --grid: rgba(180, 220, 220, 0.26); --ground: #06161C;
+    --lit: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(170, 225, 230, 0.13); --deep: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1); --glass: 0 0 0 1px rgba(170, 225, 230, 0.16), 0 1px 0 1px rgba(255, 255, 255, 0.1); }
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
-  /* ── the atlas: header, numbers ── */
-  .at-head { max-width: none; }
-  .atlas .crumbs { margin: 0 0 0.5rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
-  .atlas .crumbs a { color: var(--muted); }
-  .atlas h1 { font-family: var(--cond); font-weight: 700; font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: 0.05em;
-    text-transform: uppercase; line-height: 1.05; margin: 0 0 0.7rem; }
-  .standfirst { font-size: 1.08rem; line-height: 1.55; color: var(--muted); max-width: 66ch; margin: 0 0 1.2rem; }
-  .kpis { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
-    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-family: var(--sans); }
-  .kpis li { margin: 0; padding: 0.75rem 0.9rem 0.8rem 0; display: flex; flex-direction: column; gap: 0.1rem; }
-  .kpis li + li { padding-left: 0.9rem; border-left: 1px solid var(--rule); }
-  .kpis b { font-family: var(--cond); font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .kpis span { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
-  .kpi-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.1rem; cursor: pointer; border-radius: 4px; }
-  .kpi-btn span { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .kpi-btn:hover b { color: var(--accent); }
-  .kpi-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* ── the atlas ── one plate as wide as the page allows. It clips without becoming a scroll box, so that the filters can stay in view */
+  main .layer .plate.atlasplate { --w: min(calc(100vw - var(--sbw, 0px) - 2 * clamp(0.6rem, 1.6vw, 1.5rem)), 90rem); width: var(--w); margin-left: calc(50% - var(--w) / 2); padding: clamp(0.9rem, 1.7vw, 1.6rem); overflow: clip; font-family: var(--sans); }
+  .atlasplate > * { position: relative; z-index: 1; min-width: 0; }
+  .kpis { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpis li { margin: 0; padding: 0.2rem 1.1rem 0.3rem 0; display: flex; flex-direction: column; gap: 0.3rem; }
+  .kpis li + li { padding-left: 1.1rem; border-left: 1px solid var(--rule); }
+  .kpis b { font-family: var(--cond); font-size: clamp(1.9rem, 3vw, 2.6rem); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .kpis span { font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
+  .kpi-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.3rem; cursor: pointer; border-radius: 4px; }
+  .kpi-btn span { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .kpi-btn:hover b { color: var(--c); }
   @media (max-width: 760px) {
-    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0; }
     .kpis li:nth-child(3) { padding-left: 0; border-left: 0; }
-    .kpis li:nth-child(n+3) { border-top: 1px solid var(--rule); }
   }
 
   /* ── the launch timeline ── */
-  .tl { position: relative; margin: 1.4rem 0 0; }
-  .tl-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.3rem 1rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); margin-bottom: 0.45rem; }
-  .tl-title { font-family: var(--cond); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; color: var(--accent); }
+  .tl { position: relative; margin: 1.7rem 0 0; }
+  .tl-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.3rem 1.2rem; font-size: 0.84rem; line-height: 1.45; color: var(--ink); margin-bottom: 0.7rem; }
+  .tl-title { font-weight: 600; font-size: 1.02rem; color: var(--c); }
   .tl-hint { flex: 1 1 22rem; color: var(--muted); }
   .tl-swipe { display: none; }
   @media (max-width: 700px) { .tl-swipe { display: inline; } }
   .tl-key { color: var(--muted); }
   .tl-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 0.3rem 0 0.8rem; vertical-align: 0; box-sizing: border-box; }
+  .tl-key i:first-child { margin-left: 0; }
   .tl-key .k-op { background: var(--muted); }
   .tl-key .k-up { border: 1.5px dashed var(--muted); }
   .tl-key .k-ret { border: 1.5px solid var(--muted); }
-  .tl-scroll { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--rule); border-radius: 8px;
-    background: var(--tl-bg); padding: 0.4rem 0.3rem 0; }
-  .tl-frame { position: relative; --tl-lw: 10.5rem; --tl-bg: #0f1514; }
+  .tl-frame { position: relative; --tl-lw: 10.5rem; --tl-bg: #06161C; }
+  .tl-scroll { position: relative; overflow-x: auto; overflow-y: hidden; border-radius: 13px; background: var(--tl-bg); box-shadow: var(--glass); padding: 0.6rem 0.4rem 0.2rem; }
   .tl-inner { position: relative; display: grid; grid-template-columns: var(--tl-lw) minmax(0, 1fr); }
   /* the row names lie over the scroll box, so they stay put while the dots scroll sideways; the
      script keeps the list as tall as the drawing */
-  .tl-labels { position: absolute; left: 1px; top: calc(0.4rem + 1px); height: var(--tl-h, 100%); width: var(--tl-lw); z-index: 2;
-    margin: 0; padding: 0; list-style: none; pointer-events: none; border-radius: 8px 0 0 0;
+  .tl-labels { position: absolute; left: 0; top: 0.6rem; height: var(--tl-h, 100%); width: var(--tl-lw); z-index: 2;
+    margin: 0; padding: 0; list-style: none; pointer-events: none; border-radius: 13px 0 0 0;
     background: linear-gradient(90deg, var(--tl-bg) 84%, transparent); }
-  .tl-labels li { position: absolute; left: 0.45rem; top: calc(var(--y) * 100%); transform: translateY(-50%); margin: 0;
-    display: flex; align-items: center; gap: 0.4rem; font: 600 0.78rem/1.15 var(--sans); color: var(--ink); white-space: nowrap; }
-  .tl-labels i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tl-labels li { position: absolute; left: 0.8rem; top: calc(var(--y) * 100%); transform: translateY(-50%); margin: 0;
+    display: flex; align-items: center; gap: 0.45rem; font: 600 0.8rem/1.15 var(--sans); color: var(--ink); white-space: nowrap; }
+  .tl-labels i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .tl-svg { display: block; width: 100%; height: auto; }
-  .tl-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+  .tl-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
   .tl-year { font: 11px var(--sans); fill: var(--muted); }
-  .tl-tick { stroke: var(--rule); }
-  .tl-base { stroke: var(--grid); }
+  .tl-tick { stroke: rgba(180, 220, 220, 0.1); }
+  .tl-base { stroke: rgba(180, 220, 220, 0.24); }
   .tl-dot { fill: var(--c); stroke: var(--c); stroke-width: 0; cursor: pointer; transition: opacity 0.2s ease; vector-effect: non-scaling-stroke; }
   .tl-dot.is-retired { fill: var(--tl-bg); stroke-width: 1.5px; }
   .tl-dot.is-upcoming { fill: var(--tl-bg); stroke-width: 1.5px; stroke-dasharray: 2 1.5; }
@@ -1000,153 +1024,142 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     @keyframes tl-in { from { opacity: 0; transform: scale(0.2); } }
   }
   @media (max-width: 700px) {
-    .tl-frame { --tl-lw: 6.4rem; }
+    .tl-frame { --tl-lw: 6.8rem; }
     .tl-inner { grid-template-columns: var(--tl-lw) minmax(640px, 1fr); }
-    .tl-labels li { white-space: normal; width: 5.9rem; font-size: 0.7rem; }
+    .tl-labels li { white-space: normal; width: 5.9rem; font-size: 0.72rem; }
     .tl-year { font-size: 14px; }
   }
-  .tl-tip { position: absolute; z-index: 6; max-width: 17rem; padding: 0.5rem 0.7rem; border: 1px solid var(--grid); border-radius: 8px;
-    background: var(--panel); color: var(--ink); font-family: var(--sans); font-size: 0.76rem; line-height: 1.4;
-    box-shadow: 0 12px 32px -16px #000; display: flex; flex-direction: column; gap: 0.1rem; pointer-events: none; }
+  .tl-tip { position: absolute; z-index: 6; max-width: 17rem; padding: 0.65rem 0.85rem; border-radius: 12px;
+    background: linear-gradient(168deg, #2A5662, #143642 45%, #0D2831); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(170, 225, 230, 0.2), 0 18px 34px -16px #000;
+    color: var(--ink); font-size: 0.82rem; line-height: 1.4; display: flex; flex-direction: column; gap: 0.1rem; pointer-events: none; }
   .tl-tip:has(button) { pointer-events: auto; }
   .tl-tip[hidden] { display: none; }
-  .tl-tip b { font-size: 0.84rem; }
+  .tl-tip b { font-size: 0.92rem; }
   .tl-tip span { color: var(--muted); }
-  .tl-tip button { margin-top: 0.35rem; align-self: flex-start; font: 600 0.74rem var(--sans); color: var(--ground); background: var(--accent);
-    border: 0; border-radius: 999px; padding: 0.3rem 0.8rem; min-height: 30px; cursor: pointer; }
-  .tl-tip button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .tl-tip button { margin-top: 0.4rem; align-self: flex-start; font: 600 0.8rem var(--sans); color: #06181D; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; min-height: 32px; cursor: pointer; }
 
   /* ── filters and the wall ── */
-  .at-body { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 2rem; margin-top: 1.6rem; align-items: start; }
-  .filters { position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; overscroll-behavior: contain; font-family: var(--sans); padding-right: 0.3rem; }
+  .at-body { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 1.7rem; margin-top: 1.5rem; align-items: start; }
+  .filters { position: sticky; top: 4.2rem; max-height: calc(100vh - 5.4rem); overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.05rem 1.1rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: var(--deep); }
   @media (max-width: 1000px) {
-    .at-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-    .filters { position: static; max-height: none; overflow: visible; padding: 0; }
+    .at-body { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .filters { position: static; max-height: none; overflow: visible; }
   }
-  .f-search input { width: 100%; box-sizing: border-box; font: 0.86rem var(--sans); color: var(--ink); background: var(--panel);
-    border: 1px solid var(--grid); border-radius: 8px; padding: 0.55rem 0.7rem; min-height: 40px; }
+  .f-search input { width: 100%; font: 0.92rem var(--sans); color: var(--ink); background: rgba(2, 12, 16, 0.7);
+    border: 0; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(170, 225, 230, 0.2); border-radius: 11px; padding: 0.6rem 0.8rem; min-height: 42px; }
   .f-search input::placeholder { color: var(--muted); }
   .f-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .f-count { margin: 0.5rem 0 0.2rem; font-size: 0.8rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .f-more > summary { cursor: pointer; font: 600 0.8rem var(--sans); color: var(--ink); padding: 0.4rem 0; min-height: 28px; }
+  .f-count { margin: 0.7rem 0 0.2rem; font-size: 0.86rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .f-more > summary { cursor: pointer; font: 600 0.92rem var(--sans); color: var(--ink); padding: 0.4rem 0; min-height: 28px; }
   .f-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .facet { border: 0; padding: 0; margin: 0.75rem 0 0; min-width: 0; }
-  .facet legend { padding: 0; margin: 0 0 0.35rem; font: 600 0.66rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chips button { display: inline-flex; align-items: center; gap: 0.35rem; font: 0.74rem var(--sans); color: var(--muted); background: transparent;
-    border: 1px solid var(--grid); border-radius: 999px; padding: 0.22rem 0.65rem; min-height: 30px; cursor: pointer; text-align: left; }
-  .chips button i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .chips button b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .chips button:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
-  .chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .chips button[aria-pressed="true"] b { color: var(--ink); }
-  .chips button[data-zero] { color: var(--faint); border-style: dashed; }
-  .chips button[data-zero] b { color: var(--faint); }
-  .chips button:focus-visible, .f-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .f-note { margin: 0.8rem 0 0; font-size: 0.72rem; line-height: 1.5; color: var(--muted); }
-  .f-hint { margin: 0.4rem 0 0; font-size: 0.7rem; line-height: 1.45; color: var(--muted); }
-  .f-clear { margin-top: 0.8rem; font: 600 0.76rem var(--sans); color: var(--accent); background: none; border: 1px solid var(--accent);
-    border-radius: 999px; padding: 0.3rem 0.85rem; min-height: 32px; cursor: pointer; }
-  .f-clear[hidden] { display: none; }
+  .facet { border: 0; padding: 0; margin: 0.95rem 0 0; min-width: 0; }
+  .facet legend { padding: 0; margin: 0 0 0.45rem; font: 600 0.88rem var(--sans); color: var(--c); }
+  .facet .chips { gap: 0.32rem; }
+  .facet .chips button { display: inline-flex; align-items: center; gap: 0.38rem; font: 500 0.8rem/1.2 var(--sans); padding: 0.36rem 0.7rem; min-height: 31px; text-align: left; }
+  .facet .chips button i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .facet .chips button b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .facet .chips button[aria-pressed="true"] { background: linear-gradient(#4FD8C0, #1FA892); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 8px -3px rgba(0, 0, 0, 0.8); color: #06181D; font-weight: 600; }
+  .facet .chips button[aria-pressed="true"] b { color: inherit; }
+  .facet .chips button[aria-pressed="true"] i { box-shadow: 0 0 0 1.5px #06181D; }
+  .facet .chips button[data-zero] { background: transparent; box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.16); color: var(--muted); }
+  .f-note, .f-hint { margin: 0.45rem 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+  .f-note { margin-top: 1rem; }
+  .f-clear, .wg-more { font: 500 0.84rem/1.2 var(--sans); color: var(--ink); background: linear-gradient(#2C5561, #17343E); box-shadow: var(--lit); border: 0; border-radius: 999px; padding: 0.5rem 1rem; min-height: 34px; cursor: pointer; }
+  .f-clear { margin-top: 0.9rem; }
+  .f-clear:hover, .wg-more:hover { filter: brightness(1.18); }
+  .f-clear[hidden], .wg-more[hidden] { display: none; }
 
-  .wg { margin: 0 0 1.8rem; }
+  .wall { scroll-margin-top: 4rem; }
+  .wg { margin: 0 0 2rem; }
+  .wg:last-of-type { margin-bottom: 0.4rem; }
   .wg[hidden] { display: none; }
-  .wg h2 { font-family: var(--sans); font-size: 1.02rem; font-weight: 600; display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.2rem; }
-  .wg h2 i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .wg h2 b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .wg-blurb { font: 0.8rem/1.5 var(--sans); color: var(--muted); margin: 0 0 0.7rem; max-width: 72ch; }
-  .tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem; }
+  .atlasplate .wg h3 { font-size: 1.12rem; color: var(--ink); display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.2rem; }
+  .wg h3 i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .wg h3 b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wg-blurb { font: 0.88rem/1.5 var(--sans); color: var(--muted); margin: 0 0 0.8rem; max-width: 72ch; }
+  .tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.65rem; }
   .tiles li { margin: 0; display: flex; }
   .tiles li[hidden] { display: none; }
-  .tile { flex: 1; width: 100%; text-align: left; display: flex; flex-direction: column; gap: 0.22rem; padding: 0.6rem 0.75rem 0.62rem;
-    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: 6px; color: var(--ink);
-    font-family: var(--sans); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease; }
-  .tile:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--rule)); border-left-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--panel)); }
-  .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  @media (prefers-reduced-motion: no-preference) { .tile:hover { transform: translateY(-1px); } }
-  .tiles li[data-list="retired"] .tile { background: transparent; }
-  .tiles li[data-list="upcoming"] .tile { background: transparent; border-style: dashed; border-left-style: solid; }
+  .tile { flex: 1; width: 100%; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 0.24rem; padding: 0.75rem 0.9rem 0.85rem; border: 0; border-radius: 12px;
+    background: linear-gradient(168deg, #28525D, #17394400 90%), #143039; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(170, 225, 230, 0.12), inset 0 -3px 0 -1px var(--c), 0 12px 16px -14px rgba(0, 0, 0, 0.9);
+    color: var(--ink); font-family: var(--sans); cursor: pointer; transition: filter 0.15s ease, transform 0.15s ease; }
+  .tile:hover { filter: brightness(1.16); }
+  @media (prefers-reduced-motion: no-preference) { .tile:hover { transform: translateY(-2px); } }
+  .tiles li[data-list="retired"] .tile { background: rgba(4, 18, 23, 0.42); box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.13), inset 0 -3px 0 -1px var(--c); }
+  .tiles li[data-list="upcoming"] .tile { background: rgba(4, 18, 23, 0.42); box-shadow: inset 0 -3px 0 -1px var(--c); outline: 1px dashed rgba(180, 220, 220, 0.4); outline-offset: -1px; }
   .t-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-  .t-name { font-weight: 600; font-size: 0.88rem; line-height: 1.25; }
-  .t-3d { flex: none; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 3px; padding: 0 0.28rem; white-space: nowrap; }
-  .t-3d.is-stand { color: var(--muted); border-style: dashed; border-color: var(--grid); font-weight: 600; }
-  .t-type { font-size: 0.75rem; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .t-meta { margin-top: auto; padding-top: 0.15rem; display: flex; gap: 0 0.35rem; font-size: 0.7rem; color: var(--muted); min-width: 0; }
+  .t-name { font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
+  .t-3d { flex: none; font-size: 0.7rem; font-weight: 600; color: #06181D; background: var(--accent); border-radius: 5px; padding: 0.05rem 0.38rem; white-space: nowrap; }
+  .t-3d.is-stand { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--grid); }
+  .t-type { font-size: 0.82rem; line-height: 1.38; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .t-meta { margin-top: auto; padding-top: 0.2rem; display: flex; gap: 0 0.35rem; font-size: 0.78rem; color: var(--muted); min-width: 0; }
   .t-meta .t-sep { color: var(--faint); }
   .t-list { flex: none; }
   .t-own { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .t-orb { font-size: 0.7rem; color: var(--muted); }
-  .wg-more { margin-top: 0.6rem; font: 600 0.78rem var(--sans); color: var(--accent); background: none; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px; padding: 0.3rem 0.9rem; min-height: 32px; cursor: pointer; }
-  .wg-more:hover { border-color: var(--accent); }
-  .wg-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .wg-more[hidden] { display: none; }
+  .t-orb { font-size: 0.78rem; color: var(--muted); }
+  .wg-more { margin-top: 0.8rem; }
   .t-list.is-operating { color: var(--accent); }
   .t-list.is-upcoming { color: var(--locus); }
-  .wall-empty { font: 0.9rem var(--sans); color: var(--ink); }
+  .wall-empty { font: 0.95rem var(--sans); color: var(--ink); }
+  .atlas :is(.tile, .chips button, .f-clear, .wg-more, .kpi-btn, .tl-tip button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* ── the profile ── */
-  #profile { width: min(1180px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; margin: auto;
-    border: 1px solid var(--grid); border-radius: 14px; background: var(--ground); color: var(--ink);
-    box-shadow: 0 30px 90px -30px #000; overflow-y: auto; overscroll-behavior: contain; }
-  #profile::backdrop { background: color-mix(in srgb, var(--ground) 72%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-  @media (max-width: 700px) { #profile { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; } }
-  .pf-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.9rem;
-    background: color-mix(in srgb, var(--ground) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
-  .pf-bar button { font: 0.76rem var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
-    padding: 0.3rem 0.8rem; min-height: 32px; cursor: pointer; }
-  .pf-bar button:hover:not(:disabled) { border-color: var(--accent); }
+  /* ── the profile ── a plate of its own over the page */
+  #profile { width: min(1180px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; margin: auto; border: 0; border-radius: 18px; color: var(--ink);
+    background: linear-gradient(168deg, #1D424C, #10303A 24rem, #0A2028 60rem); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(170, 225, 230, 0.16), 0 40px 90px -30px #000; overflow-y: auto; overscroll-behavior: contain; }
+  #profile::backdrop { background: rgba(3, 14, 18, 0.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  @media (max-width: 700px) { #profile { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
+  .pf-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 0.4rem; padding: 0.65rem 0.9rem;
+    background: rgba(18, 50, 60, 0.94); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 1px 0 rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .pf-bar button, .mv-ctl button { font: 500 0.82rem/1.2 var(--sans); color: var(--ink); background: linear-gradient(#2C5561, #17343E); box-shadow: var(--lit); border: 0; border-radius: 999px; padding: 0.45rem 0.9rem; min-height: 34px; cursor: pointer; }
+  .pf-bar button:hover:not(:disabled), .mv-ctl button:hover { filter: brightness(1.18); }
   .pf-bar button:disabled { opacity: 0.4; cursor: default; }
-  .pf-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .pf-pos { font: 0.74rem var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
-  .pf-x { margin-left: auto; font-weight: 600 !important; color: var(--ground) !important; background: var(--accent) !important; border-color: var(--accent) !important; }
-  .pf-head { padding: 1rem 1.4rem 0.4rem; }
-  .pf-head h2 { font-family: var(--cond); font-weight: 700; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: 0.02em; line-height: 1.1; margin: 0.35rem 0 0; }
-  .pf-kick { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; font: 0.7rem var(--sans); }
-  #profile .chip { display: inline-flex; align-items: center; gap: 0.35rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  #profile .chip i { width: 8px; height: 8px; border-radius: 50%; }
-  .pf-list { font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  #profile :is(button, a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pf-pos { font: 0.82rem var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pf-bar .pf-x { margin-left: auto; font-weight: 600; color: #06181D; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+  .pf-head { padding: 1.2rem 1.5rem 0.4rem; }
+  .pf-head h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: 0; line-height: 1.1; margin: 0.4rem 0 0; }
+  .pf-kick { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; font: 600 0.86rem var(--sans); }
+  #profile .chip { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+  #profile .chip i { width: 10px; height: 10px; border-radius: 50%; }
+  .pf-list { color: var(--muted); }
   .pf-list[data-list="operating"] { color: var(--accent); }
   .pf-list[data-list="upcoming"] { color: var(--locus); }
-  #pf-body { padding: 0.6rem 1.4rem 1.8rem; font-family: var(--sans); }
-  @media (max-width: 700px) { .pf-head { padding: 0.8rem 1rem 0.3rem; } #pf-body { padding: 0.5rem 1rem 1.5rem; } }
-  .pf-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+  #pf-body { padding: 0.8rem 1.5rem 1.8rem; font-family: var(--sans); }
+  @media (max-width: 700px) { .pf-head { padding: 0.9rem 1rem 0.3rem; } #pf-body { padding: 0.5rem 1rem 1.5rem; } }
+  .pf-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.7rem; align-items: start; }
   @media (max-width: 860px) { .pf-top { grid-template-columns: minmax(0, 1fr); } }
   .pf-model { margin: 0; }
-  .mv { position: relative; aspect-ratio: 1 / 0.8; border-radius: 10px; border: 1px solid var(--rule); overflow: hidden;
-    background: radial-gradient(ellipse 70% 70% at 50% 42%, #16282a 0%, #070b0c 78%); touch-action: pan-y; }
+  .mv { position: relative; aspect-ratio: 1 / 0.8; border-radius: 13px; box-shadow: var(--glass); overflow: hidden;
+    background: radial-gradient(ellipse 70% 70% at 50% 42%, #1B4048 0%, #06161C 78%); touch-action: pan-y; }
   .mv canvas.mv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
   .mv canvas.mv-canvas:active { cursor: grabbing; }
-  .mv-status { position: absolute; left: 1rem; right: 1rem; top: 46%; margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
-  .mv-flag { position: absolute; top: 0.6rem; left: 0.6rem; z-index: 1; margin: 0; padding: 0.15rem 0.5rem; border-radius: 4px;
-    font: 700 0.68rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ground); background: var(--locus); }
-  .mv-hint { align-self: center; font-size: 0.72rem; color: var(--muted); margin-left: 0.3rem; }
-  .mv-ctl { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
-  .mv-ctl button { font: 0.82rem var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 8px;
-    min-width: 36px; min-height: 34px; padding: 0.2rem 0.6rem; cursor: pointer; }
-  .mv-ctl button:hover { border-color: var(--accent); }
-  .mv-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .mv-stand { margin: 0.6rem 0 0; padding: 0.45rem 0.7rem; border-left: 3px solid var(--locus); background: color-mix(in srgb, var(--locus) 9%, transparent);
-    font-size: 0.8rem; line-height: 1.45; color: var(--ink); }
+  .mv-status { position: absolute; left: 1rem; right: 1rem; top: 46%; margin: 0; text-align: center; font-size: 0.86rem; color: var(--muted); }
+  .mv-flag { position: absolute; top: 0.7rem; left: 0.7rem; z-index: 1; margin: 0; padding: 0.2rem 0.6rem; border-radius: 6px;
+    font: 600 0.8rem var(--sans); color: #06181D; background: var(--locus); }
+  .mv-hint { align-self: center; font-size: 0.78rem; color: var(--muted); margin-left: 0.3rem; }
+  .mv-ctl { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.7rem 0 0; }
+  .mv-ctl button { min-width: 38px; min-height: 36px; padding: 0.3rem 0.75rem; }
+  .mv-stand { margin: 0.7rem 0 0; padding: 0.6rem 0.8rem; border-radius: 10px; box-shadow: inset 3px 0 0 var(--locus); background: color-mix(in srgb, var(--locus) 11%, transparent);
+    font-size: 0.86rem; line-height: 1.45; color: var(--ink); }
   .mv-stand b { color: var(--locus); }
-  .mv-stand.is-own { border-left-color: var(--grid); background: transparent; color: var(--muted); }
-  .mv-note { margin: 0.4rem 0 0; font-size: 0.76rem; color: var(--muted); }
-  .mv-credit { margin: 0.45rem 0 0; font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
+  .mv-stand.is-own { box-shadow: inset 3px 0 0 var(--grid); background: rgba(4, 18, 23, 0.4); color: var(--muted); }
+  .mv-note { margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--muted); }
+  .mv-credit { margin: 0.5rem 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
   .mv-credit a { color: var(--accent); }
-  .schematic { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--rule);
-    background: radial-gradient(ellipse 70% 70% at 50% 40%, #121c1d 0%, #070b0c 80%); }
+  .schematic { display: block; width: 100%; height: auto; border-radius: 13px; box-shadow: var(--glass);
+    background: radial-gradient(ellipse 70% 70% at 50% 40%, #173840 0%, #06161C 80%); }
   .schematic .sc-band { fill: color-mix(in srgb, var(--locus) 16%, transparent); }
-  .schematic .sc-warn { font: 700 11px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--locus); }
-  .schematic .sc-earth { fill: #10303d; }
+  .schematic .sc-warn { font: 700 11px var(--sans); fill: var(--locus); }
+  .schematic .sc-earth { fill: #12404F; }
   .schematic .sc-dim { font: 10px var(--sans); fill: var(--muted); }
   .schematic .sc-l { font: 600 10.5px var(--sans); fill: var(--ink); }
-  .schematic .sc-body { fill: #2a3633; stroke: #93a39e; stroke-width: 1.2; }
-  .schematic .sc-solar { fill: #1d2c55; stroke: #6f7fa8; stroke-width: 1; }
-  .schematic .sc-grid { stroke: #6f7fa8; stroke-width: 0.7; }
-  .schematic .sc-rod { stroke: #93a39e; stroke-width: 1.5; }
-  .schematic .sc-inst { fill: #1a2422; stroke-width: 1.6; }
-  .schematic .sc-panel { fill: color-mix(in srgb, #1a2422 80%, transparent); }
+  .schematic .sc-body { fill: #B98A2E; stroke: #F3D48C; stroke-width: 1.2; }
+  .schematic .sc-solar { fill: #1D47A6; stroke: #A9C4F2; stroke-width: 1; }
+  .schematic .sc-grid { stroke: #A9C4F2; stroke-width: 0.7; }
+  .schematic .sc-rod { stroke: #D5DEE2; stroke-width: 1.5; }
+  .schematic .sc-inst { fill: #16262C; stroke-width: 1.6; }
+  .schematic .sc-panel { fill: color-mix(in srgb, #16262C 80%, transparent); }
   .schematic .sc-beam { fill: none; stroke-width: 1; opacity: 0.6; }
   .schematic .sc-lead { stroke: var(--grid); stroke-width: 0.8; }
   @media (max-width: 520px) {
@@ -1154,241 +1167,208 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     .schematic .sc-l, .schematic .sc-warn { font-size: 15px; }
     .schematic .sc-dim { font-size: 14px; }
   }
-  .pf-type { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
-  .pf-for { margin: 0.4rem 0 0; font-size: 0.88rem; line-height: 1.55; color: var(--muted); }
-  .pf-uses { list-style: none; padding: 0; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .pf-uses li { margin: 0; font-size: 0.72rem; border: 1px solid var(--grid); border-radius: 999px; padding: 0.08rem 0.55rem; color: var(--ink); }
-  .pf-asof { margin: 0.9rem 0 0.3rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .pf-type { margin: 0; font-size: 1.06rem; font-weight: 600; line-height: 1.35; }
+  .pf-for { margin: 0.4rem 0 0; font-size: 0.94rem; line-height: 1.55; color: var(--ink); opacity: 0.88; }
+  .pf-uses { list-style: none; padding: 0; margin: 0.7rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .pf-uses li { margin: 0; font-size: 0.8rem; background: rgba(4, 18, 23, 0.45); box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.16); border-radius: 999px; padding: 0.16rem 0.7rem; color: var(--ink); }
+  .pf-asof { margin: 1rem 0 0.4rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
   .pf-dl { margin: 0; display: grid; gap: 0.1rem; }
-  .pf-dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.8rem; padding: 0.35rem 0; border-top: 1px solid var(--rule); }
+  .pf-dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.8rem; padding: 0.42rem 0; border-top: 1px solid var(--rule); }
   .pf-dl > div.sub { border-top: 0; padding-top: 0; }
-  .pf-dl dt { font-size: 0.78rem; color: var(--muted); }
-  .pf-dl dd { margin: 0; font-size: 0.84rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .pf-dl dt { font-size: 0.84rem; color: var(--muted); }
+  .pf-dl dd { margin: 0; font-size: 0.9rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
   @media (max-width: 520px) { .pf-dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }
-  .pf-k { margin: 1rem 0 0.3rem; font: 600 0.66rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-  .pf-data { margin: 0; font-size: 0.84rem; line-height: 1.55; }
+  .pf-k { margin: 1.1rem 0 0.35rem; font: 600 0.92rem var(--sans); color: var(--accent); }
+  .pf-data { margin: 0; font-size: 0.9rem; line-height: 1.55; }
   .pf-data a, .pf-live a, .pf-cases a { color: var(--accent); overflow-wrap: anywhere; }
-  #profile .badge, .demo .badge { display: inline-block; margin-right: 0.3rem; font-size: 0.7rem; font-weight: 600; line-height: 1.3; color: var(--ink);
-    border: 1px solid var(--accent); border-radius: 4px; padding: 0.05rem 0.4rem; white-space: nowrap; }
+  #profile .badge, .demo .badge { display: inline-block; margin-right: 0.3rem; font-size: 0.78rem; font-weight: 600; line-height: 1.3; color: var(--ink);
+    border: 1px solid var(--accent); border-radius: 6px; padding: 0.08rem 0.5rem; white-space: nowrap; }
   #profile .badge[data-level="registration"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
   #profile .badge[data-level="conditions"] { border-style: dashed; border-color: #FFD27A; }
   #profile .badge[data-level="partial"] { border-style: dotted; border-color: var(--flag); }
   #profile .badge[data-level="none"] { border-color: var(--locus); color: var(--locus); }
-  .pf-live { margin: 0.9rem 0 0; font-size: 0.86rem; font-weight: 600; }
-  .pf-small { margin: 0.5rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
-  .pf-src { margin: 0.5rem 0 0; font-size: 0.72rem; color: var(--muted); }
-  .pf-sec { margin-top: 1.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
-  .pf-sec h3 { margin: 0 0 0.7rem; font: 600 1rem var(--sans); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
-  .pf-sec h3 span { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .pf-live { margin: 0.9rem 0 0; font-size: 0.92rem; font-weight: 600; }
+  .pf-small { margin: 0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
+  .pf-src { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); }
+  .pf-sec { margin-top: 1.7rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+  .pf-sec h3 { margin: 0 0 0.8rem; font: 600 1.1rem var(--sans); color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
+  .pf-sec h3 span { font-size: 0.88rem; font-weight: 600; color: var(--accent); }
   .pf-orbit-in { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.4rem; align-items: start; }
   .pf-orbit-in.no-svg { grid-template-columns: minmax(0, 1fr); max-width: 60ch; }
   @media (max-width: 640px) { .pf-orbit-in { grid-template-columns: minmax(0, 1fr); } }
   .pf-osvg { margin: 0; max-width: 15rem; }
-  .pf-osvg figcaption { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+  .pf-osvg figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; }
   .orbit-svg { display: block; width: 100%; height: auto; }
   .orbit-svg .os-eq { stroke: var(--muted); stroke-width: 0.8; fill: none; }
   .orbit-svg .os-t { font: 600 10px var(--sans); fill: var(--muted); }
-  .insts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0.8rem; }
-  .inst { border: 1px solid var(--rule); border-radius: 10px; padding: 0.85rem 1rem 0.9rem; background: color-mix(in srgb, var(--panel) 70%, transparent); }
-  .inst h4 { margin: 0; font: 600 0.92rem var(--sans); line-height: 1.3; }
+  .insts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0.9rem; }
+  .inst { border-radius: 14px; padding: 1rem 1.1rem 1.05rem; background: rgba(4, 18, 23, 0.45); box-shadow: var(--deep); }
+  .inst h4 { margin: 0; font: 600 0.98rem var(--sans); line-height: 1.3; }
   .inst h4 .acr { color: var(--accent); margin-right: 0.25rem; }
-  .inst-type { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--muted); }
-  .inst-meas { margin: 0.5rem 0 0; font-size: 0.82rem; line-height: 1.5; }
+  .inst-type { margin: 0.15rem 0 0; font-size: 0.82rem; color: var(--muted); }
+  .inst-meas { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; }
   .inst-dl { margin: 0.6rem 0 0; display: grid; }
-  .inst-dl > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.7rem; padding: 0.3rem 0; border-top: 1px solid var(--rule); }
-  .inst-dl dt { font-size: 0.74rem; color: var(--muted); }
-  .inst-dl dd { margin: 0; font-size: 0.8rem; line-height: 1.45; }
+  .inst-dl > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.7rem; padding: 0.36rem 0; border-top: 1px solid var(--rule); }
+  .inst-dl dt { font-size: 0.8rem; color: var(--muted); }
+  .inst-dl dd { margin: 0; font-size: 0.86rem; line-height: 1.45; }
   @media (max-width: 520px) { .inst-dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }
   .inst .na { color: var(--muted); font-style: italic; }
-  .inst-infer { margin: 0.6rem 0 0; font-size: 0.82rem; line-height: 1.5; padding: 0.5rem 0.65rem; border-left: 3px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .inst-infer { margin: 0.7rem 0 0; font-size: 0.88rem; line-height: 1.5; padding: 0.6rem 0.8rem; border-radius: 10px; box-shadow: inset 3px 0 0 var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .inst-infer b { color: var(--accent); }
-  .inst-note { margin: 0.45rem 0 0; font-size: 0.76rem; line-height: 1.45; color: var(--muted); }
-  .inst-src { margin-top: 0.5rem; font-size: 0.74rem; }
+  .inst-note { margin: 0.5rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+  .inst-src { margin-top: 0.6rem; font-size: 0.8rem; }
   .inst-src summary { cursor: pointer; color: var(--muted); min-height: 24px; }
   .inst-src summary b { font-weight: 500; }
-  .inst-src summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .inst-src ul { margin: 0.3rem 0 0; padding-left: 1rem; }
   .inst-src li { margin: 0.15rem 0; }
   .inst-src a { color: var(--accent); }
-  .pf-cases { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
-  .pf-cases li span { display: block; color: var(--muted); font-size: 0.78rem; }
-  .pf-words { margin: 1.4rem 0 0; font-size: 0.78rem; color: var(--muted); }
+  .pf-cases { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
+  .pf-cases li span { display: block; color: var(--muted); font-size: 0.84rem; }
+  .pf-words { margin: 1.5rem 0 0; font-size: 0.84rem; color: var(--muted); }
   .pf-words a { color: var(--accent); }
-  #profile a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* ── the lesson ── */
-  .lesson-intro { margin-top: 3.2rem; }
-  .lesson-intro .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 64ch; }
-  .demo .note, #fails .note, #used .note, #credits .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 76ch; margin: 0 0 1rem; }
-  .demo .note a.term, #fails .note a.term { color: var(--ink); text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .demo .note a.term:hover { color: var(--accent); }
-  .demo h2, #fails h2, #credits h2 { max-width: 40ch; }
-  .dm { margin: 1.2rem 0 0; }
-  .dm-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0 0 0.9rem; }
-  .demo .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: color-mix(in srgb, var(--ground) 70%, #000); }
-  .demo .seg button { font: 0.76rem var(--sans); color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.3rem 0.6rem; min-height: 30px; cursor: pointer; }
-  .demo .seg button span { color: var(--muted); }
-  .demo .seg button:hover:not(:disabled) { color: var(--ink); }
-  .demo .seg button[aria-checked="true"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-  .demo .seg button[aria-checked="true"] span { color: var(--ink); }
+  /* ── from signal to picture ── each scene on a plate: its choices, its picture, and beside it what the reader points at */
+  .demo .say, #signal .say { max-width: 68ch; }
+  :is(.demo, #fails) a.term { color: var(--ink); text-decoration: underline dotted; text-decoration-color: var(--c); text-underline-offset: 3px; }
+  :is(.demo, #fails) a.term:hover { color: var(--c); }
+  .dm > * { position: relative; z-index: 1; }
+  .dm > .vh { position: absolute; }
+  .dm-ctl { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; margin: 0 0 1.1rem; }
+  .demo .seg button span { color: inherit; opacity: 0.85; }
   .demo .seg button:disabled { opacity: 0.4; cursor: default; }
-  .demo .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .dm-hint { margin: 0; font: 0.74rem var(--sans); color: var(--muted); }
-  .ctl-row { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .ctl-l { font: 0.78rem var(--sans); color: var(--ink); }
-  @media (max-width: 640px) { .demo .seg-scroll { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .demo .seg-scroll button { white-space: nowrap; } }
-  .jumps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.6rem; }
-  .jumps button { font: 0.72rem var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
-    padding: 0.2rem 0.65rem; min-height: 28px; cursor: pointer; }
-  .jumps button:hover { border-color: var(--accent); }
-  .jumps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dm-hint { margin: 0; font: 0.82rem var(--sans); color: var(--muted); }
   .dm-hint[hidden] { display: none; }
-  .dm-body { display: grid; grid-template-columns: minmax(0, 34rem) minmax(15rem, 1fr); gap: 1.4rem; align-items: start; }
+  .ctl-row { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .ctl-l { font: 0.86rem var(--sans); color: var(--ink); }
+  @media (max-width: 640px) { .demo .seg-scroll { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .demo .seg-scroll button { white-space: nowrap; } }
+  .jumps { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.8rem; }
+  .dm-body { display: grid; grid-template-columns: minmax(0, 34rem) minmax(15rem, 1fr); gap: 1.5rem; align-items: start; }
   @media (max-width: 900px) { .dm-body { grid-template-columns: minmax(0, 1fr); } }
   .dm-fig { margin: 0; }
-  .dm-fig > figcaption, .dm-chart figcaption { font: 0.78rem/1.5 var(--sans); color: var(--muted); margin-top: 0.55rem; }
-  .demo .frame { position: relative; width: 100%; aspect-ratio: 1; background: #05080a; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+  .dm-fig > figcaption, .dm-chart figcaption { font: 0.84rem/1.55 var(--sans); color: var(--muted); margin-top: 0.75rem; }
+  .demo .frame { position: relative; width: 100%; aspect-ratio: 1; background: #06161C; box-shadow: var(--glass); border-radius: 10px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
   .demo .frame img, .demo .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .demo .frame canvas[hidden], .demo .frame img[hidden] { display: none; }
   /* one screen pixel per picture pixel (two on a sharp screen): a grid drawn evenly */
-  .demo .frame.px { max-width: 514px; }
+  .demo .frame.px { max-width: 512px; }
   @media (min-width: 561px) { .demo .frame.px img { image-rendering: pixelated; } }
   .dm-chip { display: none; }
   @media (max-width: 900px) {
-    .dm-chip { display: block; position: absolute; left: 6px; bottom: 6px; z-index: 2; margin: 0; padding: 0.15rem 0.45rem; border-radius: 4px;
-      background: rgba(6, 9, 9, 0.85); font: 600 0.74rem var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+    .dm-chip { display: block; position: absolute; left: 8px; bottom: 8px; z-index: 2; margin: 0; padding: 0.2rem 0.55rem; border-radius: 6px;
+      background: rgba(4, 18, 23, 0.88); font: 600 0.8rem var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
     .dm-chip:empty { display: none; }
   }
-  .demo .frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .demo .frame.disk { background: radial-gradient(circle at 50% 50%, #0b1113 0%, #030405 70%); }
-  .dm-read { font-family: var(--sans); font-size: 0.84rem; min-width: 0; }
-  .dm-k { margin: 0 0 0.35rem; font: 600 0.66rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-  .dm-k ~ .dm-k { margin-top: 1rem; }
-  .dm-read .rd-where { margin: 0 0 0.4rem; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .demo .frame:focus-visible, .demo button:focus-visible, .range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .demo .frame.disk { background: radial-gradient(circle at 50% 50%, #0E2F3A 0%, #06161C 72%); }
+  .dm-read { font-family: var(--sans); font-size: 0.9rem; min-width: 0; padding: 1.05rem 1.15rem 1.15rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: var(--deep); }
+  .dm-k { margin: 0 0 0.45rem; font: 600 0.92rem var(--sans); color: var(--c); }
+  .dm-k ~ .dm-k { margin-top: 1.2rem; }
+  .dm-read .rd-where { margin: 0 0 0.4rem; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .dm-read .rd-where b { color: var(--ink); }
-  .dm-read .rd-rule { margin: 0 0 0.5rem; font-size: 0.78rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .dm-read .rd-big { margin: 0.2rem 0; font-family: var(--cond); font-size: 1.1rem; color: var(--muted); }
-  .dm-read .rd-big b { font-size: 1.7rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .dm-read .rd-big-p { margin: 0; font-size: 0.95rem; line-height: 1.45; color: var(--ink); }
-  .dm-read .rd-small { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
+  .dm-read .rd-rule { margin: 0 0 0.5rem; font-size: 0.84rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .dm-read .rd-big { margin: 0.2rem 0; font-family: var(--cond); font-size: 1.15rem; color: var(--muted); }
+  .dm-read .rd-big b { font-size: 2rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .dm-read .rd-big-p { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--ink); }
+  .dm-read .rd-small { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
   .dm-read .rd-small b { color: var(--ink); }
-  .rd-bands { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-  .rd-bands th, .rd-bands td { padding: 0.28rem 0.4rem 0.28rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.8rem; color: var(--ink); }
-  .rd-bands thead th { font-size: 0.7rem; color: var(--muted); border-bottom-color: var(--grid); }
+  .rd-bands { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+  .rd-bands th, .rd-bands td { padding: 0.34rem 0.4rem 0.34rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.86rem; color: var(--ink); }
+  .rd-bands thead th { font-size: 0.78rem; color: var(--muted); border-bottom-color: var(--grid); }
   .rd-bands td { text-align: right; }
-  .rd-bands th span { color: var(--muted); font-size: 0.72rem; }
+  .rd-bands th span { color: var(--muted); font-size: 0.78rem; }
   .rd-bands .rd-ndvi th, .rd-bands .rd-ndvi td { font-weight: 600; }
-  .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 0.4rem; vertical-align: 0; }
+  .sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 0.45rem; vertical-align: 0; }
   .sw-B02 { background: #5a8dee; } .sw-B03 { background: #3fbf6f; } .sw-B04 { background: #e2554f; } .sw-B08 { background: #b56fd6; }
-  .loupe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; font: 0.7rem var(--mono); font-variant-numeric: tabular-nums; }
-  .loupe span { background: var(--panel); color: var(--muted); padding: 0.32rem 0; text-align: center; border-radius: 2px; }
+  .loupe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; font: 0.74rem var(--mono); font-variant-numeric: tabular-nums; }
+  .loupe span { background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); color: var(--muted); padding: 0.4rem 0; text-align: center; border-radius: 5px; }
   .loupe span.lp-mid { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--locus); }
-  .loupe span.lp-off { background: transparent; }
+  .loupe span.lp-off { background: transparent; box-shadow: none; }
   .ndvi-key { display: inline-flex; align-items: center; gap: 0.45rem; margin-right: 0.8rem; color: var(--muted); }
   .ndvi-key[hidden] { display: none; }
-  .ndvi-key > i { width: 7rem; height: 8px; border-radius: 2px; }
+  .ndvi-key > i { width: 7rem; height: 9px; border-radius: 3px; }
   .stretch-key .sk { display: inline-flex; flex-direction: column; gap: 0.15rem; width: 13rem; }
-  .stretch-key .sk i { display: block; height: 8px; border-radius: 2px; }
-  .stretch-key .sk-t { display: flex; justify-content: space-between; font-size: 0.66rem; }
-  .bars2 { display: grid; gap: 0.35rem; }
-  .b2 { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.6rem; font-size: 0.76rem; }
+  .stretch-key .sk i { display: block; height: 9px; border-radius: 3px; }
+  .stretch-key .sk-t { display: flex; justify-content: space-between; font-size: 0.72rem; }
+  .bars2 { display: grid; gap: 0.45rem; }
+  .b2 { display: grid; grid-template-columns: 7.8rem minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.6rem; font-size: 0.82rem; }
   .b2-n { grid-row: 1 / 3; align-self: center; color: var(--ink); }
   .b2-bars { display: grid; gap: 2px; padding-top: 0.15rem; }
-  .b2-bars i { display: block; height: 7px; border-radius: 2px; min-width: 2px; }
-  .b2-a { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+  .b2-bars i { display: block; height: 8px; border-radius: 3px; min-width: 2px; }
+  .b2-a { background: color-mix(in srgb, var(--muted) 60%, transparent); }
   .b2-b { background: var(--accent); }
   .b2-v { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .b2-v small { margin-left: 0.4rem; color: var(--ink); font-size: 0.72rem; }
-  .dm-read .b2-key { margin-top: 0.4rem; font-size: 0.72rem; }
-  .dm-read .b2-key i { display: inline-block; width: 14px; height: 7px; border-radius: 2px; margin: 0 0.35rem 0 0.6rem; vertical-align: 0; }
+  .b2-v small { margin-left: 0.4rem; color: var(--ink); font-size: 0.78rem; }
+  .dm-read .b2-key { margin-top: 0.5rem; font-size: 0.78rem; }
+  .dm-read .b2-key i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin: 0 0.35rem 0 0.6rem; vertical-align: 0; }
   .dm-read .b2-key i:first-child { margin-left: 0; }
-  .range { display: inline-flex; align-items: center; gap: 0.6rem; font: 0.78rem var(--sans); color: var(--ink); }
+  .range { display: inline-flex; align-items: center; gap: 0.7rem; font: 0.86rem var(--sans); color: var(--ink); }
   .range input { width: 12rem; accent-color: var(--accent); min-height: 30px; }
-  .dm-read .range { display: flex; margin: 0 0 0.6rem; }
-  .dm-read .range input { flex: 1; width: auto; }
-  .range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .thumbs { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+  .dm-read .range { display: flex; margin: 0 0 0.7rem; }
+  .dm-read .range input { flex: 1; width: auto; min-width: 0; }
+  .thumbs { list-style: none; padding: 0; margin: 0 0 1.2rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; }
   @media (max-width: 640px) { .thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .thumbs li { margin: 0; }
-  .thumbs button { width: 100%; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.25rem; background: transparent; border: 1px dashed var(--grid);
-    border-radius: 6px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--muted); }
+  .thumbs button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.35rem 0.35rem 0.5rem; background: rgba(4, 18, 23, 0.42); box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.12); border: 0;
+    border-radius: 11px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--muted); }
   .thumbs button[aria-pressed="false"] img { opacity: 0.4; filter: grayscale(0.7); }
-  .thumbs button[aria-pressed="true"] { border-style: solid; border-color: var(--grid); color: var(--ink); }
-  .thumbs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; background: #05080a; }
-  .th-d { font-size: 0.72rem; font-weight: 600; display: flex; align-items: center; gap: 0.3rem; }
-  .th-d i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
-  .th-c { font-size: 0.66rem; line-height: 1.3; }
-  .mo-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-bottom: 0.3rem; }
-  .mo-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+  .thumbs button[aria-pressed="true"] { background: linear-gradient(168deg, #2C5863, #163944); box-shadow: var(--lit); color: var(--ink); }
+  .thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; background: #06161C; }
+  .th-d { font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; padding: 0 0.2rem; }
+  .th-d i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .th-c { font-size: 0.75rem; line-height: 1.35; padding: 0 0.2rem; }
+  .mo-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-bottom: 0.4rem; }
+  .mo-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
   .mo-key .mo-dates { display: inline-flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
   .mo-key .mo-dates[hidden] { display: none; }
   .mo-key .k-cloud { width: 12px; height: 12px; }
-  .dm-chart { margin: 1.2rem 0 0; }
-  .dm-chart svg { display: block; width: 100%; max-width: 46rem; height: auto; }
-  .dm-chart .ch-grid { stroke: var(--rule); stroke-width: 1; }
+  .dm-chart { margin: 1.4rem 0 0; }
+  .dm-chart > div { overflow-x: auto; padding: 0.8rem 0.9rem; border-radius: 13px; background: #06161C; box-shadow: var(--glass); }
+  .dm-chart svg { display: block; width: 100%; min-width: 30rem; max-width: 56rem; height: auto; margin: 0 auto; }
+  .dm-chart .ch-grid { stroke: rgba(180, 220, 220, 0.16); stroke-width: 1; }
   .dm-chart .ch-t, .footprint .ch-t, .demo .fp .ch-t { font: 11px var(--sans); fill: var(--muted); }
   .dm-chart .ch-l1 { fill: none; stroke: var(--accent); stroke-width: 2; }
   .dm-chart .ch-l2 { fill: none; stroke: var(--locus); stroke-width: 1.6; stroke-dasharray: 5 3; }
   .dm-chart .ch-mark { stroke: var(--ink); stroke-width: 1.2; }
-  .dm-chart .ch-d1 { fill: var(--accent); stroke: var(--ground); stroke-width: 1.5; }
-  .dm-chart .ch-d2 { fill: var(--locus); stroke: var(--ground); stroke-width: 1.5; }
-  .dm-chart .ch-v { font: 600 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--ground); stroke-width: 3px; }
+  .dm-chart .ch-d1 { fill: var(--accent); stroke: #06161C; stroke-width: 1.5; }
+  .dm-chart .ch-d2 { fill: var(--locus); stroke: #06161C; stroke-width: 1.5; }
+  .dm-chart .ch-v { font: 600 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: #06161C; stroke-width: 3px; }
   .key-l1, .key-l2 { display: inline-block; width: 18px; height: 0; vertical-align: 3px; margin: 0 0.3rem 0 0.2rem; }
   .key-l1 { border-top: 2px solid var(--accent); }
   .key-l2 { border-top: 2px dashed var(--locus); margin-left: 0.8rem; }
-  .footprint svg, .demo .fp { display: block; width: 100%; max-width: 15rem; height: auto; margin-top: 0.4rem; }
+  .footprint svg, .demo .fp { display: block; width: 100%; max-width: 15rem; height: auto; margin-top: 0.5rem; }
   .demo .fp-a { fill: none; stroke: var(--muted); stroke-width: 1.2; }
-  .demo .fp-b { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 1.4; }
+  .demo .fp-b { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: var(--c); stroke-width: 1.4; }
   .demo [data-pane][hidden] { display: none; }
-  .demo .wide-img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: #05080a; }
-  .closeups { display: grid; gap: 0.8rem; }
+  .demo .wide-img, .closeups img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: var(--glass); background: #06161C; }
+  .closeups { display: grid; gap: 0.9rem; }
   .closeups figure { margin: 0; }
-  .closeups img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: #05080a; }
-  .closeups figcaption { font: 0.74rem/1.45 var(--sans); color: var(--muted); margin-top: 0.3rem; }
-  .dm-status { font: 0.82rem var(--sans); color: var(--flag); }
+  .closeups figcaption { font: 0.82rem/1.45 var(--sans); color: var(--muted); margin-top: 0.4rem; }
+  .dm-status { font: 0.88rem var(--sans); color: var(--flag); margin: 0.9rem 0 0; }
   .dm-status[hidden] { display: none; }
-  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
-  /* ── where it fails, used in, credits, words ── */
-  .fails { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem 1.6rem; }
-  .fails article { border-top: 2px solid var(--flag); padding-top: 0.6rem; }
-  .fails h3 { margin: 0 0 0.45rem; font: 600 0.95rem var(--sans); color: var(--ink); }
-  .fails .note { font-size: 0.86rem; }
-  .fail-fig { float: right; width: 8rem; margin: 0.2rem 0 0.5rem 1rem; }
-  .fail-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
-  .fail-fig figcaption { font: 0.72rem var(--sans); color: var(--muted); margin-top: 0.3rem; }
-  #used .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  #used .cases li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--rule); margin: 0; }
-  #used .cases li span { display: block; flex-basis: 100%; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
-  .credits { list-style: none; padding: 0; margin: 0 0 1rem; font: 0.8rem/1.55 var(--sans); color: var(--muted); }
-  .credits li { padding: 0.6rem 0; border-top: 1px solid var(--rule); margin: 0; }
+  /* ── where it fails, credits ── */
+  .fails { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .fails .plate > * { position: relative; z-index: 1; }
+  .fails p { margin: 0; font: 0.95rem/1.6 var(--sans); color: var(--ink); opacity: 0.92; }
+  .fail-fig { float: right; width: 8.5rem; margin: 0.2rem 0 0.6rem 1.1rem; }
+  .fail-fig img { display: block; width: 100%; height: auto; border-radius: 9px; box-shadow: var(--glass); }
+  .fail-fig figcaption { font: 0.78rem/1.4 var(--sans); color: var(--muted); margin-top: 0.4rem; }
+  .credits { position: relative; z-index: 1; list-style: none; padding: 0; margin: 0; font: 0.88rem/1.55 var(--sans); color: var(--muted); }
+  .credits li { padding: 0.8rem 0; border-top: 1px solid var(--rule); margin: 0; }
+  .credits > li:first-child { border-top: 0; padding-top: 0; }
   .credits b { color: var(--ink); }
-  .credits .terms { display: block; margin-top: 0.3rem; font-size: 0.74rem; }
+  .credits a { color: var(--ink); }
+  .credits .terms { display: block; margin-top: 0.3rem; font-size: 0.8rem; }
   .credits ul.model-credits { list-style: none; padding: 0; margin: 0.3rem 0 0; }
   .credits ul.model-credits li { border: 0; padding: 0.1rem 0; }
-  .credits-note { font: 0.76rem/1.55 var(--sans); color: var(--muted); max-width: 80ch; }
-  #words .glossary { max-width: 46rem; margin: 0; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 40%, transparent); font-family: var(--sans); }
-  #words .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
-    font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
-  #words .glossary > summary::-webkit-details-marker { display: none; }
-  #words .glossary > summary::before { content: "+"; color: var(--accent); width: 1ch; }
-  #words .glossary[open] > summary::before { content: "−"; }
-  #words .glossary > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #words .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
-  #words .glossary dl { margin: 0; padding: 0 1.1rem 1rem; }
-  #words .glossary dl > div { padding: 0.6rem 0; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
-  #words .glossary dl > div:target { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-  #words .glossary dt { font-weight: 600; color: var(--ink); font-size: 0.88rem; }
-  #words .glossary dd { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.55; }
 </style>
 
 <script>
   import { atlasEntries, LISTS, ORBIT_KINDS, orbitKind } from "../../scripts/learn/atlas-entries.js";
   import { searchIndex, matchesQuery, typeLine, forLine, usesOf } from "../../scripts/learn/sat-fields.js";
   import { dateText } from "../../scripts/learn/sat-text.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
   import { profileHTML, headHTML } from "../../scripts/learn/atlas-profile.js";
   import { FAMILIES, ORDER } from "../../data/satellites.js";
   import ORBITS from "../../data/orbits.json";
@@ -1397,6 +1377,10 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ── the opening: three satellites that read their own pictures ──
+  const loaded = (im) => im.decode().then(() => im, () => null);       // a picture that does not come leaves its satellite a plain plate
+  lessonOpening(() => import("../../scripts/home/open-signals.js"), async () => { const [camera, radar, disk] = await Promise.all((window.__seen ?? []).map(loaded)); return { camera, radar, disk }; }, { reduced });
 
   const E = atlasEntries();
   const BY = new Map(E.map((e) => [e.id, e]));
