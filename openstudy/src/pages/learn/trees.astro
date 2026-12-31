@@ -101,6 +101,8 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
           <div class="tip" id="tip" hidden></div>
           <div class="axis-x">x →</div><div class="axis-y">y →</div>
         </div>
+</div>
+      <div class="lab-keys">
 <div class="shows" role="group" aria-label="Show on the plane">
             <label><input type="checkbox" id="show-test" checked /> Unseen points</label>
             <label><input type="checkbox" id="show-box" /> <span>Tree <span class="kk">1</span>'s boxes</span></label>
@@ -429,10 +431,11 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
 
 <style>
   /* ── the lab ── the points, how well it does, and the settings side by side; the chosen tree under them, across the plate */
-  .layer .lab-plate { --cond: "IBM Plex Sans Condensed", var(--sans); display: grid; grid-template-columns: min(36vw, 34rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot score panel" "tree tree tree"; gap: 1.5rem 1.7rem; align-items: start; padding: clamp(0.9rem, 1.7vw, 1.6rem); font-family: var(--sans); }
+  .layer .lab-plate { --cond: "IBM Plex Sans Condensed", var(--sans); display: grid; grid-template-columns: min(36vw, 34rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot score panel" "plot keys panel" "tree tree panel"; grid-template-rows: auto 1fr auto; gap: 1.3rem 1.7rem; align-items: start; padding: clamp(0.9rem, 1.7vw, 1.6rem); font-family: var(--sans); }
   .lab-plot { grid-area: plot; min-width: 0; position: relative; z-index: 1; padding: 0 0 0 1.1rem; }
-  .plotbox { position: relative; aspect-ratio: 1; margin-bottom: 1.5rem; }
-  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2), 0 16px 26px -18px #000; cursor: crosshair; }
+  .plotbox { position: relative; aspect-ratio: 1; margin-bottom: 1.3rem; border-radius: 10px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
+  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; cursor: crosshair; }
+  .lab-keys { grid-area: keys; min-width: 0; position: relative; z-index: 1; align-self: end; padding-bottom: 1.3rem; }
   .axis-x, .axis-y { position: absolute; font-size: 0.74rem; color: var(--muted); }
   .axis-x { right: 0; bottom: -1.35rem; } .axis-y { left: -1.3rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
   .tip { position: absolute; z-index: 5; pointer-events: none; background: rgba(4, 18, 23, 0.95); border: 1px solid rgba(170, 225, 230, 0.25); border-radius: 9px; padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
@@ -451,7 +454,7 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
   .tslide { display: flex; align-items: center; gap: 0.7rem; font-size: 0.86rem; color: var(--ink); margin: 0.9rem 0 0; } .tslide input { flex: 1; min-width: 0; accent-color: var(--accent); }
   .status { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  .panel { grid-area: panel; position: relative; z-index: 1; padding: 1.1rem 1.2rem 1.2rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1); }
+  .panel { grid-area: panel; align-self: stretch; position: relative; z-index: 1; padding: 1.1rem 1.2rem 1.2rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1); }
   .panel .pp + .pp { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
   .ctl { margin: 0 0 0.85rem; } .ctl.two { display: flex; gap: 0.8rem 1.2rem; flex-wrap: wrap; margin: 0.9rem 0 0.8rem; }
   .ctl-h { margin: 0 0 0.35rem; display: flex; align-items: baseline; gap: 0.5rem; } .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.88rem; } .ctl-h span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
@@ -466,8 +469,8 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
   :global(.tn-q) { font-family: var(--sans); font-size: 10.5px; fill: var(--ink); } :global(.tn-e) { font-family: var(--sans); font-size: 9.5px; fill: var(--muted); } :global(.tn-v) { font-family: var(--sans); font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
   :global(.tn-box) { fill: #0F2A33; stroke: #3A5A62; } :global(.tn-box.on) { stroke: var(--ink); stroke-width: 1.6; } :global(.tn-link) { stroke: #3A5A62; fill: none; } :global(.tn-link.on) { stroke: var(--ink); stroke-width: 1.8; } :global(.tn-leaf.on) { stroke: var(--ink); stroke-width: 2; }
 
-  @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "plot panel" "score panel" "tree tree"; } .plotbox { max-width: 34rem; } .score { max-width: 34rem; } }
-  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "score" "panel" "tree"; } .panel, .treebox { padding-inline: 0.9rem; } }
+  @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "plot panel" "keys panel" "score panel" "tree tree"; grid-template-rows: auto auto 1fr auto; } .lab-keys { padding-bottom: 0; align-self: start; } .plotbox { max-width: 34rem; } .score { max-width: 34rem; } }
+  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "keys" "score" "panel" "tree"; grid-template-rows: none; } .panel, .treebox { padding-inline: 0.9rem; } }
 
   /* ── the figures ── */
   :global(.lesson-part .window text) { font-family: var(--sans); font-size: 12.5px; fill: var(--muted); }
