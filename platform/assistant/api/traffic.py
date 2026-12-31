@@ -56,7 +56,8 @@ IDENTITY = STATE / "traffic-identity.json"   # hash -> network, country, days se
 OUT = STATE / "traffic.json"                 # the aggregate the page reads
 
 SESSION_GAP = 30 * 60          # idle gap that ends a session, the usual convention
-KEEP_DAYS = 90                 # sessions are pruned past this; the logs only hold 14
+KEEP_DAYS = 90                 # sessions are pruned past this, and a visitor's record with
+                               # the last of its sessions; the logs only hold 14
 JAKARTA = timezone(timedelta(hours=7))   # the audience's clock, not the server's
 
 LINE = re.compile(
@@ -387,7 +388,13 @@ def build(resolve_new: bool = True) -> dict:
     for v, ds in days_of.items():
         if v in ident:
             ident[v]["days"] = sorted(ds)
+            ident[v]["first"] = min(ds)
             ident[v]["sessions"] = visits_of[v]
+    # A RECORD GOES WITH THE LAST OF ITS VISITS. This file also spares a second lookup of an
+    # address, so it was never pruned, and it kept a code, an organisation and a country for
+    # months after the ninety days that /rights/#visits gives a visit. Everybody in the logs
+    # has a session above, so nobody who is still being read is dropped here.
+    ident = {v: i for v, i in ident.items() if v in days_of}
     for i, r in enumerate(sessions):
         earlier = sum(1 for x in sessions[:i] if x["v"] == r["v"])
         r["visit_no"] = earlier + 1

@@ -25,6 +25,7 @@ words of the people reading it.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import pathlib
 import time
@@ -32,9 +33,12 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PATH = ROOT / "ops" / "state" / "assistant-queries.jsonl"
 
+# THE PROMISE ON /rights/#visitors IS THESE NUMBERS. prune() runs every ten minutes from
+# `ops/traffic build` (demo-traffic.timer), because pruning only when the file grew past
+# PRUNE_BYTES let questions stay for months: at the site's pace it never grew that far.
 MAX_LINES = 5000
 MAX_DAYS = 30
-PRUNE_BYTES = 1_500_000
+PRUNE_BYTES = 1_500_000     # also prune at once when a burst grows the file past this
 
 # The whitelist IS the privacy guarantee. Nothing reaches the file that is not named here,
 # so adding a field is a deliberate edit to this tuple rather than something that can be
@@ -106,21 +110,31 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
 
 
 def prune(path: pathlib.Path | None = None) -> int:
-    """Drop anything older than MAX_DAYS or beyond MAX_LINES. Returns lines kept."""
+    """Drop anything older than MAX_DAYS or beyond MAX_LINES. Returns lines kept.
+
+    Under the same lock as write(): the timer prunes while the service appends, and a
+    question that arrived between the read and the rewrite would otherwise be lost.
+    """
     p = path or PATH
     try:
-        lines = p.read_text(encoding="utf-8").splitlines()
+        fh = p.open("r+", encoding="utf-8")
     except OSError:
         return 0
-    cutoff = time.time() - MAX_DAYS * 86400
-    keep = []
-    for ln in lines[-MAX_LINES:]:
-        try:
-            if json.loads(ln).get("ts", 0) >= cutoff:
-                keep.append(ln)
-        except json.JSONDecodeError:
-            continue          # a torn write is dropped rather than carried forward
-    p.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
+    with fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        lines = fh.read().splitlines()
+        cutoff = time.time() - MAX_DAYS * 86400
+        keep = []
+        for ln in lines[-MAX_LINES:]:
+            try:
+                if json.loads(ln).get("ts", 0) >= cutoff:
+                    keep.append(ln)
+            except json.JSONDecodeError:
+                continue      # a torn write is dropped rather than carried forward
+        if len(keep) != len(lines):
+            fh.seek(0)
+            fh.truncate()
+            fh.write("\n".join(keep) + ("\n" if keep else ""))
     return len(keep)
 
 
@@ -133,6 +147,7 @@ def write(q: str, out: dict, ms: int, limited: bool, lang: str,
         rec = {k: rec[k] for k in FIELDS}     # the whitelist, enforced at the last moment
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a", encoding="utf-8") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)      # released when the file closes
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         if p.stat().st_size > PRUNE_BYTES:
             prune(p)

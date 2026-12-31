@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Aggregate the site's own request log into the snapshot /traffic/ reads.
 
-    ops/traffic build      re-read the logs, update the session store, write the snapshot
+    ops/traffic build      drop what is past its days, re-read the logs, write the snapshot
     ops/traffic show       print the snapshot as a summary
     ops/traffic sessions   print the most recent visits, one line each
     ops/traffic privacy    show exactly what is stored, so the claim can be checked
@@ -24,6 +24,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
 
+import qlog  # noqa: E402
 import traffic  # noqa: E402
 
 
@@ -40,6 +41,10 @@ def human(sec: int) -> str:
 
 
 def cmd_build() -> int:
+    # The question log is pruned here because this is the job that always runs: a log that is
+    # only pruned when somebody asks something keeps its old questions while nobody does.
+    # First, so that it still happens on a day when the request log cannot be read.
+    print(f"  {qlog.prune()} question(s) kept, none older than {qlog.MAX_DAYS} days")
     if not traffic.readable():
         print(f"  cannot read {traffic.LOG_DIR}/access.log*", file=sys.stderr)
         print("  (on the server the ubuntu user is in the adm group, which is what "
@@ -136,7 +141,8 @@ def cmd_privacy() -> int:
                                         "never committed, never served"),
                     (traffic.SESSIONS, "sessions: visitor hash, times, page order, "
                                        "network, country"),
-                    (traffic.IDENTITY, "per-hash: network, country, days seen"),
+                    (traffic.IDENTITY, "per-hash: network, country, days seen; dropped "
+                                       f"after {traffic.KEEP_DAYS} days without a visit"),
                     (traffic.OUT, "the snapshot the page reads")):
         try:
             st = f.stat()

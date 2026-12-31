@@ -1,8 +1,8 @@
 ---
 // Who owns what, how to cite, and what is kept about a reader. In the look of the home page's road since 31 December 2026.
 //
-// WHAT IS KEPT ABOUT A READER must stay true to the code: the questions in platform/assistant/api/qlog.py (FIELDS, MAX_DAYS, PRUNE_BYTES), the
-// visits in platform/assistant/api/traffic.py (KEEP_DAYS) and the server's own log (14 days). Change them together.
+// WHAT IS KEPT ABOUT A READER must stay true to the code: the questions in platform/assistant/api/qlog.py (FIELDS), the
+// visits in platform/assistant/api/traffic.py and the web server's log (14 days). How long each is kept is read from those two files below.
 // A passage about one study shows only while that study is listed (data/cases.js). Linked from other pages: #cite, #visitors, #visits.
 import Page from "../layouts/Page.astro";
 import Turntable from "../components/Turntable.astro";
@@ -10,6 +10,11 @@ import "../styles/night.css";
 import "../styles/opened.css";
 import "../styles/words.css";
 import { isListed } from "../data/cases.js";
+import qlog from "../../../platform/assistant/api/qlog.py?raw";
+import traffic from "../../../platform/assistant/api/traffic.py?raw";
+
+const setting = (code, name) => { const m = code.match(new RegExp(`^${name} = (\\d+)`, "m")); if (!m) throw new Error(`rights: ${name} is not in the code any more`); return Number(m[1]); };
+const QUESTION_DAYS = setting(qlog, "MAX_DAYS"), QUESTIONS = setting(qlog, "MAX_LINES").toLocaleString("en-US"), VISIT_DAYS = setting(traffic, "KEEP_DAYS");
 
 const HELD = [
   { word: "Findings", colour: "#22CDB3", who: "the researcher", name: "The finding, its interpretation and the text", what: "Held by the researcher, under CC BY 4.0: anyone may reuse them with credit." },
@@ -119,7 +124,7 @@ const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD9
         <ul class="items">
           <li><p class="name"><b>Not kept</b></p><p class="what">The answer, apart from any figures that had no source, so that a made-up number can be traced. Also no IP address, no conversation, no details of your browser and no identifier of any kind: nothing that could join one question to another, or to a person.</p></li>
           <li><p class="name"><b>Where it goes</b></p><p class="what">To get an answer, the question, the conversation so far and the visible text of the page may be sent to Claude, a language model run by the company Anthropic.</p></li>
-          <li><p class="name"><b>How long it is kept</b></p><p class="what">The log is trimmed only once it has grown past a set size. Then every question older than thirty days is deleted, and at most 5,000 stay. Until then older questions stay, which can be for months.</p></li>
+          <li><p class="name"><b>How long it is kept</b></p><p class="what">{QUESTION_DAYS} days, and then it is deleted. The log holds the newest {QUESTIONS} questions at most, so in a very busy month an old one goes sooner.</p></li>
           <li><p class="name"><b>Why it is kept</b></p><p class="what">Real questions find faults that written tests miss. The first two questions from a real reader showed two faults that fifty written test questions had not.</p></li>
         </ul>
       </div>
@@ -136,7 +141,7 @@ const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD9
         <ul class="items">
           <li><p class="name"><b>What happens to the address</b></p><p class="what">It is turned into a code with a secret that is held on the server, and looked up for an organisation and a country. The code shows that several requests are one visit, and that a reader has come back. If the secret is deleted, no code can ever be traced to an address again, not even by whoever holds the files.</p></li>
           <li><p class="name"><b>This is not anonymity</b></p><p class="what">The code links one reader's visits to each other, and looking up an address often gives the name of an employer: a ministry, a university, a company. Both are kept on purpose. "Somebody at a ministry read the study of electric cars and then its article" is what this site needs to know about its readers.</p></li>
-          <li><p class="name"><b>How long it is kept</b></p><p class="what">The server's own log, with the addresses, is deleted after about two weeks. A visit is kept for ninety days. The code, with its organisation, its country and the days it was seen, is kept longer, and has no end date yet.</p></li>
+          <li><p class="name"><b>How long it is kept</b></p><p class="what">The web server's log, with the addresses, is deleted after about two weeks. A visit is deleted after {VISIT_DAYS} days. The code is deleted with the last of its visits, and so are its organisation, its country and the days it was seen.</p></li>
           <li><p class="name"><b>What is not kept</b></p><p class="what">Outside the server's own log: the address, the full name of the computer, and exactly what the browser said about itself. Requests from programs that look for weak spots are only counted.</p></li>
           <li><p class="name"><b>Who sees it</b></p><p class="what">Only the author. The page that shows the visits is behind a password.</p></li>
           <li><p class="name"><b>What other companies see</b></p><p class="what">The typefaces are loaded from Google, and a video from YouTube once you press play. Each of them then receives a request from your browser.</p></li>
