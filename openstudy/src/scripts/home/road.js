@@ -463,7 +463,7 @@ export function road(canvas, { legs, lights, coast, grid, onLeg, onLost }) {
   const REST = 4500;                                           // milliseconds the small movements go on after the last scroll
   function frame(now) {
     raf = 0; if (dead) return;
-    const dt = Math.min(0.06, (now - last) / 1000 || 0.016); last = now;
+    const dt = clamp((now - last) / 1000, 0, 0.06); last = now;       // (never less than nothing: a frame's time can be older than the scroll that asked for it)
     q += (target - q) * (1 - Math.exp(-dt * 7.5)); if (Math.abs(target - q) < 0.0002) q = target;
     const idle = now - lastScroll; clock += dt * clamp((REST - idle) / 900);
     draw(); onLeg?.(q);
