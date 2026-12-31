@@ -1,6 +1,6 @@
 # Rice Season Watch (cases/rice-asean, slug riceasean).
 # Run on the research VM, never the laptop. Phase A loaded the data; phase B runs the checks
-# registered in pipeline/config.py (GATES, commit d07f77c) after `make freeze`.
+# registered in pipeline/config.py (GATES, commit a8a76bf) after `make freeze`.
 
 PY := uv run python pipeline
 

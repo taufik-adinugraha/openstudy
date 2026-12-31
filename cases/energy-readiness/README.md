@@ -2,7 +2,7 @@
 
 An open energy-transition readiness index for Indonesia's 514 regencies and cities and its provinces, in
 2021 and 2024. Same objective as CELIOS's Energy Transition Readiness Index; open data and a documented
-method. Plan: `docs/proposal-energy-readiness.md` (committed ca7d60c before any data was loaded).
+method. Plan: `docs/proposal-energy-readiness.md` (committed 9ecc101 before any data was loaded).
 
 ## Steps (research VM only)
 

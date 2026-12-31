@@ -1,6 +1,6 @@
 # Forest page build — report (29 October 2026)
 
-The revamped main page `/forest/` ("Is Indonesia's forest still disappearing?"), the forwarding `/forest/plain/`, and the retold technical article `/forest/article/`, built from the check records scored on 28 October 2026 (spec `cases/forest-watch/spec/revamp-2026-10.md`, eb63ccc with Amendments 1–4). **Not published.** `openstudy/src/data/cases.js` not edited.
+The revamped main page `/forest/` ("Is Indonesia's forest still disappearing?"), the forwarding `/forest/plain/`, and the retold technical article `/forest/article/`, built from the check records scored on 28 October 2026 (spec `cases/forest-watch/spec/revamp-2026-10.md`, 2c1d064 with Amendments 1–4). **Not published.** `openstudy/src/data/cases.js` not edited.
 
 ## 1. What was built, and how to rebuild it
 

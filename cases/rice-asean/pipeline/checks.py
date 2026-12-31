@@ -1,4 +1,4 @@
-"""The ten pre-registered checks (config.GATES, commit d07f77c), run exactly as written.
+"""The ten pre-registered checks (config.GATES, commit a8a76bf), run exactly as written.
 
 Nothing in this file sets or changes a pass mark, a definition or the radar detector: every mark,
 window and outcome rule is read from config.py. This script refuses to run unless the code and the
@@ -352,7 +352,7 @@ def record(gid: str, body: dict) -> dict:
         entry["moved_count"] = len(moved)
     hist.append(entry)
     g = GATE[gid]
-    rec = {"id": gid, "name": g["name"], "rule": g["rule"], "threshold": g["threshold"], "registered": "d07f77c",
+    rec = {"id": gid, "name": g["name"], "rule": g["rule"], "threshold": g["threshold"], "registered": "a8a76bf",
            "outcome": body["outcome"], "status": OUTCOME_STATUS[body["outcome"]],
            "freeze_digest": RUN["digest"], "frozen": RUN["frozen"], "computed": now,
            "first_run": hist[0]["run"], "decisions": decisions_for(gid), "run_history": hist,

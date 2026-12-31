@@ -1,4 +1,4 @@
-"""Shared paths, draws, logging and records for the news-attention revamp (spec/revamp-2026-10.md, frozen in aae39e2).
+"""Shared paths, draws, logging and records for the news-attention revamp (spec/revamp-2026-10.md, frozen in d48ae16).
 
 Every number below that decides a result is copied from the spec; nothing here may change after a result is seen
 (changes go under the spec's Amendments first). The VM steps (revamp_timing, revamp_archive, revamp_pull,

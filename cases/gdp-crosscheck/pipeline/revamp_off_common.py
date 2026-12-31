@@ -1,6 +1,6 @@
 """Track OFFICIAL of the October 2026 revamp: shared paths and helpers.
 
-Spec: cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 99023ec). Results follow the build's RULES.md format.
+Spec: cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 94d8b46). Results follow the build's RULES.md format.
 Credentials are read from the repository's .env and never printed, logged or written anywhere.
 """
 
@@ -22,7 +22,7 @@ MEASURES = REVAMP / "measures"
 for _d in (RAW, OFFICIAL, CHECKS, MEASURES):
     _d.mkdir(parents=True, exist_ok=True)
 
-SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 99023ec)"
+SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 94d8b46)"
 SEED = 20261025          # D-G8
 N_BOOT = 2000            # D-G8
 

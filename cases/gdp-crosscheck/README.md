@@ -8,7 +8,7 @@ not produce. The order is fixed:
 1. `make official indicators portwatch extra` loads the data; `make coverage` records what each
    series covers. Nothing is compared with GDP at this stage.
 2. The pass marks for checks G-G1 to G-G8 are written into `pipeline/config.py` and committed
-   (2545822). That commit is the pre-registration. The honest explanations for each check are
+   (5ab3780). That commit is the pre-registration. The honest explanations for each check are
    written into `pipeline/caveats.py` before any check runs.
 3. `make freeze` fingerprints the code, the pass marks, the caveats and every raw input
    (`data/freeze.json`, a dated history).

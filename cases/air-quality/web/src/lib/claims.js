@@ -1,5 +1,5 @@
 // What the page may say about each result, written from the claim table of spec/revamp-2026-10.md ("Claims the page may
-// make", frozen in 819df15) for the new checks A-1 to A-4, and from the case's published records for the earlier gates
+// make", frozen in 435d46a) for the new checks A-1 to A-4, and from the case's published records for the earlier gates
 // (G-E1 to G-E6) and Air across ASEAN's checks. A result comes from data/revamp/checks.json; with no result a function
 // returns "" and the page shows the check as waiting for data. Where a result could mislead, the page shows the spec's
 // honest explanations first (meta.json).

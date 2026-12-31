@@ -2,7 +2,7 @@
 
 Reads only what fit.py wrote under the same freeze (data/model/*) and, for G-A9, the low-cost pairs of
 the station-day table. Nothing here sets or changes a pass mark: every threshold is read from
-config.GATES (commit ee8d755). Open points are decided in definitions.py before this ran. Every
+config.GATES (commit df1b375). Open points are decided in definitions.py before this ran. Every
 record carries the freeze digest, the decisions it rests on and a run_history; validate.py refuses a
 record whose digest is not the latest freeze's.
 

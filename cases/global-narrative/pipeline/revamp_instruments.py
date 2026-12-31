@@ -29,7 +29,7 @@ import revamp_gkg as g  # noqa: E402
 import revamp_outlets as ro  # noqa: E402
 import revamp_samples as smp  # noqa: E402
 
-SPEC_REF = "cases/global-narrative/spec/revamp-2026-10.md (aae39e2 with its dated amendments)"
+SPEC_REF = "cases/global-narrative/spec/revamp-2026-10.md (d48ae16 with its dated amendments)"
 
 
 def record(cid: str, what: str, rule: str, status: str, **kw) -> dict:

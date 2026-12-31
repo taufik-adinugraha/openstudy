@@ -1,7 +1,7 @@
 """Stage 4b · rwi — the pre-registered independent comparison with Meta's Relative Wealth Index.
 
 Implements the amendment at the end of config.py EXACTLY: the RWI block, G-F5 and G-F6, their
-thresholds and aggregation rules, committed in b1f066a (2026-09-25 22:42 UTC) before any RWI
+thresholds and aggregation rules, committed in 62ae886 (2026-09-25 22:42 UTC) before any RWI
 value was compared with BPS or with this case's estimates. Nothing here re-fits the model or
 touches G-F1…G-F4. This module measures and records; validate.py turns the record into the two
 gate entries of stats.json.
@@ -48,7 +48,7 @@ POP_YEAR = 2020
 POP_TIF = config.RAW / "worldpop" / f"idn_pop_{POP_YEAR}_CN_100m_R2025A_v1.tif"
 ZOOM = 14                                              # RWI tiles are zoom-14 Bing tiles (~2.4 km)
 
-PREREG = {"commit": "b1f066a", "committed_at": "2026-09-25T22:42:55Z",
+PREREG = {"commit": "62ae886", "committed_at": "2026-09-25T22:42:55Z",
           "file": "cases/poverty-map/pipeline/config.py",
           "note": "G-F5 and G-F6, their thresholds and aggregation rules were committed before any "
                   "RWI value was compared with BPS or with this case's estimates."}
@@ -149,7 +149,7 @@ STATUS = {"agrees": "pass", "disagrees": "fail", "inconclusive": "disclosed", "p
 
 
 def verify_thresholds() -> dict:
-    """The thresholds in force must be the ones committed in b1f066a. Checked, not assumed."""
+    """The thresholds in force must be the ones committed in 62ae886. Checked, not assumed."""
     now = {"GATE_RWI_DIFF_AGREE": config.GATE_RWI_DIFF_AGREE,
            "GATE_RWI_DIFF_DISAGREE": config.GATE_RWI_DIFF_DISAGREE,
            "GATE_RWI_KEC_MIN_TILES": config.GATE_RWI_KEC_MIN_TILES,

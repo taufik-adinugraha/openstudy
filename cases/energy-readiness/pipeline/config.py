@@ -1,7 +1,7 @@
 """Ready for the Energy Transition?: configuration and the pre-registered checks.
 
 The plan is docs/proposal-energy-readiness.md (draft 1.0). It fixed the indicators, the method, the checks
-and their pass marks on 9 October 2026 in commit ca7d60c, before any data was loaded into this case. This
+and their pass marks on 9 October 2026 in commit 9ecc101, before any data was loaded into this case. This
 file writes the same rules in the form the code reads, with the identifiers R-1 to R-6. How the plan's
 words are computed, where it leaves a choice, is in definitions.py, each entry stamped with the UTC time it
 was written. Nothing that computes an index value or a check may run while any threshold is None
@@ -19,7 +19,7 @@ RAW = DATA / "raw"
 CASE = "energy-readiness"
 SLUG = "readiness"
 PLAN = "docs/proposal-energy-readiness.md"
-PREREG_COMMITS = ("ca7d60c",)        # the plan, with its pass marks, before any data was loaded into the case
+PREREG_COMMITS = ("9ecc101",)        # the plan, with its pass marks, before any data was loaded into the case
 
 # ── waves ──────────────────────────────────────────────────────────────────────────────────────────
 WAVES = (2021, 2024)          # the Podes census years; every indicator from the same year or the one listed

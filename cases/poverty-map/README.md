@@ -27,7 +27,7 @@ failing.
 | **G-F5** regency ranking vs Meta RWI (added 2026-09-26, before the comparison) | PASS (agrees) | ρ model 0.546 vs ρ −RWI 0.416 over 514 regencies, difference +0.131 (95% bootstrap +0.052 to +0.207) |
 | **G-F6** kecamatan pattern vs Meta RWI (consistency, not accuracy) | PASS (agrees) | median within-regency ρ **0.330** over 447 regencies / 6,289 kecamatan (pass ≥ 0.30) |
 
-G-F5/G-F6 are pre-registered in `pipeline/config.py` (commit b1f066a) and measured by
+G-F5/G-F6 are pre-registered in `pipeline/config.py` (commit 62ae886) and measured by
 `pipeline/rwi.py` → `data/rwi_check.json`; the choices the rules left open are recorded there
 as dated decisions. The table above is a snapshot; `data/stats.json` is the authority.
 

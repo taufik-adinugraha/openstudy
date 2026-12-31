@@ -99,7 +99,7 @@ def main() -> None:
                         "computed": r["computed"], "first_run": r["first_run"], "freeze_digest": r["freeze_digest"],
                         "runs": len(r["run_history"]), "decisions": [d["id"] for d in r["decisions"]]})
         out.append(rec)
-    stats = {"case": "rice-asean", "slug": "riceasean", "registered": "d07f77c",
+    stats = {"case": "rice-asean", "slug": "riceasean", "registered": "a8a76bf",
              "freeze": {"digest": fz["digest"], "frozen": fz["frozen"], "note": fz.get("note"),
                         "freezes": len(json.loads((DATA / "freeze.json").read_text()))},
              "outcome_status": OUTCOME_STATUS, "gates": out}

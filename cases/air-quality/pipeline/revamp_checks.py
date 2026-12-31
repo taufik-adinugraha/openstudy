@@ -1,4 +1,4 @@
-"""The October 2026 revamp's checks A-1 to A-4 and measures M-1 to M-5 (spec/revamp-2026-10.md, commit 819df15).
+"""The October 2026 revamp's checks A-1 to A-4 and measures M-1 to M-5 (spec/revamp-2026-10.md, commit 435d46a).
 
 One runner, safe to re-run: it computes everything whose inputs exist and writes a pending record, naming what is
 missing, for the rest. Inputs:
@@ -45,8 +45,8 @@ REV = CASE / "data" / "revamp"
 CHECKS, MEASURES, SERIES = REV / "checks", REV / "measures", REV / "series"
 RESEARCH = CASE / "data" / "research-2026-10-27"
 SPEC = CASE / "spec" / "revamp-2026-10.md"
-SPEC_COMMIT = "819df15"
-SPEC_AMENDMENTS = [{"amendment": 1, "date": "2026-10-27", "commit": "1227a1b",
+SPEC_COMMIT = "435d46a"
+SPEC_AMENDMENTS = [{"amendment": 1, "date": "2026-10-27", "commit": "275b09b",
                     "what": "Jakarta South is 2537 (StateAir, January-November 2016), then 8320 (AirNow, from "
                             "10 November 2016); A-1's South line becomes the same test on South's monthly means, "
                             "January 2017 to December 2024, reported and not decisive"}]
@@ -970,7 +970,7 @@ def monitor_timeline(H: pd.DataFrame | None) -> pd.DataFrame:
 
 SERIES_README = """# Chart series for the Jakarta air-quality revamp
 
-Written by `pipeline/revamp_checks.py` (spec `spec/revamp-2026-10.md`, commit 819df15). Dates are local (WIB) unless
+Written by `pipeline/revamp_checks.py` (spec `spec/revamp-2026-10.md`, commit 435d46a). Dates are local (WIB) unless
 a column says UTC. PM2.5 is in ug/m3. A file listed below that is not in this folder is waiting for its inputs or for
 an open question; its record in `../checks/` or `../measures/` says which.
 

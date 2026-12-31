@@ -1,4 +1,4 @@
-"""The radar planting detector, exactly as registered (config.RADAR_DETECTOR, commit d07f77c).
+"""The radar planting detector, exactly as registered (config.RADAR_DETECTOR, commit a8a76bf).
 
   per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100);
   smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the

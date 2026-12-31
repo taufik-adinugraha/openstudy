@@ -177,7 +177,7 @@ def fam_of(col: str) -> str:
 def rwi_rules() -> tuple[list[str], bool | None]:
     """The 2026-09-26 amendment's own words, quoted from config.py — the comment lines of the
     block, so the article quotes the rules as committed rather than paraphrasing them. Checked
-    against commit b1f066a when git is available."""
+    against commit 62ae886 when git is available."""
     import subprocess
 
     def comment_block(src: str) -> list[str]:
@@ -189,7 +189,7 @@ def rwi_rules() -> tuple[list[str], bool | None]:
 
     here = comment_block((config.CASE_DIR / "pipeline" / "config.py").read_text())
     try:
-        then = subprocess.run(["git", "show", "b1f066a:cases/poverty-map/pipeline/config.py"],
+        then = subprocess.run(["git", "show", "62ae886:cases/poverty-map/pipeline/config.py"],
                               cwd=config.REPO_ROOT, capture_output=True, text=True,
                               check=True).stdout
         return here, comment_block(then) == here
@@ -200,7 +200,7 @@ def rwi_rules() -> tuple[list[str], bool | None]:
 # The record carries only the part of the block the article quotes, from the aggregation rule
 # on (the lines above it are provenance the article states in its own words). One file name in
 # it is replaced by a description in [brackets], the usual mark of an edit inside a quotation;
-# the text word for word is config.py at commit b1f066a. The commit check above compares the
+# the text word for word is config.py at commit 62ae886. The commit check above compares the
 # whole block exactly as committed, before any of this.
 READER_SUBS = (("cv_predictions.parquet", "[the file of held-out predictions]"),)
 
@@ -234,7 +234,7 @@ def rwi_block() -> dict | None:
            "committed_hm": rc["preregistration"]["committed_at"][11:16],
            "matches_commit": rc["preregistration"]["thresholds"].get("matches_commit")},
         "rules": reader_rules(rules), "rules_match_commit": same,
-        # What RWI is, as the amendment's source line states it (config.py, b1f066a):
+        # What RWI is, as the amendment's source line states it (config.py, 62ae886):
         # "2.4 km tiles, released April 2021, inputs mainly 2018", trained on DHS surveys.
         "about": {"tile_km": 2.4, "zoom": 14, "released": "April 2021", "inputs_year": 2018,
                   "trained_on": "DHS household surveys"},

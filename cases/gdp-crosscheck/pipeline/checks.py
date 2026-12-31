@@ -1,7 +1,7 @@
 """The eight pre-registered checks (config.GATES), run exactly as written, plus one descriptive panel.
 
 Nothing in this file sets or changes a pass mark: every margin, window, alpha and outcome rule is
-read from config.py, which was committed (2545822) before any official figure was compared with
+read from config.py, which was committed (5ab3780) before any official figure was compared with
 any indicator. This script refuses to run unless the code and inputs match the latest freeze
 (data/freeze.json), and it writes that freeze's digest into every record; validate.py refuses to
 publish a record whose digest is not the latest freeze's.

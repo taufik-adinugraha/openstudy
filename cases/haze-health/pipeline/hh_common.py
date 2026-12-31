@@ -1,4 +1,4 @@
-"""Shared constants and helpers for the smoke-and-health case (spec/spec-2026-10.md, frozen in 269de1f).
+"""Shared constants and helpers for the smoke-and-health case (spec/spec-2026-10.md, frozen in 93af733).
 
 Every number below that decides a result is copied from the spec; nothing here may change after a result is seen.
 A change made before a result is seen goes under the spec's Amendments first, dated, with a reason.
@@ -34,7 +34,7 @@ REPO = CASE.parents[1]
 PIPELINE = CASE / "pipeline"
 SPEC_DIR = CASE / "spec"
 SPEC_MD = SPEC_DIR / "spec-2026-10.md"
-SPEC = "cases/haze-health/spec/spec-2026-10.md (frozen in 269de1f, with its dated amendments)"
+SPEC = "cases/haze-health/spec/spec-2026-10.md (frozen in 93af733, with its dated amendments)"
 DATA = CASE / "data"
 RAW = DATA / "raw"
 INPUTS = DATA / "inputs"

@@ -1232,7 +1232,7 @@ function stringsOf(x, out = []) {
 export function glossaryFor(text, ...rendered) {
   const hay = (proseOf(text) + " " + stringsOf(rendered).join(" "))
     .replace(/\s+/g, " ")
-    // NOTHING MATCHES INSIDE A HASH. A commit id is a run of hex digits, and "2545822"
+    // NOTHING MATCHES INSIDE A HASH. A commit id is a run of hex digits, and "5ab3780"
     // put a definition of the decibel on a page about GDP. Seven or more hex characters
     // with at least one digit and one letter among them is a hash, not a word.
     .replace(/(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,64}(?![\w-])/gi, " ");

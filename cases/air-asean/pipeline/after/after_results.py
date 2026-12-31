@@ -52,7 +52,7 @@ NOTE = "added after the results; decides nothing"
 LIM = config.EXCEED_UG
 
 # The commits whose times the pages quote (read from git, never typed as times).
-COMMITS = {"registration": DF.PREREG_COMMIT, "decisions": "4b81e91", "data_fix": "32aa2d1"}
+COMMITS = {"registration": DF.PREREG_COMMIT, "decisions": "d57b28a", "data_fix": "a4df176"}
 
 # Who operates each AirNow-relayed series (AirNow's own site list: files.airnowtech.org Monitoring_Site_Locations_V2).
 AIRNOW_AGENCY = {

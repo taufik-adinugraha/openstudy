@@ -1,4 +1,4 @@
-"""The GDP main page's data, from the records of spec revamp-2026-10.md (commit 99023ec). Presentation only.
+"""The GDP main page's data, from the records of spec revamp-2026-10.md (commit 94d8b46). Presentation only.
 
 Reads the check and measure records (data/revamp/checks/, data/revamp/measures/), the tidy tables (official/, shadow/,
 who/, gg_2026-10/) and the registered honest explanations (the spec's own section, and pipeline/caveats.py for the

@@ -1,7 +1,7 @@
 """Track REFRESH (gg): G-G1..G-G8 re-run as vintage 2026-10 (spec revamp-2026-10.md, D-G11), set beside September 2026.
 
 Nothing here computes a check. The checks are the pipeline's own, unchanged: pass marks from config.py as committed in
-2545822, code as tracked. This file only (1) builds a clean copy of that code to freeze and run from, (2) runs the
+5ab3780, code as tracked. This file only (1) builds a clean copy of that code to freeze and run from, (2) runs the
 unchanged make targets there, and (3) collects the records and sets them beside the September ones.
 
 Order (the brief's):
@@ -40,9 +40,9 @@ REPO = CASE.parents[1]
 DATA = CASE / "data"
 OUT = DATA / "revamp" / "gg_2026-10"
 REL = "cases/gdp-crosscheck"
-COMMIT = "99023ec"          # HEAD on 2026-10-25. Every fingerprinted file was last committed before the September
+COMMIT = "94d8b46"          # HEAD on 2026-10-25. Every fingerprinted file was last committed before the September
                             # freeze 26b8cb29 (by commit times; September's file hashes are on the research VM)
-PREREG = "2545822"          # the pass marks (config.py)
+PREREG = "5ab3780"          # the pass marks (config.py)
 VINTAGE = "2026-10"
 IDS = [f"G-G{i}" for i in range(1, 9)]
 PIPE_STATUS = {"agrees": "pass", "disagrees": "fail", "inconclusive": "inconclusive"}   # the revamp's mapping

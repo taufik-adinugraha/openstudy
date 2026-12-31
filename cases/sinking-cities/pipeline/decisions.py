@@ -8,7 +8,7 @@ step it precedes, as a reader phrase), choice and why (reader sentences, fit for
 notes with file and code names; never exported to a page).
 
 Wording pass 2026-09-26: choice/why were rewritten as reader sentences and the operational detail moved to
-'internal', with no change of substance; the earlier wording is in git history (commits da35268..f9c178d).
+'internal', with no change of substance; the earlier wording is in git history (commits 20e95fc..a432e9b).
 """
 
 DECISIONS = [
@@ -370,7 +370,7 @@ DECISIONS = [
          "not in this network: kept on disk, out of the history inversion. hyp3_plan_v2.json is not re-planned. Order: hyp3_submit.py --plan "
          "../data/hyp3_plan_semarang_history.json (B4: stacks in this order, split by secondary date when a month's "
          "credits run out; pairs in hyp3_jobs.jsonl skipped; job names sinking-semarang-demak-<track>, as the "
-         "monitor's); --submit was refused while B7 was a draft (decisions.DRAFTS, 6baedec2 and d365a07c). "
+         "monitor's); --submit was refused while B7 was a draft (decisions.DRAFTS, 9f7c25ef and d8e527a2). "
          "data/chains.json, once the registered-chain runs that read it (gs5_licsbas.py, checks.py) are done: "
          "semarang_demak 127A and "
          "76D: chain 'licsar' -> 'hyp3', add chain_registered 'licsar' and amended_by 'B7', append 'decisions.B7' to "
@@ -436,4 +436,4 @@ DECISIONS = [
 # the text (and, for an order, its price) first. An approved draft moves into DECISIONS as approved, with any paired
 # value in config.py's amendment section. Nothing is ordered, run or scored under a draft; hyp3_submit.py refuses
 # --submit for a plan whose decision is listed here.
-DRAFTS: list = []        # B7 (draft from 6baedec2) moved into DECISIONS when the owner approved it, 2026-11-24
+DRAFTS: list = []        # B7 (draft from 9f7c25ef) moved into DECISIONS when the owner approved it, 2026-11-24

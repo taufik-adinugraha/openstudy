@@ -1,5 +1,5 @@
 // What the page may say about each result, written from the claim table of spec/revamp-2026-10.md ("Claims the page
-// may make", frozen in eb63ccc with its dated amendments). A result comes from data/revamp/checks.json; with no result
+// may make", frozen in 2c1d064 with its dated amendments). A result comes from data/revamp/checks.json; with no result
 // a function returns "" and the page leaves the sentence out. Where a result could mislead, the page shows the spec's
 // honest explanations first (meta.json). Wording may be made plainer later; what a result allows may not change.
 //

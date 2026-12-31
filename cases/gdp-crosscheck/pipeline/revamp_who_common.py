@@ -1,4 +1,4 @@
-"""Track WHO of the GDP revamp (spec revamp-2026-10.md, commit 99023ec): shared helpers.
+"""Track WHO of the GDP revamp (spec revamp-2026-10.md, commit 94d8b46): shared helpers.
 
 Covers G-W1, G-R1, G-R2, M-1 to M-8 and M-14. Everything here is plumbing: paths, credentials
 read from the repository's .env (never printed or written), a cached reader for the BPS web API,
@@ -26,7 +26,7 @@ RAW = REVAMP / "raw" / "who"
 WHO = REVAMP / "who"
 CHECKS = REVAMP / "checks"
 MEASURES = REVAMP / "measures"
-SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 99023ec)"
+SPEC = "cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 94d8b46)"
 
 SEED = 20261025          # D-G8
 BOOT = 2000              # D-G8

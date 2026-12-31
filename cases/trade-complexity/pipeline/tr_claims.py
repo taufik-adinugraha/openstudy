@@ -1,5 +1,5 @@
 """The claims set beside BPS's records: spec/revamp-2026-10.md, Amendment 3 (30 November 2026), as Amendment 6
-(1 December 2026) amends it after the first comparison (commit 0d113bd7).
+(1 December 2026) amends it after the first comparison (commit ba2c6952).
 
     python3 -I pipeline/tr_claims.py parse   # read claims.md, check every parsed field against its quote and write
                                              # data/revamp/inputs/claims/claims_parsed.json; reads no BPS value
@@ -313,7 +313,7 @@ DATE_OVERRIDE = {  # where the When line's first year is not the claim's date
     "I-14": "panel proceedings, 2021-2022",
 }
 
-# The first comparison's outcomes (Amendment 3, commit 0d113bd7, run on 1 December 2026), entry by entry ("id#figure"),
+# The first comparison's outcomes (Amendment 3, commit ba2c6952, run on 1 December 2026), entry by entry ("id#figure"),
 # kept beside the new ones (Amendment 6). Every entry not listed was "not tested". "undecided: x" was outcome null.
 FIRST_OUTCOMES = {
     "A-02#1": "undecided: no record", "A-02#2": "matches the records", "A-02#3": "undecided: no record",
@@ -1308,7 +1308,7 @@ def run_step() -> dict:
             "book_2014": books,
             "rupiah_rate": {"rate": rate, "source": rate_src, "used_for": rupiah_use()},
             "checks_read": statuses, "consistency": cons,
-            "first_comparison": {"commit": "0d113bd7", "copy": str(FIRST_RUN.parent.relative_to(tc.CASE)),
+            "first_comparison": {"commit": "ba2c6952", "copy": str(FIRST_RUN.parent.relative_to(tc.CASE)),
                                  **agree, "outcome_counts": tally("first_outcome")},
             "undecided": [{"id": r["id"], "figure_no": r["figure_no"], "figure": r["figure"].get("text"),
                            "question": r["undecided"]["question"]} for r in rows if r["undecided"]],
@@ -1351,7 +1351,7 @@ def readme(doc: dict) -> str:
 rule: {RULE}. It is written by `cases/trade-complexity/pipeline/tr_claims.py run` (parse first with `parse`), which
 reads BPS's records through the readers the checks use (`tr_bps_data.py`). Written {a['written_utc']}.
 
-Amendment 6 came after the first comparison under Amendment 3 (commit 0d113bd7) had been run and read. Every entry
+Amendment 6 came after the first comparison under Amendment 3 (commit ba2c6952) had been run and read. Every entry
 keeps that first outcome in `first_outcome` beside the new one. The first comparison's own file and README are kept
 in `first-comparison-463a322e/`.
 
@@ -1454,7 +1454,7 @@ One entry per figure; a claim with several figures has several entries under the
   (for a ratio: `ratio`, `start_usd`, `end_usd`, `start_codes`, and `value_usd` null). It is the closest count within
   5% (for a floor, the lowest count above it; for a range, the count closest to its middle). `matches`: every count
   that matched.
-- `first_outcome`: the outcome of the first comparison (Amendment 3, commit 0d113bd7), or null where it was left
+- `first_outcome`: the outcome of the first comparison (Amendment 3, commit ba2c6952), or null where it was left
   undecided, with `first_undecided` giving why ("span", "bound", "no record").
 - `check`: the TR check that measures the figure, if any; `check_status`: its outcome label from
   `data/checks/<id>.json`. `bears_on`: every check claims.md's Check line names; `check_line`: that line.
