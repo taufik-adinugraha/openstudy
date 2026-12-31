@@ -1,0 +1,15 @@
+# -> /etc/logrotate.d/syslog-two-weeks; /var/log/syslog is taken out of /etc/logrotate.d/rsyslog
+# The text copy of the system log, kept two weeks.
+/var/log/syslog
+{
+	daily
+	rotate 14
+	maxage 14
+	missingok
+	notifempty
+	compress
+	delaycompress
+	postrotate
+		/usr/lib/rsyslog/rsyslog-rotate
+	endscript
+}

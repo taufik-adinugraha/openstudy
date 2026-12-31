@@ -12,7 +12,8 @@ WorkingDirectory=/home/ubuntu/demo-lab/platform/assistant/api
 Environment=PATH=/home/ubuntu/.local/bin:/usr/bin:/bin
 # 127.0.0.1, not 0.0.0.0: nginx proxies /assistant/api/, so this never needs to be
 # reachable from outside the box.
-ExecStart=/home/ubuntu/.local/bin/uv run uvicorn main:app --host 127.0.0.1 --port 4335
+# --no-access-log: that log put every caller's address and time in the system log.
+ExecStart=/home/ubuntu/.local/bin/uv run uvicorn main:app --host 127.0.0.1 --port 4335 --no-access-log
 Restart=on-failure
 RestartSec=5
 # It holds a 111 KB index and calls an HTTP API. Anything approaching this is a leak.

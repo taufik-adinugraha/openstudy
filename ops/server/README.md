@@ -38,6 +38,16 @@ one on the box, copy it back here in the same session or this drifts and becomes
 - a `PATH` including `~/.npm-global/bin`, **without which the spawned `claude` binary is
   not found by the service** and every answer silently falls back to the free tier.
 
+- `--no-access-log`. Without it uvicorn writes every caller's address and the time into the
+  system log, where a question in the question log could be matched to it.
+
+**`journald-two-weeks.conf`** → `/etc/systemd/journald.conf.d/two-weeks.conf`
+**`journal-tmpfiles.conf`** → `/etc/tmpfiles.d/journal-two-weeks.conf`
+**`logrotate-syslog`** → `/etc/logrotate.d/syslog-two-weeks`
+
+- The system log and its text copy are kept two weeks. `/rights/` tells readers how long
+  addresses are kept, so a new host needs these before it serves the site.
+
 **`demo-knowledge-api.service`** → `/etc/systemd/system/demo-knowledge-api.service`
 
 - uvicorn on 127.0.0.1:4330 behind the nginx block above. Note it binds `0.0.0.0` in
