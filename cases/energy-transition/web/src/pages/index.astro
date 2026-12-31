@@ -530,16 +530,23 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       </nav>
 
       <article class="col mag">
+        {/* .duo: on a wide screen the text (.duo-t) stands beside its picture, numbers or note (.duo-v), and an .even one is two
+            columns of text; on a narrow one the wrappers do nothing (styles/magazine.css, at the end) */}
+        <div class="duo even"><div class="duo-t">
         <p class="lede">In {EV.year}, about {f(MK.share_2025_pct, 0)}% of the new cars sold in Indonesia were electric. In the first nine months of {MK_YEAR}, it was about {pc(MK.share_jan_sep_2026)}.
           <span class="srcin" set:html={RC("sales-2025", "sales-2026", "market-2026")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>An electric car has no exhaust pipe. "EVs emit no tailpipe pollutants," the US Department of Energy says, "although the power plant producing the electricity may emit them." <span class="srcin" set:html={RC("doe-ev")}></span></p>
         <p>So let's follow the cable. We'll start at the socket and walk backwards: past the meter, along the power lines, to the power station, and on to the nickel smelters. Along the way we'll test the claim that these cars use far less energy, work out what a full battery costs, check what your house can carry, and see what solar panels on a roof can and can't do.</p>
+        </div></div>
 
         <!-- ───────────────── the cable ───────────────── -->
         <header class="part" id="plug"><span class="part-n">Part one</span><h2>The other end of the cable</h2></header>
         <span id="coal-car" class="anchor"></span>
         <p class="pull">{COAL_SAY} of the electricity on Indonesia's public grid came from coal in {GRID.year}.
           <span class="srcin" set:html={RC("heesi-2025")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>In {GRID.year}, {pc(GRID.coal_share)} of the electricity on the grid came from coal, counting the plants of PLN, the state power company, and the power it buys from others. Gas and a little oil made another
           {" "}{pc(GRID.other_share)}. Hydro, geothermal and the other clean sources made {pc(GRID.clean_share)}. That's the picture at the top of this page.</p>
         <p>That is a yearly average for the whole country's public grid. This study has no figure for the mix at night, when PLN's president director has said charging is done, or for any one island's grid.
@@ -547,6 +554,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>So how much coal is in a year's driving? Take a small electric car, the Wuling Air ev. The ICCT, a research group, estimates its real-world use at about {f(SMALL.kwh_100, 1)} kWh for every hundred km, and assumes a car here does
           {" "}{int(IC.km_year)} km a year, about {KM} km a day. That comes to about {int(round(YR.kwh, 10))} kWh a year. (A kWh, a kilowatt-hour, is the unit on your electricity bill.)
           To make that much at {GRID.year}'s mix, power stations burn about {int(COAL_KG)} kilos of coal, by our sums.</p>
+        </div>
+        <div class="duo-v">
         <div class="bignums">
           <div class="bignum pet"><span class="k">A small petrol car, one year</span><span class="v">{int(YR.litres)} litres</span><span class="u">of petrol, burned in the engine</span></div>
           <div class="bignum coalv"><span class="k">A small electric car, one year</span><span class="v">{int(COAL_KG)} kg</span><span class="u">of coal, burned at power stations</span></div>
@@ -555,16 +564,22 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           The coal is our sum: the Wuling Air EV's electricity, {f(CR.coal.loss_pct, 1)}% lost in the wires, coal's share of the grid, and the {f(CR.kg_coal_per_kwh, 2)} kg of coal
           PLN's own plants burned per kWh in {CR.coal.year}. It leaves out the gas and oil that make the rest.
           <span class="srcin" set:html={RC("icct", "heesi-2025")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>Litres of petrol and kilos of coal can't be set side by side. To compare the two cars you need one unit: energy. The ICCT's table says the Brio takes {f(SMALL.mj_petrol, 1)} megajoules for every km and the Wuling {f(SMALL.mj_ev, 1)}. Counted from the Brio's litres and the Wuling's kWh, as part two does, the Brio takes about {WUL_X} times the energy. The next part tests that gap.</p>
+        </div></div>
 
         <!-- ───────────────── the proof ───────────────── -->
         <header class="part" id="proof"><span class="part-n">Part two</span><h2>Does it really take less energy? The proof</h2></header>
         <span id="twins" class="anchor"></span>
         <p class="pull">A fairer test is one model built both ways, and the US government lists those. In all {TWS.n} pairs the petrol version used more energy: about {f(TWS.median, 1)} times as much in the typical pair, and about {f(TWS.min, 1)} times at the lowest.
           <span class="srcin" set:html={RC("fe")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>A Brio and a Wuling aren't the same car. The ICCT's own table gives the Wuling a smaller footprint, {f(PF.air_m2, 1)} square metres against {f(PF.brio_m2, 1)}, and about {pc(PF.air_kw / PF.brio_kw)} of the power, {PF.air_kw} kW against {PF.brio_kw}, at about the same weight: {PF.air_kg} kg and {PF.brio_kg} kg. <span class="srcin" set:html={RC("icct")}></span></p>
         <p>So we went to the US Environmental Protection Agency's list, which gives official figures for the cars sold in America, petrol and electric, in the same units. A gallon of petrol, it says, holds the energy of {f(PF.kwh_gal, 1)} kWh, which makes about {f(EF.kwh_l, 1)} kWh in a litre. From model year 2012 on, {TWS.n} models appear in the same year as both a petrol-only and a battery-electric car: {TWS.n - 2} under one make and name, and two we matched by hand, the Fiat 500e and the Ford F-150 Lightning. Call them twins. We set the rule against the electric car: from each model, its thirstiest electric version against its thriftiest petrol one.
           <span class="srcin" set:html={RC("epa-range", "fe")}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz twin-fig">
           <figcaption><span class="ptitle">Twins: one model name, petrol and electric</span>
             <span class="pdeck">Energy used, in kWh for every hundred km: the EPA's official combined figure, with charging losses inside the electric number. Each row is a model in the latest year it came both ways. Tap a row for the two cars on the EPA's own comparison page.</span></figcaption>
@@ -585,18 +600,24 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           </details>
           <p class="psrc">Source: <span set:html={RCB("fe")}></span>, downloaded {EF.fetched}. Converted at the EPA's {f(EF.per_gallon.median, 3)} kWh a gallon; the multiples are ours.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <details class="work"><summary>Show the working: the narrowest and widest pairs</summary>
           <p>The gap runs from {f(SM_T.ratio, 1)} times, the {SM_T.make} {SM_T.model}, to {f(LG_T.ratio, 1)}, the {LG_T.make} {LG_T.model}, whose only petrol version that year is the {LG_T.petrol_name}. A shared name doesn't prove a shared body. On the same energy basis, the Brio and the Wuling are also {f(TWS.wuling_ratio, 1)} times apart, level with the widest pair.</p>
         </details>
         <p>The two ends of the EPA's {XT.year} list point the same way. The hungriest of its {XT.n_ev} electric versions is the {XT.hungriest_ev}, at {f(XT.hungriest_ev_kwh, 1)} kWh for every hundred km. The thriftiest of its {XT.n_petrol} petrol-only versions is the {XT.thriftiest_petrol}, at {f(XT.thriftiest_petrol_kwh, 1)}. <a href={sbs(XT.hungriest_ev_id, XT.thriftiest_petrol_id)}>The EPA's page shows the two side by side.</a> That's at the plug; part three takes it back to the power station.</p>
+        </div></div>
 
         <h3 class="mh" id="where">So where does the petrol's energy go?</h3>
         <p class="pull">In the typical petrol car, about {pc(WHP.city.wheels_share.median)} of the fuel's energy reached the wheels on the EPA's city test, and {pc(WHP.highway.wheels_share.median)} on its highway test. The US government's own range is {PF.doe_lo}–{PF.doe_hi}%.
           <span class="srcin" set:html={RC("tcl", "doe-gas")}></span></p>
+        <div class="duo"><div class="duo-t">
         <details class="work"><summary>Show the working: how we worked out where the energy goes</summary>
           <p>We worked that out from the EPA's test records, from each car's weight and road drag, by a method from Oak Ridge National Laboratory: {int(EF.configs.petrol)} petrol-only versions from model years {EF.years[0]} to {EF.years[1]}, of which {int(WHP.city.wheels_share.n)} had a city result, {int(WHP.highway.wheels_share.n)} a highway result and {int(EF.checks[2].got.n)} both, and {WHE.city.wheels_share.n} electric versions. <a href={`${CASE_BASE}/article/#energy-proof`}>The technical article</a> has the method, and how we checked our code against the published paper.
             <span class="srcin" set:html={RC("thomas", "tcl", "cycles")}></span></p>
         </details>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where the energy you put in goes, in percent</span>
             <span class="pdeck">The typical car in the EPA's test records, by our sums. Electric cars start from the wall socket, petrol cars from the tank.</span></figcaption>
@@ -613,15 +634,21 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Sources: <span set:html={RCB("tcl", "cycles", "fe", "thomas")}></span>. An electric car recovers some braking energy, and that energy can reach the wheels twice, so this chart counts only what went against air and tyres. Its brake losses are inside "lost along the way": these records can't separate them.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>Where does the rest go? In a petrol car, the US Department of Energy's guide says, "most of the fuel's energy is lost in the engine, primarily as heat". On the city test, {pc(WHP.city.brake_of_wheels)} of what reached a petrol car's wheels later came off at the brakes, where the same guide says it "is lost as heat through friction". Electric cars and hybrids "use regenerative braking to recover some" of it.
           <span class="srcin" set:html={RC("doe-gas")}></span></p>
         <p>Here's that at the scale of one day. On {KM} km, the ICCT's figure puts a Brio at about {f(EDAY.kwh_petrol, 1)} kWh of petrol. At the city figure above, about {f(EDAY.waste_kwh, 1)} kWh of that never reaches the wheels. The Wuling's whole day takes about {f(US.day_kwh, 1)} kWh. So what a Brio loses in a day would run a Wuling for about {f(EDAY.days_of_wuling, 1)} days. Those are our sums: neither car is in the EPA's list.</p>
         <p>Hybrids sit in between. The typical hybrid got {pc(WHH.city.wheels_share.median)} to the wheels on the city test and {pc(WHH.highway.wheels_share.median)} on the highway test, and the top 5% of them reached about {pc(WHH.city.wheels_share.p95)} in the city.
           <span class="srcin" set:html={RC("tcl")}></span></p>
+        </div></div>
 
         <h3 class="mh" id="traffic">And in traffic?</h3>
+        <div class="duo"><div class="duo-t">
         <p>Stop-and-go treats the two differently. Comparing each version's city test with its own highway test, the typical petrol car used {pc(TRF.petrol.median_city_over_highway - 1)} more for each km in the city, and the typical electric car used {pc(1 - TRF.electric.median_city_over_highway)} less. The first held for almost every petrol version, the second for about {pc(TRF.electric.share_city_better)} of electric ones.
           <span class="srcin" set:html={RC("tcl", "fe")}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">City against highway</span>
             <span class="pdeck">Typical energy used in the EPA's lab, in kWh for every hundred km: each group's median on each test. That is a different sum from the sentence above, which compares each version with itself. These groups mix cars of every size, so they don't compare one car with its twin; compare each group's two bars.</span></figcaption>
@@ -634,6 +661,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Sources: <span set:html={RCB("tcl", "fe")}></span>.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <details class="work"><summary>Show the working: the test's speed against Jakarta's</summary>
           <p>The city test averages {f(ECY.city.kmh, 1)} km/h and stands still {pc(ECY.city.stopped_share)} of the time. TomTom's figures for central Jakarta in {PF_YEAR}: {PF.tomtom_min} minutes {PF.tomtom_s} seconds for 10 km, about {f(TT_KMH, 1)} km/h, and {f(PF.tomtom_rush_kmh, 1)} km/h at rush hour. The EPA lists a low-speed New York cycle, but the test lists we used carry no results on it, so how the gap behaves at Jakarta's speeds is unmeasured here.
             <span class="srcin" set:html={RC("cycles", "tomtom")}></span></p>
@@ -647,13 +676,17 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <span class="srcin" set:html={RC("aaa", "doe-hot")}></span></p>
         </aside>
         <p>So at the socket, an electric car takes about {pc(1 / TWS.median)} of the energy of its petrol twin. But the socket isn't where the energy starts.</p>
+        </div></div>
 
         <!-- ───────────────── the power station ───────────────── -->
         <header class="part" id="fuel"><span class="part-n">Part three</span><h2>Back at the power station</h2></header>
         <p class="pull">An engine loses most of what it burns, and so does a coal plant. On the grid as it was in {GRID.year}, an electric car the Brio's size would burn about {pc(CHN.same_size.grid_less)} less fuel than the Brio, by our sums, with room for anything from {pc(CHN.ends.java.same_grid_less)} less to {pc(-CHN.ends.official.same_grid_less)} more. On coal alone, about the same.
           <span class="srcin" set:html={RC("heesi-2025", "pln-stat-2024", "fe")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>PLN's fuel table shows {f(CR.coal.pln_coal_t / 1e6, 1)} million tonnes of coal in {CR.coal.year}, against {int(CR.coal.pln_coal_gwh)} GWh from PLN's own coal plants: {f(CR.kg_coal_per_kwh, 2)} kg for each kWh. At ESDM's average heat value for coal, that's {pc(CHN.eta_coal)} of the coal's heat turned into electricity. ESDM counts {f(CR.coal.loss_pct, 1)}% lost in the wires that year.
           <span class="srcin" set:html={RC("pln-stat-2024", "heesi-2025")}></span></p>
+        </div>
+        <div class="duo-v">
         <div class="bignums three">
           <div class="bignum coalv"><span class="k">Heat in the coal</span><span class="v">{HUNDRED}</span><span class="u">units</span></div>
           <div class="bignum coalv"><span class="k">Leaves the plant as electricity</span><span class="v">{un(CHN.eta_coal)}</span><span class="u">units</span></div>
@@ -661,12 +694,16 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </div>
         <p class="bignums-note">Our sums. A note on PLN's fuel table says it covers PLN's, leased, IPP and project plants, while the electricity is PLN's own plants, so if some of that coal went elsewhere these figures are too low. A lower heat value for the coal PLN actually burns would raise them too.
           <span class="srcin" set:html={RC("pln-stat-2024", "heesi-2025")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>Count the fuel burned to go a hundred km, in kWh, whether it burns in the car or at the power plant. The Brio's {f(SMALL.l_100, 1)} litres of petrol hold about {f(CHN.brio_kwh, 0)} kWh. To put the Wuling's {f(SMALL.kwh_100, 1)} kWh in your socket, plants on the {GRID.year} grid burn fuel holding about {f(CHN.wuling.grid_kwh, 0)} kWh. But the Wuling is small. An electric car the Brio's size, sized from the twins' gap, would need fuel holding about {f(CHN.same_size.grid_kwh, 0)} kWh on the {GRID.year} grid, {pc(CHN.same_size.grid_less)} less than the Brio, and about {f(CHN.same_size.coal_kwh, 0)} kWh if every unit came from coal: about level. We had set a pass mark beforehand, at least {EF_MARK7}% less on coal alone. It failed.
           <span class="srcin" set:html={RC("icct", "heesi-2025", "pln-stat-2024", "fe")}></span></p>
         <details class="work"><summary>Show the working: the fuel sums</summary>
           <p>Any fuel's energy can be counted in kWh too, so here's the fuel burned to go a hundred km. ESDM's factors count a litre of petrol as {f(CHN.petrol_kwh_l, 1)} kWh, so the Brio's {f(SMALL.l_100, 1)} litres hold {f(CHN.brio_kwh, 0)} kWh. To put the Wuling's {f(SMALL.kwh_100, 1)} kWh in your socket on the {GRID.year} grid, plants burn fuel holding {f(CHN.wuling.grid_kwh, 0)} kWh: PLN's gas and oil plants turned {pc(CHN.eta_gas_oil)} of their heat into electricity, and clean power burns none. If every unit came from coal, it would be {f(CHN.wuling.coal_kwh, 0)} kWh. Either way the Wuling comes out ahead.</p>
           <p>But that's the small Wuling. For an electric car the Brio's size, we took the Brio's {f(SMALL.l_100, 1)} litres at the EPA's {f(EF.kwh_l, 1)} kWh a litre, the basis of the twins' ratio, which makes {f(CHN.brio_epa_kwh, 0)} kWh, and divided by {f(TWS.median, 1)}. That car takes {f(CHN.same_size.socket_kwh, 1)} kWh at the socket. In fuel burned, on ESDM's factors, that's {f(CHN.same_size.grid_kwh, 0)} kWh on the {GRID.year} grid, {pc(CHN.same_size.grid_less)} less than the Brio's {f(CHN.brio_kwh, 0)}, and {f(CHN.same_size.coal_kwh, 0)} kWh if every unit came from coal, {pc(-CHN.same_size.coal_less)} more. Before running these sums we'd said that all-coal car had to come in at least {EF_MARK7}% below the Brio. It didn't, even with each model's typical versions in place of the hardest match: the ratio is then {f(TWS.typical, 1)}, and the all-coal figure {pc(CHN.typical.coal_less)} below.</p>
         </details>
+        </div></div>
+        <div class="duo"><div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Fuel burned to go a hundred km</span>
             <span class="pdeck">The energy in the fuel, in kWh, whether it burns in the car or at the power plant, by our sums. Clean power counts as no fuel. Drilling, refining, mining and shipping are left out for all of them.</span></figcaption>
@@ -679,17 +716,23 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Sources: <span set:html={RCB("icct", "fe", "heesi-2025", "pln-stat-2024")}></span>. The car the Brio's size is our arithmetic, not a car on sale.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>Those figures lean on a few inputs. On the Java rows of PLN's tables alone, coal plants turned {pc(CHN.ends.java.eta)} of their heat into electricity. ESDM's handbook gives PLN's plants an average thermal efficiency of {f(CR.chain.thermal_2024, 2)}% in {CR.coal.year}, without saying how it's worked out. At those two ends, the car the Brio's size on the {GRID.year} grid runs from about {pc(CHN.ends.java.same_grid_less)} below the Brio to about {pc(-CHN.ends.official.same_grid_less)} above it, and on coal alone from about {pc(CHN.ends.java.same_coal_less)} below to about {pc(-CHN.ends.official.same_coal_less)} above. The Wuling stays below the Brio at both ends.
           <span class="srcin" set:html={RC("pln-stat-2024", "heesi-2025")}></span></p>
         <p>And the {XT.hungriest_ev} from part two, the hungriest electric car on the EPA's {XT.year} list? On the {GRID.year} grid it would burn about {f(CHN.bugatti_grid_kwh, 0)} kWh of fuel for a hundred km, over twice the Honda Civic's {f(CHN.civic_kwh, 0)}, on the same factors. At the plug it used less; at the plant it doesn't.</p>
         <p>What separates the two on energy is the {pc(1 - GRID.coal_share)} of the grid that isn't coal, and the size of the car. Fuel burned isn't the climate sum, though. That also has to count what each fuel gives off, and the extracting, refining and shipping left out here. The ICCT's count does.</p>
+        </div></div>
 
         <!-- ───────────────── cleaner? ───────────────── -->
         <header class="part" id="cleaner"><span class="part-n">Part four</span><h2>So is it actually cleaner?</h2></header>
         <p class="pull">By the ICCT's count, over its whole life a small electric car causes {PCT_LO}–{PCT_HI}% less climate-warming gas than a small petrol car, if the grid improves. If the grid stays as it was in {GRID.year}, by our sums on the ICCT's factors it's about {FROZEN}% less for the Wuling and about {SS_GRID_LO}–{SS_GRID}% less for a car the Brio's size.
           <span class="srcin" set:html={RC("icct")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>The ICCT's report covers cars sold in Indonesia in {IC.sold_year}. It added up a car's whole life: making the car, making the battery, refining the petrol, burning the coal. A small petrol car comes to {SMALL.g_petrol} grams of climate-warming gas for every km it drives.
           A small electric car comes to {SMALL.g_ev_lo}–{SMALL.g_ev_hi}. Over a year's driving, that's about {f(YR.t_petrol, 1)} tonnes against {f(YR.t_ev_lo, 1)}–{f(YR.t_ev_hi, 1)}: down to about {Math.round((100 * SMALL.g_ev_lo) / SMALL.g_petrol)}–{Math.round((100 * SMALL.g_ev_hi) / SMALL.g_petrol)}%.</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">In each of the ICCT's three sizes, electric comes to about <span style="white-space: nowrap">{G_LO}–{G_HI}%</span> of petrol's gas</span>
             <span class="pdeck">Climate-warming gas per km over a car's whole life, in grams. Sold in {IC.sold_year}; the electric range runs from the ICCT's net-zero grid to its Baseline grid.</span></figcaption>
@@ -702,15 +745,21 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Source: <span set:html={RCB("icct")}></span>.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <aside class="side margin">
           <span class="side-k">Side note</span>
           <span class="side-h">What about the battery?</span>
           <p>Making it is a small part of the total: {SMALL.g_battery} grams per km in a small car. Even if you had to replace the battery once, on its improving grids, an electric car
             would still come out {IC.replace_base_lo}–{IC.replace_net_hi}% below petrol. The ICCT's working assumption is that the battery outlasts the car. <span class="srcin" set:html={RC("icct")}></span></p>
         </aside>
+        </div></div>
+        <div class="duo"><div class="duo-t">
         <p>That {PCT_LO}–{PCT_HI}% cut assumes the grid gets cleaner over the {IC.life_years} years a car stays on the road.
           The ICCT's lower scenario followed the plans of the time: PLN's {IC.plan_from}–{IC.plan_year} plan, which reached a {IC.plan_pct}% renewable share by {IC.plan_year}. In {GRID.year}, clean sources made {pc(GRID.clean_share, 1)} of the
           electricity on the grid. <span class="srcin" set:html={RC("icct", "heesi-2025")}></span> So we ran the sums again without that improvement, with the ICCT's own factors. If the grid stayed as it was in {GRID.year}, the Wuling would be about {FROZEN}% below the Brio. If every unit came from coal, about {ALLCOAL}%. For the car the Brio's size, from the last part, those two figures fall to about {SS_GRID_LO}–{SS_GRID}% and about {SS_COAL_LO}–{SS_COAL}%.</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">How much less than petrol, depending on the grid and the car</span>
             <span class="pdeck">An electric car over its whole life, against a similar petrol car. The first two rows use the car the Brio's size from part three, and the next two the Wuling. The ICCT's three rows give its range across its three sizes, and the last is for cars sold in {IC.renew_year}.</span></figcaption>
@@ -722,17 +771,23 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           ))}</div>
           <p class="psrc">Source: <span set:html={RCB("icct")}></span>; the rows marked as our sums keep its petrol car and swap the electricity, using its factors of {int(IC.coal_g)} g per kWh for coal, {IC.gas_g} for gas and {IC.oil_g} for oil, its {IC.clean_g} for geothermal, used here for all clean sources, and its {f(IC.loss_pct, 1)}% lost in the wires. The first two also swap the car's electricity use, using the median in <a href="#twins">the twins</a>. Their higher figure keeps making the car and battery at the Wuling's {f(CHN.rest_g_km, 1)} g per km; the lower scales that up with the car's energy.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <details class="work"><summary>Why does a level fuel count give less gas?</summary>
           <p>The two sums count different things. The ICCT's count adds the chain behind the petrol: extracting, processing and transporting it comes to {f(PF.wtt_g, 1)} g for each megajoule, on top of the {f(PF.ttw_g, 1)} g from burning it. That's about {int(round(CR.brio_wtt_g, 1))} of the Brio's {SMALL.g_petrol} g per km. And its {int(IC.coal_g)} g per kWh for coal is the IPCC's global median, not a figure for PLN's plants. Indonesia's own emission caps for coal plants, set by ESDM for {CAP_YEARS}, run from {int(PT.lo)} g for the biggest plants to {int(PT.hi)} g for those of {PT_SMALL} MW. Caps are limits, not measurements, but at those two ends the all-coal figure for that car would run from about {PT_LESS}% below the Brio to about {PT_MORE}% above it. Those caps cover the plant, not mining or shipping the coal, while the Brio's figure counts its petrol's chain. Take that chain out of the Brio and the two ends become about {CAP_PLANT("cap_lo")}% and {CAP_PLANT("cap_hi")}% above it.
             <span class="srcin" set:html={RC("icct", "emission-cap", "emission-cap-press")}></span></p>
         </details>
         <p>So on the ICCT's factors it comes out below petrol in every row of that chart, by {SS_COAL_LO}% to {IC.renew_hi}%. Next: what it costs to run.</p>
+        </div></div>
 
                 <!-- ───────────────── the bill ───────────────── -->
         <header class="part" id="wallet"><span class="part-n">Part five</span><h2>What it costs to fill up</h2></header>
         <p class="pull">By our sums, the small Wuling charged at home on a {VA2200} VA connection runs on {fracWord(BL.ratio_pertalite)} of what the same kilometres cost in a Brio on Pertalite, and {fracWord(BL.ratio_pertamax)} on Pertamax.</p>
+        <div class="duo"><div class="duo-t">
         <p>A house on a {VA2200} VA connection pays Rp {num(TF.rp_2200, 2)} for each kWh. The Wuling needs {f(SMALL.kwh_100, 1)} kWh to go a hundred km, so that's about Rp {int(BL.rounded.home_100)}.
           The Honda Brio burns {f(SMALL.l_100, 1)} litres over the same distance: about Rp {int(BL.pertalite_100)} on Pertalite at Rp {int(PM.pertalite)} a litre, and about Rp {int(BL.rounded.pertamax_100)} on Pertamax at Rp {int(PM.pertamax)}.</p>
+        </div>
+        <div class="duo-v">
         <div class="bignums four">
           <div class="bignum pet"><span class="k">On Pertamax</span><span class="v">Rp {int(BL.rounded.pertamax_100)}</span><span class="u">a hundred km</span></div>
           <div class="bignum pet"><span class="k">On Pertalite</span><span class="v">Rp {int(BL.pertalite_100)}</span><span class="u">a hundred km</span></div>
@@ -741,15 +796,22 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </div>
         <p class="bignums-note">Our sums: the ICCT's real-world use for a Honda Brio and a Wuling Air EV, at prices for {CR.prices_as_of}.
           <span class="srcin" set:html={RC("icct", "tariff", "tariff-pln", "petrol", "pln-ev")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>Two things push that up. The {int(CH.wall_va)} VA connection PLN recommends comes with a higher rate, Rp {num(TF.rp_6600, 2)} for each kWh: the Wuling then costs about Rp {int(BL.rounded.big_100)} a hundred km, {fracWord(BL.ratio_big_pertalite)} of Pertalite. And the Wuling is small. The car the Brio's size from part three would come to about Rp {int(CHN.bill.home_100_r)} at the lower rate, {pc(CHN.bill.home_ratio)} of Pertalite's cost, and about Rp {int(CHN.bill.big_100_r)} at the higher one, {pc(CHN.bill.big_ratio)}.
           <span class="srcin" set:html={RC("tariff", "va-kompas", "petrol", "fe")}></span></p>
         <p>Here's where the proof shows up in your wallet. At the EPA's {f(EF.kwh_l, 1)} kWh in a litre, a kWh of energy costs about Rp {int(round(RP_PERTALITE, 10))} as Pertalite and about Rp {int(round(RP_PERTAMAX, 10))} as Pertamax. At home it costs Rp {num(TF.rp_2200, 2)}. So a unit of energy from your socket costs more than a unit of Pertalite. Pertalite is the subsidised grade, as the price report itself calls it. A unit of Pertamax, about Rp {int(round(RP_PERTAMAX, 10))}, costs more than a unit from the socket. The electric car's whole saving against Pertalite comes from using less of it.
           <span class="srcin" set:html={RC("epa-range", "tariff", "petrol")}></span></p>
+        </div></div>
+        <div class="duo even"><div class="duo-t">
         <p>Over a year's driving, the gap against Pertalite comes to about Rp {f(BL.saved_year_pertalite / 1e6, 1)} million, roughly Rp {int(BL.rounded.saved_month_pertalite)} a month. Against Pertamax it's about Rp {f(BL.saved_year_pertamax / 1e6, 1)} million.
           A full charge of the {f(AT.kwh, 0)} kWh battery in the BYD Atto 1's standard version comes to about Rp {int(BL.rounded.atto_full_home)} at that home rate, counting the {IC.charge_loss_pct}% the ICCT adds for charging losses.
           <span class="srcin" set:html={RC("atto-price", "icct")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>Away from home the price goes up. PLN's public chargers cost Rp {num(PB.rp_kwh, 2)} for each kWh, and the rules allow a fee on each session: up to Rp {int(PB.fee_fast)} on fast chargers and Rp {int(PB.fee_ultra)} on ultra-fast ones.
           Before any fee, that's {fracWord(BL.public_ratio_pertalite)} of Pertalite's cost for each km. <span class="srcin" set:html={RC("pln-ev", "fee")}></span></p>
+        </div></div>
         <CostCalc />
         <aside class="side">
           <span class="side-k">What these sums leave out</span>
@@ -766,7 +828,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <span id="connected" class="anchor"></span>
         <p class="pull">{pc(HS.upto1300_share)} of all PLN's household customers, not only those with a car, are on {VA1300} VA or less, by figures reported in {HM.as_of}. The cable that comes with an electric car needs {VA2200} W or more, and PLN recommends at least {int(CH.wall_va)} VA for home charging.
           <span class="srcin" set:html={RC("va-split", "icct-charge", "installer-va", "va-kompas")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>That report, on a discount for small connections, gives the only split below {VA2200} VA we found.</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">How big PLN's household connections are</span>
             <span class="pdeck">PLN's household customers by connection size, in millions, {HM.as_of}. VA, volt-amperes, is the size of your connection.</span></figcaption>
@@ -774,6 +839,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={vaW} /></div><div class="cn"><Fragment set:html={vaN} /></div></div>
           <p class="psrc">Source: <span set:html={RCB("va-split")}></span>. The last row is what's left of the {f(HM.total_m, 0)} million.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>The ICCT takes the cable that comes with a car, a portable charger, as {f(CH.portable_kw, 1)} kW. One installer puts such cables at {int(CH.kw_lo)} to {int(CH.kw_hi)} W, and its table calls a {VA2200} VA house "pas-pasan", just enough: switch off other big appliances while it charges. Wuling said {int(CH.min_w)} W was the minimum for the Air ev. PLN recommends at least {int(CH.wall_va)} VA, the size that installer gives for a 7 kW wall charger. In {PLN_YEAR}, {int(HM.r3_2025)} of PLN's {f(R_ALL / 1e6, 1)} million household customers, {pc(HM.r3_2025 / R_ALL, 1)}, were on 6,600 VA or more.
           <span class="srcin" set:html={RC("icct-charge", "installer-va", "wuling-2200", "va-kompas", "pln-stat")}></span></p>
         <p>So there are two minimums: about {VA2200} VA for the slow cable, {int(CH.wall_va)} VA from PLN. Moving from {VA1300} VA to {int(CH.wall_va)} VA normally costs about Rp {f(CH.upgrade_rp / 1e6, 1)} million before any charger, and the bigger connection moves your house to a higher rate, about {pc(TF.rp_6600 / TF.rp_2200 - 1)} more for each kWh.
@@ -793,8 +860,12 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p>PLN's home-charging package starts from Rp {f(NT.package_from_rp_m, 1)} million. On PLN's HCS Ultima package there's {NT.pct}% off for charging from {NT.from} to {NT.to}, also until {NT.until}.
             <span class="srcin" set:html={RC("hcs-use", "night")}></span></p>
         </details>
+        </div></div>
+        <div class="duo"><div class="duo-t">
         <p>How long does charging take? A full Atto 1, on the slow portable charger, takes {CH.atto_hours_lo} to {CH.atto_hours_hi} hours by one reviewer's reckoning. A day's {KM} km in the Wuling takes about {f(US.day_kwh, 1)} kWh, which is about {hoursWord(US.portable_hours)} at {f(CH.portable_kw, 1)} kW, by our sums.
           In the first half of {MK_YEAR}, the {int(UR.hcs_k * 1000)} or so customers on PLN's home-charging service used {f(UR.home_gwh, 1)} GWh, against {f(UR.public_kwh_m, 1)} GWh at public chargers. <span class="srcin" set:html={RC("atto-time", "hcs-use", "public-use")}></span></p>
+        </div>
+        <div class="duo-v">
         <aside class="side">
           <span class="side-k">Side note</span>
           <span class="side-h">Won't all these cars overload the grid?</span>
@@ -803,42 +874,57 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p>PLN had about {OS.gw} GW more than it needed in {OS.year}, by one report. That surplus comes back in the next part.
             <span class="srcin" set:html={MIX(rcred(["hcs-use", "public-use", "pln-stat", "target"]), ccred(["oversupply"]))}></span></p>
         </aside>
+        </div></div>
         <h3 class="mh" id="your-province">Where you live changes the picture</h3>
+        <div class="duo"><div class="duo-t">
         <p>One small electric car uses about {int(round(kwhYear, 10))} kWh a year. In {LOWP.name}, PLN sells about {int(LOWP.indicators.C2)} kWh a person, so that's about {pc(peopleOf(LOWP))} of one person's share. In {TOPP.name}, where it sells about {int(TOPP.indicators.C2)} kWh a person, it's as much as PLN sells for {peopleSay(peopleOf(TOPP))} people. Those sales count homes, shops and factories together, so it's a yardstick, not a forecast.</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">One small electric car, in people's worth of PLN's electricity</span>
             <span class="pdeck">The five provinces where one car counts for most, and the three where it counts for least. PLN's sales per person in {YC}.</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={pW} /></div><div class="cn"><Fragment set:html={pN} /></div></div>
           <p class="psrc">Sources: {cred(["bps"]).map((s) => <a href={s.href}>{s.text}</a>)}; <span set:html={RCB("icct")}></span>; the division is ours.</p>
         </figure>
+        </div></div>
         <CarProvince id="story" rows={CARD} kwh={int(round(kwhYear, 10))} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL} note={PROV_NOTE} />
         <h3 class="mh" id="road">And when you leave the house</h3>
+        <div class="duo even"><div class="duo-t">
         <p>ESDM's data list {int(CG.machines)} public charging machines at {int(CG.locations)} locations as of {CG.as_of}. A report on PLN's count put it at {int(CG.pln_sep)} in September; Kompas says PLN's count leaves out chargers private firms built, which may explain part of the gap. In the first count, {pc(CG.java_share)} are on Java and {pc(CG.jakarta_share)} in Jakarta alone.
           How many cars share each one depends on whose count you use. Published ratios run from about {CG.ratio_lo} cars to a charger (ESDM, for February) to {CG.ratio_hi} (a figure an investment ministry official said he had read, in September), and counts of electric cars from about {int(CG.cars_esdm)} (ESDM, February) to {int(CG.cars_kemenperin)} (the industry ministry, April). The target is {int(CG.target)} chargers by {TG.year}.
           <span class="srcin" set:html={RC("chargers", "charger-pln", "charger-private", "ratio-esdm", "ratio-bkpm", "cars-kemenperin", "charger-plan")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>PLN's record day for public chargers came at Lebaran {MK_YEAR}: {int(LB.sessions)} charging sessions, {xTimes(LB.x_sessions)} as many as the same period a year earlier, with {int(LB.route_units)} chargers on the main routes. We found no published measure of queues or waiting times, so we can't say how long anyone waited.
           <span class="srcin" set:html={RC("lebaran-day", "lebaran-routes")}></span></p>
         <p>All of that is power from the grid, {pc(GRID.coal_share)} of it coal. What if you made your own?</p>
+        </div></div>
 
         <!-- ───────────────── your roof ───────────────── -->
         <header class="part" id="roof"><span class="part-n">Part seven</span><h2>What about the panels on your roof?</h2></header>
         <span id="q-rooftop" class="anchor"></span>
         <p class="pull">On paper, about {word(RO.panels)} panels could make a day's driving. The catch is the clock: panels work by day, PLN's president director has said charging is done at night, and since {RF.rule_year} power you send to the grid no longer counts on your bill.
           <span class="srcin" set:html={RC("roof-car", "va-7700", "roof-rule")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>First, the sums. A day's {KM} km in the Wuling needs about {f(US.day_kwh, 1)} kWh. A kilowatt of panels makes about {f(SOL.kwh_per_kwp_day, 2)} kWh a day across Indonesia on average, about {f(RO.jakarta_day, 1)} in Jakarta and about {f(RO.surabaya_day, 1)} in Surabaya.
           So you'd need about {f(RO.kwp, 1)} kW of panels: about {word(RO.panels)} of the {SOL.panel_w} W kind one seller's home kits use. At what one installer quotes for a small system, Rp {SOL.rp_1kwp_lo_m}–{SOL.rp_1kwp_hi_m} million for each kW without a battery, that's roughly Rp {int(RO.rp_lo / 1e6)}–{int(RO.rp_hi / 1e6)} million. Quotes vary: one VIVA estimate for {f(SOL.viva_kw_lo, 1)}–{SOL.viva_kw_hi} kW is Rp {SOL.viva_lo_m}–{SOL.viva_hi_m} million.
           <span class="srcin" set:html={RC("wb-pv", "gsa", "roof-kit", "roof-price", "viva-roof")}></span></p>
         <p>Now the clock. Panels are productive from about {SOL.hours_from} to {SOL.hours_to}, by one installer's reckoning. PLN's president director put it this way in a statement reported in {HM.as_of}: "Mobil listrik ini layaknya handphone. Pengisian daya dilakukan pada malam hari di rumah masing-masing." An electric car is like a mobile phone, charged at night at home. Its {NT.pct}% discount runs from {NT.from} to {NT.to}, and those hours don't overlap with the panels' hours.
           <span class="srcin" set:html={RC("roof-car", "va-7700", "night")}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz day">
           <figcaption><span class="ptitle">Panel hours, discount hours</span>
             <span class="pdeck">One day, midnight to midnight. The panel and discount hours are from the sources above. The car's row is an example, an office worker's day, not a measurement: we found no data on where Indonesian cars are parked by day.</span></figcaption>
           <Fragment set:html={DAY_SVG} />
         </figure>
+        </div>
+        <div class="duo-t">
         <p><a href={ROOF_RULE_URL}>The {RF.rule_year} rule</a> settled what happens to power your panels send out while the car is away: it "tidak diperhitungkan dalam penentuan jumlah tagihan listrik", isn't counted in working out your bill. The research group IESR made the same point about households in general: their demand peaks at night, and panels peak by day.
           <span class="srcin" set:html={RC("roof-rule", "iesr-night")}></span></p>
         <p>That leaves three ways to line the two up. If the car is home by day, panels can feed it directly. If it's home only at weekends, that's two days in seven, about {pc(RO.weekend_share)} of your days; one installer calls partial weekend charging plus night charging from the grid the realistic mix. Or you add a battery, at about Rp {SOL.batt_lo_m}–{SOL.batt_hi_m} million for each usable kWh, which is another Rp {Math.round(RO.battery_rp_lo / 1e6)}–{Math.round(RO.battery_rp_hi / 1e6)} million to store one day's driving, by our sums.
           <span class="srcin" set:html={RC("roof-car", "batt-price")}></span></p>
+        </div></div>
         <RoofCalc />
         <details class="work"><summary>Why did the rule change?</summary>
           <p>A research note from Indonesia's parliament says the old net-metering scheme was seen as uneconomic and a burden on state finances. Energy Watch, a group that backed the rule, called it a way to deal with oversupply, and put each extra gigawatt at about Rp {OS.rp_trillion_per_gw} trillion a year; Indonesia Business Post ties a similar figure to take-or-pay terms in PLN's power purchase agreements. There's a limit on roofs too: applications are taken only in January or July, and the solar industry association said in April that this year's {SOL.quota_mw} MW quota was fully taken, with {SOL.wait_mw} MW waiting and {SOL.quota_more_lo}–{SOL.quota_more_hi} MW more expected. A later report said about {SOL.quota_left} MW was left, in areas with no demand.
@@ -852,10 +938,13 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <header class="part" id="battery"><span class="part-n">Part eight</span><h2>What's in the battery?</h2></header>
         <span id="nickel" class="anchor"></span>
         <p class="pull">Indonesia mined an estimated {f(100 * CX.usgs.indonesia_t / CX.usgs.world_t, 0)}% of the world's nickel in {CX.usgs.year}. At least {pc(EV.lfp_known.share)} of the electric cars sold here in {EV.year} have none in their batteries. <span class="srcin" set:html={CC("usgs-nickel", "ev-sales", ...BYD_PAGES, "byd-blade", "denza-blade", "wuling-lfp")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>{BAN ? `Since ${BAN}, nickel ore hasn't been allowed to leave the country unprocessed` : "Nickel ore can't leave the country unprocessed"}: it must be smelted at home. The government has also said it plans incentives that favour electric cars with nickel batteries, with no final decision yet. So is that nickel in your car?
           <span class="srcin" set:html={MIX((S.policy_context.sources ?? []).slice(0, 1).map((id) => ({ href: SRCS[id]?.url, text: regName(SRCS[id]) })), ccred(["kompas-bahlil"]))}></span></p>
         <p>Start with what's sold. The best-selling electric car in Indonesia in {EV.year} was the {EV.best.brand} {EV.best.model}, with {int(EV.best.units)} sold. BYD Indonesia's own pages name its Blade battery for each of its {word(BYD_LFP.length)} models among the {word(EV.models.length)} best-sellers: the {join(BYD_LFP)}. BYD describes the Blade as an LFP battery, short for lithium iron phosphate, made with iron and phosphate where other batteries use cobalt and nickel. Wuling's {join(EV.wuling_lfp.models)} and the Denza {join(EV.denza.models)} have LFP too. That's at least {pc(EV.lfp_known.share)} of all the
           electric cars sold that year, and since we didn't check the other models, the real share may be higher. LFP batteries made up {LW.words} of the world's electric-vehicle battery market in {LW.year}, the International Energy Agency reports. <span class="srcin" set:html={CC("ev-sales", ...BYD_PAGES, "byd-blade", "wuling-lfp", "denza-blade", "lfp")}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">At least {pc(EV.lfp_known.share)} of the electric cars sold in {EV.year} have no nickel</span>
             <span class="pdeck">Electric cars sold in Indonesia in {EV.year}. Each square is {int(SQE)} cars, rounded to the nearest square.</span></figcaption>
@@ -863,8 +952,12 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={evW} /></div><div class="cn"><Fragment set:html={evN} /></div></div>
           <p class="psrc">Sources: {ccred(["ev-sales", ...BYD_PAGES, "byd-blade", "denza-blade", "wuling-lfp"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)}.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>So where did the nickel go? Stainless steel took {NI.stainless_lo}–{NI.stainless_hi}% of it, by two estimates.
           Electric-car batteries took {NI.battery_lo}–{NI.battery_hi}%. <span class="srcin" set:html={CC("crea-nickel", "core-nickel")}></span></p>
+        </div></div>
+        <div class="duo"><div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where Indonesia's nickel goes: two estimates</span>
             <span class="pdeck">Each square is 1% of the nickel. The two estimates rest on different bases, so each is shown as its source gave it.</span></figcaption>
@@ -872,19 +965,25 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={nickW} /></div><div class="cn"><Fragment set:html={nickN} /></div></div>
           <p class="psrc">Sources: {ccred(["crea-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}{CREA_DATE ? `, ${CREA_DATE}` : ""}; {ccred(["core-nickel"]).map((s) => <a href={s.href}>{s.text}</a>)}, {EB.date}.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>Part of the nickel meant for batteries leaves early in the chain. In {BX.year} Indonesia exported about {f(BX.weight_mt, 1)} million tonnes under the customs code that holds mixed hydroxide precipitate, a nickel powder, and other nickel intermediates,
           {" "}{f(100 * BX.china_share_of_value, 1)}% of it by value to China, where one producer says the next steps are done. Indonesia's biggest battery-cell plant, run by Hyundai and LG in Karawang, says it exports
           {" "}{CELLS.export_pct}% of its cells, and in {CAR_CELLS_WHEN} Hyundai's Kona Electric was the only car here using them.
           <span class="srcin">({ccred(["comtrade-mhp", "kontan-kni", "katadata-hli", "kumparan-hli", "kompas-kona"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
         <p>So most of the nickel boom's output doesn't go into an electric car, and at least {pc(EV.lfp_known.share)} of the electric cars sold here in {EV.year} don't carry it. Next, what satellites see over the parks.</p>
+        </div></div>
 
         <!-- ───────────────── the smelters ───────────────── -->
         <header class="part" id="smelters"><span class="part-n">Part nine</span><h2>The coal at the nickel parks</h2></header>
         <span id="coal" class="anchor"></span><span id="satellites" class="anchor"></span>
         <p class="pull">{cap(halfish(N.nickel_provinces_share))} of the coal power Indonesia added from {Y0} to {YC} is in the provinces where nickel is smelted, and satellites see more of a polluting gas over {allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} big nickel parks. {cred(["esdm-stat", "temis"]).map((s, i) => <span class="srcin">{i ? "; " : "("}<a href={s.href}>{s.text}</a>{i ? ")" : ""}</span>)}</p>
+        <div class="duo"><div class="duo-t">
         <p>From {Y0} to {YC}, Indonesia's coal power capacity grew by {int(N.coal_added_mw)} MW
           (a megawatt is a million watts), {xTimes(N.coal_to_clean_ratio)} as much as its clean power, which grew by {int(N.renewable_added_mw)} MW. Of that new coal, {pc(N.nickel_provinces_share)} is in {join(nickelNames)},
           and {pc(N.captive_share_of_nickel_provinces_coal_added)} of that was built by companies for their own use. That company-built coal, {int(CAPN)} MW, is {xTimes(capVsClean)} all the clean power Indonesia added in the same years.</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{cap(xTimes(N.coal_to_clean_ratio))} as much coal as clean power</span>
             <span class="pdeck">Each square is {SQ} MW of power plant capacity added from {Y0} to {YC}, rounded to the nearest square. "Added" is the change between the energy ministry's books for those years.</span></figcaption>
@@ -892,7 +991,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={wafW} /></div><div class="cn"><Fragment set:html={wafN} /></div></div>
           <p class="psrc">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {Y0} and {YC} books.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>These plants were built for their owners' own use. Part one counts only what PLN made or bought, and ESDM publishes no split by park. The ICCT's whole-life count doesn't take these plants in either: its battery figure, {PF.battery_kg_kwh} kg of climate-warming gas per kWh of battery, is for LFP batteries made in China. <span class="srcin" set:html={RC("icct")}></span></p>
+        </div></div>
         <figure class="pfig viz flowfig">
           <figcaption><span class="ptitle">Two kinds of coal power</span>
             <span class="pdeck">The coal at the nickel industrial parks makes metal. A car is charged from the public grid.</span></figcaption>
@@ -938,7 +1040,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       <div class="bleed" id="map"><NO2Hero /></div>
 
       <article class="col mag">
+        <div class="duo"><div class="duo-t">
         <p>Over each big site we compare the air above it with the countryside around it; the difference is how much more NO2 sits over the site.{BIG && bigRatio > 1 ? ` Over ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much in ${yB} as in ${yA}.` : ""}{fromNone.length ? ` Over ${join(fromNone)} it rose from almost none.` : ""}{parkPeaks.length ? ` It peaked ${join(parkPeaks.map((p) => `over ${shortOf(p)} in ${p.year}`))}, and was lower in ${parkPeaks.every((p) => String(p.lastYear) === String(yB)) ? yB : "the last year"}.` : ""}</p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{allUp ? "More NO2 over every nickel industrial park" : "The air over the nickel industrial parks"}</span>
             <span class="pdeck">The extra NO2 over each park, {yA} and {yB}, with {ref?.label}, the largest coal complex, as a dashed line for comparison.</span></figcaption>
@@ -946,25 +1051,37 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={slopeW} /></div><div class="cn"><Fragment set:html={slopeN} /></div></div>
           <p class="psrc">Source: <a href={SRCS.temis?.url}>KNMI/TEMIS</a> ({lc(SRCS.temis?.terms)}). In {UNIT}, a yearly average.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>A word of caution: the satellite sees the gas in the whole column of air, not what people breathe at street level, so it can't say how much anyone breathes in. It can't split a park's NO2 between
           its power plants and its smelters either, or say how much coal they burn.</p>
         <details class="data why-gas" id="why-no2"><summary>Why this gas?</summary><p>{AIR_WHY} <span class="srcin">({ccred(["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "carn-so2", "lange-nox"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p></details>
         <p>That's the air over the smelters. What about the air on your own street?</p>
+        </div></div>
 
         <!-- ───────────────── your street ───────────────── -->
         <header class="part" id="street"><span class="part-n">Part ten</span><h2>The air on your street</h2></header>
         <p class="pull">We found no measurement of what electric cars do to the air on an Indonesian street. The nearest evidence is Jakarta's Sundays, when traffic thins out: nitrogen dioxide over the city is about {Math.round((1 - ST0.no2_sunday_ratio) * 100)}% lower than on midweek days with the same weather. Over the power plants at Suralaya and Cilegon it is about {Math.round((1 - ST0.control.ratio) * 100)}% lower on Sundays in the same period, so not all of the difference is traffic.</p>
+        <div class="duo"><div class="duo-t">
         <p>An electric car emits no tailpipe pollutants, the US Department of Energy says, "although the power plant producing the electricity may emit them". <span class="srcin" set:html={RC("doe-ev")}></span> In <a href="/transport/#air">our study of Greater Jakarta</a>, we compared Sundays,
           when traffic thins out, with midweek days that had the same weather.</p>
+        </div>
+        <div class="duo-v">
         <div class="bignums three">
           <div class="bignum ev"><span class="k">Nitrogen dioxide over Jakarta, Sundays</span><span class="v">{Math.round((1 - ST0.no2_sunday_ratio) * 100)}% lower</span><span class="u">than a midweek day with the same weather</span></div>
           <div class="bignum pet"><span class="k">Nitrogen dioxide over two power plants, Sundays</span><span class="v">{Math.round((1 - ST0.control.ratio) * 100)}% lower</span><span class="u">the same comparison over Suralaya and Cilegon: not all of the city's fall is traffic</span></div>
           <div class="bignum pet"><span class="k">Fine dust (PM2.5), the same kind of Sundays</span><span class="v">{Math.round(ST0.pm25_sunday_fall * 100)}% lower</span><span class="u">measured at the US Embassy; anywhere from {ST0.pm25_lo}% lower to {ST0.pm25_hi}% higher</span></div>
         </div>
         <p class="bignums-note">The fine dust is measured at the US Embassy's two monitors in Jakarta. <span class="srcin" set:html={RC("embassy-pm25")}></span></p>
+        </div>
+        <div class="duo-t">
         <p>Those figures show a day with thinner traffic, not what electric cars do. Our comparison can't separate cars from buses, motorbikes and lorries, and a satellite reading of nitrogen dioxide isn't what anyone breathes at street level.</p>
+        </div></div>
+        <div class="duo"><div class="duo-t">
         <p>We then asked whether electric cars could already show in that satellite record. In Jakarta's own emission count for {INV.base_year}, road traffic made about {pc(AIRR.B1.road_share_of_all_nox)} of the city's nitrogen oxides, and cars about {pc(AIRR.B1.cars_share_of_road_base)} of road traffic's share (our subtraction: trucks {Math.round(INV.trucks_pct_of_road)}%, motorbikes {Math.round(INV.moto_pct_of_road)}%, buses {Math.round(INV.bus_pct_of_road)}%). So if every car in Jakarta were electric, those emissions would fall by about {pct0(EVERY.inventory)}, or {pct0(EVERY.generous)} on the reading kindest to cars. That is less than the satellite record can tell apart from its usual swings from one year to the next: a change would have to reach at least {pct0(Math.min(C2.pct, C2S.without_2020_pct))} to stand out. {AIR_BOTH_FAILED ? "Both checks we set beforehand failed. Electric cars are not enough to show, and the record cannot tell whether Jakarta's nitrogen dioxide has fallen in step with their numbers. That does not say electric cars don't help. It says this record cannot show it." : `${Word(AIR_FAILED)} of the ${word(AIR_CHECKS.length)} checks we set beforehand failed.`}
           <span class="srcin" set:html={MIX(rcred(["dki-inventory"]), [{ href: `${CASE_BASE}/article/#air`, text: "the air study's plan and results" }])}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Every car electric would still be too little to show</span>
             <span class="pdeck">How much less nitrogen oxides Jakarta would give off if every car were electric, against the smallest change that would stand out in the satellite record, in percent. Setting the two side by side takes all the gas over the city as Jakarta's own, so the first two bars are the most electric cars could do.</span></figcaption>
@@ -972,23 +1089,32 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="chartbox"><div class="cw"><Fragment set:html={airW} /></div><div class="cn"><Fragment set:html={airN} /></div></div>
           <p class="psrc">Sources: <span set:html={RCB("dki-inventory")}></span>; the air study's plan and results, in <a href={`${CASE_BASE}/article/#air`}>the technical article</a>. The sums are ours.</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>What would change the power plant's side of this is the grid, which is our last stop.</p>
+        </div></div>
 
         <!-- ───────────────── what's next ───────────────── -->
         <header class="part" id="future"><span class="part-n">Part eleven</span><h2>What would make it cleaner?</h2></header>
         <span id="clean" class="anchor"></span>
         <p class="pull">In these sums, the grid and the size of the car. For cars sold in {IC.renew_year}, once fully on renewable power, the ICCT puts the cut against petrol at {IC.renew_lo}–{IC.renew_hi}%. <span class="srcin" set:html={RC("icct")}></span></p>
+        <div class="duo"><div class="duo-t">
         <p>From {Y0} to {YC}, clean power's share of Indonesia's power plants {share1 < share0 ? "fell" : "rose"} from {pc(share0, 1)} to {pc(share1, 1)}, and coal capacity grew {xTimes(N.coal_to_clean_ratio)} as much as clean capacity. Sun and wind made {f(idn.sun_wind_latest, 1)}% of the country's electricity in {NB.latest}, the least among the neighbours in the chart below. <span class="srcin" set:html={MIX(cred(["esdm-stat"]), ccred(["owid-ember"]))}></span></p>
+        </div>
+        <div class="duo-v">
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Sun and wind's share of the electricity made</span>
             <span class="pdeck">Indonesia and its neighbours, {NB.latest}.</span></figcaption>
           <div class="chartbox"><div class="cw"><Fragment set:html={nbSunW} /></div><div class="cn"><Fragment set:html={nbSunN} /></div></div>
           <p class="psrc">Source: {ccred(["owid-ember"]).map((s) => <a href={s.href}>{s.text}</a>)} ({ccred(["owid-ember"])[0]?.terms}).</p>
         </figure>
+        </div>
+        <div class="duo-t">
         <p>PLN's plan for {RP.years} adds {f(RP.new_gw, 1)} GW of new plants (a gigawatt is a thousand megawatts), about {RP.clean_storage_pct}% of them renewable or storage, including {f(RP.solar_gw, 1)} GW of solar.
           Its first {word(RP.first_span_years)} years also add {f(RP.first_gas_gw, 1)} GW of gas and {f(RP.first_coal_gw, 1)} GW of coal already being built.
           These are plans, not plants.
           <span class="srcin" set:html={CC("ruptl", "ruptl-enerdata")}></span></p>
+        </div></div>
 
         <!-- ───────────────── the answer ───────────────── -->
         <header class="part" id="answer"><span class="part-n">The answer</span><h2>So, how clean is it?</h2></header>
