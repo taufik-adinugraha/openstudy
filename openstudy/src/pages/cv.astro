@@ -375,7 +375,7 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
     .key a { display: inline-flex; align-items: baseline; gap: 0.42rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); } .key small { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .big { display: inline-block; padding: 0.8rem 1.3rem; border-radius: 999px; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 16px 26px -16px rgba(0, 0, 0, 0.9); font: 600 1rem/1 var(--sans); color: #06181D; text-decoration: none; } .big:hover { filter: brightness(1.07); text-shadow: none; }
     .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0; } .dl span { font-family: var(--sans); font-size: 0.85rem; color: var(--muted); }
-    .scale { margin: 0 0.6rem; text-align: right; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); } .scale a { color: var(--ink); }
+    .scale { margin: 0 0.6rem; text-align: right; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); } .scale a { color: var(--ink); } @media (max-width: 61.99rem) { .scale { margin-bottom: 1.5rem; } }
 
     .layer { scroll-margin-top: 3rem; } .layer .rail { padding: 0; margin: 0 0 0.45rem; font-size: 0.9rem; letter-spacing: 0; text-transform: none; color: var(--c); text-shadow: none; } .layer .rail span { display: inline; margin: 0 0 0 0.7rem; color: var(--muted); }
     .layer a:not(.big) { color: var(--ink); } .spoken { font-style: italic; color: var(--locus); }
@@ -400,10 +400,10 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
     @media (min-width: 62rem) { .roles li > div { display: grid; grid-template-columns: 21rem minmax(0, 1fr); column-gap: 2.4rem; grid-template-rows: auto 1fr; } .rorg, .rwhat { grid-column: 1; } .rnote { grid-column: 2; grid-row: 1 / span 2; margin-top: 0.1rem !important; } }
 
     /* ── the capabilities ── a lit bead in every field that used one, an empty socket in the others */
-    .mxhead, .mxrow { display: grid; grid-template-columns: minmax(9rem, 1.5fr) repeat(4, minmax(4.6rem, 1fr)); align-items: center; column-gap: 0.8rem; } .mxhead { padding: 0 0 0.7rem; }
+    .mxhead, .mxrow { display: grid; grid-template-columns: minmax(11rem, 2.1fr) repeat(4, minmax(4.6rem, 1fr)); align-items: center; column-gap: 0.8rem; } .mxhead { padding: 0 0 0.7rem; }
     .mxcol { display: flex; flex-direction: column; text-align: center; font-family: var(--sans); font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: var(--tone); } .mxcol i { font-style: normal; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
     .mxrow { border-top: 1px solid var(--rule); }
-    .mxname { justify-self: start; margin: 0; padding: 0.72rem 0; border: 0; background: none; font: 500 0.94rem/1.35 var(--sans); text-align: left; color: var(--ink); cursor: pointer; } .mxname::before { content: "+"; display: inline-block; width: 1.1rem; color: var(--c); } .mxname[aria-expanded="true"]::before { content: "−"; } .mxname:hover { color: var(--c); }
+    .mxname { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); justify-self: start; margin: 0; padding: 0.72rem 0; border: 0; background: none; font: 500 0.94rem/1.35 var(--sans); text-align: left; color: var(--ink); cursor: pointer; } .mxname::before { content: "+"; color: var(--c); } .mxname[aria-expanded="true"]::before { content: "−"; } .mxname:hover { color: var(--c); }
     .cell { justify-self: center; width: min(100%, 4.6rem); height: 1rem; border-radius: 999px; }
     .cell.on { background: linear-gradient(color-mix(in srgb, var(--tone) 50%, #fff) 6%, var(--tone) 44%, color-mix(in srgb, var(--tone) 60%, #04161b)); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 7px 10px -5px rgba(0, 0, 0, 0.75), 0 0 16px -5px var(--tone); }
     .cell.off { background: rgba(3, 16, 20, 0.5); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(200, 240, 240, 0.1); }
@@ -411,7 +411,7 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
     @media (max-width: 45rem) { .mxhead, .mxrow { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.5rem; } .mxhead > span:first-child { display: none; } .mxcol { font-size: 0.8rem; } .mxcol i { font-size: 0.72rem; } .mxname { grid-column: 1 / -1; padding: 0.7rem 0 0.4rem; } .mxrow { padding-bottom: 0.85rem; } .cell { height: 0.85rem; } .mxnote { margin: 0.8rem 0 0; } }
 
     /* ── the four chapters ── */
-    .chapter { display: grid; gap: 0.6rem 2.4rem; } .thing { width: 9.5rem; margin: 0 0 0 -0.6rem; }
+    .era h2 { margin-bottom: 1.1rem; } .chapter { display: grid; gap: 0.6rem 2.4rem; } .thing { width: 9.5rem; margin: 0 0 0 -0.6rem; }
     @media (min-width: 52rem) { .chapter { grid-template-columns: 14rem minmax(0, 1fr); } .thing { width: 100%; margin: 0; } }
     .telling { max-width: 72ch; } .telling p { margin: 0 0 1rem; line-height: 1.62; } .telling > :last-child { margin-bottom: 0; }
     .telling .where { margin: 0 0 0.8rem; font-family: var(--sans); font-size: 0.95rem; font-weight: 600; color: var(--c); }
@@ -444,7 +444,7 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
     body * { text-shadow: none !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     header, nav, footer, .art, .dl, .fixme, .story, .screenonly, .era, .tlwrap, .mxnote, .mxname::before, #publications, #contact, #timeline > :is(.rail, h2) { display: none !important; }
     .printonly { display: inline !important; } .rail.printonly { display: block !important; }
-    main { padding: 2.5rem 0 0 !important; overflow: visible !important; }
+    main { padding: 0.4rem 0 0 !important; overflow: visible !important; }
     main .hero { display: block; min-height: 0; padding: 0; }
     .plate { background: none !important; border-radius: 0 !important; overflow: visible !important; padding: 0 !important; } .plate::after { display: none !important; } main .plates { display: block; }
 
@@ -453,7 +453,7 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
     p, li, main .layer .say { font-size: 8.5pt; line-height: 1.36; margin: 0 0 1.6mm; max-width: none; }
     main .hero .lead { font-size: 9.5pt; margin: 0 0 1.6mm; max-width: none; color: var(--ink); }
     .phead { font-family: var(--sans); font-size: 8.5pt; color: var(--muted); margin: 0 0 5mm; }
-    main .layer { padding: 0; margin: 5mm 0 0; border-top: 1px solid var(--rule); } main .layer.first { border-top: 0; }
+    main .layer { padding: 0; margin: 4mm 0 0; border-top: 1px solid var(--rule); } main .layer.first { border-top: 0; }
     .rail { font-size: 7.5pt; letter-spacing: 0.1em; color: var(--accent); margin: 0 0 2mm; padding-top: 3mm; } .rail span { display: inline; margin: 0; } .rail span::before { content: " — "; }
     .hilite { margin: 2mm 0 0; padding: 0.4mm 0 0.4mm 3mm; border-left: 2px solid var(--locus); }
 
@@ -465,7 +465,7 @@ const SPOT = [[92, 142], [196, 158], [304, 158], [408, 142]], WAY = "M30 170Q122
 
     .mx { margin: 3mm 0 0; } .mxhead, .mxrow { display: grid; grid-template-columns: 1fr repeat(4, 17mm); align-items: center; gap: 1.5mm; } .mxhead { margin: 0 0 1mm; } .mxrow { border-top: 1px solid var(--rule); }
     .mxcol { display: flex; flex-direction: column; text-align: center; font-family: var(--sans); font-size: 7pt; font-weight: 700; line-height: 1.25; color: var(--tone); } .mxcol i { font-style: normal; font-weight: 400; font-size: 6.5pt; color: var(--muted); }
-    .mxname { all: unset; padding: 0.7mm 0; font-family: var(--sans); font-size: 8pt; color: var(--ink); }
+    .mxname { all: unset; padding: 0.55mm 0; font-family: var(--sans); font-size: 8pt; color: var(--ink); }
     .cell { justify-self: center; width: 7mm; height: 2.2mm; border-radius: 1.1mm; } .cell.on { background: var(--tone); } .cell.off { background: var(--rule); }
 
     .repos li { display: grid; grid-template-columns: 62mm 1fr; gap: 3mm; align-items: baseline; margin: 0; padding: 1.1mm 0; border-top: 1px solid var(--rule); } .repos .rl { display: none; } .repos code { font-size: 7pt; padding: 0; border: 0; background: none; } .rw { font-family: var(--sans); font-size: 7.5pt; color: var(--muted); } .rnote2 { font-style: normal; color: var(--locus); }
