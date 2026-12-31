@@ -2,7 +2,7 @@
 // and shiny look, and "once scrolled let it drive/move to destination, dont stop midway").
 //
 //   import { road } from "../scripts/home/road.js";
-//   const r = road(canvas, { drive, panels, lights, country, grid, onLeg, onNight, onLost });     // returns { dispose, settle, info }
+//   const r = road(canvas, { drive, panels, lights, country, grid, onLeg, onLost });     // returns { dispose, settle, info }
 //
 // THE READER CHOOSES A DIRECTION, THE CAR DRIVES THERE. drive (road-drive.js) turns a scroll, a swipe or a key into one whole
 // journey to the next stop. This asks it where the car is, q, and draws that place: q = 0 the start, 1 light at night, 2
@@ -10,8 +10,9 @@
 // stop once the car is there (windows light, the cubes land, the battery fills) runs on time and ends by itself; a few seconds
 // after that nothing moves beside the text.
 //
-// THE LOOK (road-look.js): a bright world of matt porcelain, one sun with soft shadows, distance fading into light air, and only
-// the thing a stop is about polished. The day turns with the road: morning at the start, night at the first stop, morning again.
+// THE LOOK (road-look.js): the site's own dark theme. Matt, rounded houses and trees under a low moon, distance fading into dark
+// air, and only the thing a stop is about polished, under studio lamps. A few windows are lit all along the road; at the first
+// stop the rest of the town's come on.
 //
 // WHAT IS DATA AND WHAT IS NOT. The amber beads on the country are NASA's Black Marble for 2025 (lights: [longitude, latitude,
 // brightness], tools/road-lights.py) and its outline is Natural Earth's (country, tools/road-country.py). The hundred cubes at the
@@ -19,7 +20,7 @@
 // hills, the town and the car are an illustration.
 import * as THREE from "three";
 import { makeCar } from "./road-car.js";
-import { AMBER, CLEAN, COAL, DAY, INK, MINT, NIGHT, Pile, STEEL, VIOLET, clamp, curve, lacquer, lin, mix, rand, roundBox, satin, smooth, studio } from "./road-look.js";
+import { AMBER, CLEAN, COAL, DARK, GAS, INK, MINT, Pile, VIOLET, clamp, curve, lacquer, lin, mix, rand, roundBox, satin, smooth, studio } from "./road-look.js";
 
 // ── the road's line: d is the distance along it (metres, away from the reader, -z), roadX where it lies ──
 const near1 = (q, i, w) => 1 - smooth(Math.abs(q - i), 0, w);           // 1 at stop i, gone w before and after it
@@ -59,21 +60,22 @@ const OUT = `
   #include <colorspace_fragment>
 `;                                                       // (each on its own line: three only reads an include there)
 
-export function road(canvas, { drive, panels = [], lights, country, grid, onLeg, onNight, onLost }) {
+export function road(canvas, { drive, panels = [], lights, country, grid, onLeg, onLost }) {
   const phone = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const scene = new THREE.Scene(), AIR = lin(DAY.air), cam = new THREE.PerspectiveCamera(42, 1, 0.3, 1600), back = new THREE.PerspectiveCamera(42, 1, 0.3, 1600);
+  const scene = new THREE.Scene(), AIR = lin(DARK.air), cam = new THREE.PerspectiveCamera(42, 1, 0.3, 1600), back = new THREE.PerspectiveCamera(42, 1, 0.3, 1600);
   back.layers.set(1);                                         // the mirror in the road sees only what is worth mirroring (layer 1)
-  scene.fog = new THREE.FogExp2(AIR, 1 / 215); scene.fog.color = AIR;       // (the one colour, not a copy: it turns with the hour)
-  const env = studio(renderer, phone ? 256 : 512); scene.environment = env;
-  const U = { uN: { value: 0 }, uT: { value: 0 }, uTown: { value: 0 }, uCam: { value: 0 }, uAir: { value: AIR }, uCar: { value: new THREE.Vector4(0, 0, 0, -1) }, uPx: { value: 1 }, uH: { value: 800 } };
+  scene.fog = new THREE.FogExp2(AIR, 1 / 215); scene.fog.color = AIR;
+  const env = studio(renderer, phone ? 256 : 512, "dark"), fill = studio(renderer, 256, "pale"); scene.environment = fill; scene.environmentIntensity = 0.17;       // env: what the polished things mirror
+  const U = { uN: { value: 1 }, uT: { value: 0 }, uTown: { value: 0 }, uCam: { value: 0 }, uAir: { value: AIR }, uCar: { value: new THREE.Vector4(0, 0, 0, -1) }, uPx: { value: 1 }, uH: { value: 800 } };
+  // (uN: how dark it is, 0..1. The road is dark all the way)
   const share = (own = {}) => Object.assign({}, U, own), R = rand(20261231), Y = new THREE.Vector3(0, 1, 0);
   const show = (o, { cast = false, take = false, seen = false } = {}) => { o.castShadow = cast; o.receiveShadow = take; if (seen) o.layers.enable(1); scene.add(o); return o; };
   const hook = (mat, key, vert, frag) => { mat.customProgramCacheKey = () => `road-${key}`; mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, mat.userData.own); s.vertexShader = vert(s.vertexShader); s.fragmentShader = frag(s.fragmentShader); }; return mat; };
   const after = (t, name, more) => t.replace(`#include <${name}>`, `#include <${name}>\n${more}`);
 
-  const sun = new THREE.DirectionalLight(0xffffff, 2.4), SUN = new THREE.Vector3(-0.60, 0.62, 0.30).normalize(), AREA = 64;
+  const sun = new THREE.DirectionalLight(lin(DARK.moon), 0.85), SUN = new THREE.Vector3(-0.60, 0.62, 0.30).normalize(), AREA = 64;
   sun.castShadow = true; sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2;
   Object.assign(sun.shadow.camera, { left: -AREA, right: AREA, top: AREA, bottom: -AREA, near: 5, far: 260 }); scene.add(sun, sun.target); sun.layers.enable(1);
   const S1 = new THREE.Vector3().crossVectors(SUN, Y).normalize(), S2 = new THREE.Vector3().crossVectors(S1, SUN), STEP = (2 * AREA) / sun.shadow.mapSize.x;
@@ -84,16 +86,15 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
   })();
   const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
-  // ── the sky: morning, a warm hour, night ──
+  // ── the sky ──
   const far = new THREE.Group(); scene.add(far);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-    uniforms: share({ uZen: { value: lin(DAY.zenith) }, uHor: { value: lin(DAY.horizon) }, uDusk: { value: 0 } }),
+    uniforms: share({ uZen: { value: lin(DARK.zenith) }, uHor: { value: lin(DARK.horizon) } }),
     vertexShader: "varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `varying vec3 vD; uniform vec3 uZen, uHor, uAir; uniform float uDusk, uTown, uN; ${NOISE}
+    fragmentShader: `varying vec3 vD; uniform vec3 uZen, uHor, uAir; uniform float uTown, uN; ${NOISE}
       void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.0), az = atan(d.x, -d.z);
         vec3 c = mix(mix(uAir, uHor, smoothstep(0.0, 0.10, y)), uZen, smoothstep(0.08, 0.75, y));
         vec3 s = normalize(vec3(${SUN.x}, 0.42, -0.62)); float k = max(dot(d, s), 0.0); c += vec3(1.0, 0.86, 0.62) * (0.10 * pow(k, 6.0) + 0.16 * pow(k, 60.0)) * (1.0 - uN);
-        c = mix(c, vec3(0.98, 0.52, 0.27), uDusk * 0.62 * exp(-y / 0.16) * smoothstep(-0.02, 0.05, d.y)); c = mix(c, vec3(0.86, 0.47, 0.50), uDusk * 0.24 * exp(-pow((y - 0.26) / 0.16, 2.0)));
         c += vec3(0.95, 0.52, 0.18) * uTown * uN * exp(-y / 0.07) * exp(-az * az / 0.8) * 0.13;
         c += (hash(gl_FragCoord.xy) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); ${OUT} }` }));
   sky.renderOrder = -10; sky.frustumCulled = false; sky.layers.enable(1); far.add(sky);
@@ -133,8 +134,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
         float sea = smoothstep(-0.7, -1.15, hh); c0 = mix(c0, uSea, sea); c0 = mix(c0, vec3(0.95, 0.98, 0.96) * (1.0 - 0.75 * uN), 0.6 * smoothstep(-0.35, -0.7, hh) * (1.0 - smoothstep(-0.8, -1.1, hh)));
         diffuseColor.rgb = c0;`), "roughnessmap_fragment", "roughnessFactor = mix(roughnessFactor, 0.22, sea);").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.66, 0.30) * (lampPool(dd, off) * 0.16 + uN * uTown * 0.13 * exp(-pow((dd - ${TOWN + 14}.0) / 52.0, 2.0)) * exp(-pow(off / 64.0, 2.0))) + vec3(0.8, 0.95, 1.0) * beam(vP.xz) * 0.2;`));
-    mat.userData.own = { uLow: { value: lin(DAY.ground) }, uHigh: { value: lin(DAY.slope) }, uSea: { value: lin(DAY.water) } };
-    const m = show(new THREE.Mesh(g, mat), { take: true }), cut = ds.findIndex((d) => d >= 480) * (n - 1) * 6, open = mat.clone(), g2 = g.clone(); m.frustumCulled = false; U.land = mat.userData.own;
+    mat.userData.own = { uLow: { value: lin(DARK.ground) }, uHigh: { value: lin(DARK.slope) }, uSea: { value: lin(DARK.water) } };
+    const m = show(new THREE.Mesh(g, mat), { take: true }), cut = ds.findIndex((d) => d >= 480) * (n - 1) * 6, open = mat.clone(), g2 = g.clone(); m.frustumCulled = false;
     // the open sea is drawn first and hides nothing, so that the country can stand in it whole
     g.setDrawRange(0, cut); g2.setDrawRange(cut, Infinity); open.depthWrite = false; open.userData.own = mat.userData.own; open.onBeforeCompile = mat.onBeforeCompile; open.customProgramCacheKey = mat.customProgramCacheKey;
     const m2 = show(new THREE.Mesh(g2, open), { take: true }); m2.frustumCulled = false; m2.renderOrder = -5;
@@ -172,7 +173,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     const edge = new Pile(), tube = (pts, n, col) => { const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.11, 8), m = t.attributes.position, b = edge.p.length / 3; edge.add(t); for (let i = 0; i < m.count; i++) { col(-m.getZ(i), CC); edge.c[3 * (b + i)] = CC.r; edge.c[3 * (b + i) + 1] = CC.g; edge.c[3 * (b + i) + 2] = CC.b; } }, CC = new THREE.Color();
     for (const s of [-1, 1]) { const pts = []; for (let d = D0; d < END - DISC; d += 2) pts.push(at(d, s < 0 ? -HALF - bayOut(d) : HALF, 0.05)); pts.push(at(END - DISC * 0.958, s * HALF, 0.05)); tube(pts, pts.length * 2, accentAt); }
     { const pts = [], g0 = 0.279, m0 = at(END - DISC, 0), a0 = Math.atan2(m0.z - c.z, m0.x - c.x); for (let k = 0; k <= 60; k++) { const a = a0 + g0 + (k / 60) * (2 * Math.PI - 2 * g0); pts.push(new THREE.Vector3(c.x + DISC * Math.cos(a), 0.05, c.z + DISC * Math.sin(a))); } tube(pts, 160, accentAt); }
-    const em = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, envMapIntensity: 1 }), "edge", (t) => t, (f) => after(after(f, "common", "uniform float uN;"), "emissivemap_fragment", "totalEmissiveRadiance += diffuseColor.rgb * (0.10 + 0.95 * uN);"));
+    const em = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, envMap: env, envMapIntensity: 0.9 }), "edge", (t) => t, (f) => after(after(f, "common", "uniform float uN;"), "emissivemap_fragment", "totalEmissiveRadiance += diffuseColor.rgb * (0.10 + 0.95 * uN);"));
     show(new THREE.Mesh(edge.geometry(), em), { cast: true, seen: true }).frustumCulled = false;
   }
 
@@ -235,23 +236,23 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     crowd(P.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide }), pl, { cast: true, take: true, seen: true });
   }
 
-  // ── street lamps: a slim ink pole and a polished ball, alight by night ──
+  // ── street lamps: a slim pole and a polished ball, alight ──
   {
     const poles = [], bulbs = [], p = [], v = new THREE.Vector3(); for (let k = -1; k * LAMP < END - 24; k++) { const d = k * LAMP, side = (((k % 2) + 2) % 2) * 2 - 1, out = side < 0 ? -HALF - bayOut(d) - 0.8 : HALF + 0.8; at(d, out, FOOT, v); poles.push({ p: v.clone(), a: 0, s: 1 }); at(d, out, 5.0, v); bulbs.push({ p: v.clone(), a: 0, s: 1 }); p.push(v.x, v.y, v.z); }
     crowd(new THREE.CylinderGeometry(0.05, 0.08, 5.1, 10).translate(0, 2.55, 0), satin("#4E808B", { roughness: 0.35 }), poles, { cast: true, seen: true });
-    U.bulb = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, emissive: lin("#FFC873"), emissiveIntensity: 0 }); crowd(new THREE.SphereGeometry(0.3, 24, 16), U.bulb, bulbs, { cast: true, seen: true });
+    crowd(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, emissive: lin("#FFC873"), emissiveIntensity: 1.6 }), bulbs, { cast: true, seen: true });
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ ...ADD, uniforms: share(), vertexShader: "uniform float uH, uN; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = uN * exp(-pow(-mv.z / 330.0, 1.6)); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uH * 3.0 * projectionMatrix[1][1] / -mv.z, 3.0, 300.0); }",
       fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vA < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.72, 0.38) * exp(-d * d * 34.0) * 0.42 * (1.0 - d * 2.0) * vA, 1.0); ${OUT} }` })); m.frustumCulled = false; m.renderOrder = 4; m.layers.enable(1); scene.add(m);
   }
 
-  // ── the country: a porcelain slab with an ink rim, and an amber bead where NASA's satellite saw light in 2025 ──
+  // ── the country: a dark polished slab with a mint rim, and an amber bead where NASA's satellite saw light in 2025 ──
   const land = new THREE.Group(), K = 5, LON = 118, LAT = -11.2; scene.add(land);     // 5 units a degree; the slab stands on its southern edge
   {
     const shapes = country.map((r) => { const s = new THREE.Shape(); for (let i = 0; i < r.length; i += 2) { const x = (r[i] - LON) * K, y = (r[i + 1] - LAT) * K; if (i) s.lineTo(x, y); else s.moveTo(x, y); } return s; });
     const g = new THREE.ExtrudeGeometry(shapes, { depth: 1.7, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.32, bevelSegments: 3, curveSegments: 1 });
-    U.caps = lacquer(env, "#F6FAF8", { roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2, fog: false }); U.sides = lacquer(env, "#2C7480", { roughness: 0.3, fog: false });
-    const slab = new THREE.Mesh(g, [U.caps, U.sides]); slab.frustumCulled = false; slab.renderOrder = -4; land.add(slab);
+    const caps = lacquer(env, "#2B6673", { roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2, fog: false, envMapIntensity: 0.8 }), sides = lacquer(env, "#1FA893", { roughness: 0.3, fog: false, emissive: lin("#1FA893"), emissiveIntensity: 0.3 });
+    const slab = new THREE.Mesh(g, [caps, sides]); slab.frustumCulled = false; slab.renderOrder = -4; land.add(slab);
     const n = lights.length, p = new Float32Array(n * 3), a = new Float32Array(n * 2); lights.forEach(([x, y, v], i) => { p.set([(x - LON) * K, (y - LAT) * K, 2.25], 3 * i); a.set([v, R()], 2 * i); });
     const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.BufferAttribute(p, 3)); b.setAttribute("aS", new THREE.BufferAttribute(a, 2));
     const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: share({ uGrow: { value: 1 } }),
@@ -266,12 +267,13 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
   // ── the car, and the second stop: a charger, and a hundred polished cubes, one for each percent of the grid's electricity ──
   const car = makeCar({ env, flare }); scene.add(car.group); car.group.traverse((o) => o.layers.enable(1));
   const A0 = new THREE.Vector3(), B0 = new THREE.Vector3(), pose = (d) => { at(d - 0.4, carOff(d - 0.4), 0, A0); at(d + 0.4, carOff(d + 0.4), 0, B0); car.group.position.set((A0.x + B0.x) / 2, 0, (A0.z + B0.z) / 2); car.group.rotation.y = Math.atan2(-(B0.z - A0.z), B0.x - A0.x); };
-  const stop2 = new THREE.Group(), wall = {}, ink = lacquer(env, INK), shell = lacquer(env, "#F4FAF9", { roughness: 0.22 }); let cable, flow; scene.add(stop2);
+  const stop2 = new THREE.Group(), wall = {}, ink = lacquer(env, INK, { envMapIntensity: 1.3 }), shell = lacquer(env, "#F4FAF9", { roughness: 0.22, envMapIntensity: 1.2 }); let cable, flow; scene.add(stop2);
   {
     pose(PARK); car.group.updateMatrixWorld(true);
     const port = car.port.clone().applyMatrix4(car.group.matrixWorld), W0 = at(BAY + 15.5, -13.2), look = at(BAY - 4, 0), face = Math.atan2(look.x - W0.x, look.z - W0.z), s = 0.62, q = s + 0.06;
     const m = new THREE.InstancedMesh(roundBox(s, s, s, 0.15, 3), lacquer(env, "#FFFFFF"), 100), c = new THREE.Color();
-    for (let i = 0; i < 100; i++) m.setColorAt(i, c.set(i < grid.coal ? COAL : i < grid.coal + grid.gas ? STEEL : CLEAN));
+    m.material.onBeforeCompile = (f) => { f.fragmentShader = f.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance = diffuseColor.rgb * 0.26;"); };        // (a little light of its own, so that its colour reads in the dark)
+    for (let i = 0; i < 100; i++) m.setColorAt(i, c.set(i < grid.coal ? COAL : i < grid.coal + grid.gas ? GAS : CLEAN));
     m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.position.set(W0.x, 0.24 + s / 2, W0.z); m.rotation.y = face; stop2.add(m); wall.mesh = m; wall.q = q;
     const put = (geo, mat, x, y, z, g = stop2) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     put(roundBox(10 * q + 0.7, 0.5, 1.5, 0.12, 3), shell, W0.x, -0.01, W0.z).rotation.y = face; put(roundBox(10 * q + 0.86, 0.2, 1.66, 0.09, 2), ink, W0.x, -0.06, W0.z).rotation.y = face;
@@ -304,7 +306,6 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     look: curve([[0, 0], [0.6, 0], [1, 0.12], [1.5, 0], [1.72, -0.1], [2, -0.76], [2.3, -0.2], [2.55, 0], [4, 0]]),   // turned right (+) or left (-) of the way ahead
     tip: curve([[0, 0.05], [0.5, 0.0], [1, -0.115], [1.5, -0.04], [2, -0.02], [2.5, 0.0], [3, 0.0], [4, -0.02]]),       // tipped up (+) or down (-)
     car: curve([[0, 11.5], [0.5, 78], [1, 158], [1.5, 236], [2, PARK], [2.5, 366], [3, END - 6], [4, END + 6]]),
-    night: curve([[0.34, 0], [0.86, 1], [1.16, 1], [1.72, 0]]),
     tilt: curve([[0, 50], [1, 46], [2.4, 48], [3, 72], [4, 64]]), away: curve([[0, 400], [1, 390], [2.4, 370], [3, 232], [4, 250]]), up: curve([[0, 9], [2.4, 9], [3, -14], [4, -20]]),
     sx: () => 0,                                             // the picture moved right (+) or left (-), in widths, to leave the words their side (size)
     sy: () => 0,                                             // the same on a tall screen, moved down (+) or up (-), in heights: there the words stand below the picture (size)
@@ -317,7 +318,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     run("wall", q > 1.86 && q < 2.45, 1.9, 0.6); run("plug", at2, 0.7, 0.3); run("charge", at2 && play.plug > 0.9, 2.6, 0.5);
     return (n1 > 0.9 && play.town < 1) || (q > 1.86 && q < 2.45 && play.wall < 1) || (at2 && play.charge < 1);
   }
-  let W = 0, H = 0, tall = false, dpr = Math.min(window.devicePixelRatio || 1, 2), q = drive.q, clock = 0, last = 0, stirred = 0, raf = 0, dead = false, live = false, slow = 0.016, seen = 0, dark = null;
+  let W = 0, H = 0, tall = false, dpr = Math.min(window.devicePixelRatio || 1, 2), q = drive.q, clock = 0, last = 0, stirred = 0, raf = 0, dead = false, live = false, slow = 0.016, seen = 0;
   const LOW = Math.min(1.15, dpr);
   const pixels = () => { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); U.uPx.value = dpr * clamp(H / 780, 0.85, 1.4); U.uH.value = H * dpr * 0.5; if (mirror.uMirK.value) { const k = Math.min(1, 900 / W); glass.setSize(Math.round(W * k), Math.round(H * k)); } };
   function size() {
@@ -334,25 +335,19 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     if (live) { draw(); wake(); }
   }
   let sx = 0, sy = 0; const eye = new THREE.Vector3(), aim = new THREE.Vector3(), N3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  const tint = (out, k, n) => out.copy(DC[k]).lerp(NC[k], n), DC = {}, NC = {}; for (const k in DAY) { DC[k] = lin(DAY[k]); NC[k] = lin(NIGHT[k]); }
   function place() {
-    const d = J.d(q), k = tall ? 1 : 0, still = 1 - smooth(Math.abs(q - 2), 0.1, 0.4), night = J.night(q), dusk = Math.sin(Math.PI * night) ** 1.5, day = 1 - night;
+    const d = J.d(q), k = tall ? 1 : 0, still = 1 - smooth(Math.abs(q - 2), 0.1, 0.4);
     at(d - 6.4 * k * still, J.off(q) + k * (2.2 * still - 1.5 * near1(q, 0, 0.6)), J.h(q) + 0.9 * k * (1 - still), eye); cam.position.copy(eye);
     const a = roadA(d + 16) * 0.72 * (1 - 0.35 * smooth(q, 2.6, 3)) + J.look(q) * (1 - 0.19 * k * still), t = J.tip(q); aim.set(eye.x + Math.sin(a) * 50, eye.y + Math.tan(t) * 50, eye.z - Math.cos(a) * 50); cam.lookAt(aim);
     sx = tall ? 0 : J.sx(q); sy = J.sy(q); cam.setViewOffset(W, H, -sx * W, -sy * H, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 
-    // the hour: air, sky, land, sun and what the polished things mirror
-    tint(AIR, "air", night); if (dusk > 0.01) AIR.lerp(WARM, 0.34 * dusk); const su = sky.material.uniforms; tint(su.uZen.value, "zenith", night); tint(su.uHor.value, "horizon", night); su.uDusk.value = dusk; U.uN.value = night; U.uT.value = clock; U.uCam.value = d; U.uTown.value = play.town;
-    tint(U.land.uLow.value, "ground", night); tint(U.land.uHigh.value, "slope", night); tint(U.land.uSea.value, "water", night); tint(sun.color, "sun", night); if (dusk > 0.01) sun.color.lerp(GOLD, 0.6 * dusk);
-    sun.intensity = mix(2.25, 0.75, night); const glow = mix(0.92, 0.30, night); scene.environmentIntensity = mix(0.62, 0.16, night); renderer.toneMappingExposure = 1; U.bulb.emissiveIntensity = 1.6 * night;
-    for (const m of [U.caps, U.sides]) m.envMapIntensity = mix(0.72, 0.2, night); for (const m of [ink, shell, wall.mesh.material, cable.material]) m.envMapIntensity = glow;
-
+    U.uT.value = clock; U.uCam.value = d; U.uTown.value = 0.24 + 0.76 * play.town;
     far.position.set(eye.x * 0.86, 0, eye.z);
     const fit = Math.max(1, 122 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * 226)), near = smooth(q, 2.45, 3);     // on a narrow screen the country stands further off, so all of it fits
     const away = J.away(q) * mix(1, fit, near), turn = tall ? a * (1 - near) * (1 - still) : 0;       // (and it stands straight ahead there)
     land.position.set(eye.x + Math.sin(a) * 40 * near + Math.sin(turn) * away, J.up(q) + (eye.y - 3) * 0.9, eye.z - Math.cos(turn) * away); land.rotation.set(-THREE.MathUtils.degToRad(90 - J.tilt(q)), -turn, 0, "YXZ"); land.beads.uGrow.value = mix(1.25, 1, near) * (tall ? 1.25 : 1);
     const cd = J.car(q) + k * (7.5 * near1(q, 0, 0.6) + 15 * near1(q, 1, 0.6)); pose(cd); const dir = car.group.rotation.y; U.uCar.value.set(car.group.position.x, car.group.position.z, Math.cos(dir), -Math.sin(dir));
-    car.set({ roll: cd, charge: play.charge, gauge: play.plug, night, glow, face: eye });
+    car.set({ roll: cd, charge: play.charge, gauge: play.plug, glow: 1.4, face: eye });
     stop2.visible = q > 1.4 && q < 2.9;
     if (stop2.visible) {
       setWall(play.wall); cable.visible = play.plug > 0.01; cable.geometry.setDrawRange(0, Math.floor((cable.full * smooth(play.plug, 0, 0.9)) / 72) * 72); flow.visible = play.plug > 0.95;
@@ -370,9 +365,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
       renderer.setRenderTarget(glass); renderer.clear(); renderer.render(scene, back); renderer.setRenderTarget(null);
     }
     renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
-    const dk = U.uN.value > 0.5; if (dk !== dark) { dark = dk; onNight?.(dk); }
   }
-  const WARM = lin("#F0B08A"), GOLD = lin("#FFB070"), REST = 3500;       // REST: milliseconds the small movements go on once everything has arrived
+  const REST = 3500;       // REST: milliseconds the small movements go on once everything has arrived
   function frame(now) {
     raf = 0; if (dead) return;
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;       // (never less than nothing: a frame's time can be older than the scroll that asked for it)
@@ -389,7 +383,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
   const lost = (e) => { e.preventDefault(); if (!dead) onLost?.(); }; canvas.addEventListener("webglcontextlost", lost);      // a phone short of memory can take the picture away: the page then goes back to its list
   document.addEventListener("visibilitychange", onShow);
   // every stop is made ready before the first picture, so none makes the reader wait: the programs are built in the background
-  // (the page stays quick meanwhile), then night and the charger are drawn once, unseen, a frame apart
+  // (the page stays quick meanwhile), then the town and the charger are drawn once, unseen, a frame apart
   const pause = () => new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(r)));
   const ready = (async () => {
     size(); q = 2; perform(0, true); place(); const a = renderer.compileAsync(scene, cam); renderer.setRenderTarget(glass); const b = renderer.compileAsync(scene, back); renderer.setRenderTarget(null); await Promise.all([a, b]);
@@ -400,6 +394,6 @@ export function road(canvas, { drive, panels = [], lights, country, grid, onLeg,
     ready, get q() { return q; }, info: () => ({ dpr, slow, mirror: mirror.uMirK.value, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, play: { ...play } }),
     settle(v) { if (!live) return; if (v !== undefined) drive.put(v); q = drive.q; perform(0, true); draw(); onLeg?.(q); },         // a place with everything there finished, at once
     size, dispose() { dead = true; canvas.removeEventListener("webglcontextlost", lost); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onShow);
-      scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); glass.dispose(); env.dispose(); renderer.dispose(); },
+      scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); glass.dispose(); env.dispose(); fill.dispose(); renderer.dispose(); },
   };
 }

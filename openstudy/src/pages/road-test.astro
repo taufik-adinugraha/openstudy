@@ -8,7 +8,6 @@
 // start, the studies and the links, one under the other, with each study's card picture. The class "road-on" on <html> turns
 // it into the road: the page is then one screen that does not scroll, each block's words stand on it only while the car is at
 // its stop, a push up or down drives to the next one (scripts/home/road-drive.js), and scripts/home/road.js draws the picture.
-// By day the page's own colours turn light; the class "night" gives them back while the road is dark.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
@@ -158,13 +157,13 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
       const [{ road }, D, L, M] = await Promise.all([import("../scripts/home/road.js"), import("../scripts/home/road-drive.js"), import("../data/road-lights.json"), import("../data/road-country.json")]);
       const [coal, gas, clean] = canvas.dataset.grid!.split(",").map(Number), at = Math.max(0, legs.findIndex((l) => `#${l.id}` === location.hash));
       const dr = D.makeDrive({ stops: legs.length, start: at, onGo, onNudge }); drive = dr as unknown as Drive; scrollTo(0, 0); onGo(at);
-      api = road(canvas, { drive: dr, panels, lights: L.default.points, country: M.default.rings, grid: { coal, gas, clean }, onLeg, onNight: (n: boolean) => html.classList.toggle("night", n), onLost: stop });
+      api = road(canvas, { drive: dr, panels, lights: L.default.points, country: M.default.rings, grid: { coal, gas, clean }, onLeg, onLost: stop });
       off = D.listen(dr, { active: () => html.classList.contains("road-on") });
       wheel.hidden = false; measure(); await api.ready; if (!api) return; (window as unknown as { __road: unknown }).__road = { api, drive }; canvas.classList.add("on");
     } catch (e) { console.error(e); stop(); }
   }
   function stop() {
-    off?.(); off = null; api?.dispose(); api = drive = null; html.classList.remove("road-on", "night"); canvas.classList.remove("on"); wheel.hidden = true; strip.style.removeProperty("--done"); links.forEach((a) => a.removeAttribute("aria-current"));
+    off?.(); off = null; api?.dispose(); api = drive = null; html.classList.remove("road-on"); canvas.classList.remove("on"); wheel.hidden = true; strip.style.removeProperty("--done"); links.forEach((a) => a.removeAttribute("aria-current"));
     panels.forEach((p) => { p.style.opacity = p.style.transform = ""; }); say("road");
   }
   const can = html.classList.contains("road-on"); mode.hidden = !can && !sessionStorage.getItem("road"); if (!can) say("road");
@@ -218,7 +217,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   .key .on-road, :global(html.road-on) .key .on-list { display: none; } :global(html.road-on) .key .on-road { display: block; }
   .key b { font-weight: 500; margin-right: 0.9rem; white-space: nowrap; }
   .key i { display: inline-block; width: 0.72rem; height: 0.72rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.06rem; }
-  .k-coal { background: #123740; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); } .k-gas { background: #5E93AC; } .k-clean { background: #35C98C; }
+  .k-coal { background: #D9A746; } .k-gas { background: #7C8FA6; } .k-clean { background: #5ABE86; }
   .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.3rem; margin: 0; font-family: var(--sans); font-size: 0.88rem; }
   .go .btn { background: var(--ink); color: var(--ground); text-decoration: none; font-weight: 600; padding: 0.6rem 1rem; border-radius: 3px; }
   .go .btn:hover { background: var(--accent); text-shadow: none; }
@@ -238,18 +237,15 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   .write .credit a { color: inherit; }
 
   /* ── the road ──
-     One screen that does not scroll. By day the page's colours are light, whatever its own theme is; "night" gives them back. */
-  :global(html.road-on) { --ground: #E9F4F3; --panel: #F7FBFA; --ink: #0F343D; --muted: #3F626B; --faint: #64848C; --accent: #086F60; --rule: rgba(15, 52, 61, 0.16); --glow: transparent; --glow-soft: transparent; --sc: 226 240 240; color-scheme: light; }
-  :global(html.road-on.night) { --ground: #0A1518; --panel: #121918; --ink: #EEF5F3; --muted: #AFC2C0; --faint: #7F9694; --accent: #4FD8C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23; color-scheme: dark; }
+     One screen that does not scroll, in the site's own dark colours; --sc is the dark behind the words. */
+  :global(html.road-on) { --muted: #AFC2C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23; }
   :global(html.road-on), :global(html.road-on body) { height: 100%; overflow: hidden; overscroll-behavior: none; scroll-behavior: auto; }
   :global(html.road-on body) { touch-action: pan-x pinch-zoom; background: var(--ground); }
   :global(html.road-on .fixme), :global(html.road-on .foot), :global(html.road-on .totop) { display: none; }
-  :global(html.road-on .topbar), :global(html.road-on) .strip, :global(html.road-on .nav a), :global(html.road-on .brand), :global(html.road-on) .strip a, :global(html.road-on) .strip button { transition: color 0.5s ease, background-color 0.5s ease, border-color 0.5s ease; }
   :global(html.road-on .topbar), :global(html.road-on) .strip { background: rgb(var(--sc) / 0.62); }
   :global(html.road-on) .road-canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
   :global(html.road-on) .road-canvas.on { opacity: 1; }
   :global(html.road-on) .leg { position: static; padding: 0; border: 0; }
-  :global(html.road-on) #electric-car { --c: #4B2FC4; }
   :global(html.road-on) .panel { position: fixed; z-index: 2; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem)); bottom: 0; left: max(1.25rem, calc(50vw - 36rem)); width: min(29rem, calc(100vw - 2.5rem)); max-width: none;
     display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; opacity: 0; transform-origin: 50% 42%; pointer-events: none; }
   :global(html.road-on) .panel.here { pointer-events: auto; }
@@ -259,13 +255,13 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   :global(html.road-on) .tile { display: none; }
   :global(html.road-on) .write .plain { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; margin-top: 1.3rem; }
   :global(html.road-on) .write .credit { font-size: 0.76rem; }
-  /* the words stand on the picture: their side of it fades into the air, with no edge */
+  /* the words stand on the picture: their side of it fades into the dark, with no edge */
   :global(html.road-on) .panel::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20vh -18rem -20vh -60vw; background: linear-gradient(to left, transparent, rgb(var(--sc) / 0.5) 16%, rgb(var(--sc) / 0.76) 28%, rgb(var(--sc) / 0.88) 48%); }
   :global(html.road-on) .right .panel::before { inset: -20vh -60vw -20vh -7rem; background: linear-gradient(to right, transparent, rgb(var(--sc) / 0.62) 8%, rgb(var(--sc) / 0.84) 20%, rgb(var(--sc) / 0.9) 48%); }
   :global(html.road-on) .start .panel::before { inset: -20vh -8rem 0 -60vw; background: radial-gradient(closest-side at 62% 42%, rgb(var(--sc) / 0.72), rgb(var(--sc) / 0.5) 45%, transparent); }
 
   /* the two buttons, and how to drive */
-  :global(html.road-on) .wheel:not([hidden]) { position: fixed; z-index: 5; left: 50%; bottom: calc(1.3rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem; border-radius: 2rem; background: rgb(var(--sc) / 0.72); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--rule), 0 10px 30px -14px rgba(10, 50, 60, 0.5); color: var(--ink); font-family: var(--sans); transition: background-color 0.5s ease, color 0.5s ease; }
+  :global(html.road-on) .wheel:not([hidden]) { position: fixed; z-index: 5; left: 50%; bottom: calc(1.3rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem; border-radius: 2rem; background: rgb(var(--sc) / 0.72); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--rule), 0 10px 30px -14px rgba(0, 0, 0, 0.7); color: var(--ink); font-family: var(--sans); }
   :global(html.road-on) .hint { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0 0.5rem 0 0.75rem; font-size: 0.88rem; font-weight: 500; white-space: nowrap; }
   .hint i { width: 1.1rem; height: 1.7rem; border: 1.5px solid currentColor; border-radius: 0.6rem; position: relative; }
   .hint i::after { content: ""; position: absolute; left: 50%; top: 0.95rem; width: 3px; height: 0.38rem; margin-left: -1.5px; border-radius: 2px; background: var(--accent); animation: hint 1.6s ease-in-out 4; }
@@ -288,7 +284,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
     :global(html.road-on) .panel::before, :global(html.road-on) .right .panel::before { inset: calc(var(--top, 40%) - 3.2rem) -10% -4% -10%; background: linear-gradient(transparent, rgb(var(--sc) / 0.8) 3.6rem, rgb(var(--sc) / 0.93) 9rem); }
     :global(html.road-on) .start .panel::before { inset: -4% -10% 40% -10%; background: linear-gradient(rgb(var(--sc) / 0.7), transparent); }
     /* on a phone the words stand at the bottom, so the buttons stand over them, at the right */
-    :global(html.road-on) .wheel.known:not([hidden]) { left: auto; right: 1.1rem; bottom: auto; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem) + var(--at, 40vh) - 3.9rem); transform: none; padding: 0.28rem; transition: top 0.9s ease, background-color 0.5s ease, color 0.5s ease; } .wheel:not(.known) button[data-push="-1"] { display: none; }
+    :global(html.road-on) .wheel.known:not([hidden]) { left: auto; right: 1.1rem; bottom: auto; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem) + var(--at, 40vh) - 3.9rem); transform: none; padding: 0.28rem; transition: top 0.9s ease; } .wheel:not(.known) button[data-push="-1"] { display: none; }
     .short { font-size: 1.12rem; } .rest { font-size: 0.93rem; line-height: 1.48; }
     :global(html.road-on) .rest { margin-bottom: 0.7rem; } .key { font-size: 0.78rem; margin-bottom: 0.8rem; }
     :global(html.road-on) .write .plain li { font-size: 0.82rem; }

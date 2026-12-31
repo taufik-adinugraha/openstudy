@@ -1,12 +1,12 @@
 // The electric car of the road (road.js): one smooth lacquered body, a dark glass canopy, lamps drawn as a line of light.
 //
-//   const car = makeCar({ env, flare });   car.group; car.set({ roll, charge, gauge, night, glow, face })
+//   const car = makeCar({ env, flare });   car.group; car.set({ roll, charge, gauge, lamps, glow, face })
 //
 // The nose is +x, the wheels stand on y = 0, about 4 m long. roll is the distance driven; charge 0..1 fills the battery's five
-// cells, gauge 0..1 shows the battery, night 0..1 lights the lamps, glow is how strongly the lacquer mirrors its surroundings,
+// cells, gauge 0..1 shows the battery, lamps 0..1 lights them, glow is how strongly the lacquer mirrors its surroundings,
 // face is the camera's place, so the battery turns to it.
 import * as THREE from "three";
-import { INK, MINT, Pile, clamp, lacquer, loft, roundBox, satin, smooth } from "./road-look.js";
+import { MINT, Pile, clamp, lacquer, loft, roundBox, satin, smooth } from "./road-look.js";
 
 const R = 0.37, AX = 1.27, AZ = 0.79, W = 0.96, X0 = -2.02, X1 = 2.08, XM = (X0 + X1) / 2, XL = (X1 - X0) / 2, SQ = 4.4;
 // the body's outline at k (0 the tail, 1 the nose): its shoulders fall towards the nose, and both ends are drawn in round
@@ -58,9 +58,9 @@ export function makeCar({ env, flare, color = MINT }) {
     part(wheel, dark, 0, 0, 0, spin); part(disc, white, 0, 0, 0, spin); part(cap, paint2(env, color), 0, 0, 0.12, spin).scale.z = 0.5;
   }
 
-  // the dark where the car stands, and the light of its lamps by night
+  // the dark where the car stands, and the light of its lamps
   const c = document.createElement("canvas"); c.width = 128; c.height = 64; const g2 = c.getContext("2d"), im = g2.createImageData(128, 64);
-  for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const x = Math.abs((i - 63.5) / 63.5), z = Math.abs((j - 31.5) / 31.5), k = 1 - smooth((x ** 3 + z ** 3) ** (1 / 3), 0.5, 1); im.data.set([8, 40, 50, 255 * k * k * 0.92], 4 * (j * 128 + i)); }
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const x = Math.abs((i - 63.5) / 63.5), z = Math.abs((j - 31.5) / 31.5), k = 1 - smooth((x ** 3 + z ** 3) ** (1 / 3), 0.5, 1); im.data.set([1, 9, 12, 255 * k * k * 0.92], 4 * (j * 128 + i)); }
   g2.putImageData(im, 0, 0);
   const under = part(new THREE.PlaneGeometry(4.75, 2.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.8 }), 0.02, 0.012, 0); under.castShadow = false; under.renderOrder = 2;
   const soft = (color2) => new THREE.MeshBasicMaterial({ map: flare, color: color2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -69,21 +69,21 @@ export function makeCar({ env, flare, color = MINT }) {
 
   // the battery over the roof: a clear case, five polished cells
   const gauge = new THREE.Group(); gauge.position.set(-0.1, 2.28, 0); group.add(gauge);
-  const cells = []; for (let i = 0; i < 5; i++) cells.push(part(roundBox(0.24, 0.46, 0.26, 0.07, 3), lacquer(env, MINT, { emissive: lin2(MINT), emissiveIntensity: 0.18 }), (i - 2) * 0.285, 0, 0, gauge));
+  const cells = []; for (let i = 0; i < 5; i++) cells.push(part(roundBox(0.24, 0.46, 0.26, 0.07, 3), lacquer(env, MINT, { emissive: lin2(MINT), emissiveIntensity: 0.35 }), (i - 2) * 0.285, 0, 0, gauge));
   const shell = part(roundBox(1.58, 0.66, 0.42, 0.17, 4), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMap: env, transparent: true, opacity: 0.2, depthWrite: false }), 0, 0, 0, gauge); shell.castShadow = false; shell.renderOrder = 7;
-  part(roundBox(0.12, 0.26, 0.2, 0.05, 2), lacquer(env, INK), 0.85, 0, 0, gauge);
+  part(roundBox(0.12, 0.26, 0.2, 0.05, 2), white, 0.85, 0, 0, gauge);
   const rim = new THREE.Shape(), a = 0.79, b = 0.33, q = 0.17; rim.moveTo(-a + q, -b); rim.lineTo(a - q, -b); rim.absarc(a - q, -b + q, q, -Math.PI / 2, 0); rim.lineTo(a, b - q); rim.absarc(a - q, b - q, q, 0, Math.PI / 2); rim.lineTo(-a + q, b); rim.absarc(-a + q, b - q, q, Math.PI / 2, Math.PI); rim.lineTo(-a, -b + q); rim.absarc(-a + q, -b + q, q, Math.PI, 1.5 * Math.PI);
-  const rp = rim.getSpacedPoints(90).slice(0, -1).map((p) => new THREE.Vector3(p.x, p.y, 0)); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 120, 0.036, 10, true), lacquer(env, INK), 0, 0, 0, gauge);
+  const rp = rim.getSpacedPoints(90).slice(0, -1).map((p) => new THREE.Vector3(p.x, p.y, 0)); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 120, 0.036, 10, true), white, 0, 0, 0, gauge);
 
   const here = new THREE.Vector3(), shiny = []; group.traverse((o) => { if (o.material?.envMap && !shiny.includes(o.material)) shiny.push(o.material); });
   return {
     group,
     port: new THREE.Vector3(1.42, 0.74, 0.9),                 // where the cable goes in: the front wing, on the side the reader sees
-    set({ roll = 0, charge = 0, gauge: g = 0, night = 0, glow = 1, face }) {
+    set({ roll = 0, charge = 0, gauge: g = 0, lamps = 1, glow = 1, face }) {
       for (const [w, s] of spins) w.rotation.z = (-roll / R) * s;
       for (const m of shiny) m.envMapIntensity = glow;
-      lampM.emissiveIntensity = 0.55 + 1.9 * night; tailM.emissiveIntensity = 0.3 + 1.9 * night;
-      for (const t of tails) { t.visible = night > 0.02; t.material.opacity = 0.5 * night; } pool.visible = night > 0.02; pool.material.opacity = 0.2 * night;
+      lampM.emissiveIntensity = 0.55 + 1.9 * lamps; tailM.emissiveIntensity = 0.3 + 1.7 * lamps;
+      for (const t of tails) t.material.opacity = 0.45 * lamps; pool.material.opacity = 0.2 * lamps;
       gauge.visible = g > 0.01; const k = 1 - (1 - clamp(g)) ** 3; gauge.scale.setScalar(Math.max(0.001, k));
       cells.forEach((m, i) => { const t = clamp(charge * 5 - i), e = t < 1 ? 1 - (1 - t) ** 3 : 1; m.visible = t > 0.01; m.scale.setScalar(0.3 + 0.7 * e); });
       if (face && gauge.visible) { group.getWorldPosition(here); gauge.rotation.y = Math.atan2(face.x - here.x, face.z - here.z) - group.rotation.y; }

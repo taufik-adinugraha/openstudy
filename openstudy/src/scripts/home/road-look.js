@@ -1,11 +1,10 @@
-// The look of the road (road.js, road-car.js): a bright world of matt porcelain in which only the thing a stop is about is
-// polished (the owner, 31 December 2026: glossy and shiny, a light world). Colours, the sky that polished things mirror, and
-// solids with rounded edges.
+// The look of the road (road.js, road-car.js): the site's own dark theme, in which the thing a stop is about is polished and lit
+// like a car in a photographer's studio, and all the rest is matt and quiet (the owner, 31 December 2026: "i'm not asking light
+// theme, what i ask is how we build the objects"). Colours, what polished things mirror, and solids with rounded edges.
 import * as THREE from "three";
 
-export const DAY = { air: "#D9EBEC", zenith: "#8FC6D2", horizon: "#EFF8F7", ground: "#D3E6E3", slope: "#BFDDD6", water: "#A9D5DA", sun: "#FFF0DA" };
-export const NIGHT = { air: "#12343C", zenith: "#051219", horizon: "#1E4F58", ground: "#173B42", slope: "#1C4850", water: "#0E2F39", sun: "#A8D8E8" };
-export const INK = "#17444F", MINT = "#12B8A0", AMBER = "#FFB31A", VIOLET = "#7C5CF0", STEEL = "#5E93AC", CLEAN = "#35C98C", COAL = "#123740";
+export const DARK = { air: "#12343C", zenith: "#051219", horizon: "#1E4F58", ground: "#173B42", slope: "#1C4850", water: "#0E2F39", moon: "#A8D8E8" };
+export const INK = "#17444F", MINT = "#22CDB3", AMBER = "#FFB31A", VIOLET = "#8E72FF", COAL = "#D9A746", GAS = "#7C8FA6", CLEAN = "#5ABE86";
 export const lin = (hex) => new THREE.Color(hex);
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -28,11 +27,13 @@ export function curve(keys) {
   };
 }
 
-// ── what polished things mirror: a pale sky, four large soft lamps with straight edges, and narrow dark boards that draw a
-//    thing's outline, as a photographer lights a car ──
-export function studio(renderer, size) {
+// ── what things mirror: four large soft lamps with straight edges, and narrow dark boards that draw a thing's outline, as a
+//    photographer lights a car. In the dark studio only the lamps are bright, so they stand as crisp shapes on the lacquer; the
+//    pale one, used faintly, is the soft light on everything matt ──
+const ROOM = { dark: ["#0A2028", "#22565F", "#0A1D22"], pale: ["#8FC6D2", "#EFF8F7", "#B4D2D0"] };
+export function studio(renderer, size, room) {
   const s = new THREE.Scene(), g = new THREE.SphereGeometry(40, 32, 24);
-  s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { z: { value: lin(DAY.zenith) }, h: { value: lin(DAY.horizon) }, g: { value: lin("#B4D2D0") } },
+  s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { z: { value: lin(ROOM[room][0]) }, h: { value: lin(ROOM[room][1]) }, g: { value: lin(ROOM[room][2]) } },
     vertexShader: "varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `varying vec3 v; uniform vec3 z, h, g; void main(){ float y = normalize(v).y; vec3 c = mix(h * 1.02, z * 0.78, smoothstep(0.02, 0.7, y)); c = mix(c, g * 0.66, smoothstep(0.0, -0.16, y)); gl_FragColor = vec4(c, 1.0); }` })));
   const board = (w, h, az, el, c, k, turn = 0) => {           // az: turned from straight ahead (-z) to the right, el: up, in degrees
