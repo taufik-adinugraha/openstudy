@@ -19,6 +19,7 @@ import CX from "../data/context.json";
 import AIR from "../data/ev_air.json";
 import CA from "../data/car_article.json";
 import Cite from "../components/Cite.astro";
+import Contents from "../../../../../shared/components/Contents.astro";
 import { REFS, REF } from "../lib/refs.js";
 import { carClimateAnswer } from "../lib/car_answer.js";
 import { builtISO, said } from "../lib/asof.js";
@@ -107,6 +108,7 @@ const FUEL_ROWS = [
 ];
 const fuelAria = `Fuel burned to go a hundred km, in kWh of the fuel's energy: ${FUEL_ROWS.map((r) => `${r.label}, ${f(r.v, 1)}`).join("; ")}`;
 const fuelW = hbars(FUEL_ROWS, { W: 640, lw: 230, r: 60, rh: 30, bh: 16, fmt: (v) => f(v, 1), ticks: 4, aria: fuelAria });
+const fuelX = hbars(FUEL_ROWS, { W: 980, lw: 250, r: 70, rh: 36, bh: 20, fmt: (v) => f(v, 1), ticks: 6, aria: fuelAria });
 const fuelN = hbars(FUEL_ROWS.map((r) => ({ ...r, label: r.short })), { W: 360, lw: 128, r: 46, small: true, fmt: (v) => f(v, 0), ticks: 2, aria: fuelAria });
 
 // ── life cycle on a grid held fixed: the ICCT's factors, the grid as it was ──────────────────────────────────────────
@@ -157,6 +159,7 @@ const c1Aria = `Jakarta's nitrogen dioxide each year after the weather is taken 
 const c1Rows = C1_ROWS.map((r) => ({ label: String(r.y), v: r.pct, shape: r.kept ? "dot" : "hollow", cls: "k-C",
   tip: `${r.y}\n${f(r.pct, 0)}% of ${AIR_Y0}'s level\n${int(r.days)} valid days${r.kept ? "" : `, under ${MIN_DAYS}: left out`}` }));
 const c1W = dotrow(c1Rows, { W: 640, lw: 70, xmin: 50, xmax: 110, ref: 100, refLabel: `${AIR_Y0} = 100`, fmt: (v) => `${f(v, 0)}%`, cls: "k-C", aria: c1Aria });
+const c1X = dotrow(c1Rows, { W: 980, lw: 70, rh: 32, xmin: 50, xmax: 110, ref: 100, refLabel: `${AIR_Y0} = 100`, fmt: (v) => `${f(v, 0)}%`, ticks: 6, cls: "k-C", aria: c1Aria });
 const c1N = dotrow(c1Rows, { W: 360, lw: 50, r: 46, xmin: 50, xmax: 110, ref: 100, refLabel: `${AIR_Y0} = 100`, fmt: (v) => `${f(v, 0)}%`, ticks: 3, small: true, cls: "k-C", aria: c1Aria });
 const NO2V = S.no2_versions?.text?.match(/to (\w+ \d{4})/)?.[1] ?? "";
 const CTRL = ST0.control;
@@ -219,6 +222,13 @@ const urlsOf = (r) => (Array.isArray(r.urls) ? r.urls : r.urls ? [["", r.urls]] 
 
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __rendered = [STANDFIRST, SHORT_ANSWERS, CLOSE, SILVER, Object.values(PT), CA.amendments.items.map((a) => a.text), CA.plan_checks.map((c) => [c.question, c.mark])];
+// the contents list: a short name for each section. A section with no name here, or a name with no section, stops the build
+const CONTENTS = [["abstract", "Abstract"], ["question", "Question"], ["data", "Data"], ["fixed", "What was fixed, and when"], ["energy-proof", "The energy proof"],
+  ["life-cycle", "Life cycle"], ["bill", "The bill"], ["house", "The house"], ["roof", "The roof"], ["battery", "The battery count"], ["air", "The air study"],
+  ["checks", "The ten checks"], ["other-readings", "Other readings"], ["limits", "Limits"], ["prior-work", "Prior work"], ["answer", "The answer"],
+  ["reproduce", "Code, data and plan"], ["sources", "Sources"], ["glossary", "Glossary"]];
+const SECTIONS = [...[...__text.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]), "glossary"];
+if (SECTIONS.join() !== CONTENTS.map(([id]) => id).join()) throw new Error(`the contents list does not match the sections: ${SECTIONS.join(", ")}`);
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
 <html lang="en" data-case="energy" data-theme="dark">
@@ -241,7 +251,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <meta name="description" content={DESC} />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
-  <body>
+  <body class="wide-page">
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
@@ -250,6 +260,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
     <main id="content">
       <article class="col">
+        <Contents items={CONTENTS} />
         <p class="eyebrow">Electric cars in Indonesia · methods and results</p>
         <h1>{QUESTION} <span class="sub">Methods and results</span></h1>
         <p class="standfirst">{STANDFIRST}</p>
@@ -485,7 +496,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           the Brio's size on all coal burns {pc(-CHN.same_size.coal_less, 1)} more, where the plan required at least {MARK7}% less. With each
           twin's typical versions (ratio {f(TWS.typical, 2)}), it burns {pc(CHN.typical.coal_less, 1)} less, still short of the mark.</p>
         <ul class="legend" aria-label="Key"><li><i class="k-X"></i>petrol</li><li><i class="k-B"></i>electric, every unit from coal</li><li><i class="k-C"></i>electric, the grid as it was in {GRID.year}</li></ul>
-        <div class="chartbox"><div class="cw"><Fragment set:html={fuelW} /></div><div class="cn"><Fragment set:html={fuelN} /></div></div>
+        <div class="chartbox"><div class="cx"><Fragment set:html={fuelX} /></div><div class="cw"><Fragment set:html={fuelW} /></div><div class="cn"><Fragment set:html={fuelN} /></div></div>
         <p class="src">Our sums. <Cite ids={["heesi", "pln-2024", "icct-lca", "fe-data"]} /> The car the Brio's size is arithmetic, not a car on sale.</p>
         <p>What separates the two cars on fuel is the {pc(1 - GRID.coal_share)} of the grid that is not coal, and the size of the car. The
           readings at the ends of the plant figures are under <a href="#other-readings">Other readings</a>.</p>
@@ -686,7 +697,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           and {R.C1_fit.parameters} terms for Jakarta (R² {f(R.C1_fit.r2, 2)}), and {int(R.control_fit.valid_days)} days and {R.control_fit.parameters} terms
           for the box over the power plants (R² {f(R.control_fit.r2, 2)}). Each year's term, as a percentage of {AIR_Y0}'s level:</p>
         <ul class="legend" aria-label="Key"><li><i class="k-dot-C"></i>a year with {MIN_DAYS} valid days or more</li><li><i class="k-hollow-C"></i>fewer: left out of C-2 and EA-2</li><li><i class="k-ref"></i>{AIR_Y0}'s level</li></ul>
-        <div class="chartbox"><div class="cw"><Fragment set:html={c1W} /></div><div class="cn"><Fragment set:html={c1N} /></div></div>
+        <div class="chartbox"><div class="cx"><Fragment set:html={c1X} /></div><div class="cw"><Fragment set:html={c1W} /></div><div class="cn"><Fragment set:html={c1N} /></div></div>
         <div class="tw"><table class="vals">
           <caption>Jakarta's weather-adjusted NO2 by year, and the valid days behind each</caption>
           <thead><tr><th scope="col">Year</th><th scope="col">Percentage of {AIR_Y0}'s level</th><th scope="col">Valid days, Jakarta</th><th scope="col">Valid days, the plants' box</th><th scope="col" class="l">Used in C-2</th></tr></thead>

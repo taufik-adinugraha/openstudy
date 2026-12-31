@@ -1,0 +1,88 @@
+---
+// The wide layout of a technical article, and the contents list that stands in its left margin. The owner, 31 December 2026: "why the
+// article pages still the slim one?", then "yes, try it on the electric car article".
+//
+//   <body class="wide-page">
+//     <header class="bar">...</header>
+//     <main id="content"><article class="col">
+//       <Contents items={[["abstract", "Abstract"], ...]} />        first in the article: the id of each h2, and a short name for it
+//
+// From 78rem (1248 px) up: the text keeps its line of 50rem; the tables, the charts, the box at the top, the sources and the glossary may
+// run on to the right of it; the list stays in view and marks the section on the screen. Narrower screens keep the single column, and
+// no list. A table takes the width its contents need, so a small one is not stretched. A chart may carry a third drawing for this
+// width in <div class="cx">, beside its .cw and .cn: a wider drawing keeps its letters the size of the text, an enlarged one does not.
+interface Props { items: [string, string][] }
+const { items } = Astro.props;
+---
+<div class="toc-rail">
+  <nav class="toc" aria-label="Sections of this article">
+    <p class="toc-h">In this article</p>
+    <ol>{items.map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ol>
+  </nav>
+</div>
+
+<script>
+  const nav = document.querySelector<HTMLElement>(".toc-rail .toc"), wide = matchMedia("(min-width: 78rem)");
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>("a")], heads = links.map((a) => document.getElementById(a.hash.slice(1)));
+    let at = -1, due = false;
+    const mark = () => {
+      due = false; if (!wide.matches) return;
+      // the section on the screen is the last one whose heading has passed the upper third; at the foot of the page, the last one
+      let now = scrollY + innerHeight >= document.documentElement.scrollHeight - 4 ? heads.length - 1 : 0;
+      if (!now) heads.forEach((h, i) => { if (h && h.getBoundingClientRect().top <= innerHeight / 3) now = i; });
+      if (now === at) return;
+      links[at]?.removeAttribute("aria-current"); links[at = now].setAttribute("aria-current", "true");
+      // on a low screen the list has its own scroll: the marked line is kept in it, without moving the page
+      const a = links[at].getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (a.top < n.top || a.bottom > n.bottom) nav.scrollTop += a.top - n.top - n.height / 2;
+    };
+    const ask = () => { if (!due) { due = true; requestAnimationFrame(mark); } };
+    addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); wide.addEventListener("change", ask); ask();
+  }
+</script>
+
+<style is:global>
+  .toc-rail, .chartbox .cx { display: none; }
+  @media (min-width: 78rem) {
+    /* clip, not hidden: a hidden overflow would make the page's body the thing the header and the list stick to, and it never scrolls */
+    body.wide-page { overflow-x: clip; --line: 50rem; --rail: 13rem; --gutter: 2.75rem; --side: max(2rem, calc((100% - 87rem) / 2)); }
+    .wide-page > .bar { padding-left: var(--side); padding-right: var(--side); }
+    .wide-page > main { padding-left: calc(var(--side) + var(--rail) + var(--gutter)); padding-right: var(--side); }
+    .wide-page > main > article { position: relative; max-width: none; margin: 0; }
+    .wide-page > main > article > *, .wide-page > main > .fixme { max-width: var(--line); }
+    .wide-page > main > .fixme { margin-left: 0; margin-right: 0; }
+    .wide-page > main > article > :is(.tw, .chartbox, details, .glance, ol.refs, .toc-rail) { max-width: 100%; }
+
+    /* the list */
+    .toc-rail { display: block; position: absolute; top: 0; bottom: 0; left: calc(-1 * (var(--rail) + var(--gutter))); width: var(--rail); }
+    .toc { position: sticky; top: 4.9rem; max-height: calc(100vh - 10.6rem); overflow-y: auto; scrollbar-width: thin; font-family: "IBM Plex Sans", sans-serif; }
+    .toc .toc-h { margin: 0 0 0.5rem; font-size: 0.72rem; font-weight: 600; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+    .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--hairline); }
+    .toc li { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+    .toc a { display: block; margin-left: -1px; padding: 0.2rem 0 0.2rem 0.8rem; border-left: 2px solid transparent; color: var(--ink-muted); text-decoration: none; }
+    .toc a:hover { color: var(--ink); } .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .toc a[aria-current] { color: var(--ink); border-left-color: var(--accent); }
+
+    /* the box at the top: the short answers beside the rest */
+    .wide-page .glance { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto 1fr; column-gap: 2.6rem; padding: 1.3rem 1.6rem; }
+    .wide-page .glance > div { grid-column: 1; align-content: start; }
+    .wide-page .glance > div:has(> dd > .answers) { grid-column: 2; grid-row: 1 / span 3; }
+
+    /* tables: as wide as their contents, at least the text's line and at most the page; the letters a little larger */
+    .wide-page > main .tw { width: fit-content; min-width: min(100%, var(--line)); }
+    .wide-page > main table.vals, .wide-page > main table.vals caption { font-size: 0.84rem; }
+    .wide-page > main table.vals th, .wide-page > main table.vals td { vertical-align: top; padding: 8px 12px; }
+    .wide-page > main table.vals thead th { vertical-align: bottom; }
+    .wide-page > main table.vals tbody th[scope="row"]:not(.wrap) { white-space: nowrap; }
+    .wide-page > main table.vals .hash { font-size: 0.78rem; }
+
+    /* charts: their wide drawing, where there is one */
+    .wide-page .chartbox { padding: 18px 20px; }
+    .wide-page .chartbox:has(> .cx) > .cw { display: none; } .wide-page .chartbox > .cx { display: block; }
+
+    /* the sources and the terms, in two columns */
+    .wide-page ol.refs { columns: 2; column-gap: 3.6rem; } .wide-page ol.refs li { break-inside: avoid; }
+    .wide-page .glossary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.6rem; }
+  }
+</style>
