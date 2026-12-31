@@ -67,20 +67,24 @@ const D = DECISIONS.length, C = CORRECTIONS.length, X = (i: number) => 62 + (i *
   <section class="layer" id="decisions" style={`--c:${SEC.decisions}`}>
     <h2>Choices that <b>could have gone the other way</b></h2>
     <p class="say">Each can be defended or challenged on its merits.{OUTSIDE > 0 && ` The last ${OUTSIDE === 1 ? "one is" : `${word(OUTSIDE)} are`} from work outside this site.`}</p>
-    <div class="plate">
-      <ul class="items">
-        {DECISIONS.map((d) => <li style={`--c:${d.colour}`}><p class="name"><b>{d.name}</b> <span class="tag">{d.where}</span></p><p class="what">{d.what}</p></li>)}
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">
+          {DECISIONS.map((d) => <li style={`--c:${d.colour}`}><p class="name"><b>{d.name}</b> <span class="tag">{d.where}</span></p><p class="what">{d.what}</p></li>)}
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="layer" id="corrections" style={`--c:${SEC.corrections}`}>
     <h2>Where the first answer <b>was wrong</b></h2>
     <p class="say">These were found while the site was being built. What readers find is on the page of <a href="/errata/">errata</a>.</p>
-    <div class="plate">
-      <ul class="items three">
-        {CORRECTIONS.map((c) => <li><p class="name"><b>{c.name}</b></p><p class="what">{c.what}</p></li>)}
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items three">
+          {CORRECTIONS.map((c) => <li><p class="name"><b>{c.name}</b></p><p class="what">{c.what}</p></li>)}
+        </ul>
+      </div>
     </div>
     <p class="aside">The studies follow the same rule. Each pass mark is written down before its check runs, and every failed check, {TOTAL[OUTCOMES.indexOf("fail")]} so far, is reported in its study's article. <a href="/standards/">How results are checked</a>.</p>
     <div class="note">

@@ -54,16 +54,18 @@ const SEC = { record: "#22CDB3", report: "#FFB31A", needs: "#6FB0FF", newer: "#A
     ) : (
       <Fragment>
         <h2><b>{N}</b> correction{N === 1 ? "" : "s"}, of which {changed} changed a finding</h2>
-        <div class="plate">
-          <ul class="items">
-            {ERRATA.map((e) => (
-              <li style={`--c:${hue(e)}`}>
-                <p class="name"><a href={e.page}>{e.page}</a> <span class="tag">{e.changed_finding ? "Changed the finding" : "Changed the wording"}</span></p>
-                <p class="what">{e.why} It said "{e.was}" and now says "{e.now}".</p>
-                <p class="what">{day(e.date)}. Found by {e.found_by}{e.affiliation && `, ${e.affiliation}`}.{e.issue != null && <> <a href={`${REPO}/issues/${e.issue}`}>The report</a>.</>}</p>
-              </li>
-            ))}
-          </ul>
+        <div class="plates">
+          <div class="plate">
+            <ul class="items">
+              {ERRATA.map((e) => (
+                <li style={`--c:${hue(e)}`}>
+                  <p class="name"><a href={e.page}>{e.page}</a> <span class="tag">{e.changed_finding ? "Changed the finding" : "Changed the wording"}</span></p>
+                  <p class="what">{e.why} It said "{e.was}" and now says "{e.now}".</p>
+                  <p class="what">{day(e.date)}. Found by {e.found_by}{e.affiliation && `, ${e.affiliation}`}.{e.issue != null && <> <a href={`${REPO}/issues/${e.issue}`}>The report</a>.</>}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Fragment>
     )}
@@ -72,23 +74,27 @@ const SEC = { record: "#22CDB3", report: "#FFB31A", needs: "#6FB0FF", newer: "#A
   <section class="layer" id="report" style={`--c:${SEC.report}`}>
     <h2><b>Reporting</b> an error</h2>
     <p class="say">Every page has a line near its foot that opens a report on GitHub with the page's address already filled in. E-mail is just as welcome.</p>
-    <div class="plate">
-      <ul class="items">
-        <li><p class="name"><b>You need not know what is wrong</b></p><p class="what">"The second chart does not match the number in the sentence above it" is a complete and useful report.</p></li>
-        <li><p class="name"><b>You need not be right</b></p><p class="what">A report that turns out to be mistaken gets a reply and is not published on this site. An error that nobody reports leaves a page wrong, so every report is worth sending.</p></li>
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">
+          <li><p class="name"><b>You need not know what is wrong</b></p><p class="what">"The second chart does not match the number in the sentence above it" is a complete and useful report.</p></li>
+          <li><p class="name"><b>You need not be right</b></p><p class="what">A report that turns out to be mistaken gets a reply and is not published on this site. An error that nobody reports leaves a page wrong, so every report is worth sending.</p></li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="layer" id="changes" style={`--c:${SEC.needs}`}>
     <h2>What a change <b>requires</b></h2>
     <p class="say">An error is never put right in silence. If the correction changes a finding, the page says so where the finding is, and not only here. If it leaves the finding as it was, it is listed here and nowhere else.</p>
-    <div class="plate">
-      <ul class="items three">
-        <li><p class="name"><b>A slip of the pen</b></p><p class="what">A typing error, a broken link or a clearer sentence is simply edited, because no reader's understanding changes.</p></li>
-        <li><p class="name"><b>A number that moves</b></p><p class="what">It needs a visible date and a line that says what changed. Someone may have quoted the old figure.</p></li>
-        <li><p class="name"><b>A conclusion that changes</b></p><p class="what">It needs a new version, with the old one still within reach.</p></li>
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items three">
+          <li><p class="name"><b>A slip of the pen</b></p><p class="what">A typing error, a broken link or a clearer sentence is simply edited, because no reader's understanding changes.</p></li>
+          <li><p class="name"><b>A number that moves</b></p><p class="what">It needs a visible date and a line that says what changed. Someone may have quoted the old figure.</p></li>
+          <li><p class="name"><b>A conclusion that changes</b></p><p class="what">It needs a new version, with the old one still within reach.</p></li>
+        </ul>
+      </div>
     </div>
     <p class="aside">The second matters most. If a number changed without a date, a reader could cite a figure that is no longer on the page.</p>
   </section>

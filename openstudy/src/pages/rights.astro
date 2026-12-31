@@ -53,8 +53,10 @@ const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD9
 
   <section class="layer" id="own" style={`--c:${SEC.own}`}>
     <h2>Who <b>holds what</b></h2>
-    <div class="plate">
-      <ul class="items">{HELD.map((h) => <li style={`--c:${h.colour}`}><p class="name"><b>{h.name}</b></p><p class="what">{h.what}</p></li>)}</ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">{HELD.map((h) => <li style={`--c:${h.colour}`}><p class="name"><b>{h.name}</b></p><p class="what">{h.what}</p></li>)}</ul>
+      </div>
     </div>
     <div class="note">
       <h3>What the site asks for</h3>
@@ -68,12 +70,14 @@ const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD9
     <p class="say">Anyone may cite these pages, a ministry or its critics alike. A page measures, and says what the data cannot tell. It takes no side on what should be done, so an argument built on its numbers belongs to whoever makes it.</p>
     <p class="say">Each study's page ends with a box, "Cite this page", that gives its reference in this form:</p>
     <p class="form">openstudy.id. (Year, Month Day). <i>The page's question.</i> https://openstudy.id/&lt;study&gt;/</p>
-    <div class="plate">
-      <ul class="items three">
-        <li><p class="name"><b>Cite the version you read</b></p><p class="what">Pages are updated in place, so the date to give is the one that the page shows as "Built".</p></li>
-        <li><p class="name"><b>Keep each number's label</b></p><p class="what">An estimate stays an estimate, a range stays a range, and "could not be decided" stays undecided.</p></li>
-        <li><p class="name"><b>Reuse with credit</b></p><p class="what">The findings are under CC BY 4.0. Data from other sources keeps its own terms, which each page lists.</p></li>
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items three">
+          <li><p class="name"><b>Cite the version you read</b></p><p class="what">Pages are updated in place, so the date to give is the one that the page shows as "Built".</p></li>
+          <li><p class="name"><b>Keep each number's label</b></p><p class="what">An estimate stays an estimate, a range stays a range, and "could not be decided" stays undecided.</p></li>
+          <li><p class="name"><b>Reuse with credit</b></p><p class="what">The findings are under CC BY 4.0. Data from other sources keeps its own terms, which each page lists.</p></li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -127,15 +131,17 @@ const SEC = { own: "#22CDB3", cite: "#FFB31A", data: "#6FB0FF", copyright: "#AD9
     <h2>What is kept about you: <b>your visits</b></h2>
     <p class="say">No page here has a tracking script. There is no beacon, no cookie and no outside analytics, and nothing in your browser that follows you from page to page.</p>
     <p class="say">What is known comes from the log that every web server writes: the time, the page, the status, the link you came from, what the browser says about itself, and the address that the request came from. Since 3 September 2026 that log is also read to see who reads the site, when, and in what order. Before that date it served only to run the site.</p>
-    <div class="plate">
-      <ul class="items">
-        <li><p class="name"><b>What happens to the address</b></p><p class="what">It is turned into a code with a secret that is held on the server, and looked up for an organisation and a country. The code shows that several requests are one visit, and that a reader has come back. If the secret is deleted, no code can ever be traced to an address again, not even by whoever holds the files.</p></li>
-        <li><p class="name"><b>This is not anonymity</b></p><p class="what">The code links one reader's visits to each other, and looking up an address often gives the name of an employer: a ministry, a university, a company. Both are kept on purpose. "Somebody at a ministry read the study of electric cars and then its article" is what this site needs to know about its readers.</p></li>
-        <li><p class="name"><b>How long it is kept</b></p><p class="what">The server's own log, with the addresses, is deleted after about two weeks. A visit is kept for ninety days. The code, with its organisation, its country and the days it was seen, is kept longer, and has no end date yet.</p></li>
-        <li><p class="name"><b>What is not kept</b></p><p class="what">Outside the server's own log: the address, the full name of the computer, and exactly what the browser said about itself. Requests from programs that look for weak spots are only counted.</p></li>
-        <li><p class="name"><b>Who sees it</b></p><p class="what">Only the author. The page that shows the visits is behind a password.</p></li>
-        <li><p class="name"><b>What other companies see</b></p><p class="what">The typefaces are loaded from Google, and a video from YouTube once you press play. Each of them then receives a request from your browser.</p></li>
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">
+          <li><p class="name"><b>What happens to the address</b></p><p class="what">It is turned into a code with a secret that is held on the server, and looked up for an organisation and a country. The code shows that several requests are one visit, and that a reader has come back. If the secret is deleted, no code can ever be traced to an address again, not even by whoever holds the files.</p></li>
+          <li><p class="name"><b>This is not anonymity</b></p><p class="what">The code links one reader's visits to each other, and looking up an address often gives the name of an employer: a ministry, a university, a company. Both are kept on purpose. "Somebody at a ministry read the study of electric cars and then its article" is what this site needs to know about its readers.</p></li>
+          <li><p class="name"><b>How long it is kept</b></p><p class="what">The server's own log, with the addresses, is deleted after about two weeks. A visit is kept for ninety days. The code, with its organisation, its country and the days it was seen, is kept longer, and has no end date yet.</p></li>
+          <li><p class="name"><b>What is not kept</b></p><p class="what">Outside the server's own log: the address, the full name of the computer, and exactly what the browser said about itself. Requests from programs that look for weak spots are only counted.</p></li>
+          <li><p class="name"><b>Who sees it</b></p><p class="what">Only the author. The page that shows the visits is behind a password.</p></li>
+          <li><p class="name"><b>What other companies see</b></p><p class="what">The typefaces are loaded from Google, and a video from YouTube once you press play. Each of them then receives a request from your browser.</p></li>
+        </ul>
+      </div>
     </div>
   </section>
 </Page>

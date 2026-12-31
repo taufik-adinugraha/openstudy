@@ -93,10 +93,12 @@ const LIMITS = "#D9F3EE", CREDIT = "#4FD8C0";
 
   <section class="layer" id="ways" style="--c:#22CDB3">
     <h2>What you have, and <b>where it leads</b></h2>
-    <div class="plate">
-      <ul class="items">
-        {PATHS.map((p) => <li style={`--c:${p.colour}`}><p class="name"><b>{p.have}</b> <span class={p.open ? "chip" : "chip ask"}>{p.open ? "open" : "ask first"}</span></p><p class="what"><a href={`#${p.anchor}`}>{p.path}</a></p></li>)}
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">
+          {PATHS.map((p) => <li style={`--c:${p.colour}`}><p class="name"><b>{p.have}</b> <span class={p.open ? "chip" : "chip ask"}>{p.open ? "open" : "ask first"}</span></p><p class="what"><a href={`#${p.anchor}`}>{p.path}</a></p></li>)}
+        </ul>
+      </div>
     </div>
     <p class="aside">"Ask first" means that the way is real, but that there is little time for it. Please write before you put work into it: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
     <div class="note">
@@ -151,8 +153,10 @@ const LIMITS = "#D9F3EE", CREDIT = "#4FD8C0";
   <section class="layer" id="new" style={C.new}>
     <h2>A <b>new study</b>, with its pass marks first</h2>
     <p class="say">This is the way that is easiest to give up halfway, so it goes in fixed steps. Nothing is built until the first three are done in writing.</p>
-    <div class="plate">
-      <ol class="items three count">{STEPS.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ol>
+    <div class="plates">
+      <div class="plate">
+        <ol class="items three count">{STEPS.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ol>
+      </div>
     </div>
     <div class="note">
       <h3>The third step matters most</h3>
@@ -175,12 +179,14 @@ const LIMITS = "#D9F3EE", CREDIT = "#4FD8C0";
     <h2>Try to <b>break a study</b></h2>
     <p class="say">For each hour spent, nothing helps this site more. The other ways add a study. This one shows whether the studies that are here hold up. A study that an independent engineer has tried to break, and could not, is stronger evidence than one that nobody has tested.</p>
     <p class="say">It needs no subject, no data and no permission. <a href={REPO}>The code is public</a> under the MIT licence, so anyone can read and run the analysis, the pass marks and the checks.</p>
-    <div class="plate">
-      <ul class="items">
-        {BREAK.map(([name, time, what]) => <li><p class="name"><b>{name}</b> <span class="tag">{time}</span></p><p class="what">{what}</p></li>)}
-        <li><p class="name"><b>For students</b></p><p class="what">This way suits you. Nobody has to give permission, and your work is judged as everyone else's is. A fault that you find in a published study is real work that you can show.</p></li>
-        <li><p class="name"><b>Not a supervised thesis</b></p><p class="what">One person reviews everything here, and cannot also carry a project through to its defence. If you have a question and data that you may share, <a href="#new">a new study</a> is open to you as to anyone.</p></li>
-      </ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">
+          {BREAK.map(([name, time, what]) => <li><p class="name"><b>{name}</b> <span class="tag">{time}</span></p><p class="what">{what}</p></li>)}
+          <li><p class="name"><b>For students</b></p><p class="what">This way suits you. Nobody has to give permission, and your work is judged as everyone else's is. A fault that you find in a published study is real work that you can show.</p></li>
+          <li><p class="name"><b>Not a supervised thesis</b></p><p class="what">One person reviews everything here, and cannot also carry a project through to its defence. If you have a question and data that you may share, <a href="#new">a new study</a> is open to you as to anyone.</p></li>
+        </ul>
+      </div>
     </div>
     {isListed("fire") && <p class="aside">One place to start: <a href="/fire/article/">the fire study</a> forecasts something rare. On an average day, {(100 * rare).toFixed(1)}% of the squares on its map have a fire. It is scored by AUC, which can flatter a forecast of rare events, and the article gives the average precision beside it. Is that enough?</p>}
   </section>
@@ -249,8 +255,10 @@ const LIMITS = "#D9F3EE", CREDIT = "#4FD8C0";
 
   <section class="layer" id="limits" style={`--c:${LIMITS}`}>
     <h2>What this site <b>will not publish</b></h2>
-    <div class="plate">
-      <ul class="items">{REFUSED.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+    <div class="plates">
+      <div class="plate">
+        <ul class="items">{REFUSED.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}</ul>
+      </div>
     </div>
     <p class="aside">These are limits of the site, not judgements of your work. The other rules, with their reasons, are on the page about <a href="/standards/">how results are checked</a>.</p>
     <p class="mail"><a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
