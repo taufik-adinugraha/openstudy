@@ -1,0 +1,94 @@
+---
+// The opening of a study's own page: the question and its short answer beside the glossy object of the study's stop on the road (the
+// home page tried on staging as /road-test/), live, on a turntable. The owner, 31 December 2026: "yes, try it on the electric car
+// study page", then "yes, do the same for rice, fire and forest".
+//
+//   <Opening scene="rice" counts={sheaves(record)} aria="..." poster="/shots/elnino.jpg" question={QUESTION}>
+//     <p class="eyebrow">...</p><h1>...</h1><p class="standfirst">...</p>      the words
+//     <Fragment slot="source">Source: ...</Fragment>
+//   </Opening>
+//
+// The scenes are openstudy/src/scripts/home/open-<scene>.js, which draw the road's own objects, and counts comes from
+// openstudy/src/data/counts.js, which the road reads too. three.js comes from openstudy's own packages: a study needs none.
+// Still, one finished picture, under reduced motion. With Save-Data, no JavaScript or no WebGL: the picture in poster.
+interface Props { scene: "car" | "rice" | "fire" | "forest"; counts: { data: unknown; said: string; parts: [string, string | number, string][] }; aria: string; poster: string; question: string }
+const { scene, counts, aria, poster, question } = Astro.props;
+// a longer question is set smaller beside the picture, so that it keeps to about three or four lines
+const size = question.length > 62 ? "clamp(2rem, 2.9vw, 2.9rem)" : question.length > 44 ? "clamp(2.2rem, 3.35vw, 3.3rem)" : "clamp(2.5rem, 4vw, 3.9rem)";
+---
+<div class="opening" style={`--ask:${size}`}>
+  <div class="open-words"><slot /></div>
+  <figure class="open-fig" data-opening={scene} data-counts={JSON.stringify(counts.data)}>
+    <div class="open-art" role="img" aria-label={aria}>
+      <canvas data-scene aria-hidden="true"></canvas>
+      <img data-poster data-src={poster} alt="" hidden />
+      <noscript><img src={poster} alt="" /></noscript>
+    </div>
+    <figcaption class="open-cap">
+      <p class="open-deck">{counts.said}</p>
+      <ul class="open-key">{counts.parts.map(([css, v, words]) => <li><i style={css} aria-hidden="true"></i><span><b>{v}</b> {words}</span></li>)}</ul>
+      <div class="open-foot">
+        <p class="open-src"><slot name="source" /></p>
+        <p class="open-act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+      </div>
+    </figcaption>
+  </figure>
+</div>
+
+<script>
+  const saves = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  type Scene = { ready: Promise<void>; play(yes: boolean): void; dispose(): void };
+  const SCENES: Record<string, () => Promise<{ opening: (c: HTMLCanvasElement, o: object) => unknown }>> = {
+    car: () => import("../../openstudy/src/scripts/home/open-car.js"), rice: () => import("../../openstudy/src/scripts/home/open-rice.js"),
+    fire: () => import("../../openstudy/src/scripts/home/open-fire.js"), forest: () => import("../../openstudy/src/scripts/home/open-forest.js"),
+  };
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-opening]")) {
+    const canvas = fig.querySelector<HTMLCanvasElement>("[data-scene]")!, poster = fig.querySelector<HTMLImageElement>("[data-poster]")!, act = fig.querySelector<HTMLElement>("[data-act]")!, btn = fig.querySelector<HTMLButtonElement>("[data-toggle]")!;
+    let o: Scene | null = null, moving = false;
+    const plain = () => { o?.dispose(); o = null; canvas.hidden = act.hidden = true; poster.src = poster.dataset.src!; poster.hidden = false; };
+    if (saves) { plain(); continue; }
+    btn.addEventListener("click", () => o?.play(!moving));
+    SCENES[fig.dataset.opening!]().then(async ({ opening }) => {
+      await document.fonts?.ready;                             // the years on the flames and the boards are set in the page's own type
+      o = opening(canvas, { data: JSON.parse(fig.dataset.counts!), still, onMove: (yes: boolean) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain }) as Scene;
+      await o.ready; if (!o) return; canvas.classList.add("on"); act.hidden = still;
+    }).catch((e) => { console.error(e); plain(); });
+  }
+</script>
+
+<style is:global>
+  /* The opening runs the page's full width, whatever column it stands in: the words beside the turntable; where the two do not fit
+     side by side, the turntable stands over the words. */
+  .hero:has(> .opening), .cover:has(> .opening) { padding-top: 0; }
+  .opening { --side: max(clamp(16px, 4vw, 32px), calc(50vw - 36rem)); --art: clamp(17rem, 44svh, 30rem); position: relative; margin: 0 calc(50% - 50vw) clamp(22px, 4vh, 36px); padding: var(--art) var(--side) 0; }
+  .open-art { position: absolute; top: 0; left: 0; right: 0; height: var(--art); }
+  .open-fig { margin: 0; padding-top: clamp(16px, 3vh, 26px); }
+  .open-art canvas, .open-art img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .open-art canvas[hidden], .open-art img[hidden] { display: none; }
+  .open-art canvas { opacity: 0; transition: opacity 0.8s ease; touch-action: pan-y; cursor: grab; } .open-art canvas.on { opacity: 1; } .open-art canvas.held { cursor: grabbing; }
+  .open-art img { object-fit: contain; }
+  /* a faint light behind the turntable, so that it stands in a room and not on a flat page */
+  .open-art::before { content: ""; position: absolute; inset: -4% 0 0; background: radial-gradient(closest-side, rgba(44, 104, 116, 0.34), rgba(30, 79, 88, 0.14) 58%, transparent); pointer-events: none; }
+  .open-cap { position: relative; font-family: "IBM Plex Sans", sans-serif; }
+  .open-cap .open-deck { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.45; color: var(--ink-muted); }
+  .open-cap .open-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; }
+  .open-cap .open-key li { display: inline-flex; align-items: baseline; gap: 7px; margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink-muted); }
+  .open-cap .open-key b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+  .open-key i { width: 13px; height: 13px; border-radius: 4px; flex: 0 0 auto; align-self: center; }
+  .open-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 8px; }
+  .open-cap .open-src { margin: 0; font-family: var(--font-data); font-size: 0.72rem; line-height: 1.5; color: var(--ink-muted); }
+  .open-cap .open-act { flex: 0 0 auto; display: flex; align-items: center; gap: 0.8rem; margin: 0; font-size: 0.8rem; color: var(--ink-muted); } .open-cap .open-act[hidden] { display: none; }
+  .open-act button { font: 500 0.8rem/1 "IBM Plex Sans", sans-serif; min-width: 4.4rem; padding: 0.5rem 0.8rem; border: 1px solid var(--hairline); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+  .open-act button:hover { border-color: var(--ink-muted); } .open-act button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 40rem) { .open-foot { display: block; } .open-cap .open-act { margin-top: 10px; justify-content: flex-end; } }
+  @media (min-width: 62rem) {
+    .opening { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); column-gap: clamp(1rem, 3vw, 3rem); align-items: center; padding-top: 0; min-height: min(calc(100svh - 46px), 54rem); }
+    .open-words { position: relative; z-index: 1; padding: 2.2rem 0; }
+    .opening .open-words h1 { font-size: var(--ask); line-height: 1.04; max-width: none; }
+    .opening .open-words .standfirst { font-size: clamp(1.12rem, 1.42vw, 1.3rem); line-height: 1.46; }
+    .opening .open-words .asof { margin-bottom: 1.4rem; }
+    .open-fig { align-self: stretch; display: flex; flex-direction: column; padding: 1rem 0 1.6rem; }
+    .open-art { position: relative; flex: 1 1 auto; height: auto; min-height: 24rem; margin: 0 calc(-1 * min(var(--side), 12rem)) 0.6rem -2rem; }
+  }
+  @media print { .open-art, .open-cap .open-act { display: none; } .opening { padding-top: 0; } }
+</style>

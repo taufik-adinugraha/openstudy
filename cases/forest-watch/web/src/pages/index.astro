@@ -24,6 +24,8 @@ import { glossaryFor } from "../data/glossary.js";
 import { mainGlossaryFor } from "../data/glossary_main.js";
 import __src from "./index.astro?raw";
 import LossMap from "../components/LossMap.astro";
+import Opening from "../../../../../shared/components/Opening.astro";
+import { stumps } from "../../../../../openstudy/src/data/counts.js";
 import RegencyFinder from "../components/RegencyFinder.astro";
 import B50Calc from "../components/B50Calc.astro";
 import VideoEmbed from "../../../../../shared/components/VideoEmbed.astro";
@@ -172,6 +174,9 @@ const GL_WHY = "Indonesia blends palm oil into its diesel and has opened food es
 const GL_USE = "Play the map of what was lost each year since " + FIRST + ", look up your regency, and try the B50 arithmetic with your own yield.";
 
 // ── the opening picture ────────────────────────────────────────────────────────────────────────────────────────
+// the opening's stumps: old-growth forest lost in the peak year and in the last one
+const STUMPS = stumps(SR);
+const STUMPS_ARIA = `A round clearing in a forest. ${STUMPS.said} ${STUMPS.parts.map((p) => `${p[1]} ${p[2]}`).join("; ")}.`;
 const HERO_TITLE = `${f(TOTAL / 1e6, 1)} million hectares of old-growth forest lost in ${FIRST}–${LAST}, year by year`;
 const HERO_DECK = `Each glowing square is about 5.5 km across: the brighter, the more old-growth forest it lost that year. Earlier years' losses stay as a faint scar. Much of the damage of the ${PEAK - 1} fires shows in ${PEAK}, when the satellites could see it.`;
 const HERO_SUMMARY = `${LAST}: ${kha(og25)} ha of old-growth forest lost, ${pc(SR.east_share?.[YRS.indexOf(LAST)], 1)} of it in Sulawesi, Maluku and Papua. The peak was ${PEAK}, ${kha(ogPeak)} ha; the lowest year since then was ${LOW.y}, ${kha(LOW.v)} ha.`;
@@ -451,11 +456,14 @@ const F1_SHARED = (s1("merauke")?.control ?? []).filter((n) => ["boven_digoel_ha
 
     <main id="content" class="anim">
       <section class="hero">
-        <p class="eyebrow">Indonesia's forest · {FIRST}–{LAST}</p>
-        <h1>{QUESTION}</h1>
-        <p class="standfirst output">{STANDFIRST}</p>
-        <p class="asof">{ASOF}</p>
-        <VideoButton slug="forest" />
+        <Opening scene="forest" counts={STUMPS} aria={STUMPS_ARIA} poster="/shots/forest.jpg" question={QUESTION}>
+          <p class="eyebrow">Indonesia's forest · {FIRST}–{LAST}</p>
+          <h1>{QUESTION}</h1>
+          <p class="standfirst output">{STANDFIRST}</p>
+          <p class="asof">{ASOF}</p>
+          <VideoButton slug="forest" />
+          <Fragment slot="source">Source: Hansen/UMD/Google/USGS/NASA, Global Forest Change v1.13 (CC BY 4.0), inside the 2001 primary forest map (Turubanova et al. 2018). Our arithmetic, to the nearest stump. The standing trees are an illustration.</Fragment>
+        </Opening>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           {ANSWERS.length > 0 && <div><dt>The short answers</dt><dd><ul class="facts">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}

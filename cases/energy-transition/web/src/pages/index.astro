@@ -39,7 +39,8 @@ import Explore from "../components/Explore.astro";
 import __explore from "../components/Explore.astro?raw";
 import __cards from "../components/CheckCards.astro?raw";
 import NO2Hero from "../components/NO2Hero.astro";
-import CarOpening from "../components/CarOpening.astro";
+import Opening from "../../../../../shared/components/Opening.astro";
+import { cubes } from "../../../../../openstudy/src/data/counts.js";
 import CostCalc from "../components/CostCalc.astro";
 import RoofCalc from "../components/RoofCalc.astro";
 import CarProvince from "../components/CarProvince.astro";
@@ -463,6 +464,9 @@ const __policyWords = POLICY.replace(/\bcommit\b/g, " ");
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, ANSWERS, CLOSE_ANS, CLOSE_LIMITS, SILVER, AIR_WHY, FLOW_STEEL, FLOW_BATT, FLOW_GRID, FLOW_CAR, KONAWE, __policyWords, PROV_NOTE,
   C4.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), CREST.map((c) => [c.name, c.verdict, c.plain, REST_RESULT[c.id]]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), ECHK.map((c) => [c.q, c.mark]), Object.values(E_RESULT), AIR_CHECKS.map((c) => [c.q, c.mark, c.result]), AIR_ROWS.map((r) => [r.label, r.tip]),
   H.source, STORY_SRC.map((s) => [s.name, s.what]), PP_SRC.map((s) => [s.name, s.terms]), S.bps_notice];
+// the opening's hundred cubes: the shares of the ministry's handbook (summary.json d2, step on_grid), in whole percents
+const CUBES_ON = S.d2.steps.find((s) => s.id === "on_grid"), CUBES = cubes({ ...CUBES_ON, clean_share: CUBES_ON.renewable_share });
+const CUBES_ARIA = `A hundred cubes, one for each percent of the electricity on Indonesia's public grid in ${CUBES_ON.year}, coloured by what made it: ${CUBES.parts.map((p) => `${p[1]} ${p[2]}`).join(", ")}. A cable runs from them through a charger to an electric car whose battery fills.`;
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
 <html lang="en" data-case="energy" data-theme="dark">
@@ -497,16 +501,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
     <main id="content">
       <section class="cover">
-        <div class="opening">
-          <div class="open-words">
+        <Opening scene="car" counts={CUBES} aria={CUBES_ARIA} poster={`${CASE_BASE}/loops/ev-cable-poster.webp`} question={QUESTION}>
             <p class="eyebrow">Electric cars in Indonesia · a long read</p>
             <h1>{QUESTION}</h1>
             <p class="standfirst output">{STANDFIRST}</p>
             <p class="asof">{ASOF}</p>
             <VideoButton slug="electric-car" />
-          </div>
-          <CarOpening />
-        </div>
+            <Fragment slot="source">Source: the energy ministry's Handbook of Energy and Economic Statistics, on-grid generation in {CUBES_ON.year}: PLN's own plants and
+              the power it buys. The cubes follow those shares; the car, the charger and the cable are an illustration.</Fragment>
+        </Opening>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>

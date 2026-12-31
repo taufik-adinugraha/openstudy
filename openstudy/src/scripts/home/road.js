@@ -25,7 +25,7 @@ import * as THREE from "three";
 import { makeCar } from "./road-car.js";
 import { charge } from "./road-charge.js";
 import { constellation } from "./road-stars.js";
-import { fire, forest, rice, tree } from "./road-stops.js";
+import { fire, forest, palm, rice, tree } from "./road-stops.js";
 import { AMBER, DARK, INK, MINT, Pile, VIOLET, clamp, curve, lin, mix, rand, satin, smooth, studio } from "./road-look.js";
 
 // ── the road's line: d is the distance along it (metres, away from the reader, -z), roadX where it lies ──
@@ -230,18 +230,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
     for (let d = 146; d < 250; d += 10) for (const side of [-1, 1]) if (!(side < 0 && d > 238) && !(side > 0 && d < 156)) { at(d + 5, side * 6.1, FOOT, v); list.push({ p: v.clone(), a: 0, s: 0.8 + R() * 0.2, c: LEAF[Math.floor(R() * LEAF.length)] }); }
     crowd(ball.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), list, { cast: true, take: true });
 
-    const P = new Pile(), bend = (y) => 0.02 * y * y, trunk = new THREE.CylinderGeometry(0.11, 0.2, 7, 10, 10, true).translate(0, 3.5, 0), tp = trunk.attributes.position;
-    for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + bend(tp.getY(i))); trunk.computeVertexNormals(); P.add(trunk, "#D8CDBD");
-    for (let k = 0; k < 9; k++) {
-      const an = (k / 9) * Math.PI * 2 + (k % 2) * 0.16, up = k % 2 ? 0.95 : 0.5, len = 2.9 + (k % 3) * 0.25, p = [], idx = [], S = 12, C = 8;
-      for (let i = 0; i <= S; i++) { const t = i / S, wd = 0.05 + 0.46 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.05)) ** 0.8 * (1 - 0.35 * t), r = t * len, y = up * r * 0.6 - 0.235 * r * r;
-        for (let j = 0; j < C; j++) { const a = (j / C) * 2 * Math.PI, z = Math.cos(a) * wd, h = Math.sin(a) * 0.06 * (1.1 - t) - 0.42 * z * z / Math.max(wd, 0.05); p.push(bend(7) + r * Math.cos(an) - z * Math.sin(an), 7 + y + h, r * Math.sin(an) + z * Math.cos(an)); } }
-      for (let i = 0; i < S; i++) for (let j = 0; j < C; j++) { const a = i * C + j, b = i * C + ((j + 1) % C); idx.push(a, a + C, b, b, a + C, b + C); }
-      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); P.add(g, k % 2 ? "#86C9B6" : "#A3D7C6");
-    }
-    for (let k = 0; k < 3; k++) P.add(new THREE.SphereGeometry(0.17, 12, 8).translate(bend(7) + 0.2 * Math.cos(k * 2.1), 6.82, 0.2 * Math.sin(k * 2.1)), "#E9B56B");
     const pl = []; for (const [d, off, s] of [[40, 8.6, 1.05], [47, 10.6, 0.85], [44, -8.8, 1.0], [62, -9.2, 1.1], [78, 8.7, 0.95], [84, 10.8, 1.1], [100, -8.8, 1.0], [118, 9.2, 1.05], [BAY + 24, -24.5, 1.05], [BAY + 30, -21, 0.85], [BAY + 18, -27.5, 0.9], [318, 9, 1], [340, -9.4, 1.05], [346, -11.6, 0.85], [360, 9.2, 1.0], [384, -9, 1.05], [404, -9.6, 0.95], [432, -9, 1.1], [438, -11.4, 0.85], [456, 8.8, 1.0], [468, 9.6, 0.9], [482, -9, 1.05], [-4, -13, 1]]) { at(d, off, 0, v); v.y = height(v.x, d) - 0.05; pl.push({ p: v.clone(), a: R() * 6.28, s }); }
-    crowd(P.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide }), pl, { cast: true, take: true, seen: true });
+    crowd(palm(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide }), pl, { cast: true, take: true, seen: true });
   }
 
   // ── the forest: tall trees on both sides of the road, and a clearing among them for the study's count (road-stops.js) ──

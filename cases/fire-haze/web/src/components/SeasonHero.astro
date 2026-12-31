@@ -1,5 +1,5 @@
 ---
-// The opening picture: a fire season replayed day by day, every fire detection a spark on the map, 2026 beside 2015.
+// The picture under the opening: a fire season replayed day by day, every fire detection a spark on the map, 2026 beside 2015.
 // The detections are the case's own record (public/data/season_cells.json, pipeline/revamp_season.py): the number of
 // detections in each 0.25° square on each day of the season window. Under reduced motion the whole season shows at once
 // and nothing plays. A play/pause button and a day slider (arrow keys move a day) control it; below the picture, a
@@ -7,7 +7,7 @@
 import S from "../data/season.json";
 import { int } from "../lib/fmt.js";
 import { said } from "../lib/asof.js";
-interface Props { title: string; lead: string; credit: string; totals?: { y26: number; y15: number; window: string } }
+interface Props { title: string; lead?: string; credit: string; totals?: { y26: number; y15: number; window: string } }
 const { title, lead, credit, totals } = Astro.props;
 // the season week by week, 2026 beside 2015, from the daily counts (the last week may be shorter)
 const D26 = S.daily?.["2026"] ?? [], D15 = S.daily?.["2015"] ?? [];
@@ -20,11 +20,11 @@ const WEEKS = Array.from({ length: Math.ceil(D26.length / 7) }, (_, w) => {
 });
 const nDays = D26.length;
 ---
-<section class="fhero" aria-labelledby="page-title">
+<section class="fhero" aria-labelledby="season-title">
   <canvas id="fh-canvas" aria-hidden="true"></canvas>
   <div class="fhero-copy">
-    <h1 id="page-title">{title}</h1>
-    <p class="lead output">{lead}</p>
+    <h2 id="season-title">{title}</h2>
+    {lead && <p class="lead output">{lead}</p>}
     <slot />
   </div>
   <div class="fhero-hud" id="fh-hud" hidden>
@@ -193,6 +193,10 @@ const nDays = D26.length;
     addEventListener("resize", () => { layout(); draw(); }, { passive: true });
     hud.hidden = false; ctl.hidden = false; sw.hidden = false;
     // under reduced motion nothing plays: the whole season shows, and the button and slider still step through it by hand
-    if (reduced) { paused = true; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", "true"); whole(); } else play();
+    if (reduced) { paused = true; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", "true"); whole(); }
+    else {                                // it stands under the opening, so the season plays only while it is on the screen
+      show(0); heat.fill(0); let there = false;
+      new IntersectionObserver((all) => { const was = there; there = all[all.length - 1].isIntersecting; if (!there) clearTimeout(timer); else if (!was) play(); }, { threshold: 0.15 }).observe(cv);
+    }
   }
 </script>

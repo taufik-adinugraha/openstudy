@@ -32,6 +32,8 @@ import RG from "../data/revamp/regencies.json";
 import MT from "../data/revamp/meta.json";
 import HERO from "../data/hero.json";
 import WaitingHero from "../components/WaitingHero.astro";
+import Opening from "../../../../../shared/components/Opening.astro";
+import { sheaves } from "../../../../../openstudy/src/data/counts.js";
 import RainMap from "../components/RainMap.astro";
 import WaitingCurve from "../components/WaitingCurve.astro";
 import HeroPacific from "../components/HeroPacific.astro";
@@ -131,6 +133,9 @@ const live = RG.regencies.filter((x) => x.st === "outlook");
 const nLive = live.length;
 const nNormalNow = live.filter((x) => x.normal <= TODAY).length;
 const nBegun = live.filter((x) => x.begun && x.begun <= OR.rain_through).length;
+// the opening's hundred sheaves: the January-April harvest of the year before the fall, and what became of it
+const SHEAVES = sheaves(F24);
+const SHEAVES_ARIA = `A rice field with a hundred sheaves, one for each percent of the January–April harvest of ${F24.season}. In ${F24.season + 1}, ${SHEAVES.parts.map((p) => `${p[1]} ${p[2]}`).join(", ")}.`;
 const HERO_TITLE = `${nBegun === 0 ? "None" : cap(word(nBegun))} of Java's ${nLive} rice regencies had its rains by ${dm(OR.rain_through)}; in a normal year ${nNormalNow} have them by ${dm(TODAY)}.`;
 const HERO_DECK = `Each regency lights up on the day its rains begin: above, a normal year, from its own ${NORMAL[0]}–${NORMAL[1]} record; below, this season on our rain record to ${dm(OR.rain_through)}, with the dates our outlook expects dashed past the record's end.`;
 const HERO_CREDIT = `Rain: CHIRPS (UC Santa Barbara Climate Hazards Center), on each regency's rice land, under BMKG's rule · boundaries: ${S.boundaries.name}, ${S.boundaries.licence}`;
@@ -368,12 +373,15 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
 
     <main id="content" class="anim">
       <section class="hero">
-        <p class="eyebrow">Indonesia's rice · the {OR.season} season</p>
-        <h1>{QUESTION}</h1>
-        <p class="standfirst output">{STANDFIRST}</p>
-        {LOSS_MEANS && <p class="means">{LOSS_MEANS}</p>}
-        <p class="asof">{ASOF}</p>
-        <VideoButton slug="elnino" />
+        <Opening scene="rice" counts={SHEAVES} aria={SHEAVES_ARIA} poster="/shots/elnino.jpg" question={QUESTION}>
+          <p class="eyebrow">Indonesia's rice · the {OR.season} season</p>
+          <h1>{QUESTION}</h1>
+          <p class="standfirst output">{STANDFIRST}</p>
+          {LOSS_MEANS && <p class="means">{LOSS_MEANS}</p>}
+          <p class="asof">{ASOF}</p>
+          <VideoButton slug="elnino" />
+          <Fragment slot="source">Source: BPS, national rice production by month (tonnes of dry unhusked grain). Our arithmetic, in whole percents; the crop year runs from October to September. The field and the palms are an illustration.</Fragment>
+        </Opening>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           {ANSWERS.length > 0 && <div><dt>The short answers</dt><dd><ul class="facts">{ANSWERS.map((x) => <li><a href={x.href}><b>{x.q}</b></a> {x.a}</li>)}</ul></dd></div>}

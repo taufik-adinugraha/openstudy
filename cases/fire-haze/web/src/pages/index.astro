@@ -42,6 +42,8 @@ import ST from "../../public/data/stats.json";
 import DAYS from "../../public/data/days.json";
 import GRID from "../../public/data/grid.json";
 import SeasonHero from "../components/SeasonHero.astro";
+import Opening from "../../../../../shared/components/Opening.astro";
+import { flames } from "../../../../../openstudy/src/data/counts.js";
 import ProvinceFinder from "../components/ProvinceFinder.astro";
 import RiskMap from "../components/RiskMap.astro";
 import { builtISO, firstCommitISO, said } from "../lib/asof.js";
@@ -267,6 +269,9 @@ const PART = (xs, id) => xs.find((p) => p.id === id)?.text ?? "";
 const NOT_SO_FAR = rank26 <= 2;
 const SEASON_LINE = `From ${WIN} 2026, satellites made ${int(Y26)} fire detections over western Indonesia, ${worstSince}.`;
 const DAY_LINE = PER_DAY ? `That's about ${PER_DAY} new marks of heat a day, for ${SPAN_SAID}.` : "";
+// the opening's flames: the fire detections of each season on record
+const FLAMES = flames(S);
+const FLAMES_ARIA = `A row of ${FLAMES.data.length} flames. ${FLAMES.said} ${FLAMES.parts.map((p) => `${p[1]} ${p[2]}`).join("; ")}.`;
 const LEAD = [`${NOT_SO_FAR ? "Not so far: " : ""}2026 had ${mostLine}.`, OPEN.short].filter(Boolean).join(" ");
 const STANDFIRST = OPEN.sentences.length ? [SEASON_LINE, DAY_LINE, ...OPEN.sentences].filter(Boolean).join(" ")
   : `${SEASON_LINE} Since 2015, ${int(W.total)} dams and wells were built to keep peat wet. This page sets fifteen years of fire records`
@@ -623,11 +628,14 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
     </header>
 
     <main id="content">
-      <SeasonHero title={QUESTION} lead={LEAD} credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries, © OpenStreetMap contributors"
-        totals={{ y26: Y26, y15: Y15, window: WIN }}><VideoButton slug="fire" /></SeasonHero>
-
       <section class="hero">
-        <p class="asof">{ASOF}<span class="record">{RECORD} · <a href="#checks">see them all</a></span></p>
+        <Opening scene="fire" counts={FLAMES} aria={FLAMES_ARIA} poster="/shots/fire.jpg" question={QUESTION}>
+          <h1 id="page-title">{QUESTION}</h1>
+          <p class="standfirst output">{LEAD}</p>
+          <p class="asof">{ASOF}<span class="record">{RECORD} · <a href="#checks">see them all</a></span></p>
+          <VideoButton slug="fire" />
+          <Fragment slot="source">Source: NASA FIRMS, fire detections of VIIRS on Suomi NPP. Our count of the same days in each year. The burnt trees are an illustration.</Fragment>
+        </Opening>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
@@ -641,6 +649,9 @@ const ALSO = [...new Map((CX.facts ?? []).filter((x) => x.url !== EW.url && x.ur
             </span></dd></div>
         </dl>
       </section>
+
+      <SeasonHero title="The season, day by day" credit="Fire detections: NASA FIRMS, VIIRS on Suomi NPP · boundaries: geoBoundaries, © OpenStreetMap contributors"
+        totals={{ y26: Y26, y15: Y15, window: WIN }} />
 
       <VideoEmbed slug="fire" />
 
