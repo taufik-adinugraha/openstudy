@@ -41,7 +41,11 @@ const USED = [
 
 // ── the opening's two tests ── and the flat picture of the first, in a box of 500 by 390
 const FIRST = firstTest(), [SHUFFLED, FORWARD] = FIRST.tests, HUE = LESSON_COLOUR.validation, f2 = (v) => v.toFixed(2);
-const tall = (v) => (v / FIRST.truth) * 118, ROW = (r) => ({ y: 210 + r * 27, w: 15 + r * 0.55 }), MARK = { 0: "#1F4A55", 1: "#9CC0BF", 2: "#FFC247" };
+const tall = (v) => (v / FIRST.truth) * 118, MARK = { 0: "#1F4A55", 1: "#9CC0BF", 2: "#FFC247" };
+const TURNS = SHUFFLED.rows.map((row, r) => {
+  const y = 210 + r * 27, w = 15 + r * 0.55, x = 250 - (row.length * w) / 2;
+  return { x, y, w: row.length * w, blocks: row.map((k, i) => ({ x: +(x + i * w + 1).toFixed(1), y: k === 2 ? y - 4 : y + 7, w: +(w - 2).toFixed(1), h: k === 2 ? 28 : 17, fill: MARK[k] })) };
+});
 const ARIA = `A turntable. In front, five rows of twenty blocks: in each row another four, amber, are kept for the test. Behind stand two columns: the test says ${f2(SHUFFLED.says)}, the truth is ${f2(FIRST.truth)}. Then the rows are dealt out from the past to the future, and the test says ${f2(FORWARD.says)}.`;
 const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA", series: "#FF9E70", schemes: "#AD98FF", mistake: "#D6E27A", windows: "#4FD8C0", space: "#9CCBFF", fails: "#FF9E70", used: "#22CDB3", about: "#D9F3EE" };
 ---
@@ -78,7 +82,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
           <ellipse cx="250" cy="278" rx="226" ry="100" fill={HUE} /><ellipse cx="250" cy="274" rx="226" ry="100" fill="#0C262E" /><ellipse cx="250" cy="270" rx="226" ry="100" fill="#1B444F" />
           <rect x="138" y="172" width="224" height="34" rx="7" fill="#17444F" />
           {[[190, SHUFFLED.says, "#FFC247", "the test says"], [310, FIRST.truth, "#F2F7F4", "the truth"]].map(([x, v, colour, name]) => <Fragment><rect x={x - 27} y={172 - tall(v)} width="54" height={tall(v)} rx="6" fill={colour} /><text x={x} y={162 - tall(v)} text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="19" font-weight="600" fill={colour}>{f2(v)}</text><text x={x} y="194" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#F4FAF9">{name}</text></Fragment>)}
-          {SHUFFLED.rows.map((row, r) => { const { y, w } = ROW(r), x = 250 - (row.length * w) / 2; return <Fragment><rect x={x - 6} y={y + 4} width={row.length * w + 12} height="25" rx="5" fill="#143843" />{row.map((k, i) => <rect x={(x + i * w + 1).toFixed(1)} y={k === 2 ? y - 4 : y + 7} width={(w - 2).toFixed(1)} height={k === 2 ? 28 : 17} rx="3" fill={MARK[k]} />)}</Fragment>; })}
+          {TURNS.map(({ x, y, w, blocks }) => <Fragment><rect x={x - 6} y={y + 4} width={w + 12} height="25" rx="5" fill="#143843" />{blocks.map((b) => <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="3" fill={b.fill} />)}</Fragment>)}
         </svg>
         <canvas data-scene aria-hidden="true"></canvas>
       </div>
