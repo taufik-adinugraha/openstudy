@@ -1,7 +1,7 @@
 ---
 // A test of the home page as a road (the owner, 31 December 2026: "i intent to have road style for the whole homepage ... when
 // people scroll, it goes to the road, not traditional scrolling up/down"; then "yes, build the small road test on staging").
-// Two of the six studies are stops here. The page is linked from nowhere and asks search engines to leave it out; the home
+// Five studies are stops here. The page is linked from nowhere and asks search engines to leave it out; the home
 // page (index.astro) is untouched. Before the next ops/promote, leave this page's folder out unless the owner wants it public.
 //
 // THE PAGE IS A LIST FIRST. Without JavaScript or WebGL, with reduced motion or Save-Data, or after "Show as a list", it is the
@@ -15,6 +15,9 @@ import { PUBLISHED } from "../data/published.js";
 import { SUBJECT, TOPIC } from "../data/topics.js";
 import VideoButton from "../../../shared/components/VideoButton.astro";
 import CAR from "../../../cases/energy-transition/web/src/data/car.json";
+import RICE from "../../../cases/el-nino-rice/web/src/data/revamp/series.json";
+import FIRE from "../../../cases/fire-haze/web/src/data/season.json";
+import WOOD from "../../../cases/forest-watch/web/src/data/revamp/series.json";
 
 // THE ROAD CARRIES FOUR OR FIVE STUDIES, THE WALL AT ITS END ALL OF THEM (the owner, 31 December 2026: "our studies will grow over
 // time, dont expect only 6"). A study joins the wall by joining LISTED (data/cases.js) and data/topics.js; a stop also needs a scene.
@@ -22,14 +25,34 @@ import CAR from "../../../cases/energy-transition/web/src/data/car.json";
 const STOPS = [
   { slug: "nightlights", lead: 1, side: "left" },
   { slug: "electric-car", lead: 2, side: "right" },
+  { slug: "elnino", lead: 1, side: "left" },
+  { slug: "fire", lead: 1, side: "right" },
+  { slug: "forest", lead: 1, side: "left" },
 ].map((s) => {
   const c = LISTED.find((x) => x.slug === s.slug), parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/);
   return { ...s, c, topic: TOPIC[s.slug], short: parts.slice(0, s.lead).join(" "), rest: parts.slice(s.lead).join(" ") };
 });
 const lost = LISTED.filter((c) => !SUBJECT[c.slug] || !TOPIC[c.slug]).map((c) => c.slug); if (lost.length) throw new Error(`data/topics.js has no topic or subject for: ${lost.join(", ")}`);
 const SUBJECTS = [...new Set(LISTED.map((c) => SUBJECT[c.slug]))].sort();
-// the hundred cubes: whole percents of the electricity on the public grid that add to 100, as the study's own opening counts them
+// What each picture counts (scripts/home/road.js and road-stops.js draw it), always from the study's own records.
+// The hundred cubes: whole percents of the electricity on the public grid that add to 100, as the study's own opening counts them.
 const coal = Math.round(CAR.grid.coal_share * 100), clean = Math.round(CAR.grid.clean_share * 100), gas = 100 - coal - clean;
+// The hundred sheaves: the January-April harvest of the year before the fall; what was missing from the next one, and how much of
+// that the rest of the crop year made up.
+const fall = RICE.national.falls["2024"], short = Math.round(-fall.jan_apr_change * 100), late = Math.round(-fall.jan_apr_change * fall.rest_of_crop_year_made_up_share * 100), harvest = { came: 100 - short, late, lost: short - late };
+// A flame for each fire season on record, and the days a season is counted over.
+const seasons = Object.entries(FIRE.season_by_year).sort(), most = seasons.reduce((x, y) => (y[1] > x[1] ? y : x)), newest = seasons[seasons.length - 1];
+const day = (md) => new Date(`2026-${md}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+// A stump for every 10,000 hectares of old-growth forest lost, in the peak year and in the last one.
+const ha = WOOD.old_growth_ha, top = ha.indexOf(Math.max(...ha)), cut = (i) => ({ year: WOOD.years[i], n: Math.round(ha[i] / 10000) }), felled = { then: cut(top), now: cut(ha.length - 1) };
+const N = (v) => v.toLocaleString("en-US");
+const KEY = {
+  "electric-car": { road: `Each cube is one percent of the electricity on the public grid in ${CAR.grid.year}:`, list: `Electricity on the public grid in ${CAR.grid.year}, in percent:`, parts: [["coal", `${coal} coal`], ["gas", `${gas} gas and oil`], ["clean", `${clean} clean sources`]] },
+  elnino: { road: `Each sheaf is one percent of the January–April harvest of ${fall.season}. In ${fall.season + 1}:`, list: `The January–April harvest of ${fall.season + 1}, in percent of the one in ${fall.season}:`, parts: [["came", `${harvest.came} came in`], ["late", `${harvest.late} made up in the rest of the crop year`], ["lost", `${harvest.lost} did not`]] },
+  fire: { road: `Each flame is one year, ${seasons[0][0]} to ${newest[0]}, as tall as its number of fire detections over western Indonesia from ${day(FIRE.season_window.from)} to ${day(FIRE.season_window.to)}:`, list: `Fire detections over western Indonesia from ${day(FIRE.season_window.from)} to ${day(FIRE.season_window.to)}:`, parts: [["fire", `${most[0]}: ${N(most[1])}, the most`], ["fire", `${newest[0]}: ${N(newest[1])}`]] },
+  forest: { road: "Each stump is 10,000 hectares of old-growth forest lost in a year:", list: "Old-growth forest lost in a year, in units of 10,000 hectares:", parts: [["now", `${felled.now.n} in ${felled.now.year}`], ["then", `${felled.then.n} in ${felled.then.year}, the most since ${WOOD.years[0]}`]] },
+};
+const COUNTS = JSON.stringify({ grid: { coal, gas, clean }, harvest, seasons, felled });
 const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all-studies", "All studies"]];
 ---
 
@@ -44,7 +67,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
       if (ok) r.classList.add("road-on");
     })();
   </script>
-  <canvas class="road-canvas" data-road data-grid={`${coal},${gas},${clean}`} aria-hidden="true"></canvas>
+  <canvas class="road-canvas" data-road data-counts={COUNTS} aria-hidden="true"></canvas>
 
   <nav class="strip" aria-label="Stops on this page">
     <ol>{STRIP.map(([id, label], i) => <li><a href={`#${id}`} data-leg={i}>{label}</a></li>)}</ol>
@@ -66,10 +89,10 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
         <p class="topic">{s.topic}<VideoButton slug={s.slug} look="badge" /></p>
         <h2 id={`q-${s.slug}`}><a href={`/${s.slug}/`}>{s.c.question}</a></h2>
         <p class="short">{s.short}</p>
-        <p class="rest">{s.rest}</p>
-        {s.slug === "electric-car" && (
-          <p class="key"><span class="on-road">Each cube is one percent of the electricity on the public grid in {CAR.grid.year}:</span><span class="on-list">Electricity on the public grid in {CAR.grid.year}, in percent:</span>
-            <b><i class="k-coal"></i>{coal} coal</b> <b><i class="k-gas"></i>{gas} gas and oil</b> <b><i class="k-clean"></i>{clean} clean sources</b></p>
+        {s.rest && <p class="rest">{s.rest}</p>}
+        {KEY[s.slug] && (
+          <p class="key"><span class="on-road">{KEY[s.slug].road}</span><span class="on-list">{KEY[s.slug].list}</span>
+            {KEY[s.slug].parts.map(([k, words]) => <Fragment><b><i class={`k-${k}`}></i>{words}</b>{" "}</Fragment>)}</p>
         )}
         <p class="go">
           <a class="btn" href={`/${s.slug}/`}>Read the study</a>
@@ -116,7 +139,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
             <li><a href="/contribute/">How to contribute</a></li>
             <li><a href="/about/">About the author</a></li>
           </ul>
-          <details class="credit"><summary>About the pictures</summary><p>The warm stars of the constellation are Indonesia's lights at night in NASA's Black Marble for 2025, and its pale stars lie on Natural Earth's coastlines. The cubes follow the energy ministry's handbook. The other stars, the road, the town and the car are an illustration. <a href="/rights/">Rights and licences</a>.</p></details>
+          <details class="credit"><summary>About the pictures</summary><p>The warm stars of the constellation are Indonesia's lights at night in NASA's Black Marble for 2025, and its pale stars lie on Natural Earth's coastlines. The cubes, sheaves, flames and stumps are each study's own counts. The other stars, the road, the town and the car are an illustration. <a href="/rights/">Rights and licences</a>.</p></details>
         </div>
       </div>
     </div>
@@ -180,10 +203,10 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   async function start() {
     try {
       const [{ road }, W, D, L, M] = await Promise.all([import("../scripts/home/road.js"), import("../scripts/home/road-wall.js"), import("../scripts/home/road-drive.js"), import("../data/road-lights.json"), import("../data/road-country.json")]);
-      const [coal, gas, clean] = canvas.dataset.grid!.split(",").map(Number), at = Math.max(0, legs.findIndex((l) => `#${l.id}` === location.hash));
+      const counts = JSON.parse(canvas.dataset.counts!), at = Math.max(0, legs.findIndex((l) => `#${l.id}` === location.hash));
       const dr = D.makeDrive({ stops: legs.length, start: at, onGo, onNudge }); drive = dr as unknown as Drive; scrollTo(0, 0); onGo(at);
       crowd(); measure(); wall = W.wall(panels[last], { onPlace: () => api?.size() }) as unknown as Wall;
-      api = road(canvas, { end: () => wall?.place() ?? null, drive: dr, panels, lights: L.default.points, country: M.default.rings, grid: { coal, gas, clean }, onLeg, onLost: stop });
+      api = road(canvas, { end: () => wall?.place() ?? null, drive: dr, panels, lights: L.default.points, country: M.default.rings, ...counts, onLeg, onLost: stop });
       off = D.listen(dr, { active: () => html.classList.contains("road-on") });
       wheel.hidden = false; measure(); await api.ready; if (!api) return; (window as unknown as { __road: unknown }).__road = { api, drive }; canvas.classList.add("on");
     } catch (e) { console.error(e); stop(); }
@@ -234,6 +257,9 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   .stop h2 a:hover { color: var(--accent); }
   #nightlights { --c: #EDB04F; }
   #electric-car { --c: #B9A6FF; }
+  #elnino { --c: #D6E27A; }
+  #fire { --c: #FF9E70; }
+  #forest { --c: #74DDAA; }
   .stop .topic { color: var(--c); }
   .short { font-size: 1.25rem; line-height: 1.4; color: var(--c); margin: 0 0 0.5rem; }
   .rest { font-size: 1rem; line-height: 1.55; margin: 0 0 1rem; }
@@ -244,6 +270,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   .key b { font-weight: 500; margin-right: 0.9rem; white-space: nowrap; }
   .key i { display: inline-block; width: 0.72rem; height: 0.72rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.06rem; }
   .k-coal { background: #D9A746; } .k-gas { background: #7C8FA6; } .k-clean { background: #5ABE86; }
+  .k-came { background: #F0B73C; } .k-late { background: #22CDB3; } .k-lost { background: transparent; box-shadow: inset 0 0 0 1.5px #8FA39B; } .k-fire { background: linear-gradient(#F0401C, #FFC53A); } .k-now { background: #FFD9A0; } .k-then { background: #A98F6C; }
   .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.3rem; margin: 0; font-family: var(--sans); font-size: 0.88rem; }
   .go .btn { background: var(--ink); color: var(--ground); text-decoration: none; font-weight: 600; padding: 0.6rem 1rem; border-radius: 3px; }
   .go .btn:hover { background: var(--accent); text-shadow: none; }
@@ -356,6 +383,12 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
     :global(html.road-on) .under { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding-bottom: calc(0.9rem + env(safe-area-inset-bottom)); } :global(html.road-on) .under .why { display: none; }
     :global(html.road-on) .under .plain { grid-template-columns: auto auto; justify-content: start; gap: 0.35rem 1.6rem; font-size: 0.8rem; } :global(html.road-on) .credit { margin-top: 0.35rem; font-size: 0.76rem; } :global(html.road-on) .credit p { right: auto; left: 0; }
   }
+  /* where the words would leave the picture no room: the date goes, and at the rice and the fire the lines that the legend says again */
+  @media (max-aspect-ratio: 95/100) and (max-height: 780px) {
+    :global(html.road-on) .pub, :global(html.road-on) #elnino .rest, :global(html.road-on) #fire .rest { display: none; }
+  }
+  @media (min-aspect-ratio: 95/100) and (max-height: 700px) { :global(html.road-on) .stop h2 { font-size: 1.85rem; } :global(html.road-on) .pub { display: none; } }
+  @media (min-aspect-ratio: 95/100) and (max-height: 600px) { :global(html.road-on) .rest { display: none; } }
   /* a small phone: the short answer, the rest a tap away */
   @media (max-aspect-ratio: 95/100) and (max-height: 600px) {
     :global(html.road-on) .rest, :global(html.road-on) .pub, :global(html.road-on) .start .eyebrow { display: none; }

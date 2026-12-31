@@ -2,11 +2,11 @@
 // and shiny look, and "once scrolled let it drive/move to destination, dont stop midway").
 //
 //   import { road } from "../scripts/home/road.js";
-//   const r = road(canvas, { drive, panels, lights, country, grid, end, onLeg, onLost });     // returns { dispose, settle, info, size }
+//   const r = road(canvas, { drive, panels, lights, country, grid, harvest, seasons, felled, end, onLeg, onLost });     // returns { dispose, settle, info, size }
 //
 // THE READER CHOOSES A DIRECTION, THE CAR DRIVES THERE. drive (road-drive.js) turns a scroll, a swipe or a key into one whole
 // journey to the next stop. This asks it where the car is, q, and draws that place: q = 0 the start, 1 light at night, 2
-// electric cars, 3 the wall of all studies; every movement below is a number that depends on q. What happens at a
+// electric cars, 3 rice, 4 fire, 5 forest (road-stops.js), 6 the wall of all studies; every movement below is a number that depends on q. What happens at a
 // stop once the car is there (windows light, the cubes land, the battery fills) runs on time and ends by itself; a few seconds
 // after that nothing moves beside the text.
 //
@@ -17,20 +17,23 @@
 // WHAT IS DATA AND WHAT IS NOT. Indonesia stands in the sky as a constellation (road-stars.js): its warm stars are NASA's Black
 // Marble for 2025 (lights: [longitude, latitude, brightness], tools/road-lights.py), its pale ones lie on Natural Earth's coasts
 // (country, tools/road-country.py). The hundred cubes at the charger are the shares of the public grid that the study counts
-// (grid). The rest of the sky, the hills, the town and the car are an illustration.
+// (grid); the sheaves (harvest), the flames (seasons) and the stumps (felled) are the other studies' own counts. The rest of the sky, the hills, the town and the car are an illustration.
 //
 // THE END: the road ends in a circle, and the wall of all studies (road-wall.js, on the page) stands on its far edge. end() says
 // where the wall stands on the screen, in pixels from the top: { from: where its place begins, top, foot }.
 import * as THREE from "three";
 import { makeCar } from "./road-car.js";
 import { constellation } from "./road-stars.js";
+import { fire, forest, rice, tree } from "./road-stops.js";
 import { AMBER, CLEAN, COAL, DARK, GAS, INK, MINT, Pile, VIOLET, clamp, curve, lacquer, lin, mix, rand, roundBox, satin, smooth, studio } from "./road-look.js";
 
 // ── the road's line: d is the distance along it (metres, away from the reader, -z), roadX where it lies ──
 const near1 = (q, i, w) => 1 - smooth(Math.abs(q - i), 0, w);           // 1 at stop i, gone w before and after it
 const roadX = (d) => 11 * Math.sin(d / 41 + 0.4) + 4 * Math.sin(d / 19 + 2.2) - 7.5;
 const roadA = (d) => Math.atan((roadX(d + 0.5) - roadX(d - 0.5)));       // its direction, turned from straight ahead
-const HALF = 3.6, LAMP = 20, TOWN = 196, BAY = 284, PARK = 288, END = 436, DISC = 13;
+const HALF = 3.6, LAMP = 20, TOWN = 196, BAY = 284, PARK = 288, RICE = 384, FIRE = 506, WOOD = 628, END = 772, DISC = 13, LAST = 6;      // (RICE, FIRE and WOOD: where the reader stops for them)
+// the scenes of those three: how far on, how far to the right (+) or left (-), and the land kept flat for them
+const SCENES = [[3, RICE + 27, 16.5], [4, FIRE + 29, -16], [5, WOOD + 30, 19]].map(([q, d, off]) => ({ q, d, off, side: Math.sign(off), pull: { 3: 9, 4: 8, 5: 10 }[q] }));       // (pull: how much further back a tall, narrow screen stands)
 const bayOut = (d) => 10.5 * smooth(d, BAY - 24, BAY - 4) * (1 - smooth(d, BAY + 14, BAY + 44));        // the bay on the left, where the car charges
 // the car keeps to the left lane, as traffic does here, swings into the bay and out of it again
 const carOff = (d) => -1.8 * (1 - smooth(d, END - 40, END - 4)) - 8.2 * smooth(d, PARK - 30, PARK - 2) * (1 - smooth(d, PARK + 2, PARK + 38));
@@ -41,9 +44,9 @@ const hash = (x, y) => { let a = (x * 123.34) % 1, b = (y * 456.21) % 1; a = a <
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i, 0, 1), v = smooth(y - j, 0, 1); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 const FOOT = -0.3;                                            // the land lies this much under the road, which is a slab
 function height(x, d) {
-  const off = x - roadX(d), rd = Math.abs(off), t = (d - TOWN) / 80, b = (d - BAY - 12) / 42, shore = smooth(d + 0.12 * Math.abs(x), 392, 440);
+  const off = x - roadX(d), rd = Math.abs(off), t = (d - TOWN) / 80, b = (d - BAY - 12) / 42, shore = smooth(d + 0.12 * Math.abs(x), END - 44, END + 4); let own = 1; for (const s of SCENES) own *= 1 - 0.97 * Math.exp(-(((d - s.d) / 36) ** 4)) * smooth(off * s.side, 0, 8) * (1 - smooth(off * s.side, 62, 96));
   const cape = d < END ? rd : Math.hypot(x - roadX(END), d - END), flat = Math.max(0, 1 - 0.95 * Math.exp(-(t ** 4)) - (off < 0 ? 0.92 * Math.exp(-b * b) : 0)), n = noise(x * 0.019 + 7, d * 0.019 + 3) * 0.8 + noise(x * 0.047 + 2, d * 0.047) * 0.2;
-  return FOOT + flat * smooth(rd, 13, 80) * (2.5 + 30 * n * n * smooth(rd, 18, 115) + 5 * n) * (1 - shore) - 2.2 * shore * smooth(cape, 15, 27);
+  return FOOT + flat * own * smooth(rd, 13, 80) * (2.5 + 30 * n * n * smooth(rd, 18, 115) + 5 * n) * (1 - shore) - 2.2 * shore * smooth(cape, 15, 27);
 }
 
 const NOISE = `
@@ -64,7 +67,7 @@ const OUT = `
   #include <colorspace_fragment>
 `;                                                       // (each on its own line: three only reads an include there)
 
-export function road(canvas, { drive, panels = [], lights, country, grid, end = () => null, onLeg, onLost }) {
+export function road(canvas, { drive, panels = [], lights, country, grid, harvest, seasons, felled, end = () => null, onLeg, onLost }) {
   const phone = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -125,7 +128,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
 
   // ── the land and the sea beyond it, with a map's contour lines ──
   {
-    const xs = [], ds = []; for (let x = -210; x <= 210; x += Math.abs(x) < 60 ? 2.5 : 5) xs.push(x); xs.unshift(-900, -420, -290); xs.push(290, 420, 900); for (let d = -60; d <= 480; d += d < 380 ? 4 : 2.5) ds.push(d); ds.push(520, 640, 900, 1300);
+    const xs = [], ds = []; for (let x = -210; x <= 210; x += Math.abs(x) < 60 ? 2.5 : 5) xs.push(x); xs.unshift(-900, -420, -290); xs.push(290, 420, 900); for (let d = -60; d <= END + 44; d += d < END - 56 ? 4 : 2.5) ds.push(d); ds.push(END + 84, END + 204, END + 464, END + 900);
     const p = [], idx = [], n = xs.length;
     for (const d of ds) for (const x of xs) p.push(x, height(x, d), -d);
     for (let j = 0; j < ds.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
@@ -139,7 +142,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
         diffuseColor.rgb = c0;`), "roughnessmap_fragment", "roughnessFactor = mix(roughnessFactor, 0.22, sea);").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.66, 0.30) * (lampPool(dd, off) * 0.16 + uN * uTown * 0.13 * exp(-pow((dd - ${TOWN + 14}.0) / 52.0, 2.0)) * exp(-pow(off / 64.0, 2.0))) + vec3(0.8, 0.95, 1.0) * beam(vP.xz) * 0.2;`));
     mat.userData.own = { uLow: { value: lin(DARK.ground) }, uHigh: { value: lin(DARK.slope) }, uSea: { value: lin(DARK.water) } };
-    const m = show(new THREE.Mesh(g, mat), { take: true }), cut = ds.findIndex((d) => d >= 480) * (n - 1) * 6, open = mat.clone(), g2 = g.clone(); m.frustumCulled = false;
+    const m = show(new THREE.Mesh(g, mat), { take: true }), cut = ds.findIndex((d) => d >= END + 42) * (n - 1) * 6, open = mat.clone(), g2 = g.clone(); m.frustumCulled = false;
     // the open sea is drawn first and hides nothing, so that nothing stands cut off in it
     g.setDrawRange(0, cut); g2.setDrawRange(cut, Infinity); open.depthWrite = false; open.userData.own = mat.userData.own; open.onBeforeCompile = mat.onBeforeCompile; open.customProgramCacheKey = mat.customProgramCacheKey;
     const m2 = show(new THREE.Mesh(g2, open), { take: true }); m2.frustumCulled = false; m2.renderOrder = -5;
@@ -148,7 +151,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
   // ── the road: a slab with a satin top that mirrors what stands on it, and a polished edge that changes colour from study to study ──
   const glass = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const mirror = { uMir: { value: glass.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: phone && ((navigator.deviceMemory ?? 8) < 6 || (navigator.hardwareConcurrency ?? 8) < 6) ? 0 : 1 } };
-  const accentAt = (d, c = new THREE.Color()) => c.copy(lin(MINT)).lerp(lin(AMBER), smooth(d, 84, 132)).lerp(lin(VIOLET), smooth(d, 238, 268)).lerp(lin(MINT), smooth(d, 330, 380));
+  const accentAt = (d, c = new THREE.Color()) => c.copy(lin(MINT)).lerp(lin(AMBER), smooth(d, 84, 132)).lerp(lin(VIOLET), smooth(d, 238, 268)).lerp(lin("#B9D95A"), smooth(d, 338, 376)).lerp(lin("#FF6B35"), smooth(d, RICE + 72, RICE + 104)).lerp(lin("#3FCB8C"), smooth(d, FIRE + 74, FIRE + 106)).lerp(lin(MINT), smooth(d, WOOD + 72, WOOD + 104));
   {
     const D0 = -44, D1 = END - DISC + 1, N = D1 - D0 + 1, p = [], o = [], idx = [], sp = [], si = [], v = new THREE.Vector3();
     for (let i = 0; i < N; i++) {
@@ -196,7 +199,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
       pile(d, false).box({ x: v.x, y: FOOT, z: v.z, a, w, h, d: dp, r: 0.5, seg: 2, c, glass: true, s: R() }).box({ x: v.x, y: h - 0.35, z: v.z, a, w: w * 0.9, h: 0.9, d: dp * 0.9, r: 0.3, seg: 1, c: "#FBFAF7" }).box({ x: v.x + 1, y: h + 0.4, z: v.z, a, w: w * 0.34, h: 1.5, d: dp * 0.3, r: 0.25, seg: 1, c: "#E3ECEC" });
     }
     // a few homes and a small shop along the way to it
-    for (const [d, off, w, dp, h, c, rf] of [[34, 15.5, 6.6, 6, 3.5, "#F9F1E8", "#E5B9A3"], [52, -17, 6.2, 6.4, 3.4, "#F7F5F0", "#DDA98F"], [70, 19, 7.4, 6, 5.8, "#EEF3F2", "#EBCDBD"], [96, -15, 6.4, 6, 3.5, "#F7F5F0", "#E8C4B0"], [108, 17, 6.4, 6.6, 3.4, "#F9F1E8", "#CFE0DE"], [124, -22, 7, 6, 5.8, "#EEF3F2", "#E5B9A3"], [334, 17, 6.8, 6, 3.5, "#F9F1E8", "#DDA98F"], [352, -17, 6.4, 6.2, 5.8, "#F7F5F0", "#EBCDBD"], [372, 20, 6.4, 6, 3.4, "#EEF3F2", "#E5B9A3"]]) {
+    for (const [d, off, w, dp, h, c, rf] of [[34, 15.5, 6.6, 6, 3.5, "#F9F1E8", "#E5B9A3"], [52, -17, 6.2, 6.4, 3.4, "#F7F5F0", "#DDA98F"], [70, 19, 7.4, 6, 5.8, "#EEF3F2", "#EBCDBD"], [96, -15, 6.4, 6, 3.5, "#F7F5F0", "#E8C4B0"], [108, 17, 6.4, 6.6, 3.4, "#F9F1E8", "#CFE0DE"], [124, -22, 7, 6, 5.8, "#EEF3F2", "#E5B9A3"], [334, 17, 6.8, 6, 3.5, "#F9F1E8", "#DDA98F"], [352, -17, 6.4, 6.2, 5.8, "#F7F5F0", "#EBCDBD"], [366, -19, 6.4, 6, 3.4, "#EEF3F2", "#E5B9A3"], [398, -16, 6.6, 6, 3.5, "#F7F5F0", "#DDA98F"], [416, -21, 6.4, 6.2, 3.5, "#F9F1E8", "#E5B9A3"], [462, 17, 6.6, 6, 3.5, "#F9F1E8", "#EBCDBD"], [474, -16, 6.4, 6.4, 5.8, "#EEF3F2", "#E8C4B0"], [486, 20, 6.4, 6, 3.4, "#F7F5F0", "#DDA98F"]]) {
       at(d, off, 0, v); const y = height(v.x, d), a = -roadA(d) + 0.1; pile(d, true).box({ x: v.x, y: y - 0.6, z: v.z, a, w, h: h + 0.6, d: dp, r: 0.24, c, glass: true, s: R() }).box({ x: v.x, y: y + h - 0.05, z: v.z, a, w: w * 1.18, h: 0.34, d: dp * 1.18, r: 0.15, seg: 1, c: "#FBFAF7" }).box({ x: v.x, y: y + h + 0.2, z: v.z, a, w: w * 1.12, h: 1.9, d: dp * 1.12, r: 0.22, c: rf, top: [0.45, 0.16] });
     }
     const mat = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), "town", (t) => after(after(t, "common", "attribute vec4 aF; attribute float aS; varying vec4 vF; varying float vS; varying float vUp;"), "begin_vertex", "vF = aF; vS = aS; vUp = abs(normal.y);"),
@@ -221,8 +224,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
   const some = (geo, mat, list, o) => { const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color(); list.forEach((t, i) => { m.setMatrixAt(i, M.compose(t.p, Q.setFromAxisAngle(Y, t.a), new THREE.Vector3(t.s, t.sy ?? t.s, t.s))); if (t.c) m.setColorAt(i, c.set(t.c)); }); m.computeBoundingSphere(); return show(m, o); };
   {
     const ball = new Pile().add(new THREE.SphereGeometry(1, 16, 11).scale(1, 1.06, 1).translate(0, 2.2, 0)).add(new THREE.CylinderGeometry(0.085, 0.11, 1.4, 8, 1, true).translate(0, 0.6, 0), "#7FA5A6"), LEAF = ["#A9D8C9", "#93CDBB", "#BFE3D6", "#84C4B4", "#CBE6D3"], list = [], v = new THREE.Vector3();
-    const near = (d, off) => (off < 0 && d > BAY - 34 && d < BAY + 56 && off > -34) || (Math.abs(d - TOWN) < 58 && Math.abs(off) > 8 && Math.abs(off) < 70);
-    for (let i = 0; i < 300; i++) { const d = -10 + R() * 440, side = R() < 0.5 ? -1 : 1, off = side * (7.4 + 74 * R() ** 1.5); if (near(d, off) || (d < 26 && Math.abs(off) < 15) || (d > 392 && Math.abs(off) < 26)) continue; at(d, off, 0, v); v.y = height(v.x, d) - 0.05; if (v.y < -0.8) continue; list.push({ p: v.clone(), a: 0, s: 0.75 + R() * 0.75, c: LEAF[Math.floor(R() * LEAF.length)] }); }
+    const near = (d, off) => (off < 0 && d > BAY - 34 && d < BAY + 56 && off > -34) || (Math.abs(d - TOWN) < 58 && Math.abs(off) > 8 && Math.abs(off) < 70) || SCENES.some((s) => off * s.side > 0 && d > s.d - 46 && d < s.d + 40 && Math.abs(off) < 66) || (d > WOOD - 30 && d < END - 48);
+    for (let i = 0; i < 480; i++) { const d = -10 + R() * (END + 4), side = R() < 0.5 ? -1 : 1, off = side * (7.4 + 74 * R() ** 1.5); if (near(d, off) || (d < 26 && Math.abs(off) < 15) || (d > END - 44 && Math.abs(off) < 26)) continue; at(d, off, 0, v); v.y = height(v.x, d) - 0.05; if (v.y < -0.8) continue; list.push({ p: v.clone(), a: 0, s: 0.75 + R() * 0.75, c: LEAF[Math.floor(R() * LEAF.length)] }); }
     for (let d = 146; d < 250; d += 10) for (const side of [-1, 1]) if (!(side < 0 && d > 238) && !(side > 0 && d < 156)) { at(d + 5, side * 6.1, FOOT, v); list.push({ p: v.clone(), a: 0, s: 0.8 + R() * 0.2, c: LEAF[Math.floor(R() * LEAF.length)] }); }
     crowd(ball.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), list, { cast: true, take: true });
 
@@ -236,13 +239,23 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); P.add(g, k % 2 ? "#86C9B6" : "#A3D7C6");
     }
     for (let k = 0; k < 3; k++) P.add(new THREE.SphereGeometry(0.17, 12, 8).translate(bend(7) + 0.2 * Math.cos(k * 2.1), 6.82, 0.2 * Math.sin(k * 2.1)), "#E9B56B");
-    const pl = []; for (const [d, off, s] of [[40, 8.6, 1.05], [47, 10.6, 0.85], [44, -8.8, 1.0], [62, -9.2, 1.1], [78, 8.7, 0.95], [84, 10.8, 1.1], [100, -8.8, 1.0], [118, 9.2, 1.05], [BAY + 24, -24.5, 1.05], [BAY + 30, -21, 0.85], [BAY + 18, -27.5, 0.9], [318, 9, 1], [340, -9.4, 1.05], [346, -11.6, 0.85], [364, 9.2, 1.0], [384, -9, 1.05], [-4, -13, 1]]) { at(d, off, 0, v); v.y = height(v.x, d) - 0.05; pl.push({ p: v.clone(), a: R() * 6.28, s }); }
+    const pl = []; for (const [d, off, s] of [[40, 8.6, 1.05], [47, 10.6, 0.85], [44, -8.8, 1.0], [62, -9.2, 1.1], [78, 8.7, 0.95], [84, 10.8, 1.1], [100, -8.8, 1.0], [118, 9.2, 1.05], [BAY + 24, -24.5, 1.05], [BAY + 30, -21, 0.85], [BAY + 18, -27.5, 0.9], [318, 9, 1], [340, -9.4, 1.05], [346, -11.6, 0.85], [360, 9.2, 1.0], [384, -9, 1.05], [404, -9.6, 0.95], [432, -9, 1.1], [438, -11.4, 0.85], [456, 8.8, 1.0], [468, 9.6, 0.9], [482, -9, 1.05], [-4, -13, 1]]) { at(d, off, 0, v); v.y = height(v.x, d) - 0.05; pl.push({ p: v.clone(), a: R() * 6.28, s }); }
     crowd(P.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide }), pl, { cast: true, take: true, seen: true });
+  }
+
+  // ── the forest: tall trees on both sides of the road, and a clearing among them for the study's count (road-stops.js) ──
+  const seat = ({ d, off, q }) => { const c = at(d, off, FOOT + 0.02), e = at([RICE, FIRE, WOOD][q - 3], [-4, 3, -4][q - 3]); return { c, a: Math.atan2(e.x - c.x, e.z - c.z) }; };
+  const acts = [rice({ env }, harvest), fire({ env, glow: flare }, seasons), forest({ env }, felled)]; SCENES.forEach((s, i) => { const { c, a } = seat(s); s.at = c; s.act = acts[i]; acts[i].group.position.copy(c); acts[i].group.rotation.y = a; scene.add(acts[i].group); }); acts[1].fires.layers.enable(1);
+  {
+    const w = SCENES[2], c = w.at, a = w.act.group.rotation.y, v = new THREE.Vector3(), list = [], TINT = ["#5FA98E", "#4F9A80", "#74B79C", "#458F78", "#86C2A6"];
+    for (let i = 0; i < 620 && list.length < 330; i++) { const d = WOOD - 24 + R() * (END - 52 - WOOD + 24), side = R() < 0.62 ? 1 : -1, off = side * (8.5 + 66 * R() ** 1.25); at(d, off, 0, v); const x = (v.x - c.x) * Math.cos(a) - (v.z - c.z) * Math.sin(a), z = (v.x - c.x) * Math.sin(a) + (v.z - c.z) * Math.cos(a);
+      if ((Math.abs(x) < w.act.half + 2.2 && z > -w.act.back - 2.5) || (side > 0 && z > w.act.front + 2)) continue; v.y = height(v.x, d) - 0.1; if (v.y < -0.8) continue; list.push({ p: v.clone(), a: R() * 6.28, s: 1.35 + R() * 0.75, sy: 1.5 + R() * 0.9, c: TINT[Math.floor(R() * TINT.length)] }); }
+    crowd(tree(0.6), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), list, { cast: true, take: true });
   }
 
   // ── street lamps: a slim pole and a polished ball, alight ──
   {
-    const poles = [], bulbs = [], p = [], v = new THREE.Vector3(); for (let k = -1; k * LAMP < END - 24; k++) { const d = k * LAMP, side = (((k % 2) + 2) % 2) * 2 - 1, out = side < 0 ? -HALF - bayOut(d) - 0.8 : HALF + 0.8; at(d, out, FOOT, v); poles.push({ p: v.clone(), a: 0, s: 1 }); at(d, out, 5.0, v); bulbs.push({ p: v.clone(), a: 0, s: 1 }); p.push(v.x, v.y, v.z); }
+    const poles = [], bulbs = [], p = [], v = new THREE.Vector3(); for (let k = -1; k * LAMP < END - 24; k++) { const d = k * LAMP, side = (((k % 2) + 2) % 2) * 2 - 1; if (SCENES.some((s) => s.side === side && d > s.d - 36 && d < s.d + 14)) continue; const out = side < 0 ? -HALF - bayOut(d) - 0.8 : HALF + 0.8; at(d, out, FOOT, v); poles.push({ p: v.clone(), a: 0, s: 1 }); at(d, out, 5.0, v); bulbs.push({ p: v.clone(), a: 0, s: 1 }); p.push(v.x, v.y, v.z); }
     crowd(new THREE.CylinderGeometry(0.05, 0.08, 5.1, 10).translate(0, 2.55, 0), satin("#4E808B", { roughness: 0.35 }), poles, { cast: true, seen: true });
     crowd(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, emissive: lin("#FFC873"), emissiveIntensity: 1.6 }), bulbs, { cast: true, seen: true });
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
@@ -307,23 +320,24 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
 
   // ── the journey: every number against q ──
   const J = {
-    d: curve([[0, 0], [0.5, 58], [1, 130], [1.5, 214], [2, 280.5], [2.5, 340], [3, 407]]),
-    h: curve([[0, 2.9], [0.45, 3.6], [1, 12.5], [1.45, 5], [2, 2.35], [2.5, 5.5], [3, 5]]),
-    off: curve([[0, 1.2], [1, -0.5], [1.5, 1.2], [2, -1.6], [2.5, 1.4], [3, 0]]),
-    look: curve([[0, 0], [0.6, 0], [1, 0.12], [1.5, 0], [1.72, -0.1], [2, -0.76], [2.3, -0.2], [2.55, 0], [3, 0]]),   // turned right (+) or left (-) of the way ahead
-    tip: curve([[0, 0.05], [0.5, 0.0], [1, -0.115], [1.5, -0.04], [2, -0.02], [2.5, 0.0], [3, 0.0]]),       // tipped up (+) or down (-)
-    car: curve([[0, 11.5], [0.5, 78], [1, 158], [1.5, 236], [2, PARK], [2.5, 366], [3, END - 4]]),
-    tilt: curve([[0, 78], [1, 68], [2.4, 74], [3, 84]]), away: curve([[0, 440], [1, 540], [2.4, 460], [3, 440]]), up: curve([[0, 38], [1, 8], [2.4, 26], [3, 16]]),       // the constellation: how upright, how far, how high
+    d: curve([[0, 0], [0.5, 58], [1, 130], [1.5, 214], [2, 280.5], [2.5, 334], [3, RICE], [3.5, RICE + 62], [4, FIRE], [4.5, FIRE + 62], [5, WOOD], [5.5, WOOD + 60], [6, END - 29]]),
+    h: curve([[0, 2.9], [0.45, 3.6], [1, 12.5], [1.45, 5], [2, 2.35], [2.5, 5.5], [3, 12.5], [3.48, 5], [4, 5.2], [4.5, 5], [5, 13], [5.5, 5.5], [6, 5]]),
+    off: curve([[0, 1.2], [1, -0.5], [1.5, 1.2], [2, -1.6], [2.5, 1.4], [3, -4], [3.5, 1], [4, 3], [4.5, 0], [5, -4], [5.5, 1], [6, 0]]),
+    look: curve([[0, 0], [0.6, 0], [1, 0.12], [1.5, 0], [1.72, -0.1], [2, -0.76], [2.3, -0.2], [2.55, 0], [6, 0]]),   // turned right (+) or left (-) of the way ahead; from the third stop on it looks at the scene
+    tip: curve([[0, 0.05], [0.5, 0.0], [1, -0.115], [1.5, -0.04], [2, -0.02], [2.5, 0.0], [3, -0.21], [3.5, -0.02], [4, 0.03], [4.5, 0.0], [5, -0.2], [5.5, 0.0], [6, 0.0]]),       // tipped up (+) or down (-)
+    car: curve([[0, 11.5], [0.5, 78], [1, 158], [1.5, 236], [2, PARK], [2.5, 356], [3, RICE + 57], [3.5, RICE + 96], [4, FIRE + 18], [4.5, FIRE + 90], [5, WOOD + 58], [5.5, WOOD + 98], [6, END - 4]]),
+    tilt: curve([[0, 78], [1, 68], [2.4, 74], [6, 84]]), away: curve([[0, 440], [1, 540], [2.4, 460], [6, 440]]), up: curve([[0, 38], [1, 8], [2.4, 26], [5.4, 26], [6, 16]]),       // the constellation: how upright, how far, how high
     sx: () => 0,                                             // the picture moved right (+) or left (-), in widths, to leave the words their side (size)
     sy: () => 0,                                             // the same on a tall screen, moved down (+) or up (-), in heights: there the words stand below the picture (size)
   };
   // what happens at a stop runs on time: there is how long the car has stood at it, a share of its little play
-  const play = { town: 0, plug: 0, wall: 0, charge: 0 };
+  const play = { town: 0, plug: 0, wall: 0, charge: 0, act3: 0, act4: 0, act5: 0 }, LONG = { 3: 5.2, 4: 3.4, 5: 5.6 };
   function perform(dt, all) {
     const n1 = 1 - smooth(Math.abs(q - 1), 0.02, 0.3), at2 = Math.abs(q - 2) < 0.035, run = (k, on, up, down) => { play[k] = all ? (on ? 1 : 0) : clamp(play[k] + (on ? dt / up : -dt / down)); };
     play.town = all ? n1 : (n1 >= play.town ? Math.min(n1, play.town + dt / 2.4) : Math.max(n1, play.town - dt / 0.8)); if (q > 1 && q < 1.62) play.town = Math.max(play.town, 1 - smooth(q, 1.3, 1.62));
     run("wall", q > 1.86 && q < 2.45, 1.9, 0.6); run("plug", at2, 0.7, 0.3); run("charge", at2 && play.plug > 0.9, 2.6, 0.5);
-    return (n1 > 0.9 && play.town < 1) || (q > 1.86 && q < 2.45 && play.wall < 1) || (at2 && play.charge < 1);
+    let busy = false; for (const i of [3, 4, 5]) { const k = `act${i}`, far = Math.abs(q - i); if (all) play[k] = far < 0.5 ? 1 : 0; else if (far > 0.6) play[k] = 0; else if (far < 0.035 || play[k] > 0) { play[k] = Math.min(1, play[k] + dt / LONG[i]); if (play[k] < 1) busy = true; } }
+    return busy || (n1 > 0.9 && play.town < 1) || (q > 1.86 && q < 2.45 && play.wall < 1) || (at2 && play.charge < 1);
   }
   let W = 0, H = 0, tall = false, dpr = Math.min(window.devicePixelRatio || 1, 2), q = drive.q, clock = 0, last = 0, stirred = 0, raf = 0, dead = false, live = false, focal = 900, stand = null, slow = 0.016, seen = 0;
   const LOW = Math.min(1.15, dpr);
@@ -334,26 +348,30 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
     cam.fov = tall ? clamp(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(18.5)) / (W / H))), 42, 66) : 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / clamp(W / H / 1.75, 0.62, 1)));     // (a squarer screen sees wider, so the picture and the words both fit)
     dpr = Math.min(dpr, Math.max(1, Math.sqrt(2.6e6 / (W * H)))); pixels();                 // (a large screen needs no more than this many pixels)
     // the end: the far edge of the circle lies at the wall's foot, and the constellation stands between the wall and the words over it
-    focal = H / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); stand = end(); const rim = (focal * (J.h(3) + (tall ? 0.9 : 0))) / (END - J.d(3) + DISC), last = clamp((stand ? stand.foot : 0.66 * H) / H - 0.5 - rim / H, -0.2, 0.14);
+    focal = H / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); stand = end(); const rim = (focal * (J.h(LAST) + (tall ? 0.9 : 0))) / (END - J.d(LAST) + DISC), last = clamp((stand ? stand.foot : 0.66 * H) / H - 0.5 - rim / H, -0.2, 0.14);
     if (tall) {                                                // each stop's picture stands in the middle of what its words leave free; the last number is where its subject lies
       const mid = (i, own) => { const p = panels[i], f = p ? [...p.children].find((c) => c.offsetHeight) : null; return f ? clamp((p.offsetTop + p.offsetTop + f.offsetTop) / 2 / H - 0.5 + own, -0.34, 0.12) : -0.12; };
       const lead = panels[0]?.querySelector(".lead"), s = lead ? clamp((panels[0].offsetTop + lead.offsetTop + lead.offsetHeight) / H - 0.40, 0.08, 0.21) : 0.15, a = mid(1, 0.05), b = mid(2, 0.0);
-      J.sy = curve([[0, s], [0.5, 0.04], [1, a], [1.5, -0.04], [2, b], [2.5, -0.04], [3, last]]);
+      J.sy = curve([[0, s], [0.5, 0.04], [1, a], [1.5, -0.04], [2, b], [2.5, -0.04], [3, mid(3, -0.13)], [3.5, -0.04], [4, mid(4, 0.05)], [4.5, -0.04], [5, mid(5, -0.09)], [5.5, -0.04], [LAST, last]]);
     }
-    else { const p = panels[2], x = p ? clamp((p.offsetLeft - 24) / 2 / W - 0.5, -0.3, 0) : -0.17; J.sy = curve([[0, -0.05], [0.5, 0], [2.4, 0], [3, last]]); J.sx = curve([[0, 0.16], [0.5, 0.05], [1, 0.14], [1.5, 0.04], [2, x], [2.5, 0], [3, 0]]); }     // the second stop's picture stands in the middle of the space left of its words
+    else {                                                     // each picture stands in the middle of the space its words leave free, left or right of them
+      const free = (i) => { const p = panels[i]; if (!p) return 0; const l = p.offsetLeft, r = l + p.offsetWidth; return l > W - r ? clamp((l - 24) / 2 / W - 0.5, -0.3, 0) : clamp((r + 24 + W) / 2 / W - 0.5, 0, 0.3); };
+      J.sy = curve([[0, -0.05], [0.5, 0], [LAST - 0.6, 0], [LAST, last]]); J.sx = curve([[0, 0.16], [0.5, 0.05], [1, 0.14], [1.5, 0.04], [2, free(2)], [2.5, 0], [3, free(3)], [3.5, 0], [4, free(4)], [4.5, 0], [5, free(5)], [5.5, 0], [LAST, 0]]);
+    }
     if (live) { draw(); wake(); }
   }
   let sx = 0, sy = 0; const eye = new THREE.Vector3(), aim = new THREE.Vector3(), N3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   const CIRCLE = at(END, 0);
   function place() {
-    const d = J.d(q), k = tall ? 1 : 0, still = 1 - smooth(Math.abs(q - 2), 0.1, 0.4);
-    at(d - 6.4 * k * still, J.off(q) + k * (2.2 * still - 1.5 * near1(q, 0, 0.6)), J.h(q) + 0.9 * k * (1 - still), eye); cam.position.copy(eye);
-    const ahead = roadA(d + 16) * 0.72 + J.look(q) * (1 - 0.19 * k * still), toEnd = smooth(q, 2.55, 3), a = mix(ahead, Math.atan2(CIRCLE.x - eye.x, eye.z - CIRCLE.z), toEnd), t = J.tip(q); aim.set(eye.x + Math.sin(a) * 50, eye.y + Math.tan(t) * 50, eye.z - Math.cos(a) * 50); cam.lookAt(aim);
+    const d = J.d(q), k = tall ? 1 : 0, still = 1 - smooth(Math.abs(q - 2), 0.1, 0.4), pull = k ? SCENES.reduce((v, s) => v + s.pull * near1(q, s.q, 0.5), 0) : 0;
+    at(d - 6.4 * k * still - pull, J.off(q) + k * (2.2 * still - 1.5 * near1(q, 0, 0.6)), J.h(q) + 0.9 * k * (1 - still), eye); cam.position.copy(eye);
+    const ahead = roadA(d + 16) * 0.72 + J.look(q) * (1 - 0.19 * k * still), toEnd = smooth(q, LAST - 0.45, LAST); let a = mix(ahead, Math.atan2(CIRCLE.x - eye.x, eye.z - CIRCLE.z), toEnd); const t = J.tip(q); for (const s of SCENES) { const w = 1 - smooth(Math.abs(q - s.q), 0.06, 0.5); if (w > 0) a = mix(a, Math.atan2(s.at.x - eye.x, eye.z - s.at.z) - (s.q === 3 ? 0.07 * k : 0), w); } 
+    aim.set(eye.x + Math.sin(a) * 50, eye.y + Math.tan(t) * 50, eye.z - Math.cos(a) * 50); cam.lookAt(aim);
     sx = tall ? 0 : J.sx(q); sy = J.sy(q); cam.setViewOffset(W, H, -sx * W, -sy * H, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 
     U.uT.value = clock; U.uCam.value = d; U.uTown.value = 0.24 + 0.76 * play.town;
     far.position.set(eye.x * 0.86, 0, eye.z);
-    const near = smooth(q, 2.45, 3), turn = a * (tall ? Math.max(near, 1 - still) : near); let away = J.away(q), up = J.up(q) + (eye.y - 3) * 0.9, show = 1 - near1(q, 2, 0.5);     // (it goes out at the charger, where it would stand behind the words; on a tall screen the constellation is always straight ahead)
+    const near = smooth(q, LAST - 0.55, LAST), turn = a * (tall ? Math.max(near, 1 - still) : near); let away = J.away(q), up = J.up(q) + (eye.y - 3) * 0.9, show = 1 - Math.max(near1(q, 2, 0.5), smooth(q, 2, 2.4) * (1 - near));     // (it goes out from the charger on, where it would stand behind the words, and comes back over the wall; on a tall screen the constellation is always straight ahead)
     if (near && stand) {                                       // over the wall, as large as the place left there; where the wall needs that place, it goes out
       const room = stand.top - stand.from, tallest = Math.max(40, Math.min(room - 26, (0.84 * W * TALL) / WIDE)), z = (TALL * focal) / tallest;
       away = mix(away, z, near); up = mix(up, eye.y + ((H * (0.5 + sy) - (stand.top - (room - tallest) / 2)) / focal) * z, near); show *= mix(1, smooth(room, 80, 112), near);
@@ -362,6 +380,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
     land.sky.uShow.value = show; land.visible = show > 0.01; land.sky.uGrow.value = clamp((WIDE * focal) / away / 560, 0.5, 1.3);
     const cd = J.car(q) + k * (7.5 * near1(q, 0, 0.6) + 15 * near1(q, 1, 0.6)); pose(cd); const dir = car.group.rotation.y; U.uCar.value.set(car.group.position.x, car.group.position.z, Math.cos(dir), -Math.sin(dir));
     car.set({ roll: cd, charge: play.charge, gauge: play.plug, glow: 1.4, face: eye });
+    for (const s of SCENES) { s.act.group.visible = Math.abs(q - s.q) < 0.95; if (s.act.group.visible) s.act.set(play[`act${s.q}`], clock); }
     stop2.visible = q > 1.4 && q < 2.9;
     if (stop2.visible) {
       setWall(play.wall); cable.visible = play.plug > 0.01; cable.geometry.setDrawRange(0, Math.floor((cable.full * smooth(play.plug, 0, 0.9)) / 72) * 72); flow.visible = play.plug > 0.95;
@@ -401,7 +420,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
   const pause = () => new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(r)));
   const ready = (async () => {
     size(); q = 2; perform(0, true); place(); const a = renderer.compileAsync(scene, cam); renderer.setRenderTarget(glass); const b = renderer.compileAsync(scene, back); renderer.setRenderTarget(null); await Promise.all([a, b]);
-    for (const s of [1, 2, 0.6]) { await pause(); if (dead) return; q = s; perform(0, true); draw(); }
+    for (const s of [1, 2, 3, 4, 5, 0.6]) { await pause(); if (dead) return; q = s; perform(0, true); draw(); }
     await pause(); if (dead) return; q = drive.q; perform(0, false); live = true; draw(); onLeg?.(q); stir(); document.fonts?.ready.then(() => dead || size());
   })();
   return {
