@@ -95,8 +95,24 @@ SOURCES = {
     "Open-SEA-Rice-10 (Zenodo)": (r"open_sea_rice_10", "rice fields and crops a year, at 10 m", "Raster · class map", SAT),
     "UNOSAT flood maps": (r"unosat", "flood extents mapped from satellite images", "Vector · flood polygons", SAT),
     "Sentinel Asia flood maps": (r"sentinel-asia", "flood extents from the regional emergency service", "Vector · flood polygons", SAT),
+    "Sentinel-5P nitrogen dioxide (NASA GES DISC)": (r"c2089270961", "NO2 in the air column, orbit by orbit, from TROPOMI",
+                                                     "Raster · orbit swaths", SAT),
+    "MODIS burned area and land cover (NASA)": (r"mcd64a1|mcd12q1", "land burned each month and land cover each year, at 500 m",
+                                                "Raster · HDF tiles", SAT),
+    "MapBiomas Indonesia": (r"mapbiomas-public", "land cover and burned area, year by year", "Raster · yearly maps", SAT),
+    "Tropical Moist Forest (EU JRC)": (r"jrc-tmf", "where moist forest stands, is damaged, cleared or grows back, year by year",
+                                       "Raster · yearly maps", SAT),
+    "Burned area of Indonesia from Sentinel-2 (Zenodo)": (r"19104282|4551243", "land burned each year, at 20 m",
+                                                          "Raster · yearly maps", SAT),
+    "GFED5 burned area (Zenodo)": (r"7668424", "land burned each month on a quarter-degree grid", "Gridded time series · NetCDF", SAT),
+    "Global Fire Atlas (Zenodo)": (r"17669692", "the outline and dates of single fires", "Vector · fire perimeters", SAT),
+    "Oil palm maps, Descals et al. (Zenodo)": (r"4473715|13379129", "where oil palm grows and when it was planted",
+                                               "Raster · map tiles", SAT),
+    "Forest loss from fire (University of Maryland GLAD)": (r"glad\.umd\.edu", "forest loss caused by fire, at 30 m",
+                                                             "Raster · yearly map", SAT),
+    "Drivers of forest loss (Zenodo)": (r"19485190", "the main cause of forest loss on a 1 km grid", "Raster · class map", SAT),
     # ── official statistics ──
-    "BPS (Statistics Indonesia)": (r"bps\.go\.id", "the official statistics every case is scored against",
+    "BPS (Statistics Indonesia)": (r"bps\.go\.id", "Indonesia's official statistics",
                                    "Tables · official statistics by region", STAT),
     "ESDM (Ministry of Energy)": (r"esdm\.go\.id|gatrik", "electricity statistics, power plants, solar street lights",
                                   "Tables and map layers", STAT),
@@ -122,6 +138,14 @@ SOURCES = {
                    "Tables · bilateral flows by product", STAT),
     "IMF PortWatch": (r"portwatch", "daily port calls and trade estimated from ship tracks", "Tables · feature service", STAT),
     "Exchange rates (Frankfurter, ECB)": (r"frankfurter", "the rupiah against the dollar", "JSON API · daily rates", STAT),
+    "Bank Indonesia statistics (SEKI)": (r"bi\.go\.id/seki", "bank loans, tax revenue and the balance of payments",
+                                         "Tables · spreadsheets", STAT),
+    "IMF World Economic Outlook": (r"external/datamapper", "yearly growth by country", "Tables · API", STAT),
+    "ILOSTAT (International Labour Organization)": (r"rplumber\.ilo", "the share of output that goes to labour", "Tables · API", STAT),
+    "US import prices (Bureau of Labor Statistics)": (r"api\.bls\.gov", "the price index of imported capital goods",
+                                                      "Tables · monthly series", STAT),
+    "USDA crop statistics (PSD)": (r"psdonline", "rice production by country and year", "Tables · bulk downloads", STAT),
+    "Fuel economy tests (US EPA)": (r"vehicles\.csv\.zip", "the tested energy use of each car model", "Tables · one row per model", STAT),
     # ── weather, climate and air ──
     "ERA5 reanalysis": (r"cdsapi|reanalysis-era5|\bera5", "hourly weather back to 1940, via the Copernicus CDS API",
                         "Gridded time series · NetCDF", WX),
@@ -136,6 +160,8 @@ SOURCES = {
     "NOAA OISST sea temperature": (r"oisst|sst\.day\.mean|ncei\.noaa", "daily sea-surface temperature",
                                    "Gridded time series · NetCDF", WX),
     "Southern Oscillation Index (Long Paddock)": (r"longpaddock", "the daily Southern Oscillation Index", "Tables · daily series", WX),
+    "Climate Driver Update archive (Australia's BoM)": (r"enso/wrap-up/archive", "the Indian Ocean Dipole as it was reported each week",
+                                                        "JSON files · one per issue", WX),
     "BMKG (Indonesian weather agency)": (r"/ \"bmkg\"|raw/bmkg", "season zones and rainy-season onsets", "Tables and map layers", WX),
     "NASA POWER": (r"power\.larc", "daily weather at a point", "JSON API · daily series", WX),
     "NASA GEOS-CF": (r"geos-cf|geos_cf|smce-geos", "a physics model's hourly air quality", "Gridded time series · NetCDF", WX),
@@ -157,6 +183,8 @@ SOURCES = {
     "Meta Relative Wealth Index": (r"relative_wealth|relative-wealth|relative wealth|rwi_url|\brwi\b",
                                    "estimated wealth on 2.4 km squares", "Points · grid cells", MAP),
     "PEATGRIDS (Zenodo)": (r"peatgrids|12559239", "peat depth and extent", "Raster · peat grids", MAP),
+    "PRIMS peat restoration records (BRGM)": (r"prims\.brgm", "canal blocks and wells built to keep peat wet", "Vector · map services", MAP),
+    "Canals and roads on peat, Dadap et al. (Stanford)": (r"yj761xk5815", "canals and roads drawn from satellite images", "Raster · class map", MAP),
     "BIG national geoportal": (r"kspservices\.big\.go\.id", "peat and land maps from the national mapping agency",
                                "Vector · map services", MAP),
     "KLHK forestry geoportal": (r"planologi\.kehutanan|sigap\.kehutanan", "official land cover and forestry licences",
@@ -170,6 +198,11 @@ SOURCES = {
     "Climate TRACE": (r"climatetrace", "power plants and their owners", "JSON API · asset records", NEWS),
     "Global Energy Monitor": (r"globalenergymonitor", "coal capacity by status, mines by province", "Tables · tracker summaries", NEWS),
     "Ember": (r"emb-prod-bkt|ember_yearly|ember-energy", "yearly electricity data by country", "Tables · long-format CSV", NEWS),
+    "World Inequality Database": (r"wid\.world/bulk", "the shares of income and wealth, from the poorest to the richest",
+                                  "Tables · bulk downloads", NEWS),
+    "Our World in Data": (r"ourworldindata\.org/grapher", "electricity by source, and the shares of income, by country", "Tables · CSV per chart", NEWS),
+    "Penn World Table (through FRED)": (r"rgdpnaida", "real output since 1960", "Tables · yearly series", NEWS),
+    "Industry associations (AISI, ASI)": (r"aisi\.or\.id|asperssi", "motorcycles and cement sold each year", "Web pages and PDF tables", NEWS),
     "CELIOS indices": (r"celios", "a published index, compared rank by rank", "Documents · PDF tables", NEWS),
     "Harvard Growth Lab (Atlas of Economic Complexity)": (r"dataverse|xtaqmc|atlas_hs92",
                         "published economic complexity, used as a benchmark", "Tables · Dataverse files", NEWS),
@@ -315,6 +348,7 @@ def python_deps() -> list[dict]:
         for dep in re.findall(r'"([^"]+)"', m.group(1)):
             name = re.split(r"[><=!~\[]", dep)[0].strip()
             spec = dep[len(name):].strip()
+            name = name.lower()  # netCDF4 and netcdf4 are one package, and pip reads them as one
             vers[name].add(spec or "unpinned")
             cases[name].add(case)
 
@@ -326,20 +360,27 @@ def python_deps() -> list[dict]:
     py = (sorted(walk("cases/*/pipeline/**/*.py"))
           + sorted(walk("shared/pipeline/**/*.py"))
           + sorted(walk("platform/*/api/**/*.py")))
-    texts = [(p, p.read_text(errors="ignore")) for p in py]
+    # the first file that imports each module, over the whole repository and in each case, so that a page which shows only
+    # some of the cases can link to a file of one of those
+    first: dict[str, dict[str, str]] = collections.defaultdict(dict)
+    for p in py:
+        rel = p.relative_to(ROOT)
+        case = case_of(rel.parts[1]) if rel.parts[0] == "cases" else "/".join(rel.parts[:2])
+        for mod in set(re.findall(r"(?m)^\s*(?:import|from)\s+(\w+)", p.read_text(errors="ignore"))):
+            first[mod].setdefault(case, str(rel))
+            first[mod].setdefault("", str(rel))
+    files: dict[str, dict[str, str]] = {}
     for name in vers:
         mod = name.lower().replace("-", "_")
         # one alias map, not two. This lookup kept its own copy, so it could not find a
         # source file for google-genai, pymupdf or python-docx even while the undeclared
         # check knew all three: the two maps disagreed silently.
-        alt = DIST_TO_MODULE.get(mod, mod)
-        for p, t in texts:
-            if re.search(rf"(?m)^\s*(?:import|from)\s+{re.escape(alt)}\b", t):
-                where[name] = str(p.relative_to(ROOT))
-                break
+        found = dict(first.get(DIST_TO_MODULE.get(mod, mod), {}))
+        where[name] = found.pop("", None)
+        files[name] = {c: found[c] for c in sorted(found) if c in cases[name]}
     return [
         {"name": n, "spec": ", ".join(sorted(vers[n])), "cases": sorted(cases[n]),
-         "n_cases": len(cases[n]), "file": where.get(n)}
+         "n_cases": len(cases[n]), "file": where.get(n), "files": files[n]}
         for n in sorted(vers, key=lambda n: (-len(cases[n]), n))
     ]
 
@@ -489,16 +530,17 @@ def models() -> list[dict]:
         r"\bshap\b": ("SHAP", "per-prediction attribution, exported to the dashboard"),
     }
     found: dict[str, set] = collections.defaultdict(set)
-    files: dict[str, str] = {}
+    files: dict[str, dict[str, str]] = collections.defaultdict(dict)
     for p in walk("cases/*/pipeline/*.py"):
         t = p.read_text(errors="ignore")
         case = case_of(p.parts[len(ROOT.parts) + 1])
         for rx, (name, _) in known.items():
             if re.search(rx, t):
                 found[name].add(case)
-                files.setdefault(name, str(p.relative_to(ROOT)))
+                files[name].setdefault(case, str(p.relative_to(ROOT)))
     what = {name: blurb for name, blurb in known.values()}
-    return [{"name": n, "what": what[n], "cases": sorted(found[n]), "file": files[n]}
+    return [{"name": n, "what": what[n], "cases": sorted(found[n]),
+             "file": min(files[n].values()), "files": files[n]}
             for n in sorted(found, key=lambda n: (-len(found[n]), n))]
 
 

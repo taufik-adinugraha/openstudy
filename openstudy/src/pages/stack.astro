@@ -1,454 +1,359 @@
 ---
-// What this is built with — for the reader who is going to open the code.
+// What the site is built with, as a stack: public data at the bottom, then the packages that work on it, the tools that fit and score
+// models, the sites, and the server on top. In the look of the home page's road since 31 December 2026 (the owner: "now rebuild this",
+// after the Questions page: "i want to have the same vibe").
 //
-// Every number and every row comes from openstudy/src/data/stack.json, which ops/stack
-// generates by reading the cases this site publishes — the ones the register names, so a
-// dependency table cannot expose a case the pages do not mention — plus the site's
-// assistant: pyproject.toml and package.json for what is declared, the pipeline source for
-// which external data each case actually ingests, and a grep for which estimators are
-// actually fitted. Nothing on this page is typed by
-// hand, so nothing on it can claim a library the code does not install.
+// Every row and every number comes from openstudy/src/data/stack.json, which ops/stack writes by reading the repository: pyproject.toml
+// and package.json for what is declared, the studies' code for the data it reads and the tools it calls. So nothing here can name a
+// library that the code does not install. The words about each package live here, by package name (SAYS); a package without an entry
+// still shows. No "coming soon" rows: what is planned and not written does not appear.
 //
-// The prose lives here rather than in the generator: BLURB describes what each package
-// is for in this repository, keyed by package name. A package with no entry still
-// renders — adding a dependency can leave a gap but can never break the page.
-//
-// One rule, and it is the reason the page is generated: no "coming soon" rows. Work
-// that is planned and not written does not appear.
+// The picture beside the title holds one piece for each row (scripts/home/open-layers.js; data/layers.js says where each stands). It is
+// drawn flat when the site is built, for readers without WebGL or JavaScript or with Save-Data. Choosing a study leaves only the rows
+// and the pieces that this study uses.
 import Page from "../layouts/Page.astro";
+import "../styles/night.css";
 import S from "../data/stack.json";
-import { CASES, LISTED, isListed, word, Word } from "../data/cases.js";
+import { CASES, LISTED, word } from "../data/cases.js";
+import { COLOUR, TOPIC } from "../data/topics.js";
+import { SERVER, STEPS, ring } from "../data/layers.js";
 
-// ONLY THE LISTED CASES ARE DESCRIBED (LISTED in data/cases.js). stack.json is still written from every case in the
-// register, so each row's cases are narrowed to the listed ones here, at build time: the site itself and its assistant
-// stay, a row left with no case is dropped, the counts are recounted and ops/stack's order is restored. A link into an
-// unlisted case's code is left off rather than pointed somewhere else. All of it comes back when a case is listed again.
-const LISTED_DIRS = new Set(LISTED.map((c) => c.dir));
-const UNLISTED_DIRS = new Set(CASES.map((c) => c.dir).filter((d) => !LISTED_DIRS.has(d)));
-const shown = (c) => !UNLISTED_DIRS.has(c);
-const linkable = (f) => (f && !(f.startsWith("cases/") && UNLISTED_DIRS.has(f.split("/")[1])) ? f : null);
-const narrow = (rows, key, count) => rows
-  .map((r) => ({ ...r, [key]: r[key].filter(shown) }))
-  .filter((r) => r[key].length)
-  .map((r) => ({ ...r, [count]: r[key].length, ...("file" in r ? { file: linkable(r.file) } : {}) }));
-// ops/stack's order: most cases first, then by name as Python sorts it (by code point, capitals first)
+// ONLY THE LISTED STUDIES ARE DESCRIBED (LISTED in data/cases.js). stack.json is written from every study in the register, so each row
+// is narrowed to the listed ones here; the site itself and its assistant stay, and a row left with no user is dropped.
+const SITE = "site", BY_DIR = Object.fromEntries(LISTED.map((c) => [c.dir, c.slug])), WHO = [...LISTED.map((c) => c.slug), SITE];
+const user = (d) => BY_DIR[d] ?? (d === "openstudy" || d === "platform/assistant" ? SITE : null);
+const HUE = { ...COLOUR, [SITE]: "#4FD8C0" }, NAME = { ...TOPIC, [SITE]: "This site" };
+const bits = (slugs) => slugs.reduce((n, s) => n | (1 << WHO.indexOf(s)), 0);
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const byCount = (count) => (a, b) => b[count] - a[count] || cmp(a.name, b.name);
-const GROUP_ORDER = [...new Set(S.sources.map((s) => s.group))];
-const SOURCES = narrow(S.sources, "cases", "n_cases")
-  .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || byCount("n_cases")(a, b));
-const PYTHON = narrow(S.python, "cases", "n_cases").sort(byCount("n_cases"));
-const JS = narrow(S.javascript, "apps", "n_apps").sort(byCount("n_apps"));
-const MODELS = narrow(S.models, "cases", "n_cases").sort(byCount("n_cases"));
-const showsSource = (name) => SOURCES.some((s) => s.name === name);
-// ops/stack's two counts, taken over the listed cases: the case apps plus this site, and the cases with a pipeline
-const APPS = new Set(S.javascript.flatMap((j) => j.apps).filter((a) => LISTED_DIRS.has(a))).size + 1;
-const PIPELINES = new Set(S.python.flatMap((p) => p.cases).filter((c) => LISTED_DIRS.has(c))).size;
+// a file of a listed study, so that no link leads into the code of a study that is not published
+const UNLISTED = new Set(CASES.map((c) => c.dir).filter((d) => !BY_DIR[d]));
+const fileOf = (r) => { const own = Object.entries(r.files ?? {}).find(([d]) => user(d)); if (own) return own[1]; const f = r.file; return f && !(f.startsWith("cases/") && UNLISTED.has(f.split("/")[1])) ? f : null; };
+const rows = (list, key) => list.map((r) => ({ ...r, by: WHO.filter((s) => r[key].some((d) => user(d) === s)), file: fileOf(r) })).filter((r) => r.by.length)
+  .map((r) => ({ ...r, uses: bits(r.by) })).sort((a, b) => b.by.length - a.by.length || cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+const GROUPS = [...new Set(S.sources.map((s) => s.group))].map((g) => ({ g, rows: rows(S.sources.filter((s) => s.group === g), "cases") })).filter((x) => x.rows.length);
+const SOURCES = GROUPS.flatMap((x) => x.rows), PYTHON = rows(S.python, "cases"), TOOLS = rows(S.models, "cases"), WEB = rows(S.javascript, "apps");
+const NETS = (S.learned ?? []).filter((m) => BY_DIR[m.case]).map((m) => ({ ...m, slug: BY_DIR[m.case], uses: bits([BY_DIR[m.case]]) }));
+const blob = (f) => `${S.blob}/${f}`, n = (x) => x.toLocaleString("en-US");
+const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-// Training facts come from each case's own dl_results.json, carried here by ops/stack, so
-// this page cannot claim a GPU run the pipelines never did.
-
-const blob = (f) => `${S.blob}/${f}`;
-const n = (x) => x.toLocaleString("en-US");
-const LEARNED = (S.learned ?? []).filter((m) => shown(m.case));
-// Seventy-odd sources read better in the five kinds ops/stack files them under than as one list, and the heading
-// counts shapes (the part of `kind` before " · ": raster, tables, vector, ...) rather than claiming every source
-// arrives in a shape of its own, which stopped being true once the list outgrew sixteen.
-const SHAPES = new Set(SOURCES.map((s) => s.kind.split(" · ")[0])).size;
-const GROUPS = GROUP_ORDER.map((g) => ({ g, rows: SOURCES.filter((s) => s.group === g) })).filter((x) => x.rows.length);
-
-// what each package is for, in this repository specifically
-const BLURB = {
-  pandas: "the tabular spine of every pipeline",
-  pyarrow: "Parquet on the way in and out; every intermediate is columnar",
-  requests: "HTTP requests to the agencies' APIs",
-  numpy: "arrays",
-  duckdb: "SQL over Parquet without standing up a database",
-  geopandas: "vector geometry with a coordinate reference system attached",
-  rasterio: "reading and windowing satellite rasters without loading the scene",
-  scipy: "signal filtering, interpolation, distribution fitting",
-  exactextract: "area-weighted zonal statistics — the correct way to summarise a raster over a polygon, rather than counting pixels whose centre falls inside",
-  shapely: "geometry predicates and repair",
-  pillow: "draws the night-lights pictures: maps of the night, and skyglow added to a photo of the Milky Way",
-  pyogrio: "the fast Arrow path into and out of vector formats",
-  "scikit-learn": "the estimators, the calibration, and permutation importance",
-  cdsapi: "queued requests to the Copernicus Climate Data Store",
-  netcdf4: "the format ERA5 arrives in",
-  netCDF4: "the format climate records such as ERA5 arrive in",
-  openpyxl: "reading the spreadsheets agencies publish",
-  lxml: "reading statistical tables published as web pages",
-  html5lib: "reading statistical tables published as web pages, where the markup is broken",
-  beautifulsoup4: "reading statistical tables published as web pages",
-  pdfplumber: "reading tables out of PDF reports",
-  "python-docx": "reading agency bulletins published as Word files",
-  "planetary-computer": "signed access to Sentinel-1 scenes on Microsoft's Planetary Computer",
-  fastapi: "the assistant's web API",
-  uvicorn: "runs that API",
-  pydantic: "checks the shape of every request the assistant receives",
-  "satellite.js": "orbit propagation from published element sets, for the orbits lesson",
-  "pystac-client": "STAC search, so asset discovery is a query rather than a scrape",
-  xarray: "labelled n-dimensional arrays for the climate stacks",
-  // Written, and not wired in: generate() is never called and no page renders its
-  // output. Said plainly, because a page that claims what the code does not do is
-  // worth less than no page. The assistant is model-written and does not use this package.
-  anthropic: "installed but not used: it was written to draft short summaries of results, and nothing calls it. The site's assistant does write its answers with a language model, over plain HTTP rather than this package; no figure or finding on the site is model-written",
-  boto3: "S3-hosted public buckets",
-  lightgbm: "gradient boosting, through the native booster API",
-  torch: "the two learned models — a 1-D CNN over radar time series, a dilated CNN over "
-       + "fire-weather sequences — trained on a rented T4, not on the web server",
-  shap: "per-prediction attribution, exported so the dashboard can show why",
-  CoolProp: "refrigerant thermodynamic properties, for the replication",
-  ecomplexity: "economic complexity indices",
-  h5py: "HDF5, which is how NASA ships Black Marble",
-  hijridate: "the Hijri calendar — Ramadan moves through the solar year, so the night-lights seasonal adjustment allows for it",
-  networkx: "the trade graph",
-  r5py: "the R5 routing engine — real multimodal travel times from a timetable, not straight-line buffers",
-  s2sphere: "S2 cells, for indexing points on a sphere",
-  statsmodels: "the statistical tests",
-  astro: "one static app per study plus this site; every route prerendered, no server rendering anywhere",
-  d3: "scales, axes, shape generators and hit-testing. These are low-level pieces: the charts are composed from them, not configured",
-  "maplibre-gl": "vector tile maps, self-hosted",
-  three: "the lessons' 3D views: the globe, the satellite models and the network reading a digit",
+// what each package does, in this repository
+const SAYS = {
+  pandas: "tables: the backbone of every study's code",
+  pyarrow: "reads and writes large tables quickly",
+  requests: "fetches files from the agencies' sites",
+  numpy: "arithmetic on large arrays",
+  duckdb: "asks questions of large tables without a database server",
+  geopandas: "tables whose rows are shapes on a map",
+  rasterio: "reads the part of a satellite image that is needed",
+  scipy: "statistics, smoothing and curve fitting",
+  exactextract: "averages an image over a region, counting the part of each pixel that lies inside",
+  shapely: "works with the shapes of regions",
+  pillow: "draws pictures",
+  pyogrio: "reads and writes map files quickly",
+  "scikit-learn": "fits models and measures how good they are",
+  cdsapi: "asks Copernicus for weather records",
+  netcdf4: "reads the file format of climate records",
+  openpyxl: "reads Excel files",
+  xlrd: "reads older Excel files",
+  lxml: "reads tables published as web pages",
+  html5lib: "reads web pages whose code is broken",
+  beautifulsoup4: "reads tables published as web pages",
+  pdfplumber: "reads tables out of PDF reports",
+  fastapi: "the assistant's web service",
+  uvicorn: "runs the assistant's web service",
+  pydantic: "checks every request that the assistant receives",
+  "pystac-client": "searches catalogues of satellite images",
+  xarray: "works with climate records in space and time",
+  anthropic: "installed, but no page uses it",
+  boto3: "reads files from public cloud storage",
+  lightgbm: "fits models made of many small decision trees",
+  torch: "trains the neural network",
+  shap: "shows what each prediction rests on",
+  h5py: "reads the file format of NASA's night lights",
+  hijridate: "the Hijri calendar: Ramadan moves through the year, and the lights with it",
+  statsmodels: "regressions and statistical tests",
+  astro: "builds every page beforehand",
+  d3: "scales, axes and shapes, from which the charts are drawn",
+  "maplibre-gl": "maps to zoom and move, from this site's own map files",
+  three: "the 3D pictures: the road on the home page, the studies' openings and the lessons",
+  "satellite.js": "the paths of real satellites, for the lesson on orbits",
+};
+// what each modelling tool does; the keys are the names that ops/stack gives them
+const TOOL = {
+  "LightGBM, native booster API": ["LightGBM", "a model made of many small decision trees, each correcting the ones before it"],
+  SHAP: ["SHAP", "how much each input moved a single prediction"],
+  IsotonicRegression: ["Isotonic regression", "adjusts a model's percentages so that they match how often the event happened"],
+  average_precision_score: ["Average precision", "scores a model on rare events, such as a fire in one place on one day"],
+  roc_auc_score: ["AUC", "scores how well a model tells the two outcomes apart: 1 is perfect, 0.5 is chance"],
+  "gamma distribution fit": ["Gamma distribution", "a curve for amounts that are never below zero, such as rain"],
 };
 
-const kb = (x) => Math.round(x / 1024);
-// The one platform component on this page is the site's assistant; its directory name
-// means nothing to a reader.
-const caseLabel = (c) => (c === "platform/assistant" ? "the site's assistant" : c);
-// The learned models are named by the case a reader knows, not its directory.
-const CASE_NAME = { "fire-haze": "the fire study", "rice-security": "the rice harvest study" };
-const caseName = (c) => CASE_NAME[c] ?? c;
-const pyTop = PYTHON.filter((p) => p.n_cases >= 2);
-const pySpec = PYTHON.filter((p) => p.n_cases === 1);
+// ── the stack: its steps, from the bottom up ──
+const HUES = ["#22CDB3", "#6FB0FF", "#AD98FF", "#FFB31A", "#D9F3EE"];
+const KEY = [
+  [SOURCES.length, "data sources", "data"], [PYTHON.length, "Python packages", "pipelines"], [TOOLS.length, "modelling tools", "models"], [WHO.length, "sites", "interfaces"], [1, "server", "serving"],
+];
+const PIECES = { steps: [SOURCES.map((r) => r.uses), PYTHON.map((r) => r.uses), TOOLS.map((r) => r.uses), WHO.map((s) => bits([s]))], colours: WHO.map((s) => HUE[s]) };
+const ARIA = `A stack of round steps on a turntable. On the lowest step stand ${SOURCES.length} drums for the data sources, on the next ${PYTHON.length} cubes for the Python packages, then ${TOOLS.length} balls for the modelling tools and ${WHO.length} screens for the sites. The server stands on top.`;
+// its flat picture: the same places, seen from as high as the turntable is
+const U = 20, X = (x) => +(250 + U * x).toFixed(1), Y = (y, z = 0) => +(158 - U * y * 0.878 + U * z * 0.479).toFixed(1), tone = (k, i) => (k === 3 ? PIECES.colours[i] : HUES[k]);
+const spots = PIECES.steps.map((list, k) => ring(k, list.length).map((p, i) => ({ ...p, k, i })).sort((a, b) => a.z - b.z));
+const size = [0.5, 0.45, 0.62, 0.66], tall = [0.95, 0.88, 1.24, 1.3];
+const piece = ({ k, i, x, z, s }) => ({ x: X(x) - U * size[k] * s, y: Y(STEPS[k].y + tall[k] * s, z), w: 2 * U * size[k] * s, h: U * tall[k] * s, r: [4, 3, 12.4, 3][k], c: tone(k, i) });
+const FLAT = { steps: STEPS.map(({ r, y }, k) => ({ cx: 250, cy: Y(y), rx: U * r, ry: U * r * 0.479, deep: k ? U * (y - STEPS[k - 1].y) * 0.878 : 9, c: HUES[k], back: spots[k].filter((p) => p.z < 0).map(piece), front: spots[k].filter((p) => p.z >= 0).map(piece) })),
+  box: { x: X(-SERVER.w / 2), y: Y(SERVER.y + SERVER.h), w: U * SERVER.w, h: U * SERVER.h * 0.878 + 8 } };
 ---
 
 <Page
   title="Stack"
-  description="What the site is built with, generated from the studies it publishes: external data sources, the geospatial and modelling stack, and the one small server that runs it."
+  description={`What openstudy.id is built with, read from its own code: ${SOURCES.length} public data sources, ${PYTHON.length} Python packages, the tools behind the models, and the one small server that carries the site.`}
   current="/stack/"
 >
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
+
   <section class="hero">
-    <p class="eyebrow">Generated from the repository · {S.generated}</p>
-    <h1>What the site is built with,<br /><em>and where to check.</em></h1>
-    <p class="lead">
-      Every row below is read out of the repository by
-      <a href={blob("ops/stack")}><code>ops/stack</code></a>: the dependency files for what is declared,
-      the pipeline source for which data each study reads, and a search of the code for which estimators
-      are fitted. Nothing here is typed by hand, so nothing here can name a library the code does not
-      install. Where a row links to a file, that is the file that uses it.
-    </p>
-    <dl class="tally">
-      <div><dt>Data sources</dt><dd>{SOURCES.length}</dd><span>external, all publicly obtainable</span></div>
-      <div><dt>Python packages</dt><dd>{PYTHON.length}</dd><span>declared per component, each pipeline and the assistant its own uv project</span></div>
-      <div><dt>Static apps</dt><dd>{APPS}</dd><span>every route prerendered, no server rendering</span></div>
-      <div><dt>Served from</dt><dd>1</dd><span>2-core, 1.9 GB virtual machine</span></div>
-    </dl>
-  </section>
-
-  <section class="sec wide" id="data">
-    <div class="rail">Data<span>where it comes from</span></div>
-    <div class="col wide">
-      <h2>{Word(SOURCES.length)} sources, {word(SHAPES)} different shapes</h2>
-      <p class="note">
-        Obtaining the data is most of the work, and the least visible part of it. Black Marble arrives as
-        HDF5 on an authenticated NASA endpoint; ERA5 arrives through a request queue that
-        can take hours{showsSource("Sentinel-1 radar") && <>; Sentinel-1 arrives as terrain-corrected radar scenes that have to be
-        found by STAC query and reduced to per-cell time series before a model sees anything</>}.
-        The counts below are studies whose <em>pipeline code</em> reads the source, not studies that
-        cite it: a source named only in a comment, a reference list or a figure quoted from a report is
-        not counted.
-      </p>
-      <div class="tw">
-        {/* Two columns changed here after a reader asked two fair questions.
-            "Cases" was a bare number and could as easily have been an identifier as a
-            count — it is a count, of the cases that ingest the source, so the header
-            now says so. And "what it gives" described the SUBJECT while saying nothing
-            about the SHAPE: GDELT arrives as one row per news event and Black Marble as
-            HDF5 raster tiles, which is the difference that decides whether any of this
-            resembles the data a reader already holds. `kind` comes from ops/stack, so
-            it cannot drift from the source list itself. */}
-        <table>
-          <thead><tr>
-            <th>Source</th><th>What it gives</th><th>Structure</th>
-            <th class="num">Studies using it</th>
-          </tr></thead>
-          {GROUPS.map(({ g, rows }) => (
-            <tbody>
-              <tr class="grp"><th colspan="4">{g} <span>{rows.length}</span></th></tr>
-              {rows.map((s) => (
-                <tr>
-                  <td><b>{s.name}</b></td>
-                  <td>{s.what}</td>
-                  <td class="kind">{s.kind}</td>
-                  <td class="num dim">{s.n_cases}</td>
-                </tr>
-              ))}
-            </tbody>
+    <div class="words">
+      <p class="eyebrow">Read from the code on {day(S.generated)}</p>
+      <h1>What the site is built with, <em>from the ground up.</em></h1>
+      <p class="lead">Public data goes in at the bottom and pages come out at the top. Each piece in the picture is one thing the site uses.</p>
+      <ul class="key">
+        {KEY.map(([v, what, id], k) => <li style={`--c:${HUES[k]}`}><a href={`#${id}`}><i aria-hidden="true"></i><b>{v}</b> {what}</a></li>)}
+      </ul>
+      <div class="choose" data-choose hidden>
+        <p id="choose">See what one study uses</p>
+        <div role="group" aria-labelledby="choose">
+          <button type="button" data-pick="0" aria-pressed="true">All</button>
+          {LISTED.map((c) => <button type="button" data-pick={bits([c.slug])} aria-pressed="false" style={`--c:${HUE[c.slug]}`}>{TOPIC[c.slug]}</button>)}
+        </div>
+        <p class="said" data-said aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 292" aria-hidden="true" focusable="false">
+          {FLAT.steps.map((s) => (
+            <Fragment>
+              <path d={`M${s.cx - s.rx} ${s.cy}v${s.deep}a${s.rx} ${s.ry} 0 0 0 ${2 * s.rx} 0v${-s.deep}z`} fill="#0C262E" />
+              <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} fill="#1B444F" /><path d={`M${s.cx - s.rx} ${s.cy + 3}a${s.rx} ${s.ry} 0 0 0 ${2 * s.rx} 0`} fill="none" stroke={s.c} stroke-width="1.6" />
+              {s.back.map((p) => <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.r} fill={p.c} opacity="0.72" />)}
+            </Fragment>
           ))}
-        </table>
+          <rect x={FLAT.box.x} y={FLAT.box.y} width={FLAT.box.w} height={FLAT.box.h} rx="4" fill="#2A6070" />
+          {[0, 1, 2, 3, 4].map((i) => <rect x={FLAT.box.x + 7} y={FLAT.box.y + 9 + i * 10.4} width={FLAT.box.w - 14} height="2.6" rx="1.3" fill="#8FE9DC" />)}
+          {[...FLAT.steps].reverse().map((s) => s.front.map((p) => <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.r} fill={p.c} />))}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
       </div>
-      <div class="callout">
-        <p>
-          <b>Publicly obtainable is not the same as open.</b> Most of these need a free account and an
-          API key, one moved behind a subscription in 2026, and several datasets were excluded on
-          licence{isListed("poverty") && <>, including two whose exclusion cost a study its planned
-          independent cross-check</>}. The full list is on
-          <a href="/standards/#sources">Standards</a>.
-        </p>
-      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
     </div>
   </section>
 
-  <section class="sec wide" id="pipelines">
-    <div class="rail">Pipelines<span>{PIPELINES} uv projects</span></div>
-    <div class="col wide">
-      <h2>The geospatial and data layer</h2>
-      <p class="note">
-        Used by two or more of the {PIPELINES} studies. Each pipeline is a separate <code>uv</code>
-        project with its own declared dependencies, so one study cannot break another and any single
-        study can be rerun on its own.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Package</th><th>Version</th><th>What it does here</th><th class="num">Studies</th></tr></thead>
-          <tbody>
-            {pyTop.map((p) => (
-              <tr>
-                <td>{p.file ? <a href={blob(p.file)}><b>{p.name}</b></a> : <b>{p.name}</b>}</td>
-                <td class="mono dim">{p.spec}</td>
-                <td>{BLURB[p.name] ?? ""}</td>
-                <td class="num dim">{p.n_cases}</td>
-              </tr>
+  <section class="layer" id="data" style={`--c:${HUES[0]}`}>
+    <h2><b>{SOURCES.length}</b> data sources</h2>
+    <p class="say">
+      Data that anyone can obtain, from satellites, statistics offices, weather services and mapmakers. A source is on this list
+      when a study's code reads it. The sources that an article only quotes are listed in that article.
+    </p>
+    <p class="now" data-now hidden></p>
+    <p class="who"><span>Used by</span>{WHO.map((s) => SOURCES.some((r) => r.by.includes(s)) && <span><i style={`--c:${HUE[s]}`} aria-hidden="true"></i>{NAME[s]}</span>)}</p>
+    <div class="plates">
+      {GROUPS.map(({ g, rows }) => (
+        <div class="plate" data-group>
+          <h3>{g} <span data-count>{rows.length}</span></h3>
+          <ul class="items">
+            {rows.map((s) => (
+              <li data-u={s.uses}>
+                <p class="name"><b>{s.name}</b><span class="by"><span class="sr">Used by {s.by.map((x) => NAME[x]).join(", ")}</span>{s.by.map((x) => <i style={`--c:${HUE[x]}`} title={NAME[x]}></i>)}</span></p>
+                <p class="what">{s.what}</p>
+                <p class="kind">{s.kind}</p>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </div>
+      ))}
+    </div>
+    <p class="aside">Obtainable does not always mean open. Some sources ask for a free account, and several datasets were left out because of their licences. <a href="/standards/#sources">Which ones, and why</a>.</p>
+  </section>
 
-      <h3>Specialised, one study each</h3>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Package</th><th>What it does here</th><th>Study</th></tr></thead>
-          <tbody>
-            {pySpec.map((p) => (
-              <tr>
-                <td>{p.file ? <a href={blob(p.file)}><b>{p.name}</b></a> : <b>{p.name}</b>}</td>
-                <td>{BLURB[p.name] ?? ""}</td>
-                <td class="dim">{p.cases.map(caseLabel).join(", ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+  <section class="layer" id="pipelines" style={`--c:${HUES[1]}`}>
+    <h2><b>{PYTHON.length}</b> Python packages</h2>
+    <p class="say">They fetch the data, clean it, measure it and run the checks. Each study keeps its own list of packages, so it can be run again without the others. A name links to a file that uses the package.</p>
+    <p class="now" data-now hidden></p>
+    <div class="plate" data-group>
+      <ul class="items three">
+        {PYTHON.map((p) => (
+          <li data-u={p.uses}>
+            <p class="name">{p.file ? <a href={blob(p.file)}>{p.name}</a> : <b>{p.name}</b>}<span class="by"><span class="sr">Used by {p.by.map((x) => (x === SITE ? "the site's assistant" : NAME[x])).join(", ")}</span>{p.by.map((x) => <i style={`--c:${HUE[x]}`} title={x === SITE ? "The site's assistant" : NAME[x]}></i>)}</span></p>
+            {SAYS[p.name] && <p class="what">{SAYS[p.name]}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  {MODELS.length > 0 && (
-  <section class="sec wide" id="models">
-    <div class="rail">Models<span>and how they are judged</span></div>
-    <div class="col wide">
-      <h2>The models that are fitted</h2>
-      <p class="note">
-        Gradient boosting and regularised linear models on raster-derived features. Each is listed with
-        the file that fits it, because what matters in a model is rarely the estimator alone: it is the
-        loss, the calibration, the weights and the metric.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>What</th><th>Why this model</th><th>Study</th></tr></thead>
-          <tbody>
-            {MODELS.map((m) => (
-              <tr>
-                <td>{m.file ? <a href={blob(m.file)}><b>{m.name}</b></a> : <b>{m.name}</b>}</td>
-                <td>{m.what}</td>
-                <td class="dim">{m.cases.join(", ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div class="callout warn">
-        <p>
-          <b>How the models are scored matters more than which models they are.</b> Every model is
-          scored against a simple baseline that already contains the obvious knowledge, and the
-          validation is spatially blocked, not randomly folded.{isListed("poverty") && <> In the
-          poverty study that decision was the finding: a random k-fold reported R² 0.65 where a spatially-blocked design
-          reported <b>0.395</b>, and 57% of the squared error turned out to be one
-          constant per province — the model was recovering the survey's own offsets, not
-          seeing poverty.</>}
-        </p>
-        <p class="dim">
-          <a href="/standards/">How results are checked</a>.
-        </p>
-      </div>
+  {TOOLS.length > 0 && (
+  <section class="layer" id="models" style={`--c:${HUES[2]}`}>
+    <h2><b>{TOOLS.length}</b> modelling tools</h2>
+    <p class="say">What the code calls to fit a model, to explain it or to score it. A name links to a file that uses the tool.</p>
+    <p class="now" data-now hidden></p>
+    <div class="plate" data-group>
+      <ul class="items three">
+        {TOOLS.map((m) => { const [name, what] = TOOL[m.name] ?? [m.name, m.what]; return (
+          <li data-u={m.uses}>
+            <p class="name">{m.file ? <a href={blob(m.file)}>{name}</a> : <b>{name}</b>}<span class="by"><span class="sr">Used by {m.by.map((x) => NAME[x]).join(", ")}</span>{m.by.map((x) => <i style={`--c:${HUE[x]}`} title={NAME[x]}></i>)}</span></p>
+            <p class="what">{what}</p>
+          </li>
+        ); })}
+      </ul>
+      {NETS.map((m) => (
+        <p class="net" data-u={m.uses}><b>One neural network, too.</b> The study "{NAME[m.slug]}" also trains a network with {n(m.params)} parameters. Its last run was on {day(m.ran)}. <a href={blob(m.record)}>The record of the run</a>.</p>
+      ))}
     </div>
+    <p class="aside">Each model is scored against a simple baseline, such as the average of past seasons. <a href="/standards/">How results are checked</a>.</p>
   </section>
   )}
 
-  <section class="sec wide" id="interfaces">
-    <div class="rail">Interfaces<span>{APPS} static apps</span></div>
-    <div class="col wide">
-      <h2>{Word(APPS)} static apps, no server rendering</h2>
-      <p class="note">
-        Each study is its own Astro app with its own base path, built to static files.
-        There is no backend behind any dashboard: the numbers are computed in the pipeline
-        and shipped as JSON, or recomputed in the browser from a small table. Where a
-        figure has tens of thousands of marks, the dense layer goes on a canvas so the
-        axis text stays selectable text.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Package</th><th>Version</th><th>What it does here</th><th class="num">Apps</th></tr></thead>
-          <tbody>
-            {JS.map((j) => (
-              <tr>
-                <td><b>{j.name}</b></td>
-                <td class="mono dim">{j.spec}</td>
-                <td>{BLURB[j.name] ?? ""}</td>
-                <td class="num dim">{j.n_apps}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="note">
-        No high-level charting library is used: no Plotly, no Chart.js, no Vega. Charts are composed
-        from d3's scales, axes and shape generators, so the projection, the domain and the hit-testing
-        are decided in the code, not set as options. Where a chart has tens of thousands of marks, the dense layer goes
-        on a canvas and the axes, legend and labels stay in SVG so the text is still text.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec wide" id="reproducing">
-    <div class="rail">Reproducing<span>not the web server</span></div>
-    <div class="col wide">
-      <h2>Serving the site takes little. Rebuilding it takes much more.</h2>
-      <p class="note">
-        The figures below are what it takes to <em>serve</em> these pages. <em>Reproducing</em> them
-        takes more than ten times as much. {LEARNED.length
-          ? <>{Word(LEARNED.length)} of the {word(LISTED.length)} studies train a convolutional network on a GPU,
-        and several</>
-          : "Several"} ingest stages peak in gigabytes while reprojecting satellite granules.
-        Anyone who cloned the repository and ran it on a machine the size of the web server would run
-        out of memory before reaching a result.
-      </p>
-      <ul class="plain">
-        <li><b>To serve</b> — two cores and 1.9&nbsp;GB, as described below. Nothing on the
-          public site needs more.</li>
-        {LEARNED.map((m) => (
-          <li><b>To train {caseName(m.case)}&rsquo;s network</b> — {m.host?.instance_type
-              ? <><code>{m.host.instance_type}</code>: {m.host.vcpu} vCPU,
-                {" "}{m.host.ram_gb}&nbsp;GB, {m.host.gpu ?? m.host.gpu_name}
-                {m.host.gpu_vram_gb ? <> with {m.host.gpu_vram_gb}&nbsp;GB VRAM</> : null}</>
-              : <>a <code>{m.device}</code> device</>}.
-            {" "}{m.folds ? `${m.folds} folds at batch ${n(m.batch)}` : `Batch ${n(m.batch)}`},
-            {" "}a {n(m.params)}-parameter model, last run {String(m.ran).slice(0, 10)}.
-            {" "}{m.peak_rss_gb > 0
-              ? <>Peak memory {m.peak_rss_gb.toFixed(1)}&nbsp;GB, measured by the run.</>
-              : <>No valid peak-memory reading: see below.</>}
-            {" "}<span class="dim">Training parameters recorded in
-            {" "}<a href={blob(m.record)}><code>{m.record.split("/").pop()}</code></a>;
-            {" "}the hardware {m.host_provenance === "recorded"
-              ? "recorded by the run itself"
-              : "as stated, not yet recorded by a run"}.</span></li>
+  <section class="layer" id="interfaces" style={`--c:${HUES[3]}`}>
+    <h2><b>{WHO.length}</b> sites</h2>
+    <p class="say">Each of the {word(LISTED.length)} studies is a small site of its own, and so is this one. Their pages are built beforehand, with the numbers in them, so the server works nothing out when a chart is opened. They share {word(WEB.length)} web libraries.</p>
+    <p class="now" data-now hidden></p>
+    <div class="plate" data-group>
+      <ul class="items three">
+        {WEB.map((j) => (
+          <li data-u={j.uses}>
+            <p class="name"><b>{j.name}</b><span class="by"><span class="sr">Used by {j.by.map((x) => NAME[x]).join(", ")}</span>{j.by.map((x) => <i style={`--c:${HUE[x]}`} title={NAME[x]}></i>)}</span></p>
+            {SAYS[j.name] && <p class="what">{SAYS[j.name]}</p>}
+          </li>
         ))}
-        <li><b>To run the ingest stages</b> — several gigabytes each, and more disk than
-          anything else here: the fetched granules, reanalysis fields and API responses, which the
-          repository leaves out on purpose.</li>
       </ul>
-      {LEARNED.filter((m) => !(m.peak_rss_gb > 0)).map((m) => (
-        <p class="note">
-          <b>Why {caseName(m.case)}&rsquo;s run has no memory figure.</b> An early version of the memory
-          gauge read the system's figure in the wrong unit and under-reported a thousandfold,
-          so that run's record shows zero: a broken reading, not a measurement. The gauge has
-          since been fixed, and runs after the fix record a real peak.
-          {m.host?.ram_gb ? <> What can be said for this run is the ceiling: the training
-          machine has {m.host.ram_gb}&nbsp;GB, so the peak was below that.</> : null}
-        </p>
-      ))}
+    </div>
+    <p class="aside">No ready-made chart library is used. The site's own code draws every chart, from its axes to what happens when a reader points at it.</p>
+  </section>
+
+  <section class="layer" id="serving" style={`--c:${HUES[4]}`}>
+    <h2><b>1</b> small server</h2>
+    <p class="say">Two processor cores and 1.9 GB of memory carry all {word(WHO.length)} sites, because their pages are finished files.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><a href={blob("ops/serve-static")}>ops/serve-static</a></p><p class="what">builds each site and puts it in place, one at a time: two builds at once would not fit in the server's memory</p></li>
+        <li><p class="name"><a href={blob("ops/review")}>ops/review</a></p><p class="what">checks every study against the site's publishing rules</p></li>
+        <li><p class="name"><a href={blob("ops/glossary")}>ops/glossary</a></p><p class="what">keeps one set of plain definitions for all the studies; each article shows the terms that it uses</p></li>
+        <li><p class="name"><a href={blob("ops/stack")}>ops/stack</a></p><p class="what">reads the code and writes the lists on this page</p></li>
+      </ul>
     </div>
   </section>
 
-  <section class="sec wide" id="serving">
-    <div class="rail">Serving<span>one small server</span></div>
-    <div class="col wide">
-      <h2>{Word(APPS)} apps on two cores and 1.9 GB</h2>
-      <p class="note">
-        The Astro dev servers cost about 4.5 GB between them, which would have needed a
-        four-times-larger machine to serve pages that are already fully static. So one nginx serves the
-        built output of all of them from a single origin, each study under its own address.
-      </p>
-      <ul class="plain">
-        <li><b><a href={blob("ops/serve-static")}><code>ops/serve-static</code></a></b> derives
-          port, base path and directory for every app from the repository, then generates
-          the entire nginx configuration — server blocks, redirects for retired paths,
-          aliases for paths a reader would guess, cache headers for hashed assets. The
-          config is not hand-edited, so it cannot disagree with the apps it serves.</li>
-        <li><b>HTTPS</b> via Let's Encrypt on a multi-name certificate, renewed
-          automatically.</li>
-        <li><b>Deploys</b> are an rsync and a build, one app at a time, because two
-          concurrent Astro builds will exhaust the memory on the web server.</li>
-        <li><b><a href={blob("ops/review")}><code>ops/review</code></a></b> runs the site's publishing
-        rules against the rendered pages, not the source, so a check cannot pass on a template that
-        fails in the page.</li>
-        <li><b><a href={blob("ops/glossary")}><code>ops/glossary</code></a></b> keeps one set of
-          plain-language definitions in step across {word(APPS)} separate Astro apps, and each
-          article scans its own source at build time to render only the terms it uses —
-          no per-article list to go stale.</li>
-      </ul>
-      <div class="callout">
-        <p>
-          <b>Why this is on the page.</b> An analysis has to keep working after its first run. That
-          takes a separate environment for each study, generated configuration, checks that run
-          against the rendered pages, and a deployment that fits the hardware available.
-          <a href={S.repo}>The whole repository is public</a>.
-        </p>
-      </div>
-    </div>
+  <section class="layer" id="reproducing" style={`--c:${HUES[4]}`}>
+    <h2>Working it out again</h2>
+    <p class="say">
+      Anyone can run the code again. That takes a larger computer than the server: some steps that read satellite images need several gigabytes of memory.
+      {NETS.map((m) => <Fragment>{" "}The neural network of "{NAME[m.slug]}" was trained on a rented machine with a graphics card{m.host?.gpu_name ? ` (${m.host.gpu_name})` : ""}{m.host?.ram_gb ? ` and ${Math.round(m.host.ram_gb)} GB of memory` : ""}{m.peak_rss_gb > 0 ? `, of which it used ${m.peak_rss_gb.toFixed(1)} GB` : ""}.</Fragment>)}
+    </p>
+    <p class="go">
+      <a href={S.repo}>All the code</a>
+      <a href="/work/">The studies</a>
+      <a href="/standards/">How results are checked</a>
+      <a href="/rights/">Rights and licences</a>
+    </p>
   </section>
 </Page>
 
+<script is:inline define:vars={{ PIECES, STUDIES: LISTED.map((c) => [bits([c.slug]), TOPIC[c.slug]]) }}>
+  window.__stack = { PIECES, STUDIES };
+</script>
+<script>
+  const { PIECES, STUDIES } = (window as unknown as { __stack: { PIECES: { steps: number[][] }; STUDIES: [number, string][] } }).__stack;
+  const html = document.documentElement, $ = <T extends Element>(s: string) => document.querySelector<T>(s)!, $$ = <T extends Element>(s: string, o: ParentNode = document) => [...o.querySelectorAll<T>(s)];
+  type Scene = { ready: Promise<void>; play(yes: boolean): void; pick(bit: number): void; dispose(): void };
+  let scene: Scene | null = null, moving = false, bit = 0;
+
+  // ── one study's part of the stack ──
+  const plural = (v: number, one: string, more: string) => `${v} ${v === 1 ? one : more}`;
+  function pick(b: number) {
+    bit = b; const name = STUDIES.find(([x]) => x === b)?.[1];
+    for (const el of $$<HTMLButtonElement>("[data-pick]")) el.setAttribute("aria-pressed", String(Number(el.dataset.pick) === b));
+    for (const el of $$<HTMLElement>("[data-u]")) el.hidden = !!b && !(Number(el.dataset.u) & b);
+    for (const g of $$<HTMLElement>("[data-group]")) { const left = $$<HTMLElement>("li[data-u]", g).filter((li) => !li.hidden).length, count = g.querySelector("[data-count]"); g.hidden = !left; if (count) count.textContent = String(left); }
+    for (const now of $$<HTMLElement>("[data-now]")) {
+      now.hidden = !b; if (!b) continue; const all = $$<HTMLElement>("li[data-u]", now.closest("section")!), left = all.filter((li) => !li.hidden).length;
+      now.textContent = left ? `Only what the study "${name}" uses: ${left} of ${all.length}. ` : `The study "${name}" uses none of these. `;
+      const back = document.createElement("button"); back.type = "button"; back.textContent = "Show all"; back.onclick = () => { const y = now.closest("section")!; pick(0); y.scrollIntoView({ block: "start" }); }; now.append(back);
+    }
+    const [a, c, m] = PIECES.steps.map((s) => s.filter((u) => u & b).length);
+    $("[data-said]").textContent = b ? `"${name}" uses ${plural(a, "data source", "data sources")}, ${plural(c, "package", "packages")} and ${m ? plural(m, "modelling tool", "modelling tools") : "no modelling tool"}.` : "";
+    scene?.pick(b);
+  }
+  $<HTMLElement>("[data-choose]").hidden = false;
+  for (const el of $$<HTMLButtonElement>("[data-pick]")) el.addEventListener("click", () => pick(Number(el.dataset.pick)));
+
+  // ── the glossy stack ──
+  const canvas = $<HTMLCanvasElement>("[data-scene]"), act = $<HTMLElement>("[data-act]"), btn = $<HTMLButtonElement>("[data-toggle]"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
+  btn.addEventListener("click", () => scene?.play(!moving));
+  if (html.classList.contains("glossy")) import("../scripts/home/open-layers.js").then(async ({ opening }) => {
+    scene = opening(canvas, { data: PIECES, still, onMove: (yes: boolean) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain }) as Scene;
+    await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = still; if (bit) scene.pick(bit);
+  }).catch((e) => { console.error(e); plain(); });
+</script>
+
 <style>
-  .kind {
-    font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-    white-space: nowrap;
-  }
-  @media (max-width: 60rem) { .kind { white-space: normal; } }
-  .hero { padding-bottom: 0.5rem; }
-  .eyebrow {
-    font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 1.1rem;
-  }
-  .hero h1 { max-width: 24ch; }
-  /* `.sec .col.wide { max-width: none }` lived here and was a no-op: the clamp is
-     the grid track on .sec, not a max-width on the item. Use `class="sec wide"`. */
-  .note { font-family: var(--sans); font-size: 0.87rem; line-height: 1.62;
-    color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .tally {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-    gap: 1px; margin: 1.9rem 0 0; padding: 0;
-    background: var(--rule); border: 1px solid var(--rule);
+  /* ── the title beside the stack ── */
+  .hero { display: grid; align-items: center; padding: 0 0 clamp(1.6rem, 5vh, 3rem); }
+  .words { position: relative; z-index: 1; min-width: 0; }
+  .eyebrow { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 0 0.8rem; }
+  .hero h1 { font-size: clamp(2.1rem, 4.2vw, 3.3rem); line-height: 1.06; max-width: 15ch; margin-bottom: 1rem; }
+  .hero .lead { max-width: 42ch; color: var(--ink); margin: 0 0 1.3rem; }
+  .key { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; font-family: var(--sans); font-size: 0.95rem; }
+  .key li { margin: 0; } .key a { display: inline-flex; align-items: baseline; gap: 0.42rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); }
+  .key i { align-self: center; width: 0.78rem; height: 0.78rem; border-radius: 4px; background: var(--c); } .key b { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .choose p { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); margin: 0 0 0.55rem; }
+  .choose div { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .choose button { font: 500 0.86rem/1 var(--sans); padding: 0.6rem 0.85rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: rgba(5, 18, 23, 0.5); color: var(--ink); cursor: pointer; }
+  .choose button:hover { border-color: var(--c, var(--ink)); } .choose button[aria-pressed="true"] { background: var(--c, var(--ink)); border-color: transparent; color: #06181D; font-weight: 600; }
+  .choose .said { min-height: 1.5em; margin: 0.75rem 0 0; color: var(--ink); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .art { position: relative; order: -1; min-width: 0; margin: 0 -0.6rem; }
+  .stage { position: relative; height: clamp(16rem, 42svh, 25rem); }
+  .stage::before { content: ""; position: absolute; inset: -6% 0; background: radial-gradient(closest-side, rgba(44, 104, 116, 0.42), rgba(30, 79, 88, 0.16) 58%, transparent); pointer-events: none; }
+  .flat, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage canvas { display: none; opacity: 0; transition: opacity 0.6s ease; touch-action: pan-y; cursor: grab; } .stage canvas.held { cursor: grabbing; }
+  :global(html.glossy) .flat { display: none; } :global(html.glossy) .stage canvas { display: block; } :global(html.glossy) .stage canvas.on { opacity: 1; }
+  .act { display: flex; justify-content: flex-end; align-items: center; gap: 0.8rem; margin: 0 0.6rem 0.6rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); } .act[hidden] { display: none; }
+  .act button { font: 500 0.8rem/1 var(--sans); min-width: 4.4rem; padding: 0.5rem 0.8rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; } .act button:hover { border-color: var(--ink); }
+  @media (min-width: 62rem) {
+    .hero { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: clamp(1rem, 3vw, 3rem); min-height: min(calc(100svh - 60px), 50rem); padding: 1.6rem 0; }
+    .art { order: 0; align-self: stretch; display: flex; flex-direction: column; margin: 0 calc(-1 * min(9rem, max(1rem, 50vw - 39rem))) 0 -2rem; }
+    .stage { flex: 1 1 auto; height: auto; min-height: 26rem; }
   }
-  .tally > div { background: var(--ground); padding: 0.85rem 1rem; }
-  .tally dt { font-family: var(--sans); font-size: 0.66rem; font-weight: 600;
-    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .tally dd { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 1.55rem;
-    font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .tally span { display: block; margin-top: 0.3rem; font-family: var(--sans);
-    font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
 
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr.grp th { padding-top: 1.4rem; font-family: var(--sans); font-size: 0.7rem; font-weight: 600;
-    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); text-align: left; }
-  tr.grp th span { margin-left: 0.4rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  tbody:first-of-type tr.grp th { padding-top: 0.6rem; }
-  td.mono { font-family: var(--mono); font-size: 0.8rem; }
-  td.dim { color: var(--muted); }
-
-  .plain { list-style: none; padding: 0; margin: 0 0 1.2rem;
-    font-family: var(--sans); font-size: 0.87rem; line-height: 1.62; color: var(--muted); }
-  .plain li { padding: 0.85rem 0; border-top: 1px solid var(--rule); max-width: 74ch; }
-  .plain li b { color: var(--ink); font-weight: 600; }
+  /* ── the layers ── each a heading in its own colour, a sentence or two, and its rows on lacquered plates */
+  .layer { margin: 0; padding: clamp(2.2rem, 6vh, 3.6rem) 0 0; scroll-margin-top: 3rem; }
+  .layer h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; margin: 0 0 0.7rem; } .layer h2 b { font-weight: inherit; color: var(--c); }
+  .say { font-size: 1.08rem; line-height: 1.55; max-width: 62ch; margin: 0 0 1.2rem; }
+  .now { font-family: var(--sans); font-size: 0.92rem; margin: 0 0 1.1rem; color: var(--c); } .now[hidden] { display: none; }
+  .now :global(button) { font: 500 0.86rem/1 var(--sans); margin-left: 0.4rem; padding: 0.45rem 0.8rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+  .who { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0 0 1.1rem; font-family: var(--sans); font-size: 0.86rem; color: var(--ink); } .who > span:first-child { color: var(--muted); }
+  .who i, .by i { display: inline-block; width: 0.66rem; height: 0.66rem; border-radius: 3px; background: var(--c); } .who i { margin-right: 0.4rem; }
+  .plates { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
+  .plate { padding: clamp(1.1rem, 2.4vw, 1.7rem) clamp(1.1rem, 2.4vw, 1.8rem) clamp(1.2rem, 2.4vw, 1.8rem); } .plate[hidden] { display: none; }
+  .plate h3 { font-family: var(--sans); font-size: 1.02rem; font-weight: 600; color: var(--c); margin: 0 0 0.9rem; } .plate h3 span { margin-left: 0.3rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0 2.4rem; } .items.three { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .items li { margin: 0; padding: 0.8rem 0 0.85rem; border-top: 1px solid var(--rule); min-width: 0; } .items li[hidden], .net[hidden] { display: none; }
+  .items p { margin: 0; font-family: var(--sans); }
+  .name { display: flex; justify-content: space-between; align-items: baseline; gap: 0.9rem; font-size: 0.98rem; line-height: 1.35; } .name b, .name a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .name a { text-decoration-color: color-mix(in srgb, var(--c) 60%, transparent); } .name a:hover { color: var(--c); }
+  .by { position: relative; flex: 0 0 auto; display: inline-flex; gap: 0.22rem; }
+  .items .what { margin-top: 0.2rem; font-size: 0.92rem; line-height: 1.45; color: var(--ink); opacity: 0.88; } .items .kind { margin-top: 0.2rem; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+  .net { margin: 0.6rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 0.95rem; line-height: 1.55; max-width: 72ch; }
+  .aside { margin: 1.2rem 0 0; font-size: 1rem; line-height: 1.55; max-width: 66ch; color: var(--muted); } .aside a { color: var(--ink); }
+  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.4rem 0 0; font-family: var(--sans); font-size: 0.95rem; } .go a { color: var(--ink); }
+  @media print { .art, .choose { display: none; } }
 </style>

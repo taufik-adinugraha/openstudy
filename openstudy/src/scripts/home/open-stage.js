@@ -4,7 +4,7 @@
 // forest".) What stands on it comes from open-car.js, open-rice.js, open-fire.js and open-forest.js; the page's part is
 // shared/components/Opening.astro.
 //
-//   const o = stage(canvas, { build, size, rim, top, tilt, long, still, onMove, onLost });     // { ready, play(yes), info, dispose }
+//   const o = stage(canvas, { build, size, rim, top, tilt, long, still, onMove, onLost });     // { ready, play(yes), redraw(), info, dispose }
 //
 // build({ env, flare, group }) puts the things in group, on the ground y = 0 of a round table of radius size, the reader at +z, and
 // returns { set(t, clock, { yaw, eye }), points }: t is the seconds its little play has run, 0..long, clock the seconds that move
@@ -138,7 +138,7 @@ export function stage(canvas, { long, still = false, onMove, onLost, ...what }) 
   })();
   return {
     ready, play(yes) { paused = !yes; if (yes) stir(); else { cancelAnimationFrame(raf); raf = 0; tell(false); } },
-    info: () => ({ dpr, slow, moving, t, long, round, held, mirror: mirror.uMirK.value, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }), size, finish() { finish(); draw(); },
+    info: () => ({ dpr, slow, moving, paused, t, long, round, held, mirror: mirror.uMirK.value, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }), size, finish() { finish(); draw(); }, redraw() { if (live && !dead) { draw(); stir(); } },
     dispose() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); for (const k in on) canvas.removeEventListener(k, on[k]); canvas.removeEventListener("webglcontextlost", lost); document.removeEventListener("visibilitychange", onShow);
       scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); glass.dispose(); env.dispose(); fill.dispose(); renderer.dispose();

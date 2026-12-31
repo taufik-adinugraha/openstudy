@@ -8,6 +8,7 @@
 // without one its plate shows its card picture. The card pictures also stand in where there is no JavaScript or WebGL, or with
 // Save-Data; under reduced motion the objects stand still.
 import Page from "../layouts/Page.astro";
+import "../styles/night.css";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 import { PUBLISHED } from "../data/published.js";
@@ -123,15 +124,6 @@ const ways = (k) => lines.filter((l) => l[4] === k).map(([a, b, c, d]) => `M${X(
   if (html.classList.contains("glossy") && cells.length) start();
 </script>
 
-<style is:global>
-  /* the road's night over the whole page: dark at the top, light at the horizon, where the plates begin (road-look.js, DARK) */
-  body:has(.plates) { --muted: #AFC2C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23;
-    background: #0B2027 linear-gradient(#051219, #0B2730 20rem, #1A4650 38rem, #12343C 52rem, #0B2027 96rem) no-repeat; }
-  body:has(.plates)::before { display: none; }
-  body:has(.plates) .topbar { background: rgb(var(--sc) / 0.9); }
-  body:has(.plates) main { padding-top: 0; overflow-x: clip; }
-</style>
-
 <style>
   /* ── the sky ── */
   .hero { position: relative; padding: clamp(2.6rem, 8vh, 5rem) 0 clamp(2.4rem, 7vh, 4.4rem); }
@@ -152,9 +144,7 @@ const ways = (k) => lines.filter((l) => l[4] === k).map(([a, b, c, d]) => `M${X(
 
   /* ── the plates ── a plate is the wall's cover on the road, larger: a lit upper edge, a dark body, a foot in the study's colour */
   .plates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: clamp(1.2rem, 2.4vw, 1.9rem); }
-  .plate { position: relative; margin: 0; display: flex; flex-direction: column; min-width: 0; border-radius: 18px; overflow: hidden; scroll-margin-top: 5rem; background: linear-gradient(168deg, #234a54, #12303a 38%, #0b1f27);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(170, 225, 230, 0.13), inset 0 -12px 18px -14px var(--c), 0 34px 44px -26px rgba(0, 0, 0, 0.85); transition: translate 0.28s ease, box-shadow 0.28s ease; }
-  .plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(107deg, transparent 40%, rgba(255, 255, 255, 0.075) 45%, rgba(255, 255, 255, 0.04) 55%, transparent 59%) no-repeat 50% 0 / 260% 100%; }
+  .plate { margin: 0; display: flex; flex-direction: column; min-width: 0; scroll-margin-top: 5rem; transition: translate 0.28s ease, box-shadow 0.28s ease; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .plate:hover { translate: 0 -5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px color-mix(in srgb, var(--c) 48%, transparent), inset 0 -12px 18px -12px var(--c), 0 42px 50px -26px rgba(0, 0, 0, 0.9); }
   }
