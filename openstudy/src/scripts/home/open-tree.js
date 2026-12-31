@@ -6,12 +6,11 @@ import * as THREE from "three";
 import { stage } from "./open-stage.js";
 import { label, lit as glowing, many, one, place } from "./road-stops.js";
 import { INK, clamp, lacquer, lin, mix, roundBox, satin, smooth } from "./road-look.js";
+import { over, tint } from "./two-colours.js";
 import { LESSON_COLOUR } from "../../data/lessons.js";
 
 const LONG = 6.4, SIZE = 11.4, WIDE = 11.6, THICK = 0.36, GAP = 0.1, LEAN = 0.2, BACK = -4.9, STEP = 2.2, LOW = 3.5, HUE = LESSON_COLOUR.trees;
-const calm = lin("#6FBC4C"), lively = lin("#C6FA98"), BLUE = lin("#2C7BD6"), ORANGE = lin("#F08A32"), EVEN = lin("#5E7480");
-export const tint = (share, C = new THREE.Color()) => C.copy(EVEN).lerp(share > 0.5 ? ORANGE : BLUE, Math.abs(share - 0.5) ** 0.7 * 2 ** 0.7);
-const over = (x) => { const c = 1.35; return x >= 1 ? 1 : 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };       // comes up a little too far, then settles
+const calm = lin("#6FBC4C"), lively = lin("#C6FA98");
 const UP = new THREE.Vector3(0, 1, 0);
 
 export const stand = ({ points, nodes, leaves }) => ({ size: SIZE, rim: HUE, top: "#25525C", tilt: 0.45, long: LONG, build({ env, group }) {

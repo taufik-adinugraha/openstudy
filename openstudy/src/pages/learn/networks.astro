@@ -5,15 +5,22 @@
 // colour patterns as the trees lesson, so the two can be compared. No case is discussed;
 // the page ends by naming the cases that use it.
 //
-// The top is a lab: a small network trains in the browser, every setting can be changed,
-// and every neuron shows what it responds to. Below, one idea at a time: one neuron,
-// rolling downhill, more neurons, passing the blame back, what "deep" adds, and where
-// networks fail.
+// It opens in the look of the home page's road (31 December 2026), as the trees lesson does: beside the title a small network
+// learns the points of the lesson's part on more neurons (scripts/home/open-net.js, trained at build time by the page's own
+// engine, data/first-net.js), drawn flat for readers without WebGL or JavaScript or with Save-Data. Then the lab: a small network
+// trains in the browser, every setting can be changed, and every neuron shows what it responds to. Below, one idea at a time: one
+// neuron, rolling downhill, more neurons, passing the blame back, what "deep" adds, and where networks fail. The look is in
+// styles/lesson.css.
 //
 // Every number is computed in the browser, except the check that the engine's gradients
 // are right, which is src/data/nn-check.json (openstudy/tools/nn-check/check.mjs).
 import Page from "../../layouts/Page.astro";
-import { isListed } from "../../data/cases.js";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
+import { isListed, word } from "../../data/cases.js";
+import { answer, firstNet } from "../../data/first-net.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
 import CHECK from "../../data/nn-check.json";
 
 const G = CHECK.gradients, T = CHECK.training;
@@ -25,6 +32,16 @@ const USED = [
   { case: "rice", href: "/rice/article/#s14", title: "Java's rice harvest, read from radar", how: "a convolutional network reading each field's radar history over time" },
   { case: "fire", href: "/fire/article/#s16", title: "The fires keep coming back. Can they be stopped?", how: "a convolutional network over a weather grid" },
 ].filter((u) => isListed(u.case));
+
+// ── the opening's network ── and the flat picture of it, in a box of 500 by 390
+const FIRST = firstNet(), HUE = LESSON_COLOUR.networks, END = FIRST.nets.at(-1), says = (x, y) => answer(END, FIRST.middle, x, y);
+const put = (x, y) => `${(250 + (x - 0.5) * (244 - 44 * y)).toFixed(1)} ${(344 - 144 * y).toFixed(1)}`, dots = (c) => FIRST.points.filter((q) => q[2] === c).map(([x, y]) => `M${put(x, y)}h0`).join("");       // the plane, seen from the front and a little from above
+// the line around the middle within which the network says at least so much orange
+const around = (level) => Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 2 * Math.PI; let r = 0.02; while (r < 0.48 && says(0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)) > level) r += 0.004; return `${i ? "L" : "M"}${put(0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a))}`; }).join("") + "Z";
+const RINGS = [[0.1, "#3F6E9C"], [0.3, "#5E7480"], [0.5, "#A5784F"], [0.7, "#C97A38"], [0.9, "#D97B2F"]];
+const INS = [[96, 64], [96, 124]], MIDS = Array.from({ length: FIRST.middle }, (_, j) => [250, 94 + (j - (FIRST.middle - 1) / 2) * 40]), OUT = [404, 94], K = FIRST.middle, thick = (w, list) => (0.6 + 3.6 * Math.abs(w) / Math.max(...list.map(Math.abs))).toFixed(1);
+const ARIA = `A turntable. In front lies a board with ${FIRST.points.length} blue and orange points. Over it a surface rises to an orange hill in the middle, where the orange points are, and stays low and blue around it. Behind it stands a network: two tablets for x and y, ${word(K)} in the middle and one for the answer, joined by rods.`;
+const SEC = { lab: "#22CDB3", neuron: HUE, descent: "#FFC247", bend: "#6FB0FF", backprop: "#74DDAA", deep: "#D6E27A", fails: "#FF9E70", used: "#22CDB3", about: "#D9F3EE" };
 ---
 
 <Page
@@ -32,41 +49,74 @@ const USED = [
   description="How neural networks and deep learning work, in a lab you can change: a small network trains in your browser, and every neuron shows what it has learned to notice."
   current="/learn/"
 >
-  <section class="lab" id="lab" aria-label="Neural network lab">
-    <div class="lab-main">
-      <header class="title">
-        <p class="crumbs"><a href="/learn/">Learn</a> / Learning from examples</p>
-        <h1>Learning from examples</h1>
-        <p class="truth">A neural network training in your browser, right now, on points you can see.
-          Every small square is one neuron, showing what it has learned to notice. Point at one to
-          see it large.</p>
-        <p class="tech-row"><a class="tech-link" href="/learn/networks/technical/">Technical details: architecture and training →</a></p>
-      </header>
-      <div class="work">
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
+
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · Models</p>
+      <h1>Learning from <em>examples.</em></h1>
+      <p class="lead">A neural network guesses, is told how wrong it was, and changes a little, over and over. Here a small one trains in your browser on points you can see, and every neuron shows what it has learned to notice.</p>
+      <p class="on">In the picture, a network with {word(K)} neurons in the middle learns from {FIRST.points.length} made-up points. The surface over them is its guess:</p>
+      <ul class="key">
+        <li style="--c:#F08A32"><span><i aria-hidden="true"></i>high: it says orange</span></li>
+        <li style="--c:#2C7BD6"><span><i aria-hidden="true"></i>low: it says blue</span></li>
+        <li style={`--c:${HUE}`}><span><i aria-hidden="true"></i>the network</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#lab">Try it yourself</a><a href="/learn/networks/technical/">Technical details</a></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="278" rx="226" ry="100" fill={HUE} /><ellipse cx="250" cy="274" rx="226" ry="100" fill="#0C262E" /><ellipse cx="250" cy="270" rx="226" ry="100" fill="#1B444F" />
+          <g stroke="#CFE7E4" stroke-linecap="round">
+            <path d={`M${INS[0][0]} ${INS[0][1]}V214M250 ${MIDS[0][1]}V214M${OUT[0]} ${OUT[1]}V214`} stroke-width="2" fill="none" />
+            {MIDS.map(([x, y], j) => <Fragment>{INS.map(([a, b], i) => <line x1={a} y1={b} x2={x} y2={y} stroke-width={thick(END[2 * j + i], END.slice(0, 2 * K))} />)}<line x1={x} y1={y} x2={OUT[0]} y2={OUT[1]} stroke-width={thick(END[3 * K + j], END.slice(3 * K, 4 * K))} /></Fragment>)}
+          </g>
+          {[...INS.map((p, i) => [p, 17, "xy"[i]]), ...MIDS.map((p) => [p, 16, ""]), [OUT, 25, "answer"]].map(([[x, y], r, t]) => <Fragment><rect x={x - r} y={y - r} width={2 * r} height={2 * r} rx="7" fill={HUE} />{t && <text x={x} y={y + 4.6} text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B1440">{t}</text>}</Fragment>)}
+          <path d={`M${put(-0.03, -0.03)}L${put(-0.03, 1.03)}L${put(1.03, 1.03)}L${put(1.03, -0.03)}Z`} fill="#0E2A33" />
+          <path d={`M${put(0, 0)}L${put(0, 1)}L${put(1, 1)}L${put(1, 0)}Z`} fill="#2C6DB8" />
+          {RINGS.map(([level, colour]) => <path d={around(level)} fill={colour} />)}
+          <path d={dots(0)} stroke="#A6D4FF" stroke-width="4.4" stroke-linecap="round" /><path d={dots(1)} stroke="#FFD0A0" stroke-width="4.4" stroke-linecap="round" />
+        </svg>
+        <canvas data-scene data-first={JSON.stringify(FIRST)} aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  <section class="layer lab" id="lab" aria-label="Neural network lab" style={`--c:${SEC.lab}`}>
+    <h2>Train <b>a network</b></h2>
+    <p class="say">It is learning right now, on points you can see. Every small square is one neuron, showing where on the plane it fires. Point at one to see it large, change any setting, and watch what the network makes of it.</p>
+    <div class="plate lab-plate">
+      <div class="lab-plot">
         <div class="plotbox" id="plotbox">
           <canvas id="plane" aria-label="The points, and the network's guess for every spot on the plane"></canvas>
           <p class="plane-tag" id="plane-tag">The network's guess</p>
           <div class="axis-x">x →</div><div class="axis-y">y →</div>
         </div>
-        <div class="side">
-          <div class="netbar">
-            <button type="button" class="play" id="play" aria-label="Pause training">❚❚</button>
-            <button type="button" class="mini" id="step1">One more round</button>
-            <button type="button" class="mini" id="restart">Start again</button>
-            <p class="epoch">Round <b id="epoch">0</b></p>
-          </div>
-          <div class="netwrap" id="netwrap"><canvas id="net" aria-label="The network: inputs on the left, the answer on the right, and every neuron's picture in between"></canvas></div>
-          <p class="netnote">Lines are weights: <span class="o">orange</span> adds, <span class="b">blue</span> takes away, and thicker counts for more. Each square shows, for every spot on the plane, how strongly that neuron fires.</p>
-          <div class="legend">
-            <span><i class="dot b"></i>blue point</span><span><i class="dot o"></i>orange point</span>
-            <span><i class="dot ring"></i>unseen: held back for testing</span>
-            <label><input type="checkbox" id="show-test" checked /> show unseen</label>
-          </div>
+        <div class="legend">
+          <span><i class="dot b"></i>blue point</span><span><i class="dot o"></i>orange point</span>
+          <span><i class="dot ring"></i>unseen: held back for testing</span>
+          <label><input type="checkbox" id="show-test" checked /> show unseen</label>
         </div>
       </div>
-    </div>
-
-    <aside class="panel" id="panel" aria-label="Settings and results">
+      <div class="side">
+        <div class="steer small">
+          <button type="button" class="play" id="play" aria-label="Pause training">❚❚</button>
+          <button type="button" id="step1">One more round</button>
+          <button type="button" id="restart">Start again</button>
+          <p class="epoch">Round <b id="epoch">0</b></p>
+        </div>
+        <div class="netwrap" id="netwrap"><canvas id="net" aria-label="The network: inputs on the left, the answer on the right, and every neuron's picture in between"></canvas></div>
+        <p class="netnote">Lines are weights: <span class="o">orange</span> adds, <span class="b">blue</span> takes away, and thicker counts for more. Each square shows, for every spot on the plane, how strongly that neuron fires.</p>
+      </div>
+      <aside class="panel" id="panel" aria-label="Settings">
       <section class="pp">
         <p class="pp-k">The data</p>
         <div class="chips" id="shapes" role="radiogroup" aria-label="Pattern"></div>
@@ -107,7 +157,7 @@ const USED = [
           <div class="seg" role="radiogroup" aria-label="Weight shrinkage" data-param="l2">
             {[0, 0.001, 0.003, 0.01].map((v) => <button type="button" role="radio" data-v={v}>{v === 0 ? "off" : v}</button>)}</div>
         </div>
-        <div class="presets">
+        <div class="presets small">
           <span>Try:</span>
           <button type="button" data-preset="line">No hidden layer</button>
           <button type="button" data-preset="enough">Just enough</button>
@@ -116,38 +166,39 @@ const USED = [
           <button type="button" data-preset="memorise">Memorise the noise</button>
         </div>
       </section>
-      <section class="pp score">
-        <p class="pp-k">How well it does</p>
-        <p class="big"><b id="sc-big">–</b><span>of the unseen points get the right colour</span></p>
-        <p class="sub" id="sc-sub"></p>
-        <svg id="curve" viewBox="0 0 340 160" role="img" aria-label="Error against rounds of training"></svg>
-        <p class="curve-key"><span><i class="k-train"></i>points it learned from</span><span><i></i>unseen points</span></p>
+      </aside>
+      <section class="pp score" aria-label="Results">
+        <div>
+          <p class="pp-k">How well it does</p>
+          <p class="big"><b id="sc-big">–</b><span>of the unseen points get the right colour</span></p>
+          <p class="sub" id="sc-sub"></p>
+        </div>
+        <div>
+          <svg id="curve" viewBox="0 0 340 160" role="img" aria-label="Error against rounds of training"></svg>
+          <p class="curve-key"><span><i class="k-train"></i>points it learned from</span><span><i></i>unseen points</span></p>
+        </div>
       </section>
-    </aside>
+    </div>
   </section>
 
-  <section class="lesson-intro">
-    <p class="eyebrow">The lesson, one step deeper</p>
-    <p class="lead">
-      The lab is the whole method at once. Below, one idea at a time: what a single neuron
-      does, how a network learns by rolling downhill, how more neurons bend the line, how the
-      blame for a mistake flows backwards, what "deep" adds, and where networks go wrong.
-    </p>
+  <section class="layer lesson-part" id="steps" style={`--c:${SEC.about}`}>
+    <h2>One <b>idea</b> at a time</h2>
+    <p class="say">The lab is the whole method at once. Below it is taken apart: what a single neuron does, how a network learns by rolling downhill, how more neurons bend the line, how the blame for a mistake flows backwards, what "deep" adds, and where networks go wrong.</p>
+    <p class="go"><a href="#neuron">One neuron</a><a href="#descent">Learning</a><a href="#bend">More neurons</a><a href="#backprop">Backpropagation</a><a href="#deep">Deep learning</a><a href="#fails">Where it fails</a></p>
   </section>
 
-  <section class="sec wide" id="neuron">
-    <div class="rail">One neuron<span>a line, softened</span></div>
-    <div class="col">
-      <h2>A neuron weighs its inputs, adds them up, and squashes the total</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="neuron" style={`--c:${SEC.neuron}`}>
+    <p class="step">One neuron</p>
+      <h2>A neuron weighs its inputs, <b>adds them up</b>, and squashes the total</h2>
+      <p class="say">
         One neuron takes the two numbers of a point, x and y, multiplies each by a weight, adds
         them and a bias, and squashes the total into a number between 0 and 1: its confidence
         that the point is orange. Where the total is zero it is exactly unsure, and that place
         is always a straight line. The weights turn the line; the bias slides it. Set them by
         hand, then let it learn.
       </p>
-      <div class="neurofig">
-        <canvas id="n-plane" aria-label="One neuron's guess for every spot on the plane"></canvas>
+      <div class="plate"><div class="pair">
+        <div class="window plane"><canvas id="n-plane" aria-label="One neuron's guess for every spot on the plane"></canvas></div>
         <div class="knobs">
           <label>Weight on x <b id="n-w1v"></b><input type="range" id="n-w1" min="-8" max="8" step="0.1" value="2" /></label>
           <label>Weight on y <b id="n-w2v"></b><input type="range" id="n-w2" min="-8" max="8" step="0.1" value="-1" /></label>
@@ -156,103 +207,101 @@ const USED = [
             <button type="button" role="radio" data-v="diagonal" aria-checked="true">Diagonal</button>
             <button type="button" role="radio" data-v="circle" aria-checked="false">Circle</button>
           </div>
-          <button type="button" class="line-btn" id="n-learn">Let it learn</button>
-          <p class="qread" id="n-read"></p>
+          <button type="button" class="press" id="n-learn">Let it learn</button>
+          <p class="read" id="n-read"></p>
         </div>
-      </div>
-      <p class="note">
+      </div></div>
+      <p class="say">
         On the diagonal, one neuron is enough. On the circle it can only ever draw one straight
         line, so the best it can do is lean the line to get most points right. That limit is
         why networks have more than one neuron.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="descent">
-    <div class="rail">Learning<span>rolling downhill</span></div>
-    <div class="col">
-      <h2>Learning is rolling downhill</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="descent" style={`--c:${SEC.descent}`}>
+    <p class="step">Learning</p>
+      <h2>Learning is <b>rolling downhill</b></h2>
+      <p class="say">
         For every choice of weights there is an error: how wrong the neuron is, on average,
         about the points it is shown. Draw that error for every pair of weights and you get a
         landscape; the best weights are at the bottom of the valley. Learning is starting
         somewhere and repeatedly stepping downhill, in the steepest direction, by a step whose
         size is the learning rate. Click anywhere on the landscape to drop a ball there.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <span class="lbl">Learning rate</span>
         <div class="seg" role="radiogroup" aria-label="Learning rate" id="d-lr">
           {[1, 4, 16, 40].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 4 ? "true" : "false"}>{v}</button>)}
         </div>
-        <button type="button" class="line-btn" id="d-roll">Roll</button>
+        <button type="button" class="press" id="d-roll">Roll</button>
       </div>
-      <div class="descfig">
-        <canvas id="d-land" aria-label="The error for every pair of weights, and the path taken downhill"></canvas>
+      <div class="pair">
+        <div class="window plane"><canvas id="d-land" aria-label="The error for every pair of weights, and the path taken downhill"></canvas></div>
         <div>
-          <svg id="d-curve" viewBox="0 0 420 200" role="img" aria-label="Error after each step"></svg>
-          <p class="qread" id="d-read"></p>
+          <div class="window"><svg id="d-curve" viewBox="0 0 420 200" role="img" aria-label="Error after each step"></svg></div>
+          <p class="read" id="d-read"></p>
         </div>
       </div>
-      <p class="note">
+      </div>
+      <p class="say">
         Too small a step and the ball crawls. Too big and it overshoots the valley floor, bounces
         from side to side, or flies off. A real network has thousands or millions of weights, so
         its landscape has as many directions, but the rule is the same: find which way is down
         for every weight at once, and step.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="bend">
-    <div class="rail">More neurons<span>bending the line</span></div>
-    <div class="col">
-      <h2>Each neuron draws one line; the next one combines them</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="bend" style={`--c:${SEC.bend}`}>
+    <p class="step">More neurons</p>
+      <h2>Each neuron draws one line; <b>the next one combines them</b></h2>
+      <p class="say">
         Put several neurons side by side, each looking at x and y and drawing its own soft line,
         and add one more neuron that listens to all of them. That last neuron can say "orange if
         I'm inside all of these lines", and a few straight lines make a triangle, a square, an
         almost-circle. Choose how many neurons the middle layer gets.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <span class="lbl">Neurons in the middle</span>
         <div class="seg" role="radiogroup" aria-label="Neurons in the middle layer" id="b-k">
           {[1, 2, 3, 4, 6, 8].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 3 ? "true" : "false"}>{v}</button>)}
         </div>
       </div>
-      <div class="descfig">
-        <canvas id="b-plane" aria-label="The network's guess, with each middle neuron's line"></canvas>
+      <div class="pair">
+        <div class="window plane"><canvas id="b-plane" aria-label="The network's guess, with each middle neuron's line"></canvas></div>
         <div>
-          <svg id="b-bars" viewBox="0 0 420 200" role="img" aria-label="Unseen points right for each number of neurons"></svg>
-          <p class="qread" id="b-read"></p>
+          <div class="window"><svg id="b-bars" viewBox="0 0 420 200" role="img" aria-label="Unseen points right for each number of neurons"></svg></div>
+          <p class="read" id="b-read"></p>
         </div>
       </div>
-    </div>
+      </div>
   </section>
 
-  <section class="sec wide" id="backprop">
-    <div class="rail">Backpropagation<span>passing the blame</span></div>
-    <div class="col">
-      <h2>After a mistake, the blame flows backwards</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="backprop" style={`--c:${SEC.backprop}`}>
+    <p class="step">Backpropagation</p>
+      <h2>After a mistake, the blame <b>flows backwards</b></h2>
+      <p class="say">
         To step downhill, every weight needs to know which way to move. Backpropagation works it
         out for all of them in one sweep: run a point forward to get a guess, compare it with the
         answer, then pass the blame back through the network, each weight getting a share in
         proportion to how much it contributed. Step through it on a network small enough to read.
       </p>
-      <div class="growbar">
-        <button type="button" class="line-btn quiet" id="bp-back">Back</button>
-        <button type="button" class="line-btn" id="bp-next">Next step</button>
+      <div class="plate">
+      <div class="bar">
+        <button type="button" class="press quiet" id="bp-back">Back</button>
+        <button type="button" class="press" id="bp-next">Next step</button>
         <span class="lbl" id="bp-count"></span>
       </div>
-      <svg id="bp" viewBox="0 0 900 360" role="img" aria-label="A tiny network, one step of learning at a time"></svg>
-      <p class="qread big-read" id="bp-read"></p>
-    </div>
+      <div class="window long"><svg id="bp" viewBox="0 0 900 360" role="img" aria-label="A tiny network, one step of learning at a time"></svg></div>
+      <p class="read tall" id="bp-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="deep">
-    <div class="rail">Deep learning<span>layers of filters</span></div>
-    <div class="col">
-      <h2>"Deep" means many layers, each building on the one before</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="deep" style={`--c:${SEC.deep}`}>
+    <p class="step">Deep learning</p>
+      <h2>"Deep" means <b>many layers</b>, each building on the one before</h2>
+      <p class="say">
         With points on a plane, two inputs are enough. An image has thousands of pixels, and
         connecting every pixel to every neuron would need more weights than there are examples
         to learn them from. Deep networks for images use a trick: a small grid of weights, a
@@ -262,65 +311,65 @@ const USED = [
         more useful description of the picture, and the network learns every filter from
         examples.
       </p>
-      <p class="note">
+      <p class="say">
         To see a whole convolutional network at work, with a drawing pad and every unit lit in 3D,
         open <a href="/learn/cnn/">how a network reads a picture</a>.
       </p>
-      <div class="chips" id="c-filters" role="radiogroup" aria-label="Filter"></div>
+      <div class="plate">
+      <div class="bar chips" id="c-filters" role="radiogroup" aria-label="Filter"></div>
       <div class="convfig">
         <figure><canvas id="c-in" aria-label="A made-up aerial picture"></canvas><figcaption>A made-up aerial picture: fields, a river, a road, houses</figcaption></figure>
         <figure class="filt"><svg id="c-filter" viewBox="0 0 120 120" role="img" aria-label="The filter's nine weights"></svg><figcaption id="c-filter-cap">The filter</figcaption></figure>
         <figure><canvas id="c-out" aria-label="Where the filter fires"></canvas><figcaption>Where it fires: orange where the filter matches, blue where it matches the opposite</figcaption></figure>
       </div>
-      <p class="qread" id="c-read">Point at the right-hand picture to see the nine pixels behind any spot, and the sum the filter makes of them.</p>
-      <div class="convfig two">
-        <figure><canvas id="c-l2" aria-label="A second layer: where both kinds of edge meet"></canvas><figcaption>A second layer, reading the first layer's answers: where an up-and-down edge and an across edge meet. Corners of fields, and houses, light up.</figcaption></figure>
-        <figure><svg id="c-1d" viewBox="0 0 520 250" role="img" aria-label="A filter sliding along a series over time"></svg><figcaption>The same idea along time instead of space: a filter shaped like one bump slides along a series and fires wherever the bump recurs.</figcaption></figure>
+      <p class="read tall" id="c-read">Point at the right-hand picture to see the nine pixels behind any spot, and the sum the filter makes of them.</p>
       </div>
-      <p class="note">
+      <div class="plate"><div class="convfig two">
+        <figure><canvas id="c-l2" aria-label="A second layer: where both kinds of edge meet"></canvas><figcaption>A second layer, reading the first layer's answers: where an up-and-down edge and an across edge meet. Corners of fields, and houses, light up.</figcaption></figure>
+        <figure><div class="window"><svg id="c-1d" viewBox="0 0 520 250" role="img" aria-label="A filter sliding along a series over time"></svg></div><figcaption>The same idea along time instead of space: a filter shaped like one bump slides along a series and fires wherever the bump recurs.</figcaption></figure>
+      </div></div>
+      <p class="say">
         The filters shown here were set by hand, to show what first-layer filters usually end up
         looking like after training. In a real deep network there can be dozens of layers and
         millions of weights, all learned from examples by the same downhill steps and the same
         passing back of blame as the small network above.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>four ways</span></div>
-    <div class="col">
-      <h2>Where it starts decides where it ends</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+      <h2>Where it starts decides <b>where it ends</b></h2>
+      <p class="say">
         A network starts from random weights, and there are many valleys in its landscape. Three
         networks below were trained on exactly the same points with exactly the same settings.
         Only the random start differs, and so do their answers where the points are sparse.
       </p>
-      <div class="diag" id="seeds"></div>
+      <div class="plate"><div class="diag" id="seeds"></div></div>
 
-      <h2 class="h2b">Outside the examples, it guesses</h2>
-      <p class="note">
+      <h3 class="sub">Outside the examples, it guesses</h3>
+      <p class="say">
         Past the last example, nothing pulls the network toward the truth. What it does there is
         an accident of its build: a network of ReLU neurons carries on in a straight line; a tanh
         network bends however its neurons happen to add up. Neither was shown this stretch, so
         if one follows the real curve for a while, that is luck, not knowledge.
       </p>
-      <figure class="fig">
-        <svg id="extra" viewBox="0 0 900 280" role="img" aria-label="Two networks trained on the left part of a curve, and what they do beyond it"></svg>
-        <figcaption>Both trained only on the left part. Teal: ReLU network. Light: tanh network.
+      <figure class="plate">
+        <div class="window long"><svg id="extra" viewBox="0 0 900 280" role="img" aria-label="Two networks trained on the left part of a curve, and what they do beyond it"></svg></div>
+        <figcaption class="cap">Both trained only on the left part. Teal: ReLU network. Light: tanh network.
           Dashed: the curve the points came from. Shaded: no examples.</figcaption>
       </figure>
 
-      <h2 class="h2b">Given enough weights, it memorises the noise</h2>
-      <p class="note">
+      <h3 class="sub">Given enough weights, it memorises the noise</h3>
+      <p class="say">
         A big network on a few noisy points can draw a little island around every wrongly
         coloured point. The error on the points it learned from keeps falling; on unseen points
         it turns and climbs. Shrinking the weights, more examples, or stopping when the unseen
         error is lowest are the usual cures.
-        <button type="button" class="inline" data-go="memorise">Show me in the lab</button>
       </p>
+      <p><button type="button" class="press" data-go="memorise">Show me in the lab</button></p>
 
-      <h2 class="h2b">On small tables, it is often not the best tool</h2>
-      <p class="note">
+      <h3 class="sub">On small tables, it is often not the best tool</h3>
+      <p class="say">
         Networks shine where the input is raw and rich, like pictures, sound, text or long
         series, because they learn their own features. On a modest table of numbers, where a
         person has already chosen good columns, gradient-boosted trees usually match or beat them,
@@ -328,188 +377,76 @@ const USED = [
         <a href="/learn/trees/">tree lesson</a> uses the same patterns as this one, so the two can
         be compared: trees cut boxes, networks bend curves.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="used">
-    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
-    <div class="col">
-      {USED.length > 0 && (
-        <ul class="cases">
-          {USED.map((u) => <li><a href={u.href}>{u.title}</a><span>{u.how}</span></li>)}
+  <section class="layer lesson-part" id="used" style={`--c:${SEC.used}`}>
+    <h2>{USED.length > 0 ? <>Where this site <b>uses it</b></> : <>More <b>lessons</b></>}</h2>
+    {USED.length > 0 && (
+      <div class="plate">
+        <ul class="items">
+          {USED.map((u) => <li><p class="name"><a href={u.href}>{u.title}</a></p><p class="what">{u.how}</p></li>)}
         </ul>
-      )}
-      <p class="note">Next in this series: <a href="/learn/cnn/">how a network reads a picture</a>, then <a href="/learn/validation/">how do you know it works</a>. <a href="/learn/">All lessons</a></p>
-    </div>
+      </div>
+    )}
+    <p class="go">
+      <a href="/learn/cnn/">Next lesson: how a network reads a picture</a>
+      <a href="/learn/validation/">How do you know it works?</a>
+      <a href="/learn/">All lessons</a>
+    </p>
   </section>
 
-  <section class="sec wide" id="about">
-    <div class="rail">About these networks<span>what they are</span></div>
-    <div class="col">
-      <p class="note">
+  <section class="layer lesson-part" id="about" style={`--c:${SEC.about}`}>
+      <h2>What these networks are, <b>and how they were checked</b></h2>
+      <p class="say">
         Every network on this page is written out by hand in about 200 lines of JavaScript: fully
         connected layers, weights started at random on the usual scale for their activation, a
         sigmoid on the output, log loss, and backpropagation. The lab trains with plain steps on
         batches of ten points; the ready-made examples use Adam, a steadier way of stepping, so
         they finish in a moment.
       </p>
-      <p class="note">
+      <p class="say">
         Checked ({CHECK.checked}): every gradient the code computes agrees with a numerical
         estimate of the same slope to within a relative {worst.toExponential(0).replace("e-", " × 10^-")},
         for each activation; and a network with two hidden layers of {T.layers[0]} neurons, trained for {T.epochs} rounds on the circle
         with {Math.round(T.noise * 100)}% of points wrongly coloured, gets {Math.round(T.test_acc * 100)}% of
         unseen points right, where {Math.round((1 - T.noise) * 100)}% is the best possible.
       </p>
-      <p class="note">The equations, the starting weights and every setting are on <a href="/learn/networks/technical/">the technical page</a>.</p>
-    </div>
+      <p class="say">The equations, the starting weights and every setting are on <a href="/learn/networks/technical/">the technical page</a>.</p>
+      <p class="small-print">
+        All data on this page is made up in your browser from a fixed seed, so everyone sees the
+        same points and pictures. Grinsztajn, Oyallon, Varoquaux, "Why do tree-based models still
+        outperform deep learning on typical tabular data?", NeurIPS 2022 Datasets and Benchmarks.
+      </p>
   </section>
-
-  <p class="src">
-    All data on this page is made up in your browser from a fixed seed, so everyone sees the
-    same points and pictures. Grinsztajn, Oyallon, Varoquaux, "Why do tree-based models still
-    outperform deep learning on typical tabular data?", NeurIPS 2022 Datasets and Benchmarks.
-  </p>
 </Page>
 
 <style>
-  .lab {
-    --cond: "IBM Plex Sans Condensed", var(--sans);
-    --pw: 23rem;
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw);
-    width: calc(100vw - var(--sbw, 0px));
-    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
-    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
-    min-height: clamp(640px, calc(100svh - 57px), 1000px);
-    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
-    border-bottom: 1px solid var(--rule);
-  }
-  .lab-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.4rem 1.6rem; }
-  .title { max-width: 46rem; }
-  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .crumbs a { color: var(--muted); }
-  .title h1 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
-  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 66ch; }
-  .work { display: grid; grid-template-columns: minmax(0, auto) minmax(18rem, 1fr); gap: 1.4rem; align-items: start; }
-  .plotbox { position: relative; width: min(36rem, calc(100svh - 15rem), 48vw); aspect-ratio: 1; margin-left: 1.2rem; }
-  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid #1e2926; border-radius: 4px; }
-  .plane-tag { position: absolute; left: 0.6rem; top: 0.5rem; margin: 0; font-family: var(--sans); font-size: 0.72rem; color: var(--ink); background: rgba(6, 9, 9, 0.7); padding: 0.1rem 0.45rem; border-radius: 4px; pointer-events: none; }
-  .axis-x, .axis-y { position: absolute; font-family: var(--sans); font-size: 0.7rem; color: var(--faint); }
-  .axis-x { right: 0; bottom: -1.2rem; }
-  .axis-y { left: -1.2rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
-  .side { min-width: 0; display: flex; flex-direction: column; gap: 0.7rem; }
-  .netbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .play { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.14); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
-  .play:hover { background: rgba(79, 216, 192, 0.24); }
-  .epoch { margin: 0 0 0 auto; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .epoch b { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
-  .netwrap { position: relative; width: 100%; }
-  #net { display: block; width: 100%; height: 22rem; cursor: pointer; }
-  .netnote { margin: 0; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 60ch; }
-  .netnote .o { color: #f0a35e; } .netnote .b { color: #62aefc; }
-  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
-  .legend span, .legend label { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .legend input { accent-color: var(--accent); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .dot.b { background: #62aefc; } .dot.o { background: #f0a35e; }
-  .dot.ring { border: 1.6px solid #9BAAA5; }
+  /* ── the lab ── the points, the network and the settings side by side; how well it does under the first two */
+  .layer .lab-plate { grid-template-columns: min(34vw, 32rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot side panel" "score score panel"; grid-template-rows: auto 1fr; }
+  .plane-tag { position: absolute; left: 0.6rem; top: 0.55rem; margin: 0; padding: 0.2rem 0.55rem; border-radius: 7px; background: rgba(4, 18, 23, 0.82); font-size: 0.8rem; color: var(--ink); pointer-events: none; }
+  .lab-plot .legend { margin-top: 1.9rem; }
+  .side { grid-area: side; display: grid; gap: 0.9rem; }
+  .netwrap { position: relative; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); } #net { display: block; width: 100%; height: clamp(20rem, 30vw, 27rem); cursor: pointer; }
+  .netnote { margin: 0; font-size: 0.84rem; line-height: 1.5; color: var(--muted); max-width: 60ch; } .netnote .o { color: #f0a35e; } .netnote .b { color: #62aefc; }
+  .layer .score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 1rem 2rem; align-items: start; align-self: end; } .score .sub { max-width: 46ch; }
+  @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "plot panel" "side panel" "score score"; grid-template-rows: auto 1fr auto; } .plotbox { max-width: 34rem; } }
+  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "side" "score" "panel"; grid-template-rows: none; } .layer .score { grid-template-columns: minmax(0, 1fr); } .layer .panel { padding-inline: 0.9rem; } }
 
-  .panel { border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82); font-family: var(--sans); font-size: 0.84rem; overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0; }
-  .pp { padding: 1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  .pp:first-child { padding-right: 4.8rem; }
-  .pp:last-child { border-bottom: 0; }
-  .pp-k { margin: 0 0 0.65rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-  .ctl { margin: 0 0 0.8rem; }
-  .ctl.two { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.7rem; }
-  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
-  .ctl-h span { font-size: 0.7rem; color: var(--faint); }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
-  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.55rem; cursor: pointer; font-variant-numeric: tabular-nums; }
-  .seg button:hover { color: var(--ink); }
-  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chips :global(button) { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.22rem 0.65rem; cursor: pointer; }
-  .chips :global(button:hover) { color: var(--ink); }
-  .chips :global(button[aria-checked="true"]) { color: var(--ink); border-color: rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.1); }
-  .mini { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
-  .mini:hover { border-color: var(--accent); }
-  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.2rem; font-size: 0.74rem; color: var(--muted); }
-  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
-  .presets button:hover { border-color: var(--accent); }
-  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
-  .score .big b { font-family: var(--cond); font-size: 2.4rem; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
-  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
-  .score .sub { margin: 0.35rem 0 0.6rem; font-size: 0.76rem; color: var(--muted); }
-  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
-  #curve { display: block; width: 100%; height: auto; }
-  :global(#curve text) { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
-  .curve-key { margin: 0.1rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.7rem; color: var(--muted); }
-  .curve-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .curve-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
-  .curve-key i.k-train { border-top: 1.5px dashed #9BAAA5; }
-  @media (max-width: 1100px) { .work { grid-template-columns: minmax(0, 1fr); } .plotbox { width: min(calc(100% - 1.2rem), 34rem); } }
-  @media (max-width: 900px) {
-    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-    .lab-main { padding: 1rem 0.9rem; }
-    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
-    .score { max-width: 34rem; }
-  }
-
-  .lesson-intro { margin-top: 3rem; }
-  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 62ch; }
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
-  .note b { color: var(--ink); font-weight: 600; }
-  .h2b { margin-top: 2.6rem; }
-  .fig { margin: 1rem 0 1.2rem; }
-  .fig svg { display: block; width: 100%; height: auto; }
-  .fig figcaption, .convfig figcaption, .diag :global(figcaption) { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; max-width: 80ch; }
-  :global(.fig text), :global(#d-curve text), :global(#b-bars text), :global(#bp text), :global(#c-filter text), :global(#c-1d text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
-  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 0.8rem; max-width: 74ch; min-height: 1.5em; }
-  .qread :global(b) { color: var(--ink); font-weight: 600; }
-  .big-read { font-size: 0.95rem; min-height: 3em; }
-  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
-  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
-  .line-btn:disabled { opacity: 0.45; cursor: default; }
-  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
-  .growbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 1rem; }
-  .lbl { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
-  .neurofig, .descfig { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin: 0.4rem 0 1.2rem; }
-  .neurofig canvas, .descfig canvas { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
-  .descfig canvas { cursor: crosshair; }
-  .descfig svg { display: block; width: 100%; max-width: 30rem; height: auto; }
-  .knobs { display: flex; flex-direction: column; gap: 0.7rem; font-family: var(--sans); font-size: 0.84rem; color: var(--muted); max-width: 26rem; }
-  .knobs label { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.6rem; align-items: center; }
-  .knobs label b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .knobs input { grid-column: 1 / -1; accent-color: var(--accent); }
-  .knobs .seg, .knobs .line-btn { align-self: flex-start; }
-  @media (max-width: 900px) { .neurofig, .descfig { grid-template-columns: minmax(0, 1fr); } .neurofig canvas, .descfig canvas { max-width: 22rem; } }
-  #bp { display: block; width: 100%; height: auto; margin: 0.4rem 0 0.2rem; }
-  .convfig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin: 0.8rem 0 0.4rem; max-width: 52rem; }
-  .convfig.two { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
-  .convfig figure { margin: 0; }
-  .convfig canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid #1e2926; border-radius: 4px; display: block; }
-  #c-out { cursor: crosshair; }
-  .convfig .filt svg { width: 100%; height: auto; display: block; }
-  #c-1d { width: 100%; height: auto; display: block; }
-  @media (max-width: 760px) { .convfig, .convfig.two { grid-template-columns: minmax(0, 1fr); } }
-  .diag { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0.6rem 0 1rem; max-width: 46rem; }
-  .diag :global(figure) { margin: 0; }
-  .diag :global(canvas) { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
-  .diag :global(figcaption b) { color: var(--ink); }
-  button.inline { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-  .cases li span { color: var(--muted); font-size: 0.8rem; }
-  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
-  .tech-row { margin: 0.7rem 0 0; }
-  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
-  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
+  /* ── the figures ── a square plane with what there is to say or set beside it */
+  .pair { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; } #d-land { cursor: crosshair; } .pair .window svg { max-width: 34rem; }
+  .knobs { display: grid; gap: 1rem; justify-items: start; font-family: var(--sans); font-size: 0.92rem; color: var(--ink); max-width: 28rem; } .knobs label { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; align-items: center; width: 100%; } .knobs label b { font-variant-numeric: tabular-nums; } .knobs input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .read.tall { min-height: 3.2em; }
+  .convfig { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; max-width: 54rem; } .convfig.two { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); max-width: none; }
+  .convfig figure { margin: 0; } .convfig canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 10px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); } #c-out { cursor: crosshair; } .convfig .filt svg { display: block; width: 100%; height: auto; } .convfig figcaption { margin-top: 0.65rem; font-family: var(--sans); font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
+  .convfig .window svg { display: block; width: 100%; height: auto; } :global(#c-filter text) { font-family: var(--sans); font-size: 12px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .window.plane { max-width: 25rem; } }
+  @media (max-width: 760px) { .convfig, .convfig.two { grid-template-columns: minmax(0, 1fr); } .convfig .filt { max-width: 10rem; } }
 </style>
 
 <script>
   import { makeNet, cloneNet, forward, forward1, backward, zeroGrad, step, evaluate, centred, centre, makeAdam, adamStep, ACTS } from "../../scripts/learn/mlp.js";
   import { SHAPES, makePoints, makeLine, curve, rng } from "../../scripts/learn/toydata.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
 
   const $ = (s) => document.querySelector(s);
   const NS = "http://www.w3.org/2000/svg";
@@ -1107,6 +1044,9 @@ const USED = [
     for (let i = 0; i < tr.n; i++) el("circle", { cx: ex(tr.X[i]), cy: ey(tr.y[i]), r: 3.4, fill: "#c9d3cf", "fill-opacity": 0.7 }, svg);
     for (const [nt, col] of [[nr, ACC], [nh, "#d8e2de"]]) { let m = ""; for (let k = 0; k <= 300; k++) { const x = k / 300; m += `${k ? "L" : "M"}${ex(x).toFixed(1)},${ey(clamp(forward1(nt, centre(x)), -20, 20)).toFixed(1)}`; } el("path", { d: m, fill: "none", stroke: col, "stroke-width": 2.2, "clip-path": "url(#extra-clip)" }, svg); }
   }
+
+  // ── the turntable beside the title ──
+  lessonOpening(() => import("../../scripts/home/open-net.js"), async () => JSON.parse($("[data-scene]").dataset.first), { reduced });
 
   // ── start: the lab now, each section as it comes near ──
   newData(); newNet(); syncControls(); schedule(true);

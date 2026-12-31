@@ -431,35 +431,16 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
 
 <style>
   /* ── the lab ── the points, how well it does, and the settings side by side; the chosen tree under them, across the plate */
-  .layer .lab-plate { --cond: "IBM Plex Sans Condensed", var(--sans); display: grid; grid-template-columns: min(36vw, 34rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot score panel" "plot keys panel" "tree tree panel"; grid-template-rows: auto 1fr auto; gap: 1.3rem 1.7rem; align-items: start; padding: clamp(0.9rem, 1.7vw, 1.6rem); font-family: var(--sans); }
-  .lab-plot { grid-area: plot; min-width: 0; position: relative; z-index: 1; padding: 0 0 0 1.1rem; }
-  .plotbox { position: relative; aspect-ratio: 1; margin-bottom: 1.3rem; border-radius: 10px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
-  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; cursor: crosshair; }
-  .lab-keys { grid-area: keys; min-width: 0; position: relative; z-index: 1; align-self: end; padding-bottom: 1.3rem; }
-  .axis-x, .axis-y { position: absolute; font-size: 0.74rem; color: var(--muted); }
-  .axis-x { right: 0; bottom: -1.35rem; } .axis-y { left: -1.3rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .layer .lab-plate { grid-template-columns: min(36vw, 34rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot score panel" "plot keys panel" "tree tree panel"; grid-template-rows: auto 1fr auto; }
+  #plane { cursor: crosshair; } .lab-keys { align-self: end; padding-bottom: 1.3rem; } .legend { margin-top: 0.7rem; }
+  #curve { touch-action: none; cursor: ew-resize; }
   .tip { position: absolute; z-index: 5; pointer-events: none; background: rgba(4, 18, 23, 0.95); border: 1px solid rgba(170, 225, 230, 0.25); border-radius: 9px; padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
   .tip :global(b) { color: var(--ink); }
-  .shows { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.86rem; color: var(--ink); } .shows label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; } .shows input { accent-color: var(--accent); }
-  .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; margin-top: 0.7rem; font-size: 0.8rem; color: var(--muted); } .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; } .dot.b { background: #62aefc; } .dot.o { background: #f0a35e; } .dot.ring { border: 1.6px solid #9BAAA5; }
+  .shows { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.86rem; color: var(--ink); } .shows label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
   .legend .lg-bar { width: 4.4rem; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
-
-  .pp-k { margin: 0 0 0.7rem; font-size: 0.98rem; font-weight: 600; color: var(--c); } .pp-k b { color: var(--ink); }
-  .score { grid-area: score; min-width: 0; position: relative; z-index: 1; }
-  .score .big { margin: 0; display: flex; align-items: center; gap: 0.8rem; } .score .big b { font-family: var(--cond); font-size: clamp(3rem, 5vw, 4.2rem); font-weight: 700; line-height: 0.95; color: var(--ink); font-variant-numeric: tabular-nums; } .score .big span { font-size: 0.92rem; line-height: 1.35; color: var(--ink); max-width: 11rem; }
-  .score .sub { margin: 0.7rem 0 0.9rem; font-size: 0.86rem; line-height: 1.5; color: var(--muted); } .score .sub :global(b) { color: var(--ink); font-weight: 600; }
-  #curve { display: block; width: 100%; height: auto; border-radius: 10px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14); touch-action: none; cursor: ew-resize; } :global(#curve text) { font-family: var(--sans); font-size: 10.5px; fill: var(--muted); }
-  .curve-key { margin: 0.55rem 0 0; display: flex; gap: 0.3rem 1rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); } .curve-key span { display: inline-flex; align-items: center; gap: 0.4rem; } .curve-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; } .curve-key i.k-train { border-top: 1.5px dashed #9BAAA5; }
-  .tslide { display: flex; align-items: center; gap: 0.7rem; font-size: 0.86rem; color: var(--ink); margin: 0.9rem 0 0; } .tslide input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .ctl-h span { font-family: var(--mono); font-size: 0.7rem; }
+  .tslide { display: flex; align-items: center; gap: 0.7rem; font-size: 0.86rem; color: var(--ink); margin: 0.9rem 0 0; } .tslide input { flex: 1; min-width: 0; }
   .status { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-  .panel { grid-area: panel; align-self: stretch; position: relative; z-index: 1; padding: 1.1rem 1.2rem 1.2rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1); }
-  .panel .pp + .pp { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
-  .ctl { margin: 0 0 0.85rem; } .ctl.two { display: flex; gap: 0.8rem 1.2rem; flex-wrap: wrap; margin: 0.9rem 0 0.8rem; }
-  .ctl-h { margin: 0 0 0.35rem; display: flex; align-items: baseline; gap: 0.5rem; } .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.88rem; } .ctl-h span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
-  .ctl-help { margin: 0.32rem 0 0; font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
-  .presets { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: 0.84rem; color: var(--muted); }
 
   .treebox { grid-area: tree; min-width: 0; position: relative; z-index: 1; padding: 1rem 1.2rem 1.1rem; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
   .tree-head { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; } .tree-k { margin: 0; font-size: 0.98rem; color: var(--muted); } .tree-k b { color: var(--ink); }
@@ -470,22 +451,19 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
   :global(.tn-box) { fill: #0F2A33; stroke: #3A5A62; } :global(.tn-box.on) { stroke: var(--ink); stroke-width: 1.6; } :global(.tn-link) { stroke: #3A5A62; fill: none; } :global(.tn-link.on) { stroke: var(--ink); stroke-width: 1.8; } :global(.tn-leaf.on) { stroke: var(--ink); stroke-width: 2; }
 
   @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "plot panel" "keys panel" "score panel" "tree tree"; grid-template-rows: auto auto 1fr auto; } .lab-keys { padding-bottom: 0; align-self: start; } .plotbox { max-width: 34rem; } .score { max-width: 34rem; } }
-  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "keys" "score" "panel" "tree"; grid-template-rows: none; } .panel, .treebox { padding-inline: 0.9rem; } }
+  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "keys" "score" "panel" "tree"; grid-template-rows: none; } .layer .panel, .treebox { padding-inline: 0.9rem; } }
 
   /* ── the figures ── */
-  :global(.lesson-part .window text) { font-family: var(--sans); font-size: 12.5px; fill: var(--muted); }
   #q-plot { touch-action: none; }
   .growfig { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; } .growside { min-width: 0; display: grid; gap: 1.2rem; }
   .lesson-part .growside .window + .window { margin-top: 0; } #g-cmp { max-width: 32rem; }
-  .lesson-part .window.plane { padding: 0; } #g-plane { width: 100%; aspect-ratio: 1; display: block; }
   @media (max-width: 900px) { .growfig { grid-template-columns: minmax(0, 1fr); } .window.plane { max-width: 25rem; } }
-  .diag { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.2rem; } .diag :global(figure) { margin: 0; } .diag :global(canvas) { width: 100%; aspect-ratio: 1; border-radius: 10px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); display: block; }
-  .diag :global(figcaption) { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); margin-top: 0.6rem; } .diag :global(figcaption b) { color: var(--ink); }
 </style>
 
 <script>
   import { makeBins, binOf, growTree, leafOf, leafAt, pathAt, leafBoxes, boost, OBJECTIVES } from "../../scripts/learn/gbm.js";
   import { SHAPES, makePoints, makeLine, curve } from "../../scripts/learn/toydata.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
 
   const $ = (s) => document.querySelector(s);
   const NS = "http://www.w3.org/2000/svg";
@@ -1161,16 +1139,7 @@ const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247",
   }
 
   // ── the turntable beside the title ──
-  const html = document.documentElement; {
-    const setSbw = () => html.style.setProperty("--sbw", `${innerWidth - html.clientWidth}px`); setSbw(); addEventListener("resize", setSbw);
-    const canvas = $("[data-scene]"), act = $("[data-act]"), btn = $("[data-toggle]"); let scene = null, moving = false;
-    const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
-    btn.addEventListener("click", () => scene?.play(!moving));
-    if (html.classList.contains("glossy")) Promise.all([import("../../scripts/home/open-tree.js"), import("../../data/first-tree.js"), document.fonts?.load('600 40px "IBM Plex Sans"')]).then(async ([{ opening }, { firstTree }]) => {
-      scene = opening(canvas, { data: firstTree(), still: reduced, onMove: (yes) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain });
-      await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = reduced;
-    }).catch((e) => { console.error(e); plain(); });
-  }
+  lessonOpening(() => import("../../scripts/home/open-tree.js"), async () => (await import("../../data/first-tree.js")).firstTree(), { reduced });
 
   // ── start: the lab now, each section as it comes near ──
   syncControls();

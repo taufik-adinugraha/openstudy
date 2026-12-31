@@ -5,9 +5,11 @@
 // one from a curve, and a series in which each day carries over part of the day before. No
 // case is discussed; the page ends by naming the cases that use each kind of split.
 //
-// The top is a lab: one simple model, tested by a split you choose, with its score set
-// beside the truth, which we can know exactly because we made the data. Below, one idea at
-// a time: why a model's score on its own examples means nothing, why one split is luck,
+// It opens in the look of the home page's road (31 December 2026), as the trees lesson does: beside the title, five turns of a
+// test on a turntable, with what the test says beside the truth (scripts/home/open-folds.js, worked out at build time by the
+// page's own engine, data/first-test.js), drawn flat for readers without WebGL or JavaScript or with Save-Data. Then the lab: one
+// simple model, tested by a split you choose, with its score set beside the truth, which we can know exactly because we made
+// the data. The look is in styles/lesson.css. Below, one idea at a time: why a model's score on its own examples means nothing, why one split is luck,
 // k-fold, what goes wrong when rows are connected in time, the ways to split a series, how
 // far off the wrong split is, windows that reach across the line, places and groups, and
 // where cross-validation itself fails.
@@ -15,9 +17,14 @@
 // Every number is computed in the browser, except the check that the splits and the model
 // match scikit-learn's, which is src/data/cv-check.json (openstudy/tools/cv-check/run.sh).
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
 import CHECK from "../../data/cv-check.json";
 import { CASE } from "../../data/satellites.js";
 import { isListed } from "../../data/cases.js";
+import { firstTest } from "../../data/first-test.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
 
 const SK = CHECK.scikit_learn;
 const DIFF = SK.neighbours.max_abs_difference;
@@ -31,6 +38,12 @@ const USED = [
   { case: "nightlights", href: "/nightlights/article/#richer", how: "trained on earlier years, tested on the latest" },
   { case: "rice", href: "/rice/article/#s14", how: "one regency held out at a time" },
 ].filter((u) => isListed(u.case));
+
+// ── the opening's two tests ── and the flat picture of the first, in a box of 500 by 390
+const FIRST = firstTest(), [SHUFFLED, FORWARD] = FIRST.tests, HUE = LESSON_COLOUR.validation, f2 = (v) => v.toFixed(2);
+const tall = (v) => (v / FIRST.truth) * 118, ROW = (r) => ({ y: 210 + r * 27, w: 15 + r * 0.55 }), MARK = { 0: "#1F4A55", 1: "#9CC0BF", 2: "#FFC247" };
+const ARIA = `A turntable. In front, five rows of twenty blocks: in each row another four, amber, are kept for the test. Behind stand two columns: the test says ${f2(SHUFFLED.says)}, the truth is ${f2(FIRST.truth)}. Then the rows are dealt out from the past to the future, and the test says ${f2(FORWARD.says)}.`;
+const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA", series: "#FF9E70", schemes: "#AD98FF", mistake: "#D6E27A", windows: "#4FD8C0", space: "#9CCBFF", fails: "#FF9E70", used: "#22CDB3", about: "#D9F3EE" };
 ---
 
 <Page
@@ -38,17 +51,53 @@ const USED = [
   description="Cross-validation in a lab you can change: test one model with shuffled folds, blocks, or past against future, and see each score set beside the truth. Why time changes the rules."
   current="/learn/"
 >
-  <section class="lab" id="lab" aria-label="Cross-validation lab">
-    <div class="lab-main">
-      <header class="title">
-        <p class="crumbs"><a href="/learn/">Learn</a> / How do you know it works</p>
-        <h1>How do you know it works</h1>
-        <p class="truth">One simple model, tested the way you choose. Because the data is made up, the
-          real error on new data is known exactly, so you can see whether each test tells the truth.</p>
-        <p class="tech-row"><a class="tech-link" href="/learn/validation/technical/">Technical details: how the folds are built and scored →</a></p>
-      </header>
-      <div class="plotwrap">
-        <svg id="main" viewBox="0 0 900 360" role="img" aria-label="The data, which rows the model learned from and was tested on, and its guesses"></svg>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
+
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · Models</p>
+      <h1>How do you know <em>it works?</em></h1>
+      <p class="lead">Test a model on what it has not seen. But some tests flatter. Here you test one simple model your way, on made-up data, where the real error is known exactly.</p>
+      <p class="on">In the picture, each row is one turn of a test. With the days shuffled, the test reports a typical miss of {f2(SHUFFLED.says)}; from past to future, {f2(FORWARD.says)}. The truth is {f2(FIRST.truth)}.</p>
+      <ul class="key">
+        <li style={`--c:${MARK[1]}`}><span><i aria-hidden="true"></i>learned from</span></li>
+        <li style={`--c:${MARK[2]}`}><span><i aria-hidden="true"></i>tested on</span></li>
+        <li style="--c:#F2F7F4"><span><i aria-hidden="true"></i>the truth</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#lab">Try it yourself</a><a href="/learn/validation/technical/">Technical details</a></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="278" rx="226" ry="100" fill={HUE} /><ellipse cx="250" cy="274" rx="226" ry="100" fill="#0C262E" /><ellipse cx="250" cy="270" rx="226" ry="100" fill="#1B444F" />
+          <rect x="138" y="172" width="224" height="34" rx="7" fill="#17444F" />
+          {[[190, SHUFFLED.says, "#FFC247", "the test says"], [310, FIRST.truth, "#F2F7F4", "the truth"]].map(([x, v, colour, name]) => <Fragment><rect x={x - 27} y={172 - tall(v)} width="54" height={tall(v)} rx="6" fill={colour} /><text x={x} y={162 - tall(v)} text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="19" font-weight="600" fill={colour}>{f2(v)}</text><text x={x} y="194" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#F4FAF9">{name}</text></Fragment>)}
+          {SHUFFLED.rows.map((row, r) => { const { y, w } = ROW(r), x = 250 - (row.length * w) / 2; return <Fragment><rect x={x - 6} y={y + 4} width={row.length * w + 12} height="25" rx="5" fill="#143843" />{row.map((k, i) => <rect x={(x + i * w + 1).toFixed(1)} y={k === 2 ? y - 4 : y + 7} width={(w - 2).toFixed(1)} height={k === 2 ? 28 : 17} rx="3" fill={MARK[k]} />)}</Fragment>; })}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  <section class="layer lab" id="lab" aria-label="Cross-validation lab" style={`--c:${SEC.lab}`}>
+    <h2>Test <b>a model</b></h2>
+    <p class="say">Choose how the rows are split and see what the test reports. Because the data is made up, the real error on new data is known exactly, so you can see whether each test tells the truth.</p>
+    <div class="plate lab-plate">
+      <section class="score" aria-label="Results">
+        <p class="big says"><b id="sc-cv">–</b><span>typical miss, as this test reports it</span></p>
+        <p class="big"><b id="sc-truth">–</b><span id="sc-truth-l">typical miss on the next 30 days</span></p>
+        <p class="verdict" id="sc-verdict"></p>
+        <div class="folds"><svg id="bars" viewBox="0 0 340 118" role="img" aria-label="Each fold's typical miss, their pooled score and the truth"></svg></div>
+      </section>
+      <div class="lab-main">
+        <div class="window long"><svg id="main" viewBox="0 0 900 360" role="img" aria-label="The data, which rows the model learned from and was tested on, and its guesses"></svg></div>
         <div class="legend">
           <span><i class="dot tr"></i>learned from</span>
           <span><i class="dot ring"></i>tested on</span>
@@ -56,18 +105,16 @@ const USED = [
           <span><i class="ln miss"></i>its misses</span>
           <span id="lg-band"><i class="band"></i>where each of the next 30 days could land (8 times in 10)</span>
         </div>
+        <div class="steer small">
+          <button type="button" class="play" id="play" aria-label="Pause">❚❚</button>
+          <button type="button" id="prev">Previous fold</button>
+          <button type="button" id="next">Next fold</button>
+          <p class="epoch" id="fold-label">Fold <b>1</b> of 5</p>
+        </div>
+        <div class="window long"><svg id="strip" viewBox="0 0 900 120" role="img" aria-label="Every fold: which rows it learned from and which it was tested on"></svg></div>
+        <p class="read tall" id="main-read"></p>
       </div>
-      <div class="foldbar">
-        <button type="button" class="play" id="play" aria-label="Pause">❚❚</button>
-        <button type="button" class="mini" id="prev">Previous fold</button>
-        <button type="button" class="mini" id="next">Next fold</button>
-        <p class="epoch" id="fold-label">Fold <b>1</b> of 5</p>
-      </div>
-      <svg id="strip" viewBox="0 0 900 120" role="img" aria-label="Every fold: which rows it learned from and which it was tested on"></svg>
-      <p class="qread" id="main-read"></p>
-    </div>
-
-    <aside class="panel" id="panel" aria-label="Settings and results">
+      <aside class="panel" id="panel" aria-label="Settings">
       <section class="pp">
         <p class="pp-k">The data</p>
         <div class="seg" role="radiogroup" aria-label="Kind of data" data-param="data">
@@ -100,7 +147,7 @@ const USED = [
           <div class="seg" role="radiogroup" aria-label="Neighbours averaged, k" data-param="k">
             {[1, 2, 5, 10, 20, 50, 100].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div>
         </div>
-        <div class="presets">
+        <div class="presets small">
           <span>Try:</span>
           <button type="button" data-preset="shuffle">Shuffle a series</button>
           <button type="button" data-preset="respect">Respect time</button>
@@ -108,32 +155,25 @@ const USED = [
           <button type="button" data-preset="draws">Separate draws</button>
         </div>
       </section>
-      <section class="pp score">
-        <p class="pp-k">What the test says, and the truth</p>
-        <p class="big"><b id="sc-cv">–</b><span>typical miss, as this test reports it</span></p>
-        <p class="big t"><b id="sc-truth">–</b><span id="sc-truth-l">typical miss on the next 30 days</span></p>
-        <p class="verdict" id="sc-verdict"></p>
-        <svg id="bars" viewBox="0 0 340 118" role="img" aria-label="Each fold's typical miss, their pooled score and the truth"></svg>
+      <section class="pp">
+        <p class="pp-k">Which k would it choose?</p>
         <svg id="byk" viewBox="0 0 340 176" role="img" aria-label="The test's score and the truth for every choice of k"></svg>
-        <p class="sub" id="byk-read"></p>
+        <p class="ctl-help" id="byk-read"></p>
       </section>
-    </aside>
+      </aside>
+    </div>
   </section>
 
-  <section class="lesson-intro">
-    <p class="eyebrow">The lesson, one step deeper</p>
-    <p class="lead">
-      The lab is the whole idea at once. Below, one step at a time: why a model's score on its own
-      examples flatters it, why one test is luck, how k-fold steadies it, why days that follow one
-      another break the usual rules, and where testing itself can mislead.
-    </p>
+  <section class="layer lesson-part" id="steps" style={`--c:${SEC.about}`}>
+    <h2>One <b>idea</b> at a time</h2>
+    <p class="say">The lab is the whole idea at once. Below it is taken apart: why a model's score on its own examples flatters it, why one test is luck, how k-fold steadies it, why days that follow one another break the usual rules, and where testing itself can mislead.</p>
+    <p class="go"><a href="#flatter">The first rule</a><a href="#lottery">One split is luck</a><a href="#kfold">k-fold</a><a href="#series">When time matters</a><a href="#schemes">Ways to split</a><a href="#mistake">How far off</a><a href="#windows">Gaps</a><a href="#space">Not only time</a><a href="#fails">Where it fails</a></p>
   </section>
 
-  <section class="sec wide" id="flatter">
-    <div class="rail">The first rule<span>test on the unseen</span></div>
-    <div class="col">
-      <h2>Scored on its own examples, a flexible model looks better than it is</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="flatter" style={`--c:${SEC.flatter}`}>
+    <p class="step">The first rule</p>
+      <h2>Scored on its own examples, a flexible model <b>looks better than it is</b></h2>
+      <p class="say">
         The model in this lesson is about as simple as they come: to guess a point, it finds the k
         examples nearest to it and averages their answers. With k = 1 it repeats the nearest
         example exactly, so on the examples it learned from it makes no mistakes at all. On new
@@ -141,25 +181,25 @@ const USED = [
         them, not how well it will do, and the more flexible the model, the bigger the flattery.
         The only fair test uses points it has never seen.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <span class="lbl">Neighbours averaged</span>
         <div class="seg" role="radiogroup" aria-label="Neighbours averaged" id="f-k">
           {[100, 50, 20, 10, 5, 2, 1].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 1 ? "true" : "false"}>k = {v}</button>)}
         </div>
       </div>
       <div class="twofig">
-        <svg id="f-fit" viewBox="0 0 440 300" role="img" aria-label="The points, the curve they came from, and the model's guess"></svg>
-        <svg id="f-err" viewBox="0 0 440 300" role="img" aria-label="Error on the examples, on new points, and as five-fold cross-validation reports it"></svg>
+        <div class="window"><svg id="f-fit" viewBox="0 0 440 300" role="img" aria-label="The points, the curve they came from, and the model's guess"></svg></div>
+        <div class="window"><svg id="f-err" viewBox="0 0 440 300" role="img" aria-label="Error on the examples, on new points, and as five-fold cross-validation reports it"></svg></div>
       </div>
-      <p class="qread" id="f-read"></p>
-    </div>
+      <p class="read" id="f-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="lottery">
-    <div class="rail">One split is luck<span>so take turns</span></div>
-    <div class="col">
-      <h2>One test split is a lottery ticket</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="lottery" style={`--c:${SEC.lottery}`}>
+    <p class="step">One split is luck</p>
+      <h2>One test split is <b>a lottery ticket</b></h2>
+      <p class="say">
         The simplest fair test keeps some points back, say 30%, trains on the rest and scores on
         those. But which points happen to land in the 30% changes the score. Below, the same 200
         points and the same model (k = 5) are split at random 400 times. Then the same is done with
@@ -168,56 +208,53 @@ const USED = [
         as right, though: reshuffling the same 200 points can't undo the luck of having drawn these
         200 in the first place.
       </p>
-      <figure class="fig">
-        <svg id="lot" viewBox="0 0 900 300" role="img" aria-label="Scores from 400 single splits and from 400 five-fold cross-validations"></svg>
-      </figure>
-      <p class="qread" id="lot-read"></p>
-    </div>
+      <div class="plate">
+      <div class="window long"><svg id="lot" viewBox="0 0 900 300" role="img" aria-label="Scores from 400 single splits and from 400 five-fold cross-validations"></svg></div>
+      <p class="read" id="lot-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="kfold">
-    <div class="rail">k-fold<span>everyone takes a turn</span></div>
-    <div class="col">
-      <h2>Every row takes one turn as the test</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="kfold" style={`--c:${SEC.kfold}`}>
+    <p class="step">k-fold</p>
+      <h2>Every row takes <b>one turn</b> as the test</h2>
+      <p class="say">
         Deal the rows into a few groups, called folds. Train on all but one fold and test on the one
         left out; repeat until every fold has been the test once. This is k-fold cross-validation,
         where k counts the folds (not the model's neighbours). Each strip below is one fold; each
         square is one row of data, and every square turns amber exactly once. More folds means each
         model learns from more of the data, and more models to train.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <span class="lbl">Folds</span>
         <div class="seg" role="radiogroup" aria-label="Folds" id="kf-k">
           {[2, 4, 5, 10, 20].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 5 ? "true" : "false"}>{v === 20 ? "20: leave one out" : v}</button>)}
         </div>
       </div>
-      <figure class="fig">
-        <svg id="kf" viewBox="0 0 900 200" role="img" aria-label="Twenty rows dealt into folds"></svg>
-      </figure>
-      <p class="qread" id="kf-read"></p>
-      <p class="note">
+      <div class="window long"><svg id="kf" viewBox="0 0 900 200" role="img" aria-label="Twenty rows dealt into folds"></svg></div>
+      <p class="read" id="kf-read"></p>
+      </div>
+      <p class="say">
         Cross-validation is also how a setting like the model's k gets chosen: try each, keep the one
         with the best pooled score. That winner's score is then a little flattering, because it was picked
         for doing well. The honest habit is to lock away a final test set that no choice ever
         touches, or to run a second cross-validation around the whole choosing, which is called
         <b>nested</b> cross-validation.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="series">
-    <div class="rail">When time matters<span>yesterday and tomorrow</span></div>
-    <div class="col">
-      <h2>When rows follow one another, shuffling lets the model copy its neighbours</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="series" style={`--c:${SEC.series}`}>
+    <p class="step">When time matters</p>
+      <h2>When rows follow one another, shuffling lets the model <b>copy its neighbours</b></h2>
+      <p class="say">
         Shuffled folds assume every row is a separate draw, so any row is as good a test as any
         other. Days in a series are not like that: today looks like yesterday, and like tomorrow.
         Shuffle the days into folds and almost every test day has its neighbours on both sides in
         the training set. The model doesn't need to have learned anything; it can copy them. Pick a
         test day below and see which examples it borrows from.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <div class="seg" role="radiogroup" aria-label="How to split" id="s-scheme">
           <button type="button" role="radio" data-v="shuffled" aria-checked="true">Shuffled</button>
           <button type="button" role="radio" data-v="forward" aria-checked="false">Past → future</button>
@@ -227,15 +264,14 @@ const USED = [
           {[0, 0.5, 0.9, 0.99].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 0.9 ? "true" : "false"}>{v}</button>)}
         </div>
       </div>
-      <div class="growbar">
-        <button type="button" class="mini" id="snb-prev">Earlier day</button>
-        <button type="button" class="mini" id="snb-next">Later day</button>
+      <div class="bar">
+        <button type="button" class="press quiet" id="snb-prev">Earlier day</button>
+        <button type="button" class="press quiet" id="snb-next">Later day</button>
       </div>
-      <figure class="fig">
-        <svg id="snb" viewBox="0 0 900 300" role="img" aria-label="Sixty days of the series, one test day, and the five training days the model averages for it"></svg>
-      </figure>
-      <p class="qread big-read" id="snb-read"></p>
-      <p class="note">
+      <div class="window long"><svg id="snb" viewBox="0 0 900 300" role="img" aria-label="Sixty days of the series, one test day, and the five training days the model averages for it"></svg></div>
+      <p class="read tall" id="snb-read"></p>
+      </div>
+      <p class="say">
         That is the whole problem, and it doesn't need a date column to happen. Anything that
         changes slowly, like a running total, a season or a trend, tells the model roughly when a row
         is from, and so who its neighbours are. What matters is whether the model can use
@@ -245,52 +281,46 @@ const USED = [
         shuffled folds come out close to right (Bergmeir, Hyndman and Koo, 2018). The safe course is
         to test the way the model will be used.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="schemes">
-    <div class="rail">Ways to split<span>and what each answers</span></div>
-    <div class="col">
-      <h2>Every split answers a different question</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="schemes" style={`--c:${SEC.schemes}`}>
+    <p class="step">Ways to split</p>
+      <h2>Every split answers <b>a different question</b></h2>
+      <p class="say">
         The choice of split is a choice of question. Ask the one the model will face when it is
         used. Sixty rows in time order, five folds each:
       </p>
-      <div class="schemes" id="sch"></div>
-    </div>
+      <div class="plate"><div class="schemes" id="sch"></div></div>
   </section>
 
-  <section class="sec wide" id="mistake">
-    <div class="rail">How far off<span>and the wrong choice</span></div>
-    <div class="col">
-      <h2>The stronger the memory, the more shuffled folds flatter</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="mistake" style={`--c:${SEC.mistake}`}>
+    <p class="step">How far off</p>
+      <h2>The stronger the memory, the more shuffled folds <b>flatter</b></h2>
+      <p class="say">
         One series can be lucky, so here are a hundred for each amount of memory, all made the same
         way, each tested three ways with the same model (k = 5). Set against the truth, the real
         typical miss on the next 30 days.
       </p>
-      <figure class="fig">
-        <svg id="mc" viewBox="0 0 900 330" role="img" aria-label="Each test's average score and the truth, for each amount of memory"></svg>
-      </figure>
-      <p class="qread" id="mc-read"></p>
-      <h2 class="h2b">And it picks the wrong model</h2>
-      <p class="note">
+      <div class="plate">
+      <div class="window long"><svg id="mc" viewBox="0 0 900 330" role="img" aria-label="Each test's average score and the truth, for each amount of memory"></svg></div>
+      <p class="read" id="mc-read"></p>
+      </div>
+      <h3 class="sub">And it picks the wrong model</h3>
+      <p class="say">
         A test that flatters also misleads the choosing. For each of a hundred series with memory
         0.9, each test picks the k that scores best by its own reckoning; the top row is the k that
         really does best on the next 30 days.
       </p>
-      <figure class="fig">
-        <svg id="pick" viewBox="0 0 900 230" role="img" aria-label="How often each test picks each k, and how often each k is really best"></svg>
-      </figure>
-      <p class="qread" id="pick-read"></p>
-    </div>
+      <div class="plate">
+      <div class="window long"><svg id="pick" viewBox="0 0 900 230" role="img" aria-label="How often each test picks each k, and how often each k is really best"></svg></div>
+      <p class="read" id="pick-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="windows">
-    <div class="rail">Gaps<span>windows across the line</span></div>
-    <div class="col">
-      <h2>When a row's window reaches across the line</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="windows" style={`--c:${SEC.windows}`}>
+    <p class="step">Gaps</p>
+      <h2>When a row's window <b>reaches across the line</b></h2>
+      <p class="say">
         Real rows are often built from windows of time. A row's inputs might be the last 7 days'
         average, and its answer the total over the next 7 days. Then a training row just before the
         test block has an answer made partly of test days, and a training row just after it has
@@ -300,7 +330,8 @@ const USED = [
         at least as many days before it as the answer looks ahead, and after it as many as the
         inputs look back plus the answer looks ahead.
       </p>
-      <div class="growbar wrap">
+      <div class="plate">
+      <div class="bar">
         <div class="seg" role="radiogroup" aria-label="How to split" id="w-scheme">
           <button type="button" role="radio" data-v="forward" aria-checked="false">Past → future</button>
           <button type="button" role="radio" data-v="blocks" aria-checked="true">Blocks</button>
@@ -318,42 +349,39 @@ const USED = [
           {[0, 7, 14, 21, 28].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 0 ? "true" : "false"}>{v} days</button>)}
         </div></div>
       </div>
-      <figure class="fig">
-        <svg id="win" viewBox="0 0 900 250" role="img" aria-label="A hundred days, the test block, and the training rows whose windows reach into it"></svg>
-      </figure>
-      <p class="qread" id="win-read"></p>
-    </div>
+      <div class="window long"><svg id="win" viewBox="0 0 900 250" role="img" aria-label="A hundred days, the test block, and the training rows whose windows reach into it"></svg></div>
+      <p class="read" id="win-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="space">
-    <div class="rail">Not only time<span>places and groups</span></div>
-    <div class="col">
-      <h2>Places and people have neighbours too</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="space" style={`--c:${SEC.space}`}>
+    <p class="step">Not only time</p>
+      <h2>Places and people <b>have neighbours too</b></h2>
+      <p class="say">
         Everything above holds on a map. Nearby places share weather, soil, prices and roads, so a
         test point with training points all around it is an easy test, and a model used on a new
         region will do worse than that test says. The same goes for groups: many rows from one
         person, one farm or one district are not separate draws. If the model will be used on new
         places or new groups, the test must hold out whole blocks of the map, or whole groups.
       </p>
-      <div class="growbar">
+      <div class="plate">
+      <div class="bar">
         <div class="seg" role="radiogroup" aria-label="How to split" id="sp-scheme">
           <button type="button" role="radio" data-v="shuffled" aria-checked="true">Shuffled</button>
           <button type="button" role="radio" data-v="blocks" aria-checked="false">Blocks of the map</button>
         </div>
       </div>
       <div class="spacefig">
-        <canvas id="sp" role="img" aria-label="Points on a map; one fold's test points joined to their nearest training point"></canvas>
-        <p class="qread" id="sp-read"></p>
+        <div class="window plane"><canvas id="sp" role="img" aria-label="Points on a map; one fold's test points joined to their nearest training point"></canvas></div>
+        <p class="read" id="sp-read"></p>
       </div>
-    </div>
+      </div>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>four ways</span></div>
-    <div class="col">
-      <h2>Anything learned from the data belongs inside the fold</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+      <h2>Anything learned from the data belongs <b>inside the fold</b></h2>
+      <p class="say">
         Here are 50 rows and 1,000 columns of pure noise, each row labelled yes or no at random, so
         nothing can be predicted. Pick the 20 columns that best match the labels, then cross-validate
         a simple rule built on them. If the columns were picked using all 50 rows, the test rows
@@ -362,55 +390,55 @@ const USED = [
         scaling, filling in gaps, or balancing the classes: anything fitted to data is part of the
         model, and must be refitted inside every fold.
       </p>
+      <div class="plate">
       <div class="leakfig">
         <div class="leak-n"><b id="lk-wrong">–</b><span>right, columns picked with all rows</span></div>
         <div class="leak-n ok"><b id="lk-right">–</b><span>right, columns picked inside each fold</span></div>
         <div class="leak-n coin"><b>50%</b><span>a coin</span></div>
-        <button type="button" class="line-btn quiet" id="lk-again">Draw new noise</button>
+        <button type="button" class="press quiet" id="lk-again">Draw new noise</button>
       </div>
-      <p class="qread" id="lk-read"></p>
+      <p class="read" id="lk-read"></p>
+      </div>
 
-      <h2 class="h2b">Try enough models and the best score is partly luck</h2>
-      <p class="note">
+      <h3 class="sub">Try enough models and the best score is partly luck</h3>
+      <p class="say">
         Every model tried against the same folds is another ticket in the lottery. Try a hundred and
         the best one's score is flattered by the luck that made it best. This is why the final test
         set is locked away until every choice is made, and opened once.
       </p>
 
-      <h2 class="h2b">No split can show a future unlike the past</h2>
-      <p class="note">
+      <h3 class="sub">No split can show a future unlike the past</h3>
+      <p class="say">
         Past-to-future testing assumes the next stretch of time behaves like the ones before it. A
         new policy, a drought worse than any in the record, a change in how the data is collected:
         no test built from the past can see these coming. The honest response is to say so, and to
         keep scoring the model as new data arrives.
       </p>
 
-      <h2 class="h2b">A thousand rows can be ten examples</h2>
-      <p class="note">
+      <h3 class="sub">A thousand rows can be ten examples</h3>
+      <p class="say">
         Rows from the same place, person or day are not separate pieces of evidence. A model built
         on a thousand rows from ten districts has, for the question "will it work in a new
         district?", ten examples. Count what is truly independent, split by that, and expect the
         uncertainty to be wider than the row count suggests.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="used">
-    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
-    <div class="col">
-      {USED.length > 0 && (
-        <ul class="cases">
-          {USED.map((u) => <li><a href={u.href}>{CASE[u.case].title}</a><span>{u.how}</span></li>)}
+  <section class="layer lesson-part" id="used" style={`--c:${SEC.used}`}>
+    <h2>{USED.length > 0 ? <>Where this site <b>uses them</b></> : <>More <b>lessons</b></>}</h2>
+    {USED.length > 0 && (
+      <div class="plate">
+        <ul class="items">
+          {USED.map((u) => <li><p class="name"><a href={u.href}>{CASE[u.case].title}</a></p><p class="what">{u.how}</p></li>)}
         </ul>
-      )}
-      <p class="note"><a href="/learn/">All lessons</a></p>
-    </div>
+      </div>
+    )}
+    <p class="go"><a href="/learn/">All lessons</a></p>
   </section>
 
-  <section class="sec wide" id="about">
-    <div class="rail">About these tests<span>what they are</span></div>
-    <div class="col">
-      <p class="note">
+  <section class="layer lesson-part" id="about" style={`--c:${SEC.about}`}>
+      <h2>What these tests are, <b>and how they were checked</b></h2>
+      <p class="say">
         Every split and the model on this page are written out by hand in about a hundred lines of
         JavaScript. The model averages the answers of the k nearest examples; ties go to the earlier
         one. The lab's score pools the folds' squared misses before taking the root, so it measures
@@ -418,7 +446,7 @@ const USED = [
         the next 30 days could go, worked out exactly from how the series was made; for separate
         draws, over every point that could be drawn, from the curve and the noise.
       </p>
-      <p class="note">
+      <p class="say">
         Checked ({CHECK.checked}) against scikit-learn {SK.version}: the folds match its KFold in
         {SK.kfold.identical} of {SK.kfold.configs} settings and its TimeSeriesSplit in
         {SK.time_series_split.identical} of {SK.time_series_split.configs}, row for row (including
@@ -426,149 +454,56 @@ const USED = [
         {SK.neighbours.guesses} guesses match its nearest-neighbour model {DIFF === 0 ? "exactly" : <>to within {DIFF_M} × 10<sup>{DIFF_E}</sup></>}. Shuffled folds use
         every row exactly once, gaps hold, and no past-to-future fold ever trains on the future.
       </p>
-      <p class="note">The rule for each split and the formulas for the score and the truth are on <a href="/learn/validation/technical/">the technical page</a>.</p>
-    </div>
+      <p class="say">The rule for each split and the formulas for the score and the truth are on <a href="/learn/validation/technical/">the technical page</a>.</p>
+      <p class="small-print">
+        All data on this page is made up in your browser from a fixed seed, so everyone sees the same
+        points and series. Bergmeir, Hyndman, Koo, "A note on the validity of cross-validation for
+        evaluating autoregressive time series prediction", Computational Statistics &amp; Data Analysis
+        120 (2018). Roberts et al., "Cross-validation strategies for data with temporal, spatial,
+        hierarchical, or phylogenetic structure", Ecography 40 (2017). Hastie, Tibshirani, Friedman,
+        The Elements of Statistical Learning, 2nd ed. (2009), section 7.10.2, "The wrong and right way
+        to do cross-validation". Ambroise, McLachlan, "Selection bias in gene extraction on the basis of
+        microarray gene-expression data", PNAS 99 (2002). Cawley, Talbot, "On over-fitting in model
+        selection and subsequent selection bias in performance evaluation", JMLR 11 (2010). López de
+        Prado, Advances in Financial Machine Learning (2018), chapter 7, on gaps around test blocks.
+      </p>
   </section>
-
-  <p class="src">
-    All data on this page is made up in your browser from a fixed seed, so everyone sees the same
-    points and series. Bergmeir, Hyndman, Koo, "A note on the validity of cross-validation for
-    evaluating autoregressive time series prediction", Computational Statistics &amp; Data Analysis
-    120 (2018). Roberts et al., "Cross-validation strategies for data with temporal, spatial,
-    hierarchical, or phylogenetic structure", Ecography 40 (2017). Hastie, Tibshirani, Friedman,
-    The Elements of Statistical Learning, 2nd ed. (2009), section 7.10.2, "The wrong and right way
-    to do cross-validation". Ambroise, McLachlan, "Selection bias in gene extraction on the basis of
-    microarray gene-expression data", PNAS 99 (2002). Cawley, Talbot, "On over-fitting in model
-    selection and subsequent selection bias in performance evaluation", JMLR 11 (2010). López de
-    Prado, Advances in Financial Machine Learning (2018), chapter 7, on gaps around test blocks.
-  </p>
 </Page>
 
 <style>
-  .lab {
-    --cond: "IBM Plex Sans Condensed", var(--sans);
-    --pw: 23rem;
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw);
-    width: calc(100vw - var(--sbw, 0px));
-    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
-    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
-    min-height: clamp(640px, calc(100svh - 57px), 1000px);
-    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
-    border-bottom: 1px solid var(--rule);
-  }
-  .lab-main { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; padding: 1.4rem 1.6rem; }
-  .title { max-width: 50rem; }
-  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .crumbs a { color: var(--muted); }
-  .title h1 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
-  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 70ch; }
-  .plotwrap { max-width: 64rem; }
-  #main { display: block; width: 100%; height: auto; border: 1px solid #1e2926; border-radius: 4px; background: rgba(0, 0, 0, 0.18); }
-  :global(#main text), :global(#strip text), :global(#bars text), :global(#byk text) { font-family: var(--sans); font-size: 11px; fill: var(--muted); }
-  #strip { display: block; width: 100%; max-width: 64rem; height: auto; cursor: pointer; }
-  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: center; margin-top: 0.45rem; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .dot.tr { background: #8fa6a0; } .dot.gp { background: #c77b6f; }
-  .dot.ring { border: 1.8px solid #FFD27A; width: 8px; height: 8px; }
-  .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
-  .ln.miss { border-top: 1.5px solid rgba(255, 210, 122, 0.55); }
-  .band { display: inline-block; width: 16px; height: 9px; background: rgba(232, 239, 236, 0.16); border-radius: 2px; }
-  .foldbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; max-width: 64rem; }
-  .play { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.14); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
-  .play:hover { background: rgba(79, 216, 192, 0.24); }
-  .epoch { margin: 0 0 0 auto; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .epoch :global(b) { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
-  .mini { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
-  .mini:hover { border-color: var(--accent); }
+  /* ── the lab ── what the test says beside the truth first; then the data and its folds; the settings at the side */
+  .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "score panel" "data panel"; grid-template-rows: auto 1fr; }
+  .layer .score { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.9rem 2rem; align-items: center; } .says b { color: #FFD27A; } .big span { max-width: 9.5rem; }
+  .folds { grid-area: 1 / 3 / 3 / 4; justify-self: end; width: 100%; max-width: 23rem; }
+  .verdict { grid-area: 2 / 1 / 3 / 3; margin: 0; display: flex; gap: 0.5rem; align-items: baseline; font-size: 1.02rem; line-height: 1.4; color: var(--ink); } .verdict :global(i) { font-style: normal; font-weight: 700; } .verdict.warn :global(i) { color: #ffb86b; } .verdict.ok :global(i) { color: #7ee0b5; }
+  #bars, #byk { display: block; width: 100%; height: auto; border-radius: 10px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14); } #byk { cursor: pointer; } :global(:is(#bars, #byk) text) { font-family: var(--sans); font-size: 10.5px; } :global(:is(#bars, #byk) text:not([fill])) { fill: var(--muted); }
+  .lab-main { grid-area: data; display: grid; gap: 0.95rem; } .lab-main .window { padding: 0.5rem; } .lab-main .window svg { display: block; width: 100%; height: auto; } #strip { cursor: pointer; } .lab-main .window :global(text) { font-family: var(--sans); font-size: 11.5px; } .lab-main .window :global(text:not([fill])) { fill: var(--muted); }
+  .lab-main .read { margin: 0; } .lab-main .read :global(b) { color: var(--ink); }
+  .dot.tr { background: #8fa6a0; } .legend .dot.ring { width: 8px; height: 8px; border: 1.8px solid #FFD27A; } .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; } .ln.miss { border-top: 1.5px solid rgba(255, 210, 122, 0.55); } .band { display: inline-block; width: 16px; height: 9px; border-radius: 2px; background: rgba(232, 239, 236, 0.16); }
+  .ctl.off { display: none; } .panel .seg + .ctl { margin-top: 0.9rem; } .panel .ctl.two { margin-top: 0; }
+  @media (max-width: 1180px) { .layer .score { grid-template-columns: auto minmax(0, 1fr); } .folds { grid-area: auto / 1 / auto / 3; justify-self: start; } .verdict { grid-area: auto / 1 / auto / 3; } }
+  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "score" "data" "panel"; grid-template-rows: none; } .layer .panel { padding-inline: 0.9rem; } }
+  @media (max-width: 46rem) { .layer .score { gap: 0.8rem 1rem; } .layer .score .big { display: block; } .layer .score .big span { display: block; margin-top: 0.35rem; } .lab-main .window.long { overflow-x: auto; } .lab-main .window.long svg { width: 40rem; } }
 
-  .panel { border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82); font-family: var(--sans); font-size: 0.84rem; overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0; }
-  .pp { padding: 1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  .pp:first-child { padding-right: 4.8rem; }
-  .pp:last-child { border-bottom: 0; }
-  .pp-k { margin: 0 0 0.65rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-  .ctl { margin: 0.8rem 0 0; }
-  .ctl.off { display: none; }
-  .ctl.two { display: flex; gap: 1rem; flex-wrap: wrap; }
-  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
-  .ctl-h span { font-size: 0.7rem; color: var(--faint); }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
-  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.55rem; cursor: pointer; font-variant-numeric: tabular-nums; }
-  .seg button:hover { color: var(--ink); }
-  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
-  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.9rem; font-size: 0.74rem; color: var(--muted); }
-  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
-  .presets button:hover { border-color: var(--accent); }
-  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
-  .score .big + .big { margin-top: 0.35rem; }
-  .score .big b { font-family: var(--cond); font-size: 2.3rem; font-weight: 700; color: #FFD27A; line-height: 1; font-variant-numeric: tabular-nums; min-width: 3.2ch; }
-  .score .big.t b { color: var(--ink); }
-  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
-  .verdict { margin: 0.6rem 0 0.5rem; font-size: 0.8rem; color: var(--ink); display: flex; gap: 0.45rem; align-items: baseline; }
-  .verdict :global(i) { font-style: normal; font-weight: 700; }
-  .verdict.warn :global(i) { color: #ffb86b; } .verdict.ok :global(i) { color: #7ee0b5; }
-  .score .sub { margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--muted); }
-  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
-  #bars, #byk { display: block; width: 100%; height: auto; margin-top: 0.4rem; }
-  #byk { cursor: pointer; }
-  @media (max-width: 900px) {
-    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-    .lab-main { padding: 1rem 0.9rem; }
-    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
-    .score { max-width: 34rem; }
-  }
-
-  .lesson-intro { margin-top: 3rem; }
-  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 62ch; }
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
-  .note b { color: var(--ink); font-weight: 600; }
-  .h2b { margin-top: 2.6rem; }
-  .fig { margin: 0.6rem 0 1rem; }
-  .fig svg { display: block; width: 100%; height: auto; }
-  :global(.fig text), :global(.twofig text), :global(.schemes text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
-  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 0.8rem; max-width: 76ch; min-height: 1.5em; }
-  .qread :global(b) { color: var(--ink); font-weight: 600; }
-  .big-read { min-height: 3em; }
-  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
-  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
-  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
-  .growbar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin: 0.4rem 0 0.8rem; }
-  .lbl { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
-  .grp { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .twofig { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin: 0.4rem 0 0.6rem; max-width: 60rem; }
-  .twofig svg { display: block; width: 100%; height: auto; }
-  @media (max-width: 760px) { .twofig { grid-template-columns: minmax(0, 1fr); } }
-  #snb { cursor: pointer; }
-  .schemes { display: grid; gap: 1.1rem; margin: 0.4rem 0 1rem; max-width: 60rem; }
-  .schemes :global(.sch) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.4rem 1.4rem; align-items: center; }
-  .schemes :global(.sch svg) { display: block; width: 100%; height: auto; }
-  .schemes :global(.sch h3) { margin: 0 0 0.2rem; font-family: var(--sans); font-size: 0.92rem; color: var(--ink); }
-  .schemes :global(.sch p) { margin: 0; font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted); }
-  .schemes :global(.sch p b) { color: var(--ink); font-weight: 600; }
-  @media (max-width: 760px) { .schemes :global(.sch) { grid-template-columns: minmax(0, 1fr); } }
-  .spacefig { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin: 0.4rem 0 1rem; }
-  #sp { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; background: #070b0c; }
-  @media (max-width: 760px) { .spacefig { grid-template-columns: minmax(0, 1fr); } #sp { max-width: 22rem; } }
-  .leakfig { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; margin: 0.4rem 0 0.6rem; }
-  .leakfig .line-btn { align-self: center; }
-  .leak-n { display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--sans); }
-  .leak-n b { font-family: var(--cond, var(--sans)); font-size: 2.2rem; font-weight: 700; color: #ffb86b; line-height: 1; font-variant-numeric: tabular-nums; }
-  .leak-n.ok b { color: var(--ink); } .leak-n.coin b { color: var(--faint); }
-  .leak-n span { font-size: 0.78rem; color: var(--muted); max-width: 20ch; }
-  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-  .cases li span { color: var(--muted); font-size: 0.8rem; }
-  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
-  .tech-row { margin: 0.7rem 0 0; }
-  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
-  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
+  /* ── the figures ── */
+  .read.tall { min-height: 3.2em; }
+  .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; } #snb { cursor: pointer; }
+  .twofig { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; } .lesson-part .twofig .window + .window { margin-top: 0; }
+  .schemes { position: relative; z-index: 1; display: grid; gap: 1.7rem; } .schemes :global(.sch) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.7rem 1.8rem; align-items: center; }
+  .schemes :global(.sch svg) { display: block; width: 100%; height: auto; padding: 0.7rem 0.8rem; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); } .schemes :global(text) { font-family: var(--sans); font-size: 11.5px; fill: var(--muted); }
+  .schemes :global(.sch h3) { margin: 0 0 0.3rem; } .schemes :global(.sch p) { margin: 0; font-family: var(--sans); font-size: 0.94rem; line-height: 1.55; color: var(--ink); opacity: 0.9; } .schemes :global(.sch p b) { font-weight: 600; color: var(--c); }
+  .spacefig { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; } .spacefig .read { margin-top: 0; }
+  .leakfig { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 1.2rem 2.6rem; align-items: flex-start; } .leakfig .press { align-self: center; }
+  .leak-n { display: grid; gap: 0.35rem; font-family: var(--sans); } .leak-n b { font-family: "IBM Plex Sans Condensed", var(--sans); font-size: 3.2rem; font-weight: 700; line-height: 0.95; color: #FFB86B; font-variant-numeric: tabular-nums; } .leak-n.ok b { color: var(--ink); } .leak-n.coin b { color: var(--muted); } .leak-n span { max-width: 20ch; font-size: 0.9rem; line-height: 1.4; color: var(--ink); }
+  @media (max-width: 900px) { .spacefig { grid-template-columns: minmax(0, 1fr); } .window.plane { max-width: 25rem; } }
+  @media (max-width: 760px) { .twofig, .schemes :global(.sch) { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <script>
-  import { kFold, blockedKFold, timeSeriesSplit, fitNeighbours, rmse, crossValidate } from "../../scripts/learn/cv.js";
+  import { kFold, blockedKFold, timeSeriesSplit, fitNeighbours, rmse, crossValidate, seriesTruth } from "../../scripts/learn/cv.js";
   import { makeLine, makeSeries, curve, rng } from "../../scripts/learn/toydata.js";
+  import { SERIES, firstTest } from "../../data/first-test.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
 
   const $ = (s) => document.querySelector(s);
   const NS = "http://www.w3.org/2000/svg";
@@ -583,7 +518,7 @@ const USED = [
   const CELL = { 1: "#3f5f58", 2: "#d9b35f", 3: "#8a4f47", 0: "#141d1b" };      // train, test, gap, unused
 
   // ── the made-up data ──
-  const N_IND = 200, NOISE = 0.25, IND_SEED = 5, N_SER = 300, H = 30, SER_SEED = 131, Z80 = 1.2816;
+  const N_IND = 200, NOISE = 0.25, IND_SEED = 5, N_SER = SERIES.days, H = SERIES.ahead, SER_SEED = SERIES.seed, Z80 = 1.2816;
   const KS = [1, 2, 5, 10, 20, 50, 100], KS_FLEX = [...KS].reverse();         // left to right: smoother → more flexible
   const IND = makeLine({ n: N_IND, noise: NOISE, seed: IND_SEED });
   const seriesCache = new Map();
@@ -599,11 +534,7 @@ const USED = [
     for (let i = 0; i < M; i++) { const x = (i + 0.5) / M; s += (p(x) - curve(x)) ** 2; }
     return Math.sqrt(s / M + NOISE * NOISE);
   }
-  function truthSeries(S, k) {
-    const p = fitNeighbours(S.t, S.y, range(0, S.n), k), last = S.y[S.n - 1], m = S.memory; let s = 0;
-    for (let h = 1; h <= H; h++) { const mu = m ** h * last; s += (mu - p(S.n - 1 + h)) ** 2 + (1 - m ** (2 * h)); }
-    return Math.sqrt(s / H);
-  }
+  const truthSeries = (S, k) => seriesTruth(S, k, H);
   function makeSplit(scheme, n, folds, isSeries, seed = 1) {
     if (scheme === "shuffled") return kFold(n, folds, { shuffle: true, seed });
     if (scheme === "blocks") return kFold(n, folds);
@@ -620,7 +551,7 @@ const USED = [
   }
 
   // ══════════════════════════ the lab ══════════════════════════
-  const DEFAULTS = { data: "series", memory: 0.9, scheme: "shuffled", folds: 5, k: 5 };
+  const DEFAULTS = { data: "series", memory: SERIES.memory, scheme: "shuffled", folds: SERIES.folds, k: SERIES.k };
   const PRESETS = {
     shuffle: { data: "series", memory: 0.9, scheme: "shuffled" },
     respect: { data: "series", memory: 0.9, scheme: "forward" },
@@ -1152,6 +1083,9 @@ const USED = [
     $("#lk-read").innerHTML = `Averaged over ${R} fresh draws of noise. The second number wobbles around 50% from one press to the next; the first is what a careless analysis would publish.`;
   }
   $("#lk-again").addEventListener("click", () => { lkSeed++; drawLeak(); });
+
+  // ── the turntable beside the title ──
+  lessonOpening(() => import("../../scripts/home/open-folds.js"), async () => firstTest(), { reduced });
 
   // ── start: the lab now, each section as it comes near ──
   compute(); syncControls(); renderAll(); schedulePlay();

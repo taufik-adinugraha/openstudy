@@ -91,3 +91,11 @@ export function crossValidate(folds, x, y, k) {
   let s = 0, n = 0; folds.forEach((f, i) => { s += per[i] * per[i] * f.test.length; n += f.test.length; });
   return { per, mean: Math.sqrt(s / n) };
 }
+
+// The truth for a series, which made-up data lets us work out exactly: the model's typical miss over every way the next `ahead` days
+// could go (day h ahead has mean memory^h times the last day, and spread sqrt(1 - memory^2h)), having learned from every day so far.
+export function seriesTruth(S, k, ahead) {
+  const p = fitNeighbours(S.t, S.y, range(0, S.n), k), last = S.y[S.n - 1], m = S.memory; let s = 0;
+  for (let h = 1; h <= ahead; h++) { const mu = m ** h * last; s += (mu - p(S.n - 1 + h)) ** 2 + (1 - m ** (2 * h)); }
+  return Math.sqrt(s / ahead);
+}
