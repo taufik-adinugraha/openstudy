@@ -307,7 +307,7 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
       <div class="stage" role="img" aria-label={ARIA}>
         <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
           <ellipse cx="250" cy="304" rx="196" ry="70" fill={HUE} /><ellipse cx="250" cy="300" rx="196" ry="70" fill="#0C262E" /><ellipse cx="250" cy="296" rx="196" ry="70" fill="#1B444F" />
-          <circle cx={DISC.x} cy={DISC.y} r={DISC.r + 6} fill="#6FB8FF" opacity="0.26" />
+          <circle cx={DISC.x} cy={DISC.y} r={DISC.r + 4} fill="#6FB8FF" opacity="0.22" />
           <image href="/learn/earth-disc.webp" x={DISC.x - DISC.r} y={DISC.y - DISC.r} width={2 * DISC.r} height={2 * DISC.r} />
           {LAID.map((l) => <path d={l.d} fill={HUE} opacity={l.now ? 0.85 : 0.5} />)}
           <path d={WAY_D} fill="none" stroke="#8FF5E4" stroke-width="2" opacity="0.8" />
@@ -524,17 +524,17 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
       sets everything else.
     </p>
     <div class="plate">
-      <div class="window long"><svg viewBox="0 0 900 200" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
+      <div class="window long"><svg viewBox="0 0 900 290" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
         {(() => {
-          const er = 42, cx = 74, cy = 100, hx = cx + er * (1 + HIMA.alt / R);
+          const er = 104, cx = 132, cy = 128, hx = cx + er * (1 + HIMA.alt / R);
           const leo = er * (1 + S2.alt / R);
           return (
             <g>
               <line x1={cx} y1={cy} x2={hx} y2={cy} stroke="#4E7480" stroke-dasharray="3 5" />
               <image href="/learn/earth-disc.webp" x={cx - er} y={cy - er} width={2 * er} height={2 * er} />
               <circle cx={cx} cy={cy} r={leo} fill="none" stroke={HUE} stroke-width="1.8" />
-              <circle cx={hx} cy={cy} r="6" fill={STILL} />
-              <text x={cx} y={cy + er + 32} text-anchor="middle" fill="var(--ink)">Earth</text>
+              <circle cx={hx} cy={cy} r="7" fill={STILL} />
+              <text x={cx} y={cy + er + 40} text-anchor="middle" fill="var(--ink)">Earth</text>
               <text x={cx + leo + 10} y={cy - 30} fill="var(--ink)">Sentinel-2, Landsat, radar and the rest</text>
               <text x={cx + leo + 10} y={cy - 13}>{fmt(Math.floor(LEO_MIN / 10) * 10)}–{fmt(Math.ceil(LEO_MAX / 10) * 10)} km up, hugging the surface</text>
               <text x={hx} y={cy + 28} text-anchor="end" fill="var(--ink)">Himawari</text>
@@ -567,7 +567,7 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
       width in one pass.
     </p>
     <div class="plate">
-      <div class="bar"><div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
+      <div class="picks"><div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
         {STRIPS.map((s, i) => (
           <button type="button" data-strip={s.key} role="radio" aria-checked={i === 2 ? "true" : "false"} data-note={s.note}>
             {s.label} <span>{fmt(s.width)} km</span>
@@ -610,7 +610,7 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
       Pick a place the site's studies look at, or wherever you put the globe's pin.
     </p>
     <div class="plate">
-      <div class="bar tfams small" role="group" aria-label="Count the passes over">
+      <div class="tfams small" role="group" aria-label="Count the passes over">
         {LOOK_PLACES.map(([n, , , , what], i) => (
           <button type="button" data-look={i} aria-pressed={i === 0 ? "true" : "false"} title={what}>{n}</button>
         ))}
@@ -1254,6 +1254,7 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
   .say b { font-weight: 600; }
   .say a.term { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; } .say a.term:hover { color: var(--accent); }
   .cap { position: relative; z-index: 1; }
+  .picks { position: relative; z-index: 1; margin: 0 0 1rem; }
   .seg button span { opacity: 0.75; font-weight: 400; }
   .layer .window.map { padding: 0; }
   .strip { display: none; } .strip[data-on="1"] { display: inline; }
@@ -2225,7 +2226,7 @@ const ARIA = "A turntable with the Earth above it. A satellite circles from pole
     const svg = $("#lst"); svg.replaceChildren();
     const ids = Object.keys(res).map(Number).sort((a, b) => daytimeLst(res[a].passes) - daytimeLst(res[b].passes));
     const rows = present.has(HIMA) ? [...ids, HIMA] : ids;
-    const L = 150, Rr = 20, T = 30, rowH = 28, W = 900, H = T + rows.length * rowH + 34;
+    const L = 150, Rr = 38, T = 30, rowH = 28, W = 900, H = T + rows.length * rowH + 34;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const x = (h) => L + (h / 24) * (W - L - Rr);
     svg.append(el("rect", { x: x(6), y: T - 8, width: x(18) - x(6), height: rows.length * rowH + 8, fill: "#0F3039" }));
