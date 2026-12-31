@@ -5,15 +5,22 @@
 // actually sends back, then how it becomes a finding, then where it fails — and every
 // lesson ends in the cases that used it. Formulas are not the vehicle; pictures are.
 //
-// Only lessons that exist are listed. Each gets a whole row: its words on the left, a live
-// picture of it on the right.
+// Only lessons that exist are listed, each on a plate of its own: a live picture of it above, its words below.
+//
+// In the look of the home page's road since 31 December 2026 (the owner: "now do the same for the Learn page"). The turntable beside
+// the title carries what the lessons teach (scripts/home/open-lessons.js): the Earth with satellites on their orbits, and one small
+// thing for each lesson on a model, in the colour of the lesson (data/lessons.js). Readers without WebGL or JavaScript, or with
+// Save-Data, get it as a flat picture, drawn here when the site is built.
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
 import ORBITS from "../../data/orbits.json";
 import { SATELLITES, FAMILIES, ORDER, CASE } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
 import { atlasEntries, launchYear } from "../../scripts/learn/atlas-entries.js";
 import { modelKind } from "../../scripts/learn/atlas-profile.js";
-import { isListed } from "../../data/cases.js";
+import { isListed, Word } from "../../data/cases.js";
+import { DIGIT, LESSON_COLOUR as HUE } from "../../data/lessons.js";
 
 // The lesson's globe draws every satellite it has an element set for; the count says so.
 const HAVE = new Set(ORBITS.sats.map((s) => s.id));
@@ -47,298 +54,300 @@ const N_ATLAS_STAND = ATLAS.filter((e) => modelKind(e.id) === "stand").length;
 // The cases a lesson leads to, by their keys in satellites.js's CASE. Only the listed cases are named (isListed,
 // data/cases.js); a lesson none of whose cases is listed names none, and the line goes.
 const leadsTo = (keys) => keys.filter((k) => CASE[k] && isListed(k)).map((k) => CASE[k].short);
+// what each lesson lets you do (play), what it explains (after "The lesson explains"), and what its picture shows (note)
 const LESSONS = [
-  { href: "/learn/orbits/", viz: "orbits", kind: "Satellites",
+  { key: "orbits", viz: "orbits", kind: "Satellites",
     title: "Where satellites are",
     play: `${N_DRAWN} real satellites on a turning globe: Earth-observing satellites whose data anyone can get free, at least in part. Pick one, speed up time and watch it paint the strip of ground it records.`,
-    learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why imaging radar looks sideways, and why some volcanoes are almost never seen.",
+    learn: "why Sentinel-2 always crosses Indonesia at half past ten, why imaging radar looks sideways, and why some volcanoes are almost never seen.",
+    note: `Only the ${Object.keys(CARD).length} low satellites that the studies read. Their heights are drawn three times real.`,
     // The cases that read these satellites, from the same register the lesson links to.
     cases: leadsTo(Object.keys(CASE)) },
-  { href: "/learn/satellites/", viz: "atlas", kind: "Satellites",
+  { key: "satellites", viz: "atlas", kind: "Satellites",
     title: "The satellite atlas",
     play: `${N_ATLAS} Earth-observing satellites and instruments to browse: what each one carries, its orbit, who owns it and how to get its data; ${N_ATLAS_OWN} of them in 3D, and ${N_ATLAS_STAND} more shown by a labelled stand-in.`,
-    learn: "How raw numbers become a picture: pixels and bands, haze taken out, passes stitched past cloud, radar in decibels, a swath put on a map, and a geostationary disk stretched near its edge.",
+    learn: "how raw numbers become a picture: pixels and bands, haze taken out, passes stitched past cloud, radar in decibels, a swath put on a map, and a geostationary disk stretched near its edge.",
+    note: "One dot for each, by the year of its launch. A dashed dot is one whose data are not yet public.",
     cases: leadsTo(Object.keys(CASE)) },
-  { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
+  { key: "trees", viz: "trees", kind: "Models", title: "A tree of questions", technical: true,
     play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
-    learn: "How a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
+    learn: "how a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
+    note: "Made-up points, and LightGBM's default settings.",
     cases: leadsTo(["poverty", "fire", "airquality", "rice"]) },
-  { href: "/learn/networks/", viz: "networks", kind: "Models", title: "Artificial Neural Network",
+  { key: "networks", viz: "networks", kind: "Models", title: "Artificial Neural Network", technical: true,
     play: "A small neural network trains in your browser. Add layers and neurons, change how it learns, and see what every neuron picks out.",
-    learn: "What one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
+    learn: "what one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
+    note: "Made-up points. The network has 2 inputs, two layers of 6 neurons, and 1 answer.",
     cases: leadsTo(["rice", "fire"]) },
-  { href: "/learn/cnn/", viz: "cnn", kind: "Models", title: "How a network reads a picture",
+  { key: "cnn", viz: "cnn", kind: "Models", title: "How a network reads a picture", technical: true,
     play: "Draw a digit and watch a convolutional network read it, in 3D: every unit lights up, and beams of light trace its answer back to your pen.",
-    learn: "What filters find, how layers build parts out of strokes, why it still answers when there is no digit, and why a small shift can break it.",
+    learn: "what filters find, how layers build parts out of strokes, why the network still answers when there is no digit, and why a small shift can break it.",
+    note: "The page writes these digits itself. The network was trained by others on 60,000 handwritten digits.",
     cases: leadsTo(["rice", "fire"]) },
-  { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works?",
+  { key: "validation", viz: "cv", kind: "Models", title: "How do you know it works?", technical: true,
     play: "Test one simple model with shuffled folds, blocks, or past against future, and see each score set beside the truth.",
-    learn: "Why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
+    learn: "why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
+    note: "A made-up series. The model averages the 5 nearest days.",
     cases: leadsTo(["poverty", "fire", "airquality", "nightlights", "rice"]) },
-];
+].map((l) => ({ ...l, href: `/learn/${l.key}/`, colour: HUE[l.key] }));
+const GROUPS = [
+  { id: "satellites", kind: "Satellites", colour: HUE.orbits, rest: ", and what they record",
+    say: "The studies read what satellites record from orbit: the lights of a town at night, the heat of a fire, the echo of a radar beam from a rice field. These lessons show where the satellites fly, and what their data look like before anyone works on them." },
+  { id: "models", kind: "Models", colour: HUE.networks, rest: ", and how to test them",
+    say: "Three of these lessons each take one kind of model apart, on examples simple enough to follow by eye. The fourth shows how to tell whether a model works." },
+].map((g) => ({ ...g, lessons: LESSONS.filter((l) => l.kind === g.kind) }));
+
+// ── the flat turntable ── the scene of open-lessons.js as the reader first sees it, in a box of 500 by 390
+const EARTH = { x: 250, y: 113, r: 79 }, FEET = [[250, 226, 47, HUE.orbits], [112, 280, 41, HUE.trees], [197, 316, 43, HUE.networks], [303, 316, 43, HUE.cnn], [388, 280, 41, HUE.validation]];
+const RINGS = [[98, 59, -58], [106, 60, 47], [122, 14, 0]];       // half as long, half as wide, turned by so many degrees
+const LAYERS = [[166, 3], [197, 4], [228, 2]].map(([x, n]) => Array.from({ length: n }, (_, i) => [x, 277 + (i - (n - 1) / 2) * 19]));
+const ARIA = "A turntable. Behind, the Earth with three satellites on their orbits. In front, four small models: a tree of questions, a neural network, a handwritten 3 made of small squares, and five rows of blocks in which a different block stands up in each row.";
 ---
 
 <Page
   title="Learn"
-  description="Interactive lessons on the satellites and models behind the studies: try each method, then see the raw data, how it becomes a finding, and where the method fails."
+  description="Interactive lessons on the satellites and models behind the studies: try each method, follow it step by step, and see where it fails."
   current="/learn/"
 >
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (!ok) return;
+      document.documentElement.classList.add("glossy");
+      window.__earth = new Image(); window.__earth.src = "/learn/earth-day.jpg";      // the Earth's face, asked for before anything else
+    })();
+  </script>
+
   <section class="hero">
-    <p class="eyebrow">Learn</p>
-    <h1>How the satellites and models work,<br /><em>shown step by step.</em></h1>
-    <p class="lead">
-      Short lessons on the satellites and models behind the studies on this site. Each one starts with an
-      interactive picture, shows what the data looks like before it is processed, and ends with where the
-      method fails.
-    </p>
-  </section>
-
-  <section class="grid" aria-label="Lessons">
-    {LESSONS.map((l) => (
-        <a class="card live" href={l.href}>
-          <div class="txt">
-            <p class="tags"><span class="kind">{l.kind}</span></p>
-            <h2>{l.title}</h2>
-            <p class="play">{l.play}</p>
-            <p class="learn">{l.learn}</p>
-            {l.cases.length > 0 && <p class="cases">Used in: {l.cases.join(", ")}</p>}
-            {l.viz === "cv" ? (
-              <ul class="key" aria-label="Colours in the picture">
-                <li><i style="background:#8fa6a0"></i>Days it learned from</li>
-                <li><i class="ring"></i>Days it was tested on</li>
-                <li><i class="bar"></i>Its guesses</li>
-              </ul>
-            ) : l.viz === "networks" ? (
-              <ul class="key" aria-label="Colours in the picture">
-                <li><i style="background:#62aefc"></i>Blue points</li>
-                <li><i style="background:#f0a35e"></i>Orange points</li>
-                <li><i class="ramp"></i>The network's guess for every spot</li>
-              </ul>
-            ) : l.viz === "cnn" ? (
-              <ul class="key" aria-label="What the picture shows">
-                <li><i style="background:#E8EFEC"></i>The pen</li>
-                <li><i class="bar"></i>The network's certainty for each digit</li>
-              </ul>
-            ) : l.viz === "atlas" ? (
-              <ul class="key" aria-label="Colours and marks in the picture">
-                {ATLAS_CARD.fams.map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
-                <li><i class="hollow"></i>No longer sending data</li>
-              </ul>
-            ) : l.viz === "orbits" ? (
-              <ul class="key" aria-label="Colours on the globe">
-                {CARD_FAMILIES.map(([, f]) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
-                <li><i class="pin"></i>Jakarta</li>
-              </ul>
-            ) : (
-              <ul class="key" aria-label="Colours in the picture">
-                <li><i style="background:#62aefc"></i>Blue points</li>
-                <li><i style="background:#f0a35e"></i>Orange points</li>
-                <li><i class="ramp"></i>The model's guess for every spot</li>
-              </ul>
-            )}
-            <span class="go">Open the lesson →</span>
-          </div>
-          {l.viz === "cv" ? (
-            <div class="view" id="card-cv" aria-hidden="true">
-              <div class="hud">
-                <p class="hud-t" id="cc-phase">Shuffled folds · fold 1 of 5</p>
-                <p class="hud-s stack" id="cc-est">&nbsp;</p>
-                <p class="hud-n">Made-up series · the model averages the 5 nearest days</p>
-              </div>
-            </div>
-          ) : l.viz === "networks" ? (
-            <div class="view" id="card-networks" aria-hidden="true">
-              <div class="hud">
-                <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
-                <p class="hud-s">Unseen points right <b id="cn-acc">–</b></p>
-                <p class="hud-n">Made-up points · 2 inputs, 6 + 6 neurons, 1 answer</p>
-              </div>
-            </div>
-          ) : l.viz === "cnn" ? (
-            <div class="view" id="card-cnn" aria-hidden="true">
-              <div class="hud">
-                <p class="hud-t">It reads <b id="cd-digit">–</b></p>
-                <p class="hud-s">Sure <b id="cd-sure">–</b></p>
-                <p class="hud-n">Digits written by the page · a network trained by others on 60,000 digits</p>
-              </div>
-            </div>
-          ) : l.viz === "atlas" ? (
-            <div class="view" id="card-atlas" aria-hidden="true" data-atlas={JSON.stringify(ATLAS_CARD)}>
-              <div class="hud">
-                <p class="hud-t">Launched up to <b id="ca-year">{ATLAS_CARD.y1}</b></p>
-                <p class="hud-s"><b id="ca-n">{N_ATLAS}</b> of {N_ATLAS}</p>
-                <p class="hud-n" id="ca-note"><span class="hn-long">One dot each · filled: operating · hollow: no longer sending data · dashed: data not yet public</span><span class="hn-short">Filled: operating · hollow: stopped · dashed: not yet public</span></p>
-              </div>
-            </div>
-          ) : l.viz === "orbits" ? (
-            <div class="view" id="card-globe" aria-hidden="true" data-sats={JSON.stringify(CARD)} data-orbits={JSON.stringify(CARD_ORBITS)}>
-              <div class="hud">
-                <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
-                <p class="hud-s" id="cg-speed">&nbsp;</p>
-                <ol class="hud-log" id="cg-log"></ol>
-                <p class="hud-n">Only the {Object.keys(CARD).length} low satellites the studies read · heights drawn 3× real</p>
-              </div>
-            </div>
-          ) : (
-            <div class="view" id="card-trees" aria-hidden="true">
-              <div class="hud">
-                <p class="hud-t">Tree <b id="ct-tree">0</b> of 150</p>
-                <p class="hud-s">Unseen points right <b id="ct-acc">–</b></p>
-                <p class="hud-n">Made-up points · LightGBM's default settings</p>
-              </div>
-            </div>
-          )}
-        </a>
-    ))}
-  </section>
-
-  <section class="sec" id="why">
-    <div class="rail">Why<span>this section exists</span></div>
-    <div class="col">
-      <p class="note">
-        The studies rest on satellites and models that many readers have not used. A reader who knows
-        how a satellite observes the ground, and what can make a model look better than it is, can judge
-        those findings directly. That is the purpose of these lessons. The details of each source and
-        library are on
-        <a href="/stack/">Stack</a>; how the findings are checked is under
-        <a href="/standards/">Method</a>.
-      </p>
+    <div class="words">
+      <p class="eyebrow">Learn</p>
+      <h1>How the satellites and models work, <em>shown step by step.</em></h1>
+      <p class="lead">{Word(LESSONS.length)} short lessons on the satellites and models behind the studies on this site. Each starts with an interactive picture, takes the method apart step by step, and shows where it fails.</p>
+      <p class="on">On the table, one thing for each lesson:</p>
+      <ul class="key">
+        {LESSONS.map((l) => <li style={`--c:${l.colour}`}><a href={l.href}><i aria-hidden="true"></i>{l.title}</a></li>)}
+      </ul>
     </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="281" rx="236" ry="103" fill={HUE.orbits} /><ellipse cx="250" cy="277" rx="236" ry="103" fill="#0C262E" /><ellipse cx="250" cy="273" rx="236" ry="103" fill="#1B444F" />
+          {FEET.map(([x, y, r, c]) => <Fragment><ellipse cx={x} cy={y + 2.5} rx={r} ry={r * 0.44} fill={c} /><ellipse cx={x} cy={y} rx={r} ry={r * 0.44} fill="#143843" /></Fragment>)}
+          <g transform={`translate(${EARTH.x} ${EARTH.y})`}>
+            {RINGS.map(([a, b, t]) => <path class="orb" d={`M${-a} 0A${a} ${b} 0 0 1 ${a} 0`} transform={`rotate(${t})`} />)}
+            <circle r={EARTH.r + 4} fill="#6FB8FF" opacity="0.28" />
+            <foreignObject x={-EARTH.r} y={-EARTH.r} width={2 * EARTH.r} height={2 * EARTH.r}><div class="disc"></div></foreignObject>
+            {RINGS.map(([a, b, t]) => <path class="orb near" d={`M${-a} 0A${a} ${b} 0 0 0 ${a} 0`} transform={`rotate(${t})`} />)}
+            {[[-32, 48, 40], [59, 13, 90]].map(([x, y, t]) => <g transform={`translate(${x} ${y}) rotate(${t})`}><path d="M-27 -5h17v10h-17zM10 -5h17v10h-17z" fill="#2A59C4" stroke="#C5D6F5" stroke-width="1" /><path d="M-10 -1h20v2h-20z" fill="#D5DEE2" /><rect x="-7" y="-6.5" width="14" height="13" rx="2.5" fill="#F3B63E" /></g>)}
+          </g>
+          <g stroke="#CFE7E4" stroke-width="2.4">
+            {[[112, 205, 95, 229], [112, 205, 129, 229], [95, 229, 86, 257], [95, 229, 104, 257], [129, 229, 120, 257], [129, 229, 138, 257], [86, 257, 86, 277], [104, 257, 104, 279], [120, 257, 120, 279], [138, 257, 138, 277]].map(([x1, y1, x2, y2]) => <line x1={x1} y1={y1} x2={x2} y2={y2} />)}
+          </g>
+          {[[112, 205, 9.5], [95, 229, 7.8], [129, 229, 7.8]].map(([x, y, r]) => <circle cx={x} cy={y} r={r} fill={HUE.trees} />)}
+          {[86, 104, 120, 138].map((x, i) => <rect x={x - 6} y="251" width="12" height="12" rx="2.5" fill={i % 3 ? "#F2F7F4" : "#2F7E63"} />)}
+          <g stroke="#7F97AB" stroke-width="1">{LAYERS.slice(1).map((to, k) => LAYERS[k].map(([x1, y1]) => to.map(([x2, y2]) => <line x1={x1} y1={y1} x2={x2} y2={y2} />)))}</g>
+          {LAYERS.map((l, k) => l.map(([x, y]) => <circle cx={x} cy={y} r="7.2" fill={["#CDBFFF", HUE.networks, "#7A66C9"][k]} />))}
+          <g transform="translate(264 230)">
+            <rect x="-3" y="-3" width="84" height="84" rx="4" fill="#0E2A33" />
+            {DIGIT.map((r, y) => r.map((v, x) => <rect x={x * 6.5 + 0.4} y={y * 6.5 + 0.4} width="5.7" height="5.7" rx="1" fill={v === 1 ? HUE.cnn : v ? "#96705A" : "#24505C"} />))}
+            <rect x="26" y="26" width="19.5" height="19.5" fill="none" stroke="#E9FFFA" stroke-width="2" />
+          </g>
+          <g transform="translate(355 208)">
+            <rect x="-3" y="-3" width="73" height="73" rx="4" fill="#0E2A33" />
+            {[0, 1, 2, 3, 4].map((y) => [0, 1, 2, 3, 4].map((x) => <rect x={x * 13.5 + 0.8} y={y * 13.5 + 0.8 - (x === y ? 2.5 : 0)} width="11.6" height="11.6" rx="2" fill={x === y ? HUE.validation : "#7FA0A2"} />))}
+          </g>
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Not to scale. Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  {GROUPS.map((g) => (
+    <section class="layer" id={g.id} style={`--c:${g.colour}`}>
+      <h2><b>{g.kind}</b>{g.rest}</h2>
+      <p class="say">{g.say}</p>
+      <ul class="plates">
+        {g.lessons.map((l) => (
+          <li class="plate lesson" id={`lesson-${l.key}`} style={`--c:${l.colour}`}>
+            {l.viz === "cv" ? (
+              <a class="view" id="card-cv" href={l.href} aria-hidden="true" tabindex="-1">
+                <div class="hud">
+                  <p class="hud-t" id="cc-phase">Shuffled folds · fold 1 of 5</p>
+                  <p class="hud-s stack" id="cc-est">&nbsp;</p>
+                </span>
+              </a>
+            ) : l.viz === "networks" ? (
+              <a class="view" id="card-networks" href={l.href} aria-hidden="true" tabindex="-1">
+                <div class="hud">
+                  <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
+                  <p class="hud-s">Unseen points right <b id="cn-acc">–</b></p>
+                </span>
+              </a>
+            ) : l.viz === "cnn" ? (
+              <a class="view" id="card-cnn" href={l.href} aria-hidden="true" tabindex="-1">
+                <div class="hud">
+                  <p class="hud-t">It reads <b id="cd-digit">–</b></p>
+                  <p class="hud-s">Sure <b id="cd-sure">–</b></p>
+                </span>
+              </a>
+            ) : l.viz === "atlas" ? (
+              <a class="view" id="card-atlas" href={l.href} aria-hidden="true" tabindex="-1" data-atlas={JSON.stringify(ATLAS_CARD)}>
+                <div class="hud">
+                  <p class="hud-t">Launched up to <b id="ca-year">{ATLAS_CARD.y1}</b></p>
+                  <p class="hud-s"><b id="ca-n">{N_ATLAS}</b> of {N_ATLAS}</p>
+                </span>
+              </a>
+            ) : l.viz === "orbits" ? (
+              <a class="view" id="card-globe" href={l.href} aria-hidden="true" tabindex="-1" data-sats={JSON.stringify(CARD)} data-orbits={JSON.stringify(CARD_ORBITS)}>
+                <div class="hud">
+                  <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
+                  <p class="hud-s" id="cg-speed">&nbsp;</p>
+                  <ol class="hud-log" id="cg-log"></ol>
+                </span>
+              </a>
+            ) : (
+              <a class="view" id="card-trees" href={l.href} aria-hidden="true" tabindex="-1">
+                <div class="hud">
+                  <p class="hud-t">Tree <b id="ct-tree">0</b> of 150</p>
+                  <p class="hud-s">Unseen points right <b id="ct-acc">–</b></p>
+                </span>
+              </a>
+            )}
+            <div class="body">
+              {l.viz === "cv" ? (
+                <ul class="marks" aria-label="Colours in the picture">
+                  <li><i style="background:#8fa6a0"></i>Days it learned from</li>
+                  <li><i class="ring"></i>Days it was tested on</li>
+                  <li><i class="bar"></i>Its guesses</li>
+                </ul>
+              ) : l.viz === "cnn" ? (
+                <ul class="marks" aria-label="What the picture shows">
+                  <li><i style="background:#E8EFEC"></i>The pen</li>
+                  <li><i class="bar"></i>The network's certainty for each digit</li>
+                </ul>
+              ) : l.viz === "atlas" ? (
+                <ul class="marks" aria-label="Colours and marks in the picture">
+                  {ATLAS_CARD.fams.map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
+                  <li><i class="hollow"></i>No longer sending data</li>
+                </ul>
+              ) : l.viz === "orbits" ? (
+                <ul class="marks" aria-label="Colours on the globe">
+                  {CARD_FAMILIES.map(([, f]) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
+                  <li><i class="pin"></i>Jakarta</li>
+                </ul>
+              ) : (
+                <ul class="marks" aria-label="Colours in the picture">
+                  <li><i style="background:#62aefc"></i>Blue points</li>
+                  <li><i style="background:#f0a35e"></i>Orange points</li>
+                  <li><i class="ramp"></i>The {l.viz === "networks" ? "network" : "model"}'s guess for every spot</li>
+                </ul>
+              )}
+              <p class="note">{l.note}</p>
+              <h3><a href={l.href}>{l.title}</a></h3>
+              <p class="play">{l.play}</p>
+              <p class="learn">The lesson explains {l.learn}</p>
+              {l.cases.length > 0 && <p class="cases"><span>Used in</span> {l.cases.join(", ")}</p>}
+              <p class="ways">
+                <a class="btn" href={l.href}>Open the lesson</a>
+                {l.technical && <a href={`${l.href}technical/`}>Technical details</a>}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section class="layer" id="why" style={`--c:${HUE.satellites}`}>
+    <h2><b>Why</b> these lessons are here</h2>
+    <p class="say">The studies rest on satellites and models that many readers have not used. A reader who knows how a satellite observes the ground, and what can make a model look better than it is, can judge the findings directly.</p>
+    <p class="go">
+      <a href="/work/">The questions studied so far</a>
+      <a href="/standards/">How results are checked</a>
+      <a href="/stack/">Tools and data sources</a>
+    </p>
+    <details class="credit"><summary>About the picture at the top</summary><p>The Earth's face is NASA Earth Observatory's Blue Marble Next Generation (August 2004). The sizes, the heights of the orbits and the speeds are not real.</p></details>
   </section>
 </Page>
 
-{/* The card's globe: the low satellites our cases read, on today's orbits, in a 2D canvas.
-    Fresher elements from the daily refresh when the API answers quickly, the copy built
-    into the page otherwise -- the same choice the lesson makes. */}
+{/* The turntable at the top, and the six live pictures. Each picture is fetched and started only when it comes near the screen; the
+    globe's draws the low satellites our cases read on today's orbits: fresher elements from the daily refresh when the API answers
+    quickly, the copy built into the page otherwise -- the same choice the lesson makes. */}
 <script>
-  import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
-  import { mountCardTrees } from "../../scripts/learn/card-trees.js";
-  import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
-  import { mountCardCnn } from "../../scripts/learn/card-cnn.js";
-  import { mountCardCv } from "../../scripts/learn/card-cv.js";
-  import { mountCardAtlas } from "../../scripts/learn/card-atlas.js";
-  import { loadOrbits } from "../../scripts/learn/orbit-data.js";
-  const view = document.getElementById("card-globe");
-  const orbits = () => loadOrbits(JSON.parse(view.dataset.orbits || '{"sats":[]}'), { timeoutMs: 1500 });
-  const netView = document.getElementById("card-networks");
-  if (netView) mountCardNetworks(netView, {
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { round: document.getElementById("cn-round"), acc: document.getElementById("cn-acc") },
-    hoverTarget: netView.closest(".card"),
-  });
-  const cnnView = document.getElementById("card-cnn");
-  if (cnnView) mountCardCnn(cnnView, {
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { digit: document.getElementById("cd-digit"), sure: document.getElementById("cd-sure") },
-    hoverTarget: cnnView.closest(".card"),
-  });
-  const atlasView = document.getElementById("card-atlas");
-  if (atlasView) mountCardAtlas(atlasView, {
-    data: JSON.parse(atlasView.dataset.atlas || "{}"),
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { year: document.getElementById("ca-year"), count: document.getElementById("ca-n") },
-    hoverTarget: atlasView.closest(".card"),
-  });
-  const cvView = document.getElementById("card-cv");
-  if (cvView) mountCardCv(cvView, {
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { phase: document.getElementById("cc-phase"), est: document.getElementById("cc-est") },
-    hoverTarget: cvView.closest(".card"),
-  });
-  const treesView = document.getElementById("card-trees");
-  if (treesView) mountCardTrees(treesView, {
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { tree: document.getElementById("ct-tree"), acc: document.getElementById("ct-acc") },
-    hoverTarget: treesView.closest(".card"),
-  });
-  if (view) orbits().then((o) => mountCardGlobe(view, {
-    orbits: o, sats: JSON.parse(view.dataset.sats || "{}"),
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" },
-    hud: { date: document.getElementById("cg-date"), time: document.getElementById("cg-time"),
-           speed: document.getElementById("cg-speed"), log: document.getElementById("cg-log") },
-    hoverTarget: view.closest(".card"),
-  }));
+  const html = document.documentElement, $ = <T extends Element>(s: string) => document.querySelector<T>(s)!, by = (id: string) => document.getElementById(id), reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  type Scene = { ready: Promise<void>; play(yes: boolean): void; dispose(): void };
+  const canvas = $<HTMLCanvasElement>("[data-scene]"), act = $<HTMLElement>("[data-act]"), btn = $<HTMLButtonElement>("[data-toggle]"), earth = (window as unknown as { __earth?: HTMLImageElement }).__earth;
+  let scene: Scene | null = null, moving = false;
+  const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
+  btn.addEventListener("click", () => scene?.play(!moving));
+  if (html.classList.contains("glossy") && earth) Promise.all([import("../../scripts/home/open-lessons.js"), earth.decode()]).then(async ([{ opening }]) => {
+    scene = opening(canvas, { data: { earth }, still: reducedMotion, onMove: (yes: boolean) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain }) as Scene;
+    await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = reducedMotion;
+  }).catch((e) => { console.error(e); plain(); });
+
+  const MOUNT: Record<string, (view: HTMLElement, o: { reducedMotion: boolean; hoverTarget: Element }) => Promise<unknown>> = {
+    "card-globe": async (view, o) => {
+      const [{ mountCardGlobe }, { loadOrbits }] = await Promise.all([import("../../scripts/learn/card-globe.js"), import("../../scripts/learn/orbit-data.js")]);
+      return mountCardGlobe(view, { ...o, orbits: await loadOrbits(JSON.parse(view.dataset.orbits || '{"sats":[]}'), { timeoutMs: 1500 }), sats: JSON.parse(view.dataset.sats || "{}"),
+        textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" }, hud: { date: by("cg-date"), time: by("cg-time"), speed: by("cg-speed"), log: by("cg-log") } });
+    },
+    "card-atlas": async (view, o) => (await import("../../scripts/learn/card-atlas.js")).mountCardAtlas(view, { ...o, data: JSON.parse(view.dataset.atlas || "{}"), hud: { year: by("ca-year"), count: by("ca-n") } }),
+    "card-trees": async (view, o) => (await import("../../scripts/learn/card-trees.js")).mountCardTrees(view, { ...o, hud: { tree: by("ct-tree"), acc: by("ct-acc") } }),
+    "card-networks": async (view, o) => (await import("../../scripts/learn/card-networks.js")).mountCardNetworks(view, { ...o, hud: { round: by("cn-round"), acc: by("cn-acc") } }),
+    "card-cnn": async (view, o) => (await import("../../scripts/learn/card-cnn.js")).mountCardCnn(view, { ...o, hud: { digit: by("cd-digit"), sure: by("cd-sure") } }),
+    "card-cv": async (view, o) => (await import("../../scripts/learn/card-cv.js")).mountCardCv(view, { ...o, hud: { phase: by("cc-phase"), est: by("cc-est") } }),
+  };
+  const near = new IntersectionObserver((all) => { for (const { isIntersecting, target } of all) if (isIntersecting) { near.unobserve(target); MOUNT[target.id](target as HTMLElement, { reducedMotion, hoverTarget: target.closest(".lesson")! }).catch((e) => console.error(e)); } }, { rootMargin: "500px 0px" });
+  for (const id in MOUNT) { const view = by(id); if (view) near.observe(view); }
 </script>
 
 <style>
-  .hero { padding-bottom: 1.6rem; }
-  .eyebrow {
-    font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--accent); margin: 0 0 1.1rem;
-  }
-  .hero h1 { max-width: 22ch; }
-  .hero .lead { max-width: 58ch; }
+  .hero h1 { max-width: 18ch; font-size: clamp(2.1rem, 3.7vw, 2.9rem); }
+  .on { margin: 0 0 0.45rem; font-family: var(--sans); font-size: 0.88rem; color: var(--muted); }
+  .key { flex-direction: column; gap: 0.1rem; } .key a { display: inline-flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); }
+  .orb { fill: none; stroke: #22CDB3; stroke-width: 1.8; opacity: 0.6; } .orb.near { stroke: #A9FFEE; stroke-width: 2; opacity: 0.95; }
+  .disc { width: 100%; height: 100%; background: url("/learn/earth-disc.webp") center / 100% 100% no-repeat; }
 
-  /* Hairlines come from each card's own 1px shadow meeting its neighbour's across the
-     1px gap, not from the grid's background showing through -- so an unfilled cell at
-     the end of the last row is empty ground, not a grey block. */
-  .grid {
-    display: grid; gap: 1px; margin: 0.6rem 0 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  /* ── a lesson's plate ── its live picture above, like a window in the plate, its words below */
+  .plates { list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); }
+  .layer .lesson { margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; scroll-margin-top: 5rem; transition: translate 0.28s ease, box-shadow 0.28s ease; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .lesson:hover { translate: 0 -5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px color-mix(in srgb, var(--c) 48%, transparent), inset 0 -12px 18px -12px var(--c), 0 42px 50px -26px rgba(0, 0, 0, 0.9); }
   }
-  .card {
-    display: flex; flex-direction: column; gap: 0.35rem; position: relative;
-    background: var(--ground); padding: 1.1rem 1.15rem 1.2rem; color: var(--ink); text-decoration: none;
-    box-shadow: 0 0 0 1px var(--rule);
-  }
-  .card h2 { font-size: 1.2rem; margin: 0.2rem 0 0.2rem; }
-  .card .play, .card .learn { font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted); margin: 0; }
-  .card .learn { color: var(--ink); }
-  .card .cases { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); margin: 0.4rem 0 0; }
-  .card .kind { font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-  .card .go { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-top: 0.6rem; }
-
-  /* Each lesson takes a whole row: words on the left, its live picture on the right as a
-     dark pane of glass with the readouts in its corners. */
-  .card.live {
-    grid-column: 1 / -1; display: grid; grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.2fr);
-    padding: 0; background: var(--panel); gap: 0;
-  }
-  .card.live .txt { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.4rem 1.5rem 1.5rem; }
-  .card.live h2 { font-size: 1.55rem; }
-  .card.live .play { font-size: 0.9rem; }
-  .card.live .learn { font-size: 0.9rem; }
-  .card.live .go { margin-top: auto; padding-top: 1rem; }
-  .card.live .tags { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 0.2rem; }
-  .card.live:hover { box-shadow: 0 0 0 1px var(--accent), 0 0 34px -16px var(--glow); }
-  .card.live:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .card.live:hover .go { text-decoration: underline; text-underline-offset: 3px; }
-
-  .key { list-style: none; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem;
-    font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
-  .key li { display: flex; align-items: center; gap: 0.4rem; }
-  .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .key i.ramp { width: 38px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
-  .key i.ring { background: none; border: 1.6px solid #FFD27A; width: 7px; height: 7px; }
-  .key i.bar { width: 16px; height: 2px; border-radius: 1px; background: #4FD8C0; }
-  .hud-s.stack { text-align: right; line-height: 1.55; }
-  .hud-s.stack :global(b) { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-  .key i.hollow { background: none; border: 1.5px solid var(--muted); width: 7px; height: 7px; }
-  .key i.pin { background: var(--locus); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
-  .view { position: relative; min-height: 25rem; background: #060909; overflow: hidden; border-left: 1px solid var(--rule); }
+  .view { position: relative; display: block; height: clamp(19rem, 30vw, 23rem); margin: 0.6rem 0.6rem 0; border-radius: 13px; background: #06161C; overflow: hidden; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
   .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
-  .hud p, .hud ol { position: absolute; margin: 0; text-shadow: 0 0 6px #060909, 0 0 2px #060909; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+  .hud > * { position: absolute; margin: 0; text-shadow: 0 0 6px #06161C, 0 0 2px #06161C; }
   .hud-t { top: 0.8rem; left: 0.9rem; letter-spacing: 0.04em; }
-  .hud-t b, .hud-s b { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   .hud-s { top: 0.85rem; right: 0.9rem; }
-  .hud-n { bottom: 0.8rem; right: 0.9rem; color: var(--faint); }
-  .hud-n .hn-short { display: none; }
-  @media (max-width: 46rem) { .hud-n .hn-long { display: none; } .hud-n .hn-short { display: inline; } }
-  .hud-log { bottom: 0.75rem; left: 0.9rem; list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.18rem; max-width: 60%; }
-  .hud-log :global(li) { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; opacity: 0.62; }
+  .hud-t b, .hud-s b, .hud-s.stack :global(b) { color: var(--ink); font-weight: 600; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+  .hud-s.stack { text-align: right; line-height: 1.55; }
+  .hud-log { bottom: 0.75rem; left: 0.9rem; list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.18rem; max-width: calc(100% - 1.8rem); }
+  .hud-log :global(li) { display: flex; align-items: center; gap: 0.4rem; margin: 0; white-space: nowrap; opacity: 0.62; }
   .hud-log :global(li:last-child) { opacity: 1; color: var(--ink); }
   .hud-log :global(li i) { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 6px currentColor; }
   .hud-log :global(li b) { font-weight: 600; font-variant-numeric: tabular-nums; }
   .hud-log :global(li.fresh) { animation: logIn 0.5s ease-out; }
   @keyframes logIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-  @media (max-width: 46rem) {
-    .card.live { grid-template-columns: 1fr; }
-    .view { order: -1; min-height: 19rem; border-left: 0; border-bottom: 1px solid var(--rule); }
-    .hud-log { max-width: calc(100% - 1.8rem); }
-    .hud-log :global(li:nth-last-child(n+3)) { display: none; }
-  }
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 70ch; }
+  .body { flex: 1; display: flex; flex-direction: column; padding: 0.9rem clamp(1.1rem, 2.4vw, 1.7rem) clamp(1.2rem, 2.4vw, 1.6rem); }
+  .marks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-family: var(--sans); font-size: 0.82rem; line-height: 1.4; color: var(--ink); }
+  .marks li { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+  .marks i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .marks i.ramp { width: 38px; border-radius: 2px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
+  .marks i.ring { background: none; border: 1.6px solid #FFD27A; width: 7px; height: 7px; }
+  .marks i.bar { width: 16px; height: 2px; border-radius: 1px; background: #4FD8C0; }
+  .marks i.hollow { background: none; border: 1.5px solid var(--muted); width: 7px; height: 7px; }
+  .marks i.pin { background: var(--locus); box-shadow: 0 0 0 2px #12303A, 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
+  .note { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+  .layer .lesson h3 { margin: 1.1rem 0 0.55rem; font-family: var(--font-display); font-size: clamp(1.45rem, 2.3vw, 1.85rem); line-height: 1.14; color: var(--ink); }
+  .lesson h3 a { color: inherit; text-decoration: none; } .lesson h3 a:hover { color: var(--c); }
+  .play { font-size: 1.06rem; line-height: 1.5; margin: 0 0 0.6rem; }
+  .learn { font-size: 1rem; line-height: 1.52; color: var(--muted); margin: 0 0 0.8rem; }
+  .cases { font-family: var(--sans); font-size: 0.85rem; line-height: 1.5; margin: 0 0 1.1rem; } .cases span { color: var(--c); font-weight: 600; margin-right: 0.3rem; }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: auto 0 0; font-family: var(--sans); font-size: 0.88rem; } .ways a:not(.btn) { color: var(--ink); }
+  .btn { background: var(--ink); color: #06181D; text-decoration: none; font-weight: 600; padding: 0.6rem 1rem; border-radius: 3px; } .btn:hover { background: var(--c); text-shadow: none; }
+  .credit { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; margin: 1.3rem 0 0; max-width: 44rem; } .credit summary { cursor: pointer; } .credit p { margin: 0.5rem 0 0; }
 </style>

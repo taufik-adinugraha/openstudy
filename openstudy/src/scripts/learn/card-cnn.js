@@ -17,7 +17,7 @@ export function mountCardCnn(view, { reducedMotion = false, hud = {}, hoverTarge
     let left = upto; const part = [];
     for (const s of strokes) { const n = Math.min(s.length / 2, left); if (n <= 0) break; part.push(s.slice(0, Math.max(2, n * 2))); left -= n; }
     prepare(part, X); forward(M, X, A);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const S = Math.min(H - 90, W * 0.42), ox = Math.max(18, W * 0.07), oy = (H - S) / 2;
     ctx.strokeStyle = "#1e2926"; ctx.strokeRect(ox + 0.5, oy + 0.5, S - 1, S - 1);
     ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#E8EFEC"; ctx.lineWidth = Math.max(4, S * 0.06);

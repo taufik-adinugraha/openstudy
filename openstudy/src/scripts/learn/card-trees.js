@@ -58,7 +58,7 @@ export function mountCardTrees(view, { reducedMotion = false, hud = {}, hoverTar
     for (let py = 0; py < R; py++) { const rb = (rowB[py] - 1) * nx; for (let px = 0; px < R; px++) { const k = (rb + colB[px] - 1) * 3; d[o] = cols[k]; d[o + 1] = cols[k + 1]; d[o + 2] = cols[k + 2]; d[o + 3] = 255; o += 4; } }
     ictx.putImageData(id, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = fade;
     ctx.imageSmoothingEnabled = false;

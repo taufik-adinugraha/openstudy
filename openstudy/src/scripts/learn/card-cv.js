@@ -51,7 +51,7 @@ export function mountCardCv(view, { reducedMotion = false, hud = {}, hoverTarget
     if (!W) return;
     const step = Math.min(STEPS, Math.floor(t / FOLD_MS)), inTruth = t >= STEPS * FOLD_MS;
     const lane = inTruth ? null : lanes[step < 5 ? 0 : 1], fi = step % 5, fit = lane ? lane.fits[fi] : null;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
     const RH = 4, RG = 2, laneH = 5 * (RH + RG) + 22, L = 18, R = 18, top = 86, span = N + H;
     const plotH = Math.max(56, Ht - top - 2 * laneH - 26 - 28);     // the lanes always fit above the footnote

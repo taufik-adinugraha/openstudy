@@ -48,7 +48,7 @@ export function mountCardNetworks(view, { reducedMotion = false, hud = {}, hover
       d[k * 4] = DARK[0] + (c[0] - DARK[0]) * q; d[k * 4 + 1] = DARK[1] + (c[1] - DARK[1]) * q; d[k * 4 + 2] = DARK[2] + (c[2] - DARK[2]) * q; d[k * 4 + 3] = 255;
     }
     ictx.putImageData(id, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(img, ox, oy, S, S);
     const r = S > 280 ? 2.6 : 2;

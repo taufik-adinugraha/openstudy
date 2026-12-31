@@ -191,7 +191,7 @@ export function mountCardGlobe(view, { orbits, textures, sats: META = {}, reduce
     bg.width = canvas.width; bg.height = canvas.height;
     const b = bg.getContext("2d"); b.scale(dpr, dpr);
     const gr = b.createRadialGradient(cx, cy, R * 0.5, cx, cy, Math.max(W, H) * 0.75);
-    gr.addColorStop(0, "#0f1c20"); gr.addColorStop(1, "#060909");
+    gr.addColorStop(0, "#0f2c36"); gr.addColorStop(1, "#06161C");
     b.fillStyle = gr; b.fillRect(0, 0, W, H);
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let k = 0, n = Math.round(W * H / 1400); k < n; k++) {

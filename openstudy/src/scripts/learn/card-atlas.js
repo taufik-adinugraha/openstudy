@@ -30,7 +30,7 @@ export function mountCardAtlas(view, { data, reducedMotion = false, hud = {}, ho
   }
   function draw(t, fade = 1) {
     if (!W) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
     // the years sit above the caption, however many lines it wraps to
     const note = view.querySelector(".hud-n");
