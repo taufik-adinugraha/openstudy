@@ -143,21 +143,11 @@ export const ERAS = [
  * `url` is set only on rows a reader can go and verify — the projects and the clients,
  * not the universities, whose homepages say nothing about this work.
  *
- * Roles, for the timeline. Overlaps are real and are drawn as overlaps.
+ * Roles, for the timeline. Overlaps are real and are drawn as overlaps. Which roles are listed is the owner's choice.
  *
- * INSTITUTIONS ARE NAMED AS THEY NAME THEMSELVES, not in English translation, and
- * with the legal form where they carry one. So "Max-Planck-Institut für Eisenforschung
- * GmbH", never "Max Planck Institute for Iron Research". Osaka is the exception and
- * stays in English, because "The
- * University of Osaka" IS the university's own official English name and the
- * alternative is Japanese script that most readers of this page cannot parse.
- *
- * The institute name is given as it stood during the post and as it appears on the
- * paper: "Max-Planck-Institut für Eisenforschung". It was renamed, and the current
- * legal entity per its own imprint is "Max-Planck-Institut für Nachhaltige Materialien
- * GmbH" — still a GmbH, HRB 2533 at the Amtsgericht Düsseldorf, sole shareholder
- * MPG e.V. Both names are therefore correct for different purposes and the row carries
- * both, so a reader who looks it up and finds a different name is not left wondering.
+ * Institutions are named as they name themselves, with the legal form where they carry one: "Max-Planck-Institut für Eisenforschung
+ * GmbH", as it was called during the post and as the paper has it. It has since been renamed, and the row gives both names. "The
+ * University of Osaka" is that university's own official English name.
  */
 export const ROLES = [
   { era: "physics", org: "Institut Teknologi Bandung", what: "BSc, Physics", span: [2005.6, 2009.6], note: "Bandung" },
