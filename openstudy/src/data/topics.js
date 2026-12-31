@@ -1,4 +1,4 @@
-// The short label over each study's card, and the subject the wall of all studies sorts it under (pages/road-test.astro).
+// The short label over each study's card, and the subject the wall of all studies sorts it under (pages/index.astro).
 // A study that joins LISTED (cases.js) needs a line here: the wall's page does not build without one.
 export const TOPIC = {
   nightlights: "Light at night",

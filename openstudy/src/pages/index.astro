@@ -1,237 +1,390 @@
 ---
-// The front door. Wording rewritten 19 November 2026 on the owner's brief: "The sentence used in homepage is too casual,
-// fix them." The register is now plain and professional: short straight sentences, the answer first, no slang. It
-// replaces the conversational wording of 27 October 2026; the structure, the components and the data wiring are unchanged.
+// THE HOME PAGE IS A ROAD (the owner, 31 December 2026: "i intent to have road style for the whole homepage ... when people scroll, it
+// goes to the road, not traditional scrolling up/down"; after five trial versions on staging as /road-test/: "i like the homepage, lets
+// release to prod"). Five studies are stops, and the wall at the end holds all of them. The home page before it, a list of cards under
+// the brain-to-Indonesia animation (components/BrainMapHero.astro, kept but shown nowhere), is in git before this commit.
 //
-// What it carries, in order: what the site does (the hero); the listed studies, each with its question and answer read
-// from that case's records (data/cases.js), never typed here; the rules every study follows; the lessons; contact.
-// Only the cases in LISTED (data/cases.js) are shown. The others still exist at their addresses, unlinked.
+// THE PAGE IS A LIST FIRST. Without JavaScript or WebGL, with reduced motion or Save-Data, or after "Show as a list", it is the
+// start, the studies and the links, one under the other, with each study's card picture. The class "road-on" on <html> turns
+// it into the road: the page is then one screen that does not scroll, each block's words stand on it only while the car is at
+// its stop, a push up or down drives to the next one (scripts/home/road-drive.js), and scripts/home/road.js draws the picture.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 import { PUBLISHED } from "../data/published.js";
-// A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
-// 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
+import { SUBJECT, TOPIC } from "../data/topics.js";
+import { cubes, flames, sheaves, stumps } from "../data/counts.js";
 import VideoButton from "../../../shared/components/VideoButton.astro";
-import BrainMapHero from "../components/BrainMapHero.astro";
+import CAR from "../../../cases/energy-transition/web/src/data/car.json";
+import RICE from "../../../cases/el-nino-rice/web/src/data/revamp/series.json";
+import FIRE from "../../../cases/fire-haze/web/src/data/season.json";
+import WOOD from "../../../cases/forest-watch/web/src/data/revamp/series.json";
 
-// A two- or three-word topic over each card, so a skimming eye can sort the questions before reading them.
-import { TOPIC } from "../data/topics.js";
+// THE ROAD CARRIES FOUR OR FIVE STUDIES, THE WALL AT ITS END ALL OF THEM (the owner, 31 December 2026: "our studies will grow over
+// time, dont expect only 6"). A study joins the wall by joining LISTED (data/cases.js) and data/topics.js; a stop also needs a scene.
+// a stop: how many of the answer's first sentences are the short answer, and the side its words stand on
+const STOPS = [
+  { slug: "nightlights", lead: 1, side: "left" },
+  { slug: "electric-car", lead: 2, side: "right" },
+  { slug: "elnino", lead: 1, side: "left" },
+  { slug: "fire", lead: 1, side: "right" },
+  { slug: "forest", lead: 1, side: "left" },
+].map((s) => {
+  const c = LISTED.find((x) => x.slug === s.slug), parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/);
+  return { ...s, c, topic: TOPIC[s.slug], short: parts.slice(0, s.lead).join(" "), rest: parts.slice(s.lead).join(" ") };
+});
+const lost = LISTED.filter((c) => !SUBJECT[c.slug] || !TOPIC[c.slug]).map((c) => c.slug); if (lost.length) throw new Error(`data/topics.js has no topic or subject for: ${lost.join(", ")}`);
+const SUBJECTS = [...new Set(LISTED.map((c) => SUBJECT[c.slug]))].sort();
+// What each picture counts, always from the study's own record, and how that is said (data/counts.js; the studies' own pages open with
+// the same objects and the same counts)
+const COUNT = { "electric-car": cubes(CAR.grid), elnino: sheaves(RICE.national.falls["2024"]), fire: flames(FIRE), forest: stumps(WOOD) };
+const COUNTS = JSON.stringify({ grid: COUNT["electric-car"].data, harvest: COUNT.elnino.data, seasons: COUNT.fire.data, felled: COUNT.forest.data });
+const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all-studies", "All studies"]];
 ---
 
-<Page
-  title="Questions about Indonesia, tested against public data"
+<Page title="Questions about Indonesia, tested against public data"
   description="openstudy.id studies questions about Indonesia with public data and public code: whether the night is getting brighter, whether El Niño shrinks the rice harvest or only delays it, how clean an electric car is, whether the fires that keep coming back can be stopped, whether Indonesia's forest is still disappearing, and whether Indonesia's 5% growth is real. Each study sets its test before the result is seen and reports the tests that failed."
-  current="/"
->
-  <section class="hero">
-    <p class="eyebrow">Indonesia · public data · <a href={S.repo}>public code</a></p>
-    <h1>Questions about Indonesia, <em>tested against public data.</em></h1>
-    <p class="byline">
-      <b>Taufik Adi Nugraha</b> ·
-      <a href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a> ·
-      <a href={S.repo}>GitHub</a> ·
-      <a href="/about/">About the author</a>
-    </p>
-    <p class="lead">
-      openstudy.id studies questions about Indonesia that public records can help answer. The studies so far ask
-      whether the night is getting brighter, whether El Niño shrinks the rice harvest or only delays it, how clean an
-      electric car is, whether the fires that keep coming back can be stopped, whether Indonesia's forest is still
-      disappearing, and whether Indonesia's 5% growth is real. Each study gathers the public
-      data, tests the idea against it, and shows the result in charts and maps.
-    </p>
-    <p class="lead">
-      The method is strict. Every figure is read from the record the analysis produced, never typed by hand. Every
-      test is written down before its result is seen. When the answer is "no" or "the data cannot tell", the page
-      says so. These are not peer-reviewed papers. Each study shows how it was checked, including the tests that
-      failed.
-    </p>
-    <BrainMapHero />
-  </section>
+  current="/">
+  <script is:inline>
+    (function () {
+      var r = document.documentElement, ok = !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData);
+      try { if (sessionStorage.getItem("road") === "list") ok = false; } catch (e) {}
+      try { var c = document.createElement("canvas"); if (!c.getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) r.classList.add("road-on");
+    })();
+  </script>
+  <canvas class="road-canvas" data-road data-counts={COUNTS} aria-hidden="true"></canvas>
 
-  <section class="sec wide" id="questions">
-    <div class="rail">Studies<span>{Word(LISTED.length)} so far</span></div>
-    <div class="col">
-      <h2>The studies so far</h2>
-      <p class="intro">
-        Each study opens with its answer, then shows how the answer was reached, with interactive charts and maps. A
-        technical article sets out every check in full.
-      </p>
-      <ul class="cards">
-        {LISTED.map((c) => (
-          <li>
-            {tileFor(c.slug) && (
-              <a class="card-shot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
-                {tileFor(c.slug).video ? (
-                  <Fragment>
-                    <video class="cv" autoplay muted loop playsinline preload="metadata" poster={tileFor(c.slug).src} aria-hidden="true">
-                      <source src={tileFor(c.slug).video.webm} type="video/webm" />
-                      <source src={tileFor(c.slug).video.mp4} type="video/mp4" />
-                    </video>
-                    <img class="cs" src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
-                  </Fragment>
-                ) : <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />}
-              </a>
-            )}
-            <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
-            <h3><a href={`/${c.slug}/`}>{c.question}</a></h3>
-            {PUBLISHED[c.slug] && <p class="pub">Published <time datetime={PUBLISHED[c.slug].iso}>{PUBLISHED[c.slug].said}</time></p>}
-            <p class="claim">{c.answer}</p>
-            <p class="links">
-              <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
-              <a href={methodsUrl(c.slug)}>Technical article<span aria-hidden="true"> →</span></a>
-            </p>
-          </li>
-        ))}
-      </ul>
-      <p class="dim more">More studies are in progress. Each will be listed here when it is complete.</p>
+  <nav class="strip" aria-label="Stops on this page">
+    <ol>{STRIP.map(([id, label], i) => <li><a href={`#${id}`} data-leg={i}>{label}</a></li>)}</ol>
+    <button type="button" class="mode" data-mode hidden aria-label="Show as a list"><span class="wide">Show as a list</span><span class="narrow" aria-hidden="true">List</span></button>
+  </nav>
+
+  <section class="leg start" id="start">
+    <div class="panel">
+      <p class="eyebrow">Indonesia · public data · <a href={S.repo}>public code</a></p>
+      <h1>Questions about Indonesia, <em>tested against public data.</em></h1>
+      <p class="lead">{Word(LISTED.length)} studies so far. Each opens with its answer, shows how the answer was reached, and keeps the tests that failed.</p>
     </div>
   </section>
 
-  <section class="sec" id="rules">
-    <div class="rail">Method<span>how results are kept accountable</span></div>
-    <div class="col">
-      <h2>The rules every study follows</h2>
-      <ul class="rules">
-        <li>
-          <b>Public data only.</b> Official statistics, weather records and satellite images that anyone can obtain.
-          The code is public as well, so the analysis can be read and rerun.
-        </li>
-        <li>
-          <b>Numbers are read, never typed.</b> Every figure on a page, in a chart or in a video is read from the
-          record the analysis produced, so a sentence cannot disagree with its chart.
-        </li>
-        <li>
-          <b>The test comes first.</b> Before a result is seen, the study writes down how it will be judged and what
-          counts as a pass, so the standard cannot be changed afterwards.
-        </li>
-        <li>
-          <b>A "no" stays on the page.</b> Tests that failed, and questions the data cannot answer, are shown beside
-          the results.
-        </li>
-        <li>
-          <b>Cite it freely. It takes no side.</b> Each page measures, and says what the data cannot tell. It does not
-          say what should be done. An argument built on these numbers belongs to whoever makes it. Please keep each
-          number's label: an estimate stays an estimate, and a range stays a range.
-        </li>
-      </ul>
-      <p class="go">
-        <a class="strong" href="/standards/">How results are checked<span aria-hidden="true"> →</span></a>
-        <a href="/stack/">Tools and data sources<span aria-hidden="true"> →</span></a>
-        <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
-        <a href="/rights/#cite">How to cite<span aria-hidden="true"> →</span></a>
-      </p>
+  {STOPS.map((s) => (
+    <section class={`leg stop ${s.side}`} id={s.slug} data-slug={s.slug} aria-labelledby={`q-${s.slug}`}>
+      <div class="panel">
+        {tileFor(s.slug) && <img class="tile" src={tileFor(s.slug).src} alt="" width="800" height="480" loading="lazy" decoding="async" />}
+        <p class="topic">{s.topic}<VideoButton slug={s.slug} look="badge" /></p>
+        <h2 id={`q-${s.slug}`}><a href={`/${s.slug}/`}>{s.c.question}</a></h2>
+        <p class="short">{s.short}</p>
+        {s.rest && <p class="rest">{s.rest}</p>}
+        {COUNT[s.slug] && (
+          <p class="key"><span class="on-road">{COUNT[s.slug].said}</span><span class="on-list">{COUNT[s.slug].list}</span>
+            {COUNT[s.slug].parts.map(([css, n, words]) => <Fragment><b><i style={css}></i>{n} {words}</b>{" "}</Fragment>)}</p>
+        )}
+        <p class="go">
+          <a class="btn" href={`/${s.slug}/`}>Read the study</a>
+          <a href={methodsUrl(s.slug)}>Technical article</a>
+          {PUBLISHED[s.slug] && <span class="pub">Published <time datetime={PUBLISHED[s.slug].iso}>{PUBLISHED[s.slug].said}</time></span>}
+        </p>
+      </div>
+    </section>
+  ))}
+
+  <section class="leg all" id="all-studies" aria-labelledby="q-all">
+    <div class="panel">
+      <div class="over">
+        <h2 id="q-all">All studies</h2>
+        <div class="find" data-find hidden>
+          <div class="chips" role="group" aria-label="Subject"><button type="button" data-subject-choice="" aria-pressed="true">All</button>{SUBJECTS.map((x) => <button type="button" data-subject-choice={x} aria-pressed="false">{x}</button>)}</div>
+          <label><span class="unseen">Search the studies</span><input type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" maxlength="60" /></label>
+        </div>
+        <p class="found" role="status" data-found></p>
+      </div>
+      <div class="wall" data-wall>
+        <ul>
+          {LISTED.map((c) => (
+            <li data-subject={SUBJECT[c.slug]} data-text={`${c.question} ${TOPIC[c.slug]} ${SUBJECT[c.slug]} ${c.answer}`}>
+              <a href={`/${c.slug}/`} draggable="false">{tileFor(c.slug) && <img src={tileFor(c.slug).src} alt="" width="800" height="480" loading="lazy" decoding="async" draggable="false" />}<span class="t">{TOPIC[c.slug]}</span><b>{c.question}</b></a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="turn left" data-turn="-1" aria-label="Turn the wall to the left" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.4 4.6 7 10l5.4 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        <button type="button" class="turn right" data-turn="1" aria-label="Turn the wall to the right" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.6 4.6 13 10l-5.4 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      </div>
+      <div class="under" data-foot>
+        <div class="ask-us">
+          <h2>Corrections and local knowledge are welcome</h2>
+          <p class="why">If you find an error, know of a better record, or have a question that public data could help answer, please write.</p>
+          <p class="mail"><a href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a></p>
+        </div>
+        <div class="more">
+          <ul class="plain">
+            <li><a href="/standards/">How results are checked</a></li>
+            <li><a href="/stack/">Tools and data sources</a></li>
+            <li><a href="/learn/">Lessons on the methods</a></li>
+            <li><a href="/rights/#cite">How to cite</a></li>
+            <li><a href="/contribute/">How to contribute</a></li>
+            <li><a href="/about/">About the author</a></li>
+          </ul>
+          <details class="credit"><summary>About the pictures</summary><p>The warm stars of the constellation are Indonesia's lights at night in NASA's Black Marble for 2025, and its pale stars lie on Natural Earth's coastlines. The cubes, sheaves, flames and stumps are each study's own counts. The other stars, the road, the town and the car are an illustration. <a href="/rights/">Rights and licences</a>.</p></details>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="sec" id="learn">
-    <div class="rail">Learn<span>interactive lessons</span></div>
-    <div class="col">
-      <h2>The methods behind the studies</h2>
-      <p>
-        The lessons explain methods the studies rely on: how satellites observe the ground, how a small neural network
-        reads an image, how to test a model fairly. Each lesson is a short interactive page. Change a setting and see
-        what the method does.
-      </p>
-      <p class="go"><a class="strong" href="/learn/">Open the lessons<span aria-hidden="true"> →</span></a></p>
-    </div>
-  </section>
-
-  <section class="sec" id="hello">
-    <div class="rail">Contact<span>corrections and contributions</span></div>
-    <div class="col">
-      <h2>Corrections and local knowledge are welcome</h2>
-      <p>
-        If you work in one of these subjects, you can add what the data alone cannot show: what a result means in
-        practice. If you find an error, know of a better record, or have a question that public data could help
-        answer, please write. I correct errors and, if you wish, credit you for the correction.
-      </p>
-      <p class="go">
-        <a class="strong" href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a>
-        <a href="/contribute/">How to contribute<span aria-hidden="true"> →</span></a>
-      </p>
-      <p class="dim small">openstudy.id is non-commercial: no ads and no paywall.</p>
-    </div>
-  </section>
+  <div class="wheel" data-wheel hidden>
+    <p class="hint" aria-hidden="true"><i></i><span class="by-wheel">Scroll up to drive</span><span class="by-hand">Swipe down to drive</span></p>
+    <button type="button" data-push="1" aria-label="Drive on to the next stop"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 16V4.5M4.8 9.6 10 4.4l5.2 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-push="-1" aria-label="Go back to the stop before"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v11.5M4.8 10.4l5.2 5.2 5.2-5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
 </Page>
 
+<script>
+  const html = document.documentElement, canvas = document.querySelector<HTMLCanvasElement>("[data-road]")!;
+  const legs = [...document.querySelectorAll<HTMLElement>(".leg")], links = [...document.querySelectorAll<HTMLAnchorElement>("[data-leg]")];
+  const strip = document.querySelector<HTMLElement>(".strip")!, bar = document.querySelector<HTMLElement>(".topbar")!, mode = document.querySelector<HTMLButtonElement>("[data-mode]")!, wheel = document.querySelector<HTMLElement>("[data-wheel]")!;
+  const panels = legs.map((l) => l.querySelector<HTMLElement>(".panel")!), last = legs.length - 1, pushes = [...wheel.querySelectorAll<HTMLButtonElement>("[data-push]")];
+  type Wall = { place(): { from: number; top: number; foot: number } | null; open(yes: boolean): void; dispose(): void };
+  type Drive = { go(i: number): boolean; push(s: number): boolean; put(i: number): void; readonly to: number; readonly driving: boolean };
+  let api: { ready: Promise<void>; dispose(): void; settle(v?: number): void; size(): void } | null = null, wall: Wall | null = null, drive: Drive | null = null, off: (() => void) | null = null;
+
+  const topOf = (p: HTMLElement) => `${(p.querySelector<HTMLElement>("[data-foot]") ?? ([...p.children] as HTMLElement[]).find((c) => c.offsetHeight))?.offsetTop ?? 0}px`;          // where a stop's words begin: the light behind them and, on a phone, the two buttons keep to it
+  const measure = () => { html.style.setProperty("--bar", `${bar.offsetHeight}px`); html.style.setProperty("--strip", `${strip.offsetHeight}px`);
+    for (const p of panels) p.style.setProperty("--top", topOf(p)); if (drive) wheel.style.setProperty("--at", topOf(panels[drive.to])); };
+  measure(); addEventListener("resize", measure); document.fonts?.ready.then(measure);
+
+  // each stop's words come from ahead as the car arrives, stand while it does, and pass the reader as it leaves
+  const ease = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function onLeg(q: number) {
+    panels.forEach((p, i) => {
+      const u = q - i, away = ease(Math.abs(u), 0.05, 0.26), o = 1 - away;
+      p.style.opacity = o.toFixed(3); p.style.transform = away ? `translate3d(0, ${(away * (u < 0 ? -4 : 7)).toFixed(2)}vh, 0) scale(${(1 + away * (u < 0 ? -0.16 : 0.2)).toFixed(4)})` : "";
+      p.classList.toggle("here", o > 0.5);
+    });
+    wall?.open(q > last - 0.2);
+    strip.style.setProperty("--done", (Math.min(last, Math.max(0, q)) / last).toFixed(4));
+  }
+  // where the car is going: the strip, the address (so the Back button returns to the same stop) and the two buttons follow it
+  function onGo(i: number) {
+    links.forEach((a, k) => { if (k === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    const a = links[i], box = a.closest("ol")!; box.scrollTo({ left: a.offsetLeft - box.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
+    history.replaceState(null, "", i ? `#${legs[i].id}` : location.pathname + location.search);
+    wheel.style.setProperty("--at", topOf(panels[i])); pushes.forEach((b) => { b.disabled = Number(b.dataset.push) > 0 ? i === last : i === 0; }); if (i) wheel.classList.add("known"); wheel.classList.toggle("end", i === last);
+  }
+  const onNudge = () => { wheel.classList.remove("known", "nudge"); void wheel.offsetWidth; if (drive?.to) wheel.classList.add("known"); wheel.classList.add("nudge"); };
+  pushes.forEach((b) => b.addEventListener("click", () => drive?.push(Number(b.dataset.push))));
+  document.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest?.("a[data-leg]") as HTMLAnchorElement | null; if (!a || !drive) return;
+    e.preventDefault(); drive.go(Number(a.dataset.leg));
+  });
+  addEventListener("hashchange", () => { const i = legs.findIndex((l) => `#${l.id}` === location.hash); if (i >= 0) drive?.go(i); });
+  // the keyboard reaches a link at another stop: the road is there at once
+  panels.forEach((p, i) => p.addEventListener("focusin", () => { if (drive && !p.classList.contains("here")) { drive.put(i); api?.settle(); onGo(i); } }));
+
+  const say = (to: string) => { mode.setAttribute("aria-label", `Show as a ${to}`); mode.children[0].textContent = `Show as a ${to}`; mode.children[1].textContent = to === "road" ? "Road" : "List"; };
+  // on staging only, to see the wall with more studies than there are: /?studies=24 hangs the same covers again, up to that many
+  function crowd() {
+    if (!location.hostname.startsWith("dev.")) return;
+    const n = Math.min(120, Number(new URLSearchParams(location.search).get("studies")) || 0), ul = panels[last].querySelector("[data-wall] ul")!, own = [...ul.children];
+    for (let i = own.length; i < n; i++) ul.append(own[i % own.length].cloneNode(true));
+  }
+  async function start() {
+    try {
+      const [{ road }, W, D, L, M] = await Promise.all([import("../scripts/home/road.js"), import("../scripts/home/road-wall.js"), import("../scripts/home/road-drive.js"), import("../data/road-lights.json"), import("../data/road-country.json")]);
+      const counts = JSON.parse(canvas.dataset.counts!), at = Math.max(0, legs.findIndex((l) => `#${l.id}` === location.hash));
+      const dr = D.makeDrive({ stops: legs.length, start: at, onGo, onNudge }); drive = dr as unknown as Drive; scrollTo(0, 0); onGo(at);
+      crowd(); measure(); wall = W.wall(panels[last], { onPlace: () => api?.size() }) as unknown as Wall;
+      api = road(canvas, { end: () => wall?.place() ?? null, drive: dr, panels, lights: L.default.points, country: M.default.rings, ...counts, onLeg, onLost: stop });
+      off = D.listen(dr, { active: () => html.classList.contains("road-on") });
+      wheel.hidden = false; measure(); await api.ready; if (!api) return; canvas.classList.add("on");
+    } catch (e) { console.error(e); stop(); }
+  }
+  function stop() {
+    off?.(); off = null; api?.dispose(); wall?.dispose(); api = drive = wall = null; html.classList.remove("road-on"); canvas.classList.remove("on"); wheel.hidden = true; strip.style.removeProperty("--done"); links.forEach((a) => a.removeAttribute("aria-current"));
+    panels.forEach((p) => { p.style.opacity = p.style.transform = ""; }); say("road");
+  }
+  const can = html.classList.contains("road-on"); mode.hidden = !can && !sessionStorage.getItem("road"); if (!can) say("road");
+  mode.addEventListener("click", () => {
+    const list = html.classList.contains("road-on");
+    try { sessionStorage.setItem("road", list ? "list" : "road"); } catch { /* the choice lasts for this view only */ }
+    if (list) { stop(); scrollTo(0, 0); } else location.reload();
+  });
+  if (can) start();
+</script>
+
 <style>
-  .hero { padding-bottom: 0.5rem; }
-  /* On a desktop the opening picture stands to the right of the text (the owner, 28 November 2026); on phones and
-     tablets it is left out, and the hero stays one column. The query matches the picture's own. */
-  @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-    .hero { display: grid; grid-template-columns: minmax(0, 60ch) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); }
-    .hero > * { grid-column: 1; }
-    .hero > :global(.brainmap) { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  :global(main) { padding-top: 0; }
+  .road-canvas { display: none; }
+
+  /* ── the strip: where the reader is, and a way straight to any stop ── */
+  .strip { position: sticky; top: var(--bar, 3.4rem); z-index: 10; display: flex; align-items: center; gap: 1rem; margin: 0 calc(50% - 50vw); padding: 0 max(1.25rem, calc(50vw - 36rem));
+    background: color-mix(in srgb, var(--ground) 86%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); font-family: var(--sans); }
+  .strip::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--done, 0)); }
+  .strip ol { list-style: none; display: flex; gap: clamp(0.9rem, 3vw, 2rem); margin: 0; padding: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .strip li { margin: 0; flex: none; }
+  .strip a { display: block; padding: 0.62rem 0; font-size: 0.8rem; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .strip a:hover, .strip a[aria-current] { color: var(--ink); }
+  .strip a[aria-current] { font-weight: 600; }
+  .strip button { margin-left: auto; flex: none; font: inherit; font-size: 0.8rem; color: var(--muted); background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 0.15rem 0; cursor: pointer; white-space: nowrap; }
+  .strip .narrow { display: none; }
+  @media (max-width: 560px) { .strip .wide { display: none; } .strip .narrow { display: inline; } .strip ol { gap: 0.85rem; } .strip { gap: 0.6rem; } }
+  .strip button:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  .strip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ── the words ── */
+  .hint, .wheel { display: none; }
+  .leg { scroll-margin-top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem) + 1rem); }
+  .panel { max-width: 34rem; }
+  .eyebrow, .topic { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 0 0.8rem; }
+  .eyebrow a { color: inherit; }
+  .start { padding: 3rem 0 1rem; }
+  .start .lead { max-width: 44ch; color: var(--ink); }
+  .stop { padding: 2.2rem 0; border-top: 1px solid var(--rule); }
+  .stop h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); line-height: 1.12; margin: 0 0 0.6rem; }
+  .stop h2 a { color: var(--ink); text-decoration: none; }
+  .stop h2 a:hover { color: var(--accent); }
+  #nightlights { --c: #EDB04F; }
+  #electric-car { --c: #B9A6FF; }
+  #elnino { --c: #D6E27A; }
+  #fire { --c: #FF9E70; }
+  #forest { --c: #74DDAA; }
+  .stop .topic { color: var(--c); }
+  .short { font-size: 1.25rem; line-height: 1.4; color: var(--c); margin: 0 0 0.5rem; }
+  .rest { font-size: 1rem; line-height: 1.55; margin: 0 0 1rem; }
+  .tile { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; margin: 0 0 1.1rem; border: 1px solid var(--rule); }
+  .key { font-family: var(--sans); font-size: 0.82rem; line-height: 1.6; color: var(--ink); margin: 0 0 1rem; }
+  .key span { display: block; color: var(--muted); }
+  .key .on-road, :global(html.road-on) .key .on-list { display: none; } :global(html.road-on) .key .on-road { display: block; }
+  .key b { font-weight: 500; margin-right: 0.9rem; white-space: nowrap; }
+  .key i { display: inline-block; width: 0.72rem; height: 0.72rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.06rem; }
+  .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.3rem; margin: 0; font-family: var(--sans); font-size: 0.88rem; }
+  .go .btn { background: var(--ink); color: var(--ground); text-decoration: none; font-weight: 600; padding: 0.6rem 1rem; border-radius: 3px; }
+  .go .btn:hover { background: var(--accent); text-shadow: none; }
+  .go a:not(.btn) { color: var(--ink); }
+  .pub { color: var(--muted); font-size: 0.8rem; }
+  .all { padding: 2.2rem 0 0; border-top: 1px solid var(--rule); }
+  .all .panel { max-width: none; } .all h2 { margin: 0 0 1rem; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wall ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
+  .wall li { margin: 0; }
+  .wall a { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--rule); border-radius: 0.8rem; overflow: hidden; font-family: var(--sans); }
+  .wall img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; flex: none; }
+  .wall .t { padding: 0.7rem 0.8rem 0; font-size: 0.74rem; line-height: 15px; font-weight: 600; color: var(--accent); }
+  .wall b { padding: 0.3rem 0.8rem 0.8rem; font-size: 1rem; line-height: 1.27; font-weight: 500; }
+  .wall a:hover b { color: var(--accent); }
+  .turn, .found { display: none; }
+  .under { margin-top: 2.6rem; } .under h2 { margin: 0 0 0.6rem; }
+  .plain { list-style: none; margin: 1.4rem 0 0; padding: 0; font-family: var(--sans); font-size: 0.9rem; }
+  .plain li { margin: 0 0 0.55rem; }
+  .credit { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; margin: 1.1rem 0 0; max-width: 40rem; } .credit summary { cursor: pointer; } .credit p { margin: 0.5rem 0 0; }
+  .credit a { color: inherit; }
+
+  /* ── the road ──
+     One screen that does not scroll, in the site's own dark colours; --sc is the dark behind the words. */
+  :global(html.road-on) { --muted: #AFC2C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23; }
+  :global(html.road-on), :global(html.road-on body) { height: 100%; overflow: hidden; overscroll-behavior: none; scroll-behavior: auto; }
+  :global(html.road-on body) { touch-action: pan-x pinch-zoom; background: var(--ground); }
+  :global(html.road-on .fixme), :global(html.road-on .foot), :global(html.road-on .totop) { display: none; }
+  :global(html.road-on .topbar), :global(html.road-on) .strip { background: rgb(var(--sc) / 0.62); }
+  :global(html.road-on) .road-canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
+  :global(html.road-on) .road-canvas.on { opacity: 1; }
+  :global(html.road-on) .leg { position: static; padding: 0; border: 0; }
+  :global(html.road-on) .panel { position: fixed; z-index: 2; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem)); bottom: 0; left: max(1.25rem, calc(50vw - 36rem)); width: min(29rem, calc(100vw - 2.5rem)); max-width: none;
+    display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; opacity: 0; transform-origin: 50% 42%; pointer-events: none; }
+  :global(html.road-on) .panel.here { pointer-events: auto; }
+  :global(html.road-on) .start .panel { opacity: 1; justify-content: flex-start; padding-top: clamp(1.4rem, 7vh, 4.5rem); width: min(46rem, calc(100vw - 2.5rem)); }
+  :global(html.road-on) .start h1 { font-size: clamp(2.1rem, 5.2vw, 3.9rem); line-height: 1.05; max-width: 17ch; margin-bottom: 0.9rem; }
+  :global(html.road-on) .right .panel { left: auto; right: max(1.25rem, calc(50vw - 36rem)); }
+  :global(html.road-on) .tile { display: none; }
+  /* the words stand on the picture: their side of it fades into the dark, with no edge */
+  :global(html.road-on) .panel::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20vh -18rem -20vh -60vw; background: linear-gradient(to left, transparent, rgb(var(--sc) / 0.5) 16%, rgb(var(--sc) / 0.76) 28%, rgb(var(--sc) / 0.88) 48%); }
+  :global(html.road-on) .right .panel::before { inset: -20vh -60vw -20vh -7rem; background: linear-gradient(to right, transparent, rgb(var(--sc) / 0.62) 8%, rgb(var(--sc) / 0.84) 20%, rgb(var(--sc) / 0.9) 48%); }
+  :global(html.road-on) .start .panel::before { inset: -20vh -8rem 0 -60vw; background: radial-gradient(closest-side at 62% 42%, rgb(var(--sc) / 0.72), rgb(var(--sc) / 0.5) 45%, transparent); }
+
+  /* ── the wall of all studies ──
+     The words over it, the wall, and the words under it, left and right of the car. road-wall.js hangs the covers: --cover and
+     --high are a cover's size, --mid the middle of the wall, --lean -1..1 how far to the side a cover stands. */
+  :global(html.road-on) .all .panel { left: 0; right: 0; width: auto; --side: max(1.25rem, calc(50vw - 40rem)); justify-content: flex-start; }
+  :global(html.road-on) .all .panel::before { inset: -10vh 0 0; background: linear-gradient(rgb(var(--sc) / 0.6), transparent 32%, transparent 58%, rgb(var(--sc) / 0.78) 86%); }
+  :global(html.road-on) .over { flex: none; display: flex; align-items: center; gap: 0.5rem 1.4rem; min-height: 2.6rem; padding: 0.7rem var(--side) 0; font-family: var(--sans); }
+  :global(html.road-on) .all .over h2 { margin: 0; font-size: 1.7rem; line-height: 1.1; white-space: nowrap; }
+  .find:not([hidden]) { display: flex; align-items: center; gap: 0.5rem 1rem; min-width: 0; flex: 1; }
+  .chips { display: flex; gap: 0.35rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .chips button { flex: none; font: 500 0.82rem/1 var(--sans); color: var(--ink); background: rgb(var(--sc, 5 18 23) / 0.55); border: 1px solid var(--rule); border-radius: 2rem; padding: 0.55rem 0.8rem; cursor: pointer; white-space: nowrap; }
+  .chips button:hover { border-color: var(--accent); } .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06282B; }
+  .find label { margin-left: auto; } .find input { width: 11rem; box-sizing: border-box; font: 400 0.9rem/1.2 var(--sans); color: var(--ink); background: rgb(var(--sc, 5 18 23) / 0.7); border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 2rem; padding: 0.48rem 0.9rem; }
+  .chips button:focus-visible, .find input:focus-visible, .turn:focus-visible, .credit summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  :global(html.road-on) .found { display: block; margin: 0; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+  :global(html.road-on) .wall { position: relative; flex: 1; min-height: 0; margin-top: 0.4rem; overflow: clip; overflow-clip-margin: 30px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; perspective-origin: 50% var(--mid, 50%); }
+  :global(html.road-on) .many .wall, :global(html.road-on) .wall:has(.turn:not([hidden])) { cursor: grab; } :global(html.road-on) .held .wall, :global(html.road-on) .held .wall a { cursor: grabbing; }
+  :global(html.road-on) .wall ul { display: block; position: absolute; left: 50%; top: var(--mid, 50%); width: 0; height: 0; transform-style: preserve-3d; }
+  :global(html.road-on) .wall li { position: absolute; width: var(--cover, 220px); height: var(--high, 260px); left: calc(var(--cover, 220px) / -2); top: calc(var(--high, 260px) / -2); opacity: 0; backface-visibility: hidden; }
+  :global(html.road-on) .wall li.off { transform: translate3d(-400vw, 0, 0); }
+  :global(html.road-on) .wall .asking li { height: auto; } :global(html.road-on) .wall .asking a { height: auto; }
+  /* a cover is a lacquered plate: a lit upper edge, a dark body, a mint foot, and a lamp's reflection that slides over it as the wall turns */
+  :global(html.road-on) .wall a { position: relative; border: 0; border-radius: 13px; background: linear-gradient(168deg, #234a54, #12303a 38%, #0b1f27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(170, 225, 230, 0.13), inset 0 -10px 16px -12px rgba(79, 216, 192, 0.65), 0 26px 34px -20px rgba(0, 0, 0, 0.85); transition: translate 0.28s ease, box-shadow 0.28s ease; }
+  :global(html.road-on) .wall a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(107deg, transparent 38%, rgba(255, 255, 255, 0.15) 44%, rgba(255, 255, 255, 0.09) 54%, transparent 58%) no-repeat calc(50% + var(--lean, 0) * 42%) 0 / 260% 100%; }
+  :global(html.road-on) .wall a:hover { translate: 0 -6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(79, 216, 192, 0.55), inset 0 -10px 16px -12px rgba(79, 216, 192, 0.9), 0 34px 40px -20px rgba(0, 0, 0, 0.9); }
+  :global(html.road-on) .wall a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  :global(html.road-on) .wall img { height: calc(var(--cover, 220px) * 0.6); aspect-ratio: auto; } :global(html.road-on) .wall ul[data-look="1"] img { height: calc(var(--cover, 220px) * 0.46); } :global(html.road-on) .wall ul[data-look="2"] img { height: calc(var(--cover, 220px) * 0.3); }
+  :global(html.road-on) .wall .t { padding: 11px 13px 0; font-size: 12px; } :global(html.road-on) .wall b { padding: 5px 13px 13px; font-size: clamp(13.5px, calc(var(--cover, 220px) * 0.064), 16.5px); }
+  :global(html.road-on) .turn:not([hidden]) { display: grid; place-items: center; position: absolute; z-index: 2; top: var(--mid, 50%); width: 2.8rem; height: 2.8rem; margin-top: -1.4rem; padding: 0; border: 0; border-radius: 50%; color: var(--ink); background: rgb(var(--sc) / 0.82); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px var(--rule), 0 8px 22px -8px #000; cursor: pointer; }
+  .turn.left { left: 0.8rem; } .turn.right { right: 0.8rem; } .turn:hover { color: var(--accent); } .turn:disabled { opacity: 0.3; cursor: default; }
+  :global(html.road-on) .under { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22rem; align-items: end; margin: 0; padding: 0.5rem var(--side) 1.2rem; font-family: var(--sans); }
+  :global(html.road-on) .under h2 { font: 600 1rem/1.3 var(--sans); margin: 0 0 0.25rem; } :global(html.road-on) .under .why { font-size: 0.84rem; line-height: 1.45; margin: 0 0 0.35rem; color: var(--muted); } :global(html.road-on) .under .mail { margin: 0; font-size: 0.92rem; } .mail a { color: var(--accent); }
+  :global(html.road-on) .under .plain { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0.3rem 1.2rem; margin: 0; font-size: 0.84rem; } :global(html.road-on) .under .plain li { margin: 0; } :global(html.road-on) .under .plain a { color: var(--ink); }
+  :global(html.road-on) .credit { position: relative; margin: 0.4rem 0 0; font-size: 0.78rem; } :global(html.road-on) .credit p { position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: min(24rem, 86vw); box-sizing: border-box; margin: 0; padding: 0.9rem 1rem; border-radius: 0.8rem; background: rgb(var(--sc) / 0.96); box-shadow: 0 0 0 1px var(--rule), 0 20px 40px -16px #000; color: var(--ink); z-index: 3; }
+
+  /* the two buttons, and how to drive */
+  :global(html.road-on) .wheel:not([hidden]) { position: fixed; z-index: 5; left: 50%; bottom: calc(1.3rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem; border-radius: 2rem; background: rgb(var(--sc) / 0.72); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--rule), 0 10px 30px -14px rgba(0, 0, 0, 0.7); color: var(--ink); font-family: var(--sans); }
+  :global(html.road-on) .hint { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0 0.5rem 0 0.75rem; font-size: 0.88rem; font-weight: 500; white-space: nowrap; }
+  .hint i { width: 1.1rem; height: 1.7rem; border: 1.5px solid currentColor; border-radius: 0.6rem; position: relative; }
+  .hint i::after { content: ""; position: absolute; left: 50%; top: 0.95rem; width: 3px; height: 0.38rem; margin-left: -1.5px; border-radius: 2px; background: var(--accent); animation: hint 1.6s ease-in-out 4; }
+  @keyframes hint { 0% { transform: none; opacity: 1; } 70%, 100% { transform: translateY(-0.6rem); opacity: 0; } }
+  .by-hand { display: none; } @media (pointer: coarse) { .by-hand { display: inline; } .by-wheel { display: none; } .hint i { border-radius: 0.3rem; } .hint i::after { top: 0.3rem; animation-name: hint-hand; } }
+  @keyframes hint-hand { 0% { transform: none; opacity: 1; } 70%, 100% { transform: translateY(0.6rem); opacity: 0; } }
+  .wheel.known .hint { display: none; }
+  .wheel button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease, color 0.3s ease, opacity 0.3s ease; }
+  .wheel button[data-push="1"] { background: #12B8A0; color: #06282B; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 -6px 10px -6px rgba(0, 60, 60, 0.5); }
+  .wheel button:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); } .wheel button[data-push="1"]:hover { background: #2FD0B8; }
+  .wheel button:disabled { opacity: 0.32; cursor: default; }
+  .wheel button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .wheel.nudge { animation: nudge 0.7s ease; }
+  @keyframes nudge { 0%, 100% { translate: 0 0; } 30% { translate: 0 -0.7rem; } 60% { translate: 0 0.15rem; } }
+
+  @media (max-aspect-ratio: 95/100) {
+    :global(html.road-on) .panel, :global(html.road-on) .right .panel { justify-content: flex-end; padding-bottom: calc(1.2rem + env(safe-area-inset-bottom)); left: 1.25rem; right: 1.25rem; width: auto; }
+    :global(html.road-on) .start .panel { width: auto; padding-top: 1.4rem; }
+    :global(html.road-on) .start .lead { font-size: 1.02rem; line-height: 1.5; }
+    :global(html.road-on) .panel::before, :global(html.road-on) .right .panel::before { inset: calc(var(--top, 40%) - 3.2rem) -10% -4% -10%; background: linear-gradient(transparent, rgb(var(--sc) / 0.8) 3.6rem, rgb(var(--sc) / 0.93) 9rem); }
+    :global(html.road-on) .start .panel::before { inset: -4% -10% 40% -10%; background: linear-gradient(rgb(var(--sc) / 0.7), transparent); }
+    /* on a phone the words stand at the bottom, so the buttons stand over them, at the right */
+    :global(html.road-on) .wheel.known:not([hidden]) { left: auto; right: 1.1rem; bottom: auto; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem) + var(--at, 40vh) - 3.9rem); transform: none; padding: 0.28rem; transition: top 0.9s ease; } .wheel:not(.known) button[data-push="-1"] { display: none; }
+    .short { font-size: 1.12rem; } .rest { font-size: 0.93rem; line-height: 1.48; }
+    :global(html.road-on) .rest { margin-bottom: 0.7rem; } .key { font-size: 0.78rem; margin-bottom: 0.8rem; }
+    :global(html.road-on) .all .panel, :global(html.road-on) .right.all .panel { left: 0; right: 0; padding-bottom: 0; justify-content: flex-start; --side: 1.25rem; }
+    :global(html.road-on) .all .panel::before { inset: -10vh 0 0; background: linear-gradient(rgb(var(--sc) / 0.6), transparent 30%, transparent 60%, rgb(var(--sc) / 0.86) 82%); }
+    :global(html.road-on) .over { flex-wrap: wrap; padding-top: 0.5rem; } :global(html.road-on) .all .over h2 { font-size: 1.35rem; } .find:not([hidden]) { flex-basis: 100%; } .find input { width: 7.5rem; } :global(html.road-on) .found { position: absolute; right: 1.25rem; top: 0.9rem; }
+    :global(html.road-on) .turn:not([hidden]) { display: none; }
+    :global(html.road-on) .under { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding-bottom: calc(0.9rem + env(safe-area-inset-bottom)); } :global(html.road-on) .under .why { display: none; }
+    :global(html.road-on) .under .plain { grid-template-columns: auto auto; justify-content: start; gap: 0.35rem 1.6rem; font-size: 0.8rem; } :global(html.road-on) .credit { margin-top: 0.35rem; font-size: 0.76rem; } :global(html.road-on) .credit p { right: auto; left: 0; }
   }
-  /* Smaller than the site's default h1: the headline yields the first screen to the questions below it. */
-  .hero h1 { font-size: clamp(1.85rem, 3.8vw, 2.6rem); max-width: 24ch; margin-bottom: 0.55rem; }
-  .hero .lead { max-width: 60ch; }
-  .eyebrow {
-    font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 1.1rem;
+  /* where the words would leave the picture no room: the date goes, and at the rice and the fire the lines that the legend says again */
+  @media (max-aspect-ratio: 95/100) and (max-height: 780px) {
+    :global(html.road-on) .pub, :global(html.road-on) #elnino .rest, :global(html.road-on) #fire .rest { display: none; }
   }
-  .eyebrow a { color: inherit; text-decoration: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
-  .eyebrow a:hover { border-bottom-color: var(--accent); }
-  .byline { font-family: var(--sans); font-size: 0.85rem; line-height: 1.55;
-    color: var(--muted); margin: 0.1rem 0 1.4rem; max-width: 62ch; }
-  .byline b { color: var(--ink); font-weight: 600; }
-  .byline a { color: var(--accent); text-decoration: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
-  .byline a:hover { border-bottom-color: var(--accent); }
-
-  .intro { color: var(--muted); max-width: 62ch; }
-
-  /* Four questions, two by two: a question needs two or three lines to land and four columns gives it one. */
-  .cards { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
-    background: var(--rule); border: 1px solid var(--rule); }
-  @media (max-width: 620px) { .cards { grid-template-columns: minmax(0, 1fr); } }
-  .cards > li { background: var(--ground); padding: 0 0 1.15rem; margin: 0; display: flex;
-    flex-direction: column; min-width: 0; }
-  .cards > li > :not(.card-shot) { padding-left: 1.2rem; padding-right: 1.2rem; }
-  .card-shot { display: block; margin: 0 0 1.05rem; overflow: hidden;
-    border-bottom: 1px solid var(--rule); background: var(--panel); }
-  .card-shot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3;
-    object-fit: contain; background: var(--panel); transition: transform .4s ease; }
-  .cards > li:hover .card-shot img { transform: scale(1.03); }
-  /* a card that is a video loop (see tileFor): the video fills the card; its still shows only under reduced motion */
-  .card-shot video { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: cover;
-    background: var(--panel); transition: transform .4s ease; }
-  .cards > li:hover .card-shot video { transform: scale(1.03); }
-  .card-shot img.cs { display: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .card-shot img { transition: none; }
-    .cards > li:hover .card-shot img { transform: none; }
-    .card-shot video { display: none; }
-    .card-shot img.cs { display: block; }
+  @media (min-aspect-ratio: 95/100) and (max-height: 700px) { :global(html.road-on) .stop h2 { font-size: 1.85rem; } :global(html.road-on) .pub { display: none; } }
+  @media (min-aspect-ratio: 95/100) and (max-height: 600px) { :global(html.road-on) .rest { display: none; } }
+  /* a small phone: the short answer, the rest a tap away */
+  @media (max-aspect-ratio: 95/100) and (max-height: 600px) {
+    :global(html.road-on) .rest, :global(html.road-on) .pub, :global(html.road-on) .start .eyebrow { display: none; }
+    :global(html.road-on) .start h1 { font-size: 1.85rem; } :global(html.road-on) .start .lead { font-size: 0.95rem; }
   }
-  .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }
-  .cards h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600;
-    line-height: 1.25; margin: 0 0 0.5rem; }
-  .cards h3 a { color: var(--ink); text-decoration: none; }
-  .cards h3 a:hover { color: var(--accent); }
-  .pub { font-family: var(--sans); font-size: 0.75rem; color: var(--muted); margin: -0.2rem 0 0.55rem; }
-  .claim { font-family: var(--sans); font-size: 0.875rem; line-height: 1.56; color: var(--ink); margin: 0; }
-  .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: auto 0 0; padding-top: 0.9rem;
-    font-family: var(--sans); font-size: 0.8rem; }
-  .links a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); }
-  .links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .more { margin: 1.2rem 0 0; font-size: 0.92rem; }
-
-  /* The house rules: four short promises, each a bold lead and one sentence, ticked like a checklist. */
-  .rules { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: 0.75rem; max-width: 62ch; }
-  .rules li { position: relative; padding-left: 1.4rem; margin: 0; color: var(--muted); line-height: 1.6; }
-  .rules li::before { content: "\2713"; position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700; }
-  .rules b { color: var(--ink); font-weight: 600; }
-
-  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.2rem 0 0;
-    font-family: var(--sans); font-size: 0.88rem; }
-  .go a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
-  .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .go a.strong { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  .small { font-size: 0.85rem; margin-top: 1.4rem; }
+  /* a phone on its side: the question and its short answer, the rest a tap away */
+  @media (max-height: 520px) and (min-aspect-ratio: 95/100) {
+    :global(html.road-on) .rest, :global(html.road-on) .key, :global(html.road-on) .start .eyebrow, :global(html.road-on) .under .why, :global(html.road-on) .under .credit, :global(html.road-on) .hint { display: none; }
+    :global(html.road-on) .under { grid-template-columns: auto minmax(0, 1fr); gap: 0 2rem; padding: 0.2rem 1.25rem 0.5rem; align-items: center; } :global(html.road-on) .under h2 { display: none; } :global(html.road-on) .under .plain { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 1rem; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 0.78rem; }
+    :global(html.road-on) .over { min-height: 0; padding: 0.3rem 1.25rem 0; } :global(html.road-on) .all .over h2 { font-size: 1.15rem; }
+    :global(html.road-on) .wheel:not([hidden]) { left: 60%; bottom: 0.7rem; padding: 0.25rem; } :global(html.road-on) .wheel.end:not([hidden]) { left: auto; right: 0.8rem; bottom: 2.7rem; transform: none; }
+    :global(html.road-on) .start h1 { font-size: 1.9rem; } :global(html.road-on) .stop h2 { font-size: 1.4rem; } :global(html.road-on) .leg:not(.all) .panel { width: min(22rem, 46vw); }
+  }
 </style>

@@ -1,4 +1,4 @@
-// Checks how the road page (/road-test/) turns scrolling, swiping and keys into journeys. Runs without a browser, on the server:
+// Checks how the home page turns scrolling, swiping and keys into journeys. Runs without a browser, on the server:
 //   node openstudy/tools/road-drive-check.mjs
 import { makeDrive, listen } from "../src/scripts/home/road-drive.js";
 

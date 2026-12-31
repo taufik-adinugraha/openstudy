@@ -1,4 +1,4 @@
-// Draws the road page's scene (/road-test/) roughly, with no browser and no graphics card, to see what stands where. On the server:
+// Draws the road page's scene (the home page) roughly, with no browser and no graphics card, to see what stands where. On the server:
 //   node openstudy/tools/road-view.mjs <folder for the pictures> <view> [<view> ...]
 //   a view is width,height,stop,studies,over,under: 1440,754,6,24,158,118 is the last stop on a laptop with a wall of 24 studies,
 //   with 158 and 118 pixels taken by what stands over and under the wall

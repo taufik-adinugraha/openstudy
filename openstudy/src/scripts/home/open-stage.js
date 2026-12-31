@@ -1,5 +1,5 @@
-// The turntable that opens a study's own page: the glossy object of the study's stop on the road (the home page tried on staging as
-// /road-test/), beside the question. The reader can turn it; the page scrolls as any page does. (The owner, 31 December 2026, of
+// The turntable that opens a study's own page: the glossy object of the study's stop on the road (the
+// home page), beside the question. The reader can turn it; the page scrolls as any page does. (The owner, 31 December 2026, of
 // the look of the road on other pages: "yes, try it on the electric car study page", then "yes, do the same for rice, fire and
 // forest".) What stands on it comes from open-car.js, open-rice.js, open-fire.js and open-forest.js; the page's part is
 // shared/components/Opening.astro.

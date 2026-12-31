@@ -1,4 +1,4 @@
-// What the glossy objects count, and how that is said: the cubes, sheaves, flames and stumps of the road (pages/road-test.astro)
+// What the glossy objects count, and how that is said: the cubes, sheaves, flames and stumps of the road (pages/index.astro)
 // and of the openings of the studies' own pages (shared/components/Opening.astro). One place, so the two cannot disagree. Each
 // takes the study's own record and returns
 //   data   what the scene draws (scripts/home/road-charge.js, road-stops.js)

@@ -1,4 +1,4 @@
-// Checks how the wall of all studies (/road-test/) lays out any number of them on any screen, with no browser, on the server:
+// Checks how the wall of all studies (the home page) lays out any number of them on any screen, with no browser, on the server:
 //   node openstudy/tools/road-wall-check.mjs
 // A cover's height is worked out here from the longest question; in the browser the page is asked for it.
 import { FIND, plan, wall } from "../src/scripts/home/road-wall.js";
