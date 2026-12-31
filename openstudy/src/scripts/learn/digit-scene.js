@@ -92,7 +92,7 @@ export function createScene(host, { reducedMotion = false, onPick, insets } = {}
   host.prepend(canvas);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x030608, 1);
+  renderer.setClearColor(0x06161c, 1);              // the lab's window (styles/lesson.css)
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;

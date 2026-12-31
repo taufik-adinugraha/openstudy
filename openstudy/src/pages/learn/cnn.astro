@@ -5,11 +5,22 @@
 // trained by others on 60,000 handwritten digits. Its weights are unpacked unchanged by
 // openstudy/tools/cnn-check/build.py and run by hand in src/scripts/learn/cnn.js; the 3D
 // stage is src/scripts/learn/digit-scene.js. Every number on the page is computed in the
-// browser, except the figures from the engine check (src/data/cnn-check.json).
+// browser or when the page is built, except the figures from the engine check
+// (src/data/cnn-check.json).
+//
+// It opens as the other lessons do (styles/lesson.css): beside the title the same network reads a digit
+// while a pen writes it (scripts/home/open-digit.js, data/first-digit.js), then the lab, then its layers
+// one by one, then where it fails.
 //
 // Concept only: the network reads digits, made-up and drawn by you; no case is discussed.
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
 import { isListed } from "../../data/cases.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
+import { firstReading } from "../../data/first-digit.js";
+import { loadModel } from "../../scripts/learn/cnn.js";
 import CHECK from "../../data/cnn-check.json";
 import MODEL from "../../data/digit-cnn.json";
 
@@ -22,6 +33,25 @@ const USED = [
   { case: "rice", href: "/rice/article/#s14", title: "Java's rice harvest, read from radar", how: "a convolutional network reading each field's radar history over time" },
   { case: "fire", href: "/fire/article/#earlier", title: "The fires keep coming back. Can they be stopped?", how: "a convolutional network over a weather grid" },
 ].filter((u) => isListed(u.case));
+
+// ── the first digit, as the network is given it, and what the network makes of it: for the flat picture of the opening (in a box of
+// 500 by 390) and for the figure of digits slid sideways ──
+const HUE = LESSON_COLOUR.cnn, READ = firstReading(loadModel(MODEL)), most = (a) => Math.max(...a);
+// the squares of a grid of n by n that are lit between two levels, as one path; d: a square's size
+const lit = (v, from, n, max, lo, hi, x, y, d, by = 0) => { let p = ""; for (let i = 0; i < n * n; i++) { const c = (i % n) + by, k = v[from + i] / max; if (k > lo && k <= hi && c < n) p += `M${+(x + c * d).toFixed(1)} ${+(y + Math.floor(i / n) * d).toFixed(1)}h${+(d * 0.92).toFixed(2)}v${+(d * 0.92).toFixed(2)}h-${+(d * 0.92).toFixed(2)}z`; } return p; };
+const SCREENS = [[READ.A.c2, 14, 8], [READ.A.c2, 14, 0], [READ.A.p1, 14, 0]].flatMap(([v, n, first], r) => Array.from({ length: 8 }, (_, i) => { const x = 96 + i * 39.5, y = 26 + r * 40; return { x, y, path: lit(v, (first + i) * n * n, n, most(v), 0.42, 9, x + 2, y + 2, 32 / n) }; }));
+const INKED = [[0.05, 0.5, "#7E9AA0"], [0.5, 9, "#FBF6EA"]];
+const SLID = [{ pixels: 0, right: M.right }, ...CHECK.shifted].map(({ pixels, right }) => ({ pixels, right, paths: INKED.map(([a, b, fill]) => ({ fill, d: lit(READ.ink, 0, 28, 1, a, b, 0, 0, 1, pixels) })) }));
+const ARIA = `A turntable. In front stand ten blocks, one for each digit from 0 to 9; the ${READ.d} stands highest and is lit. Behind them lies a board of small squares on which a pen has written a ${READ.d}. At the back three rows of eight small screens show where the network's filters fire on it.`;
+const SEC = { lab: "#22CDB3", walls: HUE, fails: "#FFC247", used: "#22CDB3", about: "#D9F3EE" };
+// the walls, one by one: how many small pictures each has, and how wide they are drawn
+const WALLS = [
+  { name: "Your drawing", what: "784 numbers: how dark each of 28 × 28 pixels is.", w: 112, h: 112, label: "The drawing on the pad as the network receives it" },
+  { name: "Eight filters", what: "Each is a 5 × 5 grid of weights that slides over the picture and asks the same question everywhere: is there a stroke like this here? One wall per filter, lit where the answer is yes. Some pick out strokes leaning one way, some the other.", w: 483, h: 56, label: "Eight small pictures: where each of the first filters fires" },
+  { name: "Shrunk", what: "Each 2 × 2 patch keeps only its strongest answer. The picture halves, and where exactly a stroke sat matters a little less.", w: 483, h: 56, label: "The same eight pictures at half the size" },
+  { name: "Sixteen filters", what: "They slide over those eight maps at once, so each can ask for a combination: a curve and a vertical stroke together, say. This is where parts appear.", w: 483, h: 117, label: "Sixteen small pictures: where each of the second filters fires" },
+  { name: "Shrunk again, then ten scores", what: "The 256 numbers left are each given a weight for each digit, and added up. The biggest total is the answer; softmax turns the ten totals into shares that add to 100%.", w: 483, h: 117, label: "The same sixteen pictures, four squares by four" },
+];
 ---
 
 <Page
@@ -29,278 +59,256 @@ const USED = [
   description="Draw a digit and watch a convolutional neural network read it, layer by layer, in 3D: every unit lights up, and beams of light trace the answer back to your pen strokes."
   current="/learn/"
 >
-  <section class="lab" id="lab" aria-label="Convolutional network, running on your drawing">
-    <div class="stage" id="stage">
-      <p class="fallback" id="nogl" hidden>
-        This page draws the network in 3D and needs WebGL, which this browser has switched off.
-        The drawing pad and the answer still work.
-      </p>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
+
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · Models</p>
+      <h1>How a network <em>reads a picture.</em></h1>
+      <p class="lead">A picture is hundreds of numbers with a shape, and a convolutional network is built to use that shape. Here is one, whole, at work: draw a digit and watch it being read.</p>
+      <p class="on">In the picture, the network reads a digit while a pen writes it:</p>
+      <ul class="key">
+        <li style="--c:#FBF6EA"><span><i aria-hidden="true"></i>the drawing</span></li>
+        <li style={`--c:${HUE}`}><span><i aria-hidden="true"></i>where its filters fire</span></li>
+        <li style="--c:#22CDB3"><span><i aria-hidden="true"></i>its answer</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#lab">Draw one yourself</a><a href="/learn/cnn/technical/">Technical details</a></p>
     </div>
-    <header class="title">
-      <p class="crumbs"><a href="/learn/">Learn</a> / How a network reads a picture</p>
-      <h1>How a network reads a picture</h1>
-      <p class="truth">Draw a digit on the pad. A small convolutional network, trained by others on
-        60,000 handwritten digits, reads it live. Every square is one unit and glows with what it
-        sees; the beams show the evidence for its answer, from your pen to the digit.</p>
-      <p class="tech-row"><a class="tech-link" href="/learn/cnn/technical/">Technical details: architecture and training →</a></p>
-    </header>
-    <div class="padbox">
-      <div class="pad" id="padwrap">
-        <canvas id="pad" aria-label="Drawing pad: draw one digit, 0 to 9, with a finger or mouse"></canvas>
-        <p class="hint" id="hint">Draw a digit here</p>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="278" rx="226" ry="100" fill={HUE} /><ellipse cx="250" cy="274" rx="226" ry="100" fill="#0C262E" /><ellipse cx="250" cy="270" rx="226" ry="100" fill="#1B444F" />
+          <path d={Array.from({ length: 8 }, (_, i) => `M${114 + i * 39.5} 60V214`).join("")} stroke="#CFE7E4" stroke-width="2" />
+          {SCREENS.map((q) => <Fragment><rect x={q.x - 1} y={q.y - 1} width="38" height="38" rx="6" fill={HUE} /><rect x={q.x + 2} y={q.y + 2} width="32" height="32" rx="2" fill="#12323C" /><path d={q.path} fill="#FFD9B8" /></Fragment>)}
+          <path d="M172 148H328L340 300H160Z" fill="#0E2A33" stroke="#1C4450" stroke-width="2" stroke-linejoin="round" />
+          {INKED.map(([a, b, fill]) => <path d={lit(READ.ink, 0, 28, 1, a, b, 180, 155, 5)} fill={fill} />)}
+          <path d="M366 262L420 196" stroke={HUE} stroke-width="9" stroke-linecap="round" /><path d="M356 274L364 264" stroke="#F4F8F8" stroke-width="5" stroke-linecap="round" />
+          {Array.from({ length: 10 }, (_, d) => <Fragment><rect x={117 + d * 27} y={d === READ.d ? 296 : 322} width="23" height="23" rx="5" fill={d === READ.d ? "#22CDB3" : "#BFD6D5"} />{d === READ.d && <rect x={126 + d * 27} y="319" width="5" height="26" fill="#CFE7E4" />}<text x={128.5 + d * 27} y={d === READ.d ? 313 : 339} text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="15" font-weight="600" fill="#0B2B33">{d}</text></Fragment>)}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
       </div>
-      <div class="padbar">
-        <button type="button" class="mini" id="clear">Clear</button>
-        <button type="button" class="mini" id="undo">Undo</button>
-        <span class="who" id="who"></span>
-      </div>
-      <div class="try" role="group" aria-label="Write a digit for me">
-        <span>Write it for me:</span>
-        {Array.from({ length: 10 }, (_, k) => <button type="button" data-d={k}>{k}</button>)}
-      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
     </div>
-    <aside class="read" aria-label="What the network answers">
-      <p class="pp-k">The network's answer</p>
-      <p class="big"><b id="ans">–</b><span id="ans-sub">draw something</span></p>
-      <ol class="bars" id="bars" aria-label="How sure it is of each digit">
-        {Array.from({ length: 10 }, (_, k) => <li><span>{k}</span><i></i><em></em></li>)}
-      </ol>
-      <p class="pp-k small">What it sees</p>
-      <div class="seen">
-        <canvas id="seen" width="28" height="28" aria-label="Your drawing as the network receives it, 28 by 28 pixels"></canvas>
-        <p>Your drawing, shrunk to 28 × 28 pixels and centred, as the network receives it.</p>
-      </div>
-      <p class="unit" id="unit">Point at any square in the 3D picture to see what that unit reads.</p>
-    </aside>
   </section>
 
-  <section class="lesson-intro">
-    <p class="eyebrow">The lesson</p>
-    <p class="lead">
-      A neural network on a table of numbers takes a few columns. A picture is hundreds of
-      numbers with a shape, and a convolutional network is built to use that shape. Here is
-      one, whole, at work: what each layer does, and where it breaks.
+  <section class="layer lab" id="lab" aria-label="Convolutional network, running on your drawing" style={`--c:${SEC.lab}`}>
+    <h2>Draw <b>a digit</b></h2>
+    <p class="say">A small convolutional network, trained by others on 60,000 handwritten digits, reads it live. Every square in the middle is one unit and glows with what it sees; the beams show the evidence for its answer, from your pen to the digit.</p>
+    <div class="plate lab-plate">
+      <div class="padbox">
+        <div class="pad" id="padwrap">
+          <canvas id="pad" aria-label="Drawing pad: draw one digit, 0 to 9, with a finger or mouse"></canvas>
+          <p class="hint" id="hint">Draw a digit here</p>
+        </div>
+        <div class="padbar small">
+          <button type="button" id="clear">Clear</button>
+          <button type="button" id="undo">Undo</button>
+          <span class="who" id="who"></span>
+        </div>
+        <div class="try" role="group" aria-label="Write a digit for me">
+          <p class="ctl-h"><b>Write it for me</b></p>
+          <div class="seg">{Array.from({ length: 10 }, (_, k) => <button type="button" data-d={k}>{k}</button>)}</div>
+        </div>
+      </div>
+      <div class="window net3d" id="stage">
+        <p class="fallback" id="nogl" hidden>
+          This page draws the network in 3D and needs WebGL, which this browser has switched off.
+          The drawing pad and the answer still work.
+        </p>
+      </div>
+      <aside class="panel" aria-label="What the network answers">
+        <section class="pp">
+          <p class="pp-k">The network's answer</p>
+          <p class="big"><b id="ans">–</b><span id="ans-sub">draw something</span></p>
+          <ol class="bars" id="bars" aria-label="How sure it is of each digit">
+            {Array.from({ length: 10 }, (_, k) => <li><span>{k}</span><i></i><em></em></li>)}
+          </ol>
+        </section>
+        <section class="pp">
+          <p class="pp-k">What it sees</p>
+          <div class="seen">
+            <canvas id="seen" width="28" height="28" aria-label="Your drawing as the network receives it, 28 by 28 pixels"></canvas>
+            <p>Your drawing, shrunk to 28 × 28 pixels and centred, as the network receives it.</p>
+          </div>
+          <p class="unit" id="unit">Point at any square in the 3D picture to see what that unit reads.</p>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <section class="layer lesson-part" id="walls" style={`--c:${SEC.walls}`}>
+    <p class="step">Layer by layer</p>
+    <h2>Filters find strokes; the next filters find parts; <b>the last layer finds the digit</b></h2>
+    <p class="say">
+      A neural network on a table of numbers takes a few columns. A picture has hundreds of
+      numbers, and which ones lie side by side matters. These are the five walls of the lab, with
+      what the digit on the pad leaves on each.
+    </p>
+    <div class="plates"><div class="plate">
+      <ol class="walk">
+        {WALLS.map((w, i) => <li><canvas data-walk={i} width={w.w} height={w.h} class:list={[{ single: i === 0 }]} role="img" aria-label={w.label}></canvas><div><h3>{w.name}</h3><p>{w.what}</p></div></li>)}
+      </ol>
+    </div></div>
+    <p class="say">
+      The whole network is {MODEL.parameters.toLocaleString("en")} weights, and every one was set
+      by training: showing it digits whose answers are known, measuring how wrong it was, and
+      nudging each weight the way that reduces the error, the same downhill steps as in
+      <a href="/learn/networks/">the neural network lesson</a>. Nobody told it to look for a
+      loop or a stem.
+    </p>
+    <h3 class="sub">What the beams mean</h3>
+    <p class="say">
+      For the digit it chose, the page follows the strongest support
+      back through the network: at each weighted step, the units whose value times weight
+      pushed the answer most; at each shrinking step, the unit that won. It is one honest way to
+      trace an answer, not the only one, and with many strong paths it shows a sample. The
+      orange beams, when they appear, trace the runner-up the same way.
     </p>
   </section>
 
-  <section class="sec wide" id="walls">
-    <div class="rail">Layer by layer<span>five walls</span></div>
-    <div class="col">
-      <h2>Filters find strokes; the next filters find parts; the last layer finds the digit</h2>
-      <ol class="steps">
-        <li><b>Your drawing.</b> 784 numbers: how dark each of 28 × 28 pixels is.</li>
-        <li><b>Eight filters.</b> Each is a 5 × 5 grid of weights that slides over the picture and
-          asks the same question everywhere: is there a stroke like this here? One wall per filter,
-          lit where the answer is yes. Some pick out strokes leaning one way, some the other.</li>
-        <li><b>Shrunk.</b> Each 2 × 2 patch keeps only its strongest answer. The picture halves, and
-          where exactly a stroke sat matters a little less.</li>
-        <li><b>Sixteen filters.</b> They slide over those eight maps at once, so each can ask for a
-          combination: a curve and a vertical stroke together, say. This is where parts appear.</li>
-        <li><b>Shrunk again, then ten scores.</b> The 256 numbers left are each given a weight for
-          each digit, and added up. The biggest total is the answer; softmax turns the ten totals
-          into shares that add to 100%.</li>
-      </ol>
-      <p class="note">
-        The whole network is {MODEL.parameters.toLocaleString("en")} weights, and every one was set
-        by training: showing it digits whose answers are known, measuring how wrong it was, and
-        nudging each weight the way that reduces the error, the same downhill steps as in
-        <a href="/learn/networks/">the neural network lesson</a>. Nobody told it to look for a
-        loop or a stem.
-      </p>
-      <p class="note">
-        <b>What the beams mean.</b> For the digit it chose, the page follows the strongest support
-        back through the network: at each weighted step, the units whose value times weight
-        pushed the answer most; at each shrinking step, the unit that won. It is one honest way to
-        trace an answer, not the only one, and with many strong paths it shows a sample. The
-        orange beams, when they appear, trace the runner-up the same way.
-      </p>
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+    <h2>It is right on the digits <b>it was made for</b></h2>
+    <p class="say">
+      On the {M.images.toLocaleString("en")} standard test digits, which it never trained on, it
+      reads {M.right.toLocaleString("en")} correctly ({pct(M.right, M.images)}%). That is the
+      figure its makers published too.
+    </p>
+
+    <h3 class="sub">When wrong, it is often still sure</h3>
+    <p class="say">
+      Its {M.wrong} mistakes were not all hesitant: {M.wrong_over_90_sure} of them came with more
+      than 90% confidence, and on average it was {Math.round(M.mean_sure_when_wrong * 100)}% sure when
+      wrong against {Math.round(M.mean_sure_when_right * 1000) / 10}% when right. A high share is
+      not a measure of being right; it is how far ahead the winning total was.
+    </p>
+
+    <h3 class="sub">It has only ever seen digits, centred</h3>
+    <p class="say">
+      The page centres and scales your drawing before the network sees it, because its training
+      digits were centred. Without that, the same test digits slid sideways are read worse and
+      worse. By 6 pixels, {sh[6].wrong_over_90_sure.toLocaleString("en")} wrong answers came with
+      over 90% confidence. Convolution makes the first layers shift-tolerant; nothing makes the
+      whole network so.
+    </p>
+    <div class="plate"><div class="slid">
+      {SLID.map((g) => <figure><svg viewBox="0 0 28 28" role="img" aria-label={g.pixels ? `A digit slid ${g.pixels} pixels to the right` : "A digit in the middle"}><rect width="28" height="28" fill="#06161C" />{g.paths.map((p) => <path d={p.d} fill={p.fill} />)}</svg><figcaption><b>{pct(g.right, M.images)}%</b> read right {g.pixels ? `when slid by ${g.pixels} pixels` : "in the middle"}</figcaption></figure>)}
+    </div></div>
+    <p><button type="button" class="press" id="shift">Draw it small, in the corner</button></p>
+    <p class="read" id="shift-read"></p>
+
+    <h3 class="sub">It has to answer, even when there is no digit</h3>
+    <p class="say">
+      There is no "none of these" among its ten outputs. Draw a letter, a star or a face and it
+      still picks a digit, sometimes firmly. Try these:
+    </p>
+    <div class="try chips odd" role="group" aria-label="Things that are not digits">
+      <button type="button" data-odd="a">A letter A</button>
+      <button type="button" data-odd="star">A star</button>
+      <button type="button" data-odd="house">A house</button>
+      <button type="button" data-odd="face">A face</button>
     </div>
+    <p class="say">
+      Where this matters for real work: a network that classifies pictures will classify any
+      picture, including ones unlike anything it learned from.
+    </p>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>four ways</span></div>
-    <div class="col">
-      <h2>It is right on the digits it was made for</h2>
-      <p class="note">
-        On the {M.images.toLocaleString("en")} standard test digits, which it never trained on, it
-        reads {M.right.toLocaleString("en")} correctly ({pct(M.right, M.images)}%). That is the
-        figure its makers published too.
-      </p>
-
-      <h2 class="h2b">When wrong, it is often still sure</h2>
-      <p class="note">
-        Its {M.wrong} mistakes were not all hesitant: {M.wrong_over_90_sure} of them came with more
-        than 90% confidence, and on average it was {Math.round(M.mean_sure_when_wrong * 100)}% sure when
-        wrong against {Math.round(M.mean_sure_when_right * 1000) / 10}% when right. A high share is
-        not a measure of being right; it is how far ahead the winning total was.
-      </p>
-
-      <h2 class="h2b">It has only ever seen digits, centred</h2>
-      <p class="note">
-        The page centres and scales your drawing before the network sees it, because its training
-        digits were centred. Without that, the same test digits slid sideways by 2 pixels are read
-        correctly {pct(sh[2].right, M.images)}% of the time; by 4 pixels, {pct(sh[4].right, M.images)}%; by 6,
-        {pct(sh[6].right, M.images)}%, with {sh[6].wrong_over_90_sure.toLocaleString("en")} wrong answers given with
-        over 90% confidence. Convolution makes the first layers shift-tolerant; nothing makes the
-        whole network so.
-      </p>
-      <button type="button" class="line-btn" id="shift">Draw it small, in the corner</button>
-      <p class="qread" id="shift-read"></p>
-
-      <h2 class="h2b">It has to answer, even when there is no digit</h2>
-      <p class="note">
-        There is no "none of these" among its ten outputs. Draw a letter, a star or a face and it
-        still picks a digit, sometimes firmly. Try these:
-      </p>
-      <div class="try odd" role="group" aria-label="Things that are not digits">
-        <button type="button" data-odd="a">A letter A</button>
-        <button type="button" data-odd="star">A star</button>
-        <button type="button" data-odd="house">A house</button>
-        <button type="button" data-odd="face">A face</button>
-      </div>
-      <p class="note">
-        Where this matters for real work: a network that classifies pictures will classify any
-        picture, including ones unlike anything it learned from.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec wide" id="used">
-    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
-    <div class="col">
-      {USED.length > 0 && (
-        <ul class="cases">
-          {USED.map((u) => <li><a href={u.href}>{u.title}</a><span>{u.how}</span></li>)}
+  <section class="layer lesson-part" id="used" style={`--c:${SEC.used}`}>
+    <h2>{USED.length > 0 ? <>Where this site <b>uses it</b></> : <>More <b>lessons</b></>}</h2>
+    {USED.length > 0 && (
+      <div class="plate">
+        <ul class="items">
+          {USED.map((u) => <li><p class="name"><a href={u.href}>{u.title}</a></p><p class="what">{u.how}</p></li>)}
         </ul>
-      )}
-      <p class="note">Before this: <a href="/learn/networks/">the neural network lesson</a>. <a href="/learn/">All lessons</a></p>
-    </div>
+      </div>
+    )}
+    <p class="go">
+      <a href="/learn/networks/">Before this: the neural network lesson</a>
+      <a href="/learn/">All lessons</a>
+    </p>
   </section>
 
-  <section class="sec wide" id="about">
-    <div class="rail">About this network<span>what it is</span></div>
-    <div class="col">
-      <p class="note">
-        The network is "{MODEL.source.name}", published under the {MODEL.source.licence} licence
-        and trained with {MODEL.source.trained_with} on {MODEL.source.trained_on}. Its weights are
-        used unchanged: two convolutions of 5 × 5 filters (8, then 16), ReLU after each, largest-of-patch
-        shrinking by 2 and by 3, and one weighted sum to ten scores. The page runs them in plain
-        JavaScript, with no machine-learning library.
-      </p>
-      <p class="note">
-        Checked ({CHECK.checked}): on the model's own sample, our ten scores differ from the ten its
-        makers published by at most {CHECK.sample.worst_difference.toExponential(0).replace("e-", " × 10^-")} (the
-        largest score is {CHECK.sample.largest_score}); on the {M.images.toLocaleString("en")} test digits
-        we read {M.right.toLocaleString("en")} correctly, and its makers report a 1.1% error, which
-        is {Math.round(M.images * 0.011)} wrong. The ten digits the page writes by itself are all read
-        correctly ({CHECK.drawn_right} of 10), and a blank pad gets no firm answer ({Math.round(CHECK.blank.sure * 100)}%).
-      </p>
-      <p class="note">Every layer, its weights and how the network was trained are on <a href="/learn/cnn/technical/">the technical page</a>.</p>
-    </div>
+  <section class="layer lesson-part" id="about" style={`--c:${SEC.about}`}>
+    <h2>What this network is, <b>and how it was checked</b></h2>
+    <p class="say">
+      The network is "{MODEL.source.name}", published under the {MODEL.source.licence} licence
+      and trained with {MODEL.source.trained_with} on {MODEL.source.trained_on}. Its weights are
+      used unchanged: two convolutions of 5 × 5 filters (8, then 16), ReLU after each, largest-of-patch
+      shrinking by 2 and by 3, and one weighted sum to ten scores. The page runs them in plain
+      JavaScript, with no machine-learning library.
+    </p>
+    <p class="say">
+      Checked ({CHECK.checked}): on the model's own sample, our ten scores differ from the ten its
+      makers published by at most {CHECK.sample.worst_difference.toExponential(0).replace("e-", " × 10^-")} (the
+      largest score is {CHECK.sample.largest_score}); on the {M.images.toLocaleString("en")} test digits
+      we read {M.right.toLocaleString("en")} correctly, and its makers report a 1.1% error, which
+      is {Math.round(M.images * 0.011)} wrong. The ten digits the page writes by itself are all read
+      correctly ({CHECK.drawn_right} of 10), and a blank pad gets no firm answer ({Math.round(CHECK.blank.sure * 100)}%).
+    </p>
+    <p class="say">Every layer, its weights and how the network was trained are on <a href="/learn/cnn/technical/">the technical page</a>.</p>
+    <p class="small-print">
+      Source of the network: ONNX Model Zoo, "MNIST — Handwritten Digit Recognition"
+      (<a href={MODEL.source.page}>github.com/onnx/models</a>), MIT licence. Test digits: LeCun, Cortes
+      and Burges, the MNIST database of handwritten digits.
+    </p>
   </section>
-
-  <p class="src">
-    Source of the network: ONNX Model Zoo, "MNIST — Handwritten Digit Recognition"
-    (<a href={MODEL.source.page}>github.com/onnx/models</a>), MIT licence. Test digits: LeCun, Cortes
-    and Burges, the MNIST database of handwritten digits.
-  </p>
 </Page>
 
 <style>
-  .lab {
-    position: relative; display: grid; grid-template-columns: 17.5rem minmax(0, 1fr) 17rem; grid-template-rows: auto minmax(0, 1fr);
-    width: calc(100vw - var(--sbw, 0px));
-    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
-    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
-    height: clamp(640px, calc(100svh - 57px), 960px);
-    background: #030608; border-bottom: 1px solid var(--rule); overflow: hidden;
-  }
-  .stage { position: absolute; inset: 0; }
-  .stage :global(.ds-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .stage :global(.ds-labels) { position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--sans); }
-  .stage :global(.ds-labels span) { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
-  .stage :global(.ds-cap) { margin-left: -4rem; width: 8rem; text-align: center; font-size: 0.7rem; color: var(--muted); line-height: 1.25; }
-  .stage :global(.ds-cap b) { display: block; color: var(--ink); font-weight: 600; letter-spacing: 0.04em; }
-  .stage :global(.ds-cap i) { font-style: normal; color: var(--faint); }
-  .stage :global(.ds-cap.minor b) { color: var(--muted); font-weight: 500; }
-  .stage :global(.tight .ds-cap i) { display: none; }
-  .stage :global(.ds-digit) { margin: -0.6em 0 0 -0.4em; font-family: var(--mono); font-size: 0.85rem; color: var(--faint); }
-  .stage :global(.ds-digit.on) { color: #5DFFD7; font-weight: 700; text-shadow: 0 0 10px #1fe0b8; }
-  .stage :global(.ds-pct) { margin: -0.65em 0 0 0; font-family: var(--mono); font-size: 0.85rem; color: #5DFFD7; font-variant-numeric: tabular-nums; }
-  .fallback { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 30rem; text-align: center; color: var(--muted); font-family: var(--sans); font-size: 0.9rem; }
-  .title { grid-column: 1 / 4; position: relative; z-index: 2; padding: 1.2rem 1.6rem 0; max-width: 46rem; pointer-events: none; }
-  .title a { pointer-events: auto; }
-  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .crumbs a { color: var(--muted); }
-  .title h1 { margin: 0; font-family: "IBM Plex Sans Condensed", var(--sans); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
-  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 60ch; text-shadow: 0 0 8px #030608; }
-  .padbox { position: relative; z-index: 2; grid-column: 1; grid-row: 2; align-self: end; padding: 0 0 1.2rem 1.6rem; display: flex; flex-direction: column; gap: 0.6rem; }
-  .pad { position: relative; width: 15.5rem; aspect-ratio: 1; background: #070d0e; border: 1px solid rgba(79, 216, 192, 0.55); border-radius: 6px; box-shadow: 0 0 28px -10px var(--glow); touch-action: none; }
+  /* ── the lab ── the pad, the network in 3D and its answer side by side */
+  .layer .lab-plate { grid-template-columns: 16rem minmax(0, 1fr) 18rem; grid-template-areas: "pad net panel"; align-items: stretch; }
+  .padbox { grid-area: pad; display: flex; flex-direction: column; gap: 0.8rem; }
+  .pad { position: relative; width: 100%; max-width: 20rem; aspect-ratio: 1; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(79, 216, 192, 0.55), 0 0 30px -10px rgba(34, 205, 179, 0.7); touch-action: none; }
   #pad { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-  .hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: var(--sans); font-size: 0.85rem; color: var(--faint); pointer-events: none; transition: opacity 0.2s; }
-  .hint.off { opacity: 0; }
-  .padbar { display: flex; gap: 0.4rem; align-items: center; }
-  .who { font-family: var(--sans); font-size: 0.7rem; color: var(--faint); }
-  .mini { font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
-  .mini:hover { border-color: var(--accent); }
-  .try { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .try button { font-family: var(--sans); font-size: 0.78rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; min-width: 1.7rem; padding: 0.2rem 0.5rem; cursor: pointer; }
-  .try button:hover { border-color: var(--accent); }
-  .try.odd { margin: 0 0 1rem; }
-  .try.odd button { min-width: 0; padding: 0.3rem 0.7rem; }
-  .read { position: relative; z-index: 2; grid-column: 3; grid-row: 2; align-self: end; margin: 0 1.4rem 1.2rem 0; padding: 0.9rem 1rem; background: rgba(9, 13, 15, 0.8); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); backdrop-filter: blur(4px); }
-  .pp-k { margin: 0 0 0.4rem; font-family: "IBM Plex Sans Condensed", var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-  .pp-k.small { margin-top: 0.8rem; }
-  .big { margin: 0 0 0.5rem; display: flex; align-items: baseline; gap: 0.6rem; }
-  .big b { font-family: "IBM Plex Sans Condensed", var(--sans); font-size: 2.8rem; font-weight: 700; color: var(--ink); line-height: 1; min-width: 1.2ch; }
-  .big span { font-size: 0.78rem; line-height: 1.3; }
-  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .bars li { display: grid; grid-template-columns: 1.1rem 1fr 2.6rem; gap: 0.4rem; align-items: center; font-variant-numeric: tabular-nums; }
-  .bars li i { display: block; height: 7px; border-radius: 2px; background: #1c2a27; position: relative; overflow: hidden; }
-  .bars li i::after { content: ""; position: absolute; inset: 0; width: calc(var(--p, 0) * 100%); background: #2f6f63; }
-  .bars li.top { color: var(--ink); }
-  .bars li.top i::after { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 0.95rem; color: var(--muted); pointer-events: none; transition: opacity 0.2s; } .hint.off { opacity: 0; }
+  .padbar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; min-height: 2.1rem; } .who { font-size: 0.82rem; color: var(--muted); }
+  .try .seg { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 20rem; } .try .seg button { padding: 0.5rem 0.2rem; font-size: 0.92rem; color: var(--ink); }
+  .net3d { grid-area: net; min-height: max(30rem, min(100svh - 17rem, 42rem)); }
+  .net3d :global(.ds-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .net3d :global(.ds-labels) { position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--sans); }
+  .net3d :global(.ds-labels span) { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+  .net3d :global(.ds-cap) { margin-left: -4rem; width: 8rem; text-align: center; font-size: 0.76rem; color: var(--muted); line-height: 1.25; }
+  .net3d :global(.ds-cap b) { display: block; color: var(--ink); font-weight: 600; } .net3d :global(.ds-cap i) { font-style: normal; color: var(--muted); } .net3d :global(.ds-cap.minor b) { color: var(--muted); font-weight: 500; }
+  .net3d :global(.tight .ds-cap i) { display: none; }
+  .net3d :global(.ds-digit) { margin: -0.6em 0 0 -0.4em; font-size: 0.9rem; font-weight: 500; color: var(--muted); } .net3d :global(.ds-digit.on) { color: #5DFFD7; font-weight: 700; text-shadow: 0 0 10px #1fe0b8; }
+  .net3d :global(.ds-pct) { margin: -0.65em 0 0 0; font-size: 0.9rem; font-weight: 600; color: #5DFFD7; font-variant-numeric: tabular-nums; }
+  .fallback { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(30rem, 86%); margin: 0; text-align: center; color: var(--muted); font-size: 0.95rem; }
+  .panel .big { margin-bottom: 0.9rem; min-height: 4.2rem; } .panel .big b { min-width: 1ch; }
+  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.86rem; color: var(--muted); }
+  .bars li { margin: 0; display: grid; grid-template-columns: 1.1rem 1fr 2.8rem; gap: 0.45rem; align-items: center; font-variant-numeric: tabular-nums; }
+  .bars li i { display: block; height: 9px; border-radius: 5px; background: rgba(2, 12, 16, 0.7); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08); position: relative; overflow: hidden; }
+  .bars li i::after { content: ""; position: absolute; inset: 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: linear-gradient(#5C8F8B, #386863); }
+  .bars li.top { color: var(--ink); font-weight: 600; } .bars li.top i::after { background: linear-gradient(#7CF1DE, #22CDB3 60%, #17A08C); }
   .bars li em { font-style: normal; text-align: right; }
-  .seen { display: grid; grid-template-columns: 4.2rem 1fr; gap: 0.6rem; align-items: center; }
-  .seen canvas { width: 4.2rem; height: 4.2rem; image-rendering: pixelated; border: 1px solid #1e2926; border-radius: 3px; background: #000; }
-  .seen p, .unit { margin: 0; font-size: 0.74rem; line-height: 1.4; }
-  .unit { margin-top: 0.7rem; min-height: 4.2em; color: var(--muted); }
-  .unit :global(b) { color: var(--ink); font-weight: 600; }
-  @media (max-width: 1000px) {
-    .lab { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 26rem auto auto; height: auto; }
-    .stage { position: relative; grid-row: 2; inset: auto; }
-    .title { grid-column: 1; grid-row: 1; padding: 1rem 0.9rem 0.6rem; max-width: none; pointer-events: auto; }
-    .padbox { grid-column: 1; grid-row: 3; padding: 0.8rem 0.9rem; align-self: auto; }
-    .read { grid-column: 1; grid-row: 4; margin: 0 0.9rem 1rem; align-self: auto; }
-    .pad { width: min(20rem, 100%); }
-  }
+  .seen { display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.8rem; align-items: center; } .seen canvas { width: 4.6rem; height: 4.6rem; image-rendering: pixelated; border-radius: 9px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); background: #000; }
+  .seen p, .unit { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--muted); } .unit { margin-top: 0.8rem; min-height: 4.6em; } .unit :global(b) { color: var(--ink); font-weight: 600; }
+  @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: 16rem minmax(0, 1fr); grid-template-areas: "net net" "pad panel"; } .net3d { min-height: 28rem; } }
+  @media (max-width: 640px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "net" "pad" "panel"; } .net3d { min-height: 24rem; } .layer .panel { padding-inline: 0.9rem; } }
 
-  .lesson-intro { margin-top: 3rem; }
-  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 62ch; }
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
-  .note :global(b) { color: var(--ink); font-weight: 600; }
-  .h2b { margin-top: 2.6rem; }
-  .steps { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; padding-left: 1.3rem; }
-  .steps li { margin: 0 0 0.6rem; }
-  .steps b { color: var(--ink); font-weight: 600; }
-  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.6rem 0 1rem; max-width: 74ch; min-height: 1.5em; }
-  .qread :global(b) { color: var(--ink); font-weight: 600; }
-  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
-  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
-  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-  .cases li span { color: var(--muted); font-size: 0.8rem; }
-  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
-  .tech-row { margin: 0.7rem 0 0; }
-  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
-  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
+  /* ── the walls, one by one ── */
+  .walk { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 1.7rem; }
+  .walk li { margin: 0; display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 0.8rem 1.8rem; align-items: center; } .walk canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; } .walk canvas.single { width: 7rem; justify-self: center; }
+  .walk h3 { margin: 0 0 0.3rem; } .walk p { margin: 0; font-family: var(--sans); font-size: 0.94rem; line-height: 1.55; color: var(--ink); opacity: 0.9; }
+  @media (max-width: 760px) { .walk li { grid-template-columns: minmax(0, 1fr); } .walk canvas.single { justify-self: start; } }
+  /* ── the same digit, slid ── */
+  .slid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.2rem; } .slid figure { margin: 0; } .slid svg { display: block; width: 100%; max-width: 13rem; height: auto; border-radius: 11px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); }
+  .slid figcaption { margin-top: 0.7rem; font-family: var(--sans); font-size: 0.88rem; line-height: 1.45; color: var(--muted); } .slid b { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1.15; color: var(--c); font-variant-numeric: tabular-nums; }
+  .chips.odd { margin: 0 0 1.3rem; }
 </style>
 
 <script>
   import { loadModel, forward, prepare, makeActs, trace, looksAt } from "../../scripts/learn/cnn.js";
   import { DIGITS, ODD_ONES } from "../../scripts/learn/digit-strokes.js";
   import { createScene } from "../../scripts/learn/digit-scene.js";
+  import { firstDigits } from "../../data/first-digit.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
   import MODEL from "../../data/digit-cnn.json";
 
   const $ = (s) => document.querySelector(s);
@@ -326,14 +334,7 @@ const USED = [
   // ── the 3D stage ──
   let scene = null, hover = null, probe = null;
   const stageEl = $("#stage");
-  // on a wide screen the pad, the answer panel and the title lie over the stage: the network keeps clear of them
-  const wide = matchMedia("(min-width: 1001px)");
-  const insets = () => {
-    if (!wide.matches) return { l: 0, r: 0, t: 0, b: 0 };
-    const s = stageEl.getBoundingClientRect(), box = (q) => document.querySelector(q).getBoundingClientRect();
-    return { l: box(".padbox").right - s.left, r: s.right - box(".read").left, t: (box(".title").bottom - s.top) * 0.5, b: 0 };
-  };
-  const made = createScene(stageEl, { reducedMotion: reduced, insets, onPick: (u) => { hover = u; showUnit(); } });
+  const made = createScene(stageEl, { reducedMotion: reduced, onPick: (u) => { hover = u; showUnit(); } });
   if (made.failed) { $("#nogl").hidden = false; } else scene = made;
 
   const bars = $("#bars");
@@ -359,8 +360,22 @@ const USED = [
     const sc = $("#seen"), c = sc.getContext("2d"), id = c.createImageData(28, 28);
     for (let i = 0; i < 784; i++) { const v = Math.round(X[i] * 255); id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
     c.putImageData(id, 0, 0);
-    if (hover) showUnit();
+    walk(); if (hover) showUnit();
     lastBest = A.best;
+  }
+  // ── the walls one by one, below the lab: the same maps, side by side ──
+  const RAMP = Array.from({ length: 65 }, (_, i) => { const t = (i / 64) ** 0.72, a = t < 0.66 ? [[18, 50, 60], [255, 154, 90], t / 0.66] : [[255, 154, 90], [255, 243, 226], (t - 0.66) / 0.34]; return a[0].map((v, c) => Math.round(v + (a[1][c] - v) * a[2])); });
+  const peak = (a) => { let m = 0; for (const v of a) if (v > m) m = v; return m; };
+  function walk() {
+    const n1 = Math.max(peak(A.c1), 1.6), n2 = Math.max(peak(A.c2), 4);
+    [[A.x, 1, 28, 4, 1], [A.c1, 8, 28, 2, n1], [A.p1, 8, 14, 4, n1], [A.c2, 16, 14, 4, n2], [A.p2, 16, 4, 14, n2]].forEach(([vals, maps, n, d, top], w) => {
+      const cv = document.querySelector(`[data-walk="${w}"]`), c = cv.getContext("2d"), im = c.createImageData(cv.width, cv.height);
+      for (let f = 0; f < maps; f++) for (let y = 0; y < n * d; y++) for (let x = 0; x < n * d; x++) {
+        const v = vals[f * n * n + Math.floor(y / d) * n + Math.floor(x / d)], q = w ? RAMP[Math.round(64 * Math.min(1, v / top))] : [18 + 233 * v, 50 + 196 * v, 60 + 174 * v], k = 4 * ((Math.floor(f / 8) * 61 + y) * cv.width + (f % 8) * 61 + x);
+        im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = 255;
+      }
+      c.putImageData(im, 0, 0);
+    });
   }
   let pending = false;
   const later = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; think(); }); };
@@ -438,6 +453,8 @@ const USED = [
   new ResizeObserver(() => sizePad()).observe(pad);
   sizePad(); think();
   new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(demo, 600); } }, { threshold: 0.3 }).observe($("#lab"));
+
+  lessonOpening(() => import("../../scripts/home/open-digit.js"), async () => firstDigits(M), { reduced });
 
   window.openstudyView = () => {
     const lines = ["Page: how a network reads a picture (/learn/cnn/): a convolutional network, trained by others on handwritten digits, run live on the reader's drawing, shown in 3D."];
