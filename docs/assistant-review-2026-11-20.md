@@ -312,7 +312,7 @@ leaves about 47 calls under the 150 cap.
 
 ## 8. After deploy (round 2)
 
-The main session deployed commit bfd61100: the builder patch, the root publish (the index went from 23 to 29 pages) and the restart.
+The main session deployed commit b442b63b: the builder patch, the root publish (the index went from 23 to 29 pages) and the restart.
 
 ### The re-test
 

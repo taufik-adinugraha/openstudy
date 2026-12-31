@@ -26,7 +26,7 @@ DATA = config.DATA_DIR
 ANALYSIS_CODE = (
     "config.py", "definitions.py", "util.py", "freeze.py", "validate.py", "table.py", "fit.py", "checks.py",
     "wording.py", "points.py",
-    # phase A: the builders of the input table (unchanged since commit 15c4485)
+    # phase A: the builders of the input table (unchanged since commit 50e4a96)
     "stations.py", "ground.py", "geoscf.py", "power.py", "fires.py", "static.py", "assemble.py", "coverage.py",
 )
 PAGE_EXPORTERS = ("export_web.py", "live_days.py", "hero.py", "tile.py")   # display only; judge nothing

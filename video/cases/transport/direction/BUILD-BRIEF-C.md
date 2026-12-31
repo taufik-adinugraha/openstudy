@@ -2,7 +2,7 @@
 
 ## Where the video stands
 
-The video is built: chapters 1 to 10, the sound and every check (commit `61e92490`, 13:23 with the opening, not
+The video is built: chapters 1 to 10, the sound and every check (commit `b814c9b1`, 13:23 with the opening, not
 rendered). The builders' record is `video/cases/transport/BUILD-NOTES.md`. Read it whole first: it holds the files,
 the tools, every departure from the plan and the gotchas.
 

@@ -3,7 +3,7 @@
 Written on 26 October 2026 for the revamped main page. It merges El Niño and rice, Rice Season Watch and rice by radar.
 
 **Rules every line follows:**
-- the claim table of `cases/el-nino-rice/spec/revamp-2026-10.md` (frozen in c69a6be), and of the case's earlier checks;
+- the claim table of `cases/el-nino-rice/spec/revamp-2026-10.md` (frozen in b05377f), and of the case's earlier checks;
 - figures imported from records, never typed;
 - outside facts quoted word for word from saved sources;
 - always name the El Niño index; "record" only on the index where it holds;

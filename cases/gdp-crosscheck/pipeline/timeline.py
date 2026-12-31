@@ -15,7 +15,7 @@ import subprocess
 
 from config import DATA, REPO
 
-COMMITS = {"prereg": "ec955aa", "lxml": "57f4470", "susenas_fix": "8c633c9", "comtrade_fix": "75a5da2"}
+COMMITS = {"prereg": "2545822", "lxml": "e178344", "susenas_fix": "76fdc98", "comtrade_fix": "6cd03a3"}
 
 
 def mtime(rel: str) -> str | None:

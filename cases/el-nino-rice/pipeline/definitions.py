@@ -1,6 +1,6 @@
 """Case K — what the pre-registration left open, fixed before any check is evaluated.
 
-config.py (committed 2026-09-25 13:03 +0700, d2e9dfb) holds the checks and thresholds. Building
+config.py (committed 2026-09-25 13:03 +0700, bcac350) holds the checks and thresholds. Building
 the pipeline needs choices it does not make: which paddy map weights the rainfall, which months
 count as the main harvest when its centre is measured, which regression is "the panel". They are
 fixed here, in a separate file so the pre-registration itself stays untouched, and this file is

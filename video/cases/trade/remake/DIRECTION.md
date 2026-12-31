@@ -23,7 +23,7 @@ numbers and builder notes) follows the approval.
   seen by counting. For one chapter the camera leaves the quay for the trade network: the 60 largest trading
   economies as points of light in 3D, in the same layout the page draws.
 - The video says less than the page and nothing the page does not say. The page was fixed after its review (commit
-  391834cf, and the plan's Amendments 6, 7 and 8). The ten things the review took off the page do not come back
+  8d157ad8, and the plan's Amendments 6, 7 and 8). The ten things the review took off the page do not come back
   (section 4, "Faults that must not come back").
 - No politician, party, ticket or company is named in any spoken line, and none is shown (decision 2).
 
@@ -334,7 +334,7 @@ Words are counted between spaces, so "24 percent" is two words.
 ### What each sentence rests on
 
 "Page" is the story page as fixed on 1 December 2026 (`cases/trade-complexity/web/src/pages/index.astro`, commit
-391834cf), and "wording" is the plan's allowed sentence for a check's outcome as `web/src/lib/claims.js` holds it.
+8d157ad8), and "wording" is the plan's allowed sentence for a check's outcome as `web/src/lib/claims.js` holds it.
 Record files are in `cases/trade-complexity/web/src/data/revamp/`, written by the study's export; a name in
 `code type` after a file is the key. The same values are in the checks' own files, in
 `cases/trade-complexity/data/checks/` (the check is named in brackets). "Fact" is a sourced outside fact in

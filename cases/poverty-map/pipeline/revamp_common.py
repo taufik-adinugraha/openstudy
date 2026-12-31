@@ -1,4 +1,4 @@
-"""Shared constants and helpers for the poverty revamp (spec/revamp-2026-10.md, frozen in 069ceec).
+"""Shared constants and helpers for the poverty revamp (spec/revamp-2026-10.md, frozen in cb2dc1f).
 
 Every number below that decides a result is copied from the spec; nothing here may change after a result is seen
 (changes go under the spec's Amendments first, dated, with a reason). The old pipeline's files (config.py, model.py,
@@ -37,8 +37,8 @@ REPO = CASE.parents[1]
 PIPELINE = CASE / "pipeline"
 SPEC_FILE = CASE / "spec" / "revamp-2026-10.md"
 SITES_CSV = CASE / "spec" / "gentengisasi-sites-2026-10.csv"
-SPEC = ("cases/poverty-map/spec/revamp-2026-10.md (frozen in 069ceec; Amendment 1 of 30 October 2026 in 1461e29)")
-AMENDMENT_1 = "Amendment 1, 30 October 2026 (1461e29)"
+SPEC = ("cases/poverty-map/spec/revamp-2026-10.md (frozen in cb2dc1f; Amendment 1 of 30 October 2026 in 5a0b75a)")
+AMENDMENT_1 = "Amendment 1, 30 October 2026 (5a0b75a)"
 DATA = CASE / "data"
 REV = DATA / "revamp"
 RAW = REV / "raw"

@@ -1,6 +1,6 @@
 # Electric car: the air chapter, rewritten from the air study (DRAFT for the owner's approval, NOT recorded)
 
-From `docs/energy-transition/ev-air-results.md` (plan frozen in 0cbef0b5, results e0086f7d). Both checks failed, as the plan
+From `docs/energy-transition/ev-air-results.md` (plan frozen in 60e6d51d, results 09c69493). Both checks failed, as the plan
 expected, so the wording follows the plan's rule for that case: "too few yet to see", with the numbers, and the Sunday result
 as the evidence that fewer exhausts mean less of the gas. About 35 seconds longer than now.
 

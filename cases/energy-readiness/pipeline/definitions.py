@@ -7,7 +7,7 @@ later change is a dated amendment appended to AMENDMENTS, never an edit of an en
 
 from __future__ import annotations
 
-PREREG_COMMITS = ("c569ae5",)
+PREREG_COMMITS = ("ca7d60c",)
 AUTHOR_LINE = "Analysis: Taufik Adi Nugraha (openstudy.id)"
 
 DECISIONS = [

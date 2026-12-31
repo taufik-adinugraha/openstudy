@@ -1,4 +1,4 @@
-"""E-4 (spec revamp-2026-10, frozen in c69a6be): Java's rains over the decades.
+"""E-4 (spec revamp-2026-10, frozen in b05377f): Java's rains over the decades.
 
 The rule, as written in the spec:
     Java's onset anomaly in days (the case's own onset, regencies weighted as in G-K1), seasons
@@ -290,7 +290,7 @@ def main() -> None:
                        "role": "sensitivity only" if k == "oni" else "primary model"})
     half = primary["half_width"]
     rec = {
-        "id": "E-4", "name": "Java's rains over the decades", "spec": "cases/el-nino-rice/spec/revamp-2026-10.md (c69a6be)",
+        "id": "E-4", "name": "Java's rains over the decades", "spec": "cases/el-nino-rice/spec/revamp-2026-10.md (b05377f)",
         "status": status, "outcome": outcome,
         "value": round(primary["days_per_decade"], 2), "unit": "days per decade (onset later = positive)",
         "ci": [round(c, 2) for c in primary["ci95"]], "ci_level": 0.95,

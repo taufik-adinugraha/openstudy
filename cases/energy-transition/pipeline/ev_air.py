@@ -1,5 +1,5 @@
 """Electric cars and Jakarta's air: parts A, B and C and checks EA-1 and EA-2 of docs/energy-transition/ev-air-plan.md
-(Draft 1 with Amendment 1, frozen in commit 0cbef0b5 before this was written). Inputs: pipeline/ev_air_inputs.json
+(Draft 1 with Amendment 1, frozen in commit 60e6d51d before this was written). Inputs: pipeline/ev_air_inputs.json
 (each figure quoted in the research notes) and the transport case's daily NO2 and weather (its frozen method D-T11).
 Writes docs/energy-transition/ev-air-results.json, and the same results with the inputs to web/src/data/ev_air.json for
 the pages. Run from the repo root:
@@ -126,7 +126,7 @@ else:
     ea2["pass"] = None
 
 R = {
-    "plan": "docs/energy-transition/ev-air-plan.md (Draft 1 + Amendment 1, frozen 0cbef0b5)",
+    "plan": "docs/energy-transition/ev-air-plan.md (Draft 1 + Amendment 1, frozen 60e6d51d)",
     "A1_bev_stock": stock, "A2_national_share": a2_nat,
     "A2_jakarta_2026": {"a_bapenda_as_cars": jk_a, "b_63pct_of_national": jk_b, "taken": a2_jk, "upper_doubled": a2_jk_upper},
     "A3_moto_stock": moto_stock, "A3_national_share": a3_nat, "A3_jakarta_2026": {"korlantas_as_motorbikes": a3_jk, "upper_doubled": a3_jk_upper},

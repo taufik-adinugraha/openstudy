@@ -247,7 +247,7 @@ FIG = FIG0 + [
     ("roof_lo_of", 100 * D0["roof_lo"] / D0["air_price"], "The panels at one installer's low price, percent of the Wuling's list price", "PT ICA; Otosia; our division"),
     ("viva_hi_of", 100 * D0["viva_hi"] / D0["air_price"], "VIVA's high estimate, percent of the Wuling's list price", "VIVA; Otosia; our division"),
 ]
-# the air study (docs/energy-transition/ev-air-plan.md, frozen 0cbef0b5; results e0086f7d): read from its results and inputs
+# the air study (docs/energy-transition/ev-air-plan.md, frozen 60e6d51d; results 09c69493): read from its results and inputs
 EA = json.loads((HERE.parents[2] / "docs/energy-transition/ev-air-results.json").read_text())
 EI = json.loads((HERE.parents[2] / "cases/energy-transition/pipeline/ev_air_inputs.json").read_text())
 FIG += [

@@ -284,11 +284,11 @@ def disclosed() -> list:
 
 def prereg_timeline() -> list:
     """The three steps that fixed the rules before any data were loaded, with their commit times from git."""
-    steps = [("3c5748e", "The plan, with the eight checks and their main pass marks"),
-             ("87e2f0f", "The plan's correction on captive coal (ESDM counts its capacity)"),
-             ("a84a8da", "The checks as the code reads them: minimum months, sources and matches, and when a check is "
+    steps = [("9a16657", "The plan, with the eight checks and their main pass marks"),
+             ("49a8661", "The plan's correction on captive coal (ESDM counts its capacity)"),
+             ("cf408ad", "The checks as the code reads them: minimum months, sources and matches, and when a check is "
                          "inconclusive or not testable"),
-             ("d635893", "The fixed sentence for every outcome of every check")]
+             ("1c9b67a", "The fixed sentence for every outcome of every check")]
     return [{"commit": c, "what": w, "time_utc": _utc(_git("show", "-s", "--format=%ct", c))} for c, w in steps]
 
 

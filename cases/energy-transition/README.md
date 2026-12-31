@@ -6,7 +6,7 @@ depends on fossil revenue. Only free, republishable data: satellite measurements
 statistics.
 
 Plan: `docs/proposal-energy-transition.md` (checks G-T1 to G-T8 and their pass marks fixed before any
-data was loaded, commits 3c5748e and 87e2f0f; these IDs predate the 2026-11-01 history clean-up, see
+data was loaded, commits 9a16657 and 49a8661; these IDs predate the 2026-11-01 history clean-up, see
 `github-mirror/commit-map-2026-11-01.txt`). Pages: `/electric-car/` (the story), `/electric-car/data/` (the
 study's other tools), `/electric-car/article/`. The old `/energy/` addresses forward.
 

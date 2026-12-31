@@ -845,7 +845,7 @@ def universe() -> None:
         rc.add_to_manifest(UNIVERSE_DIR, name, WDQS + " + " + WD_API, rec["frozen_utc"])
     rc.write_json(rc.CHECKS / "W-7.json", {
         "id": "W-7", "what": "Is the universe right?", "part_a": rec_a, "part_b": "pending (after views)",
-        "status": f"(a) {verdict}", "spec": "cases/global-narrative/spec/revamp-2026-10.md (23d72e9)",
+        "status": f"(a) {verdict}", "spec": "cases/global-narrative/spec/revamp-2026-10.md (aae39e2)",
         "code_md5": rc.code_hashes(), "computed_utc": rc.utc_now()})
     rc.log(f"  universe frozen: {len(uni):,} items; W-7 (a): {verdict} ({share:.3f} of {total:,} articles)")
 

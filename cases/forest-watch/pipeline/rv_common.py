@@ -1,4 +1,4 @@
-"""Shared constants and helpers for the October 2026 revamp (spec/revamp-2026-10.md, frozen in 43bd4bd).
+"""Shared constants and helpers for the October 2026 revamp (spec/revamp-2026-10.md, frozen in eb63ccc).
 
 Every number below that decides a result is copied from the spec; nothing here may change after a result is seen
 (changes go under the spec's Amendments first). Runs on the research VM: raw tiles live under data/raw/ (the old

@@ -1,7 +1,7 @@
 # Will electric cars clean the air on your street? The results
 
 Computed 2026-11-06 on the laptop by `cases/energy-transition/pipeline/ev_air.py`, after the plan (Draft 1 with Amendment 1)
-was frozen in commit 0cbef0b5. Inputs: `cases/energy-transition/pipeline/ev_air_inputs.json` (each figure quoted in
+was frozen in commit 60e6d51d. Inputs: `cases/energy-transition/pipeline/ev_air_inputs.json` (each figure quoted in
 `research/ev-air-sources.md`) and the transport case's daily NO2 and weather. Full output: `ev-air-results.json`, beside this note.
 
 **The answer, in plain words.** Not yet, and not from cars alone. Counted generously, electric cars are at most about 16

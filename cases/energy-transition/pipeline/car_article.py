@@ -29,57 +29,57 @@ AIR_PLAN = "docs/energy-transition/ev-air-plan.md"
 
 # Each commit, what it holds, and one file it must touch (a check that the id names the commit meant).
 COMMITS = [
-    ("proof-plan", "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", PROOF_PLAN,
+    ("proof-plan", "3f514f39bd22d3aec146126ba7919216d7e349f9", PROOF_PLAN,
      "The energy proof's plan: its data, method, checks and pass marks, before any result was computed"),
-    ("proof-amendments", "3bf8c211c7baa9674b3371d7a144429f4e071704", PROOF_PLAN,
+    ("proof-amendments", "88ed42335cd40c6c56e9fb988a31158b31eaa720", PROOF_PLAN,
      "Its four amendments, written when the first run stopped at the two checks on the code, before any check result"),
-    ("proof-code", "090d00dbb8dbb3541d882bb80a813a885335bede", "cases/energy-transition/pipeline/efficiency.py",
+    ("proof-code", "c699a25c5a74bf796fd99dcb9f528bd1919f24de", "cases/energy-transition/pipeline/efficiency.py",
      "The code, the result records, and the plan's section on what was found after the results, committed together"),
-    ("proof-later-1", "17277be57b132fad6e9b24e5b73df08497a03b11", "cases/energy-transition/web/src/data/efficiency.json",
+    ("proof-later-1", "99af19c7e830700cee7fca3f49dd4a8dbcfe5ea6", "cases/energy-transition/web/src/data/efficiency.json",
      "Two readings added after the results, the Rimac's fuel burned on the grid and the Civic's; no check changed"),
-    ("proof-later-2", "7330664d0095fe6298f600cfddb6e2e61413c3b7", "cases/energy-transition/web/src/data/car.json",
+    ("proof-later-2", "573cdd9b9ae38d9c8c6ae9370800a0ebbe3b68de", "cases/energy-transition/web/src/data/car.json",
      "The emission caps also set against the Brio without its petrol's supply chain; the Brio's price"),
-    ("proof-later-3", "435ec43df41883910c6b2d9f7662ceffb1e17af6", "cases/energy-transition/web/src/data/car.json",
+    ("proof-later-3", "da3b428735d73731b7d3c11b88b97323ab305266", "cases/energy-transition/web/src/data/car.json",
      "The home battery's price taken per usable kWh"),
-    ("air-plan", "0cbef0b5d92486ab9d1b250092196dfed9fc04d7", AIR_PLAN,
+    ("air-plan", "60e6d51d3dd42d60636d583ba8dc0aab89a7affa", AIR_PLAN,
      "The air study's plan with its amendment, and its sources, before any number of parts A, B or C was computed"),
-    ("air-results", "e0086f7d3397c72380266df65c697ecc27bd47c9", "cases/energy-transition/pipeline/ev_air.py",
+    ("air-results", "09c69493a4c93baff4f938a02fdd5db719ec2def", "cases/energy-transition/pipeline/ev_air.py",
      "The air study's code, inputs and results"),
-    ("air-later", "a329893dd29d9c5c35389535696198ca698a4649", "cases/energy-transition/pipeline/ev_air_inputs.json",
+    ("air-later", "9bdda731b1842196f865f518053872e4ff045a65", "cases/energy-transition/pipeline/ev_air_inputs.json",
      "The OECD's range for PM10 added to the air study's inputs; no sum uses it"),
 ]
 
 # The plans' own words, as frozen: (key, plan, commit, text). Table rows are matched as the plan writes them.
 PLAN_TEXT = [
-    ("proof.claim", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("proof.claim", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "The story's claim being tested (Part two): \"Engines are wasteful. Most of the energy in a litre of petrol leaves as "
      "heat. To move one km, the Honda Brio uses 2.4 megajoules of energy and the Wuling 0.5.\" The second half is the ICCT's; "
      "nothing on the page shows the first half, and a Brio and a Wuling are not the same car."),
-    ("proof.mean.E-1", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("proof.mean.E-1", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "E-1 or E-2 fail: the story's \"far less energy\" is too strong and is rewritten."),
-    ("proof.mean.E-3", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("proof.mean.E-3", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "E-3 fails: \"most of the energy leaves as heat\" comes off the page."),
-    ("proof.mean.E-7", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("proof.mean.E-7", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "E-7(b) fail: the story cannot say coal power beats petrol on energy for a same-size car. It must say the gap comes from "
      "what isn't coal, and from small cars, and the all-coal row in Part two must be read with that in mind. This is the "
      "check most likely to change the story, and it is published either way."),
-    ("proof.mean.all", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("proof.mean.all", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "A failed check is published as failed, on the page and in the article."),
-    ("air.question", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7",
+    ("air.question", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa",
      "So the plan first works out how big the effect could be, then asks whether the satellite record could see an effect "
      "that size, and only then looks for it."),
-    ("air.expected", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7",
+    ("air.expected", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa",
      "Expected, written down now: EA-1 fails (too few yet), and EA-2 fails or can't tell. Neither result would mean electric "
      "cars don't help: the Sunday check (T-11) already shows that fewer exhausts mean less NO2."),
-    ("air.wording.pass", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7",
+    ("air.wording.pass", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa",
      "\"Electric cars are already making Jakarta's air cleaner, as seen from space\": only if EA-1 and EA-2 both pass."),
-    ("air.wording.c3", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7",
+    ("air.wording.c3", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa",
      "If W is above 100 percent, the result says that electric cars alone could not make a change the satellite could see"),
 ]
 
 # The energy proof's four amendments, and what its "After the results" section records, as the plan words them:
 # (number or key, title, text), checked as "**A<n>. <title>** <text>" and "- **<title>** <text>" in the plan at the commit.
-AMEND_COMMIT, AFTER_COMMIT = "3bf8c211c7baa9674b3371d7a144429f4e071704", "090d00dbb8dbb3541d882bb80a813a885335bede"
+AMEND_COMMIT, AFTER_COMMIT = "88ed42335cd40c6c56e9fb988a31158b31eaa720", "c699a25c5a74bf796fd99dcb9f528bd1919f24de"
 AMEND_INTRO = "The run stopped at the two gates, so no check from E-1 to E-7 had been computed when these were written."
 AMENDMENTS = [
     (1, "The Leaf gate named the wrong record.",
@@ -120,29 +120,29 @@ AFTER_OUTCOME = "None changed an outcome."
 
 # Pass marks as the plans' tables give them: (id, plan, commit, question, passes if)
 PLAN_CHECKS = [
-    ("E-1", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", "Does the electric twin use far less energy?",
+    ("E-1", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9", "Does the electric twin use far less energy?",
      "Median petrol-to-electric ratio at least 3, and every twin at least 2"),
-    ("E-2", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("E-2", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "Is the hungriest electric car on sale still below the thriftiest plain petrol car?",
      "In model year 2026, the highest-use electric car uses less per km than the lowest-use plain petrol car"),
-    ("E-3", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", "Does most of the energy in petrol fail to reach the wheels?",
+    ("E-3", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9", "Does most of the energy in petrol fail to reach the wheels?",
      "On both city and highway, at least 95% of plain petrol configurations deliver under half. Replication: city median within "
      "14–25%, highway median within 22–35% (Oak Ridge's published ranges, widened for newer cars). A miss on replication is "
      "investigated before anything is written"),
-    ("E-4", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", "Does an electric car deliver most of what it takes from the wall?",
+    ("E-4", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9", "Does an electric car deliver most of what it takes from the wall?",
      "City median at least 77% (the US government's \"over 77%\") and highway median at least 65%"),
-    ("E-5", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", "Does traffic hurt petrol and not electric?",
+    ("E-5", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9", "Does traffic hurt petrol and not electric?",
      "At least 90% of plain petrol configurations use more per km in the city than on the highway; at least 80% of electric ones use less"),
-    ("E-6", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1", "Does the gap survive heat with the air conditioning on?",
+    ("E-6", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9", "Does the gap survive heat with the air conditioning on?",
      "On the SC03 test (35°C, 40% humidity, sun lamps, AC on), the median plain petrol car uses at least 2.5 times the median "
      "electric car per km, with both groups limited to the same weight band, and at least 10 electric configurations"),
-    ("E-7", PROOF_PLAN, "3daf559f91a89ef78ba87b525b3b3308ed9ca4e1",
+    ("E-7", PROOF_PLAN, "3f514f39bd22d3aec146126ba7919216d7e349f9",
      "Traced back to the fuel burned in Indonesia, does the electric car still use less?",
      "Fuel burned per 100 km on an all-coal grid at least 10% below the petrol car's own fuel, for (a) the ICCT's Brio and Wuling, "
      "and (b) a same-size electric car, meaning the Brio's energy divided by the E-1 median ratio. Reported for today's grid as well"),
-    ("EA-1", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7", "Electric vehicles are now enough to show in Jakarta's air",
+    ("EA-1", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa", "Electric vehicles are now enough to show in Jakarta's air",
      "B-2's upper bound for 2026 is at least C-2"),
-    ("EA-2", AIR_PLAN, "0cbef0b5d92486ab9d1b250092196dfed9fc04d7", "Jakarta's NO2 has fallen in step with electric vehicles",
+    ("EA-2", AIR_PLAN, "60e6d51d3dd42d60636d583ba8dc0aab89a7affa", "Jakarta's NO2 has fallen in step with electric vehicles",
      "Across 2019–2026, the yearly weather-adjusted NO2 (C-1), as a ratio to the control box, falls as the electric share (A-2) "
      "rises: slope below zero with its 95% interval below zero. Not run if fewer than 6 years have 100 valid days"),
 ]

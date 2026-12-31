@@ -315,7 +315,7 @@ Microdata (Susenas, Sakernas) is available only on application and for a fee, so
   - UBS figures only from the UBS report itself.
 
 ### 4.5 The existing cross-checks
-G-G1 to G-G8 are refreshed with data through 2026 under the rules frozen in ec955aa. They are shown as a new vintage
+G-G1 to G-G8 are refreshed with data through 2026 under the rules frozen in 2545822. They are shown as a new vintage
 beside the original results, never re-tuned.
 
 ### 4.6 Rebasing
@@ -430,5 +430,5 @@ The four research reports in `docs/gdp/research/` list every source with its URL
 - `distribution.md`: PIP, BPS inequality and poverty, the middle class, wages, WID, ILO, regions, LPS, UBS, Forbes,
   SE2016.
 
-The existing case is `cases/gdp-crosscheck` (pre-registration commit ec955aa; original plan
+The existing case is `cases/gdp-crosscheck` (pre-registration commit 2545822; original plan
 `docs/proposal-gdp-crosscheck.md`).

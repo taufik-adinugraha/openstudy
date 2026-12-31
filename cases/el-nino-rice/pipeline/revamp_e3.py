@@ -1,4 +1,4 @@
-"""E-3, the 2024 part (spec revamp-2026-10, frozen in c69a6be): do rain-fed provinces lose more?
+"""E-3, the 2024 part (spec revamp-2026-10, frozen in b05377f): do rain-fed provinces lose more?
 
 The rule, as written in the spec:
     Spearman rho across provinces between the rain-fed share of rice land (the latest BPS or ministry
@@ -202,7 +202,7 @@ def main() -> None:
     pub = manifest.get(str(PUB.relative_to(RAW)), {})
     rec = {
         "id": "E-3", "part": "2024 against 2023 (replication)", "name": "Rain-fed provinces lose more",
-        "spec": "cases/el-nino-rice/spec/revamp-2026-10.md (c69a6be)",
+        "spec": "cases/el-nino-rice/spec/revamp-2026-10.md (b05377f)",
         "status": status, "outcome": outcome,
         "value": round(rho, 4), "unit": "Spearman rho, rain-fed share vs January-April production change",
         "ci": [round(c, 3) for c in fisher_ci(rho, n)],

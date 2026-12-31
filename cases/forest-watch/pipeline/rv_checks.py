@@ -56,7 +56,7 @@ def inputs() -> list[dict]:
 
 def record(cid: str, what: str, rule: str, status: str, **kw) -> dict:
     rec = {"id": cid, "what": what, "rule": rule, "status": status, **kw,
-           "spec": "cases/forest-watch/spec/revamp-2026-10.md (43bd4bd with its dated amendments)",
+           "spec": "cases/forest-watch/spec/revamp-2026-10.md (eb63ccc with its dated amendments)",
            "inputs": inputs(), "code_md5": rc.code_hashes(), "computed_utc": rc.utc_now()}
     rc.write_json(rc.CHECKS / f"{cid}.json", rec)
     rc.log(f"{cid}: {status}")

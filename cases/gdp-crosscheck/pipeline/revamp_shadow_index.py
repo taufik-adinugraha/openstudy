@@ -1,6 +1,6 @@
 """Track SHADOW: the shadow index (D-G4, D-G5) and checks G-S0, G-S1, G-S2 (G-S3 is not run: second step).
 
-Frozen spec: cases/gdp-crosscheck/spec/revamp-2026-10.md (commit f022d48). Implemented as written:
+Frozen spec: cases/gdp-crosscheck/spec/revamp-2026-10.md (commit 99023ec). Implemented as written:
 
 D-G4 entry rule, applied before any fit. A series enters the annual index if its year-on-year growth
 exists for at least 90% of 2001-2025 (23 of 25 years); the quarterly index, 90% of 2011Q1-2026Q2 (56 of

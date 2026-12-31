@@ -316,8 +316,8 @@ def article_base(stats: dict, checks: list, after: dict) -> dict:
     meta = json.loads((D / "index" / "meta.json").read_text())
     by = {c["id"]: c for c in checks}
     caps = {k: [_indicator_value(k, lo), _indicator_value(k, hi)] for k, (lo, hi) in meta["caps"].items()}
-    steps = [("c569ae5", "The plan, with its indicators, method, six checks and their pass marks"),
-             ("cab7d04", "The checks as the code reads them, and the fixed sentence for every outcome")]
+    steps = [("ca7d60c", "The plan, with its indicators, method, six checks and their pass marks"),
+             ("e9bff23", "The checks as the code reads them, and the fixed sentence for every outcome")]
     return {
         "plan": config.PLAN,
         "rules_registered": [{"id": g["id"], "number": k, "name": g["name"], "rule": _codes(g["rule"]),

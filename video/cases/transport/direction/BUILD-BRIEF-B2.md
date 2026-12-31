@@ -7,7 +7,7 @@ holds the files, the tools, every departure from the plan and the gotchas found.
 
 - **The voice:** recorded and checked. The video runs 13:22.3 with the opening.
 - **Chapters 1–3:** built (the question, one morning, riders).
-- **Committed:** bed3a6d2, as a checkpoint.
+- **Committed:** 33e5eba9, as a checkpoint.
 
 The main session's style check of B1 is below. B1 passes against the GDP pilot style; fix the items listed.
 

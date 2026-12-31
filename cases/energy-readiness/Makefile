@@ -1,4 +1,4 @@
-# Ready for the Energy Transition? Plan: docs/proposal-energy-readiness.md (committed c569ae5 before any data).
+# Ready for the Energy Transition? Plan: docs/proposal-energy-readiness.md (committed ca7d60c before any data).
 # Order matters: load and record coverage first (nothing is compared), then freeze, then check R-1 (which
 # decides which village-census tables may be used), the index, checks R-2 to R-6, the descriptive
 # comparisons, validate and export. Runs on the research VM, never the laptop or the web server.

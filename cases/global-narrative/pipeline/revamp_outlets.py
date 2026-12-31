@@ -9,7 +9,7 @@ An outlet is a host (lower case, without a leading "www."), except where the lis
   4. none: the outlet is neither foreign nor domestic.
 The site is the registrable domain under the Public Suffix List (ICANN and private sections; version recorded).
 
-The starting list is frozen here: ID_SITES and FOREIGN_IN_ID_LANG as committed in da418c2 (read from attribution.py
+The starting list is frozen here: ID_SITES and FOREIGN_IN_ID_LANG as committed in 2e69f7f (read from attribution.py
 and checked against the fingerprint below, so a later edit there stops the run) and the language pairs' named outlets.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 import revamp_common as rc
 
 ATTRIBUTION = rc.PIPELINE / "attribution.py"
-# SHA-256 of the sorted, newline-joined ID_SITES (98 sites) as committed in da418c2
+# SHA-256 of the sorted, newline-joined ID_SITES (98 sites) as committed in 2e69f7f
 ID_SITES_SHA256 = "6671fa43a176cd6283b4b225c39f60432b00a66bfed9aa58dd57e8ffc899dd55"
 SOLD_TLDS = frozenset(("ac", "ai", "am", "cc", "co", "fm", "gg", "gl", "im", "io", "la", "ly", "me", "ms", "nu", "sh",
                        "tk", "to", "tv", "ws"))
@@ -54,10 +54,10 @@ def old_lists() -> tuple[set[str], set[str]]:
     sites, foreign = found["ID_SITES"], found["FOREIGN_IN_ID_LANG"]
     digest = hashlib.sha256("\n".join(sorted(sites)).encode()).hexdigest()
     if len(sites) != 98 or digest != ID_SITES_SHA256:
-        raise SystemExit(f"attribution.py's ID_SITES is not the list committed in da418c2 "
+        raise SystemExit(f"attribution.py's ID_SITES is not the list committed in 2e69f7f "
                          f"({len(sites)} sites, sha256 {digest[:12]}); the starting list may not change")
     if foreign != set(FOREIGN_SITES):
-        raise SystemExit("attribution.py's FOREIGN_IN_ID_LANG is not the list committed in da418c2")
+        raise SystemExit("attribution.py's FOREIGN_IN_ID_LANG is not the list committed in 2e69f7f")
     return sites, foreign
 
 
