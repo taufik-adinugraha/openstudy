@@ -23,9 +23,10 @@
 // where the wall stands on the screen, in pixels from the top: { from: where its place begins, top, foot }.
 import * as THREE from "three";
 import { makeCar } from "./road-car.js";
+import { charge } from "./road-charge.js";
 import { constellation } from "./road-stars.js";
 import { fire, forest, rice, tree } from "./road-stops.js";
-import { AMBER, CLEAN, COAL, DARK, GAS, INK, MINT, Pile, VIOLET, clamp, curve, lacquer, lin, mix, rand, roundBox, satin, smooth, studio } from "./road-look.js";
+import { AMBER, DARK, INK, MINT, Pile, VIOLET, clamp, curve, lin, mix, rand, satin, smooth, studio } from "./road-look.js";
 
 // ── the road's line: d is the distance along it (metres, away from the reader, -z), roadX where it lies ──
 const near1 = (q, i, w) => 1 - smooth(Math.abs(q - i), 0, w);           // 1 at stop i, gone w before and after it
@@ -284,39 +285,11 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
     for (const m of [links, dots]) { m.frustumCulled = false; m.renderOrder = -4; land.add(m); }
   }
 
-  // ── the car, and the second stop: a charger, and a hundred polished cubes, one for each percent of the grid's electricity ──
+  // ── the car, and the second stop: a charger, and a hundred polished cubes, one for each percent of the grid's electricity (road-charge.js) ──
   const car = makeCar({ env, flare }); scene.add(car.group); car.group.traverse((o) => o.layers.enable(1));
   const A0 = new THREE.Vector3(), B0 = new THREE.Vector3(), pose = (d) => { at(d - 0.4, carOff(d - 0.4), 0, A0); at(d + 0.4, carOff(d + 0.4), 0, B0); car.group.position.set((A0.x + B0.x) / 2, 0, (A0.z + B0.z) / 2); car.group.rotation.y = Math.atan2(-(B0.z - A0.z), B0.x - A0.x); };
-  const stop2 = new THREE.Group(), wall = {}, ink = lacquer(env, INK, { envMapIntensity: 1.3 }), shell = lacquer(env, "#F4FAF9", { roughness: 0.22, envMapIntensity: 1.2 }); let cable, flow; scene.add(stop2);
-  {
-    pose(PARK); car.group.updateMatrixWorld(true);
-    const port = car.port.clone().applyMatrix4(car.group.matrixWorld), W0 = at(BAY + 15.5, -13.2), look = at(BAY - 4, 0), face = Math.atan2(look.x - W0.x, look.z - W0.z), s = 0.62, q = s + 0.06;
-    const m = new THREE.InstancedMesh(roundBox(s, s, s, 0.15, 3), lacquer(env, "#FFFFFF"), 100), c = new THREE.Color();
-    m.material.onBeforeCompile = (f) => { f.fragmentShader = f.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance = diffuseColor.rgb * 0.26;"); };        // (a little light of its own, so that its colour reads in the dark)
-    for (let i = 0; i < 100; i++) m.setColorAt(i, c.set(i < grid.coal ? COAL : i < grid.coal + grid.gas ? GAS : CLEAN));
-    m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.position.set(W0.x, 0.24 + s / 2, W0.z); m.rotation.y = face; stop2.add(m); wall.mesh = m; wall.q = q;
-    const put = (geo, mat, x, y, z, g = stop2) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-    put(roundBox(10 * q + 0.7, 0.5, 1.5, 0.12, 3), shell, W0.x, -0.01, W0.z).rotation.y = face; put(roundBox(10 * q + 0.86, 0.2, 1.66, 0.09, 2), ink, W0.x, -0.06, W0.z).rotation.y = face;
-    const C = port.clone().lerp(W0, 0.42); C.y = 0; const ch = new THREE.Group(); ch.position.copy(C); ch.rotation.y = Math.atan2(look.x - C.x, look.z - C.z); stop2.add(ch);
-    put(roundBox(1.1, 0.16, 0.9, 0.07, 3), ink, 0, 0.08, 0, ch); put(roundBox(0.82, 2.05, 0.5, 0.2, 5), shell, 0, 1.14, 0, ch); put(roundBox(0.56, 0.74, 0.06, 0.028, 3), ink, 0, 1.56, 0.245, ch).castShadow = false;
-    wall.led = new THREE.MeshStandardMaterial({ color: lin("#BFFFF0"), emissive: lin(MINT), emissiveIntensity: 1.2, roughness: 0.3 }); for (let k = 0; k < 3; k++) { const b = put(roundBox(0.3 - k * 0.0, 0.07, 0.03, 0.014, 1), wall.led, 0, 1.42 + k * 0.14, 0.285, ch); b.castShadow = false; }
-    put(roundBox(0.84, 0.07, 0.52, 0.03, 2), lacquer(env, VIOLET), 0, 0.72, 0, ch);
-    const side = new THREE.Vector3(0.42, 1.05, 0.06).applyAxisAngle(Y, ch.rotation.y).add(C), mid = side.clone().lerp(port, 0.5); mid.y = 0.12;
-    const foot = new THREE.Vector3(W0.x, 0.1, W0.z).lerp(new THREE.Vector3(C.x, 0.1, C.z), 0.14), low = foot.clone().lerp(C, 0.55); low.y = 0.09;
-    const line = new THREE.CatmullRomCurve3([foot, low, new THREE.Vector3(C.x, 0.1, C.z).lerp(side, 0.6).setY(0.2), side, mid, port], false, "centripetal");
-    cable = put(new THREE.TubeGeometry(line, 140, 0.055, 12), lacquer(env, VIOLET), 0, 0, 0); cable.full = cable.geometry.index.count;
-    flow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.095, 16, 12), new THREE.MeshStandardMaterial({ color: lin("#D9FFF6"), emissive: lin("#7DFFE4"), emissiveIntensity: 0.9, roughness: 0.15 }), 9); flow.line = line; flow.frustumCulled = false; stop2.add(flow);
-    stop2.traverse((o) => o.layers.enable(1));
-  }
-  const dummy = new THREE.Object3D();
-  const setWall = (k) => {                                     // k 0..1: the cubes land from the bottom row up, each with a small settle
-    if (wall.k === k) return; wall.k = k;
-    for (let i = 0; i < 100; i++) {
-      const col = i % 10, row = Math.floor(i / 10), t = clamp((k * 1.3 - i / 100) / 0.3), e = 1 - (1 - t) ** 3, dip = -0.07 * Math.sin(Math.PI * clamp((t - 0.72) / 0.28)) * (row ? 1 : 0.4);
-      dummy.position.set((col - 4.5) * wall.q, row * wall.q + (1 - e) * 3.2 + dip * 0.4, 0); dummy.scale.setScalar(Math.max(0.0001, smooth(t, 0, 0.25))); dummy.updateMatrix(); wall.mesh.setMatrixAt(i, dummy.matrix);
-    }
-    wall.mesh.instanceMatrix.needsUpdate = true;
-  };
+  pose(PARK); car.group.updateMatrixWorld(true);
+  const port = car.port.clone().applyMatrix4(car.group.matrixWorld), W0 = at(BAY + 15.5, -13.2), stop2 = charge({ env, grid, port, wall: W0, post: port.clone().lerp(W0, 0.42).setY(0), look: at(BAY - 4, 0) }); scene.add(stop2.group); stop2.group.traverse((o) => o.layers.enable(1));
 
   // ── the journey: every number against q ──
   const J = {
@@ -381,11 +354,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
     const cd = J.car(q) + k * (7.5 * near1(q, 0, 0.6) + 15 * near1(q, 1, 0.6)); pose(cd); const dir = car.group.rotation.y; U.uCar.value.set(car.group.position.x, car.group.position.z, Math.cos(dir), -Math.sin(dir));
     car.set({ roll: cd, charge: play.charge, gauge: play.plug, glow: 1.4, face: eye });
     for (const s of SCENES) { s.act.group.visible = Math.abs(q - s.q) < 0.95; if (s.act.group.visible) s.act.set(play[`act${s.q}`], clock); }
-    stop2.visible = q > 1.4 && q < 2.9;
-    if (stop2.visible) {
-      setWall(play.wall); cable.visible = play.plug > 0.01; cable.geometry.setDrawRange(0, Math.floor((cable.full * smooth(play.plug, 0, 0.9)) / 72) * 72); flow.visible = play.plug > 0.95;
-      if (flow.visible) { for (let i = 0; i < 9; i++) { flow.line.getPointAt((i / 9 + clock * 0.14) % 1, dummy.position); dummy.scale.setScalar(smooth(play.charge, 0, 0.12)); dummy.updateMatrix(); flow.setMatrixAt(i, dummy.matrix); } flow.instanceMatrix.needsUpdate = true; }
-    }
+    stop2.group.visible = q > 1.4 && q < 2.9; if (stop2.group.visible) stop2.set({ wall: play.wall, plug: play.plug, charge: play.charge, clock });
     // the sun's shadows cover the piece of road ahead; their map moves in whole steps of its own grid, so that edges do not crawl
     N3.set(eye.x + Math.sin(a) * AREA * 0.62, 0, eye.z - Math.cos(a) * AREA * 0.62); const u = N3.dot(S1), v = N3.dot(S2); N3.addScaledVector(S1, Math.round(u / STEP) * STEP - u).addScaledVector(S2, Math.round(v / STEP) * STEP - v); sun.target.position.copy(N3); sun.position.copy(N3).addScaledVector(SUN, 130);
 

@@ -6,12 +6,25 @@
 @media (prefers-reduced-motion: reduce) { .progress { display: none; } }
 
 /* ── the cover ─────────────────────────────────────────────────────────────────────────────────────── */
-.cover { max-width: 62rem; margin: 0 auto; padding: clamp(32px, 7vh, 80px) clamp(16px, 4vw, 32px) 0; }
+.cover { max-width: 62rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
 .cover .eyebrow { margin-bottom: 1.1rem; }
 .cover h1 { font-family: var(--font-display); font-size: clamp(2.5rem, 7.4vw, 5rem); line-height: 1.02; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 1.2rem; max-width: 15ch; text-wrap: balance; }
 .cover .standfirst { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.25rem, 2.2vw, 1.55rem); line-height: 1.42; margin: 0 0 1rem; max-width: 40em; color: var(--ink); }
 .cover .asof { margin: 0 0 clamp(22px, 4vh, 36px); }
-.cover .charge { margin-bottom: clamp(22px, 4vh, 36px); }
+/* the opening (components/CarOpening.astro) runs the page's full width: the question beside the car on its turntable; where the
+   two do not fit side by side, the car stands over the question */
+.opening { --side: max(clamp(16px, 4vw, 32px), calc(50vw - 36rem)); --art: clamp(17rem, 44svh, 30rem); position: relative; margin: 0 calc(50% - 50vw) clamp(22px, 4vh, 36px); padding: var(--art) var(--side) 0; }
+.open-art { position: absolute; top: 0; left: 0; right: 0; height: var(--art); }
+.open-fig { padding-top: clamp(16px, 3vh, 26px); }
+@media (min-width: 62rem) {
+  .opening { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); column-gap: clamp(1rem, 3vw, 3rem); align-items: center; padding-top: 0; min-height: min(calc(100svh - 46px), 54rem); }
+  .open-words { position: relative; z-index: 1; padding: 2.2rem 0; }
+  .cover .open-words h1 { font-size: clamp(2.5rem, 4vw, 3.9rem); max-width: none; }
+  .cover .open-words .standfirst { font-size: clamp(1.16rem, 1.42vw, 1.3rem); }
+  .cover .open-words .asof { margin-bottom: 1.4rem; }
+  .open-fig { align-self: stretch; display: flex; flex-direction: column; padding: 1rem 0 1.6rem; }
+  .open-art { position: relative; flex: 1 1 auto; height: auto; min-height: 24rem; margin: 0 calc(-1 * min(var(--side), 12rem)) 0.6rem -2rem; }
+}
 .cover .glance { max-width: none; font-family: "Newsreader", Georgia, serif; }
 @media (min-width: 58rem) {
   .cover .glance { display: block; columns: 2; column-gap: 2.4rem; padding: 1.2rem 1.5rem; }

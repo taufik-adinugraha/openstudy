@@ -3,8 +3,8 @@
 //   const car = makeCar({ env, flare });   car.group; car.set({ roll, charge, gauge, lamps, glow, face })
 //
 // The nose is +x, the wheels stand on y = 0, about 4 m long. roll is the distance driven; charge 0..1 fills the battery's five
-// cells, gauge 0..1 shows the battery, lamps 0..1 lights them, glow is how strongly the lacquer mirrors its surroundings,
-// face is the camera's place, so the battery turns to it.
+// cells, gauge 0..1 shows the battery, lamps 0..1 lights them and spill 0..1 is their red light on the ground behind it, glow is how strongly the lacquer mirrors its surroundings,
+// face is the camera's place, so the battery turns to it (turn: how far what the car stands on is itself turned).
 import * as THREE from "three";
 import { MINT, Pile, clamp, lacquer, loft, roundBox, satin, smooth } from "./road-look.js";
 
@@ -28,7 +28,7 @@ export function makeCar({ env, flare, color = MINT }) {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vO;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvO = position;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vO; float gloss = 1.0;").replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat *= gloss; material.specularColor *= gloss; material.roughness = mix(0.8, material.roughness, gloss);").replace("#include <color_fragment>", `#include <color_fragment>
       { float side = smoothstep(0.55, 0.72, abs(vO.z)), px = fwidth(vO.x) + 1e-4, py = fwidth(vO.y) + 1e-4;
-        float arch = length(vec2(abs(vO.x) - ${AX}, vO.y - ${R})); if (abs(vO.z) > 0.4 && arch < 0.45) discard;
+        float ay = vO.y - ${R}; ay *= vO.x > 0.0 && ay > 0.0 ? 1.17 : 1.0; float arch = length(vec2(abs(vO.x) - ${AX}, ay)); if (abs(vO.z) > 0.4 && arch < 0.45) discard;
         float up = smoothstep(0.40, 0.42, vO.y), seam = 0.0;
         for (int i = 0; i < 3; i++) { float x = i == 0 ? 0.60 : i == 1 ? -0.24 : -0.98; seam = max(seam, 1.0 - smoothstep(0.005, 0.005 + px, abs(vO.x - x - (i == 2 ? (0.9 - vO.y) * 0.55 : 0.0)))); }
         diffuseColor.rgb *= 1.0 - 0.62 * seam * side * up * step(vO.y, 0.95);
@@ -52,7 +52,8 @@ export function makeCar({ env, flare, color = MINT }) {
   const black = new Pile().add(tyre); for (let k = 0; k < 5; k++) { const a = (k / 5) * 2 * Math.PI; black.add(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 18).rotateX(Math.PI / 2).translate(Math.cos(a) * 0.155, Math.sin(a) * 0.155, 0.112)); }
   const wheel = black.geometry(), cap = new THREE.SphereGeometry(0.042, 16, 10);
   const well = new THREE.CylinderGeometry(0.455, 0.455, 1.8, 30, 1, true, Math.PI - 1.72, 3.44).rotateX(Math.PI / 2), wellM = new THREE.MeshBasicMaterial({ color: 0x061418, side: THREE.BackSide }), spins = [];
-  for (const x of [AX, -AX]) { const m = part(well, wellM, x, R, 0); m.castShadow = false; const mid = part(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ color: 0x061418, side: THREE.DoubleSide }), x, 0.6, 0); mid.castShadow = false; mid.scale.set(0.75, 0.6, 1); }
+  // (the front ones are lower: the hood falls towards the nose, and nothing dark may come through it)
+  for (const x of [AX, -AX]) { const m = part(well, wellM, x, R, 0); m.castShadow = false; if (x > 0) m.scale.y = 0.78; const mid = part(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ color: 0x061418, side: THREE.DoubleSide }), x, x > 0 ? 0.5 : 0.6, 0); mid.castShadow = false; mid.scale.set(0.75, x > 0 ? 0.4 : 0.6, 1); }
   for (const x of [AX, -AX]) for (const s of [1, -1]) {
     const w = new THREE.Group(), spin = new THREE.Group(); w.position.set(x, R, AZ * s); if (s < 0) w.rotation.y = Math.PI; w.add(spin); group.add(w); spins.push([spin, s]);
     part(wheel, dark, 0, 0, 0, spin); part(disc, white, 0, 0, 0, spin); part(cap, paint2(env, color), 0, 0, 0.12, spin).scale.z = 0.5;
@@ -79,14 +80,15 @@ export function makeCar({ env, flare, color = MINT }) {
   return {
     group,
     port: new THREE.Vector3(1.42, 0.74, 0.9),                 // where the cable goes in: the front wing, on the side the reader sees
-    set({ roll = 0, charge = 0, gauge: g = 0, lamps = 1, glow = 1, face }) {
+    nose: [new THREE.Vector3(1.93, 0.68, 0), new THREE.Vector3(2.42, 0.74, 0)],        // or the nose, seen from the front: the socket, and a point before it that the cable passes
+    set({ roll = 0, charge = 0, gauge: g = 0, lamps = 1, spill = 1, glow = 1, face, turn = 0 }) {
       for (const [w, s] of spins) w.rotation.z = (-roll / R) * s;
       for (const m of shiny) m.envMapIntensity = glow;
       lampM.emissiveIntensity = 0.55 + 1.9 * lamps; tailM.emissiveIntensity = 0.3 + 1.7 * lamps;
-      for (const t of tails) t.material.opacity = 0.45 * lamps; pool.material.opacity = 0.2 * lamps;
+      for (const t of tails) t.material.opacity = 0.45 * lamps; pool.material.opacity = 0.2 * lamps * spill;
       gauge.visible = g > 0.01; const k = 1 - (1 - clamp(g)) ** 3; gauge.scale.setScalar(Math.max(0.001, k));
       cells.forEach((m, i) => { const t = clamp(charge * 5 - i), e = t < 1 ? 1 - (1 - t) ** 3 : 1; m.visible = t > 0.01; m.scale.setScalar(0.3 + 0.7 * e); });
-      if (face && gauge.visible) { group.getWorldPosition(here); gauge.rotation.y = Math.atan2(face.x - here.x, face.z - here.z) - group.rotation.y; }
+      if (face && gauge.visible) { group.getWorldPosition(here); gauge.rotation.y = Math.atan2(face.x - here.x, face.z - here.z) - group.rotation.y - turn; }
     },
   };
 }
