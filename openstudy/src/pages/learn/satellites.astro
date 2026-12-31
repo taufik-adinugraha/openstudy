@@ -973,7 +973,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .kpis { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kpis li { margin: 0; padding: 0.2rem 1.1rem 0.3rem 0; display: flex; flex-direction: column; gap: 0.3rem; }
   .kpis li + li { padding-left: 1.1rem; border-left: 1px solid var(--rule); }
-  .kpis b { font-family: var(--cond); font-size: clamp(1.9rem, 3vw, 2.6rem); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .kpis b { white-space: nowrap; font-family: var(--cond); font-size: clamp(1.7rem, 3vw, 2.6rem); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
   .kpis span { font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
   .kpi-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.3rem; cursor: pointer; border-radius: 4px; }
   .kpi-btn span { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
@@ -996,7 +996,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .tl-key .k-op { background: var(--muted); }
   .tl-key .k-up { border: 1.5px dashed var(--muted); }
   .tl-key .k-ret { border: 1.5px solid var(--muted); }
-  .tl-frame { position: relative; --tl-lw: 10.5rem; --tl-bg: #06161C; }
+  .tl-frame { position: relative; --tl-lw: 13.2rem; --tl-bg: #06161C; }
   .tl-scroll { position: relative; overflow-x: auto; overflow-y: hidden; border-radius: 13px; background: var(--tl-bg); box-shadow: var(--glass); padding: 0.6rem 0.4rem 0.2rem; }
   .tl-inner { position: relative; display: grid; grid-template-columns: var(--tl-lw) minmax(0, 1fr); }
   /* the row names lie over the scroll box, so they stay put while the dots scroll sideways; the
@@ -1046,7 +1046,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
     .at-body { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
     .filters { position: static; max-height: none; overflow: visible; }
   }
-  .f-search input { width: 100%; font: 0.92rem var(--sans); color: var(--ink); background: rgba(2, 12, 16, 0.7);
+  .f-search input { width: 100%; font: 0.84rem var(--sans); color: var(--ink); background: rgba(2, 12, 16, 0.7);
     border: 0; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(170, 225, 230, 0.2); border-radius: 11px; padding: 0.6rem 0.8rem; min-height: 42px; }
   .f-search input::placeholder { color: var(--muted); }
   .f-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1081,7 +1081,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.65rem; }
   .tiles li { margin: 0; display: flex; }
   .tiles li[hidden] { display: none; }
-  .tile { flex: 1; width: 100%; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 0.24rem; padding: 0.75rem 0.9rem 0.85rem; border: 0; border-radius: 12px;
+  .tile { flex: 1; width: 100%; min-width: 0; text-align: left; display: flex; flex-direction: column; align-items: stretch; gap: 0.24rem; padding: 0.75rem 0.9rem 0.85rem; border: 0; border-radius: 12px;
     background: linear-gradient(168deg, #28525D, #17394400 90%), #143039; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(170, 225, 230, 0.12), inset 0 -3px 0 -1px var(--c), 0 12px 16px -14px rgba(0, 0, 0, 0.9);
     color: var(--ink); font-family: var(--sans); cursor: pointer; transition: filter 0.15s ease, transform 0.15s ease; }
   .tile:hover { filter: brightness(1.16); }
@@ -1093,10 +1093,10 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .t-3d { flex: none; font-size: 0.7rem; font-weight: 600; color: #06181D; background: var(--accent); border-radius: 5px; padding: 0.05rem 0.38rem; white-space: nowrap; }
   .t-3d.is-stand { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--grid); }
   .t-type { font-size: 0.82rem; line-height: 1.38; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .t-meta { margin-top: auto; padding-top: 0.2rem; display: flex; gap: 0 0.35rem; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+  .t-meta { margin-top: auto; width: 100%; padding-top: 0.2rem; display: flex; gap: 0 0.35rem; font-size: 0.78rem; color: var(--muted); min-width: 0; }
   .t-meta .t-sep { color: var(--faint); }
   .t-list { flex: none; }
-  .t-own { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t-own { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .t-orb { font-size: 0.78rem; color: var(--muted); }
   .wg-more { margin-top: 0.8rem; }
   .t-list.is-operating { color: var(--accent); }
