@@ -353,10 +353,10 @@ export function road(canvas, { drive, panels = [], lights, country, grid, end = 
 
     U.uT.value = clock; U.uCam.value = d; U.uTown.value = 0.24 + 0.76 * play.town;
     far.position.set(eye.x * 0.86, 0, eye.z);
-    const near = smooth(q, 2.45, 3), turn = a * (tall ? Math.max(near, 1 - still) : near); let away = J.away(q), up = J.up(q) + (eye.y - 3) * 0.9, show = 1;     // (on a tall screen the constellation is always straight ahead)
+    const near = smooth(q, 2.45, 3), turn = a * (tall ? Math.max(near, 1 - still) : near); let away = J.away(q), up = J.up(q) + (eye.y - 3) * 0.9, show = 1 - near1(q, 2, 0.5);     // (it goes out at the charger, where it would stand behind the words; on a tall screen the constellation is always straight ahead)
     if (near && stand) {                                       // over the wall, as large as the place left there; where the wall needs that place, it goes out
       const room = stand.top - stand.from, tallest = Math.max(40, Math.min(room - 26, (0.84 * W * TALL) / WIDE)), z = (TALL * focal) / tallest;
-      away = mix(away, z, near); up = mix(up, eye.y + ((H * (0.5 + sy) - (stand.top - (room - tallest) / 2)) / focal) * z, near); show = mix(1, smooth(room, 80, 112), near);
+      away = mix(away, z, near); up = mix(up, eye.y + ((H * (0.5 + sy) - (stand.top - (room - tallest) / 2)) / focal) * z, near); show *= mix(1, smooth(room, 80, 112), near);
     }
     land.position.set(eye.x + Math.sin(turn) * away, up, eye.z - Math.cos(turn) * away); land.rotation.set(-THREE.MathUtils.degToRad(90 - J.tilt(q)), -turn, 0, "YXZ");
     land.sky.uShow.value = show; land.visible = show > 0.01; land.sky.uGrow.value = clamp((WIDE * focal) / away / 560, 0.5, 1.3);
