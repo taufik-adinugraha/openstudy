@@ -2122,9 +2122,9 @@ def credentials_answer(q: str, path: str | None, lang: str) -> dict:
 # READ OUT OF THE RIGHTS PAGE, NOT TYPED IN HERE. The whole site's rule is that a figure
 # in prose must come from the record it describes, and a licence typed into a Python file
 # is exactly the kind of fact that drifts silently after somebody edits the page. The
-# rights page renders a table — element, holder, licence — which flattens to prose in the
-# corpus, and the three rows are picked out of that. If the page stops saying it, this
-# stops answering, which is the right failure.
+# rights page lists each part of the work with who holds it and its licence, which flattens
+# to prose in the corpus, and three of those lines are picked out of that. If the page stops
+# saying it, this stops answering, which is the right failure.
 LICENCE = re.compile(
     r"\b(licen[cs]ed?|lisensi|hak\s+cipta|copyright|open[- ]source|"
     r"(?:can|may)\s+i\s+(?:use|reuse|copy|fork|redistribute)|"
@@ -2137,13 +2137,14 @@ def licence_terms() -> list[tuple[str, str]]:
     if not text:
         return []
     out = []
-    for key, pat in (("code", r"Pipeline and dashboard code\s+[^|]{0,40}?\s(MIT)\b"),
-                     ("writing", r"written discussion\s+[^|]{0,40}?\s(CC BY [0-9.]+)"),
-                     ("data", r"Upstream data\s+the original provider\s+"
-                              r"(stated per source)")):
+    for key, pat, value in (
+            ("code", r"The code of the analysis and the pages Held by [^.]{0,60}?(MIT)\b", None),
+            ("writing", r"interpretation and the text Held by [^.]{0,60}?(CC BY \d+\.\d+)", None),
+            ("data", r"The data that a study reads Held by whoever provided it\. "
+                     r"Every study names its sources and their terms", "stated per source")):
         m = re.search(pat, text, re.I)
         if m:
-            out.append((key, m.group(1)))
+            out.append((key, value or m.group(1)))
     return out
 
 
@@ -2153,10 +2154,11 @@ def licence_terms() -> list[tuple[str, str]]:
 # that "laper, mau makan" caught in the model path, arriving this time by a route no prompt
 # rule could reach.
 LICENCE_LABEL = {
-    "code": {"en": "the pipeline and dashboard code", "id": "kode pipeline dan dasbor"},
-    "writing": {"en": "the findings, interpretation and written discussion",
-                "id": "temuan, interpretasi, dan pembahasan tertulis"},
-    "data": {"en": "upstream data", "id": "data dari sumber aslinya"},
+    "code": {"en": "the code of the analysis and the pages",
+             "id": "kode analisis dan halaman"},
+    "writing": {"en": "the findings, their interpretation and the text",
+                "id": "temuan, tafsirannya, dan teksnya"},
+    "data": {"en": "the data that a study reads", "id": "data yang dibaca tiap studi"},
 }
 LICENCE_VALUE_ID = {"stated per source": "dinyatakan pada tiap sumber"}
 
@@ -2169,10 +2171,11 @@ def licence_answer(lang: str) -> dict:
         body = "; ".join(
             f"{LICENCE_LABEL[k]['id']}: {LICENCE_VALUE_ID.get(v, v)}" for k, v in terms)
         msg = (f"Lisensinya dinyatakan per bagian — {body}. "
-               f"Tabel lengkapnya ada di halaman hak dan lisensi.")
+               f"Daftar lengkapnya ada di halaman hak dan lisensi.")
     else:
-        body = "; ".join(f"{LICENCE_LABEL[k]['en']} is {v}" for k, v in terms)
-        msg = (f"Stated element by element: {body}. The rights page has the full table.")
+        body = "; ".join(f"{LICENCE_LABEL[k]['en']}: {v}" for k, v in terms)
+        msg = (f"Each part has its own terms. {body[0].upper()}{body[1:]}. "
+               f"The Rights page has the full list.")
     return {"kind": "state", "source": "licence", "answer": msg,
             "links": [{"url": "/rights/", "label": ("Hak dan lisensi" if lang == "id"
                                                     else "Rights and licences")}]}
