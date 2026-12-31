@@ -296,7 +296,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
         The choice of split is a choice of question. Ask the one the model will face when it is
         used. Sixty rows in time order, five folds each:
       </p>
-      <div class="plate"><div class="schemes" id="sch"></div></div>
+      <div class="plates"><div class="plate"><div class="schemes" id="sch"></div></div></div>
   </section>
 
   <section class="layer lesson-part" id="mistake" style={`--c:${SEC.mistake}`}>
@@ -606,7 +606,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
       for (const d of [1, 100, 200, 300]) el("text", { x: xs(d - 1), y: H0 - 8, "text-anchor": "middle" }, svg).textContent = `day ${d}`;
       // the next 30 days: where they could go, and what the model trained on all 300 days guesses
       el("rect", { x: xs(n - 0.5), y: T, width: W0 - R - xs(n - 0.5), height: H0 - T - B, fill: "rgba(255,255,255,0.035)" }, svg);
-      el("text", { x: xs(n - 0.5) + 6, y: T + 13 }, svg).textContent = "the next 30 days";
+      el("text", { x: xs(n - 0.5) + 6, y: T + 13 }, svg).textContent = "next 30 days";
       const pAll = fitNeighbours(x, y, range(0, n), k), last = y[n - 1], m = cur.S.memory;
       let up = "", dn = "";
       for (let h = 0; h <= H; h++) { const mu = m ** h * last, sd = Math.sqrt(Math.max(0, 1 - m ** (2 * h))), X = xs(n - 1 + h).toFixed(1); up += `${h ? "L" : "M"}${X},${ys(mu + Z80 * sd).toFixed(1)}`; dn = `L${X},${ys(mu - Z80 * sd).toFixed(1)}` + dn; }
@@ -745,7 +745,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
     for (let i = 0; i < N_IND; i++) el("circle", { cx: xs(IND.X[i]), cy: ys(IND.y[i]), r: 2.6, fill: DOT.train, "fill-opacity": 0.8 }, svg);
     d = ""; for (let s = 0; s <= 450; s++) { const v = s / 450; d += `${s ? "L" : "M"}${xs(v).toFixed(1)},${ys(p(v)).toFixed(1)}`; }
     el("path", { d, fill: "none", stroke: ACC, "stroke-width": 1.8 }, svg);
-    el("text", { x: L, y: H0 - 6 }, svg).textContent = `k = ${fl.k}: the model's guess (teal) and the curve the points came from (dashed)`;
+    el("text", { x: L, y: H0 - 6 }, svg).textContent = `k = ${fl.k}: the model's guess (teal) and the true curve (dashed)`;
     // the errors
     svg = $("#f-err"); svg.replaceChildren();
     const L2 = 40, hi = 0.42, xk = (k) => L2 + (KS_FLEX.indexOf(k) / (KS.length - 1)) * (W0 - L2 - R - 10), yk = (v) => T + 8 + (1 - v / hi) * (H0 - T - 8 - B - 16);
