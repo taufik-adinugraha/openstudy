@@ -32,9 +32,7 @@ export function mountCardAtlas(view, { data, reducedMotion = false, hud = {}, ho
     if (!W) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
-    // the years sit above the caption, however many lines it wraps to
-    const note = view.querySelector(".hud-n");
-    const L = 18, R = 18, T = 52, B = 44 + (note?.offsetHeight ?? 16);
+    const L = 18, R = 18, T = 52, B = 34;      // below them, the years
     const colW = (W - L - R) / years;
     const rowsH = H - T - B, total = stackMax.reduce((a, b) => a + b, 0);
     const step = Math.min(colW * 0.9, rowsH / (total + fams.length * 0.8));

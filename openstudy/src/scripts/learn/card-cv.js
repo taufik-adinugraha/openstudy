@@ -54,7 +54,7 @@ export function mountCardCv(view, { reducedMotion = false, hud = {}, hoverTarget
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#06161C"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
     const RH = 4, RG = 2, laneH = 5 * (RH + RG) + 22, L = 18, R = 18, top = 86, span = N + H;
-    const plotH = Math.max(56, Ht - top - 2 * laneH - 26 - 28);     // the lanes always fit above the footnote
+    const plotH = Math.max(56, Ht - top - 2 * laneH - 26 - 12);     // the lanes always fit
     const X = (d) => L + ((d + 0.5) / span) * (W - L - R), Y = (v) => top + (1 - (Math.max(-3.2, Math.min(3.2, v)) + 3.2) / 6.4) * plotH;
     // the future
     ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fillRect(X(N - 0.5), top - 6, W - R - X(N - 0.5), plotH + 12);

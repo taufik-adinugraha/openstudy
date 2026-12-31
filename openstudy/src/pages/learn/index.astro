@@ -115,7 +115,7 @@ const ARIA = "A turntable. Behind, the Earth with three satellites on their orbi
       try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
       if (!ok) return;
       document.documentElement.classList.add("glossy");
-      window.__earth = new Image(); window.__earth.src = "/learn/earth-day.jpg";      // the Earth's face, asked for before anything else
+      window.__earth = new Image(); window.__earth.src = "/learn/earth-day.webp";      // the Earth's face, asked for before anything else
     })();
   </script>
 
@@ -291,7 +291,7 @@ const ARIA = "A turntable. Behind, the Earth with three satellites on their orbi
     "card-globe": async (view, o) => {
       const [{ mountCardGlobe }, { loadOrbits }] = await Promise.all([import("../../scripts/learn/card-globe.js"), import("../../scripts/learn/orbit-data.js")]);
       return mountCardGlobe(view, { ...o, orbits: await loadOrbits(JSON.parse(view.dataset.orbits || '{"sats":[]}'), { timeoutMs: 1500 }), sats: JSON.parse(view.dataset.sats || "{}"),
-        textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" }, hud: { date: by("cg-date"), time: by("cg-time"), speed: by("cg-speed"), log: by("cg-log") } });
+        textures: { day: "/learn/earth-day.webp", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" }, hud: { date: by("cg-date"), time: by("cg-time"), speed: by("cg-speed"), log: by("cg-log") } });
     },
     "card-atlas": async (view, o) => (await import("../../scripts/learn/card-atlas.js")).mountCardAtlas(view, { ...o, data: JSON.parse(view.dataset.atlas || "{}"), hud: { year: by("ca-year"), count: by("ca-n") } }),
     "card-trees": async (view, o) => (await import("../../scripts/learn/card-trees.js")).mountCardTrees(view, { ...o, hud: { tree: by("ct-tree"), acc: by("ct-acc") } }),
@@ -316,7 +316,7 @@ const ARIA = "A turntable. Behind, the Earth with three satellites on their orbi
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .lesson:hover { translate: 0 -5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px color-mix(in srgb, var(--c) 48%, transparent), inset 0 -12px 18px -12px var(--c), 0 42px 50px -26px rgba(0, 0, 0, 0.9); }
   }
-  .view { position: relative; display: block; height: clamp(19rem, 30vw, 23rem); margin: 0.6rem 0.6rem 0; border-radius: 13px; background: #06161C; overflow: hidden; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
+  .view { position: relative; z-index: 1; display: block; height: clamp(19rem, 30vw, 23rem); margin: 0.6rem 0.6rem 0; border-radius: 13px; background: #06161C; overflow: hidden; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
   .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
   .hud > * { position: absolute; margin: 0; text-shadow: 0 0 6px #06161C, 0 0 2px #06161C; }
