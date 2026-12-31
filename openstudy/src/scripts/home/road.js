@@ -71,11 +71,11 @@ const OUT = `
 export function road(canvas, { drive, panels = [], lights, country, grid, harvest, seasons, felled, end = () => null, onLeg, onLost }) {
   const phone = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.debug.checkShaderErrors = false;       // (asking after every program whether it is right makes the page wait for each)
   const scene = new THREE.Scene(), AIR = lin(DARK.air), cam = new THREE.PerspectiveCamera(42, 1, 0.3, 1600), back = new THREE.PerspectiveCamera(42, 1, 0.3, 1600);
   back.layers.set(1);                                         // the mirror in the road sees only what is worth mirroring (layer 1)
   scene.fog = new THREE.FogExp2(AIR, 1 / 215); scene.fog.color = AIR;
-  const env = studio(renderer, phone ? 256 : 512, "dark"), fill = studio(renderer, 256, "pale"); scene.environment = fill; scene.environmentIntensity = 0.17;       // env: what the polished things mirror
+  const FINE = phone ? 256 : 512, pm = new THREE.PMREMGenerator(renderer), env = studio(renderer, FINE, "dark", pm, false), fill = studio(renderer, FINE, "pale", pm); scene.environment = fill; scene.environmentIntensity = 0.17;       // env: what the polished things mirror
   const U = { uN: { value: 1 }, uT: { value: 0 }, uTown: { value: 0 }, uCam: { value: 0 }, uAir: { value: AIR }, uCar: { value: new THREE.Vector4(0, 0, 0, -1) }, uPx: { value: 1 }, uH: { value: 800 } };
   // (uN: how dark it is, 0..1. The road is dark all the way)
   const share = (own = {}) => Object.assign({}, U, own), R = rand(20261231), Y = new THREE.Vector3(0, 1, 0);
@@ -151,8 +151,10 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
 
   // ── the road: a slab with a satin top that mirrors what stands on it, and a polished edge that changes colour from study to study ──
   const glass = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const mirror = { uMir: { value: glass.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: phone && ((navigator.deviceMemory ?? 8) < 6 || (navigator.hardwareConcurrency ?? 8) < 6) ? 0 : 1 } };
-  const accentAt = (d, c = new THREE.Color()) => c.copy(lin(MINT)).lerp(lin(AMBER), smooth(d, 84, 132)).lerp(lin(VIOLET), smooth(d, 238, 268)).lerp(lin("#B9D95A"), smooth(d, 338, 376)).lerp(lin("#FF6B35"), smooth(d, RICE + 72, RICE + 104)).lerp(lin("#3FCB8C"), smooth(d, FIRE + 74, FIRE + 106)).lerp(lin(MINT), smooth(d, WOOD + 72, WOOD + 104));
+  const mirror = { uMir: { value: glass.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: 0 } };
+  let mir = phone && ((navigator.deviceMemory ?? 8) < 6 || (navigator.hardwareConcurrency ?? 8) < 6) ? 0 : 1, rise = false, warm = true;       // how strongly the road is to mirror; whether that has begun; whether the other stops are still being made ready
+  const ACCENTS = [[MINT], [AMBER, 84, 132], [VIOLET, 238, 268], ["#B9D95A", 338, 376], ["#FF6B35", RICE + 72, RICE + 104], ["#3FCB8C", FIRE + 74, FIRE + 106], [MINT, WOOD + 72, WOOD + 104]].map(([c, ...r]) => [lin(c), ...r]);
+  const accentAt = (d, c = new THREE.Color()) => { c.copy(ACCENTS[0][0]); for (let i = 1; i < ACCENTS.length; i++) c.lerp(ACCENTS[i][0], smooth(d, ACCENTS[i][1], ACCENTS[i][2])); return c; };
   {
     const D0 = -44, D1 = END - DISC + 1, N = D1 - D0 + 1, p = [], o = [], idx = [], sp = [], si = [], v = new THREE.Vector3();
     for (let i = 0; i < N; i++) {
@@ -281,6 +283,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
   pose(PARK); car.group.updateMatrixWorld(true);
   const port = car.port.clone().applyMatrix4(car.group.matrixWorld), W0 = at(BAY + 15.5, -13.2), stop2 = charge({ env, grid, port, wall: W0, post: port.clone().lerp(W0, 0.42).setY(0), look: at(BAY - 4, 0) }); scene.add(stop2.group); stop2.group.traverse((o) => o.layers.enable(1));
 
+  const GATES = [stop2.group, ...acts.map((a) => a.group)], made = new Set();      // the stops that are only drawn near them, and those of them that are ready
+
   // ── the journey: every number against q ──
   const J = {
     d: curve([[0, 0], [0.5, 58], [1, 130], [1.5, 214], [2, 280.5], [2.5, 334], [3, RICE], [3.5, RICE + 62], [4, FIRE], [4.5, FIRE + 62], [5, WOOD], [5.5, WOOD + 60], [6, END - 29]]),
@@ -304,7 +308,7 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
   }
   let W = 0, H = 0, tall = false, dpr = Math.min(window.devicePixelRatio || 1, 2), q = drive.q, clock = 0, last = 0, stirred = 0, raf = 0, dead = false, live = false, focal = 900, stand = null, slow = 0.016, seen = 0;
   const LOW = Math.min(1.15, dpr);
-  const pixels = () => { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); U.uPx.value = dpr * clamp(H / 780, 0.85, 1.4); U.uH.value = H * dpr * 0.5; if (mirror.uMirK.value) { const k = Math.min(1, 900 / W); glass.setSize(Math.round(W * k), Math.round(H * k)); } };
+  const pixels = () => { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); U.uPx.value = dpr * clamp(H / 780, 0.85, 1.4); U.uH.value = H * dpr * 0.5; if (mir) { const k = Math.min(1, 900 / W); glass.setSize(Math.round(W * k), Math.round(H * k)); } };
   function size() {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     tall = W / H < 0.95; cam.aspect = W / H;
@@ -343,8 +347,8 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
     land.sky.uShow.value = show; land.visible = show > 0.01; land.sky.uGrow.value = clamp((WIDE * focal) / away / 560, 0.5, 1.3);
     const cd = J.car(q) + k * (7.5 * near1(q, 0, 0.6) + 15 * near1(q, 1, 0.6)); pose(cd); const dir = car.group.rotation.y; U.uCar.value.set(car.group.position.x, car.group.position.z, Math.cos(dir), -Math.sin(dir));
     car.set({ roll: cd, charge: play.charge, gauge: play.plug, glow: 1.4, face: eye });
-    for (const s of SCENES) { s.act.group.visible = Math.abs(q - s.q) < 0.95; if (s.act.group.visible) s.act.set(play[`act${s.q}`], clock); }
-    stop2.group.visible = q > 1.4 && q < 2.9; if (stop2.group.visible) stop2.set({ wall: play.wall, plug: play.plug, charge: play.charge, clock });
+    for (const s of SCENES) { s.act.group.visible = Math.abs(q - s.q) < 0.95 && made.has(s.act.group); if (s.act.group.visible) s.act.set(play[`act${s.q}`], clock); }
+    stop2.group.visible = q > 1.4 && q < 2.9 && made.has(stop2.group); if (stop2.group.visible) stop2.set({ wall: play.wall, plug: play.plug, charge: play.charge, clock });
     // the sun's shadows cover the piece of road ahead; their map moves in whole steps of its own grid, so that edges do not crawl
     N3.set(eye.x + Math.sin(a) * AREA * 0.62, 0, eye.z - Math.cos(a) * AREA * 0.62); const u = N3.dot(S1), v = N3.dot(S2); N3.addScaledVector(S1, Math.round(u / STEP) * STEP - u).addScaledVector(S2, Math.round(v / STEP) * STEP - v); sun.target.position.copy(N3); sun.position.copy(N3).addScaledVector(SUN, 130);
 
@@ -362,10 +366,10 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
   function frame(now) {
     raf = 0; if (dead) return;
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;       // (never less than nothing: a frame's time can be older than the scroll that asked for it)
-    q = drive.step(dt); if (perform(dt) || drive.moving) stirred = now;
+    q = drive.step(dt); if (perform(dt) || drive.moving) stirred = now; if (rise && mirror.uMirK.value < mir) { mirror.uMirK.value = Math.min(mir, mirror.uMirK.value + dt / 0.9); stirred = now; }
     clock += dt * clamp((REST - (now - stirred)) / 900); draw(); onLeg?.(q);
     // a machine that cannot keep up gives up pixels first, then the mirror, rather than stutter
-    if (++seen > 20) { if (dt < 0.049 || dt < slow * 2) slow = slow * 0.95 + dt * 0.05; if (seen > 60 && slow > 0.027) { if (dpr > LOW + 0.01) { dpr = Math.max(LOW, dpr * 0.8); pixels(); draw(); } else mirror.uMirK.value = 0; seen = 0; slow = 0.016; } }        // (a canvas that changes size is emptied, so it is drawn again at once)
+    if (!warm && ++seen > 20) { if (dt < 0.049 || dt < slow * 2) slow = slow * 0.95 + dt * 0.05; if (seen > 60 && slow > 0.027) { if (dpr > LOW + 0.01) { dpr = Math.max(LOW, dpr * 0.8); pixels(); draw(); } else mir = mirror.uMirK.value = 0; seen = 0; slow = 0.016; } }        // (a canvas that changes size is emptied, so it is drawn again at once)
     if (drive.moving || now - stirred < REST) wake();
   }
   const wake = () => { if (!raf && live && !dead && !document.hidden) raf = requestAnimationFrame(frame); };
@@ -374,17 +378,33 @@ export function road(canvas, { drive, panels = [], lights, country, grid, harves
   const ro = new ResizeObserver(size); ro.observe(canvas);
   const lost = (e) => { e.preventDefault(); if (!dead) onLost?.(); }; canvas.addEventListener("webglcontextlost", lost);      // a phone short of memory can take the picture away: the page then goes back to its list
   document.addEventListener("visibilitychange", onShow);
-  // every stop is made ready before the first picture, so none makes the reader wait: the programs are built in the background
-  // (the page stays quick meanwhile), then the town and the charger are drawn once, unseen, a frame apart
+  // THE STOP THE READER IS AT COMES FIRST (the owner, 31 December 2026: "the homepage image load a bit slow?"): what a graphics card
+  // spends its time on is building the programs, so before the first picture only those of what it shows are built. Then, while the
+  // reader looks: what the road mirrors, which comes up softly, and the other stops one after the other, each also drawn once, unseen
+  // (the canvas is drawn again as it was before the browser shows it), so that none stutters when the car gets there. A stop that is
+  // not ready yet stays hidden. (tools/road-load.mjs counts all this)
   const pause = () => new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(r)));
+  const build = async (list, view, to) => { renderer.setRenderTarget(to); const p = renderer.compileAsync({ traverse: (f) => list.forEach(f), traverseVisible() {} }, view, scene); renderer.setRenderTarget(null); await p; };
+  const parts = () => { const own = new Map(GATES.map((g) => [g, []])), rest = []; scene.traverse((o) => { if (!o.isMesh && !o.isPoints) return; let g = o; while (g && !own.has(g)) g = g.parent; (g ? own.get(g) : rest).push(o); }); return { own, rest }; };
+  const inMirror = (o) => o.layers.test(back.layers);
   const ready = (async () => {
-    size(); q = 2; perform(0, true); place(); const a = renderer.compileAsync(scene, cam); renderer.setRenderTarget(glass); const b = renderer.compileAsync(scene, back); renderer.setRenderTarget(null); await Promise.all([a, b]);
-    for (const s of [1, 2, 3, 4, 5, 0.6]) { await pause(); if (dead) return; q = s; perform(0, true); draw(); }
-    await pause(); if (dead) return; q = drive.q; perform(0, false); live = true; draw(); onLeg?.(q); stir(); document.fonts?.ready.then(() => dead || size());
+    size(); q = drive.q; perform(0, false); for (const g of GATES) made.add(g); place(); const { own, rest } = parts(), now = GATES.filter((g) => g.visible); for (const g of GATES) if (!g.visible) made.delete(g);
+    await build([...rest, ...now.flatMap((g) => own.get(g))], cam, null); if (dead) return;
+    q = drive.q; perform(0, false); live = true; draw(); onLeg?.(q); stir(); document.fonts?.ready.then(() => dead || size());
   })();
+  const whole = (async () => {
+    await ready; if (dead) return; const { own, rest } = parts(), late = GATES.filter((g) => !made.has(g)); await pause();
+    if (mir) { await build([...rest, ...GATES.filter((g) => made.has(g)).flatMap((g) => own.get(g))].filter(inMirror), back, glass); if (dead) return; rise = true; stir(); }
+    for (const g of late) { await pause(); await build(own.get(g), cam, null); if (dead) return; if (mir) await build(own.get(g).filter(inMirror), back, glass); if (dead) return; made.add(g); }
+    for (const s of [1, 2, 3, 4, 5, 0.6]) {
+      do { await pause(); if (dead) return; } while (drive.moving);          // (while the car drives it draws what comes by itself)
+      const was = { ...play }, at = q; q = s; perform(0, true); draw(); Object.assign(play, was); q = at; draw();
+    }
+    warm = false; seen = 0; slow = 0.016; stir();
+  })().catch((e) => { warm = false; for (const g of GATES) made.add(g); console.error(e); });
   return {
-    ready, get q() { return q; }, info: () => ({ dpr, slow, mirror: mirror.uMirK.value, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, play: { ...play } }),
-    settle(v) { if (!live) return; if (v !== undefined) drive.put(v); q = drive.q; perform(0, true); draw(); onLeg?.(q); },         // a place with everything there finished, at once
+    ready, whole, get q() { return q; }, info: () => ({ dpr, slow, mirror: mirror.uMirK.value, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, play: { ...play } }),
+    settle(v) { if (!live) return; if (v !== undefined) drive.put(v); q = drive.q; for (const g of GATES) made.add(g); perform(0, true); draw(); onLeg?.(q); },         // a place with everything there finished, at once
     size, dispose() { dead = true; canvas.removeEventListener("webglcontextlost", lost); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onShow);
       scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); glass.dispose(); env.dispose(); fill.dispose(); renderer.dispose(); },
   };

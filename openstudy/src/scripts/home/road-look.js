@@ -5,7 +5,8 @@ import * as THREE from "three";
 
 export const DARK = { air: "#12343C", zenith: "#051219", horizon: "#1E4F58", ground: "#173B42", slope: "#1C4850", water: "#0E2F39", moon: "#A8D8E8" };
 export const INK = "#17444F", MINT = "#22CDB3", AMBER = "#FFB31A", VIOLET = "#8E72FF", COAL = "#D9A746", GAS = "#7C8FA6", CLEAN = "#5ABE86";
-export const lin = (hex) => new THREE.Color(hex);
+const READ = new Map();                                        // (each colour is read from its text once: the town alone asks for thousands)
+export const lin = (hex) => { let c = READ.get(hex); if (!c) READ.set(hex, (c = new THREE.Color(hex))); return c.clone(); };
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -31,7 +32,8 @@ export function curve(keys) {
 //    photographer lights a car. In the dark studio only the lamps are bright, so they stand as crisp shapes on the lacquer; the
 //    pale one, used faintly, is the soft light on everything matt ──
 const ROOM = { dark: ["#0A2028", "#22565F", "#0A1D22"], pale: ["#8FC6D2", "#EFF8F7", "#B4D2D0"] };
-export function studio(renderer, size, room) {
+// (one maker for all the maps a page asks for in a go, and all of one size: its programs are then built once, not once a map)
+export function studio(renderer, size, room, pm = new THREE.PMREMGenerator(renderer), last = true) {
   const s = new THREE.Scene(), g = new THREE.SphereGeometry(40, 32, 24);
   s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { z: { value: lin(ROOM[room][0]) }, h: { value: lin(ROOM[room][1]) }, g: { value: lin(ROOM[room][2]) } },
     vertexShader: "varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -42,7 +44,7 @@ export function studio(renderer, size, room) {
   };
   board(17, 7, -14, 52, "#FFFFFF", 5.2); board(13, 5, 158, 40, "#FFF7EA", 4.2); board(5, 13, -78, 30, "#FFFFFF", 3.8); board(9, 5, 84, 36, "#E8FBF8", 3.2);
   board(3.2, 9, -38, 4, INK, 0.8); board(3.2, 9, 44, 5, INK, 0.8); board(4, 7, 124, 3, INK, 0.85); board(4, 7, -128, 3, INK, 0.85); board(70, 1.1, 180, -3, INK, 0.8);
-  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, 0, 0.1, 100, { size }).texture; pm.dispose();
+  const t = pm.fromScene(s, 0, 0.1, 100, { size }).texture; if (last) pm.dispose();
   s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); return t;
 }
 export const lacquer = (env, color, o = {}) => new THREE.MeshPhysicalMaterial({ color: lin(color), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.025, envMap: env, ...o });

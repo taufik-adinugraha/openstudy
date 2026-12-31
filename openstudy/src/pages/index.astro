@@ -145,7 +145,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   const panels = legs.map((l) => l.querySelector<HTMLElement>(".panel")!), last = legs.length - 1, pushes = [...wheel.querySelectorAll<HTMLButtonElement>("[data-push]")];
   type Wall = { place(): { from: number; top: number; foot: number } | null; open(yes: boolean): void; dispose(): void };
   type Drive = { go(i: number): boolean; push(s: number): boolean; put(i: number): void; readonly to: number; readonly driving: boolean };
-  let api: { ready: Promise<void>; dispose(): void; settle(v?: number): void; size(): void } | null = null, wall: Wall | null = null, drive: Drive | null = null, off: (() => void) | null = null;
+  let api: { ready: Promise<void>; whole: Promise<void>; dispose(): void; settle(v?: number): void; size(): void } | null = null, wall: Wall | null = null, drive: Drive | null = null, off: (() => void) | null = null;
 
   const topOf = (p: HTMLElement) => `${(p.querySelector<HTMLElement>("[data-foot]") ?? ([...p.children] as HTMLElement[]).find((c) => c.offsetHeight))?.offsetTop ?? 0}px`;          // where a stop's words begin: the light behind them and, on a phone, the two buttons keep to it
   const measure = () => { html.style.setProperty("--bar", `${bar.offsetHeight}px`); html.style.setProperty("--strip", `${strip.offsetHeight}px`);
@@ -195,7 +195,9 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
       crowd(); measure(); wall = W.wall(panels[last], { onPlace: () => api?.size() }) as unknown as Wall;
       api = road(canvas, { end: () => wall?.place() ?? null, drive: dr, panels, lights: L.default.points, country: M.default.rings, ...counts, onLeg, onLost: stop });
       off = D.listen(dr, { active: () => html.classList.contains("road-on") });
-      wheel.hidden = false; measure(); await api.ready; if (!api) return; canvas.classList.add("on");
+      wheel.hidden = false; measure(); const it = api; await it.ready; if (api !== it) return; canvas.classList.add("on");
+      // the wall's covers are fetched once the road is ready, not when the car gets there
+      await it.whole; if (api === it) panels[last].querySelectorAll<HTMLImageElement>("[data-wall] img").forEach((i) => { i.loading = "eager"; });
     } catch (e) { console.error(e); stop(); }
   }
   function stop() {
@@ -282,10 +284,11 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
      One screen that does not scroll, in the site's own dark colours; --sc is the dark behind the words. */
   :global(html.road-on) { --muted: #AFC2C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23; }
   :global(html.road-on), :global(html.road-on body) { height: 100%; overflow: hidden; overscroll-behavior: none; scroll-behavior: auto; }
-  :global(html.road-on body) { touch-action: pan-x pinch-zoom; background: var(--ground); }
+  /* until the first picture is there: the road's own sky, with the light at its horizon (road-look.js, DARK) */
+  :global(html.road-on body) { touch-action: pan-x pinch-zoom; background: linear-gradient(#051219, #0B2730 26%, #1B4852 48%, #12343C 54%, #0C262D) var(--ground); }
   :global(html.road-on .fixme), :global(html.road-on .foot), :global(html.road-on .totop) { display: none; }
   :global(html.road-on .topbar), :global(html.road-on) .strip { background: rgb(var(--sc) / 0.62); }
-  :global(html.road-on) .road-canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
+  :global(html.road-on) .road-canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 0.45s ease; }
   :global(html.road-on) .road-canvas.on { opacity: 1; }
   :global(html.road-on) .leg { position: static; padding: 0; border: 0; }
   :global(html.road-on) .panel { position: fixed; z-index: 2; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem)); bottom: 0; left: max(1.25rem, calc(50vw - 36rem)); width: min(29rem, calc(100vw - 2.5rem)); max-width: none;

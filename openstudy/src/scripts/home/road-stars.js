@@ -8,7 +8,7 @@
 // coast worth a turn, and at the brightest place of each region; thin lines join them, as on a star chart. Everything else
 // that is alight is the fine dust between them. stars: [longitude, latitude, size 0..1, kind], kind 0 a coast, 1 a bright
 // place, 2 dust; lines: [longitude, latitude, longitude, latitude, kind].
-const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const gap = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); };
 
 // the turns of a line that lie further than eps from the straight way between their neighbours (Douglas and Peucker)
 function turns(p, eps) {
@@ -32,7 +32,8 @@ export function constellation(country, lights) {
   }
   // the brightest places (by all the light within half a degree of them), no two near each other, each joined to the coast it
   // lies by and to the nearest one before it on its island
-  const most = Math.max(...lights.map((p) => p[2])), top = [], bright = lights.map((p) => [...p, lights.reduce((a, o) => a + (gap(o, p) < 0.5 ? o[2] : 0), 0)]).sort((a, b) => b[3] - a[3]);
+  const about = (p) => { let a = 0; for (const o of lights) { const x = o[0] - p[0], y = o[1] - p[1]; if (x * x + y * y < 0.25) a += o[2]; } return a; };
+  const most = Math.max(...lights.map((p) => p[2])), top = [], bright = lights.map((p) => [...p, about(p)]).sort((a, b) => b[3] - a[3]);
   for (const p of bright) { if (top.length >= 28) break; if (top.every((t) => gap(t, p) > 1.7)) top.push(p); }
   for (const p of top) {
     stars.push([p[0], p[1], 0.45 + 0.55 * Math.sqrt(p[3] / top[0][3]), 1]);

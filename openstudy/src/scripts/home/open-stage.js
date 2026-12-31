@@ -23,7 +23,7 @@ export function stage(canvas, { build, size: S = R, rim, top: ground = "#3B6F7A"
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0); renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 90), back = new THREE.PerspectiveCamera(FOV, 1, 1, 90); back.layers.set(1);       // the mirror in the turntable does not see the turntable
-  const env = studio(renderer, phone ? 256 : 512, "dark"), fill = studio(renderer, 256, "pale"); scene.environment = fill; scene.environmentIntensity = 0.24;
+  const FINE = phone ? 256 : 512, pm = new THREE.PMREMGenerator(renderer), env = studio(renderer, FINE, "dark", pm, false), fill = studio(renderer, FINE, "pale", pm); scene.environment = fill; scene.environmentIntensity = 0.24;
   const sun = new THREE.DirectionalLight(lin(DARK.moon), 1.05); sun.position.set(-13, 15, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.4;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 4, far: 40 }); sun.layers.enable(1); scene.add(sun);
   const flare = (() => {                                      // a soft spot of light that reaches nothing inside its square
