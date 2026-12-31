@@ -542,14 +542,6 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
       the cloud mask that comes with each picture (ESA's own map of cloud and cloud shadow) says so; here the mask is
       widened by {MN.cloud_buffer_m.value} m to catch cloud edges.
     </p>
-    <p class="say">
-      A <a class="term" href={term("mosaic")}>mosaic</a>, or <a class="term" href={term("composite")}>composite</a>,
-      fills each pixel from a pass that saw it clearly. Here each pixel takes its latest clear view. Use the slider to
-      add the passes one at a time: after the first, {pct(MO_FILLED[0], 1)} of the area has been seen clear; after
-      all {words(MN.scenes.value)}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the middle value of each pixel's
-      clear views instead of the latest changes its reflectance by {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)}
-      on average, where at least two passes were clear.
-    </p>
     <div class="plate dm" data-demo-root>
       <div class="dm-ctl">
         <label class="range">
@@ -586,11 +578,21 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
             Each pixel here averages the {GN.pixel_m.value} m pixels of an {MN.pixel_m.value} m block. {MO.credit}
           </figcaption>
         </figure>
-        <div class="dm-read">
-          <p class="dm-k">So far</p>
-          <p class="rd-big-p" data-filled>Loading the passes…</p>
-          <p class="dm-k">The pixel under the cursor</p>
-          <p class="rd-small" data-read></p>
+        <div class="dm-side">
+          <div class="dm-read">
+            <p class="dm-k">So far</p>
+            <p class="rd-big-p" data-filled>Loading the passes…</p>
+            <p class="dm-k">The pixel under the cursor</p>
+            <p class="rd-small" data-read></p>
+          </div>
+          <p class="dm-note">
+            A <a class="term" href={term("mosaic")}>mosaic</a>, or <a class="term" href={term("composite")}>composite</a>,
+            fills each pixel from a pass that saw it clearly. Here each pixel takes its latest clear view. Use the slider to
+            add the passes one at a time: after the first, {pct(MO_FILLED[0], 1)} of the area has been seen clear; after
+            all {words(MN.scenes.value)}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the middle value of each pixel's
+            clear views instead of the latest changes its reflectance by {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)}
+            on average, where at least two passes were clear.
+          </p>
         </div>
       </div>
       <p class="dm-status" data-status hidden></p>
@@ -640,30 +642,32 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
             The dashed boxes are the sea and city areas whose medians the text gives. {RA.credit}
           </figcaption>
         </figure>
-        <div class="dm-read">
-          <p class="dm-k">The pixel under the cursor</p>
-          <div data-read><p class="rd-small">Loading the numbers…</p></div>
+        <div class="dm-side">
+          <div class="dm-read">
+            <p class="dm-k">The pixel under the cursor</p>
+            <div data-read><p class="rd-small">Loading the numbers…</p></div>
+          </div>
+          <p class="dm-note">
+            The range is huge: the brightest pixel is {fmt(R_BRIGHT)} times the median one. Drawn as it is,
+            with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out pure
+            black. <a class="term" href={term("decibel (dB)")}>Decibels</a> count tenfold steps: ten times the power is
+            10 dB more, a hundred times is 20 dB more (dB = 10 × log₁₀ of the power). On that scale, sea and city fit
+            in one picture.
+          </p>
+          <p class="dm-note">
+            The grain is <a class="term" href={term("speckle")}>speckle</a>: within one pixel, echoes from many small
+            surfaces add up or cancel out at random. Over the calm sea, where the surface is much the same
+            everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB
+            (<a class="term" href={term("standard deviation")}>one standard deviation</a>).
+            {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at
+            the cost of detail. The page averages the echo power of the pixels first and turns the result into
+            decibels after, which is the right order.
+          </p>
         </div>
       </div>
       <p class="dm-status" data-status hidden></p>
       <p class="vh" aria-live="polite" data-live></p>
     </div>
-    <p class="say">
-      The range is huge: the brightest pixel is {fmt(R_BRIGHT)} times the median one. Drawn as it is,
-      with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out pure
-      black. <a class="term" href={term("decibel (dB)")}>Decibels</a> count tenfold steps: ten times the power is
-      10 dB more, a hundred times is 20 dB more (dB = 10 × log₁₀ of the power). On that scale, sea and city fit
-      in one picture.
-    </p>
-    <p class="say">
-      The grain is <a class="term" href={term("speckle")}>speckle</a>: within one pixel, echoes from many small
-      surfaces add up or cancel out at random. Over the calm sea, where the surface is much the same
-      everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB
-      (<a class="term" href={term("standard deviation")}>one standard deviation</a>).
-      {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at
-      the cost of detail. The page averages the echo power of the pixels first and turns the result into
-      decibels after, which is the right order.
-    </p>
   </section>
 
   <section class="layer lesson-part demo" id="demo-swath" data-demo="swath" style={`--c:${SEC.swath}`}>
@@ -703,16 +707,28 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
             From NASA's LAADS archive.
           </figcaption>
         </figure>
-        <div class="dm-read">
-          <p class="dm-k">The size of one pixel on the ground</p>
-          <label class="range"><span>Position across the sweep</span><input type="range" min="0" max="1" step="1" value="0" data-k="sample" /></label>
-          <div class="jumps small" role="group" aria-label="Jump to">
-            <button type="button" data-jump="0">One edge</button>
-            <button type="button" data-jump="mid">Below the satellite</button>
-            <button type="button" data-jump="end">The other edge</button>
+        <div class="dm-side">
+          <div class="dm-read">
+            <p class="dm-k">The size of one pixel on the ground</p>
+            <label class="range"><span>Position across the sweep</span><input type="range" min="0" max="1" step="1" value="0" data-k="sample" /></label>
+            <div class="jumps small" role="group" aria-label="Jump to">
+              <button type="button" data-jump="0">One edge</button>
+              <button type="button" data-jump="mid">Below the satellite</button>
+              <button type="button" data-jump="end">The other edge</button>
+            </div>
+            <div data-read></div>
+            <div class="footprint" data-footprint></div>
           </div>
-          <div data-read></div>
-          <div class="footprint" data-footprint></div>
+          <p class="dm-note">
+            Neighbouring sweeps then overlap at the edges, the
+            <a class="term" href={term("bow-tie effect")}>bow-tie effect</a>. The instrument deletes the overlapping
+            rows before it sends the data down: {pct(SN.bowtie_deleted_share_granule.value, 1)} of all the pixels in
+            this pass. They are the black lines in the close-up of the edge; the next sweep covers that ground.
+            To put the pass on a map, each {fmt(SW.crop.map_grid.pixel_m)} m map cell takes the nearest recorded
+            pixel. At the edge the recorded pixels are bigger than the cells, so on average each one fills
+            {fmt(SN.map_cells_per_source_pixel.value, 2)} cells: <a class="term" href={term("reprojection")}>reprojection</a>
+            repeats values, it does not add detail.
+          </p>
         </div>
       </div>
       <figure class="dm-chart">
@@ -722,16 +738,6 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
       <p class="dm-status" data-status hidden></p>
       <p class="vh" aria-live="polite" data-live></p>
     </div>
-    <p class="say">
-      Neighbouring sweeps then overlap at the edges, the
-      <a class="term" href={term("bow-tie effect")}>bow-tie effect</a>. The instrument deletes the overlapping
-      rows before it sends the data down: {pct(SN.bowtie_deleted_share_granule.value, 1)} of all the pixels in
-      this pass. They are the black lines in the close-up of the edge; the next sweep covers that ground.
-      To put the pass on a map, each {fmt(SW.crop.map_grid.pixel_m)} m map cell takes the nearest recorded
-      pixel. At the edge the recorded pixels are bigger than the cells, so on average each one fills
-      {fmt(SN.map_cells_per_source_pixel.value, 2)} cells: <a class="term" href={term("reprojection")}>reprojection</a>
-      repeats values, it does not add detail.
-    </p>
   </section>
 
   <section class="layer lesson-part demo" id="demo-geostationary" data-demo="geostationary" style={`--c:${SEC.geostationary}`}>
@@ -780,34 +786,36 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
             {GE.credit}
           </figcaption>
         </figure>
-        <div class="dm-read">
-          <p class="dm-k">One pixel at the chosen place</p>
-          <div data-footprint></div>
-          <p class="dm-k">Under the cursor</p>
-          <p class="rd-small" data-read>Point at the disk, or give it focus and use the arrow keys.</p>
+        <div class="dm-side">
+          <div class="dm-read">
+            <p class="dm-k">One pixel at the chosen place</p>
+            <div data-footprint></div>
+            <p class="dm-k">Under the cursor</p>
+            <p class="rd-small" data-read>Point at the disk, or give it focus and use the arrow keys.</p>
+          </div>
+          <p class="dm-note">
+            Over Indonesia the stretch is modest: at most {fmt(HN.indonesia_max_stretch.value, 2)} times, on
+            {HN.indonesia_max_stretch.where} ({fmt(WEH.stretch, 2)} at Weh Island, just east of them), and
+            {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean, towards the
+            <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at Colombo,
+            Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value, 1)} of the picture has pixels more
+            than twice their size below the satellite, and {pct(SLANT_SHARE, 1)} is seen more than {SLANT}° from
+            straight down.
+          </p>
+          <p class="dm-note">
+            To draw the disk on a map, each map cell is filled from the pixel, or pixels, that cover it. Where pixels are
+            bigger than the cells, neighbouring cells repeat the same value. In the two close-ups the cells are
+            {fmt(CLOSE.papua.cell_km, 1)} km: near the point below the satellite each pixel fills
+            {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells, almost one each; in northern Sumatra,
+            {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}. And the disk is not one instant: this one took
+            {fmt(HN.scan_time_minutes.value, 1)} minutes to scan from top to bottom, starting at
+            {clockAt(SCAN_FROM, 0)} UTC ({clockAt(SCAN_FROM, 7)} in western Indonesia).
+          </p>
         </div>
       </div>
       <p class="dm-status" data-status hidden></p>
       <p class="vh" aria-live="polite" data-live></p>
     </div>
-    <p class="say">
-      Over Indonesia the stretch is modest: at most {fmt(HN.indonesia_max_stretch.value, 2)} times, on
-      {HN.indonesia_max_stretch.where} ({fmt(WEH.stretch, 2)} at Weh Island, just east of them), and
-      {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean, towards the
-      <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at Colombo,
-      Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value, 1)} of the picture has pixels more
-      than twice their size below the satellite, and {pct(SLANT_SHARE, 1)} is seen more than {SLANT}° from
-      straight down.
-    </p>
-    <p class="say">
-      To draw the disk on a map, each map cell is filled from the pixel, or pixels, that cover it. Where pixels are
-      bigger than the cells, neighbouring cells repeat the same value. In the two close-ups the cells are
-      {fmt(CLOSE.papua.cell_km, 1)} km: near the point below the satellite each pixel fills
-      {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells, almost one each; in northern Sumatra,
-      {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}. And the disk is not one instant: this one took
-      {fmt(HN.scan_time_minutes.value, 1)} minutes to scan from top to bottom, starting at
-      {clockAt(SCAN_FROM, 0)} UTC ({clockAt(SCAN_FROM, 7)} in western Indonesia).
-    </p>
   </section>
 
   <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
@@ -1154,7 +1162,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .schematic .sc-earth { fill: #12404F; }
   .schematic .sc-dim { font: 10px var(--sans); fill: var(--muted); }
   .schematic .sc-l { font: 600 10.5px var(--sans); fill: var(--ink); }
-  .schematic .sc-body { fill: #B98A2E; stroke: #F3D48C; stroke-width: 1.2; }
+  .schematic .sc-body { fill: #5B4720; stroke: #F3D48C; stroke-width: 1.2; }
   .schematic .sc-solar { fill: #1D47A6; stroke: #A9C4F2; stroke-width: 1; }
   .schematic .sc-grid { stroke: #A9C4F2; stroke-width: 0.7; }
   .schematic .sc-rod { stroke: #D5DEE2; stroke-width: 1.5; }
@@ -1262,6 +1270,8 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .demo .frame:focus-visible, .demo button:focus-visible, .range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .demo .frame.disk { background: radial-gradient(circle at 50% 50%, #0E2F3A 0%, #06161C 72%); }
   .dm-read { font-family: var(--sans); font-size: 0.9rem; min-width: 0; padding: 1.05rem 1.15rem 1.15rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: var(--deep); }
+  .dm-side { display: grid; gap: 1.1rem; align-content: start; min-width: 0; }
+  .dm-note { margin: 0; padding: 0 0.2rem; font: 0.95rem/1.6 var(--sans); color: var(--ink); max-width: 68ch; }
   .dm-k { margin: 0 0 0.45rem; font: 600 0.92rem var(--sans); color: var(--c); }
   .dm-k ~ .dm-k { margin-top: 1.2rem; }
   .dm-read .rd-where { margin: 0 0 0.4rem; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1275,7 +1285,7 @@ const ARIA = `A turntable with three satellites, each above its own picture, whi
   .rd-bands { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
   .rd-bands th, .rd-bands td { padding: 0.34rem 0.4rem 0.34rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.86rem; color: var(--ink); }
   .rd-bands thead th { font-size: 0.78rem; color: var(--muted); border-bottom-color: var(--grid); }
-  .rd-bands td { text-align: right; }
+  .rd-bands td, .rd-bands thead :is(th, td):not(:first-child) { text-align: right; }
   .rd-bands th span { color: var(--muted); font-size: 0.78rem; }
   .rd-bands .rd-ndvi th, .rd-bands .rd-ndvi td { font-weight: 600; }
   .sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 0.45rem; vertical-align: 0; }
