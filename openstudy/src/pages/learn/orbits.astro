@@ -20,7 +20,13 @@
 //
 // Passes over the pin are worked out in a Web Worker (scripts/learn/pass-worker.js), one
 // satellite at a time, cached per satellite: the named ones first, the rest after.
+//
+// It opens as the other lessons do (styles/lesson.css): beside the title Sentinel-2 passes over a turning Earth
+// (scripts/home/open-strips.js, data/first-strips.js), then the simulation on one large plate, then one idea at a time.
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
 import ORBITS from "../../data/orbits.json";
 import VOLC from "../../data/volcano-passes-2025.json";
 import COAST from "../../data/indonesia-coast.json";
@@ -30,6 +36,8 @@ import * as SATDATA from "../../data/satellites.js";
 import { SATELLITES, FAMILIES, CASE, ORDER, NOT_DRAWN, RETIRED, UPCOMING, INVENTORY } from "../../data/satellites.js";
 import { glossaryFor } from "../../data/glossary.js";
 import { isListed } from "../../data/cases.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
+import { SEES, edges, firstStrips, vec } from "../../data/first-strips.js";
 import PAGE_SRC from "./orbits.astro?raw";
 import { stripSpan } from "../../scripts/learn/strip.js";
 import { partsOf, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
@@ -249,6 +257,22 @@ const SHARED_TERMS = glossaryFor(PROSE);
 const GL = [...OWN_TERMS.filter((o) => !SHARED_TERMS.some((g) => g.term.toLowerCase() === o.term)), ...SHARED_TERMS]
   .map((g) => ({ ...g, id: gid(g.term) }));
 const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]));
+
+// ── the look: the colour of each part, and the opening's picture for a browser that draws no 3D (in a box of 500 by 390): the Earth
+// seen from above 117° east, as public/learn/earth-disc.webp has it, with the strips of the last day ──
+const HUE = LESSON_COLOUR.orbits, PIN = "#FFC857", STILL = "#B9A6FF";
+const SEC = { sim: HUE, times: "#FFC247", height: "#6FB0FF", strips: HUE, raw: "#FF9A5A", fails: "#AD98FF", owners: "#8FDB62", next: HUE, words: "#D9F3EE" };
+const ROUND = firstStrips({ ...tleOf(42063), swath: SATELLITES[42063].swath, place: JKT });
+const DISC = { x: 250, y: 146, r: 126 }, AT = [10 * Math.PI / 180, 117 * Math.PI / 180];
+const seen = ([vx, vy, vz], r = 1) => { const [f, l] = AT, d = vx * Math.cos(l) - vz * Math.sin(l), east = -vx * Math.sin(l) - vz * Math.cos(l), k = DISC.r * r; return { x: +(DISC.x + k * east).toFixed(1), y: +(DISC.y - k * (vy * Math.cos(f) - d * Math.sin(f))).toFixed(1), front: vy * Math.sin(f) + d * Math.cos(f) > 0 }; };
+const NOW = Math.floor(ROUND.over), LAID = Array.from({ length: 14 }, (_, k) => NOW - 13 + k).map((lap) => {
+  const to = lap === NOW ? ROUND.over - lap : SEES[1], P = Array.from({ length: 41 }, (_, i) => edges(ROUND, lap + SEES[0] + (i / 40) * (to - SEES[0])).map((v) => seen(v))).filter((e) => e[0].front && e[1].front);
+  return P.length > 1 ? { now: lap === NOW, d: "M" + [...P.map((e) => e[0]), ...P.map((e) => e[1]).reverse()].map((q) => `${q.x} ${q.y}`).join("L") + "Z" } : null; }).filter(Boolean);
+// its way round, as it stands at that moment, and where it is; behind the Earth it is out of sight
+const WAY = Array.from({ length: 181 }, (_, i) => { const lap = NOW + i / 180, [la, lo] = ROUND.at(lap), q = seen(vec(la, lo + (ROUND.turn * 180 / Math.PI) * (lap - ROUND.over)), 1.2); return { ...q, on: q.front || Math.hypot(q.x - DISC.x, q.y - DISC.y) > DISC.r }; });
+const WAY_D = WAY.map((q, i) => (q.on ? `${i && WAY[i - 1].on ? "L" : "M"}${q.x} ${q.y}` : "")).join("");
+const CRAFT = seen(vec(...ROUND.at(ROUND.over + 0.03)), 1.2), SPOT = seen(vec(...JKT)), HIMA_AT = seen(vec(0, 140.7), 1.42);
+const ARIA = "A turntable with the Earth above it. A satellite circles from pole to pole and leaves a row of bright strips on the Earth, one for each lap, while the Earth turns beneath it. A second satellite stays over one spot on the equator. A gold pin marks Jakarta.";
 ---
 
 <Page
@@ -256,13 +280,57 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   description={`A true simulation of ${N_DRAWN} Earth-observing satellites whose data anyone can get free, at least in part: real orbits, the Earth turning beneath them, the strips they record, how to get each one's data, and when and how often each passes over any place you pick.`}
   current="/learn/"
 >
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (!ok) return;
+      document.documentElement.classList.add("glossy");
+      window.__earth = new Image(); window.__earth.src = "/learn/earth-day.webp";      // the Earth's face, asked for before anything else
+    })();
+  </script>
+
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · Satellites</p>
+      <h1>Where the satellites <em>are.</em></h1>
+      <p class="lead">A satellite doesn't fly over Jakarta. Jakarta turns underneath it. Here are {N_DRAWN} real satellites on a turning globe, and what passes over any place you pick.</p>
+      <p class="on">In the picture, the Earth turns beneath Sentinel-2. The strips lie where its real orbit puts them; the sizes, the heights and the speed are not real.</p>
+      <ul class="key">
+        <li style={`--c:${HUE}`}><span><i aria-hidden="true"></i>the strips it passes over</span></li>
+        <li style={`--c:${PIN}`}><span><i aria-hidden="true"></i>Jakarta</span></li>
+        <li style={`--c:${STILL}`}><span><i aria-hidden="true"></i>Himawari, always over one spot</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#lab">Find what passes over you</a><a href="/learn/satellites/">What satellites see</a></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="304" rx="196" ry="70" fill={HUE} /><ellipse cx="250" cy="300" rx="196" ry="70" fill="#0C262E" /><ellipse cx="250" cy="296" rx="196" ry="70" fill="#1B444F" />
+          <circle cx={DISC.x} cy={DISC.y} r={DISC.r + 6} fill="#6FB8FF" opacity="0.26" />
+          <image href="/learn/earth-disc.webp" x={DISC.x - DISC.r} y={DISC.y - DISC.r} width={2 * DISC.r} height={2 * DISC.r} />
+          {LAID.map((l) => <path d={l.d} fill={HUE} opacity={l.now ? 0.85 : 0.5} />)}
+          <path d={WAY_D} fill="none" stroke="#8FF5E4" stroke-width="2" opacity="0.8" />
+          <circle cx={SPOT.x} cy={SPOT.y} r="5" fill={PIN} stroke="#06161C" stroke-width="1.5" />
+          {[CRAFT, HIMA_AT].map((q, i) => <g transform={`translate(${q.x} ${q.y}) rotate(${i ? 90 : 12})`}><path d="M9 -7h27v14h-27z" fill="#2A59C4" stroke="#C5D6F5" stroke-width="1.2" /><rect x="-9" y="-9" width="18" height="18" rx="3.5" fill="#F3B63E" stroke={i ? STILL : HUE} stroke-width="1.5" /></g>)}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  <section class="layer lab" id="lab" style={`--c:${SEC.sim}`}>
+    <h2>Fly <b>with them</b></h2>
+    <p class="say">Each satellite below is where its orbit puts it at this moment. Speed up time, ride along with one, or click the Earth to see what passes over your own place.</p>
+    <div class="plate simplate">
   <section class="sim" id="sim" aria-label="Satellite simulation"
     data-leo-min={Math.floor(LEO_MIN / 10) * 10} data-leo-max={Math.ceil(LEO_MAX / 10) * 10}
     data-leo-period={LEO_PERIOD} data-most-polar={MOST_POLAR ? "1" : "0"}
     data-look-days={LOOK_DAYS} data-label-max={LABEL_MAX} data-table-first={TABLE_FIRST}
     data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)} data-look-places={JSON.stringify(LOOK_PLACES)}
     data-listed={JSON.stringify(LISTED_KEYS)}>
-    <div class="stage" id="stage">
+    <div class="globebox" id="stage">
       <div class="labels" id="labels"></div>
       <aside class="selcard" id="sel-card" aria-live="off" aria-label="Selected satellite" hidden></aside>
       <button type="button" class="panel-tab" id="panel-open" hidden>‹ Your place</button>
@@ -275,12 +343,6 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
           <p class="fb-tech" id="fb-tech"></p>
         </div>
       </div>
-
-      <header class="title">
-        <p class="crumbs"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> Where satellites are</p>
-        <h1>Where the satellites are</h1>
-        <p class="truth">A true simulation from real orbital elements (CelesTrak, <span id="orbit-date">{ORBIT_DATE}</span>), not a live feed.</p>
-      </header>
 
       <div class="pills">
         <span class="pill"><i class="dot locus"></i><span id="pill-place">Jakarta</span><b id="pill-place-time">—</b></span>
@@ -408,285 +470,255 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     </aside>
   </section>
 
-  <section class="lesson-intro">
-    <p class="eyebrow">The lesson, one step deeper</p>
-    <p class="lead">
-      Everything above is computed from the same orbits. Below: why many satellites pass at
-      the same time of day, how high they fly, how wide a strip each one records, what the
-      data looks like when it arrives, where cloud defeats it, and who owns each satellite
-      and how to get its data.
+    </div>
+    <p class="cap">A true simulation from real orbital elements (CelesTrak, <span id="orbit-date">{ORBIT_DATE}</span>), not a live feed.</p>
+    <p class="go"><a href="#times">Why at the same hour</a><a href="#height">How high they fly</a><a href="#strips">How wide a strip</a><a href="#raw">What comes down</a><a href="#fails">Cloud</a><a href="#owners">Who owns them, and their data</a></p>
+  </section>
+
+  <section class="layer lesson-part" id="times" style={`--c:${SEC.times}`}>
+    <p class="step">Timing</p>
+    <h2>Sentinel-2 always crosses Indonesia <b>at about {S2_TIME} {partOfDay(S2_DN)}</b></h2>
+    <p class="say">
+      {SSO_N} of the {LOW_IDS.length} low satellites on the globe fly a
+      <a class="term" href={TERM["sun-synchronous"]}>sun-synchronous</a> orbit: they circle from
+      pole to pole on an orbit that slowly turns, exactly once a year, so it keeps the same
+      angle to the sun. For these satellites, every pass over a place comes at about the same
+      local time.
+    </p>
+    <div class="plate">
+      <div class="window long"><svg id="lst" viewBox="0 0 900 440" role="img"
+        aria-label="Local time of each satellite's passes over Indonesia during one week"></svg></div>
+      <p class="cap">Every pass over Indonesia in the coming week by {CHART_IDS.length} satellites, and
+        Himawari, by local solar time. Each tick is one pass; a satellite whose ticks pile into
+        one spot comes back at the same hour every day.
+        <span id="lst-status">Calculating from the orbits…</span></p>
+    </div>
+    <p class="say">
+      The time is chosen. The cameras cross in mid-morning, when the light is good
+      and before the tropical afternoon clouds build. The radar pair rides the line between
+      day and night, crossing at dawn and dusk: radar brings its own signal and doesn't need
+      daylight, and on that path its solar panels are almost never in Earth's shadow. The
+      radar picture of Jakarta Bay further down was taken at {RADAR_TIME} on a Jakarta clock.
+    </p>
+    <h3 class="sub">The ones that keep no fixed time</h3>
+    <p class="say">
+      {BREAKERS.length > 0 && `${NUM[BREAKERS.length] ?? BREAKERS.length} ${BREAKERS.length === 1 ? "row breaks" : "rows break"} the pattern.`}
+      {TERRA_AQUA && <> <b>Terra and Aqua</b> were built to cross at fixed times, one in
+      mid-morning and one in early afternoon. Holding that time takes small engine burns, and
+      both have stopped making them, so Terra now crosses earlier than it was built to and Aqua
+      later, and both keep drifting.</>}
+      {OTHER_DRIFTERS.map((id) => <> <b>{SATELLITES[id].name}</b> no longer holds its time either.</>)}
+      {TILTED.map((id) => <> <b>{SATELLITES[id].name}</b> never kept one time: its orbit is
+      tilted {fmt(MEAN[id].incDeg, 0)}° to the equator instead of passing near the poles, so its
+      crossing time slides through the day.</>)}
+      {" "}<b>Himawari</b> has no ticks at all. It never passes, because it never leaves.
     </p>
   </section>
 
-  <section class="sec wide" id="times">
-    <div class="rail">Timing<span>two kinds of orbit</span></div>
-    <div class="col">
-      <h2>Sentinel-2 always crosses Indonesia at about {S2_TIME} {partOfDay(S2_DN)}</h2>
-      <p class="note">
-        {SSO_N} of the {LOW_IDS.length} low satellites on the globe fly a
-        <a class="term" href={TERM["sun-synchronous"]}>sun-synchronous</a> orbit: they circle from
-        pole to pole on an orbit that slowly turns, exactly once a year, so it keeps the same
-        angle to the sun. For these satellites, every pass over a place comes at about the same
-        local time. The time is chosen. The cameras cross in mid-morning, when the light is good
-        and before the tropical afternoon clouds build. The radar pair rides the line between
-        day and night, crossing at dawn and dusk: radar brings its own signal and doesn't need
-        daylight, and on that path its solar panels are almost never in Earth's shadow. The
-        radar picture of Jakarta Bay further down was taken at {RADAR_TIME} on a Jakarta clock.
-      </p>
-      <figure class="fig">
-        <div class="tw"><svg id="lst" viewBox="0 0 900 440" role="img"
-          aria-label="Local time of each satellite's passes over Indonesia during one week"></svg></div>
-        <figcaption>Every pass over Indonesia in the coming week by {CHART_IDS.length} satellites, and
-          Himawari, by local solar time. Each tick is one pass; a satellite whose ticks pile into
-          one spot comes back at the same hour every day.
-          <span id="lst-status">Calculating from the orbits…</span></figcaption>
-      </figure>
-      <p class="note">
-        {BREAKERS.length > 0 && `${NUM[BREAKERS.length] ?? BREAKERS.length} ${BREAKERS.length === 1 ? "row breaks" : "rows break"} the pattern, and each is telling.`}
-        {TERRA_AQUA && <> <b>Terra and Aqua</b> were built to cross at fixed times, one in
-        mid-morning and one in early afternoon. Holding that time takes small engine burns, and
-        both have stopped making them, so Terra now crosses earlier than it was built to and Aqua
-        later, and both keep drifting.</>}
-        {OTHER_DRIFTERS.map((id) => <> <b>{SATELLITES[id].name}</b> no longer holds its time either.</>)}
-        {TILTED.map((id) => <> <b>{SATELLITES[id].name}</b> never kept one time: its orbit is
-        tilted {fmt(MEAN[id].incDeg, 0)}° to the equator instead of passing near the poles, so its
-        crossing time slides through the day.</>)}
-        {" "}<b>Himawari</b> has no ticks at all. It never passes, because it never leaves.
-      </p>
+  <section class="layer lesson-part" id="height" style={`--c:${SEC.height}`}>
+    <p class="step">Distance</p>
+    <h2>Low and fast, <b>or high and still</b></h2>
+    <p class="say">
+      Shrink the Earth to a basketball and Sentinel-2 flies {fmt(S2.alt / R * BALL, 1)} cm
+      above its surface. Himawari hangs {fmt(HIMA.alt / R * BALL, 0)} cm away. That height
+      sets everything else.
+    </p>
+    <div class="plate">
+      <div class="window long"><svg viewBox="0 0 900 200" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
+        {(() => {
+          const er = 42, cx = 74, cy = 100, hx = cx + er * (1 + HIMA.alt / R);
+          const leo = er * (1 + S2.alt / R);
+          return (
+            <g>
+              <line x1={cx} y1={cy} x2={hx} y2={cy} stroke="#4E7480" stroke-dasharray="3 5" />
+              <image href="/learn/earth-disc.webp" x={cx - er} y={cy - er} width={2 * er} height={2 * er} />
+              <circle cx={cx} cy={cy} r={leo} fill="none" stroke={HUE} stroke-width="1.8" />
+              <circle cx={hx} cy={cy} r="6" fill={STILL} />
+              <text x={cx} y={cy + er + 32} text-anchor="middle" fill="var(--ink)">Earth</text>
+              <text x={cx + leo + 10} y={cy - 30} fill="var(--ink)">Sentinel-2, Landsat, radar and the rest</text>
+              <text x={cx + leo + 10} y={cy - 13}>{fmt(Math.floor(LEO_MIN / 10) * 10)}–{fmt(Math.ceil(LEO_MAX / 10) * 10)} km up, hugging the surface</text>
+              <text x={hx} y={cy + 28} text-anchor="end" fill="var(--ink)">Himawari</text>
+              <text x={hx} y={cy + 45} text-anchor="end">{fmt(HIMA.alt, 0)} km up</text>
+            </g>
+          );
+        })()}
+      </svg></div>
+      <p class="cap">Drawn to scale. The low orbits are the thin ring close around the Earth.</p>
     </div>
+    <p class="say">
+      Close in, a satellite has to race around to stay up: Sentinel-2
+      does a lap every {fmt(S2.periodMin, 0)} minutes at {fmt(S2.v, 1)} km a second. The
+      ground beneath it slides past at {fmt(S2.ground, 1)} km a second: Jakarta to
+      Surabaya in about {fmt(JKT_SBY / S2.ground, 0)} seconds. Far out, one lap takes
+      exactly as long as one turn of the Earth, so Himawari keeps pace with the ground and
+      appears to stand still{HIMA_LON !== null && <> above {lonText(HIMA_LON)}</>}. That is a
+      <a class="term" href={TERM.geostationary}>geostationary</a> orbit: always over the
+      equator, always watching the same half of the planet.
+    </p>
   </section>
 
-  <section class="sec wide" id="height">
-    <div class="rail">Distance<span>low and fast, high and still</span></div>
-    <div class="col">
-      <h2>Low and fast, or high and still</h2>
-      <p class="note">
-        Shrink the Earth to a basketball and Sentinel-2 flies {fmt(S2.alt / R * BALL, 1)} cm
-        above its surface. Himawari hangs {fmt(HIMA.alt / R * BALL, 0)} cm away. That height
-        sets everything else. Close in, a satellite has to race around to stay up: Sentinel-2
-        does a lap every {fmt(S2.periodMin, 0)} minutes at {fmt(S2.v, 1)} km a second. The
-        ground beneath it slides past at {fmt(S2.ground, 1)} km a second — Jakarta to
-        Surabaya in about {fmt(JKT_SBY / S2.ground, 0)} seconds. Far out, one lap takes
-        exactly as long as one turn of the Earth, so Himawari keeps pace with the ground and
-        appears to stand still{HIMA_LON !== null && <> above {lonText(HIMA_LON)}</>}. That is a
-        <a class="term" href={TERM.geostationary}>geostationary</a> orbit: always over the
-        equator, always watching the same half of the planet.
-      </p>
-      <figure class="fig">
-        <svg viewBox="0 0 900 190" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
-          <defs>
-            <radialGradient id="eg" cx="40%" cy="38%" r="70%">
-              <stop offset="0" stop-color="#2d6b8a" /><stop offset="1" stop-color="#0d2230" />
-            </radialGradient>
-          </defs>
-          {(() => {
-            const er = 38, cx = 70, cy = 95, hx = cx + er * (1 + HIMA.alt / R);
-            const leo = er * (1 + S2.alt / R);
-            return (
-              <g>
-                <line x1={cx} y1={cy} x2={hx} y2={cy} stroke="var(--grid)" stroke-dasharray="3 5" />
-                <circle cx={cx} cy={cy} r={leo} fill="none" stroke={FAMILIES.light.color} stroke-width="1.5" />
-                <circle cx={cx} cy={cy} r={er} fill="url(#eg)" />
-                <circle cx={hx} cy={cy} r="5" fill={FAMILIES.light.color} />
-                <text x={cx} y={cy + er + 30} text-anchor="middle" class="svt">Earth</text>
-                <text x={cx + leo + 8} y={cy - 26} class="svt">Sentinel-2, Landsat, radar and the rest</text>
-                <text x={cx + leo + 8} y={cy - 10} class="svt dim">{fmt(Math.floor(LEO_MIN / 10) * 10)}–{fmt(Math.ceil(LEO_MAX / 10) * 10)} km up, hugging the surface</text>
-                <text x={hx} y={cy + 24} text-anchor="end" class="svt">Himawari</text>
-                <text x={hx} y={cy + 40} text-anchor="end" class="svt dim">{fmt(HIMA.alt, 0)} km up</text>
-              </g>
-            );
-          })()}
-        </svg>
-        <figcaption>Drawn to scale. The low orbits are the thin ring touching the Earth.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="sec wide" id="strips">
-    <div class="rail">Coverage<span>a strip at a time</span></div>
-    <div class="col">
-      <h2>Each pass records one strip. Its width decides how often a place is seen.</h2>
-      <p class="note">
-        A narrow strip means sharp detail but long waits: Landsat sees a strip {fmt(L8_SWATH)} km
-        wide{L8_WORDS && <>, {L8_WORDS} of the way from Jakarta to Surabaya</>}. A wide strip means a
-        daily look, but at coarse detail: VIIRS takes in {VIIRS_WORDS ?? "much"} of Indonesia's
-        width in one pass. Sentinel-1 is the odd one out. An imaging radar has to look sideways —
-        pointed straight down, echoes from the left and right would arrive at the same moment and
-        couldn't be told apart — so its strip runs beside its path, not beneath it.
-        {LOOK_S1 && LOOK_NISAR && <>Each imaging radar looks to its own side: Sentinel-1 to the {LOOK_S1} of
-        its path, NISAR to the {LOOK_NISAR}. </>}Radars that measure the height of the sea or the
-        rain below them make no picture, and look straight down.
-      </p>
-      <div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
+  <section class="layer lesson-part" id="strips" style={`--c:${SEC.strips}`}>
+    <p class="step">Coverage</p>
+    <h2>Each pass records one strip. <b>Its width decides how often a place is seen.</b></h2>
+    <p class="say">
+      A narrow strip means sharp detail but long waits: Landsat sees a strip {fmt(L8_SWATH)} km
+      wide{L8_WORDS && <>, {L8_WORDS} of the way from Jakarta to Surabaya</>}. A wide strip means a
+      daily look, but at coarse detail: VIIRS takes in {VIIRS_WORDS ?? "much"} of Indonesia's
+      width in one pass.
+    </p>
+    <div class="plate">
+      <div class="bar"><div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
         {STRIPS.map((s, i) => (
           <button type="button" data-strip={s.key} role="radio" aria-checked={i === 2 ? "true" : "false"} data-note={s.note}>
             {s.label} <span>{fmt(s.width)} km</span>
           </button>
         ))}
-      </div>
-      <figure class="fig">
-        <div class="tw"><svg id="stripmap" viewBox={`0 0 ${MW} ${MH}`} role="img"
-          aria-label="Map of Indonesia with the strip one pass records, at true width">
-          <clipPath id="mapclip"><rect width={MW} height={MH} /></clipPath>
-          <rect width={MW} height={MH} fill="var(--panel)" />
-          <path d={coastPath} fill="#1b2724" stroke="var(--grid)" stroke-width="0.6" />
-          <g clip-path="url(#mapclip)">
-            {STRIPS.map((s, i) => (
-              <g class="strip" data-strip={s.key} data-on={i === 2 ? "1" : "0"}>
-                <path d={s.path} fill={FAMILIES[s.fam].color} fill-opacity="0.32"
-                  stroke={FAMILIES[s.fam].color} stroke-width="1.2" />
-                <path d={s.trackPath} fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
-              </g>
-            ))}
-          </g>
-          <circle cx={X(106.85)} cy={Y(-6.2)} r="4" fill="#FFC857" stroke="var(--ground)" stroke-width="1.5" />
-          <text x={X(106.85) - 8} y={Y(-6.2) - 8} text-anchor="end" class="svt">Jakarta</text>
-        </svg></div>
-        <figcaption id="strip-cap">{STRIPS[2]?.note ?? STRIP_CAP}</figcaption>
-      </figure>
+      </div></div>
+      <div class="window long map"><svg id="stripmap" viewBox={`0 0 ${MW} ${MH}`} role="img"
+        aria-label="Map of Indonesia with the strip one pass records, at true width">
+        <clipPath id="mapclip"><rect width={MW} height={MH} /></clipPath>
+        <rect width={MW} height={MH} fill="#0A2731" />
+        <path d={coastPath} fill="#2B5A58" stroke="#4C827D" stroke-width="0.7" />
+        <g clip-path="url(#mapclip)">
+          {STRIPS.map((s, i) => (
+            <g class="strip" data-strip={s.key} data-on={i === 2 ? "1" : "0"}>
+              <path d={s.path} fill={FAMILIES[s.fam].color} fill-opacity="0.36"
+                stroke={FAMILIES[s.fam].color} stroke-width="1.4" />
+              <path d={s.trackPath} fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.8" />
+            </g>
+          ))}
+        </g>
+        <circle cx={X(106.85)} cy={Y(-6.2)} r="5" fill={PIN} stroke="#06161C" stroke-width="1.5" />
+        <text x={X(106.85) - 9} y={Y(-6.2) - 9} text-anchor="end" fill="var(--ink)">Jakarta</text>
+      </svg></div>
+      <p class="cap" id="strip-cap">{STRIPS[2]?.note ?? STRIP_CAP}</p>
+    </div>
+    <p class="say">
+      Sentinel-1 is the odd one out. An imaging radar has to look sideways: pointed straight
+      down, echoes from the left and right would arrive at the same moment and
+      couldn't be told apart. So its strip runs beside its path, not beneath it.
+      {LOOK_S1 && LOOK_NISAR && <>Each imaging radar looks to its own side: Sentinel-1 to the {LOOK_S1} of
+      its path, NISAR to the {LOOK_NISAR}. </>}Radars that measure the height of the sea or the
+      rain below them make no picture, and look straight down.
+    </p>
 
-      <h3>How often each one records <span id="looks-place">Jakarta</span></h3>
-      <p class="note">
-        Over {LOOK_DAYS} days{LANDSAT_REPEAT?.days === LOOK_DAYS && <>, which is how long Landsat
-        takes to fly its whole pattern once, so even the slowest pattern here completes</>}. A tick
-        means the place was inside the strip, and in daylight for the cameras that need sunlight.
-        Instruments that record only when someone asks them to point at a place are not
-        counted. Pick a place the site's studies look at, or wherever you put the globe's pin.
-      </p>
-      <div class="tfams lookplaces" role="group" aria-label="Count the passes over">
+    <h3 class="sub">How often each one records <span id="looks-place">Jakarta</span></h3>
+    <p class="say">
+      Over {LOOK_DAYS} days{LANDSAT_REPEAT?.days === LOOK_DAYS && <>, which is how long Landsat
+      takes to fly its whole pattern once, so even the slowest pattern here completes</>}. A tick
+      means the place was inside the strip, and in daylight for the cameras that need sunlight.
+      Pick a place the site's studies look at, or wherever you put the globe's pin.
+    </p>
+    <div class="plate">
+      <div class="bar tfams small" role="group" aria-label="Count the passes over">
         {LOOK_PLACES.map(([n, , , , what], i) => (
           <button type="button" data-look={i} aria-pressed={i === 0 ? "true" : "false"} title={what}>{n}</button>
         ))}
         <button type="button" data-look="pin" aria-pressed="false">The globe's pin</button>
       </div>
-      <figure class="fig looksfig">
-        <div class="tw"><svg id="looks" viewBox="0 0 900 440" role="img"
-          aria-label={`Times each satellite records Jakarta over ${LOOK_DAYS} days`}></svg></div>
-        <figcaption><span id="looks-status">Calculating from the orbits…</span></figcaption>
+      <div class="window long"><svg id="looks" viewBox="0 0 900 440" role="img"
+        aria-label={`Times each satellite records Jakarta over ${LOOK_DAYS} days`}></svg></div>
+      <p class="cap"><span id="looks-status">Calculating from the orbits…</span> Instruments that record only
+        when someone asks them to point at a place are not counted.</p>
+    </div>
+  </section>
+
+  <section class="layer lesson-part" id="raw" style={`--c:${SEC.raw}`}>
+    <p class="step">Raw data</p>
+    <h2>What arrives <b>is not a photograph</b></h2>
+    <p class="say">
+      A satellite sends back measurements. They become pictures only when someone decides
+      how to draw them. Here are two real downloads with almost nothing done to them.
+    </p>
+    <div class="raws">
+      <figure class="plate rawfig">
+        <img src={RADAR.image} width="900" height="899" loading="lazy"
+          alt="Grey radar image of Jakarta Bay: dark water scattered with hundreds of bright points, several with cross-shaped flares" />
+        <figcaption>
+          <h3>Radar, Jakarta Bay</h3>
+          <p>{RADAR.platform}, {RADAR_DATE}, {RADAR_TIME} Jakarta time. Each
+          pixel is the strength of the echo from {fmt(RADAR.pixel_m)} m of ground. Calm water sends the pulse
+          away and reads dark: the open sea sits at {dB(RADAR.sea_db)} dB. Metal sends it straight back,
+          and the brightest target reaches {dB(RADAR.max_db)} dB, about {fmt(RADAR_RATIO)} times stronger. The crosses
+          are the radar's own ringing around very strong echoes.</p>
+        </figcaption>
+      </figure>
+      <figure class="plate rawfig">
+        <canvas id="aerosol" width="664" height="372" role="img"
+          aria-label="Map of Indonesia coloured by how much ultraviolet light the air absorbed, with a small intense spot at the Sunda Strait"></canvas>
+        <figcaption>
+          <h3>The air, {AER_DATE}</h3>
+          <p>Sentinel-5P at {AER_TIME} UTC. Each cell holds one
+          number: how strongly that column of air absorbed ultraviolet light. Near zero is
+          clean air. The Anak Krakatau eruption, the small spot in the Sunda Strait, reached
+          {fmt(AER_MAX, 1)}.</p>
+          <p>A few raw values: <code id="aer-sample">…</code></p>
+        </figcaption>
       </figure>
     </div>
+    <p class="say">
+      Turning numbers like these into a finding takes the same steps whatever the instrument:
+      find the scenes for a place and a stretch of dates, cut out only the part you need,
+      convert the raw values into physical units such as decibels, measure, and check the
+      result against other passes before believing it. Whatever stays put on every pass is
+      not a ship, and whatever moves may still not be the thing you wanted to count.
+    </p>
   </section>
 
-  <section class="sec wide" id="raw">
-    <div class="rail">Raw data<span>what comes down</span></div>
-    <div class="col">
-      <h2>What arrives is not a photograph</h2>
-      <p class="note">
-        A satellite sends back measurements. They become pictures only when someone decides
-        how to draw them. Here are two real downloads with almost nothing done to them.
-      </p>
-      <div class="raws">
-        <figure class="rawfig">
-          <img src={RADAR.image} width="900" height="899" loading="lazy"
-            alt="Grey radar image of Jakarta Bay: dark water scattered with hundreds of bright points, several with cross-shaped flares" />
-          <figcaption>
-            <b>Radar, Jakarta Bay.</b> {RADAR.platform}, {RADAR_DATE}, {RADAR_TIME} Jakarta time. Each
-            pixel is the strength of the echo from {fmt(RADAR.pixel_m)} m of ground. Calm water sends the pulse
-            away and reads dark: the open sea sits at {dB(RADAR.sea_db)} dB. Metal sends it straight back,
-            and the brightest target reaches {dB(RADAR.max_db)} dB, about {fmt(RADAR_RATIO)} times stronger. The crosses
-            are the radar's own ringing around very strong echoes.
-          </figcaption>
-        </figure>
-        <figure class="rawfig">
-          <canvas id="aerosol" width="664" height="372" role="img"
-            aria-label="Map of Indonesia coloured by how much ultraviolet light the air absorbed, with a small intense spot at the Sunda Strait"></canvas>
-          <figcaption>
-            <b>The air, {AER_DATE}.</b> Sentinel-5P at {AER_TIME} UTC. Each cell holds one
-            number: how strongly that column of air absorbed ultraviolet light. Near zero is
-            clean air. The Anak Krakatau eruption, the small spot in the Sunda Strait, reached
-            {fmt(AER_MAX, 1)}.
-            A few raw values: <code id="aer-sample">…</code>
-          </figcaption>
-        </figure>
-      </div>
-      <p class="note">
-        Turning numbers like these into a finding takes the same steps whatever the instrument:
-        find the scenes for a place and a stretch of dates, cut out only the part you need,
-        convert the raw values into physical units such as decibels, measure, and check the
-        result against other passes before believing it. Whatever stays put on every pass is
-        not a ship, and whatever moves may still not be the thing you wanted to count.
-      </p>
-    </div>
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+    <h2>A camera can't see through cloud, <b>and some places are almost never clear</b></h2>
+    <p class="say">
+      Every mark below is a day in {YEAR} when Landsat or Sentinel-2 passed over a volcano.
+      Bright marks are days clear enough to use, with no more than {CLEAR_WORDS} of the scene
+      under cloud.
+    </p>
+    <div class="plate"><div class="window long volcs">
+      {VOLCS.map((v) => (
+        <div class="volc">
+          <p class="volc-h"><b>{v.name}</b>
+            <span>Landsat: {v.lClear} clear of {v.landsat.length} passes · Sentinel-2: {v.sClear} of {v.s2.length}</span></p>
+          <svg viewBox="0 0 900 56" role="img"
+            aria-label={`${v.name}: ${v.lClear} clear Landsat passes of ${v.landsat.length}, ${v.sClear} clear Sentinel-2 passes of ${v.s2.length}, in ${YEAR}`}>
+            {MSTART.map((m, i) => (
+              <g>
+                <line x1={70 + m / 365 * 820} x2={70 + m / 365 * 820} y1="0" y2="56" stroke="rgba(180, 220, 220, 0.16)" />
+                <text x={70 + (m + 14) / 365 * 820} y="54" text-anchor="middle" class="tiny">{MONTHS[i]}</text>
+              </g>
+            ))}
+            <text x="0" y="16" class="tiny">Landsat</text>
+            <text x="0" y="37" class="tiny">Sentinel-2</text>
+            {[[v.landsat, 6], [v.s2, 27]].map(([days, y]) => days.map((p) => (
+              <rect x={70 + p.d / 365 * 820 - 1.5} y={y} width="3" height="14" rx="1" fill={p.c <= CLEAR ? SEC.fails : "#2C4A53"}>
+                <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
+              </rect>
+            )))}
+          </svg>
+        </div>
+      ))}
+    </div></div>
+    <p class="say">
+      Cloud cover here is for the whole scene, which is how the archives report it. A summit
+      can poke through a cloudy scene, or hide under the one cloud on a clear one.
+      {DRY_RATIO > 1.2 && <>Lewotobi, in drier East Nusa Tenggara, gets {DRY_RATIO >= 2 ? "far more" : "more"} clear
+      days than Anak Krakatau in the Sunda Strait. </>}This is why crop monitoring in the wet
+      tropics leans on radar: the wet season is when crops grow, and when cameras see least.
+    </p>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>cloud</span></div>
-    <div class="col">
-      <h2>A camera can't see through cloud, and some places are almost never clear</h2>
-      <p class="note">
-        Every mark below is a day in {YEAR} when Landsat or Sentinel-2 passed over a volcano.
-        Bright marks are days clear enough to use, with no more than {CLEAR_WORDS} of the scene
-        under cloud. The satellites came back again and again. The sky rarely cooperated.
-      </p>
-      <div class="volcs">
-        {VOLCS.map((v) => (
-          <div class="volc">
-            <p class="volc-h"><b>{v.name}</b>
-              <span>Landsat: {v.lClear} clear of {v.landsat.length} passes · Sentinel-2: {v.sClear} of {v.s2.length}</span></p>
-            <svg viewBox="0 0 900 56" role="img"
-              aria-label={`${v.name}: ${v.lClear} clear Landsat passes of ${v.landsat.length}, ${v.sClear} clear Sentinel-2 passes of ${v.s2.length}, in ${YEAR}`}>
-              {MSTART.map((m, i) => (
-                <g>
-                  <line x1={70 + m / 365 * 820} x2={70 + m / 365 * 820} y1="0" y2="56" stroke="var(--rule)" />
-                  <text x={70 + (m + 14) / 365 * 820} y="54" text-anchor="middle" class="svt tiny">{MONTHS[i]}</text>
-                </g>
-              ))}
-              <text x="0" y="16" class="svt tiny">Landsat</text>
-              <text x="0" y="37" class="svt tiny">Sentinel-2</text>
-              {v.landsat.map((p) => (
-                <rect x={70 + p.d / 365 * 820 - 1.5} y="6" width="3" height="14" rx="1"
-                  fill={p.c <= CLEAR ? FAMILIES.light.color : "var(--grid)"}>
-                  <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
-                </rect>
-              ))}
-              {v.s2.map((p) => (
-                <rect x={70 + p.d / 365 * 820 - 1.5} y="27" width="3" height="14" rx="1"
-                  fill={p.c <= CLEAR ? FAMILIES.light.color : "var(--grid)"}>
-                  <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
-                </rect>
-              ))}
-            </svg>
-          </div>
-        ))}
-      </div>
-      <p class="note">
-        Cloud cover here is for the whole scene, which is how the archives report it. A summit
-        can poke through a cloudy scene, or hide under the one cloud on a clear one.
-        {DRY_RATIO > 1.2 && <>Lewotobi, in drier East Nusa Tenggara, gets {DRY_RATIO >= 2 ? "far more" : "more"} clear
-        days than Anak Krakatau in the Sunda Strait. </>}This is why crop monitoring in the wet
-        tropics leans on radar: the wet season is when crops grow, and when cameras see least.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec wide" id="next">
-    <div class="rail">Where this leads<span>the cases</span></div>
-    <div class="col">
-      <h2>Where these satellites turn up in our work</h2>
-      <ul class="cases">
-        {caseRows.map((c) => (
-          <li><a href={c.href}>{c.title}</a><span>{c.sats.join(" · ")}</span></li>
-        ))}
-      </ul>
-      <p class="note">
-        <a href="/learn/">All lessons</a>
-      </p>
-    </div>
-  </section>
-
-  <section class="sec wide" id="owners">
-    <div class="rail">Who owns them<span>and how to get the data</span></div>
-    <div class="col">
-      <h2>Who owns each one, who flies it, and how to get its data</h2>
+  <section class="layer lesson-part" id="owners" style={`--c:${SEC.owners}`}>
+    <p class="step">Who owns them</p>
+    <h2>Who owns each one, who flies it, <b>and how to get its data</b></h2>
+    <p class="say">
+      {HAS_OWNER && "The owner pays for a satellite and decides what it is for; the operator flies it day to day and brings its data down. "}
+      Here are all {ROWS.length}, instruments sharing a spacecraft listed one by one.
+      {BY_ACCESS("open")} let anyone download their data with no account,
+      {BY_ACCESS("registration")} ask for a free account first, {BY_ACCESS("conditions")} set
+      conditions on who may use it and how, and {BY_ACCESS("partial")} share only part of it freely.
+    </p>
+    <div class="plate list">
       <p class="asof"><b>Status as of {dateText(AS_OF)}.</b> Each satellite's status below is as things stood on that date.</p>
-      <p class="note">
-        {HAS_OWNER && "The owner pays for a satellite and decides what it is for; the operator flies it day to day and brings its data down. "}
-        Here are all {ROWS.length}, instruments sharing a spacecraft listed one by one.
-        {BY_ACCESS("open")} let anyone download their data with no account,
-        {BY_ACCESS("registration")} ask for a free account first, {BY_ACCESS("conditions")} set
-        conditions on who may use it and how, and {BY_ACCESS("partial")} share only part of it freely.
-      </p>
-      <div class="tfams" role="group" aria-label="Show one kind">
+      <div class="tfams small" role="group" aria-label="Show one kind">
         <button type="button" data-tfam="all" aria-pressed="true">All <b>{ROWS.length}</b></button>
         {FAM_ROWS.map((f) => (
           <button type="button" data-tfam={f.k} aria-pressed="false"><i style={`background:${f.color}`} aria-hidden="true"></i>{f.label} <b>{f.n}</b></button>
@@ -720,7 +752,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
           </tbody>
         </table>
       </div>
-      <button type="button" class="more t-more" id="t-more" aria-controls="owners-table" hidden></button>
+      <button type="button" class="small t-more" id="t-more" aria-controls="owners-table" hidden></button>
       <details class="morelist" id="retired">
         <summary>No longer sending data, with a public archive <b>{RETIRED.length}</b></summary>
         <ul data-first={LIST_FIRST}>
@@ -732,7 +764,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
             </li>
           ))}
         </ul>
-        <button type="button" class="more l-more" hidden></button>
+        <button type="button" class="small l-more" hidden></button>
       </details>
       <details class="morelist" id="upcoming">
         <summary>Launched, with data not yet public <b>{UPCOMING.length}</b></summary>
@@ -745,16 +777,26 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
             </li>
           ))}
         </ul>
-        <button type="button" class="more l-more" hidden></button>
+        <button type="button" class="small l-more" hidden></button>
       </details>
     </div>
   </section>
 
-  <section class="sec wide" id="words">
-    <div class="rail">Words<span>used on this page</span></div>
-    <div class="col">
+  <section class="layer lesson-part" id="next" style={`--c:${SEC.next}`}>
+    <h2>Where these satellites <b>turn up in our work</b></h2>
+    <div class="plates"><div class="plate">
+      <ul class="items">
+        {caseRows.map((c) => <li><p class="name"><a href={c.href}>{c.title}</a></p><p class="what">{c.sats.join(" · ")}</p></li>)}
+      </ul>
+    </div></div>
+    <p class="go"><a href="/learn/satellites/">After this: what satellites see</a><a href="/learn/">All lessons</a></p>
+  </section>
+
+  <section class="layer lesson-part" id="words" style={`--c:${SEC.words}`}>
+    <h2>The words <b>this page uses</b></h2>
+    <div class="plate">
       <details class="glossary" id="glossary">
-        <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms this page uses</span></summary>
+        <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms</span></summary>
         <dl>
           {GL.map((g) => (
             <div id={g.id}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
@@ -762,89 +804,73 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
         </dl>
       </details>
     </div>
+    <p class="small-print">
+      Orbits: CelesTrak element sets, propagated with SGP4 (satellite.js). Earth: NASA Earth
+      Observatory, Blue Marble Next Generation (August 2004) and Black Marble (2016). Radar and
+      aerosol: contains modified Copernicus Sentinel data {COP_YEARS}, via Microsoft Planetary
+      Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth. Which
+      satellites, what each measures, its owner, operator, launch, status, swath and data
+      access: an inventory of {INVENTORY.entries} satellites and instruments built on
+      {dateText(INVENTORY.built)} from {fmt(INVENTORY.sources)} cited sources: the agencies' own
+      pages, WMO OSCAR, the CEOS database and CelesTrak's catalogue.
+    </p>
   </section>
-
-  <p class="src">
-    Orbits: CelesTrak element sets, propagated with SGP4 (satellite.js). Earth: NASA Earth
-    Observatory, Blue Marble Next Generation (August 2004) and Black Marble (2016). Radar and
-    aerosol: contains modified Copernicus Sentinel data {COP_YEARS}, via Microsoft Planetary
-    Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth. Which
-    satellites, what each measures, its owner, operator, launch, status, swath and data
-    access: an inventory of {INVENTORY.entries} satellites and instruments built on
-    {dateText(INVENTORY.built)} from {fmt(INVENTORY.sources)} cited sources — the agencies' own
-    pages, WMO OSCAR, the CEOS database and CelesTrak's catalogue.
-  </p>
 </Page>
 
 <style>
-  /* ── the simulation: full-bleed, and the whole first screen ─────────────────────── */
+  /* ── the simulation ── on a plate as wide as the page allows, in a rounded window that is most of a screen high */
+  .layer .simplate { --w: min(calc(100vw - var(--sbw, 0px) - 2 * clamp(0.6rem, 1.6vw, 1.5rem)), 90rem); width: var(--w); margin-left: calc(50% - var(--w) / 2); padding: clamp(0.4rem, 0.9vw, 0.8rem); }
   .sim {
     --cond: "IBM Plex Sans Condensed", var(--sans);
-    --paper: #F3EAD3;                     /* the tour button: the one warm, lit control */
     /* The panel floats over the scene; everything else centres in the space left of it.
        --free-c is that space's centre line, substituted where it is used, so 100% there
        means the stage's width. --bar-h is the toolbar's measured height (it wraps to a
        second row when the space left of the panel is narrow); captions sit above it. */
-    --pw: 22.5rem; --g: 1rem; --bar-h: 62px;
+    --pw: 22rem; --g: 0.9rem; --bar-h: 62px;
     --free-c: calc((100% - var(--pw) - 2 * var(--g)) / 2);
-    position: relative; display: block;
-    width: calc(100vw - var(--sbw, 0px));
-    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
-    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
-    height: calc(100svh - 57px); min-height: 660px;
-    background: #020306; border-bottom: 1px solid var(--rule);
+    position: relative; z-index: 1; display: block; height: clamp(41rem, calc(100svh - 6.5rem), 56rem); scroll-margin-top: 4.4rem;
+    border-radius: 13px; overflow: hidden; background: #020306; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12);
   }
   .sim.closed { --pw: 0px; }
-  .sim:fullscreen { width: 100vw; height: 100vh; margin: 0; }
-  .stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+  .sim:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
+  .globebox { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
   /* a quiet vignette: the eye settles on the Earth, the edges fall away */
-  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  .globebox::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
     background: radial-gradient(ellipse 72% 78% at 40% 44%, transparent 58%, rgba(0, 0, 0, 0.55) 100%); }
   @media (max-width: 1000px) {
     /* no floating panel: the free space is the whole stage, so its centre is the middle */
     .sim { --pw: 0px; --free-c: 50%; height: auto; min-height: 0; }
-    .stage { position: relative; inset: auto; height: 78svh; min-height: 520px; }
-    .sim:fullscreen .stage { height: 100vh; }
+    .globebox { position: relative; inset: auto; height: 78svh; min-height: 520px; }
+    .sim:fullscreen { overflow-y: auto; } .sim:fullscreen .globebox { height: 100vh; }
   }
-  .stage :global(.sim-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-  .stage :global(.sim-canvas:active) { cursor: grabbing; }
+  .globebox :global(.sim-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  .globebox :global(.sim-canvas:active) { cursor: grabbing; }
 
   /* labels ride on the satellites; positions are set every frame by the engine */
   .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
   .labels :global(.sim-label) {
     position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap;
-    font-family: var(--cond); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em;
-    text-transform: uppercase; color: var(--ink); background: rgba(3, 5, 7, 0.66);
-    border: 1px solid color-mix(in srgb, var(--c, #7a8a86) 72%, transparent); border-radius: 3px;
-    padding: 0.06rem 0.42rem; cursor: pointer; transition: opacity 0.2s ease;
+    margin: 0; max-width: none; font-family: var(--sans); font-size: 0.76rem; line-height: 1.4; font-weight: 500;
+    color: var(--ink); background: rgba(3, 5, 7, 0.66);
+    border: 1px solid color-mix(in srgb, var(--c, #7a8a86) 72%, transparent); border-radius: 999px;
+    padding: 0.06rem 0.55rem; cursor: pointer; transition: opacity 0.2s ease;
   }
   .labels :global(.sim-label:hover), .labels :global(.sim-label:focus-visible) { background: rgba(3, 5, 7, 0.9); outline: none; box-shadow: 0 0 0 1px var(--c); }
   .labels :global(.sim-label.on) { background: color-mix(in srgb, var(--c) 34%, rgba(3, 5, 7, 0.86)); box-shadow: 0 0 16px -4px var(--c); }
   .labels :global(.sim-label.hid) { opacity: 0; pointer-events: none; }
-  .labels :global(.sim-label.dist) { --c: #FFC857; pointer-events: none; text-transform: none; letter-spacing: 0.02em; font-size: 0.74rem; color: #FFE3A3; }
-  .labels :global(.sim-label.pin) { --c: #FFC857; pointer-events: none; font-size: 0.8rem; text-transform: none; letter-spacing: 0.02em; }
+  .labels :global(.sim-label.dist) { --c: #FFC857; pointer-events: none; font-size: 0.74rem; color: #FFE3A3; }
+  .labels :global(.sim-label.pin) { --c: #FFC857; pointer-events: none; font-size: 0.8rem; }
 
-  .title { position: absolute; top: 1.5rem; left: 1.7rem; z-index: 3; max-width: 30rem; pointer-events: none; }
-  .title a { pointer-events: auto; }
-  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .crumbs a { color: var(--muted); }
-  .title h1 {
-    margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem);
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1;
-  }
-  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
-
-  /* under the title, not strung along the top edge toward the panel */
-  .pills { position: absolute; top: 7.1rem; left: 1.7rem; z-index: 3; display: flex; gap: 0.4rem; flex-wrap: wrap; max-width: 30rem; }
+  .pills { position: absolute; top: 1.1rem; left: 1.1rem; z-index: 3; display: flex; gap: 0.4rem; flex-wrap: wrap; max-width: 30rem; }
   .pill {
     display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink);
-    background: rgba(3, 5, 7, 0.7); border: 1px solid var(--grid); border-radius: 999px; padding: 0.32rem 0.8rem;
+    background: rgba(10, 32, 40, 0.86); border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(170, 225, 230, 0.14); border-radius: 999px; padding: 0.36rem 0.85rem;
     min-height: 28px; box-sizing: border-box; white-space: nowrap;
   }
   .pill b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .pill.filt { cursor: pointer; border-color: color-mix(in srgb, var(--locus) 60%, transparent); font-family: var(--sans); }
+  .pill.filt { cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--locus) 60%, transparent); font-family: var(--sans); }
   .pill.filt b { color: var(--locus); font-weight: 600; }
-  .pill.filt:hover { border-color: var(--locus); }
+  .pill.filt:hover { filter: brightness(1.2); }
   .pill.filt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .pill.filt[hidden] { display: none; }       /* .pill sets display, which beats [hidden] */
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; flex: none; }
@@ -853,32 +879,32 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
 
   /* the colour key: every colour on the globe has its name beside it */
   .legend {
-    position: absolute; top: 7.1rem; right: calc(var(--pw) + 2 * var(--g) + 0.6rem); z-index: 3;
-    font-family: var(--sans); font-size: 0.72rem; color: var(--ink);
-    background: rgba(3, 5, 7, 0.62); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 0.5rem 0.75rem 0.55rem;
+    position: absolute; top: 3.6rem; right: calc(var(--pw) + 2 * var(--g) + 0.3rem); z-index: 3;
+    font-family: var(--sans); font-size: 0.76rem; color: var(--ink);
+    background: rgba(10, 32, 40, 0.72); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 12px; padding: 0.55rem 0.85rem 0.6rem;
   }
-  .lg-k { margin: 0 0 0.3rem; font-family: var(--cond); font-weight: 600; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .lg-k { margin: 0 0 0.3rem; font-weight: 600; font-size: 0.78rem; color: var(--muted); }
   .legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.18rem; }
   .legend li { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; line-height: 1.3; }
   .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
   .legend i.pin { background: var(--locus); box-shadow: 0 0 6px var(--locus); }
   .sim[data-mode="ride"] .legend { display: none; }
   /* below 1001 px the key sits in the panel under the globe, a row of names */
-  .legend.pp { position: static; background: transparent; border: 0; border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding: 0.9rem 1.4rem; }
+  .legend.pp { position: static; background: transparent; box-shadow: none; border-radius: 0; padding: 0.9rem 1.3rem; }
   .legend.pp ul { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
 
   .zoom { position: absolute; right: calc(var(--pw) + 2 * var(--g) + 0.6rem); top: 50%; transform: translateY(-50%); z-index: 3; display: grid; gap: 0.4rem; }
   .zoom button {
     width: 2.3rem; height: 2.3rem; display: grid; place-items: center; font-family: var(--sans); font-size: 1.15rem;
-    color: var(--ink); background: rgba(3, 5, 7, 0.72); border: 1px solid var(--grid); border-radius: 50%; cursor: pointer;
+    color: var(--ink); border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 50%; cursor: pointer;
   }
   .zoom svg { width: 15px; height: 15px; }
-  .zoom button:hover { border-color: var(--accent); }
+  .zoom button:hover { filter: brightness(1.2); }
 
   .toast {
     position: absolute; left: var(--free-c); top: 1.6rem; transform: translateX(-50%); z-index: 4; margin: 0; max-width: min(34rem, 86%);
     font-family: var(--sans); font-size: 0.78rem; color: var(--ink); text-align: center;
-    background: rgba(3, 5, 7, 0.86); border: 1px solid var(--grid); border-radius: 999px; padding: 0.4rem 1rem;
+    background: rgba(10, 32, 40, 0.94); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24); border-radius: 999px; padding: 0.45rem 1.1rem;
   }
   .toast.ride { left: auto; right: calc(var(--pw) + 2 * var(--g) + 4rem); top: 1.6rem; transform: none; max-width: 19rem; text-align: left; border-radius: 10px; font-size: 0.74rem; }
 
@@ -887,18 +913,18 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     width: min(38rem, calc(100% - var(--pw) - 7rem)); text-align: center; pointer-events: none;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
   }
-  .cap-k { margin: 0 0 0.35rem; font-family: var(--cond); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--locus); }
+  .cap-k { margin: 0 0 0.3rem; font-family: var(--sans); font-weight: 600; font-size: 0.86rem; color: var(--locus); }
   .cap-h { margin: 0 0 0.45rem; font-family: var(--cond); font-weight: 700; font-size: clamp(1.2rem, 2.3vw, 1.85rem); line-height: 1.14; color: var(--ink); text-wrap: balance; }
   .cap-s { margin: 0 auto; max-width: 34rem; font-family: var(--sans); font-size: 0.86rem; line-height: 1.55; color: #c9d4d0; text-wrap: pretty; }
   .cap-nav[hidden] { display: none; }        /* same trap as .fallback: display beats [hidden] */
   .cap-nav { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.5rem; pointer-events: auto; text-shadow: none; }
   .cap-nav button {
-    font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(3, 5, 7, 0.8); min-height: 28px;
-    border: 1px solid var(--grid); border-radius: 999px; padding: 0.28rem 0.8rem; cursor: pointer;
+    font-family: var(--sans); font-size: 0.8rem; color: var(--ink); min-height: 30px;
+    border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer;
   }
   .cap-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dots { display: inline-flex; gap: 0.3rem; }
-  .dots :global(i) { width: 6px; height: 6px; border-radius: 50%; background: var(--grid); display: inline-block; }
+  .dots :global(i) { margin: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--grid); display: inline-block; }
   .dots :global(i.on) { background: var(--locus); }
 
   /* The toolbar wraps rather than run under the panel: between 1001 and 1200 px the space
@@ -907,8 +933,8 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     position: absolute; left: var(--free-c); bottom: 1.1rem; transform: translateX(-50%); z-index: 3;
     display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.5rem;
     width: max-content; max-width: calc(100% - var(--pw) - 2 * var(--g) - 1.5rem); box-sizing: border-box;
-    background: rgba(9, 13, 15, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 0.4rem;
-    backdrop-filter: blur(12px) saturate(1.2); box-shadow: 0 16px 40px -18px #000;
+    background: linear-gradient(168deg, rgba(35, 74, 84, 0.88), rgba(16, 44, 53, 0.92) 40%, rgba(9, 27, 34, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(170, 225, 230, 0.13), 0 24px 44px -26px #000; border-radius: 17px; padding: 0.4rem;
+    backdrop-filter: blur(12px) saturate(1.2);
   }
   .modes, .speed { display: flex; gap: 0.2rem; }
   .mode {
@@ -917,38 +943,34 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     border-radius: 9px; padding: 0.38rem 0.5rem; cursor: pointer;
   }
   .mode svg { width: 20px; height: 20px; }
-  .mode:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
-  .mode[aria-pressed="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.12); box-shadow: inset 0 -2px 0 var(--accent); }
+  .mode:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+  .mode[aria-pressed="true"] { background: linear-gradient(#4FD8C0, #1FA892); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 8px -3px rgba(0, 0, 0, 0.8); color: #06181D; font-weight: 600; }
   .mode[hidden] { display: none; }
-  .speed { padding: 0 0.4rem; border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); align-items: center; }
+  .speed { padding: 3px; border-radius: 12px; background: rgba(2, 12, 16, 0.55); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.1); align-items: center; }
   .speed button {
     font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0; min-height: 28px;
-    border-radius: 6px; padding: 0.35rem 0.45rem; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
+    border-radius: 9px; padding: 0.35rem 0.5rem; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
   }
-  .speed button[aria-checked="true"] { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
-  .speed button:hover { color: var(--ink); }
+  .speed button[aria-checked="true"] { background: linear-gradient(#4FD8C0, #1FA892); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 8px -3px rgba(0, 0, 0, 0.8); color: #06181D; font-weight: 600; }
+  .speed button:not([aria-checked="true"]):hover { color: var(--ink); }
   .tour {
-    display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--cond); font-weight: 700;
-    font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #121212; background: var(--paper);
-    border: 0; border-radius: 10px; padding: 0.62rem 1.1rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--sans); font-weight: 600;
+    font-size: 0.96rem; color: #241A05; background: linear-gradient(#FFE6AC, #FFC857 60%, #D89C2E);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 12px 18px -13px rgba(0, 0, 0, 0.9); border: 0; border-radius: 999px; padding: 0.68rem 1.2rem; cursor: pointer;
   }
   .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-  .tfams { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0 0.5rem; }
-  .tfams button {
-    display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.3rem 0.75rem; cursor: pointer; min-height: 28px;
-  }
-  .tfams button b, .ch-fams button b, .ch-presets button b { font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tfams { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.9rem; }
+  .tfams button { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .tfams button b, .ch-fams button b, .ch-presets button b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .tfams button i, .ch-fams button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .tfams button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
-  .tfams button:hover { color: var(--ink); }
-  .tfams button:focus-visible, .morelist summary:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .tcount { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); margin: 0 0 0.3rem; }
+  .morelist summary:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .list > * { position: relative; z-index: 1; }
+  .tcount { font-family: var(--sans); font-size: 0.82rem; color: var(--muted); margin: 0 0 0.3rem; }
   .asof { font-family: var(--sans); font-size: 0.86rem; color: var(--muted); margin: 0 0 0.8rem; max-width: 74ch; }
   .asof b { color: var(--ink); font-weight: 600; }
   .tablewrap { overflow-x: auto; margin: 0.4rem 0 0.4rem; }
-  .owners { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.82rem; }
-  .owners thead th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 1rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+  .owners { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.86rem; }
+  .owners thead th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.82rem; letter-spacing: 0; text-transform: none; padding: 0.4rem 1rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
   .owners td, .owners tbody th { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); font-weight: 400; line-height: 1.45; }
   /* the global th is a small capitalised column label; a row's name is not */
   .owners tbody th { font-weight: 600; min-width: 9rem; text-transform: none; letter-spacing: normal; font-size: inherit; }
@@ -977,7 +999,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     .owners td:empty { display: none; }
     .owners td.num { white-space: normal; }
   }
-  .morelist { margin: 0.6rem 0; font-family: var(--sans); font-size: 0.84rem; border-top: 1px solid var(--rule); }
+  .morelist { margin: 0.9rem 0 0; font-family: var(--sans); font-size: 0.84rem; border-top: 1px solid var(--rule); }
   .morelist summary { cursor: pointer; padding: 0.7rem 0; color: var(--ink); font-weight: 600; }
   .morelist summary b { font-weight: 500; color: var(--muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
   .morelist ul { list-style: none; margin: 0 0 0.4rem; padding: 0; }
@@ -988,29 +1010,27 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .morelist li .acc .badge { margin-right: 0.4rem; }
   .morelist li > small { display: block; color: var(--muted); font-size: 0.78rem; margin: 0.1rem 0 0 1.05rem; max-width: 80ch; }
   .morelist li a { color: var(--accent); }
-  .morelist .more { margin: 0 0 0.9rem; }
+  .morelist .l-more { margin: 0.3rem 0 0.9rem; }
   .reset { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
-    background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 0.5rem 0.8rem; cursor: pointer; }
-  .reset:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.32); }
+    border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 999px; padding: 0.55rem 0.9rem; cursor: pointer; }
+  .reset:hover { color: var(--ink); filter: brightness(1.18); }
   .reset svg { width: 15px; height: 15px; }
-  .tour .tri { width: 0; height: 0; border-left: 9px solid #121212; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
-  .tour[aria-pressed="true"] .tri { width: 9px; height: 11px; border: 0; border-left: 3px solid #121212; border-right: 3px solid #121212; }
+  .tour:hover { filter: brightness(1.05); }
+  .tour .tri { width: 0; height: 0; border-left: 9px solid #241A05; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .tour[aria-pressed="true"] .tri { width: 9px; height: 11px; border: 0; border-left: 3px solid #241A05; border-right: 3px solid #241A05; }
   .bar button:focus-visible, .zoom button:focus-visible, .cities :global(button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 760px) {
     .bar { left: 0.5rem; right: 0.5rem; transform: none; width: auto; max-width: none; bottom: 0.5rem; border-radius: 12px; }
     /* two rows on a phone: the modes and the tour, then time and reset */
     .modes { order: 1; } .tour { order: 2; } .speed { order: 3; } .reset { order: 4; }
-    .speed { border: 0; padding: 0; }
     .mode { min-width: 3.5rem; font-size: 0.68rem; padding: 0.38rem 0.3rem; }
     .reset { padding: 0.45rem 0.55rem; }
     .reset-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .tour { padding: 0.55rem 0.9rem; }
     .caption { bottom: calc(0.5rem + var(--bar-h) + 0.9rem); width: calc(100% - 1.5rem); }
     .cap-s { font-size: 0.8rem; }
-    .title { left: 0.9rem; top: 0.9rem; max-width: calc(100% - 4.5rem); }
-    .truth { display: none; }
-    .pills { top: 4.2rem; left: 0.9rem; max-width: calc(100% - 4.5rem); }
-    .toast.ride { right: 0.6rem; left: 0.6rem; top: 7.4rem; max-width: none; }
+    .pills { top: 0.8rem; left: 0.8rem; max-width: calc(100% - 4.5rem); }
+    .toast.ride { right: 0.6rem; left: 0.6rem; top: 4.4rem; max-width: none; }
     .pills .pill.time { display: none; }           /* the panel below carries the date and speed */
     .zoom { right: 0.6rem; top: 38%; }
   }
@@ -1021,25 +1041,25 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .chooser {
     position: absolute; left: var(--free-c); bottom: calc(1.1rem + var(--bar-h) + 1.2rem); transform: translateX(-50%); z-index: 5;
     width: min(38rem, calc(100% - var(--pw) - 4rem)); max-height: calc(100% - var(--bar-h) - 5rem); overflow-y: auto; box-sizing: border-box;
-    background: rgba(8, 12, 14, 0.95); border: 1px solid var(--grid); border-radius: 12px; padding: 0.9rem 1rem;
-    font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 18px 50px -20px #000;
+    background: linear-gradient(168deg, rgba(35, 74, 84, 0.98), rgba(16, 44, 53, 0.98) 40%, rgba(9, 27, 34, 0.98)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(170, 225, 230, 0.13), 0 24px 44px -26px #000; border-radius: 16px; padding: 1rem 1.1rem;
+    font-family: var(--sans); font-size: 0.82rem;
   }
   .chooser[hidden] { display: none; }
   .ch-head { display: flex; align-items: baseline; gap: 0.7rem; }
   .ch-head .pp-k { margin: 0; }
   .ch-count { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .ch-close { margin-left: auto; font-family: var(--sans); font-size: 0.76rem; font-weight: 600; color: #121212; background: var(--paper);
-    border: 0; border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer; min-height: 28px; }
+  .ch-close { margin-left: auto; font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: #06181D; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    border: 0; border-radius: 999px; padding: 0.35rem 1rem; cursor: pointer; min-height: 28px; }
   .ch-presets { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--rule); }
   /* The groups and chips are built by script, so they carry no scoped attribute; reach
      them through the static .chooser, or they render as bare grey browser buttons. */
   .ch-presets button, .chooser :global(.ch-chips button) {
     display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; min-height: 28px;
+    border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 999px; padding: 0.3rem 0.8rem; cursor: pointer; min-height: 28px;
   }
-  .ch-presets button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
-  .chooser :global(.ch-chips button:not(.only)) { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
-  .chooser :global(.ch-chips button:not(.only):hover) { border-color: var(--accent); background: rgba(255, 255, 255, 0.05); }
+  .ch-presets button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .chooser :global(.ch-chips button:not(.only)) { color: var(--ink); }
+  .chooser :global(.ch-chips button:not(.only):hover) { filter: brightness(1.2); }
   .chooser :global(.ch-n) { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
   .chooser :global(.ch-chips i), .chooser :global(.ch-fam i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .chooser :global(.ch-group + .ch-group) { margin-top: 0.6rem; }
@@ -1048,7 +1068,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .chooser :global(.ch-item) { display: inline-flex; align-items: center; }
   /* "only" is a full target: at least 24 px each way */
   .chooser :global(.ch-chips .ch-item button.only) {
-    font-family: var(--sans); font-size: 0.68rem; color: var(--muted); background: transparent; border: 0; border-radius: 6px;
+    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: none; box-shadow: none; border: 0; border-radius: 6px;
     min-height: 28px; min-width: 28px; padding: 0.2rem 0.45rem; cursor: pointer; justify-content: center;
     text-decoration: underline; text-decoration-color: var(--grid); text-underline-offset: 2px;
   }
@@ -1057,16 +1077,16 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .ch-search { display: block; margin: 0.7rem 0 0; }
   .ch-search input {
     width: 100%; box-sizing: border-box; font-family: var(--sans); font-size: 0.84rem; color: var(--ink);
-    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 8px; padding: 0.5rem 0.7rem;
+    background: rgba(2, 12, 16, 0.6); border: 0; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 0.6rem 0.8rem;
   }
   .ch-search input::placeholder { color: var(--faint); }
   .ch-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .ch-fams { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.7rem 0 0; }
   .ch-fams button {
     display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.65rem; cursor: pointer; min-height: 28px;
+    border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 999px; padding: 0.3rem 0.8rem; cursor: pointer; min-height: 28px;
   }
-  .ch-fams button[aria-pressed="true"] { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, transparent); background: rgba(255, 255, 255, 0.05); }
+  .ch-fams button[aria-pressed="true"] { color: var(--ink); } .ch-fams button[aria-pressed="false"] { opacity: 0.62; }
   .ch-fams button[aria-pressed="false"] i { opacity: 0.25; }
   .chooser :global(.ch-away) { color: var(--muted); font-size: 0.72rem; line-height: 1.45; margin: 0.35rem 0 0; }
   .chooser :global(.ch-empty) { color: var(--ink); font-size: 0.8rem; margin: 0.4rem 0; }
@@ -1079,7 +1099,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .fallback[hidden] { display: none; }        /* [hidden] loses to any author display */
   .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
   .fb-text {
-    position: absolute; left: 1.5rem; right: 1.5rem; top: 12rem; max-width: 42rem;
+    position: absolute; left: 1.2rem; right: 1.2rem; top: 4.4rem; max-width: 42rem;
     font-family: var(--sans); font-size: 0.86rem; line-height: 1.55; color: var(--muted);
     background: rgba(5, 8, 10, 0.86); border: 1px solid var(--grid); border-radius: 8px; padding: 1rem 1.2rem;
   }
@@ -1090,28 +1110,27 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   /* ── the side panel: the pin's view of the sky ── */
   .panel {
     position: absolute; top: var(--g); right: var(--g); bottom: var(--g); width: var(--pw); z-index: 4;
-    background: rgba(9, 13, 15, 0.8); backdrop-filter: blur(14px) saturate(1.2);
-    border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 16px; box-shadow: 0 20px 60px -25px #000;
+    background: linear-gradient(168deg, rgba(35, 74, 84, 0.88), rgba(16, 44, 53, 0.92) 40%, rgba(9, 27, 34, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(170, 225, 230, 0.13), 0 24px 44px -26px #000; backdrop-filter: blur(14px) saturate(1.2); border-radius: 15px;
     overflow-y: auto; overscroll-behavior: contain; font-family: var(--sans); font-size: 0.84rem;
   }
   .sim.closed .panel { display: none; }
   @media (max-width: 1000px) {
-    .panel { position: static; width: auto; border: 0; border-top: 1px solid var(--rule); border-radius: 0;
-      background: #080c0e; box-shadow: none; overflow: visible; backdrop-filter: none; }
+    .panel { position: static; width: auto; border-top: 1px solid var(--rule); border-radius: 0;
+      background: #0B2027; box-shadow: none; overflow: visible; backdrop-filter: none; }
     .sim.closed .panel { display: block; }
   }
-  .pp { padding: 1.25rem 1.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  .pp:last-child { border-bottom: 0; }
+  .panel .pp, .panel .pp + .pp { margin: 0; padding: 1.2rem 1.3rem; border-top: 0; border-bottom: 1px solid var(--rule); }
+  .panel .pp:last-child { border-bottom: 0; }
   .panel-hide, .panel-tab {
     font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent;
     border: 1px solid var(--grid); border-radius: 999px; padding: 0.2rem 0.65rem; cursor: pointer;
   }
   .panel-hide:hover, .panel-tab:hover { color: var(--ink); border-color: var(--accent); }
   .panel-hide { position: absolute; top: calc(var(--g) + 0.7rem); right: calc(var(--pw) + var(--g) + 0.45rem); z-index: 4;
-    width: 1.9rem; height: 1.9rem; padding: 0; font-size: 1rem; line-height: 1; color: var(--ink); background: rgba(9, 13, 15, 0.8); }
+    width: 1.9rem; height: 1.9rem; padding: 0; font-size: 1rem; line-height: 1; color: var(--ink); background: rgba(16, 44, 53, 0.92); }
   .sim.closed .panel-hide { display: none; }
   .panel-tab { position: absolute; top: var(--g); right: var(--g); z-index: 4; color: var(--ink);
-    background: rgba(9, 13, 15, 0.8); backdrop-filter: blur(10px); padding: 0.45rem 0.9rem; font-size: 0.78rem; }
+    background: rgba(16, 44, 53, 0.92); backdrop-filter: blur(10px); padding: 0.45rem 0.9rem; font-size: 0.78rem; }
   .panel-tab[hidden] { display: none; }
   .panel-hide:focus-visible, .panel-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 1000px) { .panel-hide, .panel-tab { display: none; } }
@@ -1120,17 +1139,17 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .more:hover { text-decoration: underline; }
   .more[hidden] { display: none; }
 
-  .pp-k { margin: 0 0 0.6rem; font-family: var(--cond); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .pp-k { margin: 0 0 0.5rem; font-size: 0.92rem; }
   .pp h2 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: 1.5rem; letter-spacing: 0.02em; }
   .pp-sub { margin: 0.15rem 0 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pp-note { margin: 0.5rem 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
   .pp-note:empty { display: none; }
   .cities { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .cities :global(button) {
-    font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
-    border-radius: 999px; padding: 0.2rem 0.65rem; cursor: pointer; min-height: 28px;
+    font-family: var(--sans); font-size: 0.78rem; color: var(--ink); border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12);
+    border-radius: 999px; padding: 0.28rem 0.75rem; cursor: pointer; min-height: 28px;
   }
-  .cities :global(button[aria-pressed="true"]) { border-color: var(--locus); background: rgba(255, 200, 87, 0.1); }
+  .cities :global(button[aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px var(--locus); }
   .sky { display: grid; grid-template-columns: 1fr 8.8rem; gap: 0.8rem; align-items: center; }
   .big { margin: 0; display: flex; align-items: baseline; gap: 0.4rem; }
   .big b { font-family: var(--cond); font-weight: 700; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -1159,19 +1178,19 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   .bars :global(.row b) { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
   .bars :global(.empty) { margin: 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
   .line-btn {
-    margin-top: 0.7rem; width: 100%; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); min-height: 32px;
-    background: transparent; border: 1px solid var(--grid); border-radius: 6px; padding: 0.45rem; cursor: pointer; flex-direction: row; justify-content: center;
+    margin-top: 0.7rem; width: 100%; font-family: var(--sans); font-size: 0.82rem; color: var(--ink); min-height: 34px;
+    border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); border-radius: 999px; padding: 0.5rem; cursor: pointer; flex-direction: row; justify-content: center;
   }
-  .line-btn:hover { border-color: var(--accent); }
+  .line-btn:hover { filter: brightness(1.18); }
   .line-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ── the selected satellite: a compact card floating at the left of the scene ──
      Built with innerHTML by the script, so every rule inside it is :global under #sel-card,
      which also follows the card into the panel below 1001 px. */
   .selcard {
-    position: absolute; left: 1.7rem; top: 10.2rem; z-index: 3; width: 17.5rem; max-height: calc(100% - 26.5rem); overflow-y: auto;
-    background: rgba(9, 13, 15, 0.82); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px; padding: 0.9rem 1.05rem 1rem; font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 16px 40px -20px #000;
+    position: absolute; left: 1.1rem; top: 4rem; z-index: 3; width: 17.5rem; max-height: calc(100% - 26.5rem); overflow-y: auto;
+    background: linear-gradient(168deg, rgba(35, 74, 84, 0.88), rgba(16, 44, 53, 0.92) 40%, rgba(9, 27, 34, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(170, 225, 230, 0.13), 0 24px 44px -26px #000;
+    backdrop-filter: blur(14px) saturate(1.2); border-radius: 15px; padding: 0.95rem 1.1rem 1.05rem; font-family: var(--sans); font-size: 0.82rem;
     box-sizing: border-box;
   }
   .selcard[hidden] { display: none; }
@@ -1185,7 +1204,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   #sel-card :global(.sel-x:hover) { color: var(--ink); border-color: var(--accent); }
   #sel-card :global(.ro-fam) { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin: 0.35rem 0 0; }
   #sel-card :global(.ro-chip) { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
-    font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    font-size: 0.76rem; color: var(--muted); }
   #sel-card :global(.ro-chip i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
   #sel-card :global(.ro-type) { color: var(--ink); margin: 0.45rem 0 0; line-height: 1.45; }
   #sel-card :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.12rem 0.8rem; margin: 0.55rem 0; line-height: 1.4; }
@@ -1195,12 +1214,12 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   #sel-card :global(.req) { color: #FFD27A; }
   #sel-card :global(.sel-actions) { display: flex; gap: 0.4rem; }
   #sel-card :global(.line-btn) {
-    margin: 0; flex: 1; font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
+    margin: 0; flex: 1; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); border: 0; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12);
     border-radius: 999px; padding: 0.38rem 0.6rem; min-height: 30px; cursor: pointer;
   }
-  #sel-card :global(.line-btn:hover) { border-color: var(--accent); }
-  #sel-card :global(.line-btn[aria-pressed="true"]) { border-color: var(--locus); color: var(--locus); }
-  #sel-card :global(.pp-k) { margin: 0.75rem 0 0.2rem; font-family: var(--cond); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  #sel-card :global(.line-btn:hover) { filter: brightness(1.18); }
+  #sel-card :global(.line-btn[aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px var(--locus); color: var(--locus); }
+  #sel-card :global(.pp-k) { margin: 0.75rem 0 0.2rem; font-weight: 600; font-size: 0.86rem; color: var(--accent); }
   #sel-card :global(.passes li) { grid-template-columns: 1fr auto; padding: 0.3rem 0 0; }
   #sel-card :global(.passes li > i) { display: none; }
   #sel-card :global(.ro-about) { margin: 0.6rem 0 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -1231,67 +1250,28 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   #sel-card :global(.ro-none) { color: var(--muted); }
   #sel-card :global(button:focus-visible), #sel-card :global(summary:focus-visible), #sel-card :global(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .lesson-intro { margin-top: 3rem; }
-
-  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 62ch; }
-
-  /* ── sections ── */
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
-  .note b { color: var(--ink); font-weight: 600; }
-  .note a.term { color: var(--ink); text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-  .note a.term:hover { color: var(--accent); }
-  .fig { margin: 1.2rem 0 1.4rem; }
-  .fig figcaption, .rawfig figcaption { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; max-width: 80ch; }
-  .fig svg { display: block; width: 100%; height: auto; }
-  .svt { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
-  .svt.dim { fill: var(--faint); }
-  .svt.tiny { font-size: 10px; }
-  :global(#lst text), :global(#looks text) { font-family: var(--sans); }
-  .strip-pick { margin: 0.2rem 0 0; }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
-  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.58rem; min-height: 28px; cursor: pointer; font-variant-numeric: tabular-nums; }
-  .seg button span { color: var(--faint); }
-  .seg button:hover { color: var(--ink); }
-  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
-  .seg button[aria-checked="true"] span { color: var(--muted); }
-  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .strip { display: none; }
-  .strip[data-on="1"] { display: inline; }
-
-  .raws { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.4rem; margin: 1rem 0 1.6rem; }
-  .rawfig { margin: 0; }
-  .rawfig img, .rawfig canvas { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #05080a; }
-  .rawfig code { font-size: 0.78rem; white-space: normal; }
-
-  .volcs { display: grid; gap: 1rem; margin: 1rem 0 1.2rem; }
-  .volc-h { font-family: var(--sans); font-size: 0.84rem; margin: 0 0 0.3rem; display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: baseline; }
-  .volc-h span { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-  .volc svg { display: block; width: 100%; height: auto; }
-
-  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  .cases li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-  .cases li span { color: var(--muted); font-size: 0.8rem; }
-
-  .glossary { max-width: 46rem; margin: 0; border: 1px solid var(--rule); background: rgba(255, 255, 255, 0.015); font-family: var(--sans); }
-  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
-    font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
-  .glossary > summary::-webkit-details-marker { display: none; }
-  .glossary > summary::before { content: "+"; color: var(--accent); width: 1ch; }
-  .glossary[open] > summary::before { content: "−"; }
-  .glossary > summary:hover { color: var(--accent); }
-  .glossary > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
-  .glossary dl { margin: 0; padding: 0 1.1rem 1rem; }
-  .glossary dl > div { padding: 0.6rem 0; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
-  .glossary dl > div:target { background: rgba(79, 216, 192, 0.06); }
-  .glossary dt { font-weight: 600; color: var(--ink); font-size: 0.88rem; }
-  .glossary dd { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.55; }
-  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  /* ── the lesson's own figures; the rest is in styles/lesson.css ── */
+  .say b { font-weight: 600; }
+  .say a.term { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; } .say a.term:hover { color: var(--accent); }
+  .cap { position: relative; z-index: 1; }
+  .seg button span { opacity: 0.75; font-weight: 400; }
+  .layer .window.map { padding: 0; }
+  .strip { display: none; } .strip[data-on="1"] { display: inline; }
+  .raws { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: clamp(1rem, 2vw, 1.5rem); align-items: start; margin: 1.5rem 0; }
+  .raws .rawfig { margin: 0; } .rawfig > * { position: relative; z-index: 1; }
+  .rawfig img, .rawfig canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); }
+  .rawfig h3 { margin: 1.1rem 0 0.4rem; } .rawfig p { margin: 0 0 0.6rem; font-family: var(--sans); font-size: 0.9rem; line-height: 1.55; color: var(--ink); opacity: 0.9; } .rawfig p:last-child { margin: 0; }
+  .rawfig code { font-size: 0.84rem; white-space: normal; }
+  .volcs { display: grid; gap: 1.1rem; }
+  .volc-h { font-family: var(--sans); font-size: 0.95rem; margin: 0 0 0.4rem; display: flex; gap: 0.2rem 0.8rem; flex-wrap: wrap; align-items: baseline; } .volc-h b { font-weight: 600; }
+  .volc-h span { color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+  .volc svg { display: block; width: 100%; height: auto; } .volc text.tiny { font-size: 11px; }
 </style>
 
 <script>
   import { createSim, isHigh, MODEL_SCALE } from "../../scripts/learn/sim.js";
+  import { lessonOpening } from "../../scripts/home/lesson-opening.js";
+  import { firstStrips } from "../../data/first-strips.js";
   import { passWorker } from "../../scripts/learn/pass-client.js";
   import { loadOrbits } from "../../scripts/learn/orbit-data.js";
   import { stripSpan } from "../../scripts/learn/strip.js";
@@ -1340,9 +1320,6 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   const CITIES = JSON.parse(D.cities);
   const LOOK_PLACES = JSON.parse(D.lookPlaces);
   let lookAt = { name: LOOK_PLACES[0][0], lat: LOOK_PLACES[0][1], lon: LOOK_PLACES[0][2], tz: LOOK_PLACES[0][3] };
-  // The section is full-bleed; 100vw includes a desktop scrollbar, so subtract it.
-  const setSbw = () => document.documentElement.style.setProperty("--sbw", `${innerWidth - document.documentElement.clientWidth}px`);
-  setSbw(); addEventListener("resize", setSbw);
 
   const S2B = 42063, HIMA = 41836, S1C = 62261;
   // Heights above the equatorial radius, as the agencies quote them. The engine measures from
@@ -2251,7 +2228,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     const L = 150, Rr = 20, T = 30, rowH = 28, W = 900, H = T + rows.length * rowH + 34;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const x = (h) => L + (h / 24) * (W - L - Rr);
-    svg.append(el("rect", { x: x(6), y: T - 8, width: x(18) - x(6), height: rows.length * rowH + 8, fill: "#16211e" }));
+    svg.append(el("rect", { x: x(6), y: T - 8, width: x(18) - x(6), height: rows.length * rowH + 8, fill: "#0F3039" }));
     [0, 3, 6, 9, 12, 15, 18, 21, 24].forEach((h) => {
       svg.append(el("line", { x1: x(h), x2: x(h), y1: T - 8, y2: T + rows.length * rowH, stroke: "var(--grid)", "stroke-width": 1 }));
       svg.append(el("text", { x: x(h), y: H - 12, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 },
@@ -2263,7 +2240,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
       svg.append(el("text", { x: L - 12, y: y + 4, "text-anchor": "end", fill: "var(--ink)", "font-size": 12 }, s.name));
       if (s.geostationary) {
         svg.append(el("rect", { x: x(0), y: y - 5, width: x(24) - x(0), height: 10, rx: 3, fill: col, "fill-opacity": 0.55 }));
-        svg.append(el("text", { x: x(12), y: y + 4, "text-anchor": "middle", fill: "var(--ink)", "font-size": 11 }, "never passes — always there"));
+        svg.append(el("text", { x: x(12), y: y + 4, "text-anchor": "middle", fill: "var(--ink)", "font-size": 11 }, "never passes: it is always there"));
         return;
       }
       for (const p of res[id].passes) {
@@ -2422,10 +2399,20 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   drawAerosol();
 
 
-  // ── boot ──
-  (async () => {
-    renderCities();
-    SIM.dataset.mode = "free";
+  // ── the opening: Sentinel-2B's own strips on the turning Earth ──
+  const place = [LOOK_PLACES[0][1], LOOK_PLACES[0][2]];
+  lessonOpening(() => import("../../scripts/home/open-strips.js"), async () => { const earth = window.__earth; await earth.decode(); return { earth, place, strips: firstStrips({ ...FALLBACK.sats.find((x) => x.id === S2B), swath: SATELLITES[S2B].swath, place }) }; }, { reduced });
+
+  // ── boot ── the globe starts as the reader comes near it, or a few seconds after the page: the opening goes first. An address that
+  // asks the globe for something (?sat=, ?place=, ...) brings the reader to it.
+  renderCities(); SIM.dataset.mode = "free"; updateLayout();
+  const ASKS = ["sat", "place", "mode", "speed", "tour", "pick", "fam", "cases", "q", "only", "show"];
+  if (!location.hash && ASKS.some((k) => new URLSearchParams(location.search).has(k)) && performance.getEntriesByType?.("navigation")[0]?.type !== "back_forward") SIM.scrollIntoView({ block: "start" });
+  let begun = false;
+  const near = () => { if (SIM.getBoundingClientRect().top < innerHeight * 0.85) begin(); };
+  const begin = () => { if (begun) return; begun = true; removeEventListener("scroll", near); boot(); };
+  addEventListener("scroll", near, { passive: true }); near(); setTimeout(begin, 3500);
+  async function boot() {
     orbitsData = await loadOrbits(FALLBACK);
     present = new Set(ORDER.filter((id) => orbitsData.sats.some((s) => s.id === id)));
     $("#orbit-date").textContent = orbitsData.fetched.slice(0, 10);
@@ -2438,7 +2425,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
       onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
       onZoomHint: zoomHint,
       onSolo: (id) => toggleSolo(id),
-      avoid: ["#caption", ".title", ".pills", ".bar", ".zoom", "#panel", "#sel-card", "#panel-open", "#chooser", "#legend"].map((q) => $(q)),
+      avoid: ["#caption", ".pills", ".bar", ".zoom", "#panel", "#sel-card", "#panel-open", "#chooser", "#legend"].map((q) => $(q)),
     });
     if (r && !r.failed) present = new Set(r.ids);
     // the table was built from the page's own copy of the orbits; a fresher copy may draw more
@@ -2487,5 +2474,5 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     io.observe($("#times")); io.observe($("#strips"));
     pinDone = () => { pinDone = null; chart(); };
     if (!sim) chart();
-  })();
+  }
 </script>

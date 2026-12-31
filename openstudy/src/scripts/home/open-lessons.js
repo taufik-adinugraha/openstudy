@@ -8,46 +8,11 @@ import * as THREE from "three";
 import { stage } from "./open-stage.js";
 import { lit as glowing, many, one, place } from "./road-stops.js";
 import { INK, MINT, Pile, clamp, lacquer, lin, mix, roundBox, satin, smooth } from "./road-look.js";
+import { RAD, ball, craft, foot, globe, orbit, over, rod, shine } from "./space.js";
 import { DIGIT, LESSON_COLOUR as HUE } from "../../data/lessons.js";
 
-const LONG = 5.2, SIZE = 13.2, EARTH = 5, AT = [0, 7.7, -3.4], RAD = Math.PI / 180;
+const LONG = 5.2, SIZE = 13.2, AT = [0, 7.7, -3.4];
 const FACING = (-90 - 117) * RAD, HIMAWARI = 140.7 * RAD, SPIN = 0.03;     // the turn that brings 117° east, Indonesia, to the reader
-const ball = (r, x = 0, y = 0, z = 0, n = 26) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7)).translate(x, y, z);
-const UP = new THREE.Vector3(0, 1, 0), rod = (a, b, r) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); return new THREE.CylinderGeometry(r, r, l, 10).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())).translate(...a); };
-const over = (x) => { const c = 1.35; return x >= 1 ? 1 : 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };       // comes up a little too far, then settles
-const shine = (env, k = 0.14, o = {}) => glowing(lacquer(env, "#FFFFFF", { vertexColors: true, roughness: 0.2, ...o }), k);
-
-// ── the Earth ──
-function globe(env, picture) {
-  const g = new THREE.SphereGeometry(EARTH, 96, 64), map = picture ? new THREE.Texture(picture) : null; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true; }
-  const earth = new THREE.Mesh(g, glowing(lacquer(env, map ? "#FFFFFF" : "#1C4E8C", { map, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.2, envMapIntensity: 0.55 }), 0.55)); earth.castShadow = true;
-  // the air: a glow that starts at the Earth's edge and thins outwards
-  const k = 1.13, edge = Math.sqrt(1 - 1 / (k * k)), air = new THREE.Mesh(new THREE.SphereGeometry(EARTH * k, 64, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { c: { value: lin("#6FB8FF") } },
-    vertexShader: "varying vec3 n, p; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; p = q.xyz; gl_Position = projectionMatrix * q; }",
-    fragmentShader: `varying vec3 n, p; uniform vec3 c; void main(){ float d = clamp(-dot(normalize(n), normalize(-p)) / ${edge.toFixed(4)}, 0.0, 1.0); gl_FragColor = vec4(c, 0.62 * d * d * d); \n#include <colorspace_fragment>\n }` }));
-  return { earth, air };
-}
-// ── a satellite: x points up from the Earth, z along its way, y across it. wings: its solar panels, to either side or one ──
-function craft({ wings, radar = false, dish = false }) {
-  const p = new Pile(), gold = "#F3B63E", cell = "#1D47A6", line = "#A9C4F2", silver = "#D5DEE2";
-  p.box({ y: -0.36, w: 0.76, h: 0.72, d: 0.98, r: 0.09, seg: 3, c: gold }).box({ y: -0.3, w: 0.8, h: 0.6, d: 0.2, r: 0.04, c: silver }).box({ x: -0.42, y: -0.22, z: 0.24, w: 0.16, h: 0.44, d: 0.36, r: 0.05, c: "#16262C" });
-  if (radar) p.box({ x: -0.5, y: -0.24, w: 0.1, h: 0.48, d: 2.5, r: 0.04, c: silver }); else p.add(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 20).rotateZ(Math.PI / 2).translate(-0.5, 0, -0.22), "#16262C");
-  if (dish) p.add(new THREE.LatheGeometry([[0, 0], [0.2, 0.03], [0.36, 0.12], [0.46, 0.24], [0.44, 0.25], [0.34, 0.15], [0.19, 0.06], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y)), 26).rotateZ(Math.PI / 2).translate(-0.42, 0.05, 0.62), "#F4F8F8");
-  for (const s of wings) {
-    p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 8).translate(0, s * 0.52, 0), silver); const y = (a, h) => (s > 0 ? a : -a - h), turn = 0.35;
-    p.box({ y: y(0.66, 1.62), a: turn, w: 0.05, h: 1.62, d: 0.92, r: 0.02, seg: 1, c: silver }); for (let i = 0; i < 4; i++) for (const e of [-0.22, 0.22]) p.box({ x: e * Math.sin(turn), z: e * Math.cos(turn), y: y(0.7 + 0.395 * i, 0.36), a: turn, w: 0.075, h: 0.36, d: 0.4, r: 0.02, seg: 1, c: cell });
-    p.box({ y: y(1.45, 0.02), a: turn, w: 0.08, h: 0.02, d: 0.9, r: 0.01, seg: 1, c: line });
-  }
-  return p.geometry();
-}
-// ── an orbit: a ring of light, brightest just behind the satellite. The ring turns with it, so the light trails it ──
-function orbit(parent, r, tilt, node, material, geometry, size) {
-  const plane = new THREE.Group(), spin = new THREE.Group(); plane.rotation.order = "YXZ"; plane.rotation.set(0, node, tilt); parent.add(plane); plane.add(spin);
-  const g = new THREE.TorusGeometry(r, 0.052, 8, 260).rotateX(Math.PI / 2), P = g.attributes.position, c = [], hue = lin(HUE.orbits), near = lin("#D9FFF6"), C = new THREE.Color();
-  for (let i = 0; i < P.count; i++) { const behind = (Math.atan2(P.getZ(i), P.getX(i)) + 2 * Math.PI) % (2 * Math.PI), a = Math.exp(-1.25 * behind); C.copy(hue).lerp(near, 0.8 * a * a); c.push(C.r, C.g, C.b, 0.26 + 0.74 * a); }
-  g.setAttribute("color", new THREE.Float32BufferAttribute(c, 4)); const light = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); spin.add(light);
-  const it = one(spin, geometry, material, r, 0, 0); return { spin, light, it, size };
-}
 
 // ── the four small things, each about 4 wide and 4 high on its own round foot ──
 const THING = {
@@ -85,16 +50,15 @@ const THING = {
 const ORDER = ["trees", "networks", "cnn", "validation"], SPOT = [[-8, 4.3], [-3, 8.3], [2.75, 8.3], [8, 4.3]];
 
 export const stand = ({ earth: picture }) => ({ size: SIZE, rim: MINT, top: "#25525C", tilt: 0.42, long: LONG, build({ env, group }) {
-  const foot = (g, r, hue) => { one(g, new THREE.LatheGeometry([[0, 0.3], [r - 0.1, 0.3], [r - 0.03, 0.27], [r, 0.2], [r, 0]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 72), lacquer(env, "#1B444F", { envMapIntensity: 1.05 }), 0, 0, 0); one(g, new THREE.TorusGeometry(r + 0.01, 0.045, 8, 96).rotateX(Math.PI / 2), glowing(satin(hue), 1), 0, 0.1, 0).castShadow = false; };
-  const pad = new THREE.Group(); pad.position.set(AT[0], 0, AT[2]); group.add(pad); foot(pad, 3.1, HUE.orbits);
+  const pad = new THREE.Group(); pad.position.set(AT[0], 0, AT[2]); group.add(pad); foot(env, pad, 3.1, HUE.orbits);
   // the Earth hangs over its foot, leaning so that the equator is turned to the reader
   const space = new THREE.Group(); space.position.set(...AT); space.rotation.x = -0.2; group.add(space); const { earth, air } = globe(env, picture); space.add(earth, air);
   const metal = shine(env, 0.16, { roughness: 0.24 }), rings = [
-    orbit(space, 6.2, 98.2 * RAD, 35 * RAD, metal, craft({ wings: [1] }), 0.82),                      // over the poles, as the satellites that photograph the land are
-    orbit(space, 6.75, 52 * RAD, 150 * RAD, metal, craft({ wings: [1, -1], radar: true }), 0.82),
-    orbit(space, 7.7, 0, 0, metal, craft({ wings: [1], dish: true }), 0.88),                          // over the equator, turning with the Earth
+    orbit(space, 6.2, 98.2 * RAD, 35 * RAD, metal, craft({ wings: [1] }), 0.82, HUE.orbits),                      // over the poles, as the satellites that photograph the land are
+    orbit(space, 6.75, 52 * RAD, 150 * RAD, metal, craft({ wings: [1, -1], radar: true }), 0.82, HUE.orbits),
+    orbit(space, 7.7, 0, 0, metal, craft({ wings: [1], dish: true }), 0.88, HUE.orbits),                          // over the equator, turning with the Earth
   ], start = [1.45, 1.95], pace = [0.34, 0.27];
-  const things = ORDER.map((k, i) => { const g = new THREE.Group(); g.position.set(SPOT[i][0], 0, SPOT[i][1]); g.rotation.y = -SPOT[i][0] * 0.035; group.add(g); foot(g, 2.35, HUE[k]); const up = new THREE.Group(); up.position.y = 0.22; g.add(up); return { up, go: THING[k]({ env, g: up }) }; });
+  const things = ORDER.map((k, i) => { const g = new THREE.Group(); g.position.set(SPOT[i][0], 0, SPOT[i][1]); g.rotation.y = -SPOT[i][0] * 0.035; group.add(g); foot(env, g, 2.35, HUE[k]); const up = new THREE.Group(); up.position.y = 0.22; g.add(up); return { up, go: THING[k]({ env, g: up }) }; });
   const points = [[0, AT[1] + 6.7, AT[2]], [-7.9, AT[1], AT[2]], [7.9, AT[1], AT[2]], [-4.6, AT[1] + 5.4, AT[2]], [4.6, AT[1] + 5.4, AT[2]]].map((p) => new THREE.Vector3(...p));
   return { points, set(t, clock) {
     const q = t / LONG, came = 1 - (1 - smooth(q, 0, 0.62)) ** 2; space.scale.setScalar(0.8 + 0.2 * smooth(q, 0, 0.4)); earth.rotation.y = FACING - 2.3 * (1 - came) + SPIN * clock;
