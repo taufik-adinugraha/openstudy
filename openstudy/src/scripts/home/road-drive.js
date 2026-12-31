@@ -38,11 +38,13 @@ export function makeDrive({ stops, start = 0, onGo, onNudge }) {
 }
 
 export function listen(drive, { active = () => true, root = window } = {}) {
-  let sum = 0, when = -1e9, spent = false, size = 0, touch = null;
+  let sum = 0, when = -1e9, across = -1e9, spent = false, size = 0, touch = null;
   // something under the pointer that can still scroll that way itself (the assistant's answers, a panel taller than the screen) keeps its scroll
   const own = (el, dy) => { for (; el && el !== document.body && el.nodeType === 1; el = el.parentElement) { if (el.matches("dialog, [data-own-scroll], textarea, select, input")) return true; const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 2 && (dy < 0 ? el.scrollTop > 1 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true; } return false; };
   const wheel = (e) => {
-    if (!active() || e.ctrlKey || e.metaKey) return; if (own(e.target, e.deltaY)) { when = e.timeStamp; spent = true; return; } e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (!active() || e.ctrlKey || e.metaKey) return; if (own(e.target, e.deltaY)) { when = e.timeStamp; spent = true; return; } e.preventDefault();
+    // sideways is not the car's (it turns the wall at the road's end); fingers that move sideways also waver up and down a little
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (Math.abs(e.deltaX) >= 4) across = e.timeStamp; return; } if (e.timeStamp - across < 160 && Math.abs(e.deltaY) < 3 * Math.abs(e.deltaX) + 8) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1), a = Math.abs(dy), now = e.timeStamp;
     // a new push: after a pause, the other way, or clearly harder than the fading end of the last one. A short pause in which the
     // movement only went on fading is a busy moment of the machine's, not a lifted finger

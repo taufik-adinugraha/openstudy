@@ -12,21 +12,25 @@ import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 import { PUBLISHED } from "../data/published.js";
+import { SUBJECT, TOPIC } from "../data/topics.js";
 import VideoButton from "../../../shared/components/VideoButton.astro";
 import CAR from "../../../cases/energy-transition/web/src/data/car.json";
 
-// a stop: its topic, how many of the answer's first sentences are the short answer, and the side its words stand on
+// THE ROAD CARRIES FOUR OR FIVE STUDIES, THE WALL AT ITS END ALL OF THEM (the owner, 31 December 2026: "our studies will grow over
+// time, dont expect only 6"). A study joins the wall by joining LISTED (data/cases.js) and data/topics.js; a stop also needs a scene.
+// a stop: how many of the answer's first sentences are the short answer, and the side its words stand on
 const STOPS = [
-  { slug: "nightlights", topic: "Light at night", lead: 1, side: "left" },
-  { slug: "electric-car", topic: "Electric cars", lead: 2, side: "right" },
+  { slug: "nightlights", lead: 1, side: "left" },
+  { slug: "electric-car", lead: 2, side: "right" },
 ].map((s) => {
   const c = LISTED.find((x) => x.slug === s.slug), parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/);
-  return { ...s, c, short: parts.slice(0, s.lead).join(" "), rest: parts.slice(s.lead).join(" ") };
+  return { ...s, c, topic: TOPIC[s.slug], short: parts.slice(0, s.lead).join(" "), rest: parts.slice(s.lead).join(" ") };
 });
-const OTHERS = LISTED.filter((c) => !STOPS.some((s) => s.slug === c.slug));
+const lost = LISTED.filter((c) => !SUBJECT[c.slug] || !TOPIC[c.slug]).map((c) => c.slug); if (lost.length) throw new Error(`data/topics.js has no topic or subject for: ${lost.join(", ")}`);
+const SUBJECTS = [...new Set(LISTED.map((c) => SUBJECT[c.slug]))].sort();
 // the hundred cubes: whole percents of the electricity on the public grid that add to 100, as the study's own opening counts them
 const coal = Math.round(CAR.grid.coal_share * 100), clean = Math.round(CAR.grid.clean_share * 100), gas = 100 - coal - clean;
-const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arrive", "All studies"], ["write", "Write to us"]];
+const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all-studies", "All studies"]];
 ---
 
 <Page title="Questions about Indonesia, tested against public data"
@@ -76,32 +80,46 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
     </section>
   ))}
 
-  <section class="leg arrive" id="arrive" aria-labelledby="q-arrive">
+  <section class="leg all" id="all-studies" aria-labelledby="q-all">
     <div class="panel">
-      <h2 id="q-arrive">More questions about Indonesia</h2>
-      <ul class="others">
-        {OTHERS.map((c) => <li><a href={`/${c.slug}/`}>{c.question}</a></li>)}
-      </ul>
+      <div class="over">
+        <h2 id="q-all">All studies</h2>
+        <div class="find" data-find hidden>
+          <div class="chips" role="group" aria-label="Subject"><button type="button" data-subject-choice="" aria-pressed="true">All</button>{SUBJECTS.map((x) => <button type="button" data-subject-choice={x} aria-pressed="false">{x}</button>)}</div>
+          <label><span class="unseen">Search the studies</span><input type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" maxlength="60" /></label>
+        </div>
+        <p class="found" role="status" data-found></p>
+      </div>
+      <div class="wall" data-wall>
+        <ul>
+          {LISTED.map((c) => (
+            <li data-subject={SUBJECT[c.slug]} data-text={`${c.question} ${TOPIC[c.slug]} ${SUBJECT[c.slug]} ${c.answer}`}>
+              <a href={`/${c.slug}/`} draggable="false">{tileFor(c.slug) && <img src={tileFor(c.slug).src} alt="" width="800" height="480" loading="lazy" decoding="async" draggable="false" />}<span class="t">{TOPIC[c.slug]}</span><b>{c.question}</b></a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="turn left" data-turn="-1" aria-label="Turn the wall to the left" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.4 4.6 7 10l5.4 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        <button type="button" class="turn right" data-turn="1" aria-label="Turn the wall to the right" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.6 4.6 13 10l-5.4 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      </div>
+      <div class="under" data-foot>
+        <div class="ask-us">
+          <h2>Corrections and local knowledge are welcome</h2>
+          <p class="why">If you find an error, know of a better record, or have a question that public data could help answer, please write.</p>
+          <p class="mail"><a href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a></p>
+        </div>
+        <div class="more">
+          <ul class="plain">
+            <li><a href="/standards/">How results are checked</a></li>
+            <li><a href="/stack/">Tools and data sources</a></li>
+            <li><a href="/learn/">Lessons on the methods</a></li>
+            <li><a href="/rights/#cite">How to cite</a></li>
+            <li><a href="/contribute/">How to contribute</a></li>
+            <li><a href="/about/">About the author</a></li>
+          </ul>
+          <details class="credit"><summary>About the pictures</summary><p>The warm stars of the constellation are Indonesia's lights at night in NASA's Black Marble for 2025, and its pale stars lie on Natural Earth's coastlines. The cubes follow the energy ministry's handbook. The other stars, the road, the town and the car are an illustration. <a href="/rights/">Rights and licences</a>.</p></details>
+        </div>
+      </div>
     </div>
-  </section>
-
-  <section class="leg write" id="write" aria-labelledby="q-write">
-   <div class="panel">
-    <div class="ask-us">
-      <h2 id="q-write">Corrections and local knowledge are welcome</h2>
-      <p>If you find an error, know of a better record, or have a question that public data could help answer, please write.</p>
-      <p class="go"><a class="btn" href="mailto:taufik.adi@openstudy.id">taufik.adi@openstudy.id</a></p>
-    </div>
-    <ul class="plain">
-      <li><a href="/standards/">How results are checked</a></li>
-      <li><a href="/stack/">Tools and data sources</a></li>
-      <li><a href="/learn/">Lessons on the methods</a></li>
-      <li><a href="/rights/#cite">How to cite</a></li>
-      <li><a href="/contribute/">How to contribute</a></li>
-      <li><a href="/about/">About the author</a></li>
-    </ul>
-    <p class="credit">The amber beads on the country are its lights at night in NASA's Black Marble for 2025, and its outline is Natural Earth's. The cubes follow the energy ministry's handbook. The road, the town and the car are an illustration. <a href="/rights/">Rights and licences</a>.</p>
-   </div>
   </section>
 
   <div class="wheel" data-wheel hidden>
@@ -116,10 +134,11 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   const legs = [...document.querySelectorAll<HTMLElement>(".leg")], links = [...document.querySelectorAll<HTMLAnchorElement>("[data-leg]")];
   const strip = document.querySelector<HTMLElement>(".strip")!, bar = document.querySelector<HTMLElement>(".topbar")!, mode = document.querySelector<HTMLButtonElement>("[data-mode]")!, wheel = document.querySelector<HTMLElement>("[data-wheel]")!;
   const panels = legs.map((l) => l.querySelector<HTMLElement>(".panel")!), last = legs.length - 1, pushes = [...wheel.querySelectorAll<HTMLButtonElement>("[data-push]")];
+  type Wall = { place(): { from: number; top: number; foot: number } | null; open(yes: boolean): void; dispose(): void };
   type Drive = { go(i: number): boolean; push(s: number): boolean; put(i: number): void; readonly to: number; readonly driving: boolean };
-  let api: { ready: Promise<void>; dispose(): void; settle(v?: number): void } | null = null, drive: Drive | null = null, off: (() => void) | null = null;
+  let api: { ready: Promise<void>; dispose(): void; settle(v?: number): void; size(): void } | null = null, wall: Wall | null = null, drive: Drive | null = null, off: (() => void) | null = null;
 
-  const topOf = (p: HTMLElement) => `${([...p.children] as HTMLElement[]).find((c) => c.offsetHeight)?.offsetTop ?? 0}px`;          // where a stop's words begin: the light behind them and, on a phone, the two buttons keep to it
+  const topOf = (p: HTMLElement) => `${(p.querySelector<HTMLElement>("[data-foot]") ?? ([...p.children] as HTMLElement[]).find((c) => c.offsetHeight))?.offsetTop ?? 0}px`;          // where a stop's words begin: the light behind them and, on a phone, the two buttons keep to it
   const measure = () => { html.style.setProperty("--bar", `${bar.offsetHeight}px`); html.style.setProperty("--strip", `${strip.offsetHeight}px`);
     for (const p of panels) p.style.setProperty("--top", topOf(p)); if (drive) wheel.style.setProperty("--at", topOf(panels[drive.to])); };
   measure(); addEventListener("resize", measure); document.fonts?.ready.then(measure);
@@ -132,6 +151,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
       p.style.opacity = o.toFixed(3); p.style.transform = away ? `translate3d(0, ${(away * (u < 0 ? -4 : 7)).toFixed(2)}vh, 0) scale(${(1 + away * (u < 0 ? -0.16 : 0.2)).toFixed(4)})` : "";
       p.classList.toggle("here", o > 0.5);
     });
+    wall?.open(q > last - 0.2);
     strip.style.setProperty("--done", (Math.min(last, Math.max(0, q)) / last).toFixed(4));
   }
   // where the car is going: the strip, the address (so the Back button returns to the same stop) and the two buttons follow it
@@ -139,7 +159,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
     links.forEach((a, k) => { if (k === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
     const a = links[i], box = a.closest("ol")!; box.scrollTo({ left: a.offsetLeft - box.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
     history.replaceState(null, "", i ? `#${legs[i].id}` : location.pathname + location.search);
-    wheel.style.setProperty("--at", topOf(panels[i])); pushes.forEach((b) => { b.disabled = Number(b.dataset.push) > 0 ? i === last : i === 0; }); if (i) wheel.classList.add("known");
+    wheel.style.setProperty("--at", topOf(panels[i])); pushes.forEach((b) => { b.disabled = Number(b.dataset.push) > 0 ? i === last : i === 0; }); if (i) wheel.classList.add("known"); wheel.classList.toggle("end", i === last);
   }
   const onNudge = () => { wheel.classList.remove("known", "nudge"); void wheel.offsetWidth; if (drive?.to) wheel.classList.add("known"); wheel.classList.add("nudge"); };
   pushes.forEach((b) => b.addEventListener("click", () => drive?.push(Number(b.dataset.push))));
@@ -152,18 +172,24 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   panels.forEach((p, i) => p.addEventListener("focusin", () => { if (drive && !p.classList.contains("here")) { drive.put(i); api?.settle(); onGo(i); } }));
 
   const say = (to: string) => { mode.setAttribute("aria-label", `Show as a ${to}`); mode.children[0].textContent = `Show as a ${to}`; mode.children[1].textContent = to === "road" ? "Road" : "List"; };
+  // to see the wall with more studies than there are: /road-test/?studies=24 hangs the same covers again, up to that many
+  function crowd() {
+    const n = Math.min(120, Number(new URLSearchParams(location.search).get("studies")) || 0), ul = panels[last].querySelector("[data-wall] ul")!, own = [...ul.children];
+    for (let i = own.length; i < n; i++) ul.append(own[i % own.length].cloneNode(true));
+  }
   async function start() {
     try {
-      const [{ road }, D, L, M] = await Promise.all([import("../scripts/home/road.js"), import("../scripts/home/road-drive.js"), import("../data/road-lights.json"), import("../data/road-country.json")]);
+      const [{ road }, W, D, L, M] = await Promise.all([import("../scripts/home/road.js"), import("../scripts/home/road-wall.js"), import("../scripts/home/road-drive.js"), import("../data/road-lights.json"), import("../data/road-country.json")]);
       const [coal, gas, clean] = canvas.dataset.grid!.split(",").map(Number), at = Math.max(0, legs.findIndex((l) => `#${l.id}` === location.hash));
       const dr = D.makeDrive({ stops: legs.length, start: at, onGo, onNudge }); drive = dr as unknown as Drive; scrollTo(0, 0); onGo(at);
-      api = road(canvas, { drive: dr, panels, lights: L.default.points, country: M.default.rings, grid: { coal, gas, clean }, onLeg, onLost: stop });
+      crowd(); measure(); wall = W.wall(panels[last], { onPlace: () => api?.size() }) as unknown as Wall;
+      api = road(canvas, { end: () => wall?.place() ?? null, drive: dr, panels, lights: L.default.points, country: M.default.rings, grid: { coal, gas, clean }, onLeg, onLost: stop });
       off = D.listen(dr, { active: () => html.classList.contains("road-on") });
       wheel.hidden = false; measure(); await api.ready; if (!api) return; (window as unknown as { __road: unknown }).__road = { api, drive }; canvas.classList.add("on");
     } catch (e) { console.error(e); stop(); }
   }
   function stop() {
-    off?.(); off = null; api?.dispose(); api = drive = null; html.classList.remove("road-on"); canvas.classList.remove("on"); wheel.hidden = true; strip.style.removeProperty("--done"); links.forEach((a) => a.removeAttribute("aria-current"));
+    off?.(); off = null; api?.dispose(); wall?.dispose(); api = drive = wall = null; html.classList.remove("road-on"); canvas.classList.remove("on"); wheel.hidden = true; strip.style.removeProperty("--done"); links.forEach((a) => a.removeAttribute("aria-current"));
     panels.forEach((p) => { p.style.opacity = p.style.transform = ""; }); say("road");
   }
   const can = html.classList.contains("road-on"); mode.hidden = !can && !sessionStorage.getItem("road"); if (!can) say("road");
@@ -223,18 +249,22 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   .go .btn:hover { background: var(--accent); text-shadow: none; }
   .go a:not(.btn) { color: var(--ink); }
   .pub { color: var(--muted); font-size: 0.8rem; }
-  .arrive { padding: 2.2rem 0; border-top: 1px solid var(--rule); }
-  .others { list-style: none; margin: 0; padding: 0; }
-  .others li { margin: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
-  .others a { display: block; padding: 0.62rem 0; color: var(--ink); text-decoration: none; font-size: 1.05rem; line-height: 1.3; }
-  .others a:hover { color: var(--accent); }
-  .write { padding: 2.6rem 0 0; border-top: 1px solid var(--rule); }
-  .write h2 { margin-top: 0; }
-  .plain { list-style: none; margin: 0; padding: 0; font-family: var(--sans); font-size: 0.9rem; }
+  .all { padding: 2.2rem 0 0; border-top: 1px solid var(--rule); }
+  .all .panel { max-width: none; } .all h2 { margin: 0 0 1rem; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wall ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
+  .wall li { margin: 0; }
+  .wall a { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--rule); border-radius: 0.8rem; overflow: hidden; font-family: var(--sans); }
+  .wall img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; flex: none; }
+  .wall .t { padding: 0.7rem 0.8rem 0; font-size: 0.74rem; line-height: 15px; font-weight: 600; color: var(--accent); }
+  .wall b { padding: 0.3rem 0.8rem 0.8rem; font-size: 1rem; line-height: 1.27; font-weight: 500; }
+  .wall a:hover b { color: var(--accent); }
+  .turn, .found { display: none; }
+  .under { margin-top: 2.6rem; } .under h2 { margin: 0 0 0.6rem; }
+  .plain { list-style: none; margin: 1.4rem 0 0; padding: 0; font-family: var(--sans); font-size: 0.9rem; }
   .plain li { margin: 0 0 0.55rem; }
-  .write .plain { margin-top: 1.5rem; }
-  .write .credit { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; margin: 1.1rem 0 0; }
-  .write .credit a { color: inherit; }
+  .credit { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; margin: 1.1rem 0 0; max-width: 40rem; } .credit summary { cursor: pointer; } .credit p { margin: 0.5rem 0 0; }
+  .credit a { color: inherit; }
 
   /* ── the road ──
      One screen that does not scroll, in the site's own dark colours; --sc is the dark behind the words. */
@@ -253,12 +283,44 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
   :global(html.road-on) .start h1 { font-size: clamp(2.1rem, 5.2vw, 3.9rem); line-height: 1.05; max-width: 17ch; margin-bottom: 0.9rem; }
   :global(html.road-on) .right .panel { left: auto; right: max(1.25rem, calc(50vw - 36rem)); }
   :global(html.road-on) .tile { display: none; }
-  :global(html.road-on) .write .plain { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; margin-top: 1.3rem; }
-  :global(html.road-on) .write .credit { font-size: 0.76rem; }
   /* the words stand on the picture: their side of it fades into the dark, with no edge */
   :global(html.road-on) .panel::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20vh -18rem -20vh -60vw; background: linear-gradient(to left, transparent, rgb(var(--sc) / 0.5) 16%, rgb(var(--sc) / 0.76) 28%, rgb(var(--sc) / 0.88) 48%); }
   :global(html.road-on) .right .panel::before { inset: -20vh -60vw -20vh -7rem; background: linear-gradient(to right, transparent, rgb(var(--sc) / 0.62) 8%, rgb(var(--sc) / 0.84) 20%, rgb(var(--sc) / 0.9) 48%); }
   :global(html.road-on) .start .panel::before { inset: -20vh -8rem 0 -60vw; background: radial-gradient(closest-side at 62% 42%, rgb(var(--sc) / 0.72), rgb(var(--sc) / 0.5) 45%, transparent); }
+
+  /* ── the wall of all studies ──
+     The words over it, the wall, and the words under it, left and right of the car. road-wall.js hangs the covers: --cover and
+     --high are a cover's size, --mid the middle of the wall, --lean -1..1 how far to the side a cover stands. */
+  :global(html.road-on) .all .panel { left: 0; right: 0; width: auto; --side: max(1.25rem, calc(50vw - 40rem)); justify-content: flex-start; }
+  :global(html.road-on) .all .panel::before { inset: -10vh 0 0; background: linear-gradient(rgb(var(--sc) / 0.6), transparent 32%, transparent 58%, rgb(var(--sc) / 0.78) 86%); }
+  :global(html.road-on) .over { flex: none; display: flex; align-items: center; gap: 0.5rem 1.4rem; min-height: 2.6rem; padding: 0.7rem var(--side) 0; font-family: var(--sans); }
+  :global(html.road-on) .all .over h2 { margin: 0; font-size: 1.7rem; line-height: 1.1; white-space: nowrap; }
+  .find:not([hidden]) { display: flex; align-items: center; gap: 0.5rem 1rem; min-width: 0; flex: 1; }
+  .chips { display: flex; gap: 0.35rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .chips button { flex: none; font: 500 0.82rem/1 var(--sans); color: var(--ink); background: rgb(var(--sc, 5 18 23) / 0.55); border: 1px solid var(--rule); border-radius: 2rem; padding: 0.55rem 0.8rem; cursor: pointer; white-space: nowrap; }
+  .chips button:hover { border-color: var(--accent); } .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06282B; }
+  .find label { margin-left: auto; } .find input { width: 11rem; box-sizing: border-box; font: 400 0.9rem/1.2 var(--sans); color: var(--ink); background: rgb(var(--sc, 5 18 23) / 0.7); border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 2rem; padding: 0.48rem 0.9rem; }
+  .chips button:focus-visible, .find input:focus-visible, .turn:focus-visible, .credit summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  :global(html.road-on) .found { display: block; margin: 0; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+  :global(html.road-on) .wall { position: relative; flex: 1; min-height: 0; margin-top: 0.4rem; overflow: clip; overflow-clip-margin: 30px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; perspective-origin: 50% var(--mid, 50%); }
+  :global(html.road-on) .many .wall, :global(html.road-on) .wall:has(.turn:not([hidden])) { cursor: grab; } :global(html.road-on) .held .wall, :global(html.road-on) .held .wall a { cursor: grabbing; }
+  :global(html.road-on) .wall ul { display: block; position: absolute; left: 50%; top: var(--mid, 50%); width: 0; height: 0; transform-style: preserve-3d; }
+  :global(html.road-on) .wall li { position: absolute; width: var(--cover, 220px); height: var(--high, 260px); left: calc(var(--cover, 220px) / -2); top: calc(var(--high, 260px) / -2); opacity: 0; backface-visibility: hidden; }
+  :global(html.road-on) .wall li.off { transform: translate3d(-400vw, 0, 0); }
+  :global(html.road-on) .wall .asking li { height: auto; } :global(html.road-on) .wall .asking a { height: auto; }
+  /* a cover is a lacquered plate: a lit upper edge, a dark body, a mint foot, and a lamp's reflection that slides over it as the wall turns */
+  :global(html.road-on) .wall a { position: relative; border: 0; border-radius: 13px; background: linear-gradient(168deg, #234a54, #12303a 38%, #0b1f27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(170, 225, 230, 0.13), inset 0 -10px 16px -12px rgba(79, 216, 192, 0.65), 0 26px 34px -20px rgba(0, 0, 0, 0.85); transition: translate 0.28s ease, box-shadow 0.28s ease; }
+  :global(html.road-on) .wall a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(107deg, transparent 38%, rgba(255, 255, 255, 0.15) 44%, rgba(255, 255, 255, 0.09) 54%, transparent 58%) no-repeat calc(50% + var(--lean, 0) * 42%) 0 / 260% 100%; }
+  :global(html.road-on) .wall a:hover { translate: 0 -6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(79, 216, 192, 0.55), inset 0 -10px 16px -12px rgba(79, 216, 192, 0.9), 0 34px 40px -20px rgba(0, 0, 0, 0.9); }
+  :global(html.road-on) .wall a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  :global(html.road-on) .wall img { height: calc(var(--cover, 220px) * 0.6); aspect-ratio: auto; } :global(html.road-on) .wall ul[data-look="1"] img { height: calc(var(--cover, 220px) * 0.46); } :global(html.road-on) .wall ul[data-look="2"] img { height: calc(var(--cover, 220px) * 0.3); }
+  :global(html.road-on) .wall .t { padding: 11px 13px 0; font-size: 12px; } :global(html.road-on) .wall b { padding: 5px 13px 13px; font-size: clamp(13.5px, calc(var(--cover, 220px) * 0.064), 16.5px); }
+  :global(html.road-on) .turn:not([hidden]) { display: grid; place-items: center; position: absolute; z-index: 2; top: var(--mid, 50%); width: 2.8rem; height: 2.8rem; margin-top: -1.4rem; padding: 0; border: 0; border-radius: 50%; color: var(--ink); background: rgb(var(--sc) / 0.82); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px var(--rule), 0 8px 22px -8px #000; cursor: pointer; }
+  .turn.left { left: 0.8rem; } .turn.right { right: 0.8rem; } .turn:hover { color: var(--accent); } .turn:disabled { opacity: 0.3; cursor: default; }
+  :global(html.road-on) .under { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22rem; align-items: end; margin: 0; padding: 0.5rem var(--side) 1.2rem; font-family: var(--sans); }
+  :global(html.road-on) .under h2 { font: 600 1rem/1.3 var(--sans); margin: 0 0 0.25rem; } :global(html.road-on) .under .why { font-size: 0.84rem; line-height: 1.45; margin: 0 0 0.35rem; color: var(--muted); } :global(html.road-on) .under .mail { margin: 0; font-size: 0.92rem; } .mail a { color: var(--accent); }
+  :global(html.road-on) .under .plain { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0.3rem 1.2rem; margin: 0; font-size: 0.84rem; } :global(html.road-on) .under .plain li { margin: 0; } :global(html.road-on) .under .plain a { color: var(--ink); }
+  :global(html.road-on) .credit { position: relative; margin: 0.4rem 0 0; font-size: 0.78rem; } :global(html.road-on) .credit p { position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: min(24rem, 86vw); box-sizing: border-box; margin: 0; padding: 0.9rem 1rem; border-radius: 0.8rem; background: rgb(var(--sc) / 0.96); box-shadow: 0 0 0 1px var(--rule), 0 20px 40px -16px #000; color: var(--ink); z-index: 3; }
 
   /* the two buttons, and how to drive */
   :global(html.road-on) .wheel:not([hidden]) { position: fixed; z-index: 5; left: 50%; bottom: calc(1.3rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem; border-radius: 2rem; background: rgb(var(--sc) / 0.72); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--rule), 0 10px 30px -14px rgba(0, 0, 0, 0.7); color: var(--ink); font-family: var(--sans); }
@@ -287,18 +349,24 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["arr
     :global(html.road-on) .wheel.known:not([hidden]) { left: auto; right: 1.1rem; bottom: auto; top: calc(var(--bar, 3.4rem) + var(--strip, 2.6rem) + var(--at, 40vh) - 3.9rem); transform: none; padding: 0.28rem; transition: top 0.9s ease; } .wheel:not(.known) button[data-push="-1"] { display: none; }
     .short { font-size: 1.12rem; } .rest { font-size: 0.93rem; line-height: 1.48; }
     :global(html.road-on) .rest { margin-bottom: 0.7rem; } .key { font-size: 0.78rem; margin-bottom: 0.8rem; }
-    :global(html.road-on) .write .plain li { font-size: 0.82rem; }
+    :global(html.road-on) .all .panel, :global(html.road-on) .right.all .panel { left: 0; right: 0; padding-bottom: 0; justify-content: flex-start; --side: 1.25rem; }
+    :global(html.road-on) .all .panel::before { inset: -10vh 0 0; background: linear-gradient(rgb(var(--sc) / 0.6), transparent 30%, transparent 60%, rgb(var(--sc) / 0.86) 82%); }
+    :global(html.road-on) .over { flex-wrap: wrap; padding-top: 0.5rem; } :global(html.road-on) .all .over h2 { font-size: 1.35rem; } .find:not([hidden]) { flex-basis: 100%; } .find input { width: 7.5rem; } :global(html.road-on) .found { position: absolute; right: 1.25rem; top: 0.9rem; }
+    :global(html.road-on) .turn:not([hidden]) { display: none; }
+    :global(html.road-on) .under { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding-bottom: calc(0.9rem + env(safe-area-inset-bottom)); } :global(html.road-on) .under .why { display: none; }
+    :global(html.road-on) .under .plain { grid-template-columns: auto auto; justify-content: start; gap: 0.35rem 1.6rem; font-size: 0.8rem; } :global(html.road-on) .credit { margin-top: 0.35rem; font-size: 0.76rem; } :global(html.road-on) .credit p { right: auto; left: 0; }
   }
   /* a small phone: the short answer, the rest a tap away */
   @media (max-aspect-ratio: 95/100) and (max-height: 600px) {
-    :global(html.road-on) .rest, :global(html.road-on) .pub, :global(html.road-on) .start .eyebrow, :global(html.road-on) .write .ask-us p:not(.go) { display: none; }
+    :global(html.road-on) .rest, :global(html.road-on) .pub, :global(html.road-on) .start .eyebrow { display: none; }
     :global(html.road-on) .start h1 { font-size: 1.85rem; } :global(html.road-on) .start .lead { font-size: 0.95rem; }
   }
   /* a phone on its side: the question and its short answer, the rest a tap away */
   @media (max-height: 520px) and (min-aspect-ratio: 95/100) {
-    :global(html.road-on) .rest, :global(html.road-on) .key, :global(html.road-on) .start .eyebrow, :global(html.road-on) .write .credit, :global(html.road-on) .write .ask-us p:not(.go), :global(html.road-on) .hint { display: none; }
-    :global(html.road-on) .wheel:not([hidden]) { left: 60%; bottom: 0.7rem; padding: 0.25rem; } :global(html.road-on) .write h2 { margin-bottom: 0.7rem; }
-    :global(html.road-on) .start h1 { font-size: 1.9rem; } :global(html.road-on) .stop h2, :global(html.road-on) .write h2, :global(html.road-on) .arrive h2 { font-size: 1.4rem; } :global(html.road-on) .panel { width: min(22rem, 46vw); }
-    :global(html.road-on) .others a { padding: 0.3rem 0; font-size: 0.92rem; }
+    :global(html.road-on) .rest, :global(html.road-on) .key, :global(html.road-on) .start .eyebrow, :global(html.road-on) .under .why, :global(html.road-on) .under .credit, :global(html.road-on) .hint { display: none; }
+    :global(html.road-on) .under { grid-template-columns: auto minmax(0, 1fr); gap: 0 2rem; padding: 0.2rem 1.25rem 0.5rem; align-items: center; } :global(html.road-on) .under h2 { display: none; } :global(html.road-on) .under .plain { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 1rem; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 0.78rem; }
+    :global(html.road-on) .over { min-height: 0; padding: 0.3rem 1.25rem 0; } :global(html.road-on) .all .over h2 { font-size: 1.15rem; }
+    :global(html.road-on) .wheel:not([hidden]) { left: 60%; bottom: 0.7rem; padding: 0.25rem; } :global(html.road-on) .wheel.end:not([hidden]) { left: auto; right: 0.8rem; bottom: 2.7rem; transform: none; }
+    :global(html.road-on) .start h1 { font-size: 1.9rem; } :global(html.road-on) .stop h2 { font-size: 1.4rem; } :global(html.road-on) .leg:not(.all) .panel { width: min(22rem, 46vw); }
   }
 </style>

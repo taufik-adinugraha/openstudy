@@ -27,7 +27,9 @@ fresh(); wheel(100); is("nothing lies behind the start: a nudge", [rest(), nudge
 fresh(4); wheel(-100); is("nothing lies beyond the end: a nudge", [rest(), nudged], [4, 1]);
 fresh(1); is("a pinch is left to the browser", [wheel(-50, { ctrlKey: true }), drive.to], [false, 1]);
 is("a sideways movement drives nowhere", [wheel(3, { deltaX: 80 }), drive.to], [true, 1]);
-const list = el({ overflowY: "auto", scrollHeight: 500, scrollTop: 50 }); is("a list that can scroll keeps its scroll", [wheel(-120, { target: el({ parentElement: list }) }), drive.to], [false, 1]);
+fresh(1); for (let i = 0; i < 40; i++) { wheel(i % 5 === 2 ? 14 : 3, { deltaX: i % 5 === 2 ? 9 : 30 }); run(16); } is("a sideways sweep that wavers up and down drives nowhere", [drive.to, nudged], [1, 0]);
+fresh(1); wheel(1, { deltaX: 6 }); run(16); flick(-1, 60, 14); is("a push up straight after a sideways one drives on", rest(), 2);
+fresh(1); const list = el({ overflowY: "auto", scrollHeight: 500, scrollTop: 50 }); is("a list that can scroll keeps its scroll", [wheel(-120, { target: el({ parentElement: list }) }), drive.to], [false, 1]);
 fresh(1); swipe(120); is("a finger moving down (a scroll up) drives forward", rest(), 2); swipe(-120); is("a finger moving up goes back", rest(), 1); swipe(10, 140); is("a sideways swipe drives nowhere", rest(), 1);
 fresh(); key("ArrowUp"); is("arrow up: forward", rest(), 1); key("ArrowDown"); is("arrow down: back", rest(), 0); key(" "); is("space: forward", rest(), 1); key("End"); is("End: the last stop", rest(), 4); key("Home"); is("Home: the start", rest(), 0);
 key(" ", { target: el({ closest: (s) => (s.includes("button") ? here : null) }) }); is("space on a button is the button's", drive.to, 0);
