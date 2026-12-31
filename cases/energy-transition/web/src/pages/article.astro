@@ -722,7 +722,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <caption>The air study's checks, with their pass marks as the plan wrote them</caption>
           <thead><tr><th scope="col">Check</th><th scope="col" class="l">Claim</th><th scope="col" class="l">Passes if</th><th scope="col" class="l">Result</th><th scope="col" class="l">Outcome</th></tr></thead>
           <tbody>
-            <tr><th scope="row" class="l">EA-1</th><td class="l wrap">{PLANCHK["EA-1"].question}</td><td class="l wrap">{PLANCHK["EA-1"].mark}</td><td class="l wrap">B-2 at most {f(EA1.b2_generous_pct, 1)}%, against C-2's {f(EA1.c2_pct, 0)}%</td><td class="l"><b>{verdict(EA1.pass)}</b></td></tr>
+            <tr><th scope="row" class="l">EA-1</th><td class="l wrap">{PLANCHK["EA-1"].question}</td><td class="l wrap">{PLANCHK["EA-1"].mark}</td><td class="l wrap">B-2 at most {f(EA1.b2_generous_pct, 1)}%, against C-2's {f(EA1.c2_pct, 0)}%</td><td class="l out">{verdict(EA1.pass)}</td></tr>
             <tr><th scope="row" class="l">EA-2</th><td class="l wrap">{PLANCHK["EA-2"].question}</td><td class="l wrap">{PLANCHK["EA-2"].mark}</td><td class="l wrap">Across {word(EA2.years.length)} years ({join(EA2.years.map(String))}): slope {f(EA2.slope_log_per_point, 3)} per point of electric share, 95% interval {f(EA2.ci95[0], 2)} to {f(EA2.ci95[1], 2)}</td><td class="l"><b>{verdict(EA2.pass)}: it cannot tell</b></td></tr>
           </tbody>
         </table></div>
@@ -763,9 +763,9 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
               : c.id === "E-5" ? `Petrol ${pc(c.got.petrol_city_worse, 1)}; electric ${pc(c.got.electric_city_better, 1)}`
               : c.id === "E-6" ? `${cap(word(c.got.n_electric))} electric configuration qualified`
               : c.id === "E-7a" ? `${pc(c.got.less, 1)} below the Brio`
-              : `${pc(-c.got.less, 1)} above the Brio`}</td><td class="l"><b>{verdict(c.pass)}</b></td></tr>)}
-            <tr><th scope="row" class="l"><a href="#air-checks">EA-1</a></th><td class="l wrap">{PLANCHK["EA-1"].question}</td><td class="l wrap">{PLANCHK["EA-1"].mark}</td><td class="l wrap">{f(EA1.b2_generous_pct, 1)}% against {f(EA1.c2_pct, 0)}%</td><td class="l"><b>{verdict(EA1.pass)}</b></td></tr>
-            <tr><th scope="row" class="l"><a href="#air-checks">EA-2</a></th><td class="l wrap">{PLANCHK["EA-2"].question}</td><td class="l wrap">{PLANCHK["EA-2"].mark}</td><td class="l wrap">Slope {f(EA2.slope_log_per_point, 3)}, 95% interval {f(EA2.ci95[0], 2)} to {f(EA2.ci95[1], 2)}</td><td class="l"><b>{verdict(EA2.pass)}</b></td></tr>
+              : `${pc(-c.got.less, 1)} above the Brio`}</td><td class="l out">{verdict(c.pass)}</td></tr>)}
+            <tr><th scope="row" class="l"><a href="#air-checks">EA-1</a></th><td class="l wrap">{PLANCHK["EA-1"].question}</td><td class="l wrap">{PLANCHK["EA-1"].mark}</td><td class="l wrap">{f(EA1.b2_generous_pct, 1)}% against {f(EA1.c2_pct, 0)}%</td><td class="l out">{verdict(EA1.pass)}</td></tr>
+            <tr><th scope="row" class="l"><a href="#air-checks">EA-2</a></th><td class="l wrap">{PLANCHK["EA-2"].question}</td><td class="l wrap">{PLANCHK["EA-2"].mark}</td><td class="l wrap">Slope {f(EA2.slope_log_per_point, 3)}, 95% interval {f(EA2.ci95[0], 2)} to {f(EA2.ci95[1], 2)}</td><td class="l out">{verdict(EA2.pass)}</td></tr>
           </tbody>
         </table></div>
 
@@ -993,6 +993,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .chartbox { margin: 0.6rem 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       .chartbox .cw svg { max-width: 40rem; }
       table.vals { font-size: 0.78rem; }
+      /* weight by class, not <b>: a <b> that ends a table's last row was reopened by the page builder around all that follows it */
+      table.vals td.out { font-weight: 700; }
       ol.refs { padding-left: 1.3rem; }
       ol.refs li { font-size: 0.92rem; margin-bottom: 0.35rem; }
       ol.refs li:target { background: color-mix(in srgb, var(--accent) 14%, transparent); }
