@@ -1,5 +1,5 @@
-// The home page as a road (the owner, 31 December 2026: "road style for the whole homepage"; then, of the first test, "the glossy
-// and shiny video of bati ... i want the same style" and "once scrolled let it drive/move to destination, dont stop midway").
+// The home page as a road (the owner, 31 December 2026: "road style for the whole homepage"; then, of the first test, a glossy
+// and shiny look, and "once scrolled let it drive/move to destination, dont stop midway").
 //
 //   import { road } from "../scripts/home/road.js";
 //   const r = road(canvas, { drive, panels, lights, country, grid, onLeg, onNight, onLost });     // returns { dispose, settle, info }
