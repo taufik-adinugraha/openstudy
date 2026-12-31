@@ -80,7 +80,6 @@ const BUILT = builtISO();
 // the citation, APA style: the site as author and this version's date, since the page is updated in place
 const CITE_DATE = BUILT ? (([d, m, y]) => `${y}, ${m} ${d}`)(said(BUILT).split(" ")) : "n.d.";
 const CITE_URL = `https://openstudy.id${CASE_BASE}/`;
-const TODAY = BUILT ?? MT.window.to;
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${ym(MT.window.to)}`;
 
 // ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -131,12 +130,14 @@ const GL_USE = "See when the rains are expected in your regency, and whether the
 // ── the opening picture ────────────────────────────────────────────────────────────────────────────────────────
 const live = RG.regencies.filter((x) => x.st === "outlook");
 const nLive = live.length;
-const nNormalNow = live.filter((x) => x.normal <= TODAY).length;
+// both sides of the opening picture stop on the same day, the last one in our rain record: a normal year counted to the
+// day the page was built ran ahead of a record that had ended weeks before
+const nNormalNow = live.filter((x) => x.normal <= OR.rain_through).length;
 const nBegun = live.filter((x) => x.begun && x.begun <= OR.rain_through).length;
 // the opening's hundred sheaves: the January-April harvest of the year before the fall, and what became of it
 const SHEAVES = sheaves(F24);
 const SHEAVES_ARIA = `A rice field with a hundred sheaves, one for each percent of the January–April harvest of ${F24.season}. In ${F24.season + 1}, ${SHEAVES.parts.map((p) => `${p[1]} ${p[2]}`).join(", ")}.`;
-const HERO_TITLE = `${nBegun === 0 ? "None" : cap(word(nBegun))} of Java's ${nLive} rice regencies had its rains by ${dm(OR.rain_through)}; in a normal year ${nNormalNow} have them by ${dm(TODAY)}.`;
+const HERO_TITLE = `${nBegun === 0 ? "None" : cap(word(nBegun))} of Java's ${nLive} rice regencies had its rains by ${dm(OR.rain_through)}; in a normal year ${nNormalNow === 0 ? "none" : nNormalNow} would have had them by then.`;
 const HERO_DECK = `Each regency lights up on the day its rains begin: above, a normal year, from its own ${NORMAL[0]}–${NORMAL[1]} record; below, this season on our rain record to ${dm(OR.rain_through)}, with the dates our outlook expects dashed past the record's end.`;
 const HERO_CREDIT = `Rain: CHIRPS (UC Santa Barbara Climate Hazards Center), on each regency's rice land, under BMKG's rule · boundaries: ${S.boundaries.name}, ${S.boundaries.licence}`;
 
@@ -396,7 +397,7 @@ const BPS_NOTICE = "Layanan ini menggunakan API Badan Pusat Statistik (BPS)";
         </dl>
       </section>
 
-      <WaitingHero M={M} R={RG} today={TODAY} title={HERO_TITLE} deck={HERO_DECK} credit={HERO_CREDIT} normalYears={NORMAL}>
+      <WaitingHero M={M} R={RG} title={HERO_TITLE} deck={HERO_DECK} credit={HERO_CREDIT} normalYears={NORMAL}>
         {F("bmkg_begun") && <p class="wt-credit wt-bmkg">BMKG's own report: {F("bmkg_begun").claim.charAt(0).toLowerCase() + F("bmkg_begun").claim.slice(1)} Sumber: BMKG, <a href={F("bmkg_begun").url}>{said(F("bmkg_begun").source_date)}</a>.</p>}
       </WaitingHero>
 
