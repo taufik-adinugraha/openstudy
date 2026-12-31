@@ -12,7 +12,7 @@ import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 import { PUBLISHED } from "../data/published.js";
-import { SUBJECT, TOPIC } from "../data/topics.js";
+import { COLOUR, LEAD, SUBJECT, TOPIC } from "../data/topics.js";
 import { cubes, flames, sheaves, stumps } from "../data/counts.js";
 import VideoButton from "../../../shared/components/VideoButton.astro";
 import CAR from "../../../cases/energy-transition/web/src/data/car.json";
@@ -22,16 +22,16 @@ import WOOD from "../../../cases/forest-watch/web/src/data/revamp/series.json";
 
 // THE ROAD CARRIES FOUR OR FIVE STUDIES, THE WALL AT ITS END ALL OF THEM (the owner, 31 December 2026: "our studies will grow over
 // time, dont expect only 6"). A study joins the wall by joining LISTED (data/cases.js) and data/topics.js; a stop also needs a scene.
-// a stop: how many of the answer's first sentences are the short answer, and the side its words stand on
+// a stop: the side its words stand on
 const STOPS = [
-  { slug: "nightlights", lead: 1, side: "left" },
-  { slug: "electric-car", lead: 2, side: "right" },
-  { slug: "elnino", lead: 1, side: "left" },
-  { slug: "fire", lead: 1, side: "right" },
-  { slug: "forest", lead: 1, side: "left" },
+  { slug: "nightlights", side: "left" },
+  { slug: "electric-car", side: "right" },
+  { slug: "elnino", side: "left" },
+  { slug: "fire", side: "right" },
+  { slug: "forest", side: "left" },
 ].map((s) => {
-  const c = LISTED.find((x) => x.slug === s.slug), parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/);
-  return { ...s, c, topic: TOPIC[s.slug], short: parts.slice(0, s.lead).join(" "), rest: parts.slice(s.lead).join(" ") };
+  const lead = LEAD[s.slug] ?? 1, c = LISTED.find((x) => x.slug === s.slug), parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/);
+  return { ...s, c, topic: TOPIC[s.slug], short: parts.slice(0, lead).join(" "), rest: parts.slice(lead).join(" ") };
 });
 const lost = LISTED.filter((c) => !SUBJECT[c.slug] || !TOPIC[c.slug]).map((c) => c.slug); if (lost.length) throw new Error(`data/topics.js has no topic or subject for: ${lost.join(", ")}`);
 const SUBJECTS = [...new Set(LISTED.map((c) => SUBJECT[c.slug]))].sort();
@@ -69,7 +69,7 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   </section>
 
   {STOPS.map((s) => (
-    <section class={`leg stop ${s.side}`} id={s.slug} data-slug={s.slug} aria-labelledby={`q-${s.slug}`}>
+    <section class={`leg stop ${s.side}`} id={s.slug} data-slug={s.slug} style={`--c:${COLOUR[s.slug]}`} aria-labelledby={`q-${s.slug}`}>
       <div class="panel">
         {tileFor(s.slug) && <img class="tile" src={tileFor(s.slug).src} alt="" width="800" height="480" loading="lazy" decoding="async" />}
         <p class="topic">{s.topic}<VideoButton slug={s.slug} look="badge" /></p>
@@ -244,11 +244,6 @@ const STRIP = [["start", "Start"], ...STOPS.map((s) => [s.slug, s.topic]), ["all
   .stop h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); line-height: 1.12; margin: 0 0 0.6rem; }
   .stop h2 a { color: var(--ink); text-decoration: none; }
   .stop h2 a:hover { color: var(--accent); }
-  #nightlights { --c: #EDB04F; }
-  #electric-car { --c: #B9A6FF; }
-  #elnino { --c: #D6E27A; }
-  #fire { --c: #FF9E70; }
-  #forest { --c: #74DDAA; }
   .stop .topic { color: var(--c); }
   .short { font-size: 1.25rem; line-height: 1.4; color: var(--c); margin: 0 0 0.5rem; }
   .rest { font-size: 1rem; line-height: 1.55; margin: 0 0 1rem; }

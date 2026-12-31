@@ -17,13 +17,13 @@ import * as THREE from "three";
 import { AMBER, CLEAN, INK, MINT, Pile, clamp, lacquer, lin, mix, rand, roundBox, satin, smooth } from "./road-look.js";
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-const place = (mesh, i, x, y, z, sx, sy = sx, a = 0, tilt = 0, dir = 0) => { E.set(tilt * Math.cos(dir), a, -tilt * Math.sin(dir), "XZY"); mesh.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E), S.set(Math.max(sx, 1e-4), Math.max(sy, 1e-4), Math.max(sx, 1e-4)))); };
+export const place = (mesh, i, x, y, z, sx, sy = sx, a = 0, tilt = 0, dir = 0) => { E.set(tilt * Math.cos(dir), a, -tilt * Math.sin(dir), "XZY"); mesh.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E), S.set(Math.max(sx, 1e-4), Math.max(sy, 1e-4), Math.max(sx, 1e-4)))); };
 // a polished thing with a little light of its own, so that its colour reads in the dark
-const lit = (mat, k) => { mat.onBeforeCompile = (f) => { f.fragmentShader = f.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n totalEmissiveRadiance = diffuseColor.rgb * ${k.toFixed(2)};`); }; mat.customProgramCacheKey = () => `lit-${k.toFixed(2)}`; return mat; };
-const many = (g, geo, mat, n, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
-const one = (g, geo, mat, x, y, z, a = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = a; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+export const lit = (mat, k) => { mat.onBeforeCompile = (f) => { f.fragmentShader = f.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n totalEmissiveRadiance = diffuseColor.rgb * ${k.toFixed(2)};`); }; mat.customProgramCacheKey = () => `lit-${k.toFixed(2)}`; return mat; };
+export const many = (g, geo, mat, n, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
+export const one = (g, geo, mat, x, y, z, a = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = a; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 // words on a thing: a year on its foot
-function label(text, w, h, colour = "#F4FAF9") {
+export function label(text, w, h, colour = "#F4FAF9") {
   const c = document.createElement("canvas"); c.width = 256; c.height = Math.round((256 * h) / w); const x = c.getContext("2d");
   x.fillStyle = colour; x.font = `600 ${Math.round(c.height * 0.86)}px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 128, c.height * 0.54);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));

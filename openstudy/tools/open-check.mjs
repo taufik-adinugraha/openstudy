@@ -5,13 +5,13 @@ import fs from "fs"; import { fileURLToPath } from "url"; import * as THREE from
 const home = fileURLToPath(new URL("../src/scripts/home/", import.meta.url)), tmp = `${home}open-stage-check-${process.pid}.tmp.js`;
 fs.writeFileSync(tmp, fs.readFileSync(home + "open-stage.js", "utf8").replace(/new THREE\.WebGLRenderer\([^;]*\);/, "globalThis.__r;").replace(/studio\(renderer,[^)]*\)/g, "globalThis.__tex()"));
 let now = 0, queue = [], drawn = 0, table = null; const bad = [], doc = {};
-globalThis.__tex = () => new THREE.Texture(); globalThis.__r = { shadowMap: {}, info: { render: {} }, setClearColor() {}, setPixelRatio() {}, setSize() {}, setRenderTarget() {}, clear() {}, dispose() {}, compileAsync: async () => {}, render(s) { drawn++; table = s.children.find((x) => x.isGroup); } };
+globalThis.__tex = () => new THREE.Texture(); globalThis.__r = { shadowMap: {}, debug: {}, info: { render: {} }, setClearColor() {}, setPixelRatio() {}, setSize() {}, setRenderTarget() {}, clear() {}, dispose() {}, compileAsync: async () => {}, render(s) { drawn++; table = s.children.find((x) => x.isGroup); } };
 Object.defineProperty(globalThis, "performance", { value: { now: () => now }, configurable: true }); globalThis.requestAnimationFrame = (f) => queue.push(f); globalThis.cancelAnimationFrame = () => { queue = []; };
 globalThis.window = globalThis; globalThis.devicePixelRatio = 2; globalThis.screen = { width: 1440, height: 900 }; globalThis.matchMedia = () => ({ matches: false }); let see = null;
 globalThis.ResizeObserver = class { observe() {} disconnect() {} }; globalThis.IntersectionObserver = class { constructor(f) { see = (yes) => f([{ isIntersecting: yes }]); } observe() {} disconnect() {} };
 globalThis.document = { hidden: false, addEventListener: (k, f) => { doc[k] = f; }, removeEventListener() {}, createElement: () => ({ getContext: () => new Proxy({}, { get: () => (w, h) => ({ addColorStop() {}, data: new Uint8ClampedArray(4 * (w > 0 && h > 0 ? w * h : 65536)) }), set: () => true }) }) };
 globalThis.__stage = (await import(tmp).finally(() => fs.unlinkSync(tmp))).stage;
-const SETS = { car: { coal: 66, gas: 22, clean: 12 }, rice: { came: 85, late: 3, lost: 12 }, fire: Array.from({ length: 15 }, (_, i) => [String(2012 + i), 1000 * (1 + ((i * 7) % 11))]), forest: { then: { year: 2016, n: 93 }, now: { year: 2025, n: 30 } } };
+const SETS = { car: { coal: 66, gas: 22, clean: 12 }, rice: { came: 85, late: 3, lost: 12 }, fire: Array.from({ length: 15 }, (_, i) => [String(2012 + i), 1000 * (1 + ((i * 7) % 11))]), forest: { then: { year: 2016, n: 93 }, now: { year: 2025, n: 30 } }, homes: { lit: 83, dark: 17 }, columns: Array.from({ length: 15 }, (_, i) => [2011 + i, i === 9 ? -2 : 5]) };
 for (const scene of Object.keys(SETS)) {
 const file = `${home}open-${scene}-check-${process.pid}.tmp.js`; fs.writeFileSync(file, fs.readFileSync(`${home}open-${scene}.js`, "utf8").replace('import { stage } from "./open-stage.js";', "const stage = globalThis.__stage;"));
 const { opening } = await import(file).finally(() => fs.unlinkSync(file)), ok = (yes, what) => { if (!yes) bad.push(`${scene}: ${what}`); }; drawn = 0; now += 1e5;

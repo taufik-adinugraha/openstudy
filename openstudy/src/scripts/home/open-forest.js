@@ -8,7 +8,8 @@ import { forest } from "./road-stops.js";
 
 const SIZE = 11.6, LONG = 5.6;
 
-export const opening = (canvas, { data, ...o }) => stage(canvas, { ...o, size: SIZE, rim: "#3FCB8C", top: "#46573F", tilt: 0.46, long: LONG, build({ env, group }) {
+export const stand = (data) => ({ size: SIZE, rim: "#3FCB8C", top: "#46573F", tilt: 0.46, long: LONG, build({ env, group }) {
   const wood = forest({ env }, data, { round: SIZE }); group.add(wood.group);
   return { points: [-4, 0, 4].map((x) => new THREE.Vector3(x, 7.0, -9.4)), set(t) { wood.set(t / LONG); } };
 } });
+export const opening = (canvas, { data, ...o }) => stage(canvas, { ...o, ...stand(data) });

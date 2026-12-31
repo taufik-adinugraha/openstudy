@@ -1,5 +1,6 @@
-// What the glossy objects count, and how that is said: the cubes, sheaves, flames and stumps of the road (pages/index.astro)
-// and of the openings of the studies' own pages (shared/components/Opening.astro). One place, so the two cannot disagree. Each
+// What the glossy objects count, and how that is said: the cubes, sheaves, flames and stumps of the road (pages/index.astro), of the
+// plates of the Questions page (pages/work.astro), which has homes and columns too, and of the openings of the studies' own pages
+// (shared/components/Opening.astro). One place, so the two cannot disagree. Each
 // takes the study's own record and returns
 //   data   what the scene draws (scripts/home/road-charge.js, road-stops.js)
 //   said   the line over the key, beside the picture; list: the same where there is no picture (the road page as a list)
@@ -32,4 +33,16 @@ export function stumps({ years, old_growth_ha: ha }) {
   const cut = (i) => ({ year: years[i], n: Math.round(ha[i] / UNIT) }), then = cut(ha.indexOf(Math.max(...ha))), now = cut(ha.length - 1);
   return { data: { then, now }, said: `Each stump is ${N(UNIT)} hectares of old-growth forest lost in a year:`, list: `Old-growth forest lost in a year, in units of ${N(UNIT)} hectares:`,
     parts: [["background:#FFD9A0", now.n, `in ${now.year}`], ["background:#A98F6C", then.n, `in ${then.year}, the most since ${years[0]}`]] };
+}
+// the people who live where the satellite sees light at night, and those where it sees none (nightlights-pulse, revamp.json, people_dark)
+export function homes({ year, share }) {
+  const dark = Math.round(share * 100), lit = 100 - dark;
+  return { data: { lit, dark }, said: `Each home is about one percent of Indonesians in ${year}, by whether the satellite sees light at night where they live:`, list: `Indonesians in ${year}, in percent, by whether the satellite sees light at night where they live:`,
+    parts: [["background:#FFB545", lit, "where it sees light"], ["background:#6C8993", dark, "where it sees none"]] };
+}
+// the official growth of each year (gdp-crosscheck, revamp/series.json, contributions)
+export function columns(rows) {
+  const data = rows.map((r) => [r.year, r.gdp_growth]).sort((a, b) => a[0] - b[0]), P = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`, last = data[data.length - 1], low = data.reduce((a, b) => (b[1] < a[1] ? b : a)), falls = data.filter((d) => d[1] < 0).length;
+  return { data, said: `Each column is one year, ${data[0][0]} to ${last[0]}, as tall as the economy's official growth that year. The line is at 5%:`, list: "The economy's official growth in a year:",
+    parts: [["background:#8FCBFF", P(last[1]), `in ${last[0]}`], ["background:#FF5F4C", P(low[1]), `in ${low[0]}, ${falls === 1 ? "the only fall" : "the lowest"}`]] };
 }

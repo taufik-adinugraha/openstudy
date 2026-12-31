@@ -1,21 +1,45 @@
 ---
-// Every listed study, in one list. It shows only LISTED from data/cases.js, each with its answer read from that
-// study's records, and nothing else. Wording rewritten 19 November 2026 in the home page's plain register (it replaces
-// the conversational wording of 27 October 2026); the structure and the data wiring are unchanged.
+// Every listed study with its answer, on lacquered plates under the night sky of the home page's road (the owner, 31 December 2026, of
+// this page: "i want to have the same vibe"). It shows only LISTED from data/cases.js, each with its answer read from that study's
+// records. It scrolls as any page does: it is for reading the answers, and the home page is for driving past them.
 //
-// What it used to carry, and why it went: three worked examples in full depth (poverty, rice and haze, all unlisted
-// now), and a daily-operations verdict per case, written for the earlier stories and stale for the rebuilt ones. Both
-// return with their cases when those are rebuilt, through the register rather than by hand here.
+// On each plate stands the glossy object of the study, live on a turntable, drawn by scripts/home/cabinet.js with one engine for
+// all of them. A study joins the page by joining LISTED and data/topics.js; with a line in STAND below it also gets an object, and
+// without one its plate shows its card picture. The card pictures also stand in where there is no JavaScript or WebGL, or with
+// Save-Data; under reduced motion the objects stand still.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
 import { LISTED, methodsUrl, tileFor, Word } from "../data/cases.js";
 import { PUBLISHED } from "../data/published.js";
+import { COLOUR, LEAD, TOPIC } from "../data/topics.js";
+import { columns, cubes, flames, homes, sheaves, stumps } from "../data/counts.js";
+import { constellation } from "../scripts/home/road-stars.js";
+import COUNTRY from "../data/road-country.json";
+import LIGHTS from "../data/road-lights.json";
+import CAR from "../../../cases/energy-transition/web/src/data/car.json";
+import RICE from "../../../cases/el-nino-rice/web/src/data/revamp/series.json";
+import FIRE from "../../../cases/fire-haze/web/src/data/season.json";
+import WOOD from "../../../cases/forest-watch/web/src/data/revamp/series.json";
+import NIGHT from "../../../cases/nightlights-pulse/web/src/data/revamp.json";
+import GDP from "../../../cases/gdp-crosscheck/web/src/data/revamp/series.json";
 // A study with its video on YouTube gets a "Watch Video" button on its card that plays it in place (the owner,
 // 20 November 2026). The id lives in shared/videos.json; an empty id shows nothing.
 import VideoButton from "../../../shared/components/VideoButton.astro";
 
-// the same topic labels as the front page (19 November 2026: only the four audited studies are listed; forest joined with its video and GDP on the owner's word on 26 November)
-const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "electric-car": "Electric cars", fire: "Fire season", forest: "Forest loss", gdp: "Economic growth" };
+// what stands on a study's plate (cabinet.js, STANDS), and what it counts, from the study's own record (data/counts.js)
+const STAND = {
+  nightlights: ["homes", homes(NIGHT.people_dark)], elnino: ["rice", sheaves(RICE.national.falls["2024"])], "electric-car": ["car", cubes(CAR.grid)],
+  fire: ["fire", flames(FIRE)], forest: ["forest", stumps(WOOD)], gdp: ["columns", columns(GDP.contributions)],
+};
+const PLATES = LISTED.map((c) => {
+  const lead = LEAD[c.slug] ?? 1, parts = c.answer.split(/(?<=\.)\s+(?=[A-Z])/), [stand, count] = STAND[c.slug] ?? [];
+  return { c, stand, count, topic: TOPIC[c.slug], colour: COLOUR[c.slug] ?? "var(--accent)", short: parts.slice(0, lead).join(" "), rest: parts.slice(lead).join(" ") };
+});
+
+// The constellation of the road's sky, drawn once when the site is built: 20 units a degree
+const { stars, lines } = constellation(COUNTRY.rings, LIGHTS.points), X = (lon) => +((lon - 94.4) * 20).toFixed(1), Y = (lat) => +((6.8 - lat) * 20).toFixed(1);
+const dots = (list) => list.map(([x, y]) => `M${X(x)} ${Y(y)}h0`).join(""), kind = (k) => stars.filter((s) => s[3] === k), dust = kind(2), coast = kind(0), bright = kind(1);
+const ways = (k) => lines.filter((l) => l[4] === k).map(([a, b, c, d]) => `M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}`).join("");
 ---
 
 <Page
@@ -23,94 +47,149 @@ const TOPIC = { nightlights: "Light at night", elnino: "Rice and El Niño", "ele
   description="The studies openstudy.id has published so far. Each answers a question about Indonesia from public data, with interactive charts and maps and a technical article that sets out every check."
   current="/work/"
 >
-  <section class="hero">
-    <p class="eyebrow">{Word(LISTED.length)} studies so far</p>
-    <h1>The questions studied so far, <em>with their answers.</em></h1>
-    <p class="lead">
-      Each study opens with its answer, then shows how the answer was reached. A technical article sets
-      out every check, including the tests that failed.
-    </p>
-  </section>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
 
-  <section class="sec wide" id="all">
-    <div class="rail">Studies<span>{Word(LISTED.length)} so far</span></div>
-    <div class="col">
-      <ul class="qindex">
-        {LISTED.map((c) => (
-          <li id={`q-${c.slug}`}>
-            {tileFor(c.slug) && (
-              <a class="qshot" href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
-                {tileFor(c.slug).video ? (
-                  <Fragment>
-                    <video class="cv" autoplay muted loop playsinline preload="metadata" poster={tileFor(c.slug).src} aria-hidden="true">
-                      <source src={tileFor(c.slug).video.webm} type="video/webm" />
-                      <source src={tileFor(c.slug).video.mp4} type="video/mp4" />
-                    </video>
-                    <img class="cs" src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />
-                  </Fragment>
-                ) : <img src={tileFor(c.slug).src} alt="" loading="lazy" decoding="async" />}
-              </a>
-            )}
-            <div class="qbody">
-              <p class="topic">{TOPIC[c.slug]}<VideoButton slug={c.slug} look="badge" /></p>
-              <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
-              {PUBLISHED[c.slug] && <p class="pub">Published <time datetime={PUBLISHED[c.slug].iso}>{PUBLISHED[c.slug].said}</time></p>}
-              <p class="qans">{c.answer}</p>
-              <p class="qlinks">
-                <a href={`/${c.slug}/`}>Read the study<span aria-hidden="true"> →</span></a>
-                <a href={methodsUrl(c.slug)}>Technical article<span aria-hidden="true"> →</span></a>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p class="dim more">More studies are in progress. Each will be listed here when it is complete.</p>
-      <p class="go">
-        <a href="/standards/">How results are checked<span aria-hidden="true"> →</span></a>
-        <a href="/stack/">Tools and data sources<span aria-hidden="true"> →</span></a>
-        <a href={S.repo}>The code<span aria-hidden="true"> →</span></a>
+  <section class="hero">
+    <svg class="sky" viewBox="0 0 950 366" aria-hidden="true" focusable="false">
+      <defs><radialGradient id="glow"><stop offset="0" stop-color="#FFE3B4" stop-opacity="0.95" /><stop offset="0.16" stop-color="#FFC27A" stop-opacity="0.42" /><stop offset="1" stop-color="#FFB460" stop-opacity="0" /></radialGradient></defs>
+      <path class="way" d={ways(0)} /><path class="way warm" d={ways(1)} />
+      <path class="dust" d={dots(dust.filter((s) => s[2] < 0.13))} /><path class="dust more" d={dots(dust.filter((s) => s[2] >= 0.13))} />
+      <path class="halo" d={dots(coast)} /><path class="star" d={dots(coast)} />
+      {[0, 1, 2].map((g) => (
+        <g class={`bright b${g}`}>{bright.filter((_, i) => i % 3 === g).map(([x, y, v]) => { const r = 5 + 15 * v; return <Fragment><circle cx={X(x)} cy={Y(y)} r={r.toFixed(1)} fill="url(#glow)" /><path d={`M${(X(x) - r * 0.8).toFixed(1)} ${Y(y)}h${(r * 1.6).toFixed(1)}M${X(x)} ${(Y(y) - r * 0.8).toFixed(1)}v${(r * 1.6).toFixed(1)}`} /></Fragment>; })}</g>
+      ))}
+    </svg>
+    <div class="words">
+      <p class="eyebrow">{Word(LISTED.length)} studies so far</p>
+      <h1>The questions studied so far, <em>with their answers.</em></h1>
+      <p class="lead">
+        Each study opens with its answer, then shows how the answer was reached. A technical article sets
+        out every check, including the tests that failed.
       </p>
     </div>
   </section>
+
+  <ul class="plates" id="all">
+    {PLATES.map(({ c, stand, count, topic, colour, short, rest }) => (
+      <li id={`q-${c.slug}`} class="plate" style={`--c:${colour}`}>
+        <a class:list={["show", stand && "live"]} href={`/${c.slug}/`} aria-hidden="true" tabindex="-1">
+          {tileFor(c.slug) && <img src={tileFor(c.slug).src} alt="" width="800" height="480" loading="lazy" decoding="async" />}
+          {stand && <canvas data-stand={stand} data-counts={JSON.stringify(count.data)}></canvas>}
+        </a>
+        <div class="body">
+          <p class="topic">{topic}<VideoButton slug={c.slug} look="badge" /></p>
+          <h2><a href={`/${c.slug}/`}>{c.question}</a></h2>
+          <p class="short">{short}</p>
+          {rest && <p class="rest">{rest}</p>}
+          {count && <p class="key"><span>{count.said}</span>{count.parts.map(([css, n, words]) => <Fragment><b><i style={css}></i>{n} {words}</b>{" "}</Fragment>)}</p>}
+          <p class="ways">
+            <a class="btn" href={`/${c.slug}/`}>Read the study</a>
+            <a href={methodsUrl(c.slug)}>Technical article</a>
+            {PUBLISHED[c.slug] && <span class="pub">Published <time datetime={PUBLISHED[c.slug].iso}>{PUBLISHED[c.slug].said}</time></span>}
+          </p>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <section class="after">
+    <p class="more">More studies are in progress. Each will be listed here when it is complete.</p>
+    <p class="go">
+      <a href="/">See them along the road</a>
+      <a href="/standards/">How results are checked</a>
+      <a href="/stack/">Tools and data sources</a>
+      <a href={S.repo}>The code</a>
+    </p>
+    <details class="credit"><summary>About the pictures</summary><p>The warm stars of the constellation are Indonesia's lights at night in NASA's Black Marble for 2025, and its pale stars lie on Natural Earth's coastlines. The homes, sheaves, cubes, flames, stumps and columns are each study's own figures. The car, the charger, the trees and the lamps are an illustration. <a href="/rights/">Rights and licences</a>.</p></details>
+  </section>
 </Page>
 
-<style>
-  .hero { padding-bottom: 0.5rem; }
-  .hero h1 { font-size: clamp(1.85rem, 3.8vw, 2.6rem); max-width: 24ch; }
-  .hero .lead { max-width: 60ch; }
-  .eyebrow {
-    font-family: var(--sans); font-size: 0.72rem; font-weight: 600;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
-    margin: 0 0 1.1rem;
+<script>
+  const html = document.documentElement, cells = [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-stand]")];
+  const plain = () => html.classList.remove("glossy");
+  async function start() {
+    try {
+      const { cabinet, STANDS } = await import("../scripts/home/cabinet.js"); await document.fonts?.ready;      // the years on the flames and the columns are set in the page's own type
+      const c = cabinet(cells.map((canvas) => ({ canvas, stand: (STANDS as Record<string, (d: unknown) => unknown>)[canvas.dataset.stand!](JSON.parse(canvas.dataset.counts!)), touch: canvas.closest("li")! })),
+        { still: matchMedia("(prefers-reduced-motion: reduce)").matches, onLost: () => { plain(); c.dispose(); } });
+    } catch (e) { console.error(e); plain(); }
   }
-  /* One question per row: the picture on the left, the question, its answer and the two ways in on the right. */
-  .qindex { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px;
-    background: var(--rule); border: 1px solid var(--rule); }
-  .qindex > li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.3rem;
-    background: var(--ground); padding: 1.2rem; margin: 0; }
-  @media (max-width: 640px) { .qindex > li { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; } }
-  .qshot { display: block; overflow: hidden; border: 1px solid var(--rule); background: var(--panel); align-self: start; }
-  .qshot img { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: contain;
-    background: var(--panel); }
-  /* a card that is a video loop (see tileFor): the video fills the card; its still shows only under reduced motion */
-  .qshot video { display: block; width: 100%; max-width: 100%; aspect-ratio: 5 / 3; object-fit: cover; background: var(--panel); }
-  .qshot img.cs { display: none; }
-  @media (prefers-reduced-motion: reduce) { .qshot video { display: none; } .qshot img.cs { display: block; } }
-  .qbody { min-width: 0; }
-  .topic { font-family: var(--sans); font-size: 0.64rem; font-weight: 600;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.45rem; }
-  .qindex h2 { font-family: var(--serif); font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }
-  .qindex h2 a { color: var(--ink); text-decoration: none; }
-  .qindex h2 a:hover { color: var(--accent); }
-  .pub { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: -0.2rem 0 0.55rem; }
-  .qans { font-family: var(--sans); font-size: 0.9rem; line-height: 1.58; color: var(--ink); margin: 0; max-width: 62ch; }
-  .qlinks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.9rem 0 0;
-    font-family: var(--sans); font-size: 0.8rem; }
-  .qlinks a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); }
-  .qlinks a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .more { margin: 1.2rem 0 0; font-size: 0.92rem; }
-  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.2rem 0 0;
-    font-family: var(--sans); font-size: 0.88rem; }
-  .go a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
-  .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  if (html.classList.contains("glossy") && cells.length) start();
+</script>
+
+<style is:global>
+  /* the road's night over the whole page: dark at the top, light at the horizon, where the plates begin (road-look.js, DARK) */
+  body:has(.plates) { --muted: #AFC2C0; --rule: rgba(180, 220, 220, 0.16); --sc: 5 18 23;
+    background: #0B2027 linear-gradient(#051219, #0B2730 20rem, #1A4650 38rem, #12343C 52rem, #0B2027 96rem) no-repeat; }
+  body:has(.plates)::before { display: none; }
+  body:has(.plates) .topbar { background: rgb(var(--sc) / 0.72); }
+  body:has(.plates) main { padding-top: 0; overflow-x: clip; }
+</style>
+
+<style>
+  /* ── the sky ── */
+  .hero { position: relative; padding: clamp(2.6rem, 8vh, 5rem) 0 clamp(2.4rem, 7vh, 4.4rem); }
+  .words { position: relative; max-width: 38rem; }
+  .words::before { content: ""; position: absolute; z-index: -1; inset: -5rem -9rem -5rem -12rem; pointer-events: none; background: radial-gradient(closest-side at 46% 50%, rgb(var(--sc, 5 18 23) / 0.78), rgb(var(--sc, 5 18 23) / 0.5) 50%, transparent); }
+  .eyebrow { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 0 0.8rem; }
+  .hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.5rem); line-height: 1.06; max-width: 15ch; margin-bottom: 1rem; }
+  .hero .lead { max-width: 44ch; color: var(--ink); margin: 0; }
+  .sky { position: absolute; z-index: -1; top: 50%; right: calc(50% - 50vw + max(1rem, 50vw - 42rem)); width: min(58vw, 52rem); height: auto; translate: 0 -54%; overflow: visible; }
+  .sky path { fill: none; stroke-linecap: round; }
+  .way { stroke: rgba(150, 210, 232, 0.42); stroke-width: 0.9; } .way.warm { stroke: rgba(255, 190, 120, 0.4); }
+  .dust { stroke: #FFC98A; stroke-width: 1.5; stroke-opacity: 0.42; } .dust.more { stroke-width: 2.3; stroke-opacity: 0.55; }
+  .halo { stroke: #A9E2F5; stroke-width: 8; stroke-opacity: 0.12; } .star { stroke: #E9FAFF; stroke-width: 2.6; }
+  .bright path { stroke: #FFE6BF; stroke-width: 0.9; stroke-opacity: 0.8; }
+  .bright { animation: twinkle 6s ease-in-out infinite; } .b1 { animation-duration: 7.4s; animation-delay: -2s; } .b2 { animation-duration: 5.2s; animation-delay: -3.4s; }
+  @keyframes twinkle { 50% { opacity: 0.62; } }
+  @media (prefers-reduced-motion: reduce) { .bright { animation: none; } }
+
+  /* ── the plates ── a plate is the wall's cover on the road, larger: a lit upper edge, a dark body, a foot in the study's colour */
+  .plates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: clamp(1.2rem, 2.4vw, 1.9rem); }
+  .plate { position: relative; margin: 0; display: flex; flex-direction: column; min-width: 0; border-radius: 18px; overflow: hidden; scroll-margin-top: 5rem; background: linear-gradient(168deg, #234a54, #12303a 38%, #0b1f27);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(170, 225, 230, 0.13), inset 0 -12px 18px -14px var(--c), 0 34px 44px -26px rgba(0, 0, 0, 0.85); transition: translate 0.28s ease, box-shadow 0.28s ease; }
+  .plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(107deg, transparent 40%, rgba(255, 255, 255, 0.075) 45%, rgba(255, 255, 255, 0.04) 55%, transparent 59%) no-repeat 50% 0 / 260% 100%; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .plate:hover { translate: 0 -5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px color-mix(in srgb, var(--c) 48%, transparent), inset 0 -12px 18px -12px var(--c), 0 42px 50px -26px rgba(0, 0, 0, 0.9); }
+  }
+  .show { position: relative; display: block; aspect-ratio: 8 / 5; }
+  .show img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .show canvas { display: none; }
+  /* a light behind the object, in its study's colour, so that it stands in a room */
+  :global(html.glossy) .show.live { background: radial-gradient(56% 52% at 50% 46%, color-mix(in srgb, var(--c) 20%, transparent), transparent), radial-gradient(75% 40% at 50% 84%, rgba(3, 14, 18, 0.6), transparent); }
+  :global(html.glossy) .show.live img { display: none; }
+  :global(html.glossy) .show.live canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
+  :global(html.glossy) .show.live canvas.on { opacity: 1; }
+  .body { flex: 1; display: flex; flex-direction: column; padding: 0.4rem clamp(1.1rem, 2.4vw, 1.7rem) clamp(1.2rem, 2.4vw, 1.6rem); }
+  .topic { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--c); margin: 0 0 0.6rem; }
+  .plate h2 { font-size: clamp(1.45rem, 2.3vw, 1.85rem); line-height: 1.14; margin: 0 0 0.55rem; }
+  .plate h2 a { color: var(--ink); text-decoration: none; } .plate h2 a:hover { color: var(--c); }
+  .short { font-size: 1.12rem; line-height: 1.42; color: var(--c); margin: 0 0 0.5rem; }
+  .rest { font-size: 1rem; line-height: 1.52; margin: 0 0 0.7rem; }
+  .key { font-family: var(--sans); font-size: 0.82rem; line-height: 1.6; color: var(--ink); margin: 0.3rem 0 1.2rem; }
+  .key span { display: block; color: var(--muted); }
+  .key b { display: inline-block; font-weight: 500; margin-right: 0.9rem; }
+  .key i { display: inline-block; width: 0.72rem; height: 0.72rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.06rem; }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: auto 0 0; font-family: var(--sans); font-size: 0.88rem; }
+  .ways a:not(.btn) { color: var(--ink); }
+  .btn { background: var(--ink); color: #06181D; text-decoration: none; font-weight: 600; padding: 0.6rem 1rem; border-radius: 3px; } .btn:hover { background: var(--c); text-shadow: none; }
+  .pub { color: var(--muted); font-size: 0.8rem; }
+
+  .after { margin: 2.6rem 0 0; }
+  .more { font-size: 1rem; color: var(--ink); margin: 0 0 0.9rem; }
+  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 0; font-family: var(--sans); font-size: 0.9rem; } .go a { color: var(--ink); }
+  .credit { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; margin: 1.3rem 0 0; max-width: 44rem; } .credit summary { cursor: pointer; } .credit p { margin: 0.5rem 0 0; } .credit a { color: inherit; }
+
+  /* where the words and the sky do not fit side by side, the sky stands over the words */
+  @media (max-width: 860px) {
+    .hero { padding-top: 1.2rem; }
+    .sky { position: static; display: block; width: calc(100% + 1rem); margin: 0 -0.5rem 0.4rem; translate: none; }
+    .words::before { display: none; }
+  }
 </style>
