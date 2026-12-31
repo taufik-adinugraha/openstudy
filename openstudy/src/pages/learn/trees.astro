@@ -4,15 +4,22 @@
 // The method on its own, on made-up points a reader can see whole (src/scripts/learn/
 // toydata.js). No case is discussed; the page ends by naming the cases that use it.
 //
-// The top is a lab: a boosted-tree model trains in the browser and every setting that
-// matters can be changed and watched. Below, one idea at a time: one question, one tree,
-// many trees, what makes LightGBM fast, and where trees fail.
+// It opens in the look of the home page's road (31 December 2026): beside the title a small tree stands over the points it sorts
+// (scripts/home/open-tree.js, grown at build time by the page's own engine, data/first-tree.js), drawn flat for readers without
+// WebGL or JavaScript or with Save-Data. Then the lab: a boosted-tree model trains in the browser and every setting that
+// matters can be changed and watched. Below, one idea at a time: one question, one tree, many trees, what makes LightGBM
+// fast, and where trees fail. The look is in styles/lesson.css.
 //
 // Every number is computed in the browser, except how closely the page's engine agrees
 // with LightGBM itself, which is src/data/gbm-check.json (openstudy/tools/gbm-check/run.sh).
 import Page from "../../layouts/Page.astro";
+import "../../styles/night.css";
+import "../../styles/opened.css";
+import "../../styles/lesson.css";
 import CHECK from "../../data/gbm-check.json";
-import { isListed } from "../../data/cases.js";
+import { isListed, word } from "../../data/cases.js";
+import { firstTree } from "../../data/first-tree.js";
+import { LESSON_COLOUR } from "../../data/lessons.js";
 
 const E = CHECK.engine, L = CHECK.lightgbm;
 const shapes = Object.keys(E.shapes);
@@ -29,6 +36,16 @@ const USED = [
   { case: "airquality", href: "/airquality/plain/", title: "Is the air where you live being measured?", how: "histogram gradient boosting (scikit-learn), the same method" },
   { case: "rice", href: "/rice/plain/", title: "Java's rice harvest, read from radar", how: "histogram gradient boosting, as a check on a deep model" },
 ].filter((u) => isListed(u.case));
+
+// ── the opening's tree ── and the flat picture of it, in a box of 500 by 390
+const FIRST = firstTree(), ASKED = FIRST.nodes.filter((n) => n.asked).length, HUE = LESSON_COLOUR.trees;
+const DEEP = Math.max(...FIRST.nodes.map((n) => n.depth)), NX = [], NY = FIRST.nodes.map((n) => 34 + n.depth * 36);
+FIRST.leaves.forEach((l, i) => { NX[l.node] = 250 + (i - (FIRST.leaves.length - 1) / 2) * 47; });
+for (let k = FIRST.nodes.length - 1; k >= 0; k--) if (FIRST.nodes[k].asked) NX[k] = (NX[FIRST.nodes[k].left] + NX[FIRST.nodes[k].right]) / 2;
+const PX = (x, y) => 250 + (x - 0.5) * (244 - 44 * y), PY = (y) => 344 - 144 * y, put = (x, y) => `${PX(x, y).toFixed(1)} ${PY(y).toFixed(1)}`;       // the plane, seen from the front and a little from above
+const fill = (share) => (share > 0.5 ? "#D97B2F" : "#2C6DB8"), dots = (c) => FIRST.points.filter((q) => q[2] === c).map(([x, y]) => `M${put(x, y)}h0`).join("");
+const ARIA = `A turntable. In front lies a board with ${FIRST.points.length} blue and orange points, cut into ${word(FIRST.leaves.length)} boxes: an orange one in the middle and blue ones around it. Behind it stands a tree of ${word(ASKED)} questions, such as "${FIRST.nodes[0].says}", that ends in a cube for each box.`;
+const SEC = { lab: "#22CDB3", question: HUE, boxes: "#6FB0FF", boost: "#FFC247", fast: "#AD98FF", fails: "#FF9E70", used: "#22CDB3", about: "#D9F3EE" };
 ---
 
 <Page
@@ -36,50 +53,75 @@ const USED = [
   description="How decision trees and gradient boosting (LightGBM) work, in a lab you can change: a boosted-tree model trains in your browser on points you can see, and every setting is yours."
   current="/learn/"
 >
-  <section class="lab" id="lab" aria-label="Boosted-tree lab">
-    <div class="lab-main">
-      <header class="title">
-        <p class="crumbs"><a href="/learn/">Learn</a> / A tree of questions</p>
-        <h1>A tree of questions</h1>
-        <p class="truth">Gradient-boosted trees, the method inside LightGBM, training in your browser
-          on points you can see. Pick a pattern, change any setting, and watch it learn.</p>
-        <p class="tech-row"><a class="tech-link" href="/learn/trees/technical/">Technical details: architecture and training →</a></p>
-      </header>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
 
-      <div class="work">
-        <div class="plotbox" id="plotbox">
+  <section class="hero short">
+    <div class="words">
+      <p class="eyebrow"><a href="/learn/">Learn</a> · Models</p>
+      <h1>A tree of questions, <em>and how it learns.</em></h1>
+      <p class="lead">A decision tree asks one yes-or-no question after another, then guesses. LightGBM adds up hundreds of small trees, each one correcting the ones before. Here you can train such a model yourself and watch what every setting does.</p>
+      <p class="on">In the picture, {word(ASKED)} questions sort {FIRST.points.length} made-up points into {word(FIRST.leaves.length)} boxes:</p>
+      <ul class="key">
+        <li style={`--c:${HUE}`}><span><i aria-hidden="true"></i>a question</span></li>
+        <li style="--c:#F08A32"><span><i aria-hidden="true"></i>guesses orange</span></li>
+        <li style="--c:#2C7BD6"><span><i aria-hidden="true"></i>guesses blue</span></li>
+      </ul>
+      <p class="starts"><a class="press" href="#lab">Try it yourself</a><a href="/learn/trees/technical/">Technical details</a></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 390" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="278" rx="226" ry="100" fill={HUE} /><ellipse cx="250" cy="274" rx="226" ry="100" fill="#0C262E" /><ellipse cx="250" cy="270" rx="226" ry="100" fill="#1B444F" />
+          <g stroke="#CFE7E4" stroke-width="1.4">{FIRST.leaves.map((l) => <line x1={NX[l.node]} y1={NY[l.node]} x2={NX[l.node]} y2="204" />)}</g>
+          <g stroke="#CFE7E4" stroke-width="2.6">{FIRST.nodes.map((n, k) => n.asked > 0 && [n.left, n.right].map((c) => <line x1={NX[k]} y1={NY[k]} x2={NX[c]} y2={NY[c]} />))}</g>
+          {FIRST.nodes.map((n, k) => n.asked ? <Fragment><rect x={NX[k] - 32} y={NY[k] - 11.5} width="64" height="23" rx="6" fill={HUE} /><text x={NX[k]} y={NY[k] + 4.4} text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#08241C">{n.says}</text></Fragment> : <rect x={NX[k] - 9} y={NY[k] - 9} width="18" height="18" rx="4" fill={fill(n.share)} />)}
+          <path d={`M${put(-0.03, -0.03)}L${put(-0.03, 1.03)}L${put(1.03, 1.03)}L${put(1.03, -0.03)}Z`} fill="#0E2A33" />
+          {FIRST.leaves.map(({ node, box: [[x0, x1], [y0, y1]] }) => <path d={`M${put(x0 + 0.008, y0 + 0.012)}L${put(x0 + 0.008, y1 - 0.012)}L${put(x1 - 0.008, y1 - 0.012)}L${put(x1 - 0.008, y0 + 0.012)}Z`} fill={fill(FIRST.nodes[node].share)} />)}
+          <path d={dots(0)} stroke="#A6D4FF" stroke-width="4.4" stroke-linecap="round" /><path d={dots(1)} stroke="#FFD0A0" stroke-width="4.4" stroke-linecap="round" />
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
+      </div>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
+    </div>
+  </section>
+
+  <section class="layer lab" id="lab" aria-label="Boosted-tree lab" style={`--c:${SEC.lab}`}>
+    <h2>Train <b>a model</b></h2>
+    <p class="say">Pick a pattern, change any setting, and watch the model learn it, tree by tree, in your browser. Some points are held back: how it does on those is what counts.</p>
+    <div class="plate lab-plate">
+      <div class="lab-plot">
+<div class="plotbox" id="plotbox">
           <canvas id="plane" aria-label="The points, and the model's guess for every spot on the plane"></canvas>
           <div class="tip" id="tip" hidden></div>
           <div class="axis-x">x →</div><div class="axis-y">y →</div>
         </div>
-        <div class="side">
-          <div class="shows" role="group" aria-label="Show on the plane">
+<div class="shows" role="group" aria-label="Show on the plane">
             <label><input type="checkbox" id="show-test" checked /> Unseen points</label>
             <label><input type="checkbox" id="show-box" /> <span>Tree <span class="kk">1</span>'s boxes</span></label>
             <label><input type="checkbox" id="show-bins" /> Bin edges</label>
           </div>
-          <div class="legend">
+<div class="legend">
             <span><i class="dot b"></i>blue point</span><span><i class="dot o"></i>orange point</span>
             <span><i class="dot ring"></i>unseen: held back for testing</span>
             <span class="lg-bar"></span><span class="lg-t">background: the model's guess, blue ← → orange</span>
           </div>
-          <div class="treebox" id="treebox">
-            <div class="tree-head">
-              <p class="tree-k">Tree <b id="tree-k">1</b> <span id="tree-of">of 0</span></p>
-              <div class="tree-nav" role="group" aria-label="Choose a tree">
-                <button type="button" id="tree-prev" aria-label="Previous tree">‹</button>
-                <button type="button" id="tree-next" aria-label="Next tree">›</button>
-                <span class="picks" id="tree-picks"></span>
-              </div>
-            </div>
-            <p class="tree-note" id="tree-note">Growing…</p>
-            <div class="tree-wrap"><svg id="tree" aria-label="The chosen tree's questions and leaves"></svg></div>
-          </div>
-        </div>
       </div>
-    </div>
-
-    <aside class="panel" id="panel" aria-label="Settings and results">
+      <section class="pp score" aria-label="Results">
+        <p class="pp-k">How well it does, with <b id="t-used-n">100</b> trees</p>
+        <p class="big"><b id="sc-big">–</b><span id="sc-big-t">of the unseen points get the right colour</span></p>
+        <p class="sub" id="sc-sub"></p>
+        <svg id="curve" viewBox="0 0 340 170" role="img" aria-label="Error against number of trees"></svg>
+        <p class="curve-key"><span><i class="k-train"></i>points it learned from</span><span><i></i>unseen points</span></p>
+        <label class="tslide"><span>Trees</span><input type="range" id="t-used" min="1" max="300" value="100" step="1" /></label>
+        <p class="status" id="status">Starting…</p>
+      </section>
+      <aside class="panel" id="panel" aria-label="Settings">
       <section class="pp">
         <p class="pp-k">The data</p>
         <div class="chips" id="shapes" role="radiogroup" aria-label="Pattern"></div>
@@ -91,9 +133,9 @@ const USED = [
             <div class="seg" role="radiogroup" aria-label="Share of points given the wrong colour" data-param="noise">
               {[0, 0.05, 0.1, 0.2, 0.3].map((v) => <button type="button" role="radio" data-v={v}>{Math.round(v * 100)}%</button>)}</div></div>
         </div>
-        <button type="button" class="mini" id="reseed">New sample</button>
+        <button type="button" class="small" id="reseed">New sample</button>
       </section>
-      <section class="pp">
+<section class="pp">
         <p class="pp-k">The model</p>
         <div class="ctl">
           <p class="ctl-h"><b>Step size</b> <span>learning_rate</span></p>
@@ -121,12 +163,12 @@ const USED = [
         </div>
         <div class="ctl">
           <p class="ctl-h"><b>Growth</b></p>
-          <div class="seg wide" role="radiogroup" aria-label="How each tree grows" data-param="order">
+          <div class="seg fill" role="radiogroup" aria-label="How each tree grows" data-param="order">
             <button type="button" role="radio" data-v="leaf">Best leaf first (LightGBM)</button>
             <button type="button" role="radio" data-v="level">Level by level</button>
           </div>
         </div>
-        <div class="presets">
+        <div class="presets small">
           <span>Try:</span>
           <button type="button" data-preset="defaults" class="case">LightGBM's defaults</button>
           <button type="button" data-preset="stumps">Tiny trees</button>
@@ -134,61 +176,59 @@ const USED = [
           <button type="button" data-preset="memorise">Memorise the noise</button>
         </div>
       </section>
-      <section class="pp score">
-        <p class="pp-k">How well it does, with <b id="t-used-n">100</b> trees</p>
-        <p class="big"><b id="sc-big">–</b><span id="sc-big-t">of the unseen points get the right colour</span></p>
-        <p class="sub" id="sc-sub"></p>
-        <svg id="curve" viewBox="0 0 340 170" role="img" aria-label="Error against number of trees"></svg>
-        <p class="curve-key"><span><i class="k-train"></i>points it learned from</span><span><i></i>unseen points</span></p>
-        <label class="tslide"><span>Trees</span><input type="range" id="t-used" min="1" max="300" value="100" step="1" /></label>
-        <p class="status" id="status">Starting…</p>
-      </section>
-    </aside>
+      </aside>
+      <div class="treebox" id="treebox">
+            <div class="tree-head">
+              <p class="tree-k">Tree <b id="tree-k">1</b> <span id="tree-of">of 0</span></p>
+              <div class="tree-nav small" role="group" aria-label="Choose a tree">
+                <button type="button" id="tree-prev" aria-label="Previous tree">‹</button>
+                <button type="button" id="tree-next" aria-label="Next tree">›</button>
+                <span class="picks" id="tree-picks"></span>
+              </div>
+            </div>
+            <p class="tree-note" id="tree-note">Growing…</p>
+            <div class="tree-wrap"><svg id="tree" aria-label="The chosen tree's questions and leaves"></svg></div>
+          </div>
+    </div>
   </section>
 
-  <section class="lesson-intro">
-    <p class="eyebrow">The lesson, one step deeper</p>
-    <p class="lead">
-      The lab is the whole method at once. Below, one idea at a time: how one question is
-      chosen, how a tree cuts the plane into boxes, how hundreds of small trees add up, what
-      makes LightGBM fast, and where trees go wrong.
-    </p>
+  <section class="layer lesson-part" id="steps" style={`--c:${SEC.about}`}>
+    <h2>One <b>idea</b> at a time</h2>
+    <p class="say">The lab is the whole method at once. Below it is taken apart: how one question is chosen, how a tree cuts the plane into boxes, how hundreds of small trees add up, what makes LightGBM fast, and where trees go wrong.</p>
+    <p class="go"><a href="#question">One question</a><a href="#boxes">One tree</a><a href="#boost">Many trees</a><a href="#fast">What makes it fast</a><a href="#fails">Where it fails</a></p>
   </section>
 
-  <section class="sec wide" id="question">
-    <div class="rail">One question<span>the first split</span></div>
-    <div class="col">
-      <h2>A tree is a list of yes-or-no questions</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="question" style={`--c:${SEC.question}`}>
+    <p class="step">One question</p>
+      <h2>A tree is a list of <b>yes-or-no questions</b></h2>
+      <p class="say">
         Start with the simplest version: one number to predict (up the page) from one clue
         (across). Knowing nothing, the best guess for every point is the average, and each
         guess misses by the thin stick drawn from the point. Ask one question, "is the clue
         at most this much?", and guess each side's own average instead. The sticks get
         shorter. Drag the line to choose where to ask.
       </p>
-      <figure class="fig">
-        <svg id="q-plot" viewBox="0 0 900 340" role="img" aria-label="Points split by one question, each side guessed by its average"></svg>
-        <svg id="q-gain" viewBox="0 0 900 96" aria-label="How much error each possible question removes"></svg>
-        <figcaption>The two flat lines are the guesses. The strip underneath is how much of
+      <figure class="plate">
+        <p class="bar"><button type="button" class="press" id="q-best">Find the best question</button> or drag the line yourself</p>
+        <div class="window long"><svg id="q-plot" viewBox="0 0 900 340" role="img" aria-label="Points split by one question, each side guessed by its average"></svg>
+        <svg id="q-gain" viewBox="0 0 900 96" aria-label="How much error each possible question removes"></svg></div>
+        <p class="read" id="q-read"></p>
+        <figcaption class="cap">The two flat lines are the guesses. The strip underneath is how much of
           the error each possible question removes. The ticks along the bottom are the only
           places a question may be asked: the bin edges.</figcaption>
       </figure>
-      <p class="qread" id="q-read"></p>
-      <p class="qbtns"><button type="button" class="line-btn" id="q-best">Find the best question</button></p>
-      <p class="note">
+      <p class="say">
         That search is all a tree-growing algorithm does: try every allowed question on every
         clue, and keep the one that removes the most error. It never understands the data. It
         only measures which cut helps most. With several clues, it runs this search on each and
         picks the winner.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="boxes">
-    <div class="rail">One tree<span>boxes</span></div>
-    <div class="col">
-      <h2>With two clues, a tree cuts the plane into boxes</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="boxes" style={`--c:${SEC.boxes}`}>
+    <p class="step">One tree</p>
+      <h2>With two clues, a tree cuts the plane into <b>boxes</b></h2>
+      <p class="say">
         Each question is a straight cut, across or up and down. The first cut makes two boxes.
         The next question is asked inside one of them, and there are three. Each box guesses
         the colour most of its points have. LightGBM always asks next in whichever box the
@@ -196,370 +236,248 @@ const USED = [
         mixed, big ones where they are not. The older way cuts every box on one level before
         going deeper.
       </p>
-      <div class="growbar">
-        <button type="button" class="line-btn" id="g-step">Ask the next question</button>
-        <button type="button" class="line-btn quiet" id="g-reset">Start again</button>
+      <div class="plate">
+      <div class="bar">
+        <button type="button" class="press" id="g-step">Ask the next question</button>
+        <button type="button" class="press quiet" id="g-reset">Start again</button>
         <div class="seg" role="radiogroup" aria-label="Where to ask next" id="g-order">
           <button type="button" role="radio" data-v="leaf" aria-checked="true">Best box first</button>
           <button type="button" role="radio" data-v="level" aria-checked="false">Level by level</button>
         </div>
       </div>
       <div class="growfig">
-        <canvas id="g-plane" aria-label="The plane cut into boxes by the tree so far"></canvas>
+        <div class="window plane"><canvas id="g-plane" aria-label="The plane cut into boxes by the tree so far"></canvas></div>
         <div class="growside">
-          <div class="tree-wrap"><svg id="g-tree" aria-label="The tree so far"></svg></div>
-          <svg id="g-cmp" viewBox="0 0 420 150" role="img" aria-label="Points right against number of questions, both ways of growing"></svg>
+          <div class="window"><div class="tree-wrap"><svg id="g-tree" aria-label="The tree so far"></svg></div></div>
+          <div class="window"><svg id="g-cmp" viewBox="0 0 420 150" role="img" aria-label="Points right against number of questions, both ways of growing"></svg></div>
         </div>
       </div>
-      <p class="qread" id="g-read"></p>
-    </div>
+      <p class="read" id="g-read"></p>
+      </div>
   </section>
 
-  <section class="sec wide" id="boost">
-    <div class="rail">Many trees<span>boosting</span></div>
-    <div class="col">
-      <h2>Each new tree is fitted to what the others still get wrong</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="boost" style={`--c:${SEC.boost}`}>
+    <p class="step">Many trees</p>
+      <h2>Each new tree is fitted to <b>what the others still get wrong</b></h2>
+      <p class="say">
         One small tree is a blunt guess: a few flat steps. Boosting grows a second tree, not
         on the data, but on the first tree's mistakes: the sticks underneath. Then a third on
         what's left, and so on. Each tree's correction is shrunk by the step size before it is
         added, so no single tree can drag the answer far, and hundreds of small, careful steps
         add up to a close fit.
       </p>
-      <div class="growbar">
-        <button type="button" class="line-btn" id="b-add">Add the next tree</button>
-        <button type="button" class="line-btn quiet" id="b-add10">Add 10</button>
-        <button type="button" class="line-btn quiet" id="b-reset">Start again</button>
+      <figure class="plate">
+      <div class="bar">
+        <button type="button" class="press" id="b-add">Add the next tree</button>
+        <button type="button" class="press quiet" id="b-add10">Add 10</button>
+        <button type="button" class="press quiet" id="b-reset">Start again</button>
         <span class="lbl">Step size</span>
         <div class="seg" role="radiogroup" aria-label="Step size" id="b-lr">
           {[1, 0.5, 0.2].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 0.5 ? "true" : "false"}>{v}</button>)}
         </div>
       </div>
-      <figure class="fig">
-        <svg id="b-top" viewBox="0 0 900 290" role="img" aria-label="The points, the true curve and the model so far"></svg>
-        <svg id="b-bot" viewBox="0 0 900 170" role="img" aria-label="What the model still gets wrong, and the next tree fitted to it"></svg>
-        <figcaption>Top: the points, the curve they were drawn from (dashed) and the model so
+        <div class="window long"><svg id="b-top" viewBox="0 0 900 290" role="img" aria-label="The points, the true curve and the model so far"></svg>
+        <svg id="b-bot" viewBox="0 0 900 170" role="img" aria-label="What the model still gets wrong, and the next tree fitted to it"></svg></div>
+        <p class="read" id="b-read"></p>
+        <figcaption class="cap">Top: the points, the curve they were drawn from (dashed) and the model so
           far. Bottom: what the model still gets wrong at each point, and the next tree, fitted
           to exactly that. Adding it moves the top line by the step size times the bottom one.</figcaption>
       </figure>
-      <p class="qread" id="b-read"></p>
-      <p class="note">
+      <p class="say">
         This is the difference from a random forest, the other famous way to combine trees. A
         forest grows hundreds of big trees independently, each on a random share of the data,
         and averages them. Boosting grows small trees one after another, each one correcting
         the ones before. A forest mostly cancels out noise; boosting chips away at error.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="fast">
-    <div class="rail">LightGBM<span>what makes it fast</span></div>
-    <div class="col">
-      <h2>Three shortcuts that make LightGBM fast</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="fast" style={`--c:${SEC.fast}`}>
+    <p class="step">LightGBM</p>
+      <h2><b>Three shortcuts</b> that make LightGBM fast</h2>
+      <p class="say">
         Boosting was known long before LightGBM. What LightGBM (Microsoft, 2017) added was
         speed on big tables, mostly by refusing to do work that barely changes the answer.
       </p>
 
-      <h3>1. Bins instead of every value</h3>
-      <p class="note">
+      <h3 class="sub">1. Bins instead of every value</h3>
+      <p class="say">
         To find the best question, the plain method tries a cut between every pair of
         neighbouring values: with a million rows, a million candidates per clue, for every box of
         every tree. LightGBM first sorts each clue's values into a limited number of bins (255
         by default) and only ever cuts at a bin edge. The best cut among the edges is almost
         always nearly as good as the best cut of all.
       </p>
-      <div class="bpick"><span class="lbl">Bins</span>
+      <figure class="plate">
+      <div class="bar"><span class="lbl">Bins</span>
         <div class="seg" role="radiogroup" aria-label="Bins" id="h-bins">
           {[4, 8, 16, 64, 255].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 16 ? "true" : "false"}>{v}</button>)}
         </div></div>
-      <figure class="fig">
-        <svg id="h-plot" viewBox="0 0 900 250" role="img" aria-label="How much error each cut removes: every possible cut, and only the bin edges"></svg>
-        <figcaption>A thousand points on one clue. Grey: how much error a cut would remove at
+        <div class="window long"><svg id="h-plot" viewBox="0 0 900 250" role="img" aria-label="How much error each cut removes: every possible cut, and only the bin edges"></svg></div>
+        <p class="read" id="h-read"></p>
+        <figcaption class="cap">A thousand points on one clue. Grey: how much error a cut would remove at
           every possible place. Dots: the only places LightGBM tries.</figcaption>
       </figure>
-      <p class="qread" id="h-read"></p>
 
-      <h3>2. The best leaf first</h3>
-      <p class="note">
+      <h3 class="sub">2. The best leaf first</h3>
+      <p class="say">
         Growing leaf by leaf, as in the boxes above, spends each question where it removes the
         most error, so the same number of leaves gets further. The price is that a tree can grow
         very deep in one corner and memorise it, which is why LightGBM caps the leaves
         (num_leaves) and the smallest leaf (min_data_in_leaf).
       </p>
 
-      <h3>3. Learn mostly from the big mistakes</h3>
-      <p class="note">
+      <h3 class="sub">3. Learn mostly from the big mistakes</h3>
+      <p class="say">
         After a few trees, most points are already guessed well; their mistakes are tiny and
         barely steer the next tree. LightGBM can keep every point with a big mistake, take a
         small random sample of the rest, and count each sampled one several times over so the
         total still balances. It calls this gradient-based one-side sampling (GOSS). Each tree
         sees only part of the data, so each is a little rougher; the finished model ends up close.
       </p>
-      <p class="qbtns"><button type="button" class="line-btn quiet" id="goss-again">Draw another sample</button></p>
-      <figure class="fig">
-        <svg id="goss" viewBox="0 0 900 220" role="img" aria-label="Mistakes after three trees: the big ones kept, a sample of the small ones, the rest left out"></svg>
-        <figcaption>Each stick is one point's remaining mistake after three trees. Bright: the
+      <figure class="plate">
+        <p class="bar"><button type="button" class="press" id="goss-again">Draw another sample</button></p>
+        <div class="window long"><svg id="goss" viewBox="0 0 900 220" role="img" aria-label="Mistakes after three trees: the big ones kept, a sample of the small ones, the rest left out"></svg></div>
+        <figcaption class="cap">Each stick is one point's remaining mistake after three trees. Bright: the
           largest fifth, all kept. Mid: one in ten of the rest, drawn at random and counted eight
           times over. Faint: left out of the next tree.</figcaption>
       </figure>
-      <figure class="fig">
-        <svg id="goss-fit" viewBox="0 0 900 260" role="img" aria-label="The finished model after 200 trees, grown from every point and with GOSS"></svg>
-        <figcaption>After 200 trees. Grey: grown from every point each time. Teal: grown with GOSS.
+      <figure class="plate">
+        <div class="window long"><svg id="goss-fit" viewBox="0 0 900 260" role="img" aria-label="The finished model after 200 trees, grown from every point and with GOSS"></svg></div>
+        <p class="read" id="goss-read"></p>
+        <figcaption class="cap">After 200 trees. Grey: grown from every point each time. Teal: grown with GOSS.
           Dashed: the curve the points came from. The typical miss is measured on 2,000 unseen points.</figcaption>
       </figure>
-      <p class="qread" id="goss-read"></p>
-      <p class="note">
+      <p class="say">
         A fourth trick, exclusive feature bundling, packs clues that are almost never non-zero at
         the same time (like a set of yes/no columns) into one, so wide tables cost less.
       </p>
-    </div>
   </section>
 
-  <section class="sec wide" id="fails">
-    <div class="rail">Where it fails<span>three ways</span></div>
-    <div class="col">
-      <h2>Every cut is straight</h2>
-      <p class="note">
+  <section class="layer lesson-part" id="fails" style={`--c:${SEC.fails}`}>
+    <p class="step">Where it fails</p>
+      <h2>Every cut is <b>straight</b></h2>
+      <p class="say">
         A tree can only cut across or up and down. A boundary that runs at an angle has to be
         built from a staircase of small boxes, and it never becomes a straight line. More trees
         don't straighten it; past a point they only move the steps around.
       </p>
-      <div class="diag" id="diag"></div>
+      <div class="plates"><div class="plate"><div class="diag" id="diag"></div></div></div>
 
-      <h2 class="h2b">It can't imagine beyond what it has seen</h2>
-      <p class="note">
+      <h3 class="sub">It can't imagine beyond what it has seen</h3>
+      <p class="say">
         A tree answers with averages of points it has met. Past the last training point there
         are no more questions to ask, so the prediction goes flat, whatever the trend was doing.
         This matters whenever a model is used on values bigger or smaller than any it trained on.
       </p>
-      <figure class="fig">
-        <svg id="extra" viewBox="0 0 900 280" role="img" aria-label="A model trained on the left part of a curve, flat beyond it"></svg>
-        <figcaption>Trained only on the left part. Shaded: no training points. Dashed: the curve
+      <figure class="plate">
+        <div class="window long"><svg id="extra" viewBox="0 0 900 280" role="img" aria-label="A model trained on the left part of a curve, flat beyond it"></svg></div>
+        <figcaption class="cap">Trained only on the left part. Shaded: no training points. Dashed: the curve
           the points came from.</figcaption>
       </figure>
 
-      <h2 class="h2b">Given enough freedom, it memorises the noise</h2>
-      <p class="note">
+      <h3 class="sub">Given enough freedom, it memorises the noise</h3>
+      <p class="say">
         With many leaves, tiny leaves allowed and big steps, the model can cut a box around every
         wrongly coloured point. Its score on the points it learned from climbs toward perfect
         while its score on unseen points falls. The gap between the two lines in the lab is the
         warning, and choosing settings by the unseen points is the cure.
-        <button type="button" class="inline" data-go="memorise">Show me in the lab</button>
-      </p>
-    </div>
+        </p>
+      <p><button type="button" class="press" data-go="memorise">Show me in the lab</button></p>
   </section>
 
-  <section class="sec wide" id="used">
-    <div class="rail">{USED.length > 0 ? <>Used in<span>on this site</span></> : <>More<span>in this series</span></>}</div>
-    <div class="col">
-      {USED.length > 0 && (
-        <ul class="cases">
-          {USED.map((u) => <li><a href={u.href}>{u.title}</a><span>{u.how}</span></li>)}
+  <section class="layer lesson-part" id="used" style={`--c:${SEC.used}`}>
+    <h2>{USED.length > 0 ? <>Where this site <b>uses it</b></> : <>More <b>lessons</b></>}</h2>
+    {USED.length > 0 && (
+      <div class="plate">
+        <ul class="items">
+          {USED.map((u) => <li><p class="name"><a href={u.href}>{u.title}</a></p><p class="what">{u.how}</p></li>)}
         </ul>
-      )}
-      <p class="note">
-        Next in this series: <a href="/learn/networks/">learning from examples</a> (neural
-        networks and deep learning), and <a href="/learn/validation/">how do you know it works</a>. <a href="/learn/">All lessons</a>
-      </p>
-    </div>
+      </div>
+    )}
+    <p class="go">
+      <a href="/learn/networks/">Next lesson: neural networks</a>
+      <a href="/learn/validation/">How do you know it works?</a>
+      <a href="/learn/">All lessons</a>
+    </p>
   </section>
 
-  <section class="sec wide" id="about">
-    <div class="rail">About this model<span>what it is, and isn't</span></div>
-    <div class="col">
-      <p class="note">
+  <section class="layer lesson-part" id="about" style={`--c:${SEC.about}`}>
+    <h2>What this model is, <b>and is not</b></h2>
+    <p class="say">
         The lab's model is not LightGBM. It is about 300 lines written for this page, following
         LightGBM's recipe: values sorted into bins, trees grown best leaf first, leaves fitted with
         the gradient and curvature of the loss (log loss for two colours, squared error for the
         curves), and every correction shrunk by the step size. It leaves out row and feature
         sampling and LightGBM's exact binning.
-      </p>
-      <p class="note">
+    </p>
+    <p class="say">
         Checked against LightGBM {L.version} ({CHECK.checked}) on this page's five patterns, with
         LightGBM's default settings ({P.leaves} leaves, at least {P.minLeaf} points per leaf, {P.maxBin}
         bins, step {P.lr}, {P.trees} trees): on unseen points, the two agree to within
         {pc(Math.max(...accDiffs))} on every pattern, and LightGBM's own result moves by up to
         {pc(Math.max(...binMoves))} when nothing changes but its bin count. On the curve, both
         miss by {E.line.test_rmse.toFixed(2)} against {L.line.test_rmse.toFixed(2)}.
-      </p>
-      <p class="note">The recipe step by step, the formulas and the full comparison are on <a href="/learn/trees/technical/">the technical page</a>.</p>
-    </div>
+    </p>
+    <p class="say">The recipe step by step, the formulas and the full comparison are on <a href="/learn/trees/technical/">the technical page</a>.</p>
+    <p class="small-print">
+      All data on this page is made up in your browser, from a fixed seed, so everyone sees the
+      same points. LightGBM: Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision
+      Tree", NeurIPS 2017.
+    </p>
   </section>
-
-  <p class="src">
-    All data on this page is made up in your browser, from a fixed seed, so everyone sees the
-    same points. LightGBM: Ke et al., "LightGBM: A Highly Efficient Gradient Boosting Decision
-    Tree", NeurIPS 2017.
-  </p>
 </Page>
 
 <style>
-  /* ── the lab: full-bleed, the first screen ─────────────────────────────────────── */
-  .lab {
-    --cond: "IBM Plex Sans Condensed", var(--sans);
-    --pw: 23rem;
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw);
-    width: calc(100vw - var(--sbw, 0px));
-    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
-    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
-    min-height: clamp(640px, calc(100svh - 57px), 1000px);
-    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
-    border-bottom: 1px solid var(--rule);
-  }
-  .lab-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.4rem 1.6rem 1.4rem; }
-  .title { max-width: 44rem; }
-  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
-  .crumbs a { color: var(--muted); }
-  .title h1 {
-    margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem);
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1;
-  }
-  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 64ch; }
-  .work { display: grid; grid-template-columns: minmax(0, auto) minmax(16rem, 1fr); gap: 1.4rem; align-items: start; }
-  .plotbox { position: relative; width: min(38rem, calc(100svh - 14rem), 52vw); aspect-ratio: 1; margin-left: 1.2rem; }
-  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid #1e2926; border-radius: 4px; cursor: crosshair; }
-  .axis-x, .axis-y { position: absolute; font-family: var(--sans); font-size: 0.7rem; color: var(--faint); }
-  .axis-x { right: 0; bottom: -1.2rem; }
-  .axis-y { left: -1.2rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
-  .tip {
-    position: absolute; z-index: 5; pointer-events: none; background: rgba(8, 12, 14, 0.94); border: 1px solid var(--grid);
-    border-radius: 8px; padding: 0.4rem 0.6rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); white-space: nowrap;
-  }
+  /* ── the lab ── the points, how well it does, and the settings side by side; the chosen tree under them, across the plate */
+  .layer .lab-plate { --cond: "IBM Plex Sans Condensed", var(--sans); display: grid; grid-template-columns: min(36vw, 34rem, calc(100svh - 13rem)) minmax(15rem, 1fr) 21.5rem; grid-template-areas: "plot score panel" "tree tree tree"; gap: 1.5rem 1.7rem; align-items: start; padding: clamp(0.9rem, 1.7vw, 1.6rem); font-family: var(--sans); }
+  .lab-plot { grid-area: plot; min-width: 0; position: relative; z-index: 1; padding: 0 0 0 1.1rem; }
+  .plotbox { position: relative; aspect-ratio: 1; margin-bottom: 1.5rem; }
+  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2), 0 16px 26px -18px #000; cursor: crosshair; }
+  .axis-x, .axis-y { position: absolute; font-size: 0.74rem; color: var(--muted); }
+  .axis-x { right: 0; bottom: -1.35rem; } .axis-y { left: -1.3rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .tip { position: absolute; z-index: 5; pointer-events: none; background: rgba(4, 18, 23, 0.95); border: 1px solid rgba(170, 225, 230, 0.25); border-radius: 9px; padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
   .tip :global(b) { color: var(--ink); }
-  .side { min-width: 0; display: flex; flex-direction: column; gap: 0.8rem; }
-  .shows { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); }
-  .shows label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
-  .shows input { accent-color: var(--accent); }
-  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .dot.b { background: #62aefc; } .dot.o { background: #f0a35e; }
-  .dot.ring { border: 1.6px solid #9BAAA5; width: 9px; height: 9px; }
-  .lg-bar { width: 5rem; height: 8px; border-radius: 2px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
+  .shows { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.86rem; color: var(--ink); } .shows label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; } .shows input { accent-color: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; margin-top: 0.7rem; font-size: 0.8rem; color: var(--muted); } .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; } .dot.b { background: #62aefc; } .dot.o { background: #f0a35e; } .dot.ring { border: 1.6px solid #9BAAA5; }
+  .legend .lg-bar { width: 4.4rem; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
 
-  .treebox { border-top: 1px solid var(--rule); padding-top: 0.7rem; min-width: 0; }
-  .tree-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-  .tree-k { margin: 0; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .tree-k b { color: var(--ink); font-size: 0.95rem; }
-  .tree-nav { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
-  .tree-nav > button, .picks :global(button) {
-    font-family: var(--sans); font-size: 0.74rem; color: var(--muted); background: transparent; border: 1px solid var(--grid);
-    border-radius: 999px; padding: 0.12rem 0.55rem; cursor: pointer;
-  }
-  .tree-nav > button:hover, .picks :global(button:hover) { color: var(--ink); border-color: var(--accent); }
-  .picks :global(button[aria-pressed="true"]) { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
-  .picks { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
-  .tree-note { margin: 0.35rem 0 0.2rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); max-width: 70ch; }
-  .tree-wrap { overflow-x: auto; }
-  .tree-wrap svg { display: block; }
-  :global(.tn-q) { font-family: var(--sans); font-size: 10.5px; fill: var(--ink); }
-  :global(.tn-e) { font-family: var(--sans); font-size: 9px; fill: var(--faint); }
-  :global(.tn-v) { font-family: var(--sans); font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
-  :global(.tn-box) { fill: #0c1416; stroke: #2c3a36; }
-  :global(.tn-box.on) { stroke: var(--ink); stroke-width: 1.6; }
-  :global(.tn-link) { stroke: #2c3a36; fill: none; }
-  :global(.tn-link.on) { stroke: var(--ink); stroke-width: 1.8; }
-  :global(.tn-leaf.on) { stroke: var(--ink); stroke-width: 2; }
+  .pp-k { margin: 0 0 0.7rem; font-size: 0.98rem; font-weight: 600; color: var(--c); } .pp-k b { color: var(--ink); }
+  .score { grid-area: score; min-width: 0; position: relative; z-index: 1; }
+  .score .big { margin: 0; display: flex; align-items: center; gap: 0.8rem; } .score .big b { font-family: var(--cond); font-size: clamp(3rem, 5vw, 4.2rem); font-weight: 700; line-height: 0.95; color: var(--ink); font-variant-numeric: tabular-nums; } .score .big span { font-size: 0.92rem; line-height: 1.35; color: var(--ink); max-width: 11rem; }
+  .score .sub { margin: 0.7rem 0 0.9rem; font-size: 0.86rem; line-height: 1.5; color: var(--muted); } .score .sub :global(b) { color: var(--ink); font-weight: 600; }
+  #curve { display: block; width: 100%; height: auto; border-radius: 10px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14); touch-action: none; cursor: ew-resize; } :global(#curve text) { font-family: var(--sans); font-size: 10.5px; fill: var(--muted); }
+  .curve-key { margin: 0.55rem 0 0; display: flex; gap: 0.3rem 1rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); } .curve-key span { display: inline-flex; align-items: center; gap: 0.4rem; } .curve-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; } .curve-key i.k-train { border-top: 1.5px dashed #9BAAA5; }
+  .tslide { display: flex; align-items: center; gap: 0.7rem; font-size: 0.86rem; color: var(--ink); margin: 0.9rem 0 0; } .tslide input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .status { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  /* ── the panel ── */
-  .panel {
-    border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82); font-family: var(--sans); font-size: 0.84rem;
-    overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0;
-  }
-  .pp { padding: 1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  .pp:last-child { border-bottom: 0; }
-  .pp:first-child { padding-right: 4.8rem; }
-  .pp-k { margin: 0 0 0.65rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-  .pp-k b { color: var(--ink); }
-  .ctl { margin: 0 0 0.8rem; }
-  .ctl.two { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.7rem; }
-  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; }
-  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
-  .ctl-h span { font-family: var(--mono); font-size: 0.66rem; color: var(--faint); }
-  .ctl-help { margin: 0.25rem 0 0; font-size: 0.72rem; color: var(--muted); }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
-  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.58rem; cursor: pointer; font-variant-numeric: tabular-nums; }
-  .seg button:hover { color: var(--ink); }
-  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
-  .seg.wide { display: flex; }
-  .seg.wide button { flex: 1; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chips :global(button) { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.22rem 0.65rem; cursor: pointer; }
-  .chips :global(button:hover) { color: var(--ink); }
-  .chips :global(button[aria-checked="true"]) { color: var(--ink); border-color: rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.1); }
-  .mini { margin-top: 0.6rem; font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.22rem 0.6rem; cursor: pointer; }
-  .mini:hover { border-color: var(--accent); }
-  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.2rem; font-size: 0.74rem; color: var(--muted); }
-  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
-  .presets button:hover { border-color: var(--accent); }
-  .presets button.case { color: var(--accent); }
-  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
-  .score .big b { font-family: var(--cond); font-size: 2.4rem; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
-  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
-  .score .sub { margin: 0.35rem 0 0.6rem; font-size: 0.76rem; color: var(--muted); }
-  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
-  #curve { display: block; width: 100%; height: auto; touch-action: none; cursor: ew-resize; }
-  :global(#curve text) { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
-  .curve-key { margin: 0.1rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.7rem; color: var(--muted); }
-  .curve-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .curve-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
-  .curve-key i.k-train { border-top: 1.5px dashed #9BAAA5; }
-  .tslide { display: flex; align-items: center; gap: 0.6rem; font-size: 0.74rem; color: var(--muted); margin: 0.4rem 0 0; }
-  .tslide input { flex: 1; accent-color: var(--accent); }
-  .status { margin: 0.4rem 0 0; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .panel { grid-area: panel; position: relative; z-index: 1; padding: 1.1rem 1.2rem 1.2rem; border-radius: 14px; background: rgba(4, 18, 23, 0.5); box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1); }
+  .panel .pp + .pp { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
+  .ctl { margin: 0 0 0.85rem; } .ctl.two { display: flex; gap: 0.8rem 1.2rem; flex-wrap: wrap; margin: 0.9rem 0 0.8rem; }
+  .ctl-h { margin: 0 0 0.35rem; display: flex; align-items: baseline; gap: 0.5rem; } .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.88rem; } .ctl-h span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+  .ctl-help { margin: 0.32rem 0 0; font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: 0.84rem; color: var(--muted); }
 
-  @media (max-width: 1100px) {
-    .work { grid-template-columns: minmax(0, 1fr); }
-    .plotbox { width: min(calc(100% - 1.2rem), 36rem); }
-  }
-  @media (max-width: 900px) {
-    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-    .lab-main { padding: 1rem 0.9rem; }
-    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
-    .score { max-width: 34rem; }
-  }
+  .treebox { grid-area: tree; min-width: 0; position: relative; z-index: 1; padding: 1rem 1.2rem 1.1rem; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); }
+  .tree-head { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; } .tree-k { margin: 0; font-size: 0.98rem; color: var(--muted); } .tree-k b { color: var(--ink); }
+  .tree-nav { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; } .picks { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
+  .tree-note { margin: 0.6rem 0 0.5rem; font-size: 0.86rem; line-height: 1.5; color: var(--muted); max-width: 88ch; }
+  .tree-wrap { overflow-x: auto; } .tree-wrap svg { display: block; }
+  :global(.tn-q) { font-family: var(--sans); font-size: 10.5px; fill: var(--ink); } :global(.tn-e) { font-family: var(--sans); font-size: 9.5px; fill: var(--muted); } :global(.tn-v) { font-family: var(--sans); font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  :global(.tn-box) { fill: #0F2A33; stroke: #3A5A62; } :global(.tn-box.on) { stroke: var(--ink); stroke-width: 1.6; } :global(.tn-link) { stroke: #3A5A62; fill: none; } :global(.tn-link.on) { stroke: var(--ink); stroke-width: 1.8; } :global(.tn-leaf.on) { stroke: var(--ink); stroke-width: 2; }
 
-  /* ── sections ── */
-  .lesson-intro { margin-top: 3rem; }
-  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-  .lesson-intro .lead { max-width: 62ch; }
-  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
-  .note b { color: var(--ink); font-weight: 600; }
-  .col h3 { font-family: var(--sans); font-size: 1rem; font-weight: 600; color: var(--ink); margin: 2rem 0 0.5rem; }
-  .h2b { margin-top: 2.6rem; }
-  .fig { margin: 1rem 0 1.2rem; }
-  .fig svg { display: block; width: 100%; height: auto; }
-  .fig figcaption { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; max-width: 80ch; }
-  :global(.fig text), :global(#g-cmp text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  @media (max-width: 1180px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-areas: "plot panel" "score panel" "tree tree"; } .plotbox { max-width: 34rem; } .score { max-width: 34rem; } }
+  @media (max-width: 800px) { .layer .lab-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "score" "panel" "tree"; } .panel, .treebox { padding-inline: 0.9rem; } }
+
+  /* ── the figures ── */
+  :global(.lesson-part .window text) { font-family: var(--sans); font-size: 12.5px; fill: var(--muted); }
   #q-plot { touch-action: none; }
-  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.2rem 0 0.8rem; max-width: 74ch; min-height: 1.5em; }
-  .qread :global(b) { color: var(--ink); font-weight: 600; }
-  .qbtns { margin: 0 0 1rem; }
-  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
-  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
-  .line-btn:disabled { opacity: 0.45; cursor: default; }
-  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
-  .growbar, .bpick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 1rem; }
-  .lbl { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-left: 0.4rem; }
-  .growfig { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
-  #g-plane { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
-  .growside { min-width: 0; }
-  #g-cmp { display: block; width: 100%; max-width: 30rem; height: auto; margin-top: 0.8rem; }
-  @media (max-width: 900px) { .growfig { grid-template-columns: minmax(0, 1fr); } #g-plane { max-width: 24rem; } }
-  .diag { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0.6rem 0 1rem; max-width: 46rem; }
-  .diag :global(figure) { margin: 0; }
-  .diag :global(canvas) { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
-  .diag :global(figcaption) { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
-  .diag :global(figcaption b) { color: var(--ink); }
-  button.inline { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
-  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
-  .cases li span { color: var(--muted); font-size: 0.8rem; }
-  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
-  .tech-row { margin: 0.7rem 0 0; }
-  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
-  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
+  .growfig { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; } .growside { min-width: 0; display: grid; gap: 1.2rem; }
+  .lesson-part .growside .window + .window { margin-top: 0; } #g-cmp { max-width: 32rem; }
+  .lesson-part .window.plane { padding: 0; } #g-plane { width: 100%; aspect-ratio: 1; display: block; }
+  @media (max-width: 900px) { .growfig { grid-template-columns: minmax(0, 1fr); } .window.plane { max-width: 25rem; } }
+  .diag { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.2rem; } .diag :global(figure) { margin: 0; } .diag :global(canvas) { width: 100%; aspect-ratio: 1; border-radius: 10px; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.2); display: block; }
+  .diag :global(figcaption) { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); margin-top: 0.6rem; } .diag :global(figcaption b) { color: var(--ink); }
 </style>
 
 <script>
@@ -1237,6 +1155,18 @@ const USED = [
       for (let q = 0; q < 400; q++) { const b = [binOf(eds.edges[0], (q + 0.5) / 400)]; let v = st.base; for (const T of st.trees) v += T.value[leafAt(T, b)]; m += `${q ? "L" : "M"}${ex(q / 400).toFixed(1)},${ey(v).toFixed(1)}L${ex((q + 1) / 400).toFixed(1)},${ey(v).toFixed(1)}`; }
       el("path", { d: m, fill: "none", stroke: ACC, "stroke-width": 2.4 }, svg);
     } });
+  }
+
+  // ── the turntable beside the title ──
+  const html = document.documentElement; {
+    const setSbw = () => html.style.setProperty("--sbw", `${innerWidth - html.clientWidth}px`); setSbw(); addEventListener("resize", setSbw);
+    const canvas = $("[data-scene]"), act = $("[data-act]"), btn = $("[data-toggle]"); let scene = null, moving = false;
+    const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
+    btn.addEventListener("click", () => scene?.play(!moving));
+    if (html.classList.contains("glossy")) Promise.all([import("../../scripts/home/open-tree.js"), import("../../data/first-tree.js"), document.fonts?.load('600 40px "IBM Plex Sans"')]).then(async ([{ opening }, { firstTree }]) => {
+      scene = opening(canvas, { data: firstTree(), still: reduced, onMove: (yes) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain });
+      await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = reduced;
+    }).catch((e) => { console.error(e); plain(); });
   }
 
   // ── start: the lab now, each section as it comes near ──

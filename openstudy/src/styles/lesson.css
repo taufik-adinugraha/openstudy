@@ -1,0 +1,48 @@
+/* A lesson under /learn/ in the look of the home page's road (the owner, 31 December 2026: "yes, try it on one lesson on staging
+   first"). It opens as the other pages do (opened.css: a title beside a glossy thing), then comes the lab on one large plate, then one
+   idea at a time: a heading in its own colour, a few sentences, and its figure on a plate with a dark window. First worn by
+   pages/learn/trees.astro. A lesson takes it with night.css, opened.css and this file, in that order; night.css asks for
+   something of the class "plates" on the page. */
+
+/* ── the opening ── a little lower than elsewhere, so that the lab shows at the foot of the first screen */
+@media (min-width: 62rem) { main .hero.short { min-height: min(calc(100svh - 60px - 5.5rem), 46rem); } }
+main .hero.short h1 { max-width: 17ch; font-size: clamp(2.1rem, 3.7vw, 2.9rem); }
+main .eyebrow a { color: inherit; }
+main .on { margin: 0 0 0.45rem; font-family: var(--sans); font-size: 0.88rem; line-height: 1.5; color: var(--muted); max-width: 46ch; }
+main .key span { display: inline-flex; align-items: baseline; gap: 0.42rem; }
+main .starts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.3rem; margin: 0; font-family: var(--sans); font-size: 0.95rem; } main .starts a:not(.press) { color: var(--ink); }
+
+/* ── a button of polished lacquer, and its quiet neighbour ── */
+main .press { display: inline-block; padding: 0.68rem 1.15rem; border: 0; border-radius: 999px; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 22px -15px rgba(0, 0, 0, 0.9); font: 600 0.92rem/1 var(--sans); color: #06181D; text-decoration: none; cursor: pointer; }
+main .press:hover { filter: brightness(1.07); text-shadow: none; } main .press:disabled { opacity: 0.45; cursor: default; filter: none; }
+main .press.quiet { background: linear-gradient(#2C5561, #17343E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(170, 225, 230, 0.16), 0 12px 18px -14px rgba(0, 0, 0, 0.9); color: var(--ink); font-weight: 500; }
+
+/* ── choices ── a dark groove with the chosen one standing in it as a lit key */
+main .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(2, 12, 16, 0.55); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.1); }
+main .seg button { padding: 0.36rem 0.66rem; border: 0; border-radius: 9px; background: transparent; font: 500 0.82rem/1.2 var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); cursor: pointer; } main .seg button:hover { color: var(--ink); }
+main .seg button[aria-checked="true"], main .chips button[aria-checked="true"] { background: linear-gradient(#4FD8C0, #1FA892); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 8px -3px rgba(0, 0, 0, 0.8); color: #06181D; font-weight: 600; }
+main .seg.fill { display: flex; } main .seg.fill button { flex: 1; }
+main .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+main :is(.chips, .small) button, main button.small { padding: 0.42rem 0.78rem; border: 0; border-radius: 999px; background: linear-gradient(#22434D, #15303A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(170, 225, 230, 0.12); font: 500 0.82rem/1.2 var(--sans); color: var(--ink); cursor: pointer; } main :is(.chips, .small) button:hover, main button.small:hover { filter: brightness(1.18); }
+main .small button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ── the lab ── one large plate, wider than the text, its settings on a darker field at the side */
+main .lab-plate { --w: min(calc(100vw - var(--sbw, 0px) - 2 * clamp(0.6rem, 1.6vw, 1.5rem)), 90rem); width: var(--w); margin-left: calc(50% - var(--w) / 2); }
+main .window { position: relative; z-index: 1; border-radius: 13px; background: #06161C; box-shadow: 0 0 0 1px rgba(170, 225, 230, 0.14), 0 1px 0 1px rgba(255, 255, 255, 0.12); overflow: hidden; }
+
+/* ── one idea ── */
+main .step { margin: 0 0 0.5rem; font-family: var(--sans); font-size: 0.85rem; font-weight: 600; color: var(--c); }
+main .lesson-part .plate { margin: 1.5rem 0; } main .lesson-part .plates { margin: 1.5rem 0; } main .lesson-part .plates .plate { margin: 0; }
+main .lesson-part .bar { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; margin: 0 0 1.1rem; font-family: var(--sans); font-size: 0.88rem; color: var(--muted); }
+main .lesson-part .window { padding: clamp(0.5rem, 1.4vw, 1.1rem); }
+main .lesson-part .window + .window { margin-top: 0.9rem; }
+main .lesson-part .window > svg { display: block; width: 100%; height: auto; }
+main .cap { margin: 0.95rem 0 0; font-family: var(--sans); font-size: 0.86rem; line-height: 1.55; color: var(--muted); max-width: 82ch; }
+main .read { margin: 0.95rem 0 0; min-height: 1.5em; font-family: var(--sans); font-size: 0.98rem; line-height: 1.55; color: var(--ink); max-width: 78ch; } main .read b { font-weight: 600; color: var(--c); }
+main .lesson-part h3.sub { margin: 2.4rem 0 0.6rem; font-family: var(--serif); font-size: clamp(1.3rem, 2.1vw, 1.6rem); font-weight: 600; line-height: 1.2; color: var(--ink); }
+main .lesson-part .plate h3 { font-size: 1.02rem; }
+main .say a { color: var(--ink); }
+main .small-print { margin: 2.4rem 0 0; font-family: var(--sans); font-size: 0.82rem; line-height: 1.55; color: var(--muted); max-width: 84ch; }
+
+/* on a phone a figure drawn 900 wide would be too small to read: it keeps its size and is moved sideways in its window */
+@media (max-width: 46rem) { main .lesson-part .window.long { overflow-x: auto; } main .lesson-part .window.long svg { width: 40rem; } }
