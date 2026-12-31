@@ -11,7 +11,7 @@ import "../styles/night.css";
 import "../styles/opened.css";
 import { LISTED, isListed, word, Word } from "../data/cases.js";
 import { COLOUR, TOPIC } from "../data/topics.js";
-import { ALL, CHECKS, OUTCOME, OUTCOMES, PINNED, TOTAL } from "../data/checks.js";
+import { ALL, CHECKS, DROPPED, OUTCOME, OUTCOMES, PINNED, TOTAL } from "../data/checks.js";
 import { EDGE, PANEL, abacus } from "../data/abacus.js";
 
 const REPO = "https://github.com/taufik-adinugraha/openstudy", HUE = OUTCOMES.map((o) => OUTCOME[o].c);
@@ -116,7 +116,7 @@ const SEC = { tests: "#22CDB3", contain: "#6FB0FF", sources: "#FFB31A", gaps: "#
         </ul>
       </div>
     </div>
-    <p class="aside">Each name links to the study's article, which gives every check with its mark and its result.{isListed("electric-car") && " The count for electric cars includes the study's second paper, on power plants."}{isListed("forest") && " The newer tests of the forest study end in a few words, not in a pass or a fail, so they are not counted here."}</p>
+    <p class="aside">Each name links to the study's article, which reports its checks.{DROPPED.length > 0 && ` The count includes ${DROPPED.length > 1 ? `${word(DROPPED.length)} methods` : "a method"} that failed every check of ${DROPPED.length > 1 ? "their" : "its"} own: ${DROPPED.map((d) => `${d.what} (${word(d.n)} checks)`).join(" and ")}.`}{isListed("electric-car") && " Electric cars include the study's second paper, on power plants."}{isListed("forest") && " The newer tests of the forest study end in a few words, not in a pass or a fail, so they are not counted here."}</p>
   </section>
 
   <section class="layer" id="tests" style={`--c:${SEC.tests}`}>
