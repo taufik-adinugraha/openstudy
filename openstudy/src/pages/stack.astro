@@ -13,6 +13,7 @@
 // and the pieces that this study uses.
 import Page from "../layouts/Page.astro";
 import "../styles/night.css";
+import "../styles/opened.css";
 import S from "../data/stack.json";
 import { CASES, LISTED, word } from "../data/cases.js";
 import { COLOUR, TOPIC } from "../data/topics.js";
@@ -303,57 +304,20 @@ const FLAT = { steps: STEPS.map(({ r, y }, k) => ({ cx: 250, cy: Y(y), rx: U * r
 </script>
 
 <style>
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-  /* ── the title beside the stack ── */
-  .hero { display: grid; align-items: center; padding: 0 0 clamp(1.6rem, 5vh, 3rem); }
-  .words { position: relative; z-index: 1; min-width: 0; }
-  .eyebrow { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 0 0.8rem; }
-  .hero h1 { font-size: clamp(2.1rem, 4.2vw, 3.3rem); line-height: 1.06; max-width: 15ch; margin-bottom: 1rem; }
-  .hero .lead { max-width: 42ch; color: var(--ink); margin: 0 0 1.3rem; }
-  .key { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; font-family: var(--sans); font-size: 0.95rem; }
-  .key li { margin: 0; } .key a { display: inline-flex; align-items: baseline; gap: 0.42rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); }
-  .key i { align-self: center; width: 0.78rem; height: 0.78rem; border-radius: 4px; background: var(--c); } .key b { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* what only the stack has; the rest of its look is in styles/opened.css */
+  .key a { display: inline-flex; align-items: baseline; gap: 0.42rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); }
   .choose p { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); margin: 0 0 0.55rem; }
   .choose div { display: flex; flex-wrap: wrap; gap: 0.45rem; }
   .choose button { font: 500 0.86rem/1 var(--sans); padding: 0.6rem 0.85rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: rgba(5, 18, 23, 0.5); color: var(--ink); cursor: pointer; }
   .choose button:hover { border-color: var(--c, var(--ink)); } .choose button[aria-pressed="true"] { background: var(--c, var(--ink)); border-color: transparent; color: #06181D; font-weight: 600; }
   .choose .said { min-height: 1.5em; margin: 0.75rem 0 0; color: var(--ink); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .art { position: relative; order: -1; min-width: 0; margin: 0 -0.6rem; }
-  .stage { position: relative; height: clamp(16rem, 42svh, 25rem); }
-  .stage::before { content: ""; position: absolute; inset: -6% 0; background: radial-gradient(closest-side, rgba(44, 104, 116, 0.42), rgba(30, 79, 88, 0.16) 58%, transparent); pointer-events: none; }
-  .flat, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .stage canvas { display: none; opacity: 0; transition: opacity 0.6s ease; touch-action: pan-y; cursor: grab; } .stage canvas.held { cursor: grabbing; }
-  :global(html.glossy) .flat { display: none; } :global(html.glossy) .stage canvas { display: block; } :global(html.glossy) .stage canvas.on { opacity: 1; }
-  .act { display: flex; justify-content: flex-end; align-items: center; gap: 0.8rem; margin: 0 0.6rem 0.6rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); } .act[hidden] { display: none; }
-  .act button { font: 500 0.8rem/1 var(--sans); min-width: 4.4rem; padding: 0.5rem 0.8rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; } .act button:hover { border-color: var(--ink); }
-  @media (min-width: 62rem) {
-    .hero { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: clamp(1rem, 3vw, 3rem); min-height: min(calc(100svh - 60px), 50rem); padding: 1.6rem 0; }
-    .art { order: 0; align-self: stretch; display: flex; flex-direction: column; margin: 0 calc(-1 * min(9rem, max(1rem, 50vw - 39rem))) 0 -2rem; }
-    .stage { flex: 1 1 auto; height: auto; min-height: 26rem; }
-  }
-
-  /* ── the layers ── each a heading in its own colour, a sentence or two, and its rows on lacquered plates */
-  .layer { margin: 0; padding: clamp(2.2rem, 6vh, 3.6rem) 0 0; scroll-margin-top: 3rem; }
-  .layer h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; margin: 0 0 0.7rem; } .layer h2 b { font-weight: inherit; color: var(--c); }
-  .say { font-size: 1.08rem; line-height: 1.55; max-width: 62ch; margin: 0 0 1.2rem; }
   .now { font-family: var(--sans); font-size: 0.92rem; margin: 0 0 1.1rem; color: var(--c); } .now[hidden] { display: none; }
   .now :global(button) { font: 500 0.86rem/1 var(--sans); margin-left: 0.4rem; padding: 0.45rem 0.8rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
   .who { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0 0 1.1rem; font-family: var(--sans); font-size: 0.86rem; color: var(--ink); } .who > span:first-child { color: var(--muted); }
   .who i, .by i { display: inline-block; width: 0.66rem; height: 0.66rem; border-radius: 3px; background: var(--c); } .who i { margin-right: 0.4rem; }
-  .plates { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
-  .plate { padding: clamp(1.1rem, 2.4vw, 1.7rem) clamp(1.1rem, 2.4vw, 1.8rem) clamp(1.2rem, 2.4vw, 1.8rem); } .plate[hidden] { display: none; }
-  .plate h3 { font-family: var(--sans); font-size: 1.02rem; font-weight: 600; color: var(--c); margin: 0 0 0.9rem; } .plate h3 span { margin-left: 0.3rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-  .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0 2.4rem; } .items.three { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
-  .items li { margin: 0; padding: 0.8rem 0 0.85rem; border-top: 1px solid var(--rule); min-width: 0; } .items li[hidden], .net[hidden] { display: none; }
-  .items p { margin: 0; font-family: var(--sans); }
-  .name { display: flex; justify-content: space-between; align-items: baseline; gap: 0.9rem; font-size: 0.98rem; line-height: 1.35; } .name b, .name a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .name a { text-decoration-color: color-mix(in srgb, var(--c) 60%, transparent); } .name a:hover { color: var(--c); }
   .by { position: relative; flex: 0 0 auto; display: inline-flex; gap: 0.22rem; }
-  .items .what { margin-top: 0.2rem; font-size: 0.92rem; line-height: 1.45; color: var(--ink); opacity: 0.88; } .items .kind { margin-top: 0.2rem; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
   .net { margin: 0.6rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 0.95rem; line-height: 1.55; max-width: 72ch; }
-  .aside { margin: 1.2rem 0 0; font-size: 1rem; line-height: 1.55; max-width: 66ch; color: var(--muted); } .aside a { color: var(--ink); }
-  .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.4rem 0 0; font-family: var(--sans); font-size: 0.95rem; } .go a { color: var(--ink); }
-  @media print { .art, .choose { display: none; } }
+  .plate h3 span { margin-left: 0.3rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .items .kind { margin-top: 0.2rem; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+  @media print { .choose { display: none; } }
 </style>

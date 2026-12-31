@@ -1,0 +1,43 @@
+/* The pages that open with a glossy thing on a turntable beside their title and go on in layers: Stack (/stack/), how results are
+   checked (/standards/) and About (/about/). The night behind them and their plates are in night.css. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── the title beside the picture ── */
+main .hero { display: grid; align-items: center; padding: 0 0 clamp(1.6rem, 5vh, 3rem); }
+main .words { position: relative; z-index: 1; min-width: 0; }
+main .eyebrow { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 0 0.8rem; }
+main .hero h1 { font-size: clamp(2.1rem, 4.2vw, 3.3rem); line-height: 1.06; max-width: 15ch; margin-bottom: 1rem; }
+main .hero .lead { max-width: 42ch; color: var(--ink); margin: 0 0 1.3rem; }
+main .key { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; font-family: var(--sans); font-size: 0.95rem; }
+main .key li { margin: 0; } main .key i { align-self: center; width: 0.78rem; height: 0.78rem; border-radius: 4px; background: var(--c); } main .key b { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+main :is(.hero, .layer) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+main .art { position: relative; order: -1; min-width: 0; margin: 0 -0.6rem; }
+main .stage { position: relative; height: clamp(16rem, 42svh, 25rem); }
+main .stage::before { content: ""; position: absolute; inset: -6% 0; background: radial-gradient(closest-side, rgba(44, 104, 116, 0.42), rgba(30, 79, 88, 0.16) 58%, transparent); pointer-events: none; }
+main .stage :is(.flat, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+main .stage canvas { display: none; opacity: 0; transition: opacity 0.6s ease; touch-action: pan-y; cursor: grab; } main .stage canvas.held { cursor: grabbing; }
+html.glossy main .stage .flat { display: none; } html.glossy main .stage canvas { display: block; } html.glossy main .stage canvas.on { opacity: 1; }
+main .act { display: flex; justify-content: flex-end; align-items: center; gap: 0.8rem; margin: 0 0.6rem 0.6rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); } main .act[hidden] { display: none; }
+main .act button { font: 500 0.8rem/1 var(--sans); min-width: 4.4rem; padding: 0.5rem 0.8rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; } main .act button:hover { border-color: var(--ink); }
+@media (min-width: 62rem) {
+  main .hero { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: clamp(1rem, 3vw, 3rem); min-height: min(calc(100svh - 60px), 50rem); padding: 1.6rem 0; }
+  main .art { order: 0; align-self: stretch; display: flex; flex-direction: column; margin: 0 calc(-1 * min(9rem, max(1rem, 50vw - 39rem))) 0 -2rem; }
+  main .stage { flex: 1 1 auto; height: auto; min-height: 26rem; }
+}
+
+/* ── the layers ── each a heading in its own colour, a sentence or two, and its rows on lacquered plates */
+main .layer { margin: 0; padding: clamp(2.2rem, 6vh, 3.6rem) 0 0; scroll-margin-top: 3rem; }
+main .layer h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; margin: 0 0 0.7rem; } main .layer h2 b { font-weight: inherit; color: var(--c); }
+main .layer .say { font-size: 1.08rem; line-height: 1.55; max-width: 62ch; margin: 0 0 1.2rem; }
+main .plates { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
+main .layer .plate { padding: clamp(1.1rem, 2.4vw, 1.7rem) clamp(1.1rem, 2.4vw, 1.8rem) clamp(1.2rem, 2.4vw, 1.8rem); } main .layer .plate[hidden] { display: none; }
+main .plate h3 { font-family: var(--sans); font-size: 1.02rem; font-weight: 600; color: var(--c); margin: 0 0 0.9rem; }
+main .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0 2.4rem; } main .items.three { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+main .items li { margin: 0; padding: 0.8rem 0 0.85rem; border-top: 1px solid var(--rule); min-width: 0; } main .items li[hidden] { display: none; }
+main .items p { margin: 0; font-family: var(--sans); }
+main .name { display: flex; justify-content: space-between; align-items: baseline; gap: 0.9rem; font-size: 0.98rem; line-height: 1.35; } main .name :is(b, a) { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } main .name a { text-decoration-color: color-mix(in srgb, var(--c) 60%, transparent); } main .name a:hover { color: var(--c); }
+main .items .what { margin-top: 0.2rem; font-size: 0.92rem; line-height: 1.45; color: var(--ink); opacity: 0.88; } main .items .what a { color: inherit; }
+main .layer .aside { margin: 1.2rem 0 0; font-size: 1rem; line-height: 1.55; max-width: 66ch; color: var(--muted); } main .layer .aside a { color: var(--ink); }
+main .go { display: flex; flex-wrap: wrap; gap: 0.6rem 1.7rem; margin: 1.4rem 0 0; font-family: var(--sans); font-size: 0.95rem; } main .go a { color: var(--ink); }
+@media print { main .art { display: none; } }

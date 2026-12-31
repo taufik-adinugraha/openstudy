@@ -1,53 +1,55 @@
 ---
-// Who runs this — rewritten for the reader the rest of the site now addresses.
+// Who runs this, what the name commits to, and what the work rests on. In the look of the home page's road since 31 December 2026 (the
+// owner: "continue for method and about pages", after the Questions and Stack pages).
 //
-// Every line of the previous version was aimed at an academic with a published finding:
-// the offer was "for researchers who have a finding and no way to make it explorable",
-// the argument for a DOI was that it outlives the site, and the suggested first message
-// was "I published X using Y". It mentioned consultancy, journals and grants, and
-// mentioned clients and governments not once. Meanwhile the front page had been rebuilt
-// around questions a government or an NGO actually asks. This was the last page still
-// talking to the old audience, and the byline points straight at it.
+// The picture beside the title is an open book ("open" and "study") with one small thing for each listed study standing on its pages
+// (scripts/home/open-book.js), drawn flat when the site is built for readers without WebGL or JavaScript or with Save-Data.
 //
-// Kept, because they were right and still are: the commercial relationship stated
-// rather than inferred, the capacity constraint, the separation from the commercial
-// assistant, and "not a journal".
-//
-// FOUR FACTS ARE MISSING and only their owner has them. They are declared here as null
-// and every sentence that needs one is omitted rather than filled with a placeholder —
-// a public page must never carry "[TODO]". The build prints what is absent, so the gap
-// is visible to whoever maintains the page and invisible to whoever reads it.
+// FACTS ONLY THEIR OWNER HAS are null in ME, and every sentence that needs one is left out: a public page never carries a placeholder.
+// The build prints what is missing. No place is given because none was: an early draft invented one.
 import Page from "../layouts/Page.astro";
-// Only the listed cases are counted here (LISTED in data/cases.js). The check tallies in data/gates.json count every
-// case directory, unlisted ones included, so this page says what the checks are without a number.
-import { LISTED, Word } from "../data/cases.js";
+import "../styles/night.css";
+import "../styles/opened.css";
+import { LISTED, Word, word } from "../data/cases.js";
+import { COLOUR, TOPIC } from "../data/topics.js";
+import { ALL, OUTCOMES, TOTAL } from "../data/checks.js";
 
 const ME = {
   name: "Taufik Adi Nugraha",
   email: "taufik.adi@openstudy.id",
-  // Deliberately null. An earlier draft of the site invented "in Jakarta" from the
-  // cases being about Java; a fabricated location on the page that says trust me is
-  // worse than no location.
   location: null,
-  // "employment" | "contract" | "both" — changes the wording of the closing section.
-  seeking: null,
-  // No longer null, and no longer one or two sentences: the background got its own
-  // page once there was enough of it to be worth drawing. /cv/ carries the dates, the
-  // publication record and the code.
-  background:
-    "Sixteen years of computational physics before this — Institut Teknologi Bandung, " +
-    "The University of Osaka, and eight years at the Max-Planck-Institut für " +
-    "Eisenforschung GmbH in Düsseldorf — then Head of Data for the IoT division of " +
-    "Telkom Indonesia, an election-day quick-count platform built alone, and AI " +
-    "systems in " +
-    "production at Bati Labs.",
+  seeking: null,                                               // "employment" | "contract" | "both": a sentence in the last section
   linkedin: null,
 };
-
 const missing = Object.entries(ME).filter(([, v]) => v === null).map(([k]) => k);
-if (missing.length) {
-  console.warn(`  about.astro: ${missing.length} fact(s) not set, their sentences are omitted — ${missing.join(", ")}`);
-}
+if (missing.length) console.warn(`  about.astro: ${missing.length} fact(s) not set, their sentences are omitted — ${missing.join(", ")}`);
+const SEEKING = {
+  employment: "I am open to employment. If you are hiring for this kind of work, this site is the portfolio.",
+  contract: "I take this on as contract work. If you have a question and a budget, the first conversation is free.",
+  both: "I am open to both employment and contract work. If you are hiring for this kind of work, this site is the portfolio; if you have a question and a budget, the first conversation is free.",
+};
+// the background, as the CV has it (/cv/)
+const BEFORE = [
+  ["Computational physics", "Sixteen years: at Institut Teknologi Bandung, at The University of Osaka, and for eight years at the Max-Planck-Institut für Eisenforschung GmbH in Düsseldorf."],
+  ["Telkom Indonesia", "Head of Data for its division for the Internet of Things."],
+  ["An election day", "A platform for a quick count of the votes, built alone."],
+  ["Bati Labs", "AI systems that run in production."],
+];
+const FAILED = TOTAL[OUTCOMES.indexOf("fail")];
+const SEC = { work: "#22CDB3", name: "#FFB31A", trust: "#6FB0FF", paid: "#AD98FF", limits: "#FF9E70", contact: "#D9F3EE" };
+
+// ── the flat book ── what stands on its pages, drawn 60 wide with the foot at y = 0
+const SMALL = {
+  nightlights: [["M-26 0V-24L-13 -37L0 -24V0Z", "#F4ECDD"], ["M-30 -23L-13 -40L4 -23Z", "#D98B68"], ["M2 0V-34L15 -47L28 -34V0Z", "#E6DCCB"], ["M-2 -33L15 -50L32 -33Z", "#CF7E5C"], ["M-20 -18h6v8h-6zM-10 -18h6v8h-6zM8 -28h6v8h-6zM18 -28h6v8h-6zM8 -14h6v8h-6zM18 -14h6v8h-6z", "#FFC25C"]],
+  elnino: [["M-10 0C-6 -14 -8 -20 -17 -34C-10 -46 10 -46 17 -34C8 -20 6 -14 10 0Z", "#E9B53C"], ["M-7 -17h14v4h-14z", "#C9543C"], ["M-31 0C-28 -10 -30 -14 -36 -24C-31 -32 -17 -32 -12 -24C-18 -14 -20 -10 -17 0Z", "#F0C65A"], ["M17 0C20 -10 18 -14 12 -24C17 -32 31 -32 36 -24C30 -14 28 -10 31 0Z", "#F0C65A"]],
+  "electric-car": [["M-34 -6C-34 -15 -26 -17 -18 -18C-10 -28 10 -29 18 -18C28 -17 35 -14 35 -6Z", "#22CDB3"], ["M-12 -18C-7 -25 7 -25 12 -18Z", "#0B2027"], ["M-26 -5a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M13 -5a7 7 0 1 0 14 0a7 7 0 1 0 -14 0", "#12282F"]],
+  fire: [["M0 0C-24 0 -26 -20 -13 -32C-12 -24 -8 -24 -6 -28C-10 -42 0 -52 6 -58C5 -44 24 -34 22 -16C21 -4 12 0 0 0Z", "#FF7A2E"], ["M1 0C-11 0 -12 -12 -4 -20C0 -14 4 -18 4 -26C13 -18 13 -2 1 0Z", "#FFD15C"]],
+  forest: [["M-3 0V-30h6V0Z", "#8A6848"], ["M-24 -38a11 11 0 0 1 9 -15a16 13 0 0 1 28 0a11 11 0 0 1 10 15a9 7 0 0 1 -10 4h-27a9 7 0 0 1 -10 -4Z", "#2FAE7E"], ["M17 0v-11h16v11z", "#8A6848"], ["M17 -11a8 3 0 1 0 16 0a8 3 0 1 0 -16 0", "#FFD9A0"]],
+  gdp: [["M-29 0V-30h10V0ZM-16 0V-35h10V0ZM10 0V-39h10V0Z", "#3E8FE6"], ["M-3 0V-9h10V0Z", "#FF5F4C"], ["M23 0V-45h10V0Z", "#8FCBFF"]],
+};
+const COLS = Math.max(3, Math.ceil(LISTED.length / 2)), SPOTS = LISTED.map((c, i) => { const right = i >= COLS, k = i % COLS, w = 204 / COLS; return { slug: c.slug, x: right ? 268 + (k + 0.5) * w : 28 + (k + 0.5) * w, w }; });
+const THING = { nightlights: "a few homes with light in their windows", elnino: "sheaves of rice", "electric-car": "an electric car", fire: "a flame", forest: "a tree beside a stump", gdp: "a row of columns" };
+const ARIA = `An open book on a turntable. On its pages stands one small thing for each study: ${LISTED.map((c) => THING[c.slug] ?? "a cube").join(", ")}.`;
 ---
 
 <Page
@@ -55,206 +57,148 @@ if (missing.length) {
   description="Who builds openstudy.id, what the work is for, how findings are checked before they are published, and the author's commercial work, stated openly."
   current="/about/"
 >
-  <h1>Who builds this,<br /><em>and what it is for</em></h1>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
 
-  <section class="sec">
-    <div class="rail">The work<span>what it is for</span></div>
-    <div class="col">
-      <p class="lead">
-        Many organisations, such as a city government, a ministry or an NGO, already have a question
-        worth answering and data that could answer it. The work in between is often missing: joining
-        sources that were each published for a different purpose, building an analysis that holds up
-        when it is tested, and presenting the result so that people can examine and discuss it.
-      </p>
-      <p>
-        <b>That work is what I do.</b> {Word(LISTED.length)} studies are on this site, built end to end
-        on Indonesian public data. They ask whether the night is getting brighter, whether El Niño
-        shrinks the rice harvest or only delays it, how clean an electric car is, whether the fires
-        that keep coming back can be stopped, whether Indonesia's forest is still disappearing, and whether Indonesia's 5% growth is real.
-      </p>
-      {ME.background && (
-        <p>
-          {ME.background} <a href="/cv/">The full CV</a>, with the dates, the
-          publication record and the code.
-        </p>
-      )}
+  <section class="hero">
+    <div class="words">
+      <p class="eyebrow">About</p>
+      <h1>Who builds this, <em>and what it is for.</em></h1>
+      <p class="lead">Many a city government, ministry or NGO has a question worth answering, and data that could answer it. The work in between is often missing.</p>
+      <p class="book">In the book, one thing for each study so far:</p>
+      <ul class="key">
+        {LISTED.map((c) => <li style={`--c:${COLOUR[c.slug]}`}><a href={`/${c.slug}/`}><i aria-hidden="true"></i>{TOPIC[c.slug]}</a></li>)}
+      </ul>
     </div>
-  </section>
-
-  {/* The name, added because its author explained it and the explanation turned out to
-      be a set of rules the site already follows rather than a sentiment about openness.
-      That is the only version worth publishing: each half of the word is paired with
-      the constraint it produces and the cost it imposes — including the door it closes,
-      which is the part a prospective client most needs to hear before they ask. If this
-      ever reads as a mission statement, delete it. */}
-  <section class="sec">
-    <div class="rail">The name<span>and what it commits to</span></div>
-    <div class="col">
-      <h2>Why "openstudy"</h2>
-      <p>Each half of the name is a commitment, and each has a cost.</p>
-      <p>
-        <b>Open, first, means readable by anyone.</b> Every study has a main page written for a reader
-        with no statistics, and a technical article beside it that sets out every check. There is no
-        paywall, and the findings are CC BY.
-      </p>
-      <p>
-        <b>Open, second, means the inputs and the tools are obtainable.</b> Every source
-        is publicly available and the whole stack is open source. The precise claim is "publicly
-        obtainable", not "open data": several sources need a free account and a key, one moved behind a
-        subscription in 2026, and a few are excluded on licence. The difference is <a
-        href="/standards/#sources">set out source by source</a>, because it matters to anyone who tries
-        to rerun a study.
-      </p>
-      <div class="callout warn">
-        <p>
-          <b>The cost is that some work cannot be published here.</b> Work whose data cannot be shared
-          cannot be a study on this site, because the reason to believe a study is that someone else
-          can rerun it. A finding that nobody outside can check would ask readers for trust, and this
-          site is built so that they do not have to give it.
-        </p>
-        <p>
-          This is a real limit. Where an organisation holds data it cannot release, the arrangement is
-          commissioned work, with the outputs theirs to publish or not. That is separate from a study
-          on this site, and priced separately.
-        </p>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox="0 0 500 300" aria-hidden="true" focusable="false">
+          <ellipse cx="250" cy="208" rx="246" ry="88" fill="#0C262E" /><ellipse cx="250" cy="202" rx="246" ry="88" fill="#1B444F" />
+          <path d="M16 250L36 112H464L484 250Z" fill="#168A79" />
+          <path d="M250 244C200 226 110 228 24 242L44 104C120 94 210 94 250 108Z" fill="#EFE8D8" /><path d="M250 244C300 226 390 228 476 242L456 104C380 94 290 94 250 108Z" fill="#F6F0E2" />
+          <path d="M250 108V262l-5 14h10l-3 -14V108Z" fill="#FFB31A" />
+          {SPOTS.map(({ slug, x, w }) => (
+            <Fragment>
+              <rect x={x - w * 0.42} y="170" width={w * 0.5} height="5" rx="2.5" fill={COLOUR[slug]} />
+              {[0, 1, 2, 3].map((j) => <rect x={x - w * 0.42} y={184 + 10 * j} width={w * [0.82, 0.76, 0.84, 0.46][j]} height="2.6" rx="1.3" fill="#A3B0AE" />)}
+              <g transform={`translate(${x} 152) scale(${Math.min(1.05, w / 66)})`}>{(SMALL[slug] ?? [["M-20 0V-40h40V0Z", COLOUR[slug]]]).map(([d, fill]) => <path d={d} fill={fill} />)}</g>
+            </Fragment>
+          ))}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
       </div>
-      <p>
-        <b>Open, third, means anyone can contribute</b> where their knowledge fits. The ways to
-        contribute are organised by what a person can bring, not by job title. <a
-        href="/contribute/">How to contribute</a>.
-      </p>
-      <p>
-        <b>Study is the other half.</b> The questions come from many fields, and many of them rest on
-        unstructured data: satellite images, text and data feeds. Each is studied by the same method:
-        the checks are written down before the analysis, and people who work in the field are invited to
-        add what a result means in practice.
-      </p>
-      <p>
-        The studies and the code are free to read and to reuse, so that they are useful to people who
-        will never pay for anything. The community work <a href="/cv/">listed on the CV</a> is
-        non-profit. The commercial arrangement is separate, and it is stated below.
-      </p>
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="rail">Trust<span>what it rests on</span></div>
-    <div class="col">
-      <h2>How the results are kept accountable</h2>
-      <p>
-        <b>The results do not rest on the author's authority.</b> They rest on checks that anyone can
-        read.
-      </p>
-      <p>
-        In every study, <b>the checks</b> were written down before the analysis ran, with pass marks set
-        in advance, so a result could fail. <b>Some of them failed.</b> Every failed test is published
-        in its study, beside the finding it qualifies. Any that are unresolved are labelled as
-        unresolved.
-      </p>
-      <p>
-        Every figure is read from the record the analysis produced, never typed by hand, so a number in
-        a chart and the same number in a sentence cannot disagree. Each study also says what the data
-        cannot tell. <a href="/standards/">How results are checked</a> sets out the rules.
-      </p>
-      <p>
-        Rules cannot cover every choice. The main decisions are therefore written down, each one a
-        choice that could have gone the other way, together with the errors that were corrected in
-        public. <a href="/people/">Decisions and corrections</a>.
-      </p>
-      <p>
-        <b>The pages take no side.</b> They measure, and say what the data cannot tell. They do not say
-        what should be done. Anyone may cite them, a ministry or its critics
-        alike, and an argument built on these numbers belongs to whoever makes it.
-        <a href="/rights/#cite">How to cite a page</a>.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="rail">Disclosure<span>stated openly</span></div>
-    <div class="col">
-      <div class="callout">
-        <p>
-          I build pipelines, models and interactive visualisations, and I also do this work
-          commercially. This site is where I do it in the open, and I cite it when I look for paid
-          work.
-        </p>
-        <p>
-          <b>Nothing here is exclusive and the code is permissively licensed.</b> If your
-          organisation's data or findings are involved, they stay yours; I take
-          engineering credit.
-        </p>
-        <p class="dim">— {ME.name}{ME.location && <> · {ME.location}</>}</p>
-      </div>
-      <p>
-        That is the whole arrangement. It is stated here so that nobody has to work it out later.
-      </p>
-      <div class="aside">
-        A separate project — a commercial knowledge assistant — is built by the same
-        person and is <em>not</em> part of this site. The two are kept apart so that this site can be
-        described accurately.
+  <section class="layer" id="work" style={`--c:${SEC.work}`}>
+    <h2><b>That work</b> is what I do</h2>
+    <p class="say">It means joining sources that were each published for another purpose, building an analysis that holds up when it is tested, and showing the result so that people can examine and discuss it.</p>
+    <p class="say">{Word(LISTED.length)} studies are on this site so far. Each asks something about Indonesia, and is built from start to finish on public data. <a href="/work/">The questions they answer</a>.</p>
+    <div class="plates">
+      <div class="plate">
+        <h3>The background</h3>
+        <ul class="items">
+          {BEFORE.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}
+        </ul>
       </div>
     </div>
+    <p class="aside"><a href="/cv/">The full CV</a> has the dates, the publications and the code.</p>
   </section>
 
-  <section class="sec">
-    <div class="rail">Limits<span>worth knowing first</span></div>
-    <div class="col">
-      <h2>A one-person project with no funder</h2>
-      <p>
-        Hosting and the domain cost roughly two hundred dollars a year, paid personally.
-        There is no funder, no institution and no staff. The main cost is time.
-      </p>
-      <ul>
-        <li><b>Capacity is the constraint.</b> Studies are built one at a time by one person. If there
-        is a wait, you will be told.</li>
-        <li><b>It is not a journal.</b> There is no peer review and no claim to it. The checks described
-        above are the author's own, not a referee's.</li>
-        <li><b>It is not a repository or a platform.</b> Nothing here archives other
-          people's files, and there is no submission queue or account system. It is one person's work,
-          done in public.</li>
+  <section class="layer" id="name" style={`--c:${SEC.name}`}>
+    <h2>Why <b>"openstudy"</b></h2>
+    <p class="say">Each half of the name is a promise, and each has a cost.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>Open to read</b></p><p class="what">Every study has a main page for readers without statistics, and beside it a technical article that sets out every check. There is no paywall, and the findings may be reused with credit (CC BY 4.0).</p></li>
+        <li><p class="name"><b>Open to check</b></p><p class="what">Anyone can obtain the data, and the tools are open source. Some sources ask for a free account, and a few were left out because of their licences. <a href="/standards/#sources">Which ones</a>.</p></li>
+        <li><p class="name"><b>Open to join</b></p><p class="what">Anyone can contribute where their knowledge fits, whatever their job title. <a href="/contribute/">How to contribute</a>.</p></li>
+        <li><p class="name"><b>Study</b></p><p class="what">The questions come from many fields, and each is studied in the same way: the checks are written down before the analysis, and people who work in the field are invited to add what a result means in practice.</p></li>
+      </ul>
+    </div>
+    <div class="cost">
+      <h3>The cost</h3>
+      <p>Work whose data cannot be shared cannot be a study on this site, because the reason to believe a study is that someone else can run it again.</p>
+      <p>Where an organisation holds data that it cannot release, the work can be done on commission instead. The results are then the organisation's own, to publish or not. That is separate from this site, and priced separately.</p>
+    </div>
+    <p class="aside">The studies and the code are free to read and to reuse, so that they are useful to people who will never pay for anything. The community work <a href="/cv/">listed on the CV</a> is non-profit.</p>
+  </section>
+
+  <section class="layer" id="trust" style={`--c:${SEC.trust}`}>
+    <h2>What the results <b>rest on</b></h2>
+    <p class="say">They do not rest on the author's authority. They rest on checks that anyone can read.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>Checks that can fail</b></p><p class="what">Their pass marks were written down before the checks ran. Of the {ALL} checks in the {word(LISTED.length)} studies, {FAILED} failed, and each of those is reported in its study's article. <a href="/standards/">How results are checked</a>.</p></li>
+        <li><p class="name"><b>Numbers that come from the record</b></p><p class="what">The pages read their figures from the files that the analysis wrote, so that a chart and the sentence beside it show the same number.</p></li>
+        <li><p class="name"><b>Decisions in the open</b></p><p class="what">Rules cannot cover every choice. The main ones, each of which could have gone the other way, are written down, together with the errors that were corrected in public. <a href="/people/">Decisions and corrections</a>.</p></li>
+        <li><p class="name"><b>No side taken</b></p><p class="what">A page measures, and says what the data cannot tell. It does not say what should be done. A ministry may cite it, and so may its critics; an argument built on its numbers belongs to whoever makes it. <a href="/rights/#cite">How to cite a page</a>.</p></li>
       </ul>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="rail">Contact<span>how to start</span></div>
-    <div class="col">
-      <h2>Starting a conversation</h2>
-      <p>
-        A useful first message names the decision and the data:
-        <span class="say">&ldquo;we have to choose where to put X, we hold Y, and we
-        cannot tell whether Y is good enough to decide on.&rdquo;</span> That is enough for me to answer
-        yes, no, or <span class="say">&ldquo;here is what could be built from that.&rdquo;</span>
-      </p>
-      {ME.seeking === "employment" && (
-        <p>I am open to employment. If you are hiring for this kind of work, this site is the portfolio.</p>
-      )}
-      {ME.seeking === "contract" && (
-        <p>I take this on as contract work. If you have a question and a budget, the first conversation is free.</p>
-      )}
-      {ME.seeking === "both" && (
-        <p>
-          I am open to both employment and contract work. If you are hiring for this kind
-          of work, this site is the portfolio; if you have a question and a budget, the
-          first conversation is free.
-        </p>
-      )}
-      <p>
-        If you are an engineer or a specialist, the most useful short message names one study and what
-        you think is wrong with how it was tested. See <a href="/contribute/">how to contribute</a>.
-      </p>
-      <p>
-        <b>Email</b> · <a href={`mailto:${ME.email}`}>{ME.email}</a>
-        {ME.linkedin && <><br /><b>LinkedIn</b> · <a href={ME.linkedin}>{ME.linkedin.replace(/^https?:\/\//, "")}</a></>}
-        <br />The decisions behind each study, and the corrections, are on
-        <a href="/people/"> decisions and corrections</a>.
-      </p>
+  <section class="layer" id="commercial" style={`--c:${SEC.paid}`}>
+    <h2>The author's <b>paid work</b></h2>
+    <p class="say">I build data pipelines, models and interactive pages, and I also do this work commercially. This site is where I do it in the open, and I point to it when I look for paid work.</p>
+    <p class="say">Nothing here is exclusive, and the code may be reused freely. If your organisation's data or findings are involved, they stay yours; I take credit for the engineering.</p>
+    <p class="sign">{ME.name}{ME.location && `, ${ME.location}`}</p>
+    <p class="aside">The same person also builds a commercial product, a knowledge assistant. It is not part of this site, and the two are kept apart.</p>
+  </section>
+
+  <section class="layer" id="limits" style={`--c:${SEC.limits}`}>
+    <h2><b>One person</b>, no funder</h2>
+    <p class="say">Hosting and the domain cost about two hundred dollars a year, paid personally. There is no funder, no institution and no staff. The main cost is time.</p>
+    <div class="plate">
+      <ul class="items three">
+        <li><p class="name"><b>Time is the limit</b></p><p class="what">Studies are built one at a time. If there is a wait, you will be told.</p></li>
+        <li><p class="name"><b>Not a journal</b></p><p class="what">There is no peer review, and none is claimed. The checks are the author's own.</p></li>
+        <li><p class="name"><b>Not an archive</b></p><p class="what">The site does not keep other people's files, and there is nothing to submit to and no account to open.</p></li>
+      </ul>
     </div>
+  </section>
+
+  <section class="layer" id="contact" style={`--c:${SEC.contact}`}>
+    <h2>How to start</h2>
+    <p class="say">A useful first message names the decision and the data. For example: "We have to choose where to put a clinic, we hold the visits to every clinic we run, and we cannot tell whether they are good enough to decide on." That is enough for me to answer yes, no, or what could be built from it.</p>
+    <p class="say">If you are an engineer or a specialist, name one study and what you think is wrong with how it was tested.</p>
+    {ME.seeking && <p class="say">{SEEKING[ME.seeking]}</p>}
+    <p class="mail"><a href={`mailto:${ME.email}`}>{ME.email}</a>{ME.linkedin && <> <a href={ME.linkedin}>LinkedIn</a></>}</p>
+    <p class="go">
+      <a href="/contribute/">Ways to contribute</a>
+      <a href="/people/">Decisions and corrections</a>
+      <a href="/standards/">How results are checked</a>
+      <a href="/cv/">The full CV</a>
+    </p>
   </section>
 </Page>
 
+<script is:inline define:vars={{ BOOK: LISTED.map((c) => c.slug) }}>
+  window.__book = BOOK;
+</script>
+<script>
+  const data = (window as unknown as { __book: string[] }).__book, html = document.documentElement, $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
+  type Scene = { ready: Promise<void>; play(yes: boolean): void; dispose(): void };
+  const canvas = $<HTMLCanvasElement>("[data-scene]"), act = $<HTMLElement>("[data-act]"), btn = $<HTMLButtonElement>("[data-toggle]"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scene: Scene | null = null, moving = false;
+  const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
+  btn.addEventListener("click", () => scene?.play(!moving));
+  if (html.classList.contains("glossy")) import("../scripts/home/open-book.js").then(async ({ opening }) => {
+    scene = opening(canvas, { data, still, onMove: (yes: boolean) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain }) as Scene;
+    await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = still;
+  }).catch((e) => { console.error(e); plain(); });
+</script>
+
 <style>
-  /* Reported speech, held apart from the prose around it — see /cv/. */
-  .say { font-style: italic; color: var(--locus); }
+  .book { margin: 0 0 0.45rem; font-family: var(--sans); font-size: 0.88rem; color: var(--muted); }
+  .key a { display: inline-flex; align-items: baseline; gap: 0.42rem; padding: 0.25rem 0; color: var(--ink); text-decoration: none; } .key a:hover { color: var(--c); }
+  .say a { color: var(--ink); }
+  .cost { margin: 1.4rem 0 0; padding: 0 0 0 1.2rem; border-left: 3px solid var(--c); max-width: 64ch; } .cost h3 { margin: 0 0 0.4rem; font-size: 1.02rem; color: var(--c); } .cost p { margin: 0 0 0.7rem; line-height: 1.55; } .cost p:last-child { margin: 0; }
+  .sign { margin: 0; font-family: var(--sans); font-weight: 600; color: var(--c); }
+  .mail { margin: 0 0 0.4rem; } .mail a { display: inline-block; padding: 0.8rem 1.3rem; border-radius: 999px; background: linear-gradient(#5FE8D3, #22CDB3 60%, #17A08C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 16px 26px -16px rgba(0, 0, 0, 0.9); font: 600 1rem/1 var(--sans); color: #06181D; text-decoration: none; } .mail a:hover { filter: brightness(1.07); text-shadow: none; }
 </style>

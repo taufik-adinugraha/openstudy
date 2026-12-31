@@ -1,434 +1,263 @@
 ---
+// How results are checked: the rules every study follows, and how all of its checks came out. In the look of the home page's road since
+// 31 December 2026 (the owner: "continue for method and about pages", after the Questions and Stack pages).
+//
+// The picture beside the title is an abacus with a rod for each listed study and a bead for each check with a pass mark
+// (scripts/home/open-abacus.js; data/abacus.js says where each bead stands). The counts come from the records that the studies' own
+// articles read (data/checks.js); none is typed here. Passages about one study show only while it is listed.
+// Linked from other pages: #sources, #unverifiable, #visualization.
 import Page from "../layouts/Page.astro";
-// Passages about one case are shown only while that case is listed (isListed, data/cases.js), and come back with it.
-import { isListed } from "../data/cases.js";
+import "../styles/night.css";
+import "../styles/opened.css";
+import { LISTED, isListed, word, Word } from "../data/cases.js";
+import { COLOUR, TOPIC } from "../data/topics.js";
+import { ALL, CHECKS, OUTCOME, OUTCOMES, PINNED, TOTAL } from "../data/checks.js";
+import { EDGE, PANEL, abacus } from "../data/abacus.js";
+
+const REPO = "https://github.com/taufik-adinugraha/openstudy", HUE = OUTCOMES.map((o) => OUTCOME[o].c);
+const tell = (n) => n.map((v, k) => (v ? `${v} ${OUTCOME[OUTCOMES[k]].word}` : null)).filter(Boolean).join(", ");
+// what choosing an outcome says
+const SAID = [
+  `${TOTAL[0]} checks met the mark that was set for them.`,
+  `${TOTAL[1]} checks did not meet their mark. Each is reported in its study's article.`,
+  `${TOTAL[2]} checks could not be settled either way with the data there is.`,
+  `${TOTAL[3]} checks have no result to count: the data is still to come, the check was not run, or it was set aside because one it rests on had failed.`,
+];
+const DATA = { names: CHECKS.map((c) => TOPIC[c.slug]), counts: CHECKS.map((c) => c.n), colours: HUE };
+const ARIA = `An abacus on a turntable, with a rod for each of the ${word(LISTED.length)} studies and a bead for each check. ${CHECKS.map((c) => `${TOPIC[c.slug]}: ${tell(c.n)}`).join(". ")}.`;
+// its flat picture, seen straight from the front
+const A = abacus(DATA.counts), U = 15, VW = Math.ceil(U * (2 * A.size + 0.6)), VH = Math.ceil(U * (A.H + 5.2)), X = (x) => +(VW / 2 + U * x).toFixed(1), Y = (y) => +(U * (A.H + 0.6 - y)).toFixed(1);
+
+const NEEDS = [
+  ["Checks with their outcomes", "what was tested, the pass mark, and the result"],
+  ["The date of each source", "when it was fetched, source by source, not one date for the whole study"],
+  ["The licence of each source", "every input is named, with its terms"],
+  ["No personal data", "in any published file, not only on the visible page"],
+  ["No copies of other people's data", "only the results are published; the code fetches the rest"],
+  ["A technical article", "the method and the full record, beside the page for everyone"],
+  ["No side taken", "a page measures and says what the data cannot tell, not what should be done"],
+];
+const PICTURES = [
+  ["Linked views", "choosing something in one picture changes the others, so a reader can follow one place through all of them"],
+  ["Time that moves", "where the data has time, a reader can play it or step through it"],
+  ["Down to the smallest unit", "if the estimate is made for each regency, a reader can reach one regency"],
+  ["An assumption to change", "a reader changes a threshold or a period and sees the answer move; if the answers were worked out beforehand, the page says so"],
+  ["Failures in view", "a failed check is shown where its result is shown, not only at the end"],
+  ["Readable on its own", "units, dates, sources and the meaning of every colour are on the screen"],
+];
+const QUESTIONS = [
+  ["Framing", "Is the finding stated as what this study found, not as a verdict on someone else's work?"],
+  ["Baseline", "Does the baseline already contain what everyone knows?"],
+  ["Failures", "Are the failed checks as plain to see as the passes?"],
+  ["Names", "Does the study accuse a named company or project of wrongdoing?"],
+  ["Support", "Does the headline follow from what the checks show?"],
+];
+const SEC = { tests: "#22CDB3", contain: "#6FB0FF", sources: "#FFB31A", gaps: "#FF9E70", pictures: "#AD98FF", person: "#D6E27A", limit: "#D9F3EE" };
 ---
 
 <Page
-  title="The standard every study meets"
-  description="What a study must publish, what is checked automatically, and the judgements that are left to a person."
+  title="How results are checked"
+  description={`Each study fixes its pass marks before it runs a check, and publishes every outcome. The rules, and how the ${ALL} checks of the ${word(LISTED.length)} studies came out.`}
   current="/standards/"
 >
-  <h1>The standard<br /><em>every study meets</em></h1>
-  <p class="lead">
-    A study that meets this standard can be published here; one that does not, cannot. The standard is
-    written out so that someone else could build to it.
-  </p>
+  <script is:inline>
+    (function () {
+      var ok = !(navigator.connection && navigator.connection.saveData);
+      try { if (!document.createElement("canvas").getContext("webgl2")) ok = false; } catch (e) { ok = false; }
+      if (ok) document.documentElement.classList.add("glossy");
+    })();
+  </script>
 
-  <section class="sec">
-    <div class="rail">Tests<span>the first rule</span></div>
-    <div class="col">
-      <h2>Pass marks are fixed before results are seen</h2>
-      <p>
-        Every study states in advance what would count as its model working and what would count as it
-        failing. Those pass marks are kept in version control, and the commit that set them is dated
-        before the run that tested them. <b>You can check this</b>: the repository is at <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>,
-        and <code>git log --reverse -- cases/energy-transition/pipeline/config.py</code> shows when one
-        study's pass marks were set, to compare with the test record they produced. Everything else on
-        this page depends on this rule.
-      </p>
-      <ul>
-        <li><b>A test is published with its outcome</b> (pass, fail or not evaluated), never only as a
-        count. "Three of four passed" hides which one failed.</li>
-        <li><b>A failed test stays on the page.</b> It is not retuned, dropped or moved to a
-        footnote.</li>
-        <li><b>A test whose input never arrived is published as not evaluated</b>, with the reason and
-        what it would take to run it. It is never recorded as a pass.</li>
+  <section class="hero">
+    <div class="words">
+      <p class="eyebrow">How results are checked</p>
+      <h1>The pass mark comes first, <em>then the result.</em></h1>
+      <p class="lead">Before a check runs, the study writes down what would count as a pass. Each bead is one check, in the colour of how it came out.</p>
+      <ul class="key" data-key>
+        {OUTCOMES.map((o, k) => <li style={`--c:${HUE[k]}`}><button type="button" data-pick={k} aria-pressed="false" disabled><i aria-hidden="true"></i><b>{TOTAL[k]}</b> {OUTCOME[o].word}</button></li>)}
       </ul>
-      {isListed("elnino") && (
-      <div class="callout warn">
-        <p>
-          One example: in the El Niño and rice study, the harvest forecast <b>did worse than an average of recent years</b>, so no forecast is issued. The study's <a href="/elnino/article/">technical article</a> reports it.
-        </p>
+      <p class="said" data-said aria-live="polite"></p>
+    </div>
+    <div class="art">
+      <div class="stage" role="img" aria-label={ARIA}>
+        <svg class="flat" viewBox={`0 0 ${VW} ${VH}`} aria-hidden="true" focusable="false">
+          <ellipse cx={VW / 2} cy={Y(0) + 6} rx={U * A.size} ry={U * 3.6} fill="#0C262E" /><ellipse cx={VW / 2} cy={Y(0)} rx={U * A.size} ry={U * 3.6} fill="#1B444F" />
+          <rect x={X(-A.W / 2)} y={Y(A.H)} width={U * A.W} height={U * A.H} rx="6" fill="#0A1F26" />
+          <rect x={X(-A.W / 2)} y={Y(A.H)} width={U * PANEL} height={U * A.H} rx="6" fill="#12323B" />
+          {[A.H, EDGE].map((y) => <rect x={X(-A.W / 2)} y={Y(y)} width={U * A.W} height={U * EDGE} rx="5" fill="#2A6070" />)}
+          <rect x={X(A.right)} y={Y(A.H)} width={U * EDGE} height={U * A.H} rx="5" fill="#2A6070" />
+          {A.rows.map((row, i) => (
+            <Fragment>
+              <rect x={X(A.left)} y={Y(row.y) - 1} width={U * (A.right - A.left)} height="2" fill="#7FA6AD" />
+              <text x={X(A.left) - 7} y={Y(row.y) + 4} text-anchor="end" fill="#E6F3F1" font-size="11.5" font-weight="600">{DATA.names[i]}</text>
+              {row.beads.map((b) => <rect x={X(b.x - A.pitch * 0.46)} y={Y(row.y + A.r)} width={+(U * A.pitch * 0.92).toFixed(1)} height={+(U * 2 * A.r).toFixed(1)} rx="4" fill={HUE[b.o]} />)}
+            </Fragment>
+          ))}
+        </svg>
+        <canvas data-scene aria-hidden="true"></canvas>
       </div>
-      )}
+      <p class="act" data-act hidden><span aria-hidden="true">Drag to turn it</span><button type="button" data-toggle>Pause</button></p>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="rail">Baselines<span>the second rule</span></div>
-    <div class="col">
-      <h2>Scored against a simple baseline</h2>
-      <p>
-        A model is useful only if it beats what could be done without it. So every model is scored
-        against simple baselines that already contain the obvious knowledge: carrying yesterday forward,
-        the seasonal average, or an index that is already published. The baselines are computed on
-        training folds only, never on the test set.
-      </p>
-      <div class="aside">
-        A fire model that predicts "September in Riau" and nothing else gets a high score and adds
-        nothing, because fires in September are already expected. The baseline separates real skill from
-        that, and a weak baseline can show a result that is not there.
+  <section class="layer first" id="checks" style={`--c:${HUE[0]}`}>
+    <h2><b>{ALL}</b> checks, study by study</h2>
+    <p class="say">A failed check does not mean that the work went wrong. It means that an idea did not hold, or that a method is not good enough to rely on, and a reader needs to know that.</p>
+    <div class="plates">
+      <div class="plate">
+        <ul class="rods">
+          {CHECKS.map((c) => (
+            <li style={`--k:${COLOUR[c.slug]}`}>
+              <a href={c.href}>{TOPIC[c.slug]}</a>
+              <span class="beads" aria-hidden="true">{c.all.map(([, o]) => <i data-o={OUTCOMES.indexOf(o)} style={`--c:${OUTCOME[o].c}`}></i>)}</span>
+              <span class="tally">{tell(c.n)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
+    <p class="aside">Each name links to the study's article, which gives every check with its mark and its result.{isListed("electric-car") && " The count for electric cars includes the study's second paper, on power plants."}{isListed("forest") && " The newer tests of the forest study end in a few words, not in a pass or a fail, so they are not counted here."}</p>
   </section>
 
-  <section class="sec">
-    <div class="rail">Publish<span>what a study must contain</span></div>
-    <div class="col">
-      <h2>What every study must contain</h2>
-      <div class="tw">
-        <table>
-          <thead><tr><th>#</th><th>Requirement</th><th>Checked</th></tr></thead>
-          <tbody>
-            <tr><td>1</td>
-              <td><b>Tests with explicit outcomes.</b> Every test carries an identifier, what it
-              tested, its pass mark and its result.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>2</td>
-              <td><b>A stated vintage.</b> When each source was retrieved, per source, not one
-              date for the whole study.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>3</td>
-              <td><b>Sources with licences.</b> Every input named, with its terms, where a
-                reader can find them.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>4</td>
-              <td><b>No personal data.</b> In any published file, not only on the visible page.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>5</td>
-              <td><b>No redistributed source data.</b> Derived results only; the pipeline
-                fetches the rest.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>6</td>
-              <td><b>A technical article separate from the interactive page.</b> One is fixed and
-              citable, the other is live.</td>
-              <td class="yes">mechanically</td></tr>
-            <tr><td>7</td>
-              <td><b>No side taken.</b> A page measures and says what the data cannot tell,
-                not what should be done.</td>
-              <td>by reading</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        The first six are checked automatically for every study, and a study that fails any of them is
-        not published. <b>Passing them does not make a result right.</b>{isListed("fire") && <> In the
-        fire study a fault once scored one headline comparison on 133,386 cell-days while the figure
-        beside it used 2,142,680. That output passed all six rules, because a wrong answer can be well
-        formed. Reading the processing records line by line found it.</>} The six rules are a minimum,
-        not proof that a result is right.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec" id="sources">
-    <div class="rail">Sources<span>public, not open</span></div>
-    <div class="col measure">
-      <h2>Why this site says "public data" and not "open data"</h2>
-      <p>
-        It is not open data in the strict sense. Everything is <b>publicly obtainable</b>, and much
-        of it needs a free account and an API key. Those are different claims, and the difference
-        matters to anyone who tries to rerun a study.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>What it takes to obtain</th><th>Which sources</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><b>A free account and a key</b></td>
-              <td>NASA Earthdata and LAADS (night lights, fire detections), Copernicus
-                (Sentinel-1, ERA5, CEMS, GLO-30), BPS (Indonesia's official statistics), UN
-                Comtrade</td>
-            </tr>
-            <tr>
-              <td><b>Nothing at all</b></td>
-              <td>GDELT's open feeds, Zenodo deposits, geoBoundaries, HDX, Google Open
-                Buildings, OpenStreetMap</td>
-            </tr>
-            <tr>
-              <td class="no"><b>A paid subscription, since 2026</b></td>
-              <td>EOG's VIIRS night-lights product, which became subscriber-only in June 2026. The pipeline switched to NASA Black Marble; EOG is now a manual
-                annual cross-check only</td>
-            </tr>
-            <tr>
-              <td class="no"><b>No stated licence</b></td>
-              <td>TransJakarta's own GTFS feed, used with attribution, with written confirmation
-              requested. Jakarta's
-                BPBD flood-history polygons carry no licence text either</td>
-            </tr>
-            <tr>
-              <td><b>Excluded on licence</b></td>
-              <td>Meta's Relative Wealth Index and the SMERU poverty map (CC BY-NC), GADM
-                (non-commercial), and several GFW layers licensed "CC BY 4.0 excluding
-                Indonesia", the country this site studies</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {isListed("poverty") && (
-      <div class="callout warn">
-        <p>
-          <b>The exclusions cost something, and one of them cost a result.</b> Dropping
-          Meta's wealth index and the SMERU map removed the poverty study's planned independent
-          cross-check against a <em>different</em> construct. A temporal
-          hold-out replaced it, which tests whether the same construct is stable over time —
-          not the same thing. That substitution was announced rather than argued, and it is
-          the weaker test.
-        </p>
-      </div>
-      )}
-      <p class="dim">
-        The requirement for a contributor is therefore not "open data". It is <b>data you can lawfully
-        share, from a source whose terms are stated</b>, which is what <a href="/contribute/#new">the
-        path for a new study</a> asks for.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec" id="unverifiable">
-    <div class="rail">Unverifiable<span>the gaps that remain</span></div>
-    <div class="col measure">
-      <h2>What a reader cannot check yet</h2>
-      <p>
-        The argument above is that the work can be believed because it can be checked. That holds only
-        as far as the records needed to check it are published. Of the five gaps listed here, one has
-        been closed. The others remain, and they are listed so that the site can be held to them.
-      </p>
-      <div class="callout">
-        <p>
-          <b>Closed: the code is public.</b>
-          <a href="https://github.com/taufik-adinugraha/openstudy">github.com/taufik-adinugraha/openstudy</a>, MIT.
-          The commits that date the pass marks can be inspected by anyone, and the test records are in
-          the repository. The repository also holds a separate
-          commercial product built by the same person, in its own folder; it is not part of
-          this site.
-        </p>
-      </div>
-      <p><b>What a reader still cannot check:</b></p>
-      <ul>
-        <li><b>The test records are in the repository but not deposited anywhere citable.</b>
-          There is no DOI on them, so they can be read but not cited as a fixed object.</li>
-        <li><b>The provenance manifests carry fetch timestamps but no content hashes</b>,
-          no commit reference and no software versions. A timestamp shows when a file was fetched, not
-          what it contained.</li>
-        <li><b>There is no pinned environment and no workflow engine.</b> Each pipeline
-          declares its dependencies, but only a few carry a lockfile. Until there is a pinned
-          container and a workflow definition, "can be rerun from raw source" has been shown on one
-          machine only.</li>
-        <li><b>No external reviewer has checked the studies.</b> Each study is reviewed by the person
-        who built it, which is not independent review. The public repository makes independent review
-        possible; it does not replace it.</li>
+  <section class="layer" id="tests" style={`--c:${SEC.tests}`}>
+    <h2>Pass marks <b>come first</b></h2>
+    <p class="say">Every study states in advance what would count as success and what would count as failure. The other rules on this page depend on this one.</p>
+    <div class="plate">
+      <ul class="items three">
+        <li><p class="name"><b>Every outcome is published</b></p><p class="what">Check by check, not only as a count: "three of four passed" would hide which one failed.</p></li>
+        <li><p class="name"><b>A failed check stays</b></p><p class="what">It is not adjusted until it passes, dropped, or moved to a footnote.</p></li>
+        <li><p class="name"><b>No data, no pass</b></p><p class="what">A check whose data never arrived is published as not run, with the reason.</p></li>
       </ul>
-      {isListed("rice") && (
-      <div class="callout warn">
-        <p>
-          <b>One anomaly.</b> In the rice study the published record carries a timestamp about two
-          hours <em>earlier</em> than the commit that set its pass marks. The likely cause is the
-          order in which a rerun was recorded, not tuning after the result. It is the kind of thing a
-          check of the tests-first rule should find, so it is stated here, and the repository lets a
-          reader judge it.
-        </p>
-      </div>
-      )}
-      <div class="callout">
-        <p>
-          <b>What is left, in order:</b> content hashes in every manifest; a pinned environment and a
-          workflow engine; the test records deposited with a DOI; and one external reader. The first
-          three are work for the author. The fourth is an invitation: the code is public, so <a
-          href="/contribute/#attack">testing a study</a> needs nobody's permission.
-        </p>
-      </div>
     </div>
+    <div class="see">
+      <p>Anyone can look this up. The code is public, and the date of every change to it is on record. In a copy of <a href={REPO}>the code</a>, this command shows when the pass marks of one study were written{isListed("electric-car") && ", here the study of electric cars"}:</p>
+      <pre tabindex="0"><code>git log --reverse -- cases/energy-transition/pipeline/config.py</code></pre>
+    </div>
+    {isListed("elnino") && <p class="aside">A failed check can decide what a study offers. In the study of rice and El Niño, the harvest forecast did worse than an average of recent years, so no forecast is given. <a href="/elnino/article/">Its article</a> reports the check.</p>}
   </section>
 
-  <section class="sec" id="visualization">
-    <div class="rail">Visualization<span>the last stage</span></div>
-    <div class="col">
-      <h2>A static figure is not enough</h2>
-      <p>
-        This standard applies to the work, not to the person: it says what the visualization has to do,
-        and any work that does it meets the standard. The last stage is written down as carefully as the
-        tests.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Required</th><th>What it rules out</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><b>Linked views.</b> Selecting in one view filters the others, so a
-                reader can follow a single unit through every panel</td>
-              <td>A grid of unrelated charts that happen to share a page</td>
-            </tr>
-            <tr>
-              <td><b>Time is navigable</b> where the data has time — play it, scrub it, or
-                step it, at the resolution the pipeline produces</td>
-              <td>One year chosen by the author and presented as the picture</td>
-            </tr>
-            <tr>
-              <td><b>Drill-down to the unit of analysis.</b> If the model estimates at
-                kecamatan level, a reader can reach one kecamatan</td>
-              <td>A national aggregate that cannot be questioned locally</td>
-            </tr>
-            <tr>
-              <td><b>At least one assumption is a control.</b> The reader changes it and
-                watches the answer move — the threshold, the baseline, the window.
-                <b>Where the scenarios are precomputed rather than refitted live, the page
-                must say so</b>: indexing a set of author-chosen scenarios is weaker than
-                recomputation and should not be described as if it were the same thing</td>
-              <td>A conclusion the reader can only accept or reject whole</td>
-            </tr>
-            <tr>
-              <td><b>Failures are visible in the interface</b>, not only in the appendix.
-                A failed test appears where the result appears</td>
-              <td>A dashboard that looks equally confident whatever the tests said</td>
-            </tr>
-            <tr>
-              <td><b>Legible without its author.</b> Units, dates, sources and the meaning
-                of every encoding are on screen</td>
-              <td>A figure that needs a caption the reader does not have</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout">
-        <p>
-          <b>Why this is a standard and not a preference.</b> Every item above exists so a
-          reader can disagree with the result in a specific way. A visualization that cannot be
-          questioned asks for trust instead of offering evidence, which undoes the tests and the
-          baselines that come before it.
-        </p>
-      </div>
-      <p class="dim">
-        Accessibility counts as part of it: keyboard reachable, contrast that holds, motion
-        that respects <code>prefers-reduced-motion</code>, and a page that works on a phone.
-      </p>
-
-      <h3>These six are a minimum</h3>
-      <p>
-        Every criterion above is something a charting library provides: linked views are one selection
-        plus a filter transform, a time scrubber is a slider bound to that filter, drill-down is a click
-        handler on a map. None of it is advanced. The table below lists what would be hard, and where
-        this site stands on each.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>What would be hard</th><th>Where this site stands</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><b>Live recomputation.</b> Refitting the estimator in the browser under a
-                threshold the reader chose — a compiled model, or a server round-trip with a
-                job queue</td>
-              <td class="no">Not done. The scenarios are <b>precomputed</b>, so a reader
-                indexes choices the author made in advance. That is weaker, and the pages say
-                so</td>
-            </tr>
-            <tr>
-              <td><b>Out-of-core interactive rendering.</b> Millions of rows at sixty frames
-                a second needs GPU aggregation or a tile pyramid</td>
-              <td class="no">Not done, by choice: some pages draw on a 2-D canvas without WebGL,
-              because a reader's machine may have none</td>
-            </tr>
-            <tr>
-              <td><b>Multi-resolution streaming</b> of a multi-gigabyte volume or trajectory:
-                chunked storage, range requests, a level-of-detail pyramid</td>
-              <td class="no">Not done. Existing tools do this well</td>
-            </tr>
-            <tr>
-              <td><b>Uncertainty shown faithfully</b>: ensemble spread, hypothetical outcome plots, reliability diagrams that do not overstate calibration</td>
-              <td>Partly. Intervals are published and one study publishes a reliability curve; the standard above does not require it, and should</td>
-            </tr>
-            <tr>
-              <td><b>Projection and areal correctness</b> — equal-area for area statistics,
-                incidence-angle normalisation for radar</td>
-              <td>Done in the pipelines, absent from this standard</td>
-            </tr>
-            <tr>
-              <td><b>Perceptual colour</b> — colour-vision-safe, luminance-ordered, never a
-                rainbow ramp for a quantity</td>
-              <td>Done in practice, absent from this standard</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="dim">
-        Two of those six belong in the standard and are missing from it. Three are not
-        claimed anywhere on this site. One is a real gap between what the criteria say and what the
-        pages do.
-      </p>
-    </div>
+  <section class="layer" id="baselines" style={`--c:${SEC.tests}`}>
+    <h2>Better than <b>the obvious guess</b></h2>
+    <p class="say">A model is useful only if it does better than what is known without it. So each one is scored against simple guesses: that today will be like yesterday, that this season will be like the average, or what a published index already says. The guesses are worked out without the data that the test uses.</p>
+    <p class="aside">A fire model that only says "Riau, in September" gets a high score and adds nothing, because fires there in September are expected anyway.</p>
   </section>
 
-  <section class="sec">
-    <div class="rail">Judgement<span>what is not automated</span></div>
-    <div class="col">
-      <h2>Five questions a person must answer</h2>
-      <p>
-        These matter more than the six rules above, and none of them can be decided automatically. They
-        are recorded as <b>undecided</b>, not guessed, and answered by a person. A first pass may be
-        made by a language model, and its answer is labelled as such.
-      </p>
-      <ol class="jl">
-        <li><b>Framing.</b> Is the finding stated as what <em>this run</em> found, rather
-          than as a verdict on someone else's work?</li>
-        <li><b>Baseline.</b> Does the baseline it was scored against contain the obvious knowledge?</li>
-        <li><b>Failures.</b> Are failed tests presented as plainly as the passes?</li>
-        <li><b>Named actors.</b> Does the study accuse a named company or project of wrongdoing?</li>
-        <li><b>Claim support.</b> Does the headline follow from what the tests establish?</li>
+  <section class="layer" id="contain" style={`--c:${SEC.contain}`}>
+    <h2><b>{NEEDS.length}</b> things every study must have</h2>
+    <p class="say">They are written out so that someone else could build a study to them. A program looks for the first six and lists whatever seems wrong. A person reads that list, and judges the seventh by reading the study.</p>
+    <div class="plate">
+      <ol class="items three count">
+        {NEEDS.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}
       </ol>
-      <div class="aside">
-        Even the six automatic rules take judgement to write: a field called "name" is not personal
-        data, a test's identifier in a page's code is not visible to a reader, and an outcome stored as
-        true or false is still an outcome. That is why the five questions above are left to a person.
-      </div>
     </div>
+    <p class="aside">Having all seven does not make a result right. A wrong answer can still be well presented. They are the least a study must do.</p>
   </section>
 
-  <section class="sec">
-    <div class="rail">Limit<span>where this stops working</span></div>
-    <div class="col">
-      <h2>What none of this catches</h2>
-      <p>
-        A plausible question about a topic a dataset half-covers can pass every test and still be
-        answered wrongly. Rigour about method does not give rigour about meaning, and no amount of
-        validation makes a signal exist where there is none.
-      </p>
-      <p>
-        That is why each study measures and says what the data cannot tell, and why what a result means
-        in its field is left to the people who work in that field.
-      </p>
+  <section class="layer" id="sources" style={`--c:${SEC.sources}`}>
+    <h2><b>Public data</b>, not "open data"</h2>
+    <p class="say">Anyone can obtain the data that these studies read. That is not the same as open data: some of it takes a free account, and some of it may be used only in certain ways. This matters to anyone who wants to run a study again.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>With a free account</b></p><p class="what">NASA for light at night and fire detections, Copernicus for weather records, BPS for Indonesia's official statistics, Global Forest Watch, and OpenAQ for air measurements.</p></li>
+        <li><p class="name"><b>With no account</b></p><p class="what">OpenStreetMap, the boundaries of geoBoundaries, Natural Earth, and the research data that is kept on Zenodo.</p></li>
+        {isListed("nightlights") && <li><p class="name"><b>Partly behind a subscription</b></p><p class="what">Since June 2026 the Earth Observation Group, which also maps light at night, lets programs download its maps only with a paid subscription. The study of light at night measures with NASA's maps.</p></li>}
+        {isListed("forest") && <li><p class="name"><b>No licence stated by its makers</b></p><p class="what">The University of Maryland's map of old-growth forest. The study credits it and names its terms.</p></li>}
+        {isListed("forest") && isListed("nightlights") && <li><p class="name"><b>Left out because of the licence</b></p><p class="what">Global Forest Watch's maps of wood-fibre and mining concessions, whose licence excludes Indonesia, and the boundaries of GADM, which may not be used commercially.</p></li>}
+      </ul>
     </div>
+    <p class="aside">So a contributor is not asked for "open data". The request is for data that may lawfully be shared, from a source that states its terms. <a href="/contribute/#new">How to bring a new study</a>.</p>
   </section>
 
-  <section class="sec" id="further">
-    <div class="rail">Further<span>the detail behind this</span></div>
-    <div class="col measure">
-      <h2>Two pages behind this one</h2>
-      {/* The heading read "Two longer accountings" above three list items — the same
-          count error as the homepage's "two write-ups", and worth catching for the same
-          reason: a hand-written number sitting next to a list.
+  <section class="layer" id="unverifiable" style={`--c:${SEC.gaps}`}>
+    <h2>What a reader <b>cannot check yet</b></h2>
+    <p class="say">These results can be believed because they can be checked, and that goes only as far as what is published. The code is public, with the date of every pass mark. Four things are still missing.</p>
+    <div class="plate">
+      <ul class="items">
+        <li><p class="name"><b>An outside reviewer</b></p><p class="what">Each study was reviewed by the person who built it. The public code makes an independent review possible. It does not replace one.</p></li>
+        <li><p class="name"><b>A permanent record to cite</b></p><p class="what">The results of the checks are in the public code, but not in an archive that gives them a DOI, an address that never changes.</p></li>
+        <li><p class="name"><b>The same software every time</b></p><p class="what">Each study lists the packages it needs, but {PINNED === 0 ? "none" : `only ${word(PINNED)}`} of the {word(LISTED.length)} {PINNED > 1 ? "fix" : "fixes"} their exact versions. Another computer may not arrive at exactly the same numbers.</p></li>
+        <li><p class="name"><b>A fingerprint of every source file</b></p><p class="what">A fingerprint would show that a file has changed since it was read. Some files are recorded with one. For others only the date of the download is kept.</p></li>
+      </ul>
+    </div>
+    <p class="aside">The first is an invitation. The code is public, so <a href="/contribute/#attack">testing a study</a> needs nobody's permission.</p>
+  </section>
 
-          The bigger problem was calling all three "detail rather than destination".
-          That is wrong for two of them. /rights/ answers what a commissioning body asks
-          before engaging anybody — who owns the output, whether any dataset is
-          redistributed, whether personal data is held — and /contribute/ is linked from
-          the front page as a live route in. Ordered by who needs them soonest.
+  <section class="layer" id="visualization" style={`--c:${SEC.pictures}`}>
+    <h2>A picture that <b>can be questioned</b></h2>
+    <p class="say">A still chart can only be believed or not. These {word(PICTURES.length)} things are asked of an interactive page, so that a reader can disagree with a result and point to where.</p>
+    <div class="plate">
+      <ul class="items three">
+        {PICTURES.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}
+      </ul>
+    </div>
+    <p class="aside">A page also has to work on a phone and from a keyboard, with enough contrast, and stay still for readers who have asked for less motion.</p>
+  </section>
 
-          /publishing/ used to be the third row here and was deleted: it described a
-          draft -> published -> published+DOI ladder that no case on this site occupies,
-          since all ten are published and all ten have the same three parts. The two
-          facts a reader acted on moved to where their audience already was — the
-          versioning rule to /errata/, the contributor terms to /contribute/. */}
-      <p>
-        Two, and they do different jobs: the first answers what a commissioning body checks
-        before engaging anyone; the second is the way in for anyone thinking of
-        contributing.
-      </p>
-      <ul>
-        <li><a href="/rights/">Rights</a> — who owns what, the licence on every output,
-          that nothing here redistributes somebody else's dataset, that no personal data
-          is held at all, and the datasets excluded because their licence would not allow
-          this use. These are the questions a procurement office asks.</li>
-        <li><a href="/contribute/">Contribute</a> — the ways to contribute, and what is asked of a
-        specialist.</li>
+  <section class="layer" id="judgement" style={`--c:${SEC.person}`}>
+    <h2><b>{QUESTIONS.length}</b> questions only a person can answer</h2>
+    <p class="say">No program can settle these. They are recorded as undecided until a person has answered them. A language model may make a first pass, and its answer is then labelled as such.</p>
+    <div class="plate">
+      <ul class="items three">
+        {QUESTIONS.map(([name, what]) => <li><p class="name"><b>{name}</b></p><p class="what">{what}</p></li>)}
       </ul>
     </div>
   </section>
 
+  <section class="layer" id="limits" style={`--c:${SEC.limit}`}>
+    <h2>What none of this catches</h2>
+    <p class="say">A study can pass every check and still give a wrong answer, when its data covers only half of the topic. A check shows whether a method works. It does not show what a result means.</p>
+    <p class="say">That is why each study says what its data cannot tell, and leaves the meaning for a field to the people who work in it.</p>
+    <p class="go" id="further">
+      <a href="/people/">Decisions and corrections</a>
+      <a href="/rights/">Rights and licences</a>
+      <a href="/contribute/">Ways to contribute</a>
+      <a href="/stack/">What the site is built with</a>
+    </p>
+  </section>
 </Page>
 
+<script is:inline define:vars={{ DATA, SAID }}>
+  window.__checks = { DATA, SAID };
+</script>
+<script>
+  const { DATA, SAID } = (window as unknown as { __checks: { DATA: object; SAID: string[] } }).__checks;
+  const html = document.documentElement, $ = <T extends Element>(s: string) => document.querySelector<T>(s)!, $$ = <T extends Element>(s: string) => [...document.querySelectorAll<T>(s)];
+  type Scene = { ready: Promise<void>; play(yes: boolean): void; pick(k: number): void; dispose(): void };
+  let scene: Scene | null = null, moving = false, now = -1;
+
+  // ── one outcome alone: its beads stay lit, in the picture and in the list ──
+  function pick(k: number) {
+    now = k === now ? -1 : k;
+    for (const b of $$<HTMLButtonElement>("[data-pick]")) b.setAttribute("aria-pressed", String(Number(b.dataset.pick) === now));
+    for (const i of $$<HTMLElement>("[data-o]")) i.classList.toggle("off", now >= 0 && Number(i.dataset.o) !== now);
+    $("[data-said]").textContent = now < 0 ? "" : SAID[now]; scene?.pick(now);
+  }
+  for (const b of $$<HTMLButtonElement>("[data-pick]")) { b.disabled = false; b.addEventListener("click", () => pick(Number(b.dataset.pick))); }
+
+  // ── the glossy abacus ──
+  const canvas = $<HTMLCanvasElement>("[data-scene]"), act = $<HTMLElement>("[data-act]"), btn = $<HTMLButtonElement>("[data-toggle]"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const plain = () => { scene?.dispose(); scene = null; act.hidden = true; html.classList.remove("glossy"); };
+  btn.addEventListener("click", () => scene?.play(!moving));
+  if (html.classList.contains("glossy")) import("../scripts/home/open-abacus.js").then(async ({ opening }) => {
+    scene = opening(canvas, { data: DATA, still, onMove: (yes: boolean) => { moving = yes; btn.textContent = yes ? "Pause" : "Play"; }, onLost: plain }) as Scene;
+    await scene.ready; if (!scene) return; canvas.classList.add("on"); act.hidden = still; if (now >= 0) scene.pick(now);
+  }).catch((e) => { console.error(e); plain(); });
+</script>
+
 <style>
-  .jl { padding-left: 1.3rem; }
-  .jl li { margin-bottom: 0.55rem; }
-  .jl li::marker { color: var(--accent); font-family: var(--sans); font-size: 0.85rem; }
+  .key button { display: inline-flex; align-items: baseline; gap: 0.42rem; font: inherit; padding: 0.42rem 0.8rem 0.46rem; border: 1px solid rgba(180, 220, 220, 0.34); border-radius: 999px; background: rgba(5, 18, 23, 0.5); color: var(--ink); cursor: pointer; }
+  .key button:hover { border-color: var(--c); } .key button:disabled { border-color: transparent; background: none; padding-inline: 0; cursor: default; color: var(--ink); }
+  .key button[aria-pressed="true"] { background: var(--c); border-color: transparent; color: #06181D; } .key button[aria-pressed="true"] i { background: #06181D; }
+  .said { min-height: 3em; margin: 0; max-width: 44ch; font-family: var(--sans); font-size: 0.92rem; line-height: 1.5; color: var(--ink); }
+  .flat text { font-family: var(--sans); }
+
+  .rods { list-style: none; margin: 0; padding: 0; } .rods li { display: grid; gap: 0.3rem 1.6rem; margin: 0; padding: 0.95rem 0; border-top: 1px solid var(--rule); font-family: var(--sans); } .rods li:first-child { border-top: 0; padding-top: 0.2rem; } .rods li:last-child { padding-bottom: 0.1rem; }
+  .rods a { justify-self: start; font-weight: 600; color: var(--ink); text-decoration-color: color-mix(in srgb, var(--k) 60%, transparent); } .rods a:hover { color: var(--k); }
+  .beads { display: flex; flex-wrap: wrap; gap: 0.2rem; align-items: center; } .beads i { width: 0.62rem; height: 1.15rem; border-radius: 0.3rem; background: linear-gradient(rgba(255, 255, 255, 0.5), transparent 42%) var(--c); transition: opacity 0.25s ease; } .beads i.off { opacity: 0.16; }
+  .tally { font-size: 0.92rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (min-width: 54rem) { .rods li { grid-template-columns: 10rem minmax(0, 1fr) 21rem; align-items: center; } }
+
+  .see { margin: 1.4rem 0 0; max-width: 66ch; } .see p { margin: 0 0 0.7rem; font-size: 1rem; line-height: 1.55; } .see p a { color: var(--ink); }
+  .see pre { margin: 0; padding: 0.85rem 1.1rem; border-radius: 12px; overflow-x: auto; background: rgba(3, 13, 17, 0.72); box-shadow: inset 0 0 0 1px rgba(170, 225, 230, 0.14); font-size: 0.86rem; line-height: 1.5; } .see pre code { background: none; border: 0; padding: 0; color: #BFEFE4; white-space: pre; }
+  .count { counter-reset: n; } .count li { counter-increment: n; } .count .name { justify-content: flex-start; } .count .name::before { content: counter(n); min-width: 1.1rem; font-weight: 600; color: var(--c); font-variant-numeric: tabular-nums; }
 </style>
