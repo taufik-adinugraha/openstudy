@@ -24,6 +24,7 @@ import CHECK from "../../data/cv-check.json";
 import { CASE } from "../../data/satellites.js";
 import { isListed } from "../../data/cases.js";
 import { firstTest } from "../../data/first-test.js";
+import { labSettings } from "../../data/lab-settings.js";
 import { LESSON_COLOUR } from "../../data/lessons.js";
 
 const SK = CHECK.scikit_learn;
@@ -39,8 +40,9 @@ const USED = [
   { case: "rice", href: "/rice/article/#s14", how: "one regency held out at a time" },
 ].filter((u) => isListed(u.case));
 
-// ── the opening's two tests ── and the flat picture of the first, in a box of 500 by 390
-const FIRST = firstTest(), [SHUFFLED, FORWARD] = FIRST.tests, HUE = LESSON_COLOUR.validation, f2 = (v) => v.toFixed(2);
+// ── the opening's two tests ── of the series the lab opens with, its numbers read from the lab's own script below; and the flat
+// picture of the first test, in a box of 500 by 390
+const LAB = labSettings("validation"), FIRST = firstTest({ ...LAB.defaults, days: LAB.pick(/N_SER = (\d+)/, "the length of the series"), ahead: LAB.pick(/, H = (\d+)/, "the horizon"), seed: LAB.pick(/SER_SEED = (\d+)/, "the seed of the series") }), [SHUFFLED, FORWARD] = FIRST.tests, HUE = LESSON_COLOUR.validation, f2 = (v) => v.toFixed(2);
 const tall = (v) => (v / FIRST.truth) * 118, MARK = { 0: "#1F4A55", 1: "#9CC0BF", 2: "#FFC247" };
 const TURNS = SHUFFLED.rows.map((row, r) => {
   const y = 210 + r * 27, w = 15 + r * 0.55, x = 250 - (row.length * w) / 2;
@@ -506,7 +508,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
 <script>
   import { kFold, blockedKFold, timeSeriesSplit, fitNeighbours, rmse, crossValidate, seriesTruth } from "../../scripts/learn/cv.js";
   import { makeLine, makeSeries, curve, rng } from "../../scripts/learn/toydata.js";
-  import { SERIES, firstTest } from "../../data/first-test.js";
+  import { firstTest } from "../../data/first-test.js";
   import { lessonOpening } from "../../scripts/home/lesson-opening.js";
 
   const $ = (s) => document.querySelector(s);
@@ -522,7 +524,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
   const CELL = { 1: "#3f5f58", 2: "#d9b35f", 3: "#8a4f47", 0: "#141d1b" };      // train, test, gap, unused
 
   // ── the made-up data ──
-  const N_IND = 200, NOISE = 0.25, IND_SEED = 5, N_SER = SERIES.days, H = SERIES.ahead, SER_SEED = SERIES.seed, Z80 = 1.2816;
+  const N_IND = 200, NOISE = 0.25, IND_SEED = 5, N_SER = 300, H = 30, SER_SEED = 131, Z80 = 1.2816;
   const KS = [1, 2, 5, 10, 20, 50, 100], KS_FLEX = [...KS].reverse();         // left to right: smoother → more flexible
   const IND = makeLine({ n: N_IND, noise: NOISE, seed: IND_SEED });
   const seriesCache = new Map();
@@ -555,7 +557,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
   }
 
   // ══════════════════════════ the lab ══════════════════════════
-  const DEFAULTS = { data: "series", memory: SERIES.memory, scheme: "shuffled", folds: SERIES.folds, k: SERIES.k };
+  const DEFAULTS = { data: "series", memory: 0.9, scheme: "shuffled", folds: 5, k: 5 };
   const PRESETS = {
     shuffle: { data: "series", memory: 0.9, scheme: "shuffled" },
     respect: { data: "series", memory: 0.9, scheme: "forward" },
@@ -1089,7 +1091,7 @@ const SEC = { lab: "#22CDB3", flatter: HUE, lottery: "#FFC247", kfold: "#74DDAA"
   $("#lk-again").addEventListener("click", () => { lkSeed++; drawLeak(); });
 
   // ── the turntable beside the title ──
-  lessonOpening(() => import("../../scripts/home/open-folds.js"), async () => firstTest(), { reduced });
+  lessonOpening(() => import("../../scripts/home/open-folds.js"), async () => firstTest({ ...DEFAULTS, days: N_SER, ahead: H, seed: SER_SEED }), { reduced });
 
   // ── start: the lab now, each section as it comes near ──
   compute(); syncControls(); renderAll(); schedulePlay();
